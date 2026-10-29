@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
@@ -37,7 +38,7 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — stage03 dependency failure collected (2026-10-29 UTC)
+## Current continuation — stage04 submitted; collect existing job (2026-10-29 UTC)
 
 Main source remains16d83e79, with preparation records committed da49e0e0.
 C and EP32 constructor checks/reviews are complete; do not repeat them.
@@ -52,7 +53,8 @@ are installed into a new offline_site, without replacing image NumPy/Torch.
 Same-image actual imports/numerical checks PASS in repaired_import02.log.
 Fresh `/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage` passes7733 hashes
 and four CLI dry runs; both inputs are byte-identical. No source change.
-Next submit stage04 once through Pi under the standing one-H200 scope.
+Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen.
+Ops: `/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/`. Read status_latest.json/result.json and poll original Pi56087; the retained Pending snapshot is not a future status guarantee.
 Original Pi45484 exited0 after collection; do not reopen completed checks.
 Actual rows/CV/counts/held-out/domain judgment precede routing and G/E.
 B prices, rejected cadence, deferred topics and D31.10 remain unchanged.

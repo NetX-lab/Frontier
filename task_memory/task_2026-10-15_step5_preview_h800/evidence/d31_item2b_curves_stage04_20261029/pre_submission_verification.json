@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "source_commit": true,
+    "image": true,
+    "resources": true,
+    "manifest_hash": true,
+    "staged_hashes": true,
+    "four_dry_runs": true,
+    "cells": true
+  },
+  "hashed_files": 7733,
+  "hash_mismatches": [],
+  "run_id": "item2b_curves_decode_dp4_20261029_04",
+  "source_mount": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage",
+  "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04",
+  "mounts": [
+    "local_nfs:/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage:/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage",
+    "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
+  ]
+}

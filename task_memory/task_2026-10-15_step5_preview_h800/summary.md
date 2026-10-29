@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
@@ -142,9 +143,9 @@ task. Read these first:
 
 ### Status in plain words
 
-- **Stage03 failed and is collected:** exp-1030-040958-272607 reached four source cells before the gathered-feature import failed on missing fasteners; no CSV rows. Container/launcher exit1,8/8 RCA reads, frozen source intact. Same-image CPU dependency repair is verified; stage04 passes7733 hashes and four CLI dry runs, with unchanged inputs/source. Single Pi submission is next. See test_report_2026-10-29_item2b_curves_stage03.md. Completed C/constructor checks are not repeated.
+- **Stage03 failed and is collected:** exp-1030-040958-272607 reached four source cells before the gathered-feature import failed on missing fasteners; no CSV rows. Container/launcher exit1,8/8 RCA reads, frozen source intact. Same-image CPU dependency repair is verified; stage04 passes7733 hashes and four CLI dry runs, with unchanged inputs/source. Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen. See test_report_2026-10-29_item2b_curves_stage03.md. Completed C/constructor checks are not repeated.
 
-- **Finite operator stage failed before timing:** `_02` passed3441 source hashes and four CLI dry runs, then the sole1-H200 Pi job `exp-1030-033947-735249` failed in MoEWrapper's EP16-only guard with EP32 requested. Container/launcher exit1, zero timing rows. Pi collected terminal evidence and8/8 RCA reads. Preserve the frozen stage; the constructor correction is verified by direct CPU reproduction,71 passing checks and ordinary review0 findings. A new stage is next. C's five-file implementation is verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality. See test_report_2026-10-29_item2b_c.md.
+- **Finite operator stage failed before timing:** `_02` passed3441 source hashes and four CLI dry runs, then the sole1-H200 Pi job `exp-1030-033947-735249` failed in MoEWrapper's EP16-only guard with EP32 requested. Container/launcher exit1, zero timing rows. Pi collected terminal evidence and8/8 RCA reads. Preserve the frozen stage; the constructor correction is verified by direct CPU reproduction,71 passing checks and ordinary review0 findings. The verified constructor is included in active stage04. C's five-file implementation is verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality. See test_report_2026-10-29_item2b_c.md.
 
 - **A3/D runtime source/CPU verified:** actual shared DP2/DP4 P/D callers support
   ordered-count curves, exact source pairs and separate empty launch kinds.
@@ -303,7 +304,7 @@ Status as of 2026-10-30:
 - **Next** (handoff: `handoff_prompt.md`).
   1. The runtime source slice is verified; final clean27b6609f fidelity, ordinary
      review and affected checks are complete. Do not repeat them.
-  2. The finite DECODE TP8/DP4/EP32 job failed and is fully collected. The wrapper guard correction is source/CPU verified (71 checks, ordinary review0); fresh `_03` is verified and submitted once as exp-1030-040958-272607. Collect that exact job without reusing either stage.
+  2. Stages `_02` and `_03` failed and are fully collected; their constructor and dependency repairs are verified. Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen.
      Measure L2-evicted source-local pairs, empty scopes, count-domain vertices
      and held-out queries. Require CV<=5% and report each intended input gap
      before switching routing or rerunning clean G/E.

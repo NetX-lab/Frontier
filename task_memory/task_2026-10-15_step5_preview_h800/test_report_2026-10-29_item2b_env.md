@@ -4,6 +4,7 @@
 
 | Date (UTC) | Change |
 | --- | --- |
+| 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Verify persistent dependency repair in the pinned image and freeze a distinct stage04. |
 
 ## Result
@@ -72,7 +73,7 @@ the next verification step.
 
 ## Acceptance and next action
 
-Submit stage04 once through Pi:1 H200,step_main,non-preemptible,8CPU/32000Mi.
+Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen.
 Cloud output is `/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04`.
 Keep the source and all prior failed stages frozen. Source/CPU readiness does
 not admit timing. Collect the exact worker identity, all four CSVs and terminal

@@ -1,0 +1,22 @@
+{
+  "run_id": "item2b_curves_decode_dp4_20261029_04",
+  "submitted_at": "2026-10-29T20:24:53.196343+00:00",
+  "launcher_pid": 3425084,
+  "supervisor_pid": 3425080,
+  "platform_name": "exp-1030-042456-955638",
+  "command": "cd /data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage; bash /data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage/submit_with_env.sh",
+  "submission_host": "kun-workspace-vgen2",
+  "nfs_server": "100.96.128.195",
+  "source_mount": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage",
+  "backend": "rjob",
+  "creator_expected": "i-fengyicheng",
+  "charged_group": "step_main",
+  "replicas": 1,
+  "gpus_per_replica": 1,
+  "gpu_tag": "H200",
+  "cpu": 8,
+  "memory_mi": 32000,
+  "preemptible": false,
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "job_create_observed_at": "2026-10-29T20:24:57.150610+00:00"
+}

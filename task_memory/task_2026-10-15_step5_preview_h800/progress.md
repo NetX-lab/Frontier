@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
@@ -266,7 +267,8 @@
 - completed — Staged preparation records committed da49e0e0 without repeating checks. Original Pi45484 collected exp-1030-040958-272607 Failed/container1/launcher1, four source cells reached and zero persisted CSV rows; all8 RCA reads succeeded.
 - completed — Same locked Docker image with the old offline_site reproduces the exact gathered-feature import failure on CPU. Eager predictor imports require missing fasteners/scikit-learn/SciPy and their dependencies. Report: test_report_2026-10-29_item2b_curves_stage03.md.
 - completed — New supplemental offline_site passes actual feature/output imports, dependency closure, SciPy LP and sklearn in the pinned image; image NumPy/Torch preserved. Stage04 from the same clean16d83e79 source passes7733 hashes and four CLI dry runs; both inputs are byte-identical. Report: test_report_2026-10-29_item2b_env.md. No core source changed; prior77/77 evidence retained.
-- pending — Commit environment records, then submit the distinct stage04 once through Pi. Original Pi45484 exited0 after complete stage03 collection.
+- completed — Environment records committed c0523add. Original Pi45484 exited0 after complete stage03 collection.
+- in-progress — Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen. Latest retained read 2026-10-29T20:28:34.695387+00:00: Starting (queue lacks H200 quota), launcher alive; no timing artifact yet. Evidence: evidence/d31_item2b_curves_stage04_20261029/.
 - pending — Actual H200 operator rows, CV/count admission, held-out evaluation and complete coverage, then final G/E. No whole-step table or new price is admitted.
 
 ## Item 2b corrected stage03 — 2026-10-29 UTC

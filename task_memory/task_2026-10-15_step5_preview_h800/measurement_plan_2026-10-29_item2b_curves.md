@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Original _02 failed before timing at EP32 constructor; recover source on CPU before a fresh _03 stage. |
 | 2026-10-29 | Record actual frozen _02 stage and sole queued job; preserve the original recipe below. |
@@ -11,10 +12,8 @@
 
 ## Execution update — 2026-10-29 UTC
 
-Latest: constructor recovery16d83e79 is verified (71 checks/ordinary review0).
-Fresh `_03` from clean step5-d31-curves-16d83e7 passes3441 pins/four CLI dry runs;
-input JSONs remain byte-identical. Pi submitted once as exp-1030-040958-272607,
-session45484. Actual timing/quality are pending. See the stage03 report.
+Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen.
+Stages `_02` and `_03` are fully collected failures (zero persisted rows). CPU image dependency repair and stage04 verification are complete; see test_report_2026-10-29_item2b_env.md. Recipe and admission criteria below remain unchanged.
 The following `_02` paragraph preserves the original failure context.
 
 The parent froze this recipe at clean source `a0833acf` in
