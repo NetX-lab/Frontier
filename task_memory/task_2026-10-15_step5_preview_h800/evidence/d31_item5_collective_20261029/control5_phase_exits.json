@@ -1,0 +1,34 @@
+{
+  "node_0_collective_exit.json": {
+    "node_rank": 0,
+    "returncode": 0
+  },
+  "node_0_native_probe_exit.json": {
+    "node_rank": 0,
+    "returncode": 1
+  },
+  "node_1_collective_exit.json": {
+    "node_rank": 1,
+    "returncode": 0
+  },
+  "node_1_native_probe_exit.json": {
+    "node_rank": 1,
+    "returncode": 1
+  },
+  "node_2_collective_exit.json": {
+    "node_rank": 2,
+    "returncode": 0
+  },
+  "node_2_native_probe_exit.json": {
+    "node_rank": 2,
+    "returncode": 1
+  },
+  "node_3_collective_exit.json": {
+    "node_rank": 3,
+    "returncode": 0
+  },
+  "node_3_native_probe_exit.json": {
+    "node_rank": 3,
+    "returncode": 1
+  }
+}

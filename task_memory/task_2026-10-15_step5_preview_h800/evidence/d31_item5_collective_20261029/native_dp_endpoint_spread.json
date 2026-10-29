@@ -1,0 +1,91 @@
+{
+  "diagnostic_only": true,
+  "source": "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036.json.gz",
+  "hypothesis": "Peer-minimum duration is only a candidate intrinsic statistic if the DP endpoints agree after clock alignment.",
+  "selection": "First complete decode-only matched group in t036; eight DP rails, four ranks each.",
+  "offsets_us": {
+    "(0, 0)": 0.0,
+    "(0, 1)": -0.041748046875,
+    "(0, 2)": -0.051025390625,
+    "(0, 3)": -0.16259765625,
+    "(0, 4)": 0.09912109375,
+    "(0, 5)": 0.1240234375,
+    "(0, 6)": -0.1318359375,
+    "(0, 7)": -0.129638671875,
+    "(1, 0)": 110.220947265625,
+    "(1, 1)": 111.734130859375,
+    "(1, 2)": 111.878173828125,
+    "(1, 3)": 112.555419921875,
+    "(1, 4)": 113.266357421875,
+    "(1, 5)": 111.5888671875,
+    "(1, 6)": 112.429931640625,
+    "(1, 7)": 114.19970703125,
+    "(2, 0)": -283.436279296875,
+    "(2, 1)": -283.369140625,
+    "(2, 2)": -282.18896484375,
+    "(2, 3)": -282.482666015625,
+    "(2, 4)": -281.899658203125,
+    "(2, 5)": -282.41357421875,
+    "(2, 6)": -282.47607421875,
+    "(2, 7)": -279.694091796875,
+    "(3, 0)": 5423.18896484375,
+    "(3, 1)": 5420.4150390625,
+    "(3, 2)": 5421.703369140625,
+    "(3, 3)": 5421.645263671875,
+    "(3, 4)": 5422.26416015625,
+    "(3, 5)": 5421.33154296875,
+    "(3, 6)": 5422.278076171875,
+    "(3, 7)": 5423.710693359375
+  },
+  "summary": {
+    "dispatch": {
+      "end_spread_us": {
+        "median": 10.73779296875,
+        "p95": 17.1982421875,
+        "max": 23.701171875
+      },
+      "start_spread_us": {
+        "median": 11.118408203125,
+        "p95": 36.07421875,
+        "max": 1898.0068359375
+      },
+      "min_duration_us": {
+        "median": 173.984,
+        "p95": 192.96,
+        "max": 569.28
+      },
+      "latest_start_duration_us": {
+        "median": 175.84,
+        "p95": 195.105,
+        "max": 569.28
+      }
+    },
+    "combine": {
+      "end_spread_us": {
+        "median": 13.082763671875,
+        "p95": 26.298828125,
+        "max": 133.9833984375
+      },
+      "start_spread_us": {
+        "median": 42.738525390625,
+        "p95": 58.65869140625,
+        "max": 107.1513671875
+      },
+      "min_duration_us": {
+        "median": 134.2405,
+        "p95": 149.28,
+        "max": 201.311
+      },
+      "latest_start_duration_us": {
+        "median": 135.1045,
+        "p95": 154.272,
+        "max": 244.514
+      }
+    }
+  },
+  "limitations": [
+    "One complete matched group only; no operator price admission.",
+    "Clock offsets are estimated from these same collective endpoints; endpoint spread is not independent proof of clock alignment or collective endpoint agreement."
+  ],
+  "full_local_evidence": "/data/ycfeng/tmp/d31_item5_collective_20261029/native_dp_endpoint_spread.json"
+}

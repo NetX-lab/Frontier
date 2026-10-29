@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Replace the failed collective submission with its reviewed-scope recovery dependency. |
+| 2026-10-29 | Replace the invalid half-wave kernel-count premise with the completed 2,654-count review. |
 | 2026-10-29 | Record verified collective stage and retain group-minimum statistics as diagnostic pending DP endpoint evidence. |
 | 2026-10-29 | Item 5 native completed; phase attribution uses the first two windows and retains coverage limits. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
@@ -331,13 +333,18 @@ Calibration order for E, after the first error table:
         `moe_native_experts_class`, whose kernels include the alignment.
       - D, routing kernels: price the native `position_cyclic` routing kernels; needs H200
         position-routing rows from a small profiling job.
-      - C, kernel count: count the graph kernels the native step launches (about 4,100–4,300
-        against about 1,400), after checking whether the idle time before each EP collective is
-        already inside the measured collective cost.
+      - C, kernel count: the old approximately 1,400 premise is invalid: its source-batch join
+        omitted MoE waves. A complete current/old nine-request step has 88 waves and 2,654
+        explicit gap counts (1.140882 ms); FULL attention also includes internal gap in its
+        CUDA-event scope. Do not subtract those explicit counts from the native total to set
+        a missing gap price. The observed routing/padding mismatch and duplicate shuffling
+        belong to D/E. Two omitted stage-boundary counts are only 0.86 us; a SWA prepare-scope
+        difference remains diagnostic. Review: `review_2026-10-29_item5_kernel_counts.md`.
+        Collective timing boundaries still need their own scope evidence.
       - L2 flush: add the attention profiler's L2 flush to the linear-op and MoE profilers and
         reprofile the affected H200 rows.
-      Estimate: about 41.0 ms against 41.5–42.3 ms native at 9 requests with all fixes; about 9%
-      low without C. Items 2b and 4 get separate design documents; item 4 goes first because
+      The earlier 41.0 ms combined estimate and approximately 9% missing-C estimate are
+      withdrawn: they used the invalid half-wave gap count. Items 2b and 4 get separate design documents; item 4 goes first because
       it carries the larger G error (TTFT −12.9%).
    2. Compare with Frontier's own step curve from the stage-batch and EP-wave ledgers of a
       diagnostic run, phase by phase (done, `progress.md`).
@@ -464,8 +471,14 @@ Calibration order for E, after the first error table:
       5→1→5 calls, with kernel bounds recorded outside timed replay. `dde68f92` observation
       change has 221 passing checks and No findings. Fresh `d31_item5_collective01` stage at
       `.worktrees/step5-d31-collective-dde68f9` passed source verification and dry-run; Pi
-      `d31-dp4-collective-submit-1029a` owns the sole submission/monitoring. Event-time increases
-      alone cannot admit a new price; graph boundaries and peer waits remain separate.
+      `d31-dp4-collective-submit-1029a` submitted `exp-1029-193456-740626`, which Failed at
+      11:46:54 UTC: control5 completed, then an unrelated position-bound native probe rejected
+      legacy token-vector arguments. RCA and CPU reproduction are complete. No launcher remains
+      active. Recovery: review the final design section, prepare a new task-local launcher that
+      runs only the existing collective CLI, verify four-node coordination/soft gates/actual
+      commands and dry-run, then submit once through Pi. Recollect all four invocations in the
+      same new allocation. Old control data remain separate. Event-time increases alone cannot
+      admit a price; graph boundaries and peer waits remain separate.
 
 Out of scope until a measured E2E error needs them (D31.4): native qualification levels G1, G2
 and G3, exact-byte KV checks, observer validation, census data and the D29 scope ledger.

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Supersede queued handoff with failed-job RCA, count correction and pending recovery review. |
 | 2026-10-29 | Record collective sequence verify/dry-run and sole queued 32-H200 job. |
 | 2026-10-29 | Replace Running instructions with terminal success and the active local analysis state. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
@@ -11,14 +12,15 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Latest Item 5 continuation — 2026-10-29 11:35 UTC
+## Latest Item 5 continuation — 2026-10-29, recovery CPU preparation
 
-- Main code HEAD `dde68f92`: collective kernel/graph time bounds from the existing untimed pass, into-output branch observation, 221 focused tests; Hypatia revised-design Proceed and code No findings. No simulator price changed.
-- New run checkout `/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9`, stage `task_memory/step5_comm/d31_item5_collective01`. Four configs and 208 sources each verified, shell syntax and `submit_sequence.py --dry-run` pass. Historical allocating control then selected into-output 5→1→5, widths 8/16/32, 30/36/36/36 rows expected.
-- **Already submitted once:** `exp-1029-193456-740626` at 11:34:56 UTC, 32 H200, `step_main`, non-preemptible, correct personal creator/local source/RDMA. Pending because queue has 16 GPUs available. Preserve the launcher, inspect this job only; do not submit the sequence again.
-- Pi label `d31-dp4-collective-submit-1029a`, session `5ba7db42-ce79-461e-a731-ff8ab8a096f8`; progress `/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029a/output.md`. Its scratch owns status/selected results; sequence owns launcher.log and worker records.
-- Next: native result → runtime/branch/buffer, queue, CV and kernel-boundary analysis → supported operator correction/G rerun. Event duration growth or group-minimum statistics alone cannot admit a price. D31.10 prohibits whole-step prediction tables. Then Item 4 step 4 and remaining Item 2b.
-- Original native `exp-1029-175619-544883` is Succeeded and its 50-group phase attribution is complete. Below is its retained background, not a request to re-run it.
+- Main HEAD at resume: `6aa944cb`. Completed native timeline and 50-group phase attribution stay complete; do not rerun them. G remains 6/14 failures at 10%; E remains exploratory.
+- **The collective job `exp-1029-193456-740626` Failed at 11:46:54 UTC.** All four control5 collective subprocesses returned 0, then native probes failed at argument parsing: `Bound position probe requires explicit input file/IDs, not a legacy token vector`. No profile manifest was attached, so the shared worker generated legacy token arguments. Exact CPU reproduction and Pi RCA are complete. Container exit lookup returned HTTP403. Launcher PID 2316384 has exited; do not keep monitoring it as active or resubmit that stage.
+- Original selected outputs: `/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029a/scratch/artifacts/control5/`. Cloud: `/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029a`. Actual measurement counts 30/0/0/0, kernel counts 10/0/0/0. No price is admitted; old control cannot establish 5→1→5.
+- Recovery design is the final section of `design_2026-10-29_item5_collective.md`: invoke the existing standalone collective CLI, reusing worker topology/source/runtime/output/command/run_phase functions in a task-local launcher. Do not run unrelated native-layer qualification, alter probe parsing, invent positions, or add a shared-worker flag. All four invocations must run on one new 32-H200 non-preemptible step_main allocation; new stage/output names and CPU verify/dry-run precede Pi submission.
+- Recovery review: Banach **Proceed**, archived `review_2026-10-29_item5_collective_recovery.md`; reviewer is closed. Pi `d31-dp4-collective-recovery-1029b` session `ef05659b-174c-4965-afe4-e0bb7e8d4a9e` owns new `d31_item5_collective02` and CPU checks only. No GPU submission yet. Clean experiment checkout remains `/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9` at `dde68f92`. Old stage `d31_item5_collective01` is frozen and must remain untouched.
+- Kernel-count review is archived in `review_2026-10-29_item5_kernel_counts.md`: correct total 2,654 explicit gaps, 88 waves, 1.140882 ms; old approximately 1,400 came from a bad source-batch join. FULL attention includes internal gaps. Native 4,398 events minus explicit counts is not a price. Routing/padding scope and duplicate shuffle are real discrepancies for the ordered correction, not permission to start deferred Item 2b now.
+- Next: review → fresh task-local launcher/stage → actual-command/coordination/soft-gate checks and dry-run → Pi submit/observe → scoped diagnostic analysis → supported correction/review/tests/G rerun. D31.10 prohibits whole-step prediction tables. Then Item 4 step 4 and remaining Item 2b.
 
 ## Current continuation state — 2026-10-29
 

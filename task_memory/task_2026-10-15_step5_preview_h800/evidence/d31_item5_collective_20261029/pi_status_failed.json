@@ -1,0 +1,84 @@
+{
+ "created": "2026-10-29T11:34:56Z",
+ "creator": "i-fengyicheng",
+ "filestore_volume": {
+  "default": "100.96.128.195:/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9:/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9"
+ },
+ "finishTime": "2026-10-29T11:46:54Z",
+ "juicefs_mount": {
+  "default": "s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp;s3://oss.i.shaipower.com/tenant:/mnt/shared-storage/tenant"
+ },
+ "message": "Tasks with failed status: [default]",
+ "name": "exp-1029-193456-740626",
+ "phase": "Failed",
+ "preemptible_label": "no",
+ "queue_name": "step-main-default",
+ "queue_reason": "Waiting in queue \"step-main-default\". Insufficient GPU quota. Request: task \"default\" 8 GPU/replica x 4 replicas = 32 GPU (H200). Queue remaining: H200=24.",
+ "quotagroup_label": "step_main",
+ "reason": "RJobFailed",
+ "restartable_label": "false",
+ "startTime": null,
+ "stop_annotations": {
+  "rjob.brainpp.cn/system-stop-reason": "Task fail policy [any] caused undesired running replicas.",
+  "stepmind.com/queue-reason": "Waiting in queue \"step-main-default\". Insufficient GPU quota. Request: task \"default\" 8 GPU/replica x 4 replicas = 32 GPU (H200). Queue remaining: H200=24."
+ },
+ "tasks": {
+  "default": {
+   "anti_affinity": null,
+   "containers": [
+    {
+     "command_tail": "cd /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9 && exec timeout 1800 bash /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective01/r",
+     "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+     "limits": {
+      "cpu": "32",
+      "mellanox.com/mlnx_rdma": "1",
+      "memory": "125Gi",
+      "nvidia.com/gpu": "8",
+      "rdma/mlnx_shared": "8"
+     },
+     "name": "default",
+     "requests": {
+      "cpu": "32",
+      "memory": "125Gi",
+      "nvidia.com/gpu": "8"
+     }
+    }
+   ],
+   "env_keys": [
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "DISTRIBUTED_JOB",
+    "ENABLE_SUBMODULE_COMMIT_CACHE",
+    "EXP_ID",
+    "HOST_NETWORK",
+    "KUBEBRAIN_CLUSTER_ENTRY",
+    "KUBEBRAIN_CLUSTER_ENTRY",
+    "KUBEBRAIN_NAMESPACE",
+    "KUBEBRAIN_NODE_NAME",
+    "KUBEBRAIN_QUOTA_GROUP",
+    "KUBEBRAIN_WORKSPACE_NAME",
+    "KUBEBRAIN_WORKSPACE_NAMESPACE",
+    "MASTER_PORT",
+    "MC_DISABLE_METACACHE",
+    "NCCL_DEBUG",
+    "NCCL_DEBUG_SUBSYS",
+    "PYTHONDONTWRITEBYTECODE",
+    "PYTHONPATH"
+   ],
+   "env_selected": {
+    "DISTRIBUTED_JOB": "true",
+    "EXP_ID": "d31-h200-dp4-burst-1029af6afb/default",
+    "MASTER_PORT": "29610",
+    "NCCL_DEBUG": "INFO",
+    "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+    "PYTHONDONTWRITEBYTECODE": "1"
+   },
+   "is_critical": null,
+   "positive_tags": [
+    "H200"
+   ],
+   "replicas": 4
+  }
+ },
+ "uid": "39c5ccf0-f450-42db-9656-b6d23147cb33"
+}

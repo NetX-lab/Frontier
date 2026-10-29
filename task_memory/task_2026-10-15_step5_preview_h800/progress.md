@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Reconcile completed failure RCA and count review; recovery design is the current work. |
+| 2026-10-29 | Record the collective job failure after control timing and retain local phase exits; RCA is pending. |
 | 2026-10-29 | Verify the frozen four-invocation stage and assign its sole submission to Pi. |
 | 2026-10-29 | Resume collective design, retain source comparison and review findings. |
 | 2026-10-29 | Record terminal native evidence and measured analysis bottleneck; continue Item 5 attribution. |
@@ -232,6 +234,16 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 5 collective failure and retained diagnostics (2026-10-29)
+
+- completed — Resumed at `6aa944cb`, verified D31 order and protected unrelated changes. Existing native collection, phase attribution and 221 focused checks are reused. The sole collective job `exp-1029-193456-740626` reached Starting at the 11:41:39 UTC poll and Running at the 11:45:18 UTC poll. Launcher PID was `2316384` (initial setsid parent PID `2316383`); retained receipt corrected from Pi's original scratch record.
+- completed — All four worker image-source receipts pass all ten bindings and report `position_cyclic`. Evidence: `evidence/d31_item5_collective_20261029/worker_image_sources.json`.
+- failed / execution — Job terminal Failed at 11:46:54 UTC. All four local `control5` collective phase exits are 0; all four `native_probe` exits are 1. `before5`, `single1` and `after5` have no local phase exits and have not established completion. The platform's fail-policy annotation and launcher's later 11:46:55 Job Stop are consequences, not root-cause evidence. Pi owns exact-job RCA and selected artifact retrieval; no resubmission. Evidence: `pi_status_failed.json`, `control5_phase_exits.json` beside the source receipts.
+- completed / diagnostic only — Retained earlier scratch findings: first complete t036 DP0/TP0 body has 4,398 device events; current Frontier explicit gap is 1.140882 ms, so the old approximate 1,400-count statement needs review. One matched group's DP endpoint spreads are recorded, but its clock offsets use the same endpoints and cannot independently validate the group-minimum statistic. No price is admitted.
+- completed — Exact-job RCA and CPU reproduction identify the missing position manifest/input IDs in the unneeded native probe. Container exit inspection returned HTTP403; limited negative platform observations do not exclude all external causes. The launcher has exited. All 30 control rows and ten kernel records are retained; before5/single1/after5 never ran. No new price is admitted. Test report: `test_report_2026-10-29_item5_collective.md`.
+- completed — Banach's kernel-count review establishes 2,654 explicit gaps and 88 waves in both old and current nine-request samples. The old approximately 1,400 count came from an incomplete source-batch join; FULL attention already includes its internal gaps. Review: `review_2026-10-29_item5_kernel_counts.md`.
+- in-progress — Recovery design uses the existing standalone collective CLI and a task-local launcher; it omits the unrelated native-layer qualification. Banach returned Proceed; review archived in `review_2026-10-29_item5_collective_recovery.md`. Pi `d31-dp4-collective-recovery-1029b`, session `ef05659b-174c-4965-afe4-e0bb7e8d4a9e`, is preparing fresh `d31_item5_collective02` and CPU verification only. New 5→1→5 data must all come from one new allocation. G/E prices and results remain unchanged.
 
 ## Item 5 collective sequence verification and execution (2026-10-29)
 

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Correct the experiment launch scope after the legacy native probe rejected the position-cyclic configuration. |
 | 2026-10-29 | Revise after Hypatia review: resolve source equivalence, retain kernel boundaries, and prohibit automatic price admission. |
 | 2026-10-29 | Propose a narrow operator measurement after completing actual DP4 phase attribution. |
 
@@ -157,3 +158,56 @@ No core interface expansion is needed for this experiment. The final correction 
 its own concrete design/review if it changes simulator semantics. Any simulator change runs
 affected tests and the 77-case default fidelity matrix before its commit; then rerun G against
 the existing clean reference. Item 4 and the remaining Item 2b work preserve the user's order.
+
+## Recovery of the failed collective experiment
+
+The original job `exp-1029-193456-740626` failed at 11:46:54 UTC after all four
+`control5` collective subprocesses returned 0. Its subsequent native-probe subprocesses
+returned 1 on all four nodes. The CPU reproduction passes the exact generated probe arguments
+to `step5_dispatch_probe.parse_args` with `position_cyclic` selected and gets parser exit 2:
+`Bound position probe requires explicit input file/IDs, not a legacy token vector`.
+Pi's retained worker logs contain that same parser error. The dispatcher selected a legacy
+native-layer qualification probe because the package has no position profile manifest.
+The timed collective producer itself has no routing inputs and completed successfully.
+No burst comparison or new price exists; the other three invocations did not run.
+
+The next stage will invoke the existing standalone
+`frontier.profiling.collectives.vllm_collective_benchmark` CLI, rather than the larger native
+layer qualification workflow. This is a correction of the experiment's launch scope:
+D31.4 forbids reopening native qualification without a measured need, and this experiment
+needs the exact collective API, buffer, runtime and independent kernel timeline already
+recorded by that producer. It does not need another native MoE forward. Do not change the
+native-probe parser, invent positions, disable position routing, suppress a failing native
+command, or add a benchmark-only flag to the shared worker.
+
+A fresh task-local launcher will call existing worker functions for node topology,
+source checks, runtime/device manifests, cloud-output preparation and collective command
+construction. It runs only that planned collective command for each of control5, before5,
+single1 and after5. It preserves per-node collective exits and cross-node coordination through
+`worker.run_phase`; actual collective subprocess failures remain fatal. Source/runtime and
+post-run analysis remain advisory, and are never converted to price admission. There is no
+native dispatch report or claim of native-layer qualification. Keep the existing H200 driver
+selection recipe, all platform NCCL values, worker-local caches, 32 non-preemptible H200,
+company image and original payload grid. All four invocations must share the new allocation;
+the old control remains separate evidence and is not pooled into that comparison.
+
+The new launcher is task-local experiment code, with no simulator, benchmark timing,
+shared worker interface or config-schema change. Preserve the failed stage/output and use
+new stage/output names. Verification before Pi submission: reproduce the old parser failure;
+validate all four actual benchmark commands with `--list-cases`; verify source/config/image
+bindings, exact four-phase order and 30/36/36/36 row expectations; exercise the task launcher
+with recording subprocesses to show only the planned collective commands, explicit exits,
+and continued behavior after an advisory evidence failure; then StepMind dry-run.
+A Codex review must accept this revised scope before constructing the new stage.
+
+Runtime acceptance remains the earlier scope/CV/queue/kernel criteria. The original control's
+rows may be analyzed and archived but cannot establish the 5→1→5 hypothesis. Pi first finishes
+exact-job RCA, source/terminal collection and the original artifact download. This recovery
+does not relax D31.5 or D31.10 and does not start Item 4 or the deferred Item 2b work.
+
+Recovery review: Banach returned **Proceed** on 2026-10-29. See
+`review_2026-10-29_item5_collective_recovery.md`. Retain four installed-image source receipts,
+outer timeout 1800, native collective failure propagation, separate phase coordination/output
+and all 16 node exits. The review does not admit prices. Pi
+`d31-dp4-collective-recovery-1029b` prepares `d31_item5_collective02` and CPU checks only;
+submission awaits completion and lead verification of that concrete stage.

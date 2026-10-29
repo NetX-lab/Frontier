@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Withdraw the approximately 1,400 count/0.62 ms premise: the old source-batch join omitted waves; see the Item 5 count review. |
 | 2026-10-27 | Added section 10.1: the critical path without double-counted overlapping kernels (router matches; idle shortfall about 2.4 ms; position-routing kernels, shuffling counted twice, no L2 flush in the linear-op and MoE profilers). |
 | 2026-10-27 | Added the exact critical path of native decode steps (section 10): the step prefix before the first TP all-reduce is the KV side-storage reset (item 3); Frontier's step is within −7% to +4% of the native forward body; corrected section 3's TP all-reduce direction (Frontier is about 1.3 ms high, not low). |
 | 2026-10-27 | Corrected the table version of `h200_32_comb_h200` to merged03 (its `command.json`). |
@@ -12,6 +13,19 @@
 | 2026-10-27 | Corrected section 3 with the per-rank check: the median-rank values overstated both operator errors. |
 | 2026-10-27 | Added the h200_32 length-sweep rerun (section 6) and the step E comparison against it; updated the limits. |
 | 2026-10-27 | Created: native decode device timeline, Frontier step comparison, kernel components, just-in-time compile stalls, step E rerun. |
+
+## Correction to section 10.1 — 2026-10-29
+
+The old `phase_gap.py` joined by `source_batch_ids` and did not require all 88 MoE waves.
+Its approximately 0.62 ms / 1,400-count total is not a valid full-step measurement. A scoped
+check of the same historical nine-request run gives 88 waves and **1.140882 ms / 2,654
+explicit counts** when joined by replica and actual step interval. Current DP4 samples give
+the same count. FULL attention internal gaps are already included in its CUDA-event root
+scope; subtracting 2,654 from the native event count does not measure omitted gap charges.
+Section 10.1's old idle shortfall and final combined-fix estimate are retained as historical
+readings and withdrawn as inputs to the current plan. Exact count ownership, real
+routing/padding mismatch, duplicate shuffling and limits are in
+`review_2026-10-29_item5_kernel_counts.md`. No simulator price changed.
 
 ## Purpose
 

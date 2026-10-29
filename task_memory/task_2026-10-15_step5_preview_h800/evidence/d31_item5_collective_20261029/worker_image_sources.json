@@ -1,0 +1,246 @@
+{
+  "image_source_node_0.json": {
+    "status": "PASS",
+    "sources": {
+      "vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py": {
+        "expected": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e",
+        "actual": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/all2all.py": {
+        "expected": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20",
+        "actual": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/cuda_communicator.py": {
+        "expected": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588",
+        "actual": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/pynccl_allocator.py": {
+        "expected": "5eb6108ef0c8c2b83ff8d312b70a9e60203939edc04461bd4c54cadd30b1ff6b",
+        "actual": "5eb6108ef0c8c2b83ff8d312b70a9e60203939edc04461bd4c54cadd30b1ff6b",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/all_reduce_utils.py": {
+        "expected": "b41e3ab17e21d81c7516cbef29850b0096ad3efd73d23538300af652ffce42d6",
+        "actual": "b41e3ab17e21d81c7516cbef29850b0096ad3efd73d23538300af652ffce42d6",
+        "match": true
+      },
+      "vllm/envs.py": {
+        "expected": "6d05d31ea62e752e55b6f569ae48dbb3c4d1aa8fe76b61736abe31e561f45362",
+        "actual": "6d05d31ea62e752e55b6f569ae48dbb3c4d1aa8fe76b61736abe31e561f45362",
+        "match": true
+      },
+      "vllm/forward_context.py": {
+        "expected": "7d9f19ad2797fc8c9fdfdef3f3d739156702d2f6a6d584f4391f7875f7011930",
+        "actual": "7d9f19ad2797fc8c9fdfdef3f3d739156702d2f6a6d584f4391f7875f7011930",
+        "match": true
+      },
+      "vllm/models/step5/nvidia/model.py": {
+        "expected": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+        "actual": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+        "match": true
+      },
+      "vllm/model_executor/layers/fused_moe/router/router_factory.py": {
+        "expected": "c1b24be354a16ad7914725a1e220c4e4113407aa72502e344c5f47295daf8fef",
+        "actual": "c1b24be354a16ad7914725a1e220c4e4113407aa72502e344c5f47295daf8fef",
+        "match": true
+      },
+      "vllm/model_executor/layers/fused_moe/router/routing_simulator_router.py": {
+        "expected": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+        "actual": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+        "match": true
+      }
+    },
+    "errors": [],
+    "environment_overrides": {
+      "VLLM_USE_NCCL_SYMM_MEM": null,
+      "VLLM_BATCH_INVARIANT": null,
+      "VLLM_MOE_ROUTING_SIMULATION_STRATEGY": "position_cyclic"
+    }
+  },
+  "image_source_node_1.json": {
+    "status": "PASS",
+    "sources": {
+      "vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py": {
+        "expected": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e",
+        "actual": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/all2all.py": {
+        "expected": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20",
+        "actual": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/cuda_communicator.py": {
+        "expected": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588",
+        "actual": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/pynccl_allocator.py": {
+        "expected": "5eb6108ef0c8c2b83ff8d312b70a9e60203939edc04461bd4c54cadd30b1ff6b",
+        "actual": "5eb6108ef0c8c2b83ff8d312b70a9e60203939edc04461bd4c54cadd30b1ff6b",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/all_reduce_utils.py": {
+        "expected": "b41e3ab17e21d81c7516cbef29850b0096ad3efd73d23538300af652ffce42d6",
+        "actual": "b41e3ab17e21d81c7516cbef29850b0096ad3efd73d23538300af652ffce42d6",
+        "match": true
+      },
+      "vllm/envs.py": {
+        "expected": "6d05d31ea62e752e55b6f569ae48dbb3c4d1aa8fe76b61736abe31e561f45362",
+        "actual": "6d05d31ea62e752e55b6f569ae48dbb3c4d1aa8fe76b61736abe31e561f45362",
+        "match": true
+      },
+      "vllm/forward_context.py": {
+        "expected": "7d9f19ad2797fc8c9fdfdef3f3d739156702d2f6a6d584f4391f7875f7011930",
+        "actual": "7d9f19ad2797fc8c9fdfdef3f3d739156702d2f6a6d584f4391f7875f7011930",
+        "match": true
+      },
+      "vllm/models/step5/nvidia/model.py": {
+        "expected": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+        "actual": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+        "match": true
+      },
+      "vllm/model_executor/layers/fused_moe/router/router_factory.py": {
+        "expected": "c1b24be354a16ad7914725a1e220c4e4113407aa72502e344c5f47295daf8fef",
+        "actual": "c1b24be354a16ad7914725a1e220c4e4113407aa72502e344c5f47295daf8fef",
+        "match": true
+      },
+      "vllm/model_executor/layers/fused_moe/router/routing_simulator_router.py": {
+        "expected": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+        "actual": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+        "match": true
+      }
+    },
+    "errors": [],
+    "environment_overrides": {
+      "VLLM_USE_NCCL_SYMM_MEM": null,
+      "VLLM_BATCH_INVARIANT": null,
+      "VLLM_MOE_ROUTING_SIMULATION_STRATEGY": "position_cyclic"
+    }
+  },
+  "image_source_node_2.json": {
+    "status": "PASS",
+    "sources": {
+      "vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py": {
+        "expected": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e",
+        "actual": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/all2all.py": {
+        "expected": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20",
+        "actual": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/cuda_communicator.py": {
+        "expected": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588",
+        "actual": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/pynccl_allocator.py": {
+        "expected": "5eb6108ef0c8c2b83ff8d312b70a9e60203939edc04461bd4c54cadd30b1ff6b",
+        "actual": "5eb6108ef0c8c2b83ff8d312b70a9e60203939edc04461bd4c54cadd30b1ff6b",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/all_reduce_utils.py": {
+        "expected": "b41e3ab17e21d81c7516cbef29850b0096ad3efd73d23538300af652ffce42d6",
+        "actual": "b41e3ab17e21d81c7516cbef29850b0096ad3efd73d23538300af652ffce42d6",
+        "match": true
+      },
+      "vllm/envs.py": {
+        "expected": "6d05d31ea62e752e55b6f569ae48dbb3c4d1aa8fe76b61736abe31e561f45362",
+        "actual": "6d05d31ea62e752e55b6f569ae48dbb3c4d1aa8fe76b61736abe31e561f45362",
+        "match": true
+      },
+      "vllm/forward_context.py": {
+        "expected": "7d9f19ad2797fc8c9fdfdef3f3d739156702d2f6a6d584f4391f7875f7011930",
+        "actual": "7d9f19ad2797fc8c9fdfdef3f3d739156702d2f6a6d584f4391f7875f7011930",
+        "match": true
+      },
+      "vllm/models/step5/nvidia/model.py": {
+        "expected": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+        "actual": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+        "match": true
+      },
+      "vllm/model_executor/layers/fused_moe/router/router_factory.py": {
+        "expected": "c1b24be354a16ad7914725a1e220c4e4113407aa72502e344c5f47295daf8fef",
+        "actual": "c1b24be354a16ad7914725a1e220c4e4113407aa72502e344c5f47295daf8fef",
+        "match": true
+      },
+      "vllm/model_executor/layers/fused_moe/router/routing_simulator_router.py": {
+        "expected": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+        "actual": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+        "match": true
+      }
+    },
+    "errors": [],
+    "environment_overrides": {
+      "VLLM_USE_NCCL_SYMM_MEM": null,
+      "VLLM_BATCH_INVARIANT": null,
+      "VLLM_MOE_ROUTING_SIMULATION_STRATEGY": "position_cyclic"
+    }
+  },
+  "image_source_node_3.json": {
+    "status": "PASS",
+    "sources": {
+      "vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py": {
+        "expected": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e",
+        "actual": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/all2all.py": {
+        "expected": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20",
+        "actual": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/cuda_communicator.py": {
+        "expected": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588",
+        "actual": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/pynccl_allocator.py": {
+        "expected": "5eb6108ef0c8c2b83ff8d312b70a9e60203939edc04461bd4c54cadd30b1ff6b",
+        "actual": "5eb6108ef0c8c2b83ff8d312b70a9e60203939edc04461bd4c54cadd30b1ff6b",
+        "match": true
+      },
+      "vllm/distributed/device_communicators/all_reduce_utils.py": {
+        "expected": "b41e3ab17e21d81c7516cbef29850b0096ad3efd73d23538300af652ffce42d6",
+        "actual": "b41e3ab17e21d81c7516cbef29850b0096ad3efd73d23538300af652ffce42d6",
+        "match": true
+      },
+      "vllm/envs.py": {
+        "expected": "6d05d31ea62e752e55b6f569ae48dbb3c4d1aa8fe76b61736abe31e561f45362",
+        "actual": "6d05d31ea62e752e55b6f569ae48dbb3c4d1aa8fe76b61736abe31e561f45362",
+        "match": true
+      },
+      "vllm/forward_context.py": {
+        "expected": "7d9f19ad2797fc8c9fdfdef3f3d739156702d2f6a6d584f4391f7875f7011930",
+        "actual": "7d9f19ad2797fc8c9fdfdef3f3d739156702d2f6a6d584f4391f7875f7011930",
+        "match": true
+      },
+      "vllm/models/step5/nvidia/model.py": {
+        "expected": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+        "actual": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+        "match": true
+      },
+      "vllm/model_executor/layers/fused_moe/router/router_factory.py": {
+        "expected": "c1b24be354a16ad7914725a1e220c4e4113407aa72502e344c5f47295daf8fef",
+        "actual": "c1b24be354a16ad7914725a1e220c4e4113407aa72502e344c5f47295daf8fef",
+        "match": true
+      },
+      "vllm/model_executor/layers/fused_moe/router/routing_simulator_router.py": {
+        "expected": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+        "actual": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+        "match": true
+      }
+    },
+    "errors": [],
+    "environment_overrides": {
+      "VLLM_USE_NCCL_SYMM_MEM": null,
+      "VLLM_BATCH_INVARIANT": null,
+      "VLLM_MOE_ROUTING_SIMULATION_STRATEGY": "position_cyclic"
+    }
+  }
+}

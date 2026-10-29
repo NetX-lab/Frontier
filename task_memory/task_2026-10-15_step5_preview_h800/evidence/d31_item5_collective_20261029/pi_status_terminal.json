@@ -1,0 +1,75 @@
+{
+ "observed_utc": "2026-10-29T11:51:26.048807Z",
+ "query_method": "RJobClient.api.get_namespaced_custom_object + RJobClient.get_rjob_infos",
+ "job": "exp-1029-193456-740626",
+ "created": "2026-10-29T11:34:56Z",
+ "creator": "i-fengyicheng",
+ "charged_group": "step_main",
+ "preemptible_label": "no",
+ "status": {
+  "phase": "Failed",
+  "startTime": null,
+  "finishTime": "2026-10-29T11:46:54Z",
+  "reason": "RJobFailed",
+  "message": "Tasks with failed status: [default]",
+  "taskStatuses": {
+   "default": {
+    "failed": 4,
+    "taskStage": "stepmind-task-stage-1"
+   }
+  }
+ },
+ "run_time_seconds": 718.0,
+ "tasks": {
+  "default": {
+   "replicas": 4,
+   "gpus_per_task": 8,
+   "positive_tags": [
+    "H200"
+   ]
+  }
+ },
+ "replicas": [
+  {
+   "name": "exp-1029-193456-740626-eccbc87e",
+   "ip": "10.204.13.65",
+   "phase": "Failed",
+   "container_exit_code": null,
+   "restart_count": null,
+   "container_state_read": "unavailable: ForbiddenException (HTTP 403 pods read forbidden for personal credentials)"
+  },
+  {
+   "name": "exp-1029-193456-740626-c81e728d",
+   "ip": "10.204.4.71",
+   "phase": "Failed",
+   "container_exit_code": null,
+   "restart_count": null,
+   "container_state_read": "unavailable: ForbiddenException (HTTP 403 pods read forbidden for personal credentials)"
+  },
+  {
+   "name": "exp-1029-193456-740626-c4ca4238",
+   "ip": "10.204.8.31",
+   "phase": "Failed",
+   "container_exit_code": null,
+   "restart_count": null,
+   "container_state_read": "unavailable: ForbiddenException (HTTP 403 pods read forbidden for personal credentials)"
+  },
+  {
+   "name": "exp-1029-193456-740626-cfcd2084",
+   "ip": "10.204.12.52",
+   "phase": "Failed",
+   "container_exit_code": null,
+   "restart_count": null,
+   "container_state_read": "unavailable: ForbiddenException (HTTP 403 pods read forbidden for personal credentials)"
+  }
+ ],
+ "replica_ip": [
+  "10.204.13.65",
+  "10.204.4.71",
+  "10.204.8.31",
+  "10.204.12.52"
+ ],
+ "host": null,
+ "host_source": "unavailable",
+ "container_exit_code_source": "container-level exit code not readable from this host for this personal identity (pods reads return HTTP 403); replica phase and RJob reason retained instead"
+}

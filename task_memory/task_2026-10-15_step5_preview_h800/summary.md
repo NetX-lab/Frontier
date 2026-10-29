@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record failed collective job, completed RCA/count review and recovery before a new stage. |
 | 2026-10-29 | Record collective observation commit and verified same-allocation experiment; prediction acceptance unchanged. |
 | 2026-10-29 | Native Item 5 succeeded; update active status and next action to local phase attribution. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
@@ -218,8 +219,8 @@ Status as of 2026-10-29:
   native; the native bound on queued dummy steps is not measured yet.
 - **Calibration item 5, DP4 decode device-body gap (diagnostic).** At 9–16 requests per engine
   the native DP4 decode step runs 56.8–59.4 ms on the device; Frontier's DP4 device body is
-  about 50 ms. At DP2 the two agree within about 1 ms. This is most of the G TPOT error. A
-  native h200_64 decode device timeline would attribute it by phase.
+  about 50 ms. At DP2 the two agree within about 1 ms. This is most of the G TPOT error. The
+  completed native h200_64 timeline attributes it by phase below.
 - **Item 5 execution (2026-10-29, continuation).** `exp-1029-175619-544883` completed at
   10:50:32 UTC: all eight replicas Succeeded, 384/384 formal requests, 48/48 warmups, and 96
   traces (804,887,794 bytes). Hardware and routing identity pass. The 780 s sweep covered its
@@ -247,12 +248,16 @@ Status as of 2026-10-29:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Item 5: monitor `exp-1029-193456-740626`, created once at 11:34:56 UTC and queued
-     for 32 non-preemptible H200. Pi `d31-dp4-collective-submit-1029a` keeps its launcher alive;
-     source is clean `dde68f92`, stage `d31_item5_collective01`. The reviewed allocating control
-     and into-output 5→1→5 experiment tests the burst hypothesis. Inspect kernel boundaries,
-     runtime and per-pass CV before deciding a new operator/collective correction and rerunning
-     G. Group-minimum statistics remain diagnostic. Do not resubmit the completed native job.
+  1. Item 5: recover the failed collective experiment using the existing standalone collective
+     CLI and a task-local launcher. `exp-1029-193456-740626` Failed at 11:46:54 UTC after
+     control5 completed; the following native probe rejected legacy token-vector arguments
+     under position routing. RCA is complete and the launcher exited. Existing control rows
+     30/30 and kernel records 10/10 are preserved; no burst comparison or new price exists.
+     Banach accepted the recovery design. Pi prepares a new stage, CPU verify and dry-run, then one
+     new Pi submission of all four invocations on 32 non-preemptible H200. The count review
+     corrects 1,400 to 2,654 explicit gaps; inclusive attention gaps must not be charged twice.
+     Inspect scope/CV/kernel evidence before a concrete correction and G rerun. Do not repeat
+     the completed native timeline or reuse the failed stage.
   2. Item 4 step 4: measure the native bound on dummy steps queued ahead of the device, split
      Frontier's 112 ms dummy device span, fix the cadence model, and rerun G/E.
   3. Item 2b: the decode operator fixes (routed-expert token counts, collective statistic,

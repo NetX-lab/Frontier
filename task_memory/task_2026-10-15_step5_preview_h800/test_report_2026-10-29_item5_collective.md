@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record failed native-probe startup after control timing; CPU reproduction and all original control rows retained. |
 | 2026-10-29 | Record source/topology/shell verification and successful sequence dry-run. |
 | 2026-10-29 | Verify profiler observation fields and record environment limits before the GPU experiment. |
 
@@ -70,3 +71,62 @@ timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /da
 Receipt: `evidence/d31_item5_collective_20261029/verify_sequence.json`; complete command and
 resource output: `dry_run.json` beside it. Pi submission assignment is
 `/data/ycfeng/tmp/ds4_runs/prompts/d31-dp4-collective-submit-1029a.md`. Native results remain pending.
+
+## Actual first allocation and failure — 11:46 UTC
+
+Pi `d31-dp4-collective-submit-1029a` submitted exactly one job,
+`exp-1029-193456-740626`. All four nodes passed ten image source bindings and local source
+integrity. The four nodes had eight H200 GPUs each, driver 570.124.06, with the authorized
+non-preemptible `step_main` identity and local NFS source. All collective subprocesses
+returned 0. The subsequent native-layer probe failed on all 32 ranks at CLI parsing:
+
+```text
+Bound position probe requires explicit input file/IDs, not a legacy token vector
+```
+
+Observed counts: measurements **30/0/0/0**, kernel records **10/0/0/0**, against expected
+30/36/36/36 and 10/12/12/12. Before5/single1/after5 output directories do not exist. The
+platform finished Failed at 11:46:54 UTC; the launcher exited afterward and its 11:46:55
+Job Stop is cleanup. Container exit codes were inaccessible (HTTP403), while torchrun
+recorded rank exits 2 and worker native-probe exits 1. Exact-job RCA returned no live or
+historical Events, no DeepScan flow and no initiating manual-stop evidence; those limited
+negative observations do not establish absence of all external causes. The parser error
+and matching generated arguments directly establish this workload failure.
+
+CPU reproduction (Python 3.10.6, timeout 60s, `ulimit -v 31457280`): generated
+`worker.probe_command` from the submitted control5 job and passed its exact probe arguments
+to `step5_dispatch_probe.parse_args`, with the recorded position strategy and no profile
+manifest. Expected exit 0; actual exit **2**, same message. FAIL reproduced without GPU
+or native imports. Exact command/arguments/stderr: `evidence/d31_item5_collective_20261029/probe_parser_repro.json`.
+
+The original control's 30 rows are positive and finite; all ten independent kernel timeline
+records are present without observation errors. Of 27 device rows, **2** have a queue-hold
+failure. Across all 30 rows, including 3 host/Gloo rows, **24** fail 5% CV under max-rank,
+and **7** fail under group-minimum. No row is admitted. The analysis initially assumed every
+row had a device queue array; the three host rows correctly use null. It now reports the
+host timing domain and a non-applicable queue check, keeping every row. It completed on
+all 30 real rows after that correction. Raw selected files remain at
+`/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029a/scratch/artifacts/control5/`;
+analysis: `evidence/d31_item5_collective_20261029/failed_control_analysis.json`.
+
+The completed control alone cannot test burst length. Recovery design is in the final
+section of `design_2026-10-29_item5_collective.md`; no new allocation or price is yet accepted.
+Original cloud logs remain under
+`/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029a/`.
+Creation-to-finish time includes queuing and is not reported as measured GPU utilization.
+
+## Recovery review and retained-evidence verification
+
+Banach reviewed the final recovery design: **Proceed**, with explicit installed-image identity,
+outer timeout/native exit propagation, and 16 node-exit requirements. Full review:
+`review_2026-10-29_item5_collective_recovery.md`. The kernel-count review is separately archived
+in `review_2026-10-29_item5_kernel_counts.md`; it does not admit new latency inputs.
+
+Local `python3` JSON assertions checked the retained `pi_failure_facts.json`,
+`probe_parser_repro.json` and `failed_control_analysis.json`: expected/actual measurement counts
+30/0/0/0, kernel records 10/0/0/0, parser exit 2, all 30 rows finite/positive, 2 failed device
+queue checks and 3 host-only queue-null rows, 24 max-rank CV failures and 7 group-minimum CV
+failures. **PASS** against the explicitly recorded expectations. `git diff --check`: **PASS**.
+This check rereads local artifacts only; it does not repeat a completed run or establish runtime
+acceptance. Pi `d31-dp4-collective-recovery-1029b` is preparing the new stage and actual CPU
+command/coordination checks. New GPU execution, new prices and G/E reruns are **NOT RUN**.

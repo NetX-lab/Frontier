@@ -1,0 +1,228 @@
+{
+ "allocation": {
+  "charged_group": "step_main",
+  "devices_per_node": 8,
+  "driver": "570.124.06",
+  "gpu_type": "H200",
+  "gpus_per_replica": 8,
+  "hardware_matches": true,
+  "hosts": {
+   "node_0": "gpu-h200-1161.lgcm.sh.istep.fun",
+   "node_1": "gpu-h200-0043.lgcm.sh.istep.fun",
+   "node_2": "gpu-h200-0229.lgcm.sh.istep.fun",
+   "node_3": "gpu-h200-0968.lgcm.sh.istep.fun"
+  },
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "juicefs": "s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp",
+  "nfs_source": "100.96.128.195:/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+  "preemptible": false,
+  "rdma_limits": {
+   "mellanox.com/mlnx_rdma": "1",
+   "rdma/mlnx_shared": "8"
+  },
+  "replicas": 4
+ },
+ "auxiliary_statuses": {
+  "image_source_soft_gate": {
+   "node_0": "PASS",
+   "node_1": "PASS",
+   "node_2": "PASS",
+   "node_3": "PASS"
+  },
+  "source_integrity": {
+   "node_0": "PASS",
+   "node_1": "PASS",
+   "node_2": "PASS",
+   "node_3": "PASS"
+  },
+  "timeline_or_cv_verdict": "not produced",
+  "transport_snapshot": "present for all four nodes (advisory_only)",
+  "validate_result": "absent"
+ },
+ "expected_vs_observed_measurements": {
+  "expected": [
+   30,
+   36,
+   36,
+   36
+  ],
+  "kernel_rows_expected": [
+   10,
+   12,
+   12,
+   12
+  ],
+  "kernel_rows_observed": [
+   10,
+   0,
+   0,
+   0
+  ],
+  "observed_collectives": [
+   30,
+   0,
+   0,
+   0
+  ]
+ },
+ "failure": {
+  "cause": "run_sequence.sh exports VLLM_MOE_ROUTING_SIMULATION_STRATEGY=position_cyclic; step5_dispatch_probe.py then requires --routing-input-file and --moe-input-ids and rejects --tokens-per-dp-rank. control5/job.json has no profile_manifest, so worker.probe_command takes the legacy-token-vector branch and passes --tokens-per-dp-rank.",
+  "observed_message": "step5_dispatch_probe.py: error: Bound position probe requires explicit input file/IDs, not a legacy token vector",
+  "platform_stop": "RJobFailed",
+  "preemption_or_oom_evidence": "none returned (0 live/historical events for job and replica, no DeepScan flow, audit has no manual stop row)",
+  "rank_exitcodes": "exitcode 2 on ranks 0-7 of each node (torchrun reports exit 1)",
+  "rca_evidence": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029a/scratch/rca_evidence",
+  "stage": "control5 native probe (second phase of the first invocation)",
+  "stop_actor": "UNKNOWN external actor (none found); terminal transition driven by failed task; launcher Job Stop 11:46:55Z is cleanup after finish 11:46:54Z",
+  "system_stop_reason": "Task fail policy [any] caused undesired running replicas."
+ },
+ "invocations": {
+  "after5": {
+   "output_dir_present": false,
+   "ran": false
+  },
+  "before5": {
+   "output_dir_present": false,
+   "ran": false
+  },
+  "control5": {
+   "collective_returncode": 0,
+   "collectives": {
+    "cases_per_pass": 10,
+    "cv_status": "not computed",
+    "forward_totals_rows": 3,
+    "kernel_rows": 10,
+    "measurements_rows": 30,
+    "passes": 3,
+    "summary_csv_rows": 30,
+    "validation_json": "absent (sequence aborted before analyze_result)"
+   },
+   "native_dispatch_dir": "absent in cloud (probe exited at argument parsing)",
+   "native_dispatch_receipts": "artifacts/control5/runtime_receipts/*.json (copied from sequence control5/runtime, worker-written)",
+   "native_probe_returncode": 1,
+   "ran": true
+  },
+  "single1": {
+   "output_dir_present": false,
+   "ran": false
+  }
+ },
+ "job": {
+  "charged_group": "step_main",
+  "created": "2026-10-29T11:34:56Z",
+  "creator": "i-fengyicheng",
+  "finish": "2026-10-29T11:46:54Z",
+  "message": "Tasks with failed status: [default]",
+  "name": "exp-1029-193456-740626",
+  "phase": "Failed",
+  "preemptible_label": "no",
+  "reason": "RJobFailed",
+  "task_statuses": {
+   "default": {
+    "failed": 4,
+    "taskStage": "stepmind-task-stage-1"
+   }
+  },
+  "uid": "39c5ccf0-f450-42db-9656-b6d23147cb33"
+ },
+ "launcher": {
+  "exit_reason": "spawn_tasks raised RuntimeError on platform Failed, then atexit Job Stop 2026-10-29T11:46:55Z",
+  "log": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective01/launcher.log",
+  "pid": 2316384,
+  "state": "exited"
+ },
+ "limits": [
+  "container exit codes unreadable from this host (403 pods read)",
+  "only control5 produced artifacts; three invocation output dirs remain absent",
+  "no validation/CV/branch verdict exists for the collected rows",
+  "measurement validity analysis belongs to the lead"
+ ],
+ "observed_utc": "2026-10-29T11:52:58.123311Z",
+ "paths": {
+  "cloud_control5": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029a",
+  "cloud_retained_bulky": [
+   "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029a/node_0/worker.log",
+   "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029a/node_1/worker.log",
+   "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029a/node_2/worker.log",
+   "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029a/node_3/worker.log"
+  ],
+  "downloaded": [
+   "artifacts/control5/collectives/forward_totals.csv",
+   "artifacts/control5/collectives/kernels.jsonl",
+   "artifacts/control5/collectives/measurements.jsonl",
+   "artifacts/control5/collectives/plan.json",
+   "artifacts/control5/collectives/summary.csv",
+   "artifacts/control5/job.json",
+   "artifacts/control5/node_0/collective_exit.json",
+   "artifacts/control5/node_0/manifest.json",
+   "artifacts/control5/node_0/native_probe_exit.json",
+   "artifacts/control5/node_0/source_integrity.json",
+   "artifacts/control5/node_0/transport_snapshot.json",
+   "artifacts/control5/node_1/collective_exit.json",
+   "artifacts/control5/node_1/manifest.json",
+   "artifacts/control5/node_1/native_probe_exit.json",
+   "artifacts/control5/node_1/source_integrity.json",
+   "artifacts/control5/node_1/transport_snapshot.json",
+   "artifacts/control5/node_2/collective_exit.json",
+   "artifacts/control5/node_2/manifest.json",
+   "artifacts/control5/node_2/native_probe_exit.json",
+   "artifacts/control5/node_2/source_integrity.json",
+   "artifacts/control5/node_2/transport_snapshot.json",
+   "artifacts/control5/node_3/collective_exit.json",
+   "artifacts/control5/node_3/manifest.json",
+   "artifacts/control5/node_3/native_probe_exit.json",
+   "artifacts/control5/node_3/source_integrity.json",
+   "artifacts/control5/node_3/transport_snapshot.json",
+   "artifacts/control5/runtime_receipts/node_0_collective_exit.json",
+   "artifacts/control5/runtime_receipts/node_0_native_probe_exit.json",
+   "artifacts/control5/runtime_receipts/node_1_collective_exit.json",
+   "artifacts/control5/runtime_receipts/node_1_native_probe_exit.json",
+   "artifacts/control5/runtime_receipts/node_2_collective_exit.json",
+   "artifacts/control5/runtime_receipts/node_2_native_probe_exit.json",
+   "artifacts/control5/runtime_receipts/node_3_collective_exit.json",
+   "artifacts/control5/runtime_receipts/node_3_native_probe_exit.json",
+   "artifacts/control5/runtime_receipts/ready.json"
+  ],
+  "local_scratch": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029a/scratch",
+  "log_tails": [
+   "ctrl5_tails/node_0.worker.tail.log",
+   "ctrl5_tails/node_1.worker.tail.log",
+   "ctrl5_tails/node_2.worker.tail.log",
+   "ctrl5_tails/node_3.worker.tail.log"
+  ]
+ },
+ "replicas": [
+  {
+   "container_exit_code": "unavailable: HTTP 403 pods read",
+   "ip": "10.204.13.65",
+   "name": "exp-1029-193456-740626-eccbc87e",
+   "node": null,
+   "phase": "Failed",
+   "restart_count": "unavailable: HTTP 403 pods read"
+  },
+  {
+   "container_exit_code": "unavailable: HTTP 403 pods read",
+   "ip": "10.204.4.71",
+   "name": "exp-1029-193456-740626-c81e728d",
+   "node": null,
+   "phase": "Failed",
+   "restart_count": "unavailable: HTTP 403 pods read"
+  },
+  {
+   "container_exit_code": "unavailable: HTTP 403 pods read",
+   "ip": "10.204.8.31",
+   "name": "exp-1029-193456-740626-c4ca4238",
+   "node": null,
+   "phase": "Failed",
+   "restart_count": "unavailable: HTTP 403 pods read"
+  },
+  {
+   "container_exit_code": "unavailable: HTTP 403 pods read",
+   "ip": "10.204.12.52",
+   "name": "exp-1029-193456-740626-cfcd2084",
+   "node": null,
+   "phase": "Failed",
+   "restart_count": "unavailable: HTTP 403 pods read"
+  }
+ ]
+}

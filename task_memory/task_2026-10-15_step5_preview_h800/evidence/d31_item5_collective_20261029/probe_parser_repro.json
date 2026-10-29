@@ -1,0 +1,33 @@
+{
+  "command": [
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-m",
+    "torch.distributed.run",
+    "--nproc-per-node=8",
+    "--nnodes=4",
+    "--node-rank=0",
+    "--master-addr=localhost",
+    "--master-port=29611",
+    "-m",
+    "frontier.profiling.collectives.step5_dispatch_probe",
+    "--model-path",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective01/control5/model_metadata",
+    "--output-dir",
+    "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029a/native_dispatch",
+    "--tensor-parallel-size",
+    "8",
+    "--data-parallel-size",
+    "4",
+    "--gpus-per-node",
+    "8",
+    "--tokens-per-dp-rank",
+    "16",
+    "16",
+    "16",
+    "16"
+  ],
+  "parser_exit": 2,
+  "stderr": "usage: - [-h] --model-path MODEL_PATH --output-dir OUTPUT_DIR\n         [--tensor-parallel-size TENSOR_PARALLEL_SIZE]\n         [--data-parallel-size DATA_PARALLEL_SIZE]\n         [--gpus-per-node GPUS_PER_NODE]\n         [--tokens-per-dp-rank TOKENS_PER_DP_RANK [TOKENS_PER_DP_RANK ...]]\n         [--routing-input-file ROUTING_INPUT_FILE]\n         [--moe-input-ids MOE_INPUT_IDS [MOE_INPUT_IDS ...]]\n         [--disable-custom-all-reduce] [--dry-run]\n-: error: Bound position probe requires explicit input file/IDs, not a legacy token vector\n",
+  "expected_parse_exit": 0,
+  "result": "FAIL"
+}
