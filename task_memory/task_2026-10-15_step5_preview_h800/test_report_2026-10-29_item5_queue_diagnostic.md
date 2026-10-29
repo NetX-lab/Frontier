@@ -87,3 +87,30 @@ raw events. The same direct-check command now passes six checks, including missi
 end, null scope time and empty event rows. Evidence versions r1 preserve this
 verification separately; earlier five-check evidence remains. Parent closes P2.
 No numerical/simulator change resulted. All source is ready for a fresh clean stage.
+
+## Fresh stage acceptance and Pi dispatch
+
+Committed source: 8134b796. Clean detached worktree:
+/data/ycfeng/Frontier/.worktrees/step5-d31-queue-8134b79.
+Fresh stage: task_memory/step5_comm/d31_item5_queue01.
+Preparation and verification commands:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_queue_20261029/prepare_queued.py /data/ycfeng/Frontier/.worktrees/step5-d31-queue-8134b79
+PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_queue_20261029/verify_stage.py
+```
+
+PASS: eight checks, 210 prepared source files and
+12 frozen stage files. Actual worker command selects the
+new diagnostic script with 4 nodes and 8 local ranks; no native-layer probe executes.
+The actual worker CLI and diagnostic --list-cases succeed with a shadow tests
+package. Inert dry-run uses 32 non-preemptible H200, step_main, pinned routing
+image and current-machine source mount. No CUDA/platform operations occurred in
+these CPU commands.
+
+Pi dispatch: d31-dp4-queue-submit-1029f, session
+12c8ad9c-f8ff-4b70-951c-6eaff8cd3c29, supervisor PID3967407. Assignment authorizes
+one new allocation and terminal observation/download only. Platform submission
+and runtime results are pending; this dispatch is not a job-success claim.
+Exact prompt: /data/ycfeng/tmp/ds4_runs/prompts/d31-dp4-queue-submit-1029f.md.
+Cloud output: /mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_queue_b16_20261029a.

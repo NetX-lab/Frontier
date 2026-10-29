@@ -1,0 +1,59 @@
+{
+  "engine": {
+    "tensor_parallel_size": 8,
+    "data_parallel_size": 4,
+    "pipeline_parallel_size": 1,
+    "enable_expert_parallel": true,
+    "all2all_backend": "allgather_reducescatter",
+    "dtype": "bfloat16",
+    "async_scheduling": false,
+    "disable_custom_all_reduce": false,
+    "moe_backend": "auto"
+  },
+  "gpus_per_node": 8,
+  "warmup_calls": 3,
+  "repeats": 30,
+  "calls_per_repeat": 5,
+  "passes": 3,
+  "shuffle_seed": 20261020,
+  "grid": {
+    "scenarios": [
+      {
+        "name": "graph_decode_b16",
+        "tokens_per_dp_rank": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "logit_rows_per_dp_rank": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "cuda_graph": true
+      }
+    ],
+    "native_call_names": [
+      "moe_dispatch_all_gatherv_bf16"
+    ]
+  },
+  "model_config": "/data/ycfeng/Frontier/.worktrees/step5-d31-queue-8134b79/data/config/models/stepfun-ai__Step-5-Preview.json",
+  "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_queue_b16_20261029a/collectives",
+  "diagnostic_repeats": 3,
+  "phases": [
+    {
+      "name": "before5",
+      "calls_per_repeat": 5
+    },
+    {
+      "name": "single1",
+      "calls_per_repeat": 1
+    },
+    {
+      "name": "after5",
+      "calls_per_repeat": 5
+    }
+  ]
+}

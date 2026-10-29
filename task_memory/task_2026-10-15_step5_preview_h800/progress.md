@@ -242,7 +242,7 @@
 ## Item 5 queue-matched diagnostic preparation (2026-10-29)
 
 - completed — Godel review accepts no-price disposition; archived in `review_2026-10-29_item5_collective_scope.md`. Only b16 BF16 dispatch is selected for a queue-matched follow-up; latest design records hypotheses, observations and stop conditions.
-- completed — Codex Dewey delivered queued_replay_diagnostic.py and 25 focused CPU checks. Primary combined tests pass 246/246; five direct analyzer checks pass. All numeric phases precede profiler; graph/count and actual gpu_repeat reuse are covered. Godel approved the producer; parent closed analyzer P2 for partial-event retention with six direct checks. Fresh stage generator is prepared; no simulator/predictor change or GPU submission yet.
+- completed — Codex Dewey delivered queued_replay_diagnostic.py and 25 focused CPU checks. Primary combined tests pass 246/246; five direct analyzer checks pass. All numeric phases precede profiler; graph/count and actual gpu_repeat reuse are covered. Godel approved the producer; parent closed analyzer P2 for partial-event retention with six direct checks. Source committed 8134b796. Fresh queue01 stage passes eight source/CLI/command/dry-run checks; Pi d31-dp4-queue-submit-1029f (session12c8ad9c-f8ff-4b70-951c-6eaff8cd3c29) is authorized to submit once and retain results. Actual platform name/status pending; no simulator/predictor change.
 - completed — Resume checks: HEAD 4e21db54, protected unrelated paths preserved. Host has python3; bare python is absent. One attempted read used the wrong shared-worker path; the actual task-local stage04 worker is inspected and reused. No runtime failure occurred.
 
 ## Item 5 paired collective completion (2026-10-29)

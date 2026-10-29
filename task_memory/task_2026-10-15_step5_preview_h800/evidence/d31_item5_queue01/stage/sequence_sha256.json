@@ -1,0 +1,14 @@
+{
+  "run_collective_on_worker.sh": "5c5c25d75442216d022d4900d19cbc8ac242a8ea9e7ee3fa22100357331689d6",
+  "inspect_image.py": "f9394b34cfaf0c7757097bbd46948d233c3a9f42a9afd60d4bf9df484bae93c0",
+  "expected_image_sources.json": "afc6845fbc1fd00dc8dc898e2f0d9c66a48ff0c0bfaf0852278c01dec0917ab2",
+  "collective_worker.py": "02711be0c0e4e77b5604f54158fe5ae011bccc549a3ba5ec59c3d7450037190f",
+  "run_sequence.sh": "8f0229fd74d81f787f842a85efe8a3a1afc86a16b53087a0dcd220d84fde1f1e",
+  "sequence.json": "d681a61788a301ef4f2c794a7d466438baba3e0f2193b93ac304f8aaf6f6f4e6",
+  "submit_sequence.py": "408d7a69c865989f5919d7d5d04160a1caa70549f17ccef5c020d9905946a18a",
+  "submit_with_env.sh": "d6809c40044672ef1ed1669a021bcc30219b8f20a55318245d15dabae9498120",
+  "diagnostic/benchmark.json": "64e122ffed776dd9a6e3cf83126e76517215c6aab83844b88418c8aca8604bcb",
+  "diagnostic/submit_with_env.sh": "e7155a01390a9bfad2c8cdee0a522af76d5aa8cec696de4efc7d385e90feb149",
+  "diagnostic/job.json": "39f65e05aebccedd18f9099df83e0dc45f925b1a62c0c23cb7c78e40e2d6f323",
+  "diagnostic/model_metadata/config.json": "e535c5c9e6385e5c39d55daf346fc0b42dd93496bf5e540ea442168b2524bb63"
+}

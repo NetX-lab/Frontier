@@ -1,0 +1,94 @@
+STEP5_COMM_ADVISORY job {}
+STEP5_COMM_ADVISORY source_integrity {"status": "PASS"}
+STEP5_COMM_ADVISORY manifest {"status": "CPU_ONLY"}
+STEP5_COMM_ADVISORY transport_snapshot {"status": "CPU_ONLY"}
+STEP5_COMM_ADVISORY image_source {"status": "CPU_ONLY"}
+STEP5_COMM_START d31_h200_dp4_queue_b16_20261029a kun-workspace-vgen2
+{
+  "status": "PASS",
+  "source_commit": "8134b796d865da068206c961953d1e4b1cb9926e",
+  "source_files": 210,
+  "stage_files": 12,
+  "actual_worker_command": [
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-m",
+    "torch.distributed.run",
+    "--nproc-per-node=8",
+    "--nnodes=4",
+    "--node-rank=0",
+    "--master-addr=192.0.2.1",
+    "--master-port=29610",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-queue-8134b79/tests/integration/step5_comm/queued_replay_diagnostic.py",
+    "--config",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-queue-8134b79/task_memory/step5_comm/d31_item5_queue01/diagnostic/benchmark.json"
+  ],
+  "selection": {
+    "name": "moe_dispatch_all_gatherv_bf16",
+    "op": "all_gatherv",
+    "group": "dp",
+    "dim": 0,
+    "columns": [
+      4096,
+      8,
+      8
+    ],
+    "dtypes": [
+      "bfloat16",
+      "float32",
+      "int32"
+    ],
+    "shard_rows": [
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16
+    ],
+    "calls_per_forward": 3,
+    "source": "naive_dp_ep.py:prepare; all2all.py:AgRsAll2AllManager.dispatch",
+    "captured": true
+  },
+  "checks": [
+    "clean_source",
+    "frozen_stage",
+    "source_hashes",
+    "shadow_worker_cli",
+    "actual_diagnostic_cli",
+    "dry_run",
+    "shell_syntax",
+    "actual_worker_command"
+  ],
+  "stage": "/data/ycfeng/Frontier/.worktrees/step5-d31-queue-8134b79/task_memory/step5_comm/d31_item5_queue01",
+  "gpus": 32,
+  "measurements": 9,
+  "diagnostic_rows": 9,
+  "native_probe_executed": false,
+  "limits": "CPU source/CLI/command checks only; no platform, CUDA or cloud operation"
+}

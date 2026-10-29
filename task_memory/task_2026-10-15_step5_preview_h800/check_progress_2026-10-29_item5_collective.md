@@ -4,7 +4,7 @@ Modification History
 
 | Date | Change |
 | --- | --- |
-| 2026-10-29 | Review 已完成；限定 b16 queue 对照，停止不具备因果解释的价格修正。 |
+| 2026-10-29 | Review 与实现/CPU/新stage准备完成；Pi 只执行一次 b16 queue 对照。 |
 | 2026-10-29 | stage04 已成功完成，配对数据齐全；返回数值归因，停止扩展 launcher。 |
 
 **汇总：** PASS 11｜BLOCKED/FAILED/SKIPPED 4｜TODO 5
@@ -26,7 +26,7 @@ Modification History
 | stage04 import repair / verification | PASS | 39 checks 和真实入口对照。 |
 | 四段 collective 测量 | PASS | 12:31:52 UTC Succeeded；138 measurement、46 kernel、16 exits。 |
 | collective no-price review | PASS | Godel 认可不准入；选定唯一 queue 对照。 |
-| b16 queue 对照 | TODO | 实现与 fresh stage 准备并行，未提交。 |
+| b16 queue 对照 | TODO | 实现246检查与6个直接检查通过；fresh stage八项verify/dry-run通过，Pi已接单。 |
 | Item 5 correction/G rerun | TODO | 单次事件时间升高，但 CV/计时范围尚不支持新价格。 |
 | Item 4 step 4 | TODO | 用户要求在 Item 5 后。 |
 | Item 2b 剩余修正 | TODO | 共用修正只做一次。 |
@@ -39,7 +39,7 @@ Modification History
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1 工具打磨 | CLEAR | 没有继续修改 launcher；复用分析器。原始日志检查直接确认测量的数据传输方式。 |
+| D1 工具打磨 | CLEAR | 新诊断只补上 review 指出的 queue 条件差异；既有 source/worker/resource 机制复用，八项入口验证后停止扩展。 |
 | D2 细节反复重试 | CLEAR | 原入口修复已被实际作业验证，无重复提交；此前 D2 已纠正。 |
 | D3 支线问题修补 | CLEAR | parser 字面量遗漏仅记录，不修改；六个 deferred 项未动。 |
 | D4 可并行任务停滞 | CLEAR | 数值分析、只读 transport 核对和 lead 审阅并行；后续用户指定顺序不变。 |
