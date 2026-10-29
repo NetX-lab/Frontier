@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Close runtime review and final77/77 fidelity with519/519 clean-cache equality; prepare finite native measurements. |
 | 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
@@ -30,7 +31,30 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — A3/D producer verified; covered inference next (2026-10-30)
+## Current continuation — A3/D runtime verified (2026-10-29 UTC)
+
+The final candidate27b6609f and all12 development source/test files match.
+public17 passes3/97.45s. Original session41841 completed77/77; final comparator
+session15967 exits0:77 identical,519/519 clean-cache inventories, zero source
+or evidence findings. Volta closes Standards/Spec including both parse fixes.
+Do not rerun the baseline, public checks or fidelity. Source commit follows the
+record update; next is the finite DECODE TP8/DP4/EP32 operator stage.
+
+Scratch: /data/ycfeng/tmp/d31_item2b_curves_20261030. Reports:
+`test_report_2026-10-29_item2b_curve_runtime.md` and matching review/checkpoint.
+The8 baseline regression failures are retained; the single new warm-point
+failure is fixed and verified with unchanged thresholds. All test timings are
+CPU fixtures; real H200 observations, CV and held-out/coverage admission remain.
+
+Measurement preparation is assigned to the same Volta agent,
+01a18902-1b1b-7ad1-b6b3-c061892cc727, with document write scope only. Collect its
+`measurement_plan_2026-10-29_item2b_curves.md` before new stage generation.
+Use first finite width16-per-source/gathered64 package; no full30024-cell grid.
+Generate a fresh stage, verify, dry-run and submit once through Pi. C's two
+boundary gaps can proceed during native work. B stays unchanged. G w01_q2 stays
+the baseline; E's w02 cadence rejection remains. No active task GPU job.
+
+## Historical continuation — A3/D producer verified; covered inference next (2026-10-30)
 
 Original G and E w02 are complete and verified. G: 128 requests, exact summary
 and compare rebuilds, 14/14 at 30%, 13/14 at 10%; TTFT +4.1959%, TPOT p95

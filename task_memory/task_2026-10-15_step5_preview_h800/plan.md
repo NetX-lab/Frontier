@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify A3/D shared runtime: ordinary review closed, no new affected regression, final clean77/77 fidelity and equal519/519 cache inventories. |
 | 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
@@ -370,24 +371,31 @@ Calibration order for E, after the first error table:
       within fixed physical-width/native partitions, with the existing load RF.
       The rejected exact-vector proposal is not an intermediate implementation.
       New curves use D31's shared manager; unsupported independent construction
-      rejects the new contract. Producer serialization, full model identity,
-      dtype/layout communication checks and count/merge ownership are specified.
+      rejects the new contract. Producer serialization/identity is committed at
+      4a07ce70. Count-domain and actual P/D runtime are implemented: ordered-count
+      admission, exact empty/source-local queries, native binding/dispatch checks,
+      both result types and kernel-count/merge ownership pass final public17.
+      Ordinary review including the parse-reuse follow-up is closed; fresh
+      clean candidate27b6609f passes77/77 identical, comparator0, with equal
+      clean519/519 cache inventories and no provenance/evidence findings.
+      Current12 source/test files match that candidate. This is CPU capability only;
+      H200 observations and canonical coverage remain pending.
       CPU examples accept 30/30 DP2 and 29/29 DP4 non-exact query rows; these are
       constructed inputs, not GPU measurements or canonical coverage. The
       corresponding statistics hull accepted only 1/30 and 0/29.
       E w02 completed on October 30 and fails the cadence condition (TTFT +19.1%,
       p95 +35.0%; required all rows within 5.4%). Cadence is not admitted.
-      E/L2 can proceed while the original frozen G run finishes, independently of A3/D measurement
-      readiness. B stays unchanged; C is limited to two boundary-owned gaps.
+      Original frozen G is now fully collected; its improved TTFT does not override
+      the failed E cadence condition. E/L2 source work is complete. B stays unchanged; C is limited to two boundary-owned gaps.
       E source correction is verified on October 30: selected native identity,
       paired omission and old-cache transition; 134 checks, actual dummy31.490020ms
       and clean77/77 fidelity. L2 source/CPU is also verified: 68 distinct checks,
       ordinary review with zero findings, clean77/77 fidelity and equal cache
       inventories (test_report_2026-10-30_item2b_l2.md). A3/D producer/identity
       is now verified: ordinary review0 findings, regression166 passed/142 skipped,
-      clean77/77 identical and equal cache inventories. Covered inference is next
-      (test_report_2026-10-30_item2b_curves_producer.md). Real L2 timing/CV and new profile admission,
-      A3/D implementation, coverage and canonical accuracy remain pending. The 680 retained native-identity rows lack position native-context
+      clean77/77 identical and equal cache inventories. Covered inference is now verified as recorded above
+      (test_report_2026-10-29_item2b_curve_runtime.md). Real L2 timing/CV, new
+      profile admission, coverage and canonical accuracy remain pending. The 680 retained native-identity rows lack position native-context
       columns and must not be relabeled as the required measurements.
       The earlier 41.0 ms combined estimate and approximately 9% missing-C estimate are
       withdrawn: they used the invalid half-wave gap count. Items 2b and 4 get separate design documents; item 4 goes first because

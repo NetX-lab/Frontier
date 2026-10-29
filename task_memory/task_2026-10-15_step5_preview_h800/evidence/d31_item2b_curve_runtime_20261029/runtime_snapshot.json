@@ -1,0 +1,19 @@
+{
+  "base": "4a07ce706f1c5cc2cba4e00397ef4f39f1511b62",
+  "candidate": "e2704d80085aabe7d556176d5616378b7cb8f8ce",
+  "worktree": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-runtime-20261029",
+  "paths": [
+    "frontier/execution_time_predictor/moe_operator_curves.py",
+    "frontier/execution_time_predictor/step5_moe_curves.py",
+    "frontier/execution_time_predictor/moe_routing_workload.py",
+    "frontier/execution_time_predictor/prediction_family_trainers.py",
+    "frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py",
+    "frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py",
+    "frontier/execution_time_predictor/step5.py",
+    "frontier/moe_routing_policy.py",
+    "tests/unit/test_moe_operator_curves.py",
+    "tests/unit/test_step5_moe_curves_runtime.py",
+    "tests/unit/test_moe_routing_runtime.py",
+    "tests/unit/test_step5_measured_ffn.py"
+  ]
+}

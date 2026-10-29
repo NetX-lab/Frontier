@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify A3/D shared runtime and final clean77/77 fidelity; proceed to finite native operator measurements. |
 | 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
@@ -135,15 +136,26 @@ task. Read these first:
 
 ### Status in plain words
 
-- **A3/D producer/identity verified:** legacy absence, explicit coverage, DP2/DP4 package geometry and full fixed-width registration pass source checks and ordinary review. Clean77/77 identical, comparator0 and equal cache inventories; report test_report_2026-10-30_item2b_curves_producer.md. Count-domain/runtime integration and actual H200 measurements remain pending.
+- **A3/D runtime source/CPU verified:** actual shared DP2/DP4 P/D callers support
+  ordered-count curves, exact source pairs and separate empty launch kinds.
+  Final clean candidate27b6609f passes3 public/warm-point checks; the affected
+  regression's one new parsing failure is corrected, with8 baseline failures
+  retained. Ordinary review including the final parse follow-up is closed.
+  Fresh77/77 fidelity is identical, comparator0, equal519/519 clean-cache
+  inventories and no provenance/evidence findings. All12 source/test files
+  match the verified candidate. See
+  `test_report_2026-10-29_item2b_curve_runtime.md`. H200 timing, source coverage,
+  routing-switch acceptance and new G/E remain unverified.
 
-- **Item 2b L2 source/CPU verified:** 68 distinct checks, ordinary review with zero findings, and clean 77/77 identical fidelity. One buffer per device evicts before actual observations; physical-cell traces repeat 20 times. No H200 row has been collected or admitted by this step. See `test_report_2026-10-30_item2b_l2.md`. Continue A3/D producer/identity and covered inference.
+- **A3/D producer/identity verified:** legacy absence, explicit coverage, DP2/DP4 package geometry and full fixed-width registration pass source checks and ordinary review. Clean77/77 identical, comparator0 and equal cache inventories; report test_report_2026-10-30_item2b_curves_producer.md. Count-domain/runtime integration is verified above; actual H200 measurements remain pending.
+
+- **Item 2b L2 source/CPU verified:** 68 distinct checks, ordinary review with zero findings, and clean 77/77 identical fidelity. One buffer per device evicts before actual observations; physical-cell traces repeat 20 times. No H200 row has been collected or admitted by this step. See `test_report_2026-10-30_item2b_l2.md`. Continue fresh L2-evicted H200 measurements with the verified A3/D runtime.
 
 - **Item 2b E source correction verified:** native grouped-expert scope removes duplicate shuffle and its count, including shuffle-first calls. The existing cache key now includes that scope, preserving old cache files. 134 checks pass; nine baseline failures remain unchanged. Actual dummy31.490020ms, 0.742145ms removed with complete operator reconciliation; clean77/77 fidelity and519/519 cache inventory equality. See `test_report_2026-10-30_item2b_e.md`. L2 is now verified as recorded above; A3/D and new G/E remain.
 
 Status as of 2026-10-30:
 
-- **Item 2b design reviewed:** E/L2 retain their prior selected-model/count and per-observation eviction requirements. A3/D now has a reviewed operator_curves design: ordered local-count support within exact physical-width/native partitions, existing load-statistics RF, complete producer/identity propagation, shared-manager construction and ordinary communication/count ownership. The unimplemented exact-vector proposal was rejected. CPU examples accept 30/30 DP2 and 29/29 DP4 non-exact query rows; this demonstrates a useful domain in those examples, not measured latency or canonical coverage. See `design_2026-10-29_item2b.md`, `review_2026-10-29_item2b_coverage.md`, and `test_report_2026-10-29_item2b_design.md`. E source correction is now verified as recorded above; A3/D code, new measurements and routing switch remain pending.
+- **Item 2b design reviewed:** E/L2 retain their prior selected-model/count and per-observation eviction requirements. A3/D now has a reviewed operator_curves design: ordered local-count support within exact physical-width/native partitions, existing load-statistics RF, complete producer/identity propagation, shared-manager construction and ordinary communication/count ownership. The unimplemented exact-vector proposal was rejected. CPU examples accept 30/30 DP2 and 29/29 DP4 non-exact query rows; this demonstrates a useful domain in those examples, not measured latency or canonical coverage. See `design_2026-10-29_item2b.md`, `review_2026-10-29_item2b_coverage.md`, and `test_report_2026-10-29_item2b_design.md`. E source correction is now verified as recorded above; A3/D source/CPU is now verified above; new measurements and routing switch remain pending.
 
 - **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native bounds and the 112 ms component split are complete with explicit limits. The family correction is committed as `c6526b39` and reviewed, with actual 32.232165 ms DES closure and 77/77 identical default results. Both cache listings match 519/519; the official cache-clean flag remains unverified because --clean-cache was omitted. E w02 completed (128/128 requests, exact summary/compare rebuild): TTFT +19.1%, p95 +35.0%; 12/14 rows pass 30%, 10/14 pass 10%. Cadence fails the required E band and is not admitted. Original G w02 is verified from frozen `step5-d31-family-c6526b3`: 128/128, exact summary/compare rebuilds, 14/14 at 30%, 13/14 at 10%; TTFT +4.1959%, TPOT p95 -10.3122%. Cadence remains rejected by E. See test_report_2026-10-29_item4_w02_reruns.md. See test_report_2026-10-29_item4_family_fix.md. Report `test_report_2026-10-29_item4_join.md`.
 
@@ -279,15 +291,14 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Producer/identity verification is complete: record its scoped commit and
-     continue the covered-inference implementation. No baseline rerun is needed.
-  2. Implement the reviewed ordered-count domain, active/empty count rules,
-     shared P/D binding and both public queries, preserving communication and
-     merge ownership. E and L2 source steps are verified; do not repeat them.
-  3. Collect fresh role/topology operator rows and held-out queries with L2
-     eviction. Admit only CV <=5% and covered inputs, then rerun clean G/E.
-     B remains unchanged; C has only two boundary-owned counts. Item 5's
-     residual remains open; its closed diagnostic campaign is not repeated.
+  1. The runtime source slice is verified; final clean27b6609f fidelity, ordinary
+     review and affected checks are complete. Do not repeat them.
+  2. Build the first finite DECODE TP8/DP4/EP32 operator package from the existing staging owner.
+     Measure L2-evicted source-local pairs, empty scopes, count-domain vertices
+     and held-out queries. Require CV<=5% and report each intended input gap
+     before switching routing or rerunning clean G/E.
+  3. C has two boundary-owned counts; B's statistic remains unchanged. Item5's
+     residual remains open, without repeating its closed diagnostic campaign.
   4. Original G/E w02 are fully collected. E rejects cadence, so it remains off.
      DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning,
      PREFILL output host time and simulator wall time remain deferred.

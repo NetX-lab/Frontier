@@ -30,6 +30,7 @@ from frontier.moe_load_imbalance import (
 )
 from frontier.moe_routing_runtime import resolve_moe_gating_routing_runtime_path
 from frontier.moe_routing_policy import WaveRoutingSource, resolve_routing_count_policy
+from frontier.execution_time_predictor.step5_moe_curves import Step5MoEOperatorCurves
 from frontier.types import ClusterType
 from typing import Dict, List, Mapping, Optional
 
@@ -121,7 +122,7 @@ def _normalize_routing_details_for_trace(
     return normalized
 
 
-class MoeRoutingWorkload:
+class MoeRoutingWorkload(Step5MoEOperatorCurves):
     """Expert-load distribution and per-lane routed workload."""
 
     def _step5_routed_layer_group(self, layer_id):
@@ -207,6 +208,9 @@ class MoeRoutingWorkload:
                 continue
             binding = self._model_manager._native_measurement_binding(
                 self._model_manager._measurement_identity(model))
+            from frontier.moe_load_imbalance import moe_prediction_coverage
+            if moe_prediction_coverage(binding["selected_native_metadata"].get("moe_prediction_coverage")).uses_count_domain:
+                continue
             if binding["selected_native_metadata"]["moe_layer_ids"] == group.row_metadata()["moe_layer_ids"]:
                 contexts.update(self._step5_model_points(model).get((lane.ep_id, lane.routed_token_count, frames), {}))
         if len(contexts) != 1: raise ValueError("Position expert query lacks a unique actual source/native point receipt")
@@ -756,6 +760,7 @@ class MoeRoutingWorkload:
         *,
         batch: Optional[Batch] = None,
         native_context=None,
+        native_binding=None,
     ) -> Dict[str, float]:
         """Features of the on-demand grouped-GEMM model for one EP lane.
 
@@ -770,8 +775,23 @@ class MoeRoutingWorkload:
             if native_context is None:
                 raise ValueError("Position expert features require the actual selected native context")
             from frontier.execution_time_predictor.step5_cost import step5_native_expert_features
-            model, _ = self._step5_ffn_model("moe_grouped_gemm", context=native_context)
-            schema = moe_grouped_gemm_schema(model._frontier_feature_names, native_context=native_context)
+            model, _ = self._step5_ffn_model("moe_grouped_gemm", context=native_context, native_binding=native_binding)
+            from frontier.moe_load_imbalance import moe_prediction_coverage, moe_operator_curve_features
+            from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
+            selected = PredictionModelRegistry._measurement_identity(model)["selected_native_metadata"]
+            if isinstance(selected, str):
+                selected = json.loads(selected)
+            coverage = moe_prediction_coverage(selected.get("moe_prediction_coverage"))
+            schema = moe_grouped_gemm_schema(model._frontier_feature_names, native_context=native_context,
+                prediction_coverage=coverage.name)
+            if coverage.uses_count_domain:
+                contract = self._model_config.get_model_architecture_profile().resolve_layer_contract(
+                    self._model_config, layer_id=self._step5_layer_metadata.attention_spec.global_layer_id,
+                    operator_name="moe_grouped_gemm", moe_tp_size=self._moe_tp_size,
+                    expert_parallel_size=self._moe_ep_size)
+                return moe_operator_curve_features(physical_rows=lane_workload.routing_source.gathered_physical_rows,
+                    expert_token_counts=lane_workload.local_token_counts, hidden_dim=self._model_config.embedding_dim,
+                    expert_hidden_dim=contract.effective_ffn_width, router_topk=self._router_topk)
             features = step5_native_expert_features(native_context,
                 physical_rows=lane_workload.routing_source.gathered_physical_rows,
                 live_assignments=lane_workload.routed_token_count)

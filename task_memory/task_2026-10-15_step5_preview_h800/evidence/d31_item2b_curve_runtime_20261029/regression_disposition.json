@@ -1,0 +1,24 @@
+{
+  "regression_passed": 152,
+  "regression_failed": 9,
+  "baseline_failures": [
+    "tests/unit/test_kernel_gap_pricing.py::test_every_collective_launches_one_kernel_by_default",
+    "tests/unit/test_step5_measured_ffn_replay.py::test_gpu_active_runtime_rejects_a_missing_count_model",
+    "tests/unit/test_step5_measured_ffn_replay.py::test_measured_ffn_refuses_outside_token_bounds_and_missing_gap",
+    "tests/unit/test_step5_measured_ffn_replay.py::test_public_stage_replays_typed_cache_costs_without_attention_or_cpu_costs",
+    "tests/unit/test_step5_measured_ffn_replay.py::test_real_dense_layer_replay_uses_bf16_mlp_not_shared[0]",
+    "tests/unit/test_step5_measured_ffn_replay.py::test_real_dense_layer_replay_uses_bf16_mlp_not_shared[91]",
+    "tests/unit/test_step5_measured_ffn_replay.py::test_real_routed_layer_replay_prices_source_precision_and_merge_once[3-FP8-0.32]",
+    "tests/unit/test_step5_measured_ffn_replay.py::test_real_routed_layer_replay_prices_source_precision_and_merge_once[88-BF16-0.48]"
+  ],
+  "new_failures_at_regression12": [
+    "tests/unit/test_prediction_measurement_bindings.py::test_prepared_points_follow_actual_model_rows_identity_and_fresh_queries"
+  ],
+  "new_failure_followup": {
+    "test": "tests/unit/test_prediction_measurement_bindings.py::test_prepared_points_follow_actual_model_rows_identity_and_fresh_queries",
+    "log": "binding16.log.gz",
+    "result": "1 passed",
+    "check": "Existing warm parsing bound and stale/fresh physical row identity checks"
+  },
+  "deferred_selector_tests_not_run": true
+}

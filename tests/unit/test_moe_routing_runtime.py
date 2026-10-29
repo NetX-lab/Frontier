@@ -26,7 +26,10 @@ def test_collective_input_binds_both_role_constructors_and_refreshes_next_run(tm
     metrics = MetricsConfig(cache_dir=str(tmp_path / "cache"))
     manager = ExecutionTimePredictionModelManager({}, metrics)
     monkeypatch.setattr(global_vars, "SYS_ARCH", "pd-disaggregation")
-    monkeypatch.setattr(SklearnExecutionTimePredictor, "__init__", lambda self, *args: setattr(self, "_cluster_type", args[5]))
+    def initialized_parent(self, *args):
+        self._cluster_type, self._replica_config, self._model_config = args[5], args[1], args[1].model_config
+        self._model_manager, self._cc_backend, self._enable_dummy_mode = args[4], args[7], True
+    monkeypatch.setattr(SklearnExecutionTimePredictor, "__init__", initialized_parent)
     monkeypatch.setattr(_ConcreteMoEPredictor, "_init_global_routing_allocations", lambda self: {})
     read, reads = Path.read_bytes, []
     def observe(file):

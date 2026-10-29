@@ -68,6 +68,8 @@ def test_position_real_estimator_reaches_execution_time_without_shuffle(model,tm
     manager=_manager(tmp_path/"cache");facts=position_moe_operator_facts(pd.read_csv(paths[1]),replica)[1]
     manager._train_ffn_models_for_cluster(ClusterType.MONOLITHIC,replica,_config(),str(paths[0]),str(paths[1]),True,set(),operator_facts=facts)
     p=_predictor(model,manager);p._replica_config=replica;p._moe_ep_size=16;p._moe_gating_routing_runtime_path="position_cyclic"
+    from frontier.moe_load_imbalance import moe_prediction_coverage
+    p._step5_moe_coverages = {"kernel_only": moe_prediction_coverage()}
     p._moe_input_file,p._moe_routing_distribution_type=str(paths[1]),"position_cyclic"
     p._register_additional_profiling_metadata_from_files()
     lane=materialize(source(padding=16)).lane(0)

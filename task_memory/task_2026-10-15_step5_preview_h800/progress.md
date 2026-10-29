@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Close runtime review and final77/77 fidelity with519/519 clean-cache equality; prepare finite native measurements. |
+| 2026-10-30 | Collect count-domain training checks and record uncommitted runtime integration. |
 | 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Record A3/D producer/identity implementation, completed scoped regressions and ordinary review; clean fidelity is running. |
@@ -253,6 +255,96 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b runtime final collection (2026-10-29 UTC)
+
+- completed: collected original session41841 exit0, 77/77 artifact production.
+  Final comparison15967 exit0: identical77, mismatched0, missing evidence0,
+  provenance0, cache findings0, clean inventories519/519. No rerun.
+- completed: current12 source/test files match clean27b6609f byte for byte.
+  The two recorded harness revisions have identical fidelity source bytes.
+- recovered: initial compare48609 exited1 at report write because output-root
+  was absent. Created that output directory and compared the retained results;
+  first error and successful retry logs are archived.
+- completed: ordinary reviewer Volta has no remaining Standards/Spec findings,
+  including both final parse corrections. Test report and review are synchronized.
+- check-progress: runtime is verified; stop extending runtime tests and commit.
+  Next is the finite DECODE DP4 operator stage; C may proceed during native work.
+  No whole-step timing input, routing switch, new price or G/E claim is added.
+
+## Item 2b count-domain continuation (2026-10-29 UTC; retained scratch 20261030)
+
+- completed source/CPU: ordered-count hull admission and actual shared PREFILL/DECODE
+  query integration are verified on candidate27b6609f based on4a07ce70; commit
+  follows this record. Native admission remains pending.
+  Curves retain role/family/native/width identity, use measured DP communication,
+  and leave the physical-point path's exact lookup and collective binding intact.
+- completed: training02 (36 passed /31.70s), training03 (18 passed /16.42s),
+  public09 (4 passed /80.34s), and public10 (22 passed /103.62s, session61786
+  collected with exit0). These runs overlap and are not added as distinct tests.
+  public10 covers actual DP2/DP4 shared P/D constructors, both prediction results,
+  unseen count-domain queries, repeated lookups, empty launch kinds, source-pair
+  gaps, domain errors, graph/vector mismatch and dispatch quantization checks.
+- review: Volta's initial Standards review has no findings. Spec P1 identified
+  conflated empty-local/all-dummy exact prices; the support now retains separate
+  duration/count lookups and the query still uses the original count owner.
+  Spec P2 identified ordinary linear queries being forced exact; enforcement now
+  follows the current role/family contract. public10 verifies .05ms/count1 versus
+  .09ms/count2 and width8 linear queries from widths4/16/32. Re-review requested.
+- verification: public11's phase/count assertions passed before both cases failed
+  in ambiguity-fixture setup: stored measurement identity is serialized JSON, not
+  a dict. Use the registry's existing normalization reader to construct the
+  alternate test identity, then rerun only public runtime checks as public13.
+  No core behavior changes for this fixture correction.
+- completed: public14 passes2 DP-parametrized checks /94.12s on clean candidate
+  e2704d80085aabe7d556176d5616378b7cb8f8ce. Both cached public callers reject a
+  second actual registry binding; phase membership, summed duration and exact
+  compute/collective gaps reconcile. Public13 preserved the follow-up fixture
+  failure because the decoded identity was not reserialized; public14 uses the
+  registry's parse/canonical serialization pair. No core correction was needed.
+- completed review: Volta confirms both findings resolved and final test identity
+  serialization correct; Standards/Spec have no remaining actionable finding.
+- in-progress: regression12 covers physical-point, FFN/replay, routing, measurement
+  binding, kernel gap, coverage and public predictors. Fresh clean77 runs from
+  the clean e2704d80 checkout with --clean-cache; the completed curves_producer
+  baseline is reused. Neither run has a final verdict yet.
+- regression12 completed:152 passed/9 failed in340.98s. Eight failures match
+  the retained E baseline (seven FFN replay fixture attributes and the generic
+  collective-spec count assertion). One new failure is the existing warm
+  physical-point parsing bound:21 JSON reads, expected fewer than20.
+  Hypothesis before correction: `_predict_step5_ffn_operator` normalizes the
+  selected binding once for coverage and again for context checks. Reuse the
+  first parsed binding without removing any identity comparison; the unchanged
+  warm-query test must then pass, including its stale/fresh identity checks.
+- binding15 rules out the first performance hypothesis: the warm-point check
+  still fails, before it calls the FFN operator predictor. The earlier commentary
+  claiming that warm check passed was premature; progress dots did not identify
+  that node. Inspection localizes the added parse to `_build_grouped_gemm_features`,
+  which now normalizes the full binding only to read its coverage declaration.
+  Revised hypothesis before correction: read selected_native_metadata through the
+  existing parsed measurement identity instead (one field decode, preserving
+  actual model selection). This must retain strict stale-row/identity rejection
+  and bring the unchanged warm selection assertion below20 reads.
+- completed: binding16 passes1/11.42s, confirming the revised warm-point cause
+  and preserving all stale/fresh input checks. Fresh clean candidate27b6609f
+  includes both parse-reuse corrections. public17 from that checkout passes
+  3/97.45s: original warm-point regression plus both DP2/DP4 public callers.
+  No new regression remains in the executed affected set. The8 baseline
+  failures remain recorded rather than suppressed or repaired outside this slice.
+- completed: candidate02 fresh --clean-cache fidelity passes77/77 identical,
+  comparator0, equal519/519 cache inventories and no provenance/evidence
+  findings. Volta closed both parse-reuse follow-ups without actionable findings. The first e2704d80 candidate completed77/77 artifact production
+  but is superseded for final source acceptance by the parse correction.
+- evidence: `/data/ycfeng/tmp/d31_item2b_curves_20261030/`; all new measurements
+  are explicitly CPU fixtures. Runtime Python3.10.6, ulimit-v31457280, per-command
+  timeout and one BLAS/OMP thread; dedicated basetemp and cache/logging disabled.
+- retained failures: runtime04 had49 passed/1 skipped/2 failed; the legacy
+  constructor fixtures were corrected and public10 verifies them. public05–08
+  isolated fixture padding, routed TP domain, quantization phase ownership and
+  attention-only family selection. Original logs remain; no failure is suppressed.
+- next: commit the verified source slice, then prepare
+  actual role/topology measurements, L2/CV and held-out queries before routing
+  switch and new G/E. No GPU operation or repeated completed campaign occurred.
 
 ## Original G w02 formal result verified (2026-10-30)
 

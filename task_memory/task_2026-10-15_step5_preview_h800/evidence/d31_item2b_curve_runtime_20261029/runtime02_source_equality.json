@@ -1,0 +1,65 @@
+{
+  "candidate": "27b6609f4722dbdf5489290cda69f7d5df9379d4",
+  "files": [
+    {
+      "path": "frontier/execution_time_predictor/moe_operator_curves.py",
+      "candidate_matches_worktree": true,
+      "lines": 185
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_curves.py",
+      "candidate_matches_worktree": true,
+      "lines": 168
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_routing_workload.py",
+      "candidate_matches_worktree": true,
+      "lines": 881
+    },
+    {
+      "path": "frontier/execution_time_predictor/prediction_family_trainers.py",
+      "candidate_matches_worktree": true,
+      "lines": 1931
+    },
+    {
+      "path": "frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py",
+      "candidate_matches_worktree": true,
+      "lines": 3018
+    },
+    {
+      "path": "frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py",
+      "candidate_matches_worktree": true,
+      "lines": 1916
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5.py",
+      "candidate_matches_worktree": true,
+      "lines": 704
+    },
+    {
+      "path": "frontier/moe_routing_policy.py",
+      "candidate_matches_worktree": true,
+      "lines": 215
+    },
+    {
+      "path": "tests/unit/test_moe_operator_curves.py",
+      "candidate_matches_worktree": true,
+      "lines": 191
+    },
+    {
+      "path": "tests/unit/test_step5_moe_curves_runtime.py",
+      "candidate_matches_worktree": true,
+      "lines": 287
+    },
+    {
+      "path": "tests/unit/test_moe_routing_runtime.py",
+      "candidate_matches_worktree": true,
+      "lines": 181
+    },
+    {
+      "path": "tests/unit/test_step5_measured_ffn.py",
+      "candidate_matches_worktree": true,
+      "lines": 334
+    }
+  ]
+}

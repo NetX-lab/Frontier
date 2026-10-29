@@ -175,6 +175,10 @@ class PredictionFamilyTrainers(KernelCountTraining):
             f"_family{self._measurement_family_name(active_measurement_type)}"
         )
         if operator_facts:
+            from frontier.moe_load_imbalance import moe_prediction_coverage
+            if any(moe_prediction_coverage(facts["row_metadata"].get("moe_prediction_coverage")).uses_count_domain
+                    for facts in operator_facts.values()):
+                ffn_signature += str(cluster_type)
             ffn_signature += json.dumps({name: dict(native_context=dict(facts["native_context"]),
                 frame_scope=facts["frame_scope"], precision=facts["precision"].name,
                 row_metadata=dict(facts["row_metadata"]), features=list(facts["feature_columns"]),
@@ -1650,9 +1654,14 @@ class PredictionFamilyTrainers(KernelCountTraining):
             )
         for frame, context in frames:
             if operator_facts is not None:
-                count_target = f"time_stats.{operator_facts['spec'].profiling_name()}.kernel_count"
-                if frame.groupby(feature_cols)[count_target].nunique().gt(1).any():
-                    raise ValueError("MoE selected physical key has conflicting measured kernel counts")
+                from frontier.moe_load_imbalance import moe_prediction_coverage
+                from frontier.execution_time_predictor.moe_operator_curves import validate_moe_curve_feature_counts
+                if moe_prediction_coverage(operator_facts["row_metadata"].get("moe_prediction_coverage")).uses_count_domain:
+                    validate_moe_curve_feature_counts(frame, operator_facts)
+                else:
+                    count_target = f"time_stats.{operator_facts['spec'].profiling_name()}.kernel_count"
+                    if frame.groupby(feature_cols)[count_target].nunique().gt(1).any():
+                        raise ValueError("MoE selected physical key has conflicting measured kernel counts")
             fit = functools.partial(
                 self._fit_single_model,
                 execution_time_predictor_config=execution_time_predictor_config,
@@ -1683,6 +1692,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
                         from frontier.moe_load_imbalance import moe_physical_row_receipts
                         for fitted in (model, count_model):
                             fitted._frontier_moe_physical_rows = moe_physical_row_receipts(frame)
+                    from frontier.execution_time_predictor.moe_operator_curves import attach_moe_curve_support
+                    attach_moe_curve_support(model, count_model, frame, operator_facts)
                     self._store_model_in_cache(model_name, model._frontier_model_hash, model)
             elif step5_compute is None:
                 model = self._paired_with_kernel_count_model(
@@ -1748,9 +1759,20 @@ class PredictionFamilyTrainers(KernelCountTraining):
             training_context.get("operator_facts")
             or "moe_native_experts_class" in training_context.get("measurement_identity", {})
         )
+        curve_count_fit = False
+        if training_context and training_context.get("operator_facts"):
+            from frontier.moe_load_imbalance import moe_prediction_coverage
+            facts = training_context["operator_facts"]
+            curve_count_fit = (target_col.endswith(".kernel_count") and
+                moe_prediction_coverage(facts["row_metadata"].get("moe_prediction_coverage")).uses_count_domain)
+        hash_name = model_name
+        if measured_scope:
+            hash_parts = [model_name, training_context["measurement_identity"]]
+            if curve_count_fit:
+                hash_parts.append({"fit_rows": "active_launches"})
+            hash_name = json.dumps(hash_parts, sort_keys=True)
         hash_args = (
-            json.dumps([model_name, training_context["measurement_identity"]], sort_keys=True)
-            if measured_scope else model_name,
+            hash_name,
             df,
             execution_time_predictor_config,
             profiling_precision,
@@ -1854,9 +1876,15 @@ class PredictionFamilyTrainers(KernelCountTraining):
         # ============================================================
 
         estimator, grid_search_params = self._create_estimator_and_params(execution_time_predictor_config)
-        X, y = df[feature_cols], df[target_col]
+        fit_frame = df
+        if curve_count_fit:
+            from frontier.execution_time_predictor.moe_operator_curves import moe_curve_active_rows
+            active = moe_curve_active_rows(df, training_context["operator_facts"])
+            if not active.empty:
+                fit_frame = active
+        X, y = fit_frame[feature_cols], fit_frame[target_col]
 
-        if len(df) == 1:
+        if len(fit_frame) == 1:
             # Cross-validation needs two rows, and every grid candidate fitted
             # on one row predicts that row's value.
             best_estimator = estimator.fit(X, y)
@@ -1866,7 +1894,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 estimator=estimator,
                 param_grid=grid_search_params,
                 scoring=self._get_scorer(),
-                cv=min(execution_time_predictor_config.k_fold_cv_splits, len(df)),
+                cv=min(execution_time_predictor_config.k_fold_cv_splits, len(fit_frame)),
                 n_jobs=execution_time_predictor_config.num_training_job_threads,
             )
             grid_search.fit(X, y)

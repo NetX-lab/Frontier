@@ -87,10 +87,10 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         actual_replica_ids: Optional[list] = None,
         cc_backend: Optional["BaseCCBackend"] = None,
     ) -> None:
+        self._cluster_config = cluster_config
         role_attribute = dict(self._ROUTED_ROLE_CONFIG_ATTRIBUTES).get(cluster_type, "replica_config")
         role_config = getattr(cluster_config, role_attribute, replica_config)
         if role_config is not None and resolve_routing_count_policy(role_config.moe_routing_distribution_type).requires_source:
-            validate_position_routing_scope(role_config, cluster_type)
             replica_config = role_config
         # We still call super() with one of the configs to set up the basic models.
         # The prefill config is a good representative as it's a full model.
@@ -108,7 +108,6 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         assert (
             cluster_config is not None
         ), "cluster_config cannot be None for SklearnDisaggregationExecutionTimePredictor"
-        self._cluster_config = cluster_config
 
         # Store actual replica ids if provided (to align routing_details keys with cluster replica IDs)
         self._actual_replica_ids = actual_replica_ids
@@ -350,7 +349,9 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                 replica_ids = list(range(num_replicas))
 
             if resolve_routing_count_policy(self._workload_distribution_type.value).requires_source:
-                validate_position_routing_scope(cluster_replica_config, cluster_type)
+                validate_position_routing_scope(cluster_replica_config, cluster_type,
+                    prediction_coverage=next(iter(self._step5_moe_coverages.values())).name
+                    if getattr(self, "_step5_moe_coverages", None) else None)
                 return {replica_id: {} for replica_id in replica_ids}
             num_layers = cluster_replica_config.model_config.num_layers
             total_expert_num = max(1, cluster_replica_config.total_expert_num)
@@ -454,7 +455,9 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             actual_replica_ids = list(range(num_replicas))
 
         if resolve_routing_count_policy(self._workload_distribution_type.value).requires_source:
-            validate_position_routing_scope(cluster_replica_config, cluster_type)
+            validate_position_routing_scope(cluster_replica_config, cluster_type,
+                    prediction_coverage=next(iter(self._step5_moe_coverages.values())).name
+                    if getattr(self, "_step5_moe_coverages", None) else None)
             return {replica_id: {} for replica_id in actual_replica_ids}
         for replica_id in actual_replica_ids:
             routing_details[replica_id] = {}

@@ -191,8 +191,8 @@ def resolve_routing_count_policy(distribution_type):
     return ROUTING_COUNT_POLICIES[name]
 
 
-def validate_position_routing_scope(replica_config, cluster_type):
-    """Admit the approved Step P/D geometry without expanding count mathematics."""
+def validate_position_routing_geometry(replica_config, cluster_type):
+    """Reject unsupported source routing before model construction."""
     from frontier.config import global_vars
     from frontier.types import ClusterType
     if global_vars.SYS_ARCH != "pd-disaggregation" or cluster_type not in (ClusterType.PREFILL, ClusterType.DECODE):
@@ -203,5 +203,13 @@ def validate_position_routing_scope(replica_config, cluster_type):
         "num_pipeline_stages", "attn_tensor_parallel_size", "attn_dp",
         "moe_tensor_parallel_size", "moe_expert_parallel_size",
     ))
-    if geometry != (1, 8, 2, 1, 16) or replica_config.speculative_decoding_config.enabled:
-        raise ValueError("source-based routing requires PP1/TP8/DP2/MoE-TP1/EP16 without MTP")
+    if geometry not in {(1, 8, 2, 1, 16), (1, 8, 4, 1, 32)} or replica_config.speculative_decoding_config.enabled:
+        raise ValueError("source-based routing requires PP1/TP8/DP2-or-DP4/MoE-TP1/EP16-or-EP32 without MTP")
+
+
+def validate_position_routing_scope(replica_config, cluster_type, *, prediction_coverage=None):
+    """Retain exact-point geometry; curves additionally support the D31 DP4 role."""
+    from frontier.moe_load_imbalance import moe_prediction_coverage
+    validate_position_routing_geometry(replica_config, cluster_type)
+    if not moe_prediction_coverage(prediction_coverage).uses_count_domain and replica_config.attn_dp != 2:
+        raise ValueError("source-based physical_point routing requires PP1/TP8/DP2/MoE-TP1/EP16 without MTP")
