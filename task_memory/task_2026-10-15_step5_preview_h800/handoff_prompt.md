@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
@@ -29,7 +30,7 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — original G collected; A3/D verification (2026-10-30)
+## Current continuation — A3/D producer verified; covered inference next (2026-10-30)
 
 Original G and E w02 are complete and verified. G: 128 requests, exact summary
 and compare rebuilds, 14/14 at 30%, 13/14 at 10%; TTFT +4.1959%, TPOT p95
@@ -39,9 +40,9 @@ run is needed. See test_report_2026-10-29_item4_w02_reruns.md.
 E source correction is committed as 3f34d6c0 and L2 as 90f74790. Their scoped
 checks and clean77/77 fidelity are complete. A3/D producer/identity code is
 implemented with ordinary review (0 findings) and regression05 (166 passed,
-142 skipped); clean candidate ee4959724ff5552389119eddd07c40da8893b261 is running
-77-case fidelity. Commit this slice after comparison, then continue reviewed
-count-domain/runtime integration and actual H200 rows/held-out checks. Existing
+142 skipped); clean candidate ee4959724ff5552389119eddd07c40da8893b261 passes
+77/77 identical fidelity, comparator0 and equal clean-cache inventories. Do not
+repeat these checks. Continue reviewed count-domain/runtime integration and actual H200 rows/held-out checks. Existing
 B and C limits remain. No new curve prediction or measurement is admitted.
 
 ## Historical continuation — E w02 rejected cadence before G completed (2026-10-30)

@@ -1,0 +1,472 @@
+..........EEEEEEEEE                                                      [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_facts_partition_both_scopes_by_width_and_preserve_legacy_identity _
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_facts_partition_both_scop0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff72d0f4df0>
+
+    @pytest.fixture
+    def curve_rows(tmp_path, monkeypatch):
+        monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", list(fixture.CAPTURE_SIZES))
+        monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+        monkeypatch.setattr(fixture, "range", lambda *a: (6144,) if a == (6143, 7167) else range(*a), raising=False)
+        replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device="h800",
+            attn_tensor_parallel_size=8, attn_dp=2, moe_expert_parallel_size=16,
+            moe_routing_distribution_type="position_cyclic")
+>       paths, _ = fixture.position_compute_tables(tmp_path / "tables", replica.model_config,
+            device="h800", measurement=MeasurementType.KERNEL_ONLY)
+
+tests/unit/test_moe_prediction_coverage.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/step5_measured_compute_fixture.py:157: in position_compute_tables
+    paths = ffn._tables(directory,model,token_counts=LOCAL_COMPUTE_WIDTHS,
+tests/unit/test_step5_measured_ffn.py:179: in _tables
+    pd.json_normalize(linear).drop_duplicates().to_csv(linear_path, index=False)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/util/_decorators.py:333: in wrapper
+    return func(*args, **kwargs)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/generic.py:3989: in to_csv
+    return DataFrameRenderer(formatter).to_csv(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/format.py:1014: in to_csv
+    csv_formatter.save()
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py:251: in save
+    with get_handle(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:749: in get_handle
+    check_parent_directory(str(handle))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_facts_partition_both_scop0/tables/linear_op.csv'
+
+    def check_parent_directory(path: Path | str) -> None:
+        """
+        Check if parent directory of a file exists, raise OSError if it does not
+    
+        Parameters
+        ----------
+        path: Path or str
+            Path to check parent directory of
+        """
+        parent = Path(path).parent
+        if not parent.is_dir():
+>           raise OSError(rf"Cannot save file into a non-existent directory: '{parent}'")
+E           OSError: Cannot save file into a non-existent directory: '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_facts_partition_both_scop0/tables'
+
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:616: OSError
+_ ERROR at setup of test_invalid_declaration_cannot_hide_in_unselected_rows[partial] _
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff72c517ac0>
+
+    @pytest.fixture
+    def curve_rows(tmp_path, monkeypatch):
+        monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", list(fixture.CAPTURE_SIZES))
+        monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+        monkeypatch.setattr(fixture, "range", lambda *a: (6144,) if a == (6143, 7167) else range(*a), raising=False)
+        replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device="h800",
+            attn_tensor_parallel_size=8, attn_dp=2, moe_expert_parallel_size=16,
+            moe_routing_distribution_type="position_cyclic")
+>       paths, _ = fixture.position_compute_tables(tmp_path / "tables", replica.model_config,
+            device="h800", measurement=MeasurementType.KERNEL_ONLY)
+
+tests/unit/test_moe_prediction_coverage.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/step5_measured_compute_fixture.py:157: in position_compute_tables
+    paths = ffn._tables(directory,model,token_counts=LOCAL_COMPUTE_WIDTHS,
+tests/unit/test_step5_measured_ffn.py:179: in _tables
+    pd.json_normalize(linear).drop_duplicates().to_csv(linear_path, index=False)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/util/_decorators.py:333: in wrapper
+    return func(*args, **kwargs)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/generic.py:3989: in to_csv
+    return DataFrameRenderer(formatter).to_csv(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/format.py:1014: in to_csv
+    csv_formatter.save()
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py:251: in save
+    with get_handle(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:749: in get_handle
+    check_parent_directory(str(handle))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno0/tables/linear_op.csv'
+
+    def check_parent_directory(path: Path | str) -> None:
+        """
+        Check if parent directory of a file exists, raise OSError if it does not
+    
+        Parameters
+        ----------
+        path: Path or str
+            Path to check parent directory of
+        """
+        parent = Path(path).parent
+        if not parent.is_dir():
+>           raise OSError(rf"Cannot save file into a non-existent directory: '{parent}'")
+E           OSError: Cannot save file into a non-existent directory: '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno0/tables'
+
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:616: OSError
+_ ERROR at setup of test_invalid_declaration_cannot_hide_in_unselected_rows[unknown] _
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff72cdc1a20>
+
+    @pytest.fixture
+    def curve_rows(tmp_path, monkeypatch):
+        monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", list(fixture.CAPTURE_SIZES))
+        monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+        monkeypatch.setattr(fixture, "range", lambda *a: (6144,) if a == (6143, 7167) else range(*a), raising=False)
+        replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device="h800",
+            attn_tensor_parallel_size=8, attn_dp=2, moe_expert_parallel_size=16,
+            moe_routing_distribution_type="position_cyclic")
+>       paths, _ = fixture.position_compute_tables(tmp_path / "tables", replica.model_config,
+            device="h800", measurement=MeasurementType.KERNEL_ONLY)
+
+tests/unit/test_moe_prediction_coverage.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/step5_measured_compute_fixture.py:157: in position_compute_tables
+    paths = ffn._tables(directory,model,token_counts=LOCAL_COMPUTE_WIDTHS,
+tests/unit/test_step5_measured_ffn.py:179: in _tables
+    pd.json_normalize(linear).drop_duplicates().to_csv(linear_path, index=False)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/util/_decorators.py:333: in wrapper
+    return func(*args, **kwargs)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/generic.py:3989: in to_csv
+    return DataFrameRenderer(formatter).to_csv(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/format.py:1014: in to_csv
+    csv_formatter.save()
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py:251: in save
+    with get_handle(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:749: in get_handle
+    check_parent_directory(str(handle))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno1/tables/linear_op.csv'
+
+    def check_parent_directory(path: Path | str) -> None:
+        """
+        Check if parent directory of a file exists, raise OSError if it does not
+    
+        Parameters
+        ----------
+        path: Path or str
+            Path to check parent directory of
+        """
+        parent = Path(path).parent
+        if not parent.is_dir():
+>           raise OSError(rf"Cannot save file into a non-existent directory: '{parent}'")
+E           OSError: Cannot save file into a non-existent directory: '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno1/tables'
+
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:616: OSError
+_ ERROR at setup of test_invalid_declaration_cannot_hide_in_unselected_rows[source] _
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff72c5148e0>
+
+    @pytest.fixture
+    def curve_rows(tmp_path, monkeypatch):
+        monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", list(fixture.CAPTURE_SIZES))
+        monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+        monkeypatch.setattr(fixture, "range", lambda *a: (6144,) if a == (6143, 7167) else range(*a), raising=False)
+        replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device="h800",
+            attn_tensor_parallel_size=8, attn_dp=2, moe_expert_parallel_size=16,
+            moe_routing_distribution_type="position_cyclic")
+>       paths, _ = fixture.position_compute_tables(tmp_path / "tables", replica.model_config,
+            device="h800", measurement=MeasurementType.KERNEL_ONLY)
+
+tests/unit/test_moe_prediction_coverage.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/step5_measured_compute_fixture.py:157: in position_compute_tables
+    paths = ffn._tables(directory,model,token_counts=LOCAL_COMPUTE_WIDTHS,
+tests/unit/test_step5_measured_ffn.py:179: in _tables
+    pd.json_normalize(linear).drop_duplicates().to_csv(linear_path, index=False)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/util/_decorators.py:333: in wrapper
+    return func(*args, **kwargs)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/generic.py:3989: in to_csv
+    return DataFrameRenderer(formatter).to_csv(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/format.py:1014: in to_csv
+    csv_formatter.save()
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py:251: in save
+    with get_handle(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:749: in get_handle
+    check_parent_directory(str(handle))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno2/tables/linear_op.csv'
+
+    def check_parent_directory(path: Path | str) -> None:
+        """
+        Check if parent directory of a file exists, raise OSError if it does not
+    
+        Parameters
+        ----------
+        path: Path or str
+            Path to check parent directory of
+        """
+        parent = Path(path).parent
+        if not parent.is_dir():
+>           raise OSError(rf"Cannot save file into a non-existent directory: '{parent}'")
+E           OSError: Cannot save file into a non-existent directory: '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno2/tables'
+
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:616: OSError
+_ ERROR at setup of test_invalid_declaration_cannot_hide_in_unselected_rows[width] _
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff72c1af4c0>
+
+    @pytest.fixture
+    def curve_rows(tmp_path, monkeypatch):
+        monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", list(fixture.CAPTURE_SIZES))
+        monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+        monkeypatch.setattr(fixture, "range", lambda *a: (6144,) if a == (6143, 7167) else range(*a), raising=False)
+        replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device="h800",
+            attn_tensor_parallel_size=8, attn_dp=2, moe_expert_parallel_size=16,
+            moe_routing_distribution_type="position_cyclic")
+>       paths, _ = fixture.position_compute_tables(tmp_path / "tables", replica.model_config,
+            device="h800", measurement=MeasurementType.KERNEL_ONLY)
+
+tests/unit/test_moe_prediction_coverage.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/step5_measured_compute_fixture.py:157: in position_compute_tables
+    paths = ffn._tables(directory,model,token_counts=LOCAL_COMPUTE_WIDTHS,
+tests/unit/test_step5_measured_ffn.py:179: in _tables
+    pd.json_normalize(linear).drop_duplicates().to_csv(linear_path, index=False)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/util/_decorators.py:333: in wrapper
+    return func(*args, **kwargs)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/generic.py:3989: in to_csv
+    return DataFrameRenderer(formatter).to_csv(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/format.py:1014: in to_csv
+    csv_formatter.save()
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py:251: in save
+    with get_handle(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:749: in get_handle
+    check_parent_directory(str(handle))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno3/tables/linear_op.csv'
+
+    def check_parent_directory(path: Path | str) -> None:
+        """
+        Check if parent directory of a file exists, raise OSError if it does not
+    
+        Parameters
+        ----------
+        path: Path or str
+            Path to check parent directory of
+        """
+        parent = Path(path).parent
+        if not parent.is_dir():
+>           raise OSError(rf"Cannot save file into a non-existent directory: '{parent}'")
+E           OSError: Cannot save file into a non-existent directory: '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_invalid_declaration_canno3/tables'
+
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:616: OSError
+_ ERROR at setup of test_curve_features_must_come_from_actual_counts_and_native_receipt _
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_curve_features_must_come_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff72ca825f0>
+
+    @pytest.fixture
+    def curve_rows(tmp_path, monkeypatch):
+        monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", list(fixture.CAPTURE_SIZES))
+        monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+        monkeypatch.setattr(fixture, "range", lambda *a: (6144,) if a == (6143, 7167) else range(*a), raising=False)
+        replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device="h800",
+            attn_tensor_parallel_size=8, attn_dp=2, moe_expert_parallel_size=16,
+            moe_routing_distribution_type="position_cyclic")
+>       paths, _ = fixture.position_compute_tables(tmp_path / "tables", replica.model_config,
+            device="h800", measurement=MeasurementType.KERNEL_ONLY)
+
+tests/unit/test_moe_prediction_coverage.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/step5_measured_compute_fixture.py:157: in position_compute_tables
+    paths = ffn._tables(directory,model,token_counts=LOCAL_COMPUTE_WIDTHS,
+tests/unit/test_step5_measured_ffn.py:179: in _tables
+    pd.json_normalize(linear).drop_duplicates().to_csv(linear_path, index=False)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/util/_decorators.py:333: in wrapper
+    return func(*args, **kwargs)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/generic.py:3989: in to_csv
+    return DataFrameRenderer(formatter).to_csv(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/format.py:1014: in to_csv
+    csv_formatter.save()
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py:251: in save
+    with get_handle(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:749: in get_handle
+    check_parent_directory(str(handle))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_curve_features_must_come_0/tables/linear_op.csv'
+
+    def check_parent_directory(path: Path | str) -> None:
+        """
+        Check if parent directory of a file exists, raise OSError if it does not
+    
+        Parameters
+        ----------
+        path: Path or str
+            Path to check parent directory of
+        """
+        parent = Path(path).parent
+        if not parent.is_dir():
+>           raise OSError(rf"Cannot save file into a non-existent directory: '{parent}'")
+E           OSError: Cannot save file into a non-existent directory: '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_curve_features_must_come_0/tables'
+
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:616: OSError
+_ ERROR at setup of test_shared_registration_keeps_complete_distinct_width_identities _
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_shared_registration_keeps0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff73d8eb070>
+
+    @pytest.fixture
+    def curve_rows(tmp_path, monkeypatch):
+        monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", list(fixture.CAPTURE_SIZES))
+        monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+        monkeypatch.setattr(fixture, "range", lambda *a: (6144,) if a == (6143, 7167) else range(*a), raising=False)
+        replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device="h800",
+            attn_tensor_parallel_size=8, attn_dp=2, moe_expert_parallel_size=16,
+            moe_routing_distribution_type="position_cyclic")
+>       paths, _ = fixture.position_compute_tables(tmp_path / "tables", replica.model_config,
+            device="h800", measurement=MeasurementType.KERNEL_ONLY)
+
+tests/unit/test_moe_prediction_coverage.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/step5_measured_compute_fixture.py:157: in position_compute_tables
+    paths = ffn._tables(directory,model,token_counts=LOCAL_COMPUTE_WIDTHS,
+tests/unit/test_step5_measured_ffn.py:179: in _tables
+    pd.json_normalize(linear).drop_duplicates().to_csv(linear_path, index=False)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/util/_decorators.py:333: in wrapper
+    return func(*args, **kwargs)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/generic.py:3989: in to_csv
+    return DataFrameRenderer(formatter).to_csv(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/format.py:1014: in to_csv
+    csv_formatter.save()
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py:251: in save
+    with get_handle(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:749: in get_handle
+    check_parent_directory(str(handle))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_shared_registration_keeps0/tables/linear_op.csv'
+
+    def check_parent_directory(path: Path | str) -> None:
+        """
+        Check if parent directory of a file exists, raise OSError if it does not
+    
+        Parameters
+        ----------
+        path: Path or str
+            Path to check parent directory of
+        """
+        parent = Path(path).parent
+        if not parent.is_dir():
+>           raise OSError(rf"Cannot save file into a non-existent directory: '{parent}'")
+E           OSError: Cannot save file into a non-existent directory: '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_shared_registration_keeps0/tables'
+
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:616: OSError
+_ ERROR at setup of test_new_curves_reject_unsupported_training_lifecycle_before_fit[independent] _
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_new_curves_reject_unsuppo0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff73d930ac0>
+
+    @pytest.fixture
+    def curve_rows(tmp_path, monkeypatch):
+        monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", list(fixture.CAPTURE_SIZES))
+        monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+        monkeypatch.setattr(fixture, "range", lambda *a: (6144,) if a == (6143, 7167) else range(*a), raising=False)
+        replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device="h800",
+            attn_tensor_parallel_size=8, attn_dp=2, moe_expert_parallel_size=16,
+            moe_routing_distribution_type="position_cyclic")
+>       paths, _ = fixture.position_compute_tables(tmp_path / "tables", replica.model_config,
+            device="h800", measurement=MeasurementType.KERNEL_ONLY)
+
+tests/unit/test_moe_prediction_coverage.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/step5_measured_compute_fixture.py:157: in position_compute_tables
+    paths = ffn._tables(directory,model,token_counts=LOCAL_COMPUTE_WIDTHS,
+tests/unit/test_step5_measured_ffn.py:179: in _tables
+    pd.json_normalize(linear).drop_duplicates().to_csv(linear_path, index=False)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/util/_decorators.py:333: in wrapper
+    return func(*args, **kwargs)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/generic.py:3989: in to_csv
+    return DataFrameRenderer(formatter).to_csv(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/format.py:1014: in to_csv
+    csv_formatter.save()
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py:251: in save
+    with get_handle(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:749: in get_handle
+    check_parent_directory(str(handle))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_new_curves_reject_unsuppo0/tables/linear_op.csv'
+
+    def check_parent_directory(path: Path | str) -> None:
+        """
+        Check if parent directory of a file exists, raise OSError if it does not
+    
+        Parameters
+        ----------
+        path: Path or str
+            Path to check parent directory of
+        """
+        parent = Path(path).parent
+        if not parent.is_dir():
+>           raise OSError(rf"Cannot save file into a non-existent directory: '{parent}'")
+E           OSError: Cannot save file into a non-existent directory: '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_new_curves_reject_unsuppo0/tables'
+
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:616: OSError
+_ ERROR at setup of test_new_curves_reject_unsupported_training_lifecycle_before_fit[standalone] _
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_new_curves_reject_unsuppo1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ff72cf36380>
+
+    @pytest.fixture
+    def curve_rows(tmp_path, monkeypatch):
+        monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", list(fixture.CAPTURE_SIZES))
+        monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+        monkeypatch.setattr(fixture, "range", lambda *a: (6144,) if a == (6143, 7167) else range(*a), raising=False)
+        replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device="h800",
+            attn_tensor_parallel_size=8, attn_dp=2, moe_expert_parallel_size=16,
+            moe_routing_distribution_type="position_cyclic")
+>       paths, _ = fixture.position_compute_tables(tmp_path / "tables", replica.model_config,
+            device="h800", measurement=MeasurementType.KERNEL_ONLY)
+
+tests/unit/test_moe_prediction_coverage.py:98: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/step5_measured_compute_fixture.py:157: in position_compute_tables
+    paths = ffn._tables(directory,model,token_counts=LOCAL_COMPUTE_WIDTHS,
+tests/unit/test_step5_measured_ffn.py:179: in _tables
+    pd.json_normalize(linear).drop_duplicates().to_csv(linear_path, index=False)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/util/_decorators.py:333: in wrapper
+    return func(*args, **kwargs)
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/generic.py:3989: in to_csv
+    return DataFrameRenderer(formatter).to_csv(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/format.py:1014: in to_csv
+    csv_formatter.save()
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py:251: in save
+    with get_handle(
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:749: in get_handle
+    check_parent_directory(str(handle))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_new_curves_reject_unsuppo1/tables/linear_op.csv'
+
+    def check_parent_directory(path: Path | str) -> None:
+        """
+        Check if parent directory of a file exists, raise OSError if it does not
+    
+        Parameters
+        ----------
+        path: Path or str
+            Path to check parent directory of
+        """
+        parent = Path(path).parent
+        if not parent.is_dir():
+>           raise OSError(rf"Cannot save file into a non-existent directory: '{parent}'")
+E           OSError: Cannot save file into a non-existent directory: '/data/ycfeng/tmp/d31_pytest/item2b_curves_01/test_new_curves_reject_unsuppo1/tables'
+
+../../../envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/common.py:616: OSError
+=========================== short test summary info ============================
+ERROR tests/unit/test_moe_prediction_coverage.py::test_facts_partition_both_scopes_by_width_and_preserve_legacy_identity
+ERROR tests/unit/test_moe_prediction_coverage.py::test_invalid_declaration_cannot_hide_in_unselected_rows[partial]
+ERROR tests/unit/test_moe_prediction_coverage.py::test_invalid_declaration_cannot_hide_in_unselected_rows[unknown]
+ERROR tests/unit/test_moe_prediction_coverage.py::test_invalid_declaration_cannot_hide_in_unselected_rows[source]
+ERROR tests/unit/test_moe_prediction_coverage.py::test_invalid_declaration_cannot_hide_in_unselected_rows[width]
+ERROR tests/unit/test_moe_prediction_coverage.py::test_curve_features_must_come_from_actual_counts_and_native_receipt
+ERROR tests/unit/test_moe_prediction_coverage.py::test_shared_registration_keeps_complete_distinct_width_identities
+ERROR tests/unit/test_moe_prediction_coverage.py::test_new_curves_reject_unsupported_training_lifecycle_before_fit[independent]
+ERROR tests/unit/test_moe_prediction_coverage.py::test_new_curves_reject_unsupported_training_lifecycle_before_fit[standalone]
+10 passed, 9 errors in 5.41s

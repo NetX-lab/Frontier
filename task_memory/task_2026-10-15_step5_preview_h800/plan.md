@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
@@ -383,7 +384,9 @@ Calibration order for E, after the first error table:
       and clean77/77 fidelity. L2 source/CPU is also verified: 68 distinct checks,
       ordinary review with zero findings, clean77/77 fidelity and equal cache
       inventories (test_report_2026-10-30_item2b_l2.md). A3/D producer/identity
-      and covered inference are next. Real L2 timing/CV and new profile admission,
+      is now verified: ordinary review0 findings, regression166 passed/142 skipped,
+      clean77/77 identical and equal cache inventories. Covered inference is next
+      (test_report_2026-10-30_item2b_curves_producer.md). Real L2 timing/CV and new profile admission,
       A3/D implementation, coverage and canonical accuracy remain pending. The 680 retained native-identity rows lack position native-context
       columns and must not be relabeled as the required measurements.
       The earlier 41.0 ms combined estimate and approximately 9% missing-C estimate are

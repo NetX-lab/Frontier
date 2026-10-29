@@ -1,0 +1,20 @@
+{
+  "base": "90f74790608b5cfcf2719784a27cd50ecc7e5076",
+  "candidate": "ee4959724ff5552389119eddd07c40da8893b261",
+  "worktree": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-producer-20261030",
+  "paths": [
+    "frontier/moe_load_imbalance.py",
+    "frontier/moe_routing_runtime.py",
+    "frontier/profiling/moe/inputs.py",
+    "frontier/profiling/moe/main.py",
+    "frontier/profiling/moe/moe_wrapper.py",
+    "frontier/profiling/collectives/step5_dispatch_probe.py",
+    "frontier/execution_time_predictor/moe_dataset_training.py",
+    "frontier/execution_time_predictor/prediction_family_trainers.py",
+    "frontier/execution_time_predictor/moe_routing_workload.py",
+    "frontier/training/moe_trainer.py",
+    "tests/unit/test_moe_prediction_coverage.py",
+    "tests/unit/test_step5_moe_profiling.py",
+    "tests/integration/step5_measured_compute_fixture.py"
+  ]
+}

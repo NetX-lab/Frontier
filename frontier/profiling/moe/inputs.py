@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from frontier.moe_gating_runtime import validate_moe_gating_runtime_context
+from frontier.moe_load_imbalance import moe_prediction_coverage
 from frontier.moe_routing_policy import TokenInterval
 
 SCHEMA_VERSION = "moe.position_cyclic.inputs.v1"
@@ -42,8 +43,10 @@ class MoERoutingProfileInput:
     moe_input_id: str
     source_frames: tuple[MoESourceFrame, ...]
     gathered_physical_rows: int
+    moe_prediction_coverage: str | None = None
 
     def __post_init__(self):
+        moe_prediction_coverage(self.moe_prediction_coverage)
         if not isinstance(self.moe_input_id, str) or not self.moe_input_id.strip():
             raise ValueError("moe_input_id must retain a nonblank census/forward identity")
         frames = tuple(self.source_frames)
@@ -54,6 +57,12 @@ class MoERoutingProfileInput:
         if type(self.gathered_physical_rows) is not int or self.gathered_physical_rows != sum(frame.physical_rows for frame in frames):
             raise ValueError("gathered_physical_rows must equal the supplied source widths")
         object.__setattr__(self, "source_frames", frames)
+
+    def to_json(self):
+        result = asdict(self)
+        if self.moe_prediction_coverage is None:
+            result.pop("moe_prediction_coverage")
+        return result
 
 
 @dataclass(frozen=True)
@@ -78,7 +87,7 @@ class MoERoutingProfileCell:
             raise ValueError("cell scope must be source_local or dp_gathered")
 
     def to_json(self):
-        return asdict(self)
+        return {**asdict(self), "routing_input": self.routing_input.to_json()}
 
 
 def source_frame_tensors(frame: MoESourceFrame, *, device):
@@ -116,7 +125,7 @@ def read_routing_profile_inputs(path):
         raise ValueError("routing input schema/policy mismatch")
     inputs = tuple(MoERoutingProfileInput(
         item["moe_input_id"], tuple(MoESourceFrame(**frame) for frame in item["source_frames"]),
-        item["gathered_physical_rows"],
+        item["gathered_physical_rows"], item.get("moe_prediction_coverage"),
     ) for item in payload["inputs"])
     if not inputs or len({item.moe_input_id for item in inputs}) != len(inputs):
         raise ValueError("routing inputs must retain distinct census/forward identities")

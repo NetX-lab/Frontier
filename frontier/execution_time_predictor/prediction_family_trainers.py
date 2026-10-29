@@ -404,8 +404,11 @@ class PredictionFamilyTrainers(KernelCountTraining):
                         **train_kwargs,
                     )
                     from frontier.moe_load_imbalance import moe_grouped_gemm_schema
-                    schema = moe_grouped_gemm_schema(op_feature_cols, native_context=operator_facts[model_name]["native_context"]
-                        if position and not operator_facts[model_name]["spec"].ep_agnostic else None)
+                    schema = moe_grouped_gemm_schema(op_feature_cols,
+                        native_context=operator_facts[model_name]["native_context"]
+                        if position and not operator_facts[model_name]["spec"].ep_agnostic else None,
+                        prediction_coverage=operator_facts[model_name]["row_metadata"].get("moe_prediction_coverage")
+                        if position else None)
                     if schema is not None and schema.uses_block_size_m_ranges:
                         models[model_name]._frontier_block_size_m_ranges = block_size_m_ranges(
                             op_moe_df

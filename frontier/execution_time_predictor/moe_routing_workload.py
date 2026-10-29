@@ -136,6 +136,12 @@ class MoeRoutingWorkload:
     def _step5_model_points(self, model):
         """Index post-training rows; serving replaces tuples/estimators, not row dicts."""
         from frontier.profiling.moe.inputs import MoESourceFrame
+        from frontier.moe_load_imbalance import moe_prediction_coverage
+        from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
+        binding = PredictionModelRegistry._native_measurement_binding(
+            PredictionModelRegistry._measurement_identity(model))
+        if moe_prediction_coverage(binding["selected_native_metadata"].get("moe_prediction_coverage")).uses_count_domain:
+            raise ValueError("operator_curves rows cannot provide exact physical-point coverage")
         rows, identity = model._frontier_moe_physical_rows, model._frontier_measurement_identity
         retained = getattr(self, "_step5_physical_points", {})
         previous = retained.get(model)

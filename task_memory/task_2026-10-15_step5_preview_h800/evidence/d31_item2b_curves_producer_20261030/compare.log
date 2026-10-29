@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/e2e/refactor_fidelity/run_matrix.py", line 857, in <module>
+    raise SystemExit(main())
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/e2e/refactor_fidelity/run_matrix.py", line 853, in main
+    return args.func(args)
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/e2e/refactor_fidelity/run_matrix.py", line 689, in compare_labels
+    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+  File "/usr/lib/python3.10/pathlib.py", line 1154, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+  File "/usr/lib/python3.10/pathlib.py", line 1119, in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+FileNotFoundError: [Errno 2] No such file or directory: '/data/ycfeng/tmp/d31_item2b_curves_20261030/fidelity_compare/comparison.json'

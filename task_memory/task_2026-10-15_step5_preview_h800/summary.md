@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
@@ -133,6 +134,8 @@ task. Read these first:
 - `progress.md`: the newest entries are at the top.
 
 ### Status in plain words
+
+- **A3/D producer/identity verified:** legacy absence, explicit coverage, DP2/DP4 package geometry and full fixed-width registration pass source checks and ordinary review. Clean77/77 identical, comparator0 and equal cache inventories; report test_report_2026-10-30_item2b_curves_producer.md. Count-domain/runtime integration and actual H200 measurements remain pending.
 
 - **Item 2b L2 source/CPU verified:** 68 distinct checks, ordinary review with zero findings, and clean 77/77 identical fidelity. One buffer per device evicts before actual observations; physical-cell traces repeat 20 times. No H200 row has been collected or admitted by this step. See `test_report_2026-10-30_item2b_l2.md`. Continue A3/D producer/identity and covered inference.
 
@@ -276,8 +279,8 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Finish A3/D producer/identity verification and commit it: ordinary review and
-     focused regression are complete; fresh clean 77-case fidelity is running.
+  1. Producer/identity verification is complete: record its scoped commit and
+     continue the covered-inference implementation. No baseline rerun is needed.
   2. Implement the reviewed ordered-count domain, active/empty count rules,
      shared P/D binding and both public queries, preserving communication and
      merge ownership. E and L2 source steps are verified; do not repeat them.

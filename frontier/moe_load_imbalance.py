@@ -26,6 +26,27 @@ MOE_LOAD_IMBALANCE_FEATURES = (
     "load_gini_coefficient",
 )
 
+@dataclass(frozen=True)
+class MoEPredictionCoverage:
+    name: str
+    expert_features: tuple[str, ...] | None
+    uses_count_domain: bool
+
+
+MOE_PREDICTION_COVERAGES = {coverage.name: coverage for coverage in (
+    MoEPredictionCoverage("physical_point", None, False),
+    MoEPredictionCoverage("operator_curves", ("num_tokens", *MOE_LOAD_IMBALANCE_FEATURES), True),
+)}
+
+
+def moe_prediction_coverage(declaration=None):
+    """Interpret absent legacy declarations without adding them to identities."""
+    name = "physical_point" if declaration is None else declaration
+    if not isinstance(name, str) or name not in MOE_PREDICTION_COVERAGES:
+        raise ValueError(f"Unknown moe_prediction_coverage: {declaration!r}")
+    return MOE_PREDICTION_COVERAGES[name]
+
+
 # Features of the grouped-GEMM model when the MoE table records
 # moe_align_block_size's padded token count: the w13 and w2 GEMMs run over
 # BLOCK_SIZE_M-padded expert blocks, the activation and moe_sum kernels over the
@@ -45,14 +66,20 @@ _GROUPED_GEMM_SCHEMAS = {schema.features: schema for schema in (
 )}
 
 
-def moe_grouped_gemm_schema(features, *, native_context=None):
+def moe_grouped_gemm_schema(features, *, native_context=None, prediction_coverage=None):
     """Recognize exact ordered schemas; native physical facts never use legacy ranges."""
     schema = _GROUPED_GEMM_SCHEMAS.get(tuple(features))
     if native_context is not None:
         from frontier.execution_time_predictor.step5_cost import STEP5_NATIVE_EXPERT_SCHEMAS
         schemas = {names: MoEGroupedGEMMSchema(names, experts, False)
                    for experts, names in STEP5_NATIVE_EXPERT_SCHEMAS.items()}
-        schema = schemas.get(tuple(features))
+        coverage = moe_prediction_coverage(prediction_coverage)
+        if coverage.uses_count_domain:
+            schema = (MoEGroupedGEMMSchema(tuple(features), native_context["experts_class"], False)
+                      if tuple(features) == coverage.expert_features
+                      and native_context["experts_class"] in STEP5_NATIVE_EXPERT_SCHEMAS else None)
+        else:
+            schema = schemas.get(tuple(features))
     if native_context is not None and (schema is None or schema.experts_class is None
             or schema.experts_class != native_context["experts_class"]
             or native_context["physical_scope"] != "native_experts_inclusive"):
@@ -244,3 +271,17 @@ class MoELoadImbalanceInput:
             f"cv={self.load_imbalance_cv:.3f}, "
             f"gini={self.load_gini_coefficient:.3f})"
         )
+
+
+def moe_operator_curve_features(*, physical_rows, expert_token_counts, hidden_dim,
+                                expert_hidden_dim, router_topk):
+    """Derive the curve estimator's ordered features from explicit local counts."""
+    counts = tuple(expert_token_counts)
+    if (type(physical_rows) is not int or physical_rows <= 0 or not counts
+            or any(type(count) is not int or count < 0 for count in counts)):
+        raise ValueError("MoE operator curves require positive physical width and ordered nonnegative integer counts")
+    values = MoELoadImbalanceInput(num_tokens=physical_rows,
+        num_experts_per_device=len(counts), hidden_dim=hidden_dim,
+        expert_hidden_dim=expert_hidden_dim, router_topk=router_topk,
+        expert_token_counts=list(counts)).to_features_dict()
+    return {"num_tokens": physical_rows, **{name: values[name] for name in MOE_LOAD_IMBALANCE_FEATURES}}

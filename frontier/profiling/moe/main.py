@@ -1009,11 +1009,12 @@ def profile_model(
         df = _attach_moe_output_metadata(df, precision_str=ModelConfig._dtype_to_str(model_config.dtype),
             model_arch=_resolve_model_arch_for_metadata(model_config), model_architecture_profile=model_config.get_model_architecture_profile().profile_id,
             quant_signature=_resolve_quant_signature_for_metadata(model_config), measurement_type=measurement_type)
-        replica = SimpleNamespace(model_config=model_config, moe_tensor_parallel_size=1, moe_expert_parallel_size=16)
+        replica = SimpleNamespace(model_config=model_config, moe_tensor_parallel_size=1,
+            moe_expert_parallel_size=expert_parallel_sizes[0])
         bindings = position_moe_operator_facts(df, replica)
         expected = {(case["routing_cell"]["routing_input"]["moe_input_id"], group.layer_range,
                      case["routing_cell"]["moe_frame_scope"], case["routing_cell"]["source_lane_id"], case["routing_cell"]["ep_id"])
-                    for group in routed_layer_groups for case in _position_profile_cases(routing_inputs,16)}
+                    for group in routed_layer_groups for case in _position_profile_cases(routing_inputs,expert_parallel_sizes[0])}
         for facts in bindings:
             _validate_canonical_moe_result_df(df, model=model, operator_facts=facts, expected_cells=expected)
     else:
@@ -1043,11 +1044,12 @@ def _routing_inputs_for_model(args, model_config):
         return None
     from frontier.profiling.moe.inputs import read_routing_profile_inputs
     if (model_config.get_model_architecture_profile().profile_id != "step5"
-            or args.num_tensor_parallel_workers != [1] or args.expert_parallel_sizes != [16]):
-        raise ValueError("position profiling requires Step/MoE-TP1/EP16 source geometry")
+            or args.num_tensor_parallel_workers != [1] or args.expert_parallel_sizes not in ([16], [32])):
+        raise ValueError("position profiling requires Step/MoE-TP1 with one TP8/DP2/EP16 or TP8/DP4/EP32 geometry")
     inputs = read_routing_profile_inputs(args.routing_input_file)
-    if any(len(item.source_frames) != 2 for item in inputs):
-        raise ValueError("position profiling requires both explicit DP2 source frames")
+    dp_size = args.expert_parallel_sizes[0] // 8
+    if any(len(item.source_frames) != dp_size for item in inputs):
+        raise ValueError(f"position profiling requires all {dp_size} explicit DP source frames")
     return inputs
 
 
@@ -1091,8 +1093,7 @@ def _dry_run(args: argparse.Namespace, num_tokens_to_profile: List[int]) -> Dict
             ),
         }
         if routing_inputs is not None:
-            from dataclasses import asdict
-            models[model]["routing_inputs"] = [asdict(item) for item in routing_inputs]
+            models[model]["routing_inputs"] = [item.to_json() for item in routing_inputs]
     return {
         "profile_method": args.profile_method,
         "load_distributions": (

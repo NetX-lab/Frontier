@@ -59,12 +59,41 @@ def filter_moe_gating_routing_topk_rows(
     return filtered_df
 
 
+def validate_moe_prediction_coverage_rows(df):
+    """Validate declarations before any group, family or native-binding filter."""
+    import json
+    from frontier.moe_load_imbalance import moe_prediction_coverage
+    from frontier.profiling.moe.inputs import MoERoutingProfileInput, MoESourceFrame
+    declared = "moe_prediction_coverage" in df
+    if declared and df["moe_prediction_coverage"].isna().any():
+        raise ValueError("MoE prediction coverage declarations must be complete on every row")
+    if declared:
+        for value in df["moe_prediction_coverage"].unique():
+            moe_prediction_coverage(value)
+        if "routing_input" not in df:
+            raise ValueError("MoE prediction coverage requires explicit routing inputs")
+    if "routing_input" not in df:
+        return
+    for _, row in df.iterrows():
+        record = json.loads(row.routing_input)
+        declaration = row.moe_prediction_coverage if declared else None
+        if record.get("moe_prediction_coverage") != declaration:
+            raise ValueError("MoE row prediction coverage differs from its routing input")
+        coverage = moe_prediction_coverage(declaration)
+        if coverage.uses_count_domain:
+            record["source_frames"] = tuple(MoESourceFrame(**frame) for frame in record["source_frames"])
+            source = MoERoutingProfileInput(**record)
+            if row.get("gathered_physical_rows") != source.gathered_physical_rows:
+                raise ValueError("MoE curve gathered physical width differs from its routing input")
+
+
 def filter_moe_operator_rows(df, *, operator_facts, requested_runtime_path, source_name):
     """Admit an already bound physical scope without resolving another operator.
 
     Native row metadata is supplied by the caller from its selected contract;
     neither weight precision nor the presence of a timing column selects it.
     """
+    validate_moe_prediction_coverage_rows(df)
     path = validate_moe_gating_routing_runtime_path(requested_runtime_path)
     if path != "position_cyclic":
         return filter_moe_gating_routing_topk_rows(

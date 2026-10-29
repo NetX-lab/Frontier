@@ -566,7 +566,8 @@ def test_actual_source_context_is_explicit_and_does_not_mutate_wrapper_context()
     assert wrapper.gating_runtime_context == "prefill_hot"
 
 
-def test_position_row_preserves_full_point_diagnostics_outside_stable_context(installed_profile_receipt, monkeypatch):
+@pytest.mark.parametrize("coverage", [None, "operator_curves"])
+def test_position_row_preserves_full_point_diagnostics_outside_stable_context(installed_profile_receipt, monkeypatch, coverage):
     torch = pytest.importorskip("torch")
     from types import SimpleNamespace
     import csv, io
@@ -596,8 +597,14 @@ def test_position_row_preserves_full_point_diagnostics_outside_stable_context(in
     wrapper._profile_cell_callable=lambda run,names:{name:dict(median=1.,kernel_count=3) for name in names}
     wrapper._build_profile_result=lambda stats,**kwargs:dict(time_stats=stats)
     cell=MoERoutingProfileCell(MoERoutingProfileInput("point",(MoESourceFrame(0,(16,),(6128,),16,"standalone_legacy"),
-        MoESourceFrame(1,(),(),1,"standalone_legacy")),17),"source_local",1)
+        MoESourceFrame(1,(),(),1,"standalone_legacy")),17,coverage),"source_local",1)
     first=wrapper._profile_position_cell(cell)
+    assert ("moe_prediction_coverage" in first) == (coverage is not None)
+    if coverage is not None:
+        assert first["moe_prediction_coverage"] == coverage
+        assert first["gathered_physical_rows"] == 17
+        assert first["num_tokens"] == 1
+        assert json.loads(first["routing_input"])["moe_prediction_coverage"] == coverage
     monkeypatch.setitem(sys.modules,extra,modules[extra]);experts.point_diagnostics=verify_step5_profile_runtime(path)
     second=wrapper._profile_position_cell(cell)
     assert first["native_context"]==second["native_context"] and experts.provenance is stable

@@ -58,12 +58,28 @@ def position_moe_operator_facts(frame, replica_config):
     from frontier.config import PrecisionType
     from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
     from frontier.execution_time_predictor.step5_cost import STEP5_NATIVE_EXPERT_SCHEMAS
+    from frontier.moe_routing_runtime import validate_moe_prediction_coverage_rows
+    from frontier.moe_load_imbalance import moe_prediction_coverage
+    validate_moe_prediction_coverage_rows(frame)
     model = replica_config.model_config
     groups = {group.layer_range: group for group in resolve_routed_layer_groups(model)}
     if frame[["moe_layer_ids", "native_binding", "native_context"]].isna().any().any() or set(frame.moe_layer_ids) != set(groups):
         raise ValueError("Position MoE rows require every actual routed group/native binding")
     bound = []
-    for (group_name, native_binding), rows in frame.groupby(["moe_layer_ids", "native_binding"], sort=False):
+    partitions = ["moe_layer_ids", "native_binding"]
+    if "moe_prediction_coverage" in frame:
+        partitions.append("moe_prediction_coverage")
+        if any(moe_prediction_coverage(value).uses_count_domain for value in frame.moe_prediction_coverage):
+            partitions.append("gathered_physical_rows")
+    for partition, rows in frame.groupby(partitions, sort=False, dropna=False):
+        group_name, native_binding = partition[:2]
+        declaration = rows.moe_prediction_coverage.iloc[0] if "moe_prediction_coverage" in rows else None
+        coverage = moe_prediction_coverage(declaration)
+        row_metadata = dict(moe_layer_ids=group_name, native_binding=native_binding)
+        if declaration is not None:
+            row_metadata["moe_prediction_coverage"] = declaration
+        if coverage.uses_count_domain:
+            row_metadata["gathered_physical_rows"] = int(rows.gathered_physical_rows.iloc[0])
         group = groups[group_name]
         expected = dict(num_experts=model.num_experts,router_topk=model.num_experts_per_tok,
             hidden_dim=model.embedding_dim,expert_hidden_dim=model.get_model_architecture_profile().resolve_layer_contract(
@@ -85,11 +101,12 @@ def position_moe_operator_facts(frame, replica_config):
             for gating_context in contexts:
                 name = get_moe_gating_prediction_model_name(spec.name, requested_context=gating_context) if gating_context else spec.name
                 precision = PrecisionType.FP32 if spec.precision_name() == "moe_gating" else PrecisionType.FP8 if spec.name == "moe_input_quantize" else group.precision
-                features = ("num_tokens", "live_routing_token_count") if spec.ep_agnostic else STEP5_NATIVE_EXPERT_SCHEMAS[context["experts_class"]]
+                features = ("num_tokens", "live_routing_token_count") if spec.ep_agnostic else (
+                    coverage.expert_features or STEP5_NATIVE_EXPERT_SCHEMAS[context["experts_class"]])
                 facts[name] = dict(model_name=name,spec=spec,binding=bind_operator_query(spec.name),
                     layer_contract=contract,precision=precision,native_context=context,
                     frame_scope="source_local" if spec.ep_agnostic else "dp_gathered",
-                    row_metadata=dict(moe_layer_ids=group_name,native_binding=native_binding),
+                    row_metadata=dict(row_metadata),
                     gating_runtime_context=gating_context,feature_columns=features)
         bound.append(facts)
     if not bound:
@@ -114,7 +131,10 @@ def select_moe_operator_features(
         features = list(operator_facts["feature_columns"])
         if not operator_facts["spec"].ep_agnostic:
             from frontier.moe_load_imbalance import moe_grouped_gemm_schema
-            moe_grouped_gemm_schema(features, native_context=operator_facts["native_context"])
+            from frontier.moe_load_imbalance import moe_prediction_coverage, moe_operator_curve_features
+            coverage = moe_prediction_coverage(operator_facts["row_metadata"].get("moe_prediction_coverage"))
+            moe_grouped_gemm_schema(features, native_context=operator_facts["native_context"],
+                prediction_coverage=operator_facts["row_metadata"].get("moe_prediction_coverage"))
             if "native_binding" in op_df:
                 from frontier.execution_time_predictor.step5_cost import step5_native_expert_features
                 for _, row in op_df.iterrows():
@@ -122,6 +142,13 @@ def select_moe_operator_features(
                         physical_rows=int(row.num_tokens), live_assignments=int(row.total_routed_tokens))
                     if any(row[name] != value for name, value in expected.items()):
                         raise ValueError("MoE features differ from actual native padding/capacity receipt")
+                    if coverage.uses_count_domain:
+                        values = moe_operator_curve_features(physical_rows=int(row.num_tokens),
+                            expert_token_counts=json.loads(row.expert_token_counts), hidden_dim=int(row.hidden_dim),
+                            expert_hidden_dim=int(row.expert_hidden_dim), router_topk=int(row.router_topk))
+                        if any(name not in row or not np.isclose(row[name], value, rtol=1e-12, atol=1e-12)
+                               for name, value in values.items()):
+                            raise ValueError("MoE curve features differ from supplied ordered expert counts")
         if not features or set(features) - set(op_df.columns) or op_df[features].isna().any().any():
             raise ValueError("MoE selected native feature schema lacks complete physical coverage")
         return op_df, features
@@ -373,6 +400,12 @@ class MoeDatasetTraining:
             return models
 
         moe_df = pd.read_csv(moe_input_file)
+        from frontier.moe_routing_runtime import validate_moe_prediction_coverage_rows
+        from frontier.moe_load_imbalance import moe_prediction_coverage
+        validate_moe_prediction_coverage_rows(moe_df)
+        if "moe_prediction_coverage" in moe_df and any(
+                moe_prediction_coverage(value).uses_count_domain for value in moe_df.moe_prediction_coverage):
+            raise ValueError("MoE operator_curves require the shared ExecutionTimePredictionModelManager")
         if operator_facts is None and self._get_requested_moe_gating_routing_runtime_path() == "position_cyclic":
             for facts in position_moe_operator_facts(moe_df, self._replica_config):
                 models.update(self._train_moe_models(operator_facts=facts))

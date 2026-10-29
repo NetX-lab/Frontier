@@ -391,7 +391,7 @@ def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile
     if position_cyclic:
         from dataclasses import asdict
         manifest.update(schema="step5_position_compute_cpu_fixture.v1",routing_distribution_type="position_cyclic",
-            routing_inputs=[asdict(item) for item in routing_inputs],collective_plan_input_file=str(collective_path),
+            routing_inputs=[item.to_json() for item in routing_inputs],collective_plan_input_file=str(collective_path),
             compute_coverage=dict(local_widths=LOCAL_COMPUTE_WIDTHS,routing="position_cyclic supplied sources; all physical EP cells including live0"))
     (output / "fixture_manifest.json").write_text(json.dumps(manifest, indent=2, default=str) + "\n")
     return manifest

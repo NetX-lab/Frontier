@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Record A3/D producer/identity implementation, completed scoped regressions and ordinary review; clean fidelity is running. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
@@ -289,9 +290,12 @@
   directory) and scope02's post-fit schema failure were corrected; raw logs remain.
 - completed / review: Hegel reports zero Standards and Spec findings for this
   source slice; see review_2026-10-30_item2b_curves_producer.md.
-- in-progress / fidelity: clean candidate ee4959724ff5552389119eddd07c40da8893b261
-  in step5-d31-curves-producer-20261030; fresh --clean-cache 77-case run against
-  the retained L2 baseline. No baseline or E/L2 validation is rerun.
+- completed / fidelity: clean candidate ee4959724ff5552389119eddd07c40da8893b261
+  versus retained L2:77/77 identical, equal clean-cache inventories and comparator
+  exit0. Initial missing compare-directory failure was resolved by mkdir and
+  comparator-only retry. No baseline or E/L2 validation was rerun. Source bytes
+  match the reviewed snapshot; test_report_2026-10-30_item2b_curves_producer.md
+  and evidence/d31_item2b_curves_producer_20261030 retain the source verdict.
 - pending: count-domain query implementation, active/empty count rules, actual
   shared P/D constructors and both public prediction paths, communication and
   merge ownership, H200 rows/CV/held-out validation, then new G/E. This slice

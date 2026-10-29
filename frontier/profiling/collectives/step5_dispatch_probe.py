@@ -174,7 +174,6 @@ def probe_plan(args):
             "disable_custom_all_reduce": args.disable_custom_all_reduce,
              "cases": cases}
     if args.routing_input_file:
-        from dataclasses import asdict
         from frontier.profiling.moe.inputs import read_routing_profile_inputs
         inputs={item.moe_input_id:item for item in read_routing_profile_inputs(args.routing_input_file)}
         if not set(args.moe_input_ids) <= inputs.keys():
@@ -184,7 +183,7 @@ def probe_plan(args):
         result.pop("tokens_per_dp_rank")
         result.update(verification_scope="eager_native_moe_module",profile_manifest=os.environ["FRONTIER_STEP5_PROFILE_MANIFEST"],
             routing_input_file=str(args.routing_input_file),moe_input_ids=args.moe_input_ids,
-            cases=[{**case,"routing_input":asdict(inputs[key])} for key in args.moe_input_ids for case in cases])
+            cases=[{**case,"routing_input":inputs[key].to_json()} for key in args.moe_input_ids for case in cases])
     return result
 
 

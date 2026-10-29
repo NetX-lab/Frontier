@@ -4,11 +4,12 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Check completed G collection and current producer verification; correct the stale summary Next list. |
 
 ## 1. Planned work status
 
-**Totals:** PASS 7 | BLOCKED/FAILED/SKIPPED 2 | TODO 5.
+**Totals:** PASS 8 | BLOCKED/FAILED/SKIPPED 2 | TODO 4.
 
 | Subtask | Status | Evidence |
 | --- | --- | --- |
@@ -20,7 +21,7 @@
 | Item 4 cadence acceptance | FAILED | E leaves the required 5.4% band; G cannot reverse this |
 | Item 2b E shuffle correction | PASS | 3f34d6c0; source, DES and clean77/77 |
 | Item 2b L2 source | PASS | 90f74790; source/CPU, review and clean77/77 |
-| Item 2b A3/D producer/identity | TODO | Review and scoped regressions complete; clean fidelity running |
+| Item 2b A3/D producer/identity | PASS | Source report: ordinary review, scoped regressions and clean77/77 |
 | Item 2b covered inference | TODO | Approved design; integrated queries not implemented |
 | Item 2b H200 rows/held-out checks | TODO | No new observations or coverage admitted |
 | Item 2b C boundary counts | TODO | Only two boundary-owned omissions are in scope |
@@ -31,12 +32,12 @@
 
 **Verdict:** No execution drift. One stale status list was corrected.
 **Window:** L2 checkpoint through original G completion and producer verification.
-**Current work:** Complete producer verification, then covered inference and measurements.
+**Current work:** Commit verified producer source, then covered inference and measurements.
 
 | Pattern | Verdict | Evidence |
 | --- | --- | --- |
 | D1 Tooling polish | CLEAR | Source-cell and actual shared-registration checks settle producer criteria; existing verifier and matrix reused |
-| D2 Retry loop | CLEAR | Missing fixture directory and omitted post-fit schema were distinct causes, each fixed once and verified |
+| D2 Retry loop | CLEAR | Missing fixture directory and omitted post-fit schema were distinct causes, each fixed once and verified; missing compare directory corrected without a simulation rerun |
 | D3 Side quest | CLEAR | Other-session files and deferred failures left untouched |
 | D4 Stalled parallel work | CLEAR | Original G and producer fidelity ran during local source/document work; request fixes the main sequence |
 | D5 Gold-plating | CLEAR | Coverage declaration and width identity implement the reviewed contract; no new registry or standalone lifecycle |
@@ -63,8 +64,8 @@ acceptance obligations.
 
 **Behavior to stop:** None.
 
-1. Complete fresh producer fidelity against the retained L2 baseline, then commit
-   the verified source and evidence. Do not repeat baseline runs.
+1. Commit the verified producer source/evidence (clean77/77 against L2 complete).
+   Do not repeat baseline or completed E/L2 checks.
 2. Implement the reviewed raw-count domain and query/accounting path. Completion
    requires shared P/D and both public caller verification with legacy fidelity.
 3. Collect fresh role/topology operator packages, CV and held-out evidence;
