@@ -291,7 +291,48 @@ def test_inactive_rank_still_joins_instance_barrier_and_gather(op):
     assert runner.measure(types.SimpleNamespace(), call) is None
     assert runner.kernel_names(call) is None
     assert events == [("barrier", "instance_cpu"), ("gather", None),
-                       ("barrier", "instance_cpu"), ("gather", {"kernels":[], "graph_events":[]})]
+                       ("barrier", "instance_cpu"), ("gather", {"kernels":[], "graph_events":[], "timeline":[], "timeline_errors":[]})]
+
+
+@pytest.mark.parametrize("broken_timeline", [False, True])
+def test_kernel_pass_retains_local_bounds_without_timing_or_repreparing(broken_timeline):
+    runner = _runner(_parallel())
+    device = "cuda"
+    def event(name, kind, start, end):
+        value = types.SimpleNamespace(name=name, device_type=kind,
+                                      time_range=types.SimpleNamespace(start=start, end=end))
+        if broken_timeline:
+            del value.time_range
+        return value
+    samples = [event("cudaGraphLaunch", "cpu", 10.0, 13.0),
+               event("collective", device, 15.0, 22.0),
+               event("collective", device, 25.0, 33.0),
+               event("unrelated_cpu", "cpu", 34.0, 40.0)]
+    actions = []
+    runner.torch = types.SimpleNamespace(
+        distributed=types.SimpleNamespace(barrier=lambda **kwargs: None),
+        profiler=types.SimpleNamespace(
+            ProfilerActivity=types.SimpleNamespace(CPU="cpu", CUDA=device),
+            profile=lambda **kwargs: nullcontext(types.SimpleNamespace(events=lambda: samples))),
+        autograd=types.SimpleNamespace(DeviceType=types.SimpleNamespace(CUDA=device)),
+        cuda=types.SimpleNamespace(synchronize=lambda: actions.append("sync")))
+    runner.gather = lambda value: [value]
+    runner.prepare = lambda call: pytest.fail("Reuse the timed capture")
+    runner.time_call = lambda *args: pytest.fail("No measurements in the profiler pass")
+    names = runner.kernel_names(_call(runner.parallel), prepared=(lambda: None, lambda: actions.append("run")))
+    assert names == ["collective"] and actions == ["run", "sync"]
+    evidence = runner._last_kernel_evidence
+    assert evidence["per_rank_kernel_counts"] == [1]
+    assert evidence["per_rank_events"] == [["collective", "collective"]]
+    if broken_timeline:
+        assert evidence["per_rank_timeline"] == [[]]
+        assert "time_range" in evidence["per_rank_timeline_errors"][0][0]
+    else:
+        assert evidence["per_rank_timeline_errors"] == [[]]
+        assert evidence["per_rank_timeline"] == [[
+            dict(name="cudaGraphLaunch", kind="graph_launch", start_us=10.0, end_us=13.0),
+            dict(name="collective", kind="device", start_us=15.0, end_us=22.0),
+            dict(name="collective", kind="device", start_us=25.0, end_us=33.0)]]
 
 
 def test_call_record_retains_shapes_active_groups_and_useful_padding():
@@ -486,13 +527,17 @@ def test_native_launch_flag_and_manifest_preserve_platform_nccl(monkeypatch, eng
 
 
 @pytest.mark.parametrize("captured",[False,True])
-def test_selected_policy_observation_is_outside_timed_eager_and_inside_capture(monkeypatch,captured):
+@pytest.mark.parametrize("manifest,op", [("cpu_fixture", "all_gatherv"), (None, "reduce_scatterv_into_output")])
+def test_selected_policy_observation_is_outside_timed_eager_and_inside_capture(monkeypatch,captured,manifest,op):
     from frontier.profiling.collectives import vllm_collective_benchmark as benchmark
     runner=_runner(_parallel());runner.identity_errors=[];events=[]
     issue=lambda:events.append("native")
     issue.inputs=[]
     runner._issue=lambda call:issue
-    monkeypatch.setenv("FRONTIER_STEP5_PROFILE_MANIFEST","cpu_fixture")
+    if manifest:
+        monkeypatch.setenv("FRONTIER_STEP5_PROFILE_MANIFEST", manifest)
+    else:
+        monkeypatch.delenv("FRONTIER_STEP5_PROFILE_MANIFEST", raising=False)
     def observe(group,inputs,operation,**kwargs):
         events.append("policy");return operation(),dict(diagnostic_errors=[],branches=["cpu_fixture"])
     monkeypatch.setattr(benchmark,"observe_collective_execution",observe)
@@ -502,7 +547,7 @@ def test_selected_policy_observation_is_outside_timed_eager_and_inside_capture(m
         CUDAGraph=lambda:types.SimpleNamespace(replay=lambda:events.append("replay")),
         graph=lambda *a,**kw:nullcontext()))
     runner.groups["dp"].graph_capture=lambda:nullcontext(types.SimpleNamespace(stream="cpu_fixture"))
-    prepared,run=runner.prepare(_call(runner.parallel,captured=captured))
+    prepared,run=runner.prepare(_call(runner.parallel,op=op,captured=captured))
     assert events.count("policy") == (3 if captured else 1)
     events.clear();run()
     assert events == (["replay"] if captured else ["native","native"])

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Resume collective design, retain source comparison and review findings. |
 | 2026-10-29 | Record terminal native evidence and measured analysis bottleneck; continue Item 5 attribution. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Archive the reviewed full-forward guard, 24 passing checks and unchanged DP2 attribution. |
@@ -230,6 +231,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 5 collective design continuation (2026-10-29)
+
+- completed — Resumed `00ac4064`; retained terminal native job and all unrelated changes. No completed simulation or GPU job repeated.
+- completed — Hypatia review requires source/call alignment, kernel boundary evidence, explicit future backend mapping, and per-pass sample CV. See `review_2026-10-29_item5_collective.md`.
+- completed — Six retained base/derived source files are byte-identical. Old DP4 runtime uses PyNccl 23007 with NCCL symmetric memory and batch-invariant mode false. Native launch has no override and native DP0 AllGather/ReduceScatter kernels match RING_LL. Full inherited native environment was not recorded; no source-cause claim. Evidence: `collective_source_comparison.json`.
+- in-progress — Revised design tests a separate historical allocating-combine control and selected into-output 5→1→5 on the same 32-H200 allocation. Event increases alone cannot admit price. Kernel boundaries are retained only in the independent diagnostic pass. Revision review Proceed; two-file source review No findings. Focused suite 221 passed. Two unrelated Torch-dependent tests were unavailable in the selected environments; a local Torch FunctionEvent API check passed. No GPU submission or prediction change.
+- completed — Self-check `check_progress_2026-10-29_item5_collective.md`: no route drift. Next verified milestone is the focused measurement; avoid widening tooling. Item 4/2b and final E/G remain pending.
 
 ## Item 5 continuation: native complete; DP4 phase analysis (2026-10-29)
 

@@ -472,8 +472,9 @@ class CollectiveRunner:
         """
         torch = self.torch
         issue = self._issue(call)
-        selected=bool(os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST")) and call.op in (
-            "all_gatherv","reduce_scatterv_into_output","all_reduce")
+        selected = (bool(os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST"))
+                    or call.op == "reduce_scatterv_into_output") and call.op in (
+                        "all_gatherv", "reduce_scatterv_into_output", "all_reduce")
         def observed_issue():
             _,policy=observe_collective_execution(self.groups[call.group],issue.inputs,issue,
                 output=getattr(issue,"output",None))
@@ -648,6 +649,7 @@ class CollectiveRunner:
         torch = self.torch
         torch.distributed.barrier(group=self.instance_cpu)
         names, graph_events = [], []
+        timeline, timeline_errors = [], []
         if self.participates(call, scenario) and call.op != "cpu_all_reduce":
             if prepared is None:
                 prepared = getattr(self, "_prepared_calls", {}).get((getattr(scenario,"name",None),call.name))
@@ -656,11 +658,24 @@ class CollectiveRunner:
                     activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]) as profile:
                 run()
                 torch.cuda.synchronize()
-            names = [event.name for event in profile.events()
-                      if event.device_type == torch.autograd.DeviceType.CUDA]
-            graph_events = [event.name for event in profile.events() if event.name == "cudaGraphLaunch"]
+            events = list(profile.events())
+            names = [event.name for event in events
+                     if event.device_type == torch.autograd.DeviceType.CUDA]
+            graph_events = [event.name for event in events if event.name == "cudaGraphLaunch"]
+            try:
+                timeline = [
+                    {"name": event.name,
+                     "kind": "device" if event.device_type == torch.autograd.DeviceType.CUDA else "graph_launch",
+                     "start_us": event.time_range.start, "end_us": event.time_range.end}
+                    for event in events
+                    if event.device_type == torch.autograd.DeviceType.CUDA or event.name == "cudaGraphLaunch"
+                ]
+            except Exception as error:
+                timeline_errors.append(repr(error))
+                print("STEP5_COMM_ADVISORY kernel_timeline", repr(error), flush=True)
             del issue, run
-        evidence = self.gather({"kernels":names, "graph_events":graph_events})
+        evidence = self.gather({"kernels": names, "graph_events": graph_events,
+                                "timeline": timeline, "timeline_errors": timeline_errors})
         gathered = None if evidence is None else [rank["kernels"] for rank in evidence]
         if gathered is None:
             return None
@@ -668,6 +683,9 @@ class CollectiveRunner:
         per_repeat = self.settings["calls_per_repeat"]
         self._last_kernel_evidence = {
             "per_rank_events": gathered, "per_rank_graph_events": graphs,
+            "per_rank_timeline": [rank["timeline"] for rank in evidence],
+            "per_rank_timeline_errors": [rank["timeline_errors"] for rank in evidence],
+            "timeline_scope": "rank_local_profiler_clock_us; diagnostic_only",
             "profiled_calls": per_repeat,
             "per_rank_kernel_counts": [len(events)//per_repeat if events and len(events)%per_repeat == 0
                                        else None for events in gathered],

@@ -1,0 +1,23 @@
+........................................................................ [ 31%]
+........................................................................ [ 63%]
+........................................................................ [ 95%]
+.......F.F.                                                              [100%]
+=================================== FAILURES ===================================
+________________ test_collective_precision_to_dtype_is_explicit ________________
+
+    def test_collective_precision_to_dtype_is_explicit() -> None:
+>       import torch
+E       ModuleNotFoundError: No module named 'torch'
+
+tests/unit/test_collectives_increment11.py:34: ModuleNotFoundError
+___________ test_collective_element_size_is_used_for_byte_accounting ___________
+
+    def test_collective_element_size_is_used_for_byte_accounting() -> None:
+>       import torch
+E       ModuleNotFoundError: No module named 'torch'
+
+tests/unit/test_collectives_increment11.py:52: ModuleNotFoundError
+=========================== short test summary info ============================
+FAILED tests/unit/test_collectives_increment11.py::test_collective_precision_to_dtype_is_explicit
+FAILED tests/unit/test_collectives_increment11.py::test_collective_element_size_is_used_for_byte_accounting
+2 failed, 225 passed in 8.36s
