@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Resume from 4e21db54; archive Codex no-price/design review and prepare one b16 queue diagnostic. |
 | 2026-10-29 | Stage04 passes actual namespace-collision entry checks and 39-check verification; next is the paired measurement. |
 | 2026-10-29 | Record stage03 startup import failure and the exact file-path repair hypothesis before stage04 verification. |
 | 2026-10-29 | Reject fixture-driven collective02 change; verify and archive new collective03 with 38 CPU checks. |
@@ -238,14 +239,20 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Item 5 queue-matched diagnostic preparation (2026-10-29)
+
+- completed — Godel review accepts no-price disposition; archived in `review_2026-10-29_item5_collective_scope.md`. Only b16 BF16 dispatch is selected for a queue-matched follow-up; latest design records hypotheses, observations and stop conditions.
+- completed — Codex Dewey delivered queued_replay_diagnostic.py and 25 focused CPU checks. Primary combined tests pass 246/246; five direct analyzer checks pass. All numeric phases precede profiler; graph/count and actual gpu_repeat reuse are covered. Godel approved the producer; parent closed analyzer P2 for partial-event retention with six direct checks. Fresh stage generator is prepared; no simulator/predictor change or GPU submission yet.
+- completed — Resume checks: HEAD 4e21db54, protected unrelated paths preserved. Host has python3; bare python is absent. One attempted read used the wrong shared-worker path; the actual task-local stage04 worker is inspected and reused. No runtime failure occurred.
+
 ## Item 5 paired collective completion (2026-10-29)
 
 - completed — Paired numerical analysis is archived in `evidence/d31_item5_collective_results04/`: 36/36 single1 medians exceed both five-call baselines under both statistics. Single1 CV fails in 35/36 max-rank and 29/36 group-min rows; 22 queue-failed samples across the four phases remain unfiltered. The independent profiler pass has large first-entry waits and cannot assign the timed increase to intrinsic NCCL work. Lead disposition: no single1 price or blanket group-min export; physical cause remains unresolved. The lead corrected a draft unit label and overstrong causal interpretation in the authoritative test report.
 - completed — Pi transport follow-up settled exit 0: 16 exact worker logs show 960 Stepfun-IB/GDRDMA channel lines per phase and zero Socket data-channel lines. The existing parser matches only NET/IB. Preserve its original UNVERIFIED output and record separate original-line evidence; no parser repair. Corrected GPU receipt is integer 32; original typo retained.
-- in-progress — Codex reviewer Godel (`01a187ab-4e71-70a2-93de-c75a2bf6e41e`) reviews the no-price disposition and the smallest discriminating next check. Item 5 remains open; G/E unchanged. No active GPU allocation or new submission.
+- completed — Codex reviewer Godel (`01a187ab-4e71-70a2-93de-c75a2bf6e41e`) accepts the no-price disposition and the single b16 queue-matched design. See the newer preparation entry above; Item 5 remains open and G/E unchanged.
 - completed — Exact job `exp-1029-202330-990614` Succeeded at 12:31:52 UTC on all four replicas. Same four H200 nodes served all phases; 32 non-preemptible GPUs, personal creator, step_main and local source match. Launcher PID 3214716 exited normally after the terminal state. No duplicate submission. Original Pi facts receipt has a string-arithmetic GPU-total typo; platform limits give 4×8=32, independently verified in `evidence/d31_item5_collective_results04/lead_runtime_verification.json`.
-- completed — Measurements 30/36/36/36, kernel rows 10/12/12/12, all 16 node exits zero; 16 runtime/image/source/snapshot checks pass. Every phase resolves NCCL symmetric memory and batch-invariant mode false, and all four use the same hosts. Transport log parser reports zero matched channel lines and UNVERIFIED; actual data transport is not yet established from those logs.
-- in-progress — Pi `d31-dp4-collective-analysis-1029e`, session 3558ad9e-40ef-4e8e-9e18-8572b1fe140f, runs the existing analyzer without exporting prices. Original submission Pi turn 3 reads only the 16 completed-job logs for transport evidence and writes a corrected receipt separately. Lead reviews runtime/source and scope. No simulator or predictor changes and no new G/E run.
+- completed — Measurements 30/36/36/36, kernel rows 10/12/12/12, all 16 node exits zero; 16 runtime/image/source/snapshot checks pass. Every phase resolves NCCL symmetric memory and batch-invariant mode false, and all four use the same hosts. The historical transport parser reports zero matched channel lines and UNVERIFIED; the later raw-line check above establishes Stepfun-IB/GDRDMA.
+- completed — Pi `d31-dp4-collective-analysis-1029e`, session 3558ad9e-40ef-4e8e-9e18-8572b1fe140f, finished the existing analyzer without exporting prices. Original submission Pi turn 3 finished the 16-log transport check and corrected receipt. Runtime/source review is complete; no simulator or predictor changes and no new G/E run.
 - completed — Continuation self-check: launcher recovery is finished. Update stale Running statements, stop extending launcher checks, and decide the burst hypothesis from the available paired measurements. Item 5 causal correction/review/G remains the next acceptance milestone; then Item 4 step 4 and remaining Item 2b. Six deferred items remain deferred.
 
 ## Item 5 stage04 CPU acceptance (2026-10-29)

@@ -4,9 +4,10 @@ Modification History
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Review 已完成；限定 b16 queue 对照，停止不具备因果解释的价格修正。 |
 | 2026-10-29 | stage04 已成功完成，配对数据齐全；返回数值归因，停止扩展 launcher。 |
 
-**汇总：** PASS 10｜BLOCKED/FAILED/SKIPPED 4｜TODO 4
+**汇总：** PASS 11｜BLOCKED/FAILED/SKIPPED 4｜TODO 5
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -24,6 +25,8 @@ Modification History
 | stage03 exact-job RCA | PASS | 两个 traceback；launcher 退出，四个云目录不存在。 |
 | stage04 import repair / verification | PASS | 39 checks 和真实入口对照。 |
 | 四段 collective 测量 | PASS | 12:31:52 UTC Succeeded；138 measurement、46 kernel、16 exits。 |
+| collective no-price review | PASS | Godel 认可不准入；选定唯一 queue 对照。 |
+| b16 queue 对照 | TODO | 实现与 fresh stage 准备并行，未提交。 |
 | Item 5 correction/G rerun | TODO | 单次事件时间升高，但 CV/计时范围尚不支持新价格。 |
 | Item 4 step 4 | TODO | 用户要求在 Item 5 后。 |
 | Item 2b 剩余修正 | TODO | 共用修正只做一次。 |
@@ -32,7 +35,7 @@ Modification History
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** stage04 CPU acceptance 至 12:31:52 UTC 成功及产物分析｜**当前前沿：** Item 5 collective 原因判定
+**检测窗口：** stage04 产物分析至 Codex review 和 queue 对照设计｜**当前前沿：** Item 5 collective 原因判定
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
@@ -44,7 +47,7 @@ Modification History
 | D6 分析空转 | CLEAR | 新测量区分 5-call/1-call，发现 single1 CV 及独立 profiler 首次等待限制。 |
 | D7 路线违背 | CLEAR | 不由事件时间增加直接生成价格，保持 D31.5/D31.10。 |
 
-**文档检查：** S5：plan/summary/handoff 仍称 Running/产物待收，与 Succeeded 回执冲突，已改为完成及分析中。S1–S4/S6 均未发现明显缺陷。
+**文档检查：** S5：plan/summary/handoff 的 review pending 已过时，已更新为 review 完成与单一判别检查。S1–S4/S6 均未发现明显缺陷。
 **归因：** 无。
 
 ## 3. 纠正建议
@@ -58,7 +61,7 @@ Modification History
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. 已有数值分析与 Codex review：判定 burst 假设及计时范围 → 完成标志：保留所有 pass/CV/queue 失败，作出采用或拒绝以及下一项具体判别动作。
+1. b16 queue 对照：数值 pass 保持无 profiler，诊断复用 gpu_repeat 和同一 sleep budget → 完成标志：明确增量属于 kernel、内部间隔或未分开的外部余量；若不复现或 observer 干扰则记录无法归因，不自动重跑。
 2. Item 5：只有已证实的 operator/collective 修正才进入设计、review、实现、测试和 G；不再扩大 launcher 或重复 native timeline。
 3. Item 4 step 4 → 剩余 Item 2b，按用户指定顺序及原验收条件。
 
@@ -66,6 +69,6 @@ Modification History
 
 ## 4. 最值得关注的 3 点
 
-1. 四段 GPU 测量已完成；不再需要 allocation 或 launcher 恢复。
+1. 原四段 GPU 测量和 review 已完成；不重复原作业。新 GPU 只运行 b16 queue 判别。
 2. single-call 变慢还不能等同于每个 collective 的预测成本；CV 与起始等待必须分别判读。
 3. 下一个交付应是原因判定和可验证的修正，G/E 最终验收仍未完成。

@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "checks": 5,
+  "script": "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_comm/analyze_queued_replay.py",
+  "limits": "Synthetic arithmetic and failure-retention checks only; GPU trace semantics unverified"
+}

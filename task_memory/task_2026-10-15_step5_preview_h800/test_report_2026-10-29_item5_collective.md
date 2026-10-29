@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Archive completed no-price review and point to the separate queue-matched diagnostic. |
 | 2026-10-29 | Stage04 completed; preserve paired statistics, reject price admission and resolve the transport parser limitation from original logs. |
 | 2026-10-29 | Accept exact-file import recovery04 after 39 CPU checks and independent actual-entry verification. |
 | 2026-10-29 | Record stage03 exact startup import failure, zero measurements, RCA and exited launcher. |
@@ -367,8 +368,8 @@ failed passes prevent an exact equivalence claim. No extra staging-copy kernel w
 
 **Disposition:** the paired experiment and raw evidence are complete. **No new price is
 admitted.** Reject direct use of single1 rows or a blanket group-min re-export; the remaining
-physical cause needs a discriminating scope check. Codex reviewer Godel is reviewing that
-next action. Existing G remains 6/14 outside the 10% gate, E remains exploratory, and no G/E
+physical cause needs a discriminating scope check. Codex reviewer Godel accepts that disposition and the next single-shape queue-matched
+check (review_2026-10-29_item5_collective_scope.md). Existing G remains 6/14 outside the 10% gate, E remains exploratory, and no G/E
 rerun is warranted until a supported correction exists. No simulator source or predictor
 input changed; the previous 77/77 fidelity result remains the latest, without rerunning it.
 

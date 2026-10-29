@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Accept no-price review and start the single-shape queue-matched diagnostic. |
 | 2026-10-29 | Record stage04 terminal success, complete paired artifacts and active numerical analysis. |
 | 2026-10-29 | Stage04 actual-entry and dry-run verification complete; new measurement remains pending. |
 | 2026-10-29 | Record stage03 runtime import failure and pending CPU-verified stage04; measurement and prediction acceptance remain open. |
@@ -269,7 +270,7 @@ Status as of 2026-10-29:
      mismatch caused the UNVERIFIED flag. Paired analysis confirms single1 is slower in all
      36 comparisons, but 35/36 max-rank and 29/36 group-min single1 rows fail CV. The
      independent kernel pass has first-entry waits and cannot locate the timed difference.
-     No new price is admitted; Codex review addresses the next discriminating scope check. The count review
+     No new price is admitted; Codex review agrees. Next is one b16 BF16 dispatch diagnostic with queue conditions matching the numeric pass, implemented under tests/ without predictor changes. Exact head/tail timing remains unresolved; use a combined outer residual. The count review
      corrects 1,400 to 2,654 explicit gaps; inclusive attention gaps must not be charged twice.
      Inspect scope/CV/kernel evidence before a concrete correction and G rerun. Do not repeat
      the completed native timeline or reuse the failed stage.

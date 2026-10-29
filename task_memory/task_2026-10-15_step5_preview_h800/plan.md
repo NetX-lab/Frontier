@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Accept no-price review and start the single-shape queue-matched diagnostic. |
 | 2026-10-29 | Record stage04 terminal success, complete paired artifacts and active numerical analysis. |
 | 2026-10-29 | Stage04 exact-import correction is CPU verified; return to paired measurement. |
 | 2026-10-29 | Record stage03 Failed at runtime import; require exact-entry CPU reproduction and new stage04 before submission. |
@@ -493,7 +494,7 @@ Calibration order for E, after the first error table:
       Stepfun-IB/GDRDMA and no Socket data channels. Paired analysis is complete: all 36
       single1 medians exceed both baselines, while 35/36 max-rank and 29/36 group-min
       single1 rows fail CV. Independent profiler entry waits prevent causal price attribution.
-      No price is admitted. Codex review selects the next discriminating scope check. Old control data remain separate. Event-time increases alone cannot
+      No price is admitted. Codex review agrees and selects one queue-matched b16 BF16 dispatch diagnostic. The tests-only script reuses actual gpu_repeat with the numeric sleep budget; all unprofiled numeric passes precede the profiler. Follow the final design section, then verify/dry-run and submit one fresh 32-H200 allocation through Pi. Old control data remain separate. Event-time increases alone cannot
       admit a price; graph boundaries and peer waits remain separate.
 
 Out of scope until a measured E2E error needs them (D31.4): native qualification levels G1, G2

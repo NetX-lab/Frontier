@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Accept no-price review and specify one queue-matched b16 BF16 dispatch diagnostic. |
 | 2026-10-29 | Correct the experiment launch scope after the legacy native probe rejected the position-cyclic configuration. |
 | 2026-10-29 | Revise after Hypatia review: resolve source equivalence, retain kernel boundaries, and prohibit automatic price admission. |
 | 2026-10-29 | Propose a narrow operator measurement after completing actual DP4 phase attribution. |
@@ -211,3 +212,62 @@ outer timeout 1800, native collective failure propagation, separate phase coordi
 and all 16 node exits. The review does not admit prices. Pi
 `d31-dp4-collective-recovery-1029b` prepares `d31_item5_collective02` and CPU checks only;
 submission awaits completion and lead verification of that concrete stage.
+
+## Queue-matched b16 diagnostic after stage04
+
+Codex reviewer Godel accepts the no-price disposition. The timed and profiler passes
+currently have different queue conditions, and eight participating rails do not prove
+simultaneous starts. The next experiment tests that specific missing link, with no
+new pricing, shape grid, native workload, or simulator change.
+
+Use one fresh 32-H200 allocation (TP8/DP4, eight DP rails, non-preemptible step_main),
+the same pinned position-cyclic image and source listing. Select only
+`graph_decode_b16 / moe_dispatch_all_gatherv_bf16`, with native three-tensor payload.
+Reuse `CollectiveRunner.prepare`, `time_call`, `gpu_repeat`, `gather`, and runtime
+receipts from the existing benchmark in a diagnostic script under `tests/`.
+Prepare 1-call and 5-call graphs once in the same process; run before5, single1,
+after5 numeric phases (three passes, 30 repeats, existing warmup settings) before
+any profiler is activated. Retain every rank's raw numbers, queue flags and sleep
+budget. Each phase retains its original calls-per-repeat identity. No price export.
+
+Then, for each numeric phase/pass, use its measured per-group sleep budget and
+original prepared graph for three diagnostic repeats. Activate the profiler before
+calling the unmodified `gpu_repeat`; annotate each call with a CPU record_function
+range for attribution. This reuses the actual barrier, device alignment, queued
+sleep, events, replay, query and synchronization. Retain raw rank-local profiler
+ranges, CUDA-event total, queue-held flag and CPU enqueue time. An observer or trace
+export error is a soft failure: report it and preserve healthy numeric results;
+never filter bad repeats or relabel them as clean timing. Do not recalibrate budgets
+or add sleeps merely to make the diagnostic pass.
+
+The analysis compares, on each rank/repeat, event total with kernel busy time,
+first-to-last selected-kernel envelope and internal gaps. Their difference is a
+**combined outer residual**. CUDA events do not expose the absolute timestamps
+needed to identify exact graph entry/exit in the profiler clock. A preceding sleep
+end is a stream-order landmark only; its gap to the first graph kernel must not be
+called exact event-begin-to-kernel time. CPU cudaGraphLaunch duration is not GPU
+entry or exit. Keep negative closure or missing/ambiguous kernels as UNVERIFIED,
+not clamped values. Keep all raw alignment/sleep/device events for inspection.
+
+Within each host, report CPU launch/queue ranges only with their actual clock
+identity. Do not subtract profiler timestamps between ranks or hosts. A proven
+cross-rail simultaneous device start remains UNVERIFIED absent calibrated clocks;
+record that limitation instead of adding clock synchronization infrastructure.
+
+Decision conditions:
+
+1. If the unprofiled 1-call/5-call increment disappears, the original phenomenon
+   was not reproduced in this allocation; do not infer a cause or new price.
+2. If it persists and queue-matched profiler observations reproduce it, distinguish
+   kernel-contained increment from internal gaps and combined outer residual.
+   A kernel-contained increase can still include peer entry or NCCL proxy startup.
+3. If profiler perturbation, queue failures or missing bounds prevent attribution,
+   report the unresolved quantity and stop this diagnostic branch. Do not repeat
+   the campaign without a new discriminating hypothesis.
+
+CPU checks cover the actual CLI under the shadow `tests` package, exact selection,
+normal-pass-before-profiler ordering, reuse of gpu_repeat and raw failure retention.
+Verify source, fresh stage and actual worker command; dry-run through the existing
+StepMind resource builder before Pi submits once. The lead owns design, acceptance,
+records and commits; Pi owns platform operations. Latest 77/77 fidelity is retained
+because no simulator/predictor source changes in this diagnostic.
