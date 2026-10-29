@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
 | 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
 | 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
 | 2026-10-29 | Reconcile the completed c6526b39 commit and clean G/E run checkout. |
@@ -23,33 +24,60 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current preparation — Item 2b ordinary review complete (2026-10-29)
+## Current preparation — A3/D coverage design reviewed (2026-10-29)
 
-The original G/E w02 runs below are still active; do not duplicate them. The
-source remains c6526b39, with no new simulator or profile changes. Read their
-exit records and complete metrics before deciding cadence or starting Item 2b
-implementation. Runtime PIDs: G 978278, E 978280; wrapper PIDs unchanged.
+The original G/E w02 runs below remain the next acceptance dependency. Do not
+duplicate them. Source remains c6526b39; no Item 2b implementation, new profile,
+price or runner switch has been applied. Runtime PIDs G978278/E978280 and
+wrapper PIDs978135/978137 remain unchanged. Last observation:2026-10-29
+23:04HKT, both active after53m01s, no `.exit`, summary or comparison files.
+Read `.exit`, final request metrics
+and both comparison outputs before deciding cadence or beginning Item 2b code.
 
-`design_2026-10-29_item2b.md` incorporates the completed ordinary Codex review
-`review_2026-10-29_item2b.md`. Reviewer Dalton is closed. E is ready using the
-actual selected grouped model's native identity and omitting shuffle duration
-and count together; do not rely on a preceding grouped prediction. L2 is ready
-with worker-owned eviction inside every existing GPTModel repeat and actual MoE
-collector observation; preserve embedding/MTP counts and hot-prefix order.
-The physical-cell trace needs real repeated samples before a CV claim.
+E/L2 retain the completed ordinary review in `review_2026-10-29_item2b.md`.
+E omits shuffle duration/count using the actual selected grouped model even
+when shuffle is queried first. L2 evicts before each existing linear repeat
+and every actual MoE observation, preserving embedding/MTP/hot-prefix order.
+Physical-cell CV requires repeated observations. B has no new price; C has
+only two known boundary-owned gaps. These steps follow the Item 4 verdict.
 
-A3/D is not implementation-ready: source counts need an explicit curve/exact
-coverage contract across registration, constructor binding and prediction,
-plus gathered physical width, joint load/shape coverage, prepared/full scope
-separation and empty-launch measurements. Keep the exact D29 path intact. This
-focused design follow-up can proceed while G/E run and does not block E/L2 once
-Item 4 is judged. B stays unchanged; C is only two boundary-owned gaps (~0.86 us).
+A3/D's revised design is in `design_2026-10-29_item2b.md`, reviewed by Darwin
+in `review_2026-10-29_item2b_coverage.md`. Use its dated follow-up disposition;
+the initial exact-vector proposal and statistics-hull recommendation were
+superseded. The approved design scope is explicit:
 
-Metadata evidence: `evidence/d31_item2b_design_20261029/profile_scope_inventory.json`
-checks 680/680 rows, all with class/backend identity, none with position native
-context. Commands/limits are in `test_report_2026-10-29_item2b_design.md`.
-Operator profiling stages come from profiling/step5/job.py/common/step5_job.py,
-not canonical_stage.py. No completed attention/collective/native campaign repeats.
+- Preserve `physical_point` and old identities. New `operator_curves` estimates
+  admitted source loads under fixed physical-width/native partitions; no
+  intermediate exact-vector capability or whole-step timing input.
+- Domain membership uses ordered local counts. RF features remain gathered
+  `num_tokens` plus the existing 14 load statistics. Do not accidentally enforce
+  observed nonlinear-statistic min/max after successful count admission.
+- Propagate the declaration through input/cell serialization, producer rows,
+  facts and complete registered identity; preserve legacy absence. Separate
+  DP2/DP4 role packages fix both producer EP16 assumptions. Register models
+  separately by gathered width, including source-local rows.
+- New support is D31 shared `ExecutionTimePredictionModelManager` only.
+  Explicit curves in independent/standalone construction must fail clearly;
+  legacy native training is not claimed repaired. Select experts first, then
+  compatible source operators with full actual native source/metadata.
+- Keep exact source-local and empty-launch prices, constant positive integral
+  active-partition kernel counts, count recording on caches, payload dtype/
+  layout validation and merge ownership from assembled operators.
+
+The completed CPU probe is retained in
+`evidence/d31_item2b_coverage_20261029/`. Statistics hull accepts1/30 DP2 and
+0/29 DP4 non-exact query rows; count hull accepts30/30 and29/29 at zero reported
+residual. These are constructed inputs at one rank/width per topology, not
+GPU rows, distinct-case counts, canonical coverage or accuracy. Do not repeat
+these probes. Producer/native binding, samples/CV, held-out accuracy and
+complete P/D coverage remain implementation/measurement acceptance.
+
+Next order: original Item4 G/E verdict -> E verified code/commit -> L2 producer
+checks/commit -> fresh A3/D source-profile production and covered inference
+-> new clean G/E/residual judgment. Use profiling/step5/job.py and
+common/step5_job.py for operator stages. No completed native timeline,
+collective/queue, host bounds, dummy split or family fix is to be repeated.
+The detailed commands and limits are in `test_report_2026-10-29_item2b_design.md`.
 
 ## Current continuation — Item 4 family fix verified (2026-10-29)
 

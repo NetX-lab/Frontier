@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Replace the rejected exact-vector proposal with ordered-count domain admission for operator curves; complete the ordinary follow-up review of producer, selection, construction and accounting scope. |
 | 2026-10-29 | Apply Codex review: E selection/count conditions, internal linear eviction, repeated physical samples, and the explicit A3/D coverage blocker. |
 | 2026-10-29 | Verify 680 retained scope rows and identify the hidden linear profiler repeat loop before implementation. |
 | 2026-10-29 | Prepare the ordered A3/B/E/D/C/L2 design from retained evidence while clean Item 4 G/E runs execute. |
@@ -12,8 +13,10 @@
 
 Preparation review is complete in `review_2026-10-29_item2b.md`. E is ready
 under the selection/count conditions below, and L2 is ready with the existing
-internal repeat owner. A3/D remains a separate design follow-up; it does not
-block E/L2 after Item 4's verdict. No implementation or new profile is accepted
+internal repeat owner. A3/D's coverage design is approved by the dated follow-up
+in `review_2026-10-29_item2b_coverage.md` for the stated shared-manager scope.
+Its native measurement readiness does not block E/L2 after Item 4's verdict.
+No implementation or new profile is accepted
 by this document. Source baseline is `c6526b39`; clean G/E `w02_wave` is
 running from that immutable checkout. Its cadence decision precedes Item 2b
 implementation and new profiling. This document does not accept a new price,
@@ -142,7 +145,7 @@ backend interface over a new user flag or policy label. Count policy stays
 Codex identified the reuse point at the operator/communication selection in
 `_predict_step5_position_execution`: share its local norms/shared/merge,
 attention and stage assembly while retaining the existing exact branch. The
-remaining design decision is one explicit coverage contract that distinguishes
+reviewed design below specifies one explicit coverage contract that distinguishes
 operator curves from exact physical measurements across model registration,
 constructor backend binding, feature construction and operator queries. There
 is no current discriminator joining those owners. Backend type alone, a missing
@@ -155,8 +158,8 @@ schemas need actual Triton padding or DeepGEMM capacity receipts and cannot be
 filled with inferred neighboring-point facts. `_profile_position_cell` measures
 `apply_prepared` after source preparation; merged04 measures full `apply`.
 Prepared and complete scopes must not be mixed or charge preparation twice.
-This is the focused A3/D follow-up; no new coverage schema has been approved or
-implemented. The required result is concrete:
+This is the focused A3/D follow-up. The design below is reviewed; no runtime schema or measurement
+has been implemented or admitted. The required result is concrete:
 
 - Runtime expert assignments come solely from `WaveRoutingSource` intervals and
   the existing position-count policy. Expand only Step P/D, PP1, MoE-TP1,
@@ -193,6 +196,224 @@ the E2E runner/comment from `balanced` to `position_cyclic`.
 This A3/D slice is a design candidate, not permission to remove the existing
 physical-source checks wholesale. A large interface or schema expansion would
 need the user approval required by AGENTS.md after a concrete reviewed proposal.
+
+### A3/D operator-curves contract (2026-10-29 follow-up)
+
+The exact-vector proposal is withdrawn before implementation. Darwin's review
+`review_2026-10-29_item2b_coverage.md` found that its finite lookup acceptance
+would not satisfy useful inference at previously unmeasured source loads.
+The proposed contracts are **`physical_point` and `operator_curves`**. There
+is no intermediate exact-vector capability. The dated ordinary follow-up review
+accepts this design for the stated scope; no schema, dataset or runtime switch
+has been implemented or admitted.
+
+The CPU probe in `evidence/d31_item2b_coverage_20261029/load_domain.json`
+settles one design choice. At fixed gathered widths 32/64, the convex hull of
+14 nonlinear load statistics accepted only 1/30 and 0/29 unseen query rows,
+respectively, despite 101/100 constructed training rows. The hull of ordered
+local counts accepted 30/30 and 29/29, with zero reported scaled equality
+residual. Query rows are not claimed to be distinct. A wider source-valid
+launch was outside each fixed-width count domain. The vertices and queries
+are constructed CPU inputs, not GPU measurements or a canonical trajectory.
+The result supports a domain in count space; it proves no latency accuracy.
+
+**Domain and estimator have different jobs.** Keep the existing load-feature
+builder and RF duration/count training. Its curve features are explicit
+`num_tokens` (gathered physical width) followed by the existing
+`MOE_LOAD_IMBALANCE_FEATURES`, derived from validated runtime source counts.
+The support domain is the joint convex hull of the *ordered local count
+vectors of admitted training observations*, within one fixed physical width,
+topology, role, measurement family, routed layer group, precision and actual
+native binding. Constants and model dimensions must match exactly. Do not
+admit a query from independent min/max checks on counts or statistics.
+
+For observed count vectors c_i and query q, membership requires weights w_i
+with w_i >= 0, sum(w_i) = 1 and sum(w_i*c_i) = q. Reuse SciPy's existing
+`linprog` dependency to test affine feasibility after exact constant-column
+checks and per-coordinate scaling. Independently inspect the returned
+weights and equality residual against the solver's documented tolerance;
+an unsuccessful or numerically indeterminate solve grants no coverage.
+Dependent count coordinates do not require a full-dimensional geometric hull.
+No coordinate is discarded merely to enlarge the domain. Cache a resolved
+membership only under the existing selected model identity, physical width
+and complete ordered-count query; cache hits must perform the same partition
+validation. This cache avoids a repeated solver call across repeated layers;
+it does not replace the source or operator prediction cache.
+
+The domain is explicitly in count space, so nonlinear summary features need
+not lie inside their own feature hull. Consequently an inside-domain RF result
+is an **estimated operator cost**, not a convex interpolation guarantee.
+Equal-statistics cases can still differ in token ordering, mask placement and
+remote assignments. Measure source-valid variants in held-out validation;
+do not assume invariance. Failure of that validation leaves the relevant
+curve unadmitted and requires a cause-specific feature decision before use.
+The Step curve wrapper must also stop supplying observed rectangular
+`_feature_bounds` for the nonlinear load statistics to the generic on-demand
+query: those bounds can reject a count-domain member. Supply only exact
+partition/physical constraints and valid feature-domain limits after count
+membership; retain generic schema/finite-value/identity checks and count/cache
+handling unchanged. Physical-point and other models retain their current
+bounds. Add an accepted count-domain query outside the observed statistics
+bounds to the implementation checks. Whole-step timings are excluded from
+training, domain construction and prices.
+
+Keep exact measured duration/count lookup for empty-local-expert and
+all-dummy launches, at each physical width and selected native binding. A
+zero-count hull vertex alone cannot supply an unmeasured empty-launch price.
+Source-local router and applicable preparation use exact measured
+`(num_tokens, live_routing_token_count)` pairs under the compatible gathered
+binding and gating context. Their finite grid includes masked and all-dummy
+rows. Norms/shared/merge retain their ordinary linear contracts. Gathered
+experts use `apply_prepared`; source preparation is charged once separately.
+
+**One declaration through the actual producer.** Add the proposed
+`moe_prediction_coverage` declaration to `MoERoutingProfileInput`, carry it
+through `MoERoutingProfileCell` serialization and executor reconstruction,
+and emit it from `_profile_position_cell` into each source-local/gathered row.
+The chain is staged plan/input -> `read_routing_profile_inputs` -> input/cell
+serialization -> producer row -> `position_moe_operator_facts.row_metadata`
+-> `selected_native_metadata` -> registered duration/count models. Validate
+unknown, partial and conflicting declarations before row filtering. Merely
+adding a plan field or attaching it after collection is insufficient.
+
+Use one classification table in the existing CPU-safe feature owner for the
+two contracts and their feature/domain rules. Existing artifacts lacking the
+declaration mean `physical_point` when interpreted; do not insert a synthetic
+field into old identity mappings, serialized inputs or cache keys. Preserve
+absence through the new input field's round trip; a dataclass default must not
+cause `asdict` to add a declaration to old physical-point records. New explicit
+declarations participate in the full existing normalized identity. The
+registry key mechanism and public CLI/config schema do not change.
+
+A fixed-width partition is also a training/registration partition, not only
+a runtime domain check. For new curve rows, derive
+`gathered_physical_rows` from the validated routing input for both source and
+gathered scopes; retain it alongside coverage in `row_metadata` and therefore
+`selected_native_metadata`. Split `position_moe_operator_facts` by those values
+as well as its existing group/native binding. Train/register separate pairs
+per partition so different widths cannot overwrite one another or produce a
+mixed-count RF. Source-local models inherit that same gathered-width binding.
+The existing physical-point grouping and identities remain unchanged.
+
+Remove the two independent EP16 assumptions in `_routing_inputs_for_model`
+and final producer validation only for selected Step/MoE-TP1 TP8/DP2/EP16 or
+TP8/DP4/EP32 geometry. Pass the actual selected EP size into output facts and
+`_position_profile_cases`. Stage separate DP2/DP4 and P/D packages, each with
+one geometry; do not combine topologies under source-local uniqueness keys
+that omit topology. Keep actual routing image/source checks, typed layer
+contracts, per-row source counts and native layout/padding/capacity receipts.
+The producer has real `prepared_context` evidence for every observed row;
+merged04's complete `apply` rows cannot be relabeled as these measurements.
+
+**Construction scope and owner.** New `operator_curves` support is limited to
+D31's existing shared `ExecutionTimePredictionModelManager` construction. It owns all
+registered native bindings and family models. This design makes no new claim
+for predictor construction with `model_manager=None` or standalone
+`frontier.training.MoETrainer`. The inspected independent native training
+merges by operator name, can overwrite groups, and leaves the manager absent;
+repairing that lifecycle is outside this slice. Reject an explicitly requested
+new curve contract on that unsupported construction path with a clear error,
+without changing existing legacy behavior or silently using the last group.
+
+Resolve coverage after the parent constructor has trained/attached the shared
+models. Every required role/family/group/operator pair must declare one
+compatible coverage contract. Only `physical_point` invokes
+`bind_collective_profile_inputs`; preserve its geometry, source-frame, native
+padding, exact local-linear and collective-plan checks. `operator_curves`
+validates D31's existing measured communication capability and never asks
+for an exact collective file. Backend type, missing points and `context=None`
+are not coverage selectors. Both constructors used by actual D31 P/D replicas
+must resolve their own selected family rather than reusing the other role.
+
+**Select one actual native binding before source operators.** In the shared
+registry view, select the gathered expert binding from current role, family,
+routed group, precision, topology, gathered width and declared coverage.
+Require uniqueness before looking at durations; do not choose a model by
+its speed or independently choose router/preparation and experts. Constrain
+source-local selections to the gathered binding and their gating context,
+then check their physical/live pairs. Keep complete normalized
+`native_context`, actual recorded `native_source` and
+`selected_native_metadata`, including the coverage declaration, in the
+existing lookup. `_step5_ffn_model` must not rebuild a reduced mapping that
+fails registry equality. Retained measurement provenance identifies a model;
+it is not a native receipt for a new runtime history.
+
+Filter contract candidates before `_step5_model_points` or any legacy
+source-frame lookup. Curve audit rows must never masquerade as physical-point
+coverage. `_build_grouped_gemm_features` uses the count-feature schema only
+for the declared curve contract; actual native padding features stay on the
+physical-point branch. No Triton formula is generalized to DeepGEMM, and no
+padding receipt is synthesized from a nearby measurement.
+
+**Paired count and communication accounting.** A curve partition must have a
+constant positive integral measured kernel count for each included operator;
+its paired count model retains that constant target. A nonconstant count is
+an admission failure until an actual native branch condition is identified
+and reviewed. Do not round an RF count or partition by a desired latency.
+Preserve duration/count identity, feature ordering, training support and target
+names; reject conflicting counts for equal features. Validate membership
+before both exact feature reuse and RF evaluation. Pass estimates through
+the existing on-demand prediction and `_record_kernel_count` owner on fresh
+and cached queries. An early raw `model.predict` return would lose gap costs.
+
+At binding, compare actual invariant quant dtype, `defer_input_quant`,
+activation/scales and IDs/weights layouts with `step5_dispatch_row` and the
+selected `allgather_reducescatter` configuration. Require the corresponding
+measured backend topology/graph-mode coverage. At runtime also require
+`dp_forward_shape.num_tokens_across_dp` to equal the source physical-row
+vector. Use existing DP dispatch/combine and routed/shared TP pricing. Return
+ordinary communication times; never fabricate `CollectivePlanCost`, whose
+presence changes kernel-gap ownership. Scheduler waits remain unchanged.
+
+Share `_predict_step5_position_execution`'s local/attention/stage assembly.
+Whether merge was already added must be decided from the actual assembled
+operator set, not from `physical_frame` truthiness. Attach the selected
+operator costs and coverage kind to both public prediction results; curve
+evidence must not claim an exact physical frame or collective proof. Included
+native experts already own shuffling, so E's duration/count omission applies
+without a second subtraction. Source-linear operators use source physical
+width; experts use gathered physical width even when local assignments vanish.
+
+**Measurement cost and useful coverage.** The source-count period is 44, but
+that does not reduce all expert loads to 44 measurements. At 128 global
+decode requests an EP16/EP32 rank can have 12,082,785 / 366,145 domain-valid
+local count vectors. These are not canonical schedule counts. The 2,380
+retained curve-ledger rows lack source context arrays and DP physical shapes;
+no complete canonical input census is claimed from them.
+
+The CPU construction uses at most five/four local-domain vertices at one
+DP2/DP4 width and rank, plus 96 interior training rows. This is a feasibility
+example, not a measured campaign count: native binding changes, other ranks,
+PREFILL long intervals, widths, families and source-local pairs still need
+coverage. Prepare the actual finite measurement plan from supported source
+inputs and capture widths; list cells and held-out queries per partition
+before submission. Derived source counts may inform a plan, never prices.
+Do not run an exhaustive exact-vector campaign or assume that this one
+rank/width example covers canonical G/E.
+
+After L2, collect actual vertices/interior observations, exact source-local
+pairs and empty launches in fresh role/topology packages. Use existing
+producer repeatability admission (CV <=5%); independent-second-median
+agreement stays diagnostic under D31.5. Verify held-out source-valid non-exact
+queries are accepted, report per-operator predicted/actual latency and count
+errors, and inspect same-statistics/order/mask variants. Only admitted rows
+form a model's count domain; rejected vertices cannot provide coverage.
+Before changing the runner, report coverage of the intended P/D inputs and
+all gaps. Profile missing operator cells or leave their shapes unsupported;
+do not substitute a whole-step table or extrapolate silently. Canonical
+coverage remains an implementation/measurement acceptance obligation.
+
+**Implementation checks and limits.** Exercise the actual shared-manager
+PREFILL/DECODE paths, both public prediction results, new-contract rejection
+in unsupported independent construction, native-binding ambiguity, exact
+source-local/empty queries, unseen admitted active loads, out-of-domain
+rejection, count-cache ownership and merge-once assembly. Preserve old
+physical-point source/native/collective equality and local-linear exact
+behavior, as well as default 77/77 fidelity. Native implementation selection,
+repeated timing quality, held-out operator accuracy, complete canonical
+coverage and G/E accuracy are all unverified today. E/L2 retain their prior
+review disposition and can proceed after Item 4 independently of these
+measurement gates. No new profile, price or runner switch is accepted here.
 
 ## L2: eviction before an observation, outside the observation
 
@@ -272,11 +493,10 @@ scope stays diagnostic unless an attention residual specifically requires it.
 ## Execution and acceptance
 
 Dependency: `Item4 G/E verdict -> E code/reviewed checks -> L2 producer checks`;
-then `A3/D coverage design/review + L2 producer -> focused operator profiling
--> covered A3/D integration -> clean G/E -> residual judgment`. The A3/D design
-follow-up is independent of the running G/E jobs; E/L2 do not wait on it. No
-A3/D implementation starts without its missing coverage contract being settled.
-Design preparation is independent of the running E2E jobs. E, A3/D and L2 remain
+then `reviewed A3/D producer/identity implementation + L2 producer -> focused
+operator profiling -> covered A3/D integration -> clean G/E -> residual judgment`.
+The A3/D coverage design/review is complete. Its implementation and measurement
+follow the Item 4 verdict; E/L2 do not wait on A3/D profile admission. E, A3/D and L2 remain
 separate verified commits; do not mix mutable input files into a running job.
 The small C change can follow E in its own scope. B does not block any slice
 because no new B price is admitted.

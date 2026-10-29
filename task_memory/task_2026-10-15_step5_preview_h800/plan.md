@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
 | 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
 | 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
 | 2026-10-29 | Verify PREFILL graph-family initialization/selection, actual DES and 77/77 numerical fidelity; clean G/E next. |
@@ -359,12 +360,21 @@ Calibration order for E, after the first error table:
       E is ready with selected native-model identity and paired shuffle duration/count
       omission. L2 is ready with eviction inside the existing linear repeat loop and
       every actual MoE observation, including repeated physical-cell traces.
-      A3/D needs a focused coverage-contract and joint physical-width/load design:
-      simply widening the geometry guard or reusing merged04 does not establish
-      source-position curve inference. This follow-up does not block E/L2 after
-      Item 4's verdict. B stays unchanged; C is limited to two boundary-owned gaps.
-      Evidence: 680/680 retained MoE rows have native identity, but no position
-      native-context columns. No implementation, new profile or price is admitted.
+      A3/D coverage design is reviewed in `review_2026-10-29_item2b_coverage.md`:
+      preserve physical_point; operator_curves uses actual ordered-count support
+      within fixed physical-width/native partitions, with the existing load RF.
+      The rejected exact-vector proposal is not an intermediate implementation.
+      New curves use D31's shared manager; unsupported independent construction
+      rejects the new contract. Producer serialization, full model identity,
+      dtype/layout communication checks and count/merge ownership are specified.
+      CPU examples accept 30/30 DP2 and 29/29 DP4 non-exact query rows; these are
+      constructed inputs, not GPU measurements or canonical coverage. The
+      corresponding statistics hull accepted only 1/30 and 0/29.
+      E/L2 can proceed after Item 4's verdict, independently of A3/D measurement
+      readiness. B stays unchanged; C is limited to two boundary-owned gaps.
+      Actual new implementation, profile admission, coverage and accuracy remain
+      pending. The 680 retained native-identity rows lack position native-context
+      columns and must not be relabeled as the required measurements.
       The earlier 41.0 ms combined estimate and approximately 9% missing-C estimate are
       withdrawn: they used the invalid half-wave gap count. Items 2b and 4 get separate design documents; item 4 goes first because
       it carries the larger G error (TTFT −12.9%).

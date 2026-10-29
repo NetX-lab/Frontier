@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
 | 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
 | 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
 | 2026-10-29 | Reconcile the completed c6526b39 commit and clean G/E run checkout. |
@@ -245,6 +246,17 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b A3/D coverage design complete (2026-10-29)
+
+- `completed / source witnesses`: archived the existing physical-width/count-period diagnostic and collected CPU probe session75895 at exit0 with empty stderr. No duplicate probe run. Four archived script/JSON files match scratch bytes; reported feasibility weights/residuals were checked. Evidence `evidence/d31_item2b_coverage_20261029/`; exact command/environment in `test_report_2026-10-29_item2b_design.md`.
+- `completed / design decision`: full nonlinear-statistics hull accepted1/30 DP2 and0/29 DP4 unseen query rows; ordered-count hull accepted30/30 and29/29, with zero reported residual. These constructed one-rank/width examples settle the domain choice, not GPU accuracy or canonical coverage. Exact-vector lookup was rejected as insufficient, and removed before implementation.
+- `completed / ordinary review`: Darwin's dated follow-up in `review_2026-10-29_item2b_coverage.md` accepts the operator_curves design for D31 shared-manager construction with no remaining design blocker. Full producer/serialization identity, actual expert-first binding, fixed-width model partitions, payload matching and count/merge ownership are explicit. Old physical_point identities and exact checks remain. E/L2 review disposition is unchanged.
+- `completed / bounded source follow-up`: generic on-demand prediction enforces supplied min/max before count recording. The new curve wrapper must avoid observed nonlinear-statistic bounds after valid count-domain admission, retain physical/schema/identity checks, and verify that actual caller behavior. This is a design requirement; no generic query code has changed.
+- `in-progress / Item 4`: at2026-10-29T15:04:22Z (23:04HKT), original G/E w02 remains running with PIDs978278/978280, elapsed53m01s and CPU91.7%/91.6%. No final request metrics, comparison or cadence verdict is available. No runtime code or input was changed. G must improve on0.07988164158741655 absolute TTFT error and E must remain within0.054 on every row; E stays exploratory.
+- `pending / ordered implementation`: after Item4 verdict, implement/verify/commit E and L2 separately. A3/D producer and covered inference then consume actual new source-position operator observations; fresh canonical coverage/accuracy remains required. No GPU action, new profile or runtime switch occurred in this window.
+- `verification limits`: reused234 applicable checks, seven deferred failures and77/77 identical default results because source is unchanged. The prior official clean-cache flag remains UNVERIFIED. No completed GPU/native/family campaign was repeated. Six deferred topics and other-session edits remain untouched.
+- `quick iteration / Git`: the first scoped commit returned128 because `index.lock` existed. Immediate read-only inspection found the lock already absent, HEAD unchanged at45ff2830 and exactly the same12 task files staged. No lock/process was removed or stopped. Retrying uses `git commit --only` with the exact task paths to preserve concurrent session changes.
 
 ## Item 2b preparation review complete (2026-10-29)
 

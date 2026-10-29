@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
 | 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
 | 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
 | 2026-10-29 | Reconcile the completed c6526b39 commit and clean G/E run checkout. |
@@ -131,7 +132,7 @@ task. Read these first:
 
 Status as of 2026-10-29:
 
-- **Item 2b preparation reviewed:** E can remove duplicate shuffle using the actual selected native model and omit its duration/count together. L2 will evict at every existing linear repeat and actual MoE observation, preserving embedding/MTP call counts. The design incorporates Codex's conditions. A3/D still needs an explicit curve/exact coverage contract and physical-width/load coverage; it does not block E/L2 after the Item 4 verdict. See `design_2026-10-29_item2b.md`, `review_2026-10-29_item2b.md`, and `test_report_2026-10-29_item2b_design.md`. No new implementation or timing input has been applied.
+- **Item 2b design reviewed:** E/L2 retain their prior selected-model/count and per-observation eviction requirements. A3/D now has a reviewed operator_curves design: ordered local-count support within exact physical-width/native partitions, existing load-statistics RF, complete producer/identity propagation, shared-manager construction and ordinary communication/count ownership. The unimplemented exact-vector proposal was rejected. CPU examples accept 30/30 DP2 and 29/29 DP4 non-exact query rows; this demonstrates a useful domain in those examples, not measured latency or canonical coverage. See `design_2026-10-29_item2b.md`, `review_2026-10-29_item2b_coverage.md`, and `test_report_2026-10-29_item2b_design.md`. No runtime code, profile, price or routing switch has been applied.
 
 - **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native bounds and the 112 ms component split are complete with explicit limits. The family correction is committed as `c6526b39` and reviewed, with actual 32.232165 ms DES closure and 77/77 identical default results. Both cache listings match 519/519; the official cache-clean flag remains unverified because --clean-cache was omitted. Clean G/E w02 wave runs started at 14:11 UTC from `step5-d31-family-c6526b3`; results are pending. See test_report_2026-10-29_item4_family_fix.md. Report `test_report_2026-10-29_item4_join.md`.
 
@@ -275,8 +276,9 @@ Status as of 2026-10-29:
      Item 5's collective/device residual remains unresolved; its completed diagnostic
      campaign admitted no new price and is not to be repeated.
   3. Item 2b: E and L2 designs are reviewed; after Item 4's verdict, implement and
-     verify them in separate steps. Independently finish A3/D's coverage-contract
-     design before its implementation/profiling. B stays unchanged; C has only two
+     verify them in separate steps. A3/D's coverage design is reviewed; implement
+     its producer/identity path and collect actual operator rows after L2, then
+     verify covered inference before switching routing. B stays unchanged; C has only two
      boundary-owned counts. No whole-step table may supply prediction prices.
   4. Deferred: DP2 probe on/off acceptance, moe_dp4_late_join, seven existing selector
      failures, FP8 warning, PREFILL output host time and simulator wall time.

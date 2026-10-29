@@ -1,0 +1,754 @@
+{
+  "kind": "CPU_DOMAIN_FEASIBILITY_ONLY",
+  "observed_at_utc": "2026-10-29T14:52:35.737011+00:00",
+  "python": "3.10.6",
+  "numpy": "2.2.6",
+  "scipy": "1.15.3",
+  "seed": 0,
+  "source_commit": "c6526b391c0d9911858570efebf12af2cdb12a37",
+  "cases": [
+    {
+      "dp": 2,
+      "ep": 16,
+      "ep_rank": 1,
+      "physical_width": 32,
+      "source_lane_width": 16,
+      "position_bins": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "remote_bin": 0,
+      "measured_domain_vertices": 5,
+      "nonexact_queries": 30,
+      "full_statistics_training_rows": 101,
+      "full_statistics_hull_inside": 1,
+      "ordered_count_hull_inside": 30,
+      "maximum_count_hull_residual": 0.0,
+      "wider_launch_rejected": true,
+      "example_nonexact_counts": [
+        8,
+        8,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6
+      ],
+      "full_statistics_results": [
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": -0.0,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        }
+      ],
+      "count_results": [
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.09375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.09375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.09375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.0625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.0625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.15625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.15625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.15625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.15625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.15625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.0625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.15625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.1875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.1875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.15625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.09375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.09375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.0625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.125,
+          "weight_sum": 1.0
+        }
+      ]
+    },
+    {
+      "dp": 4,
+      "ep": 32,
+      "ep_rank": 2,
+      "physical_width": 64,
+      "source_lane_width": 16,
+      "position_bins": [
+        2,
+        3,
+        4
+      ],
+      "remote_bin": 0,
+      "measured_domain_vertices": 4,
+      "nonexact_queries": 29,
+      "full_statistics_training_rows": 100,
+      "full_statistics_hull_inside": 0,
+      "ordered_count_hull_inside": 29,
+      "maximum_count_hull_residual": 0.0,
+      "wider_launch_rejected": true,
+      "example_nonexact_counts": [
+        16,
+        16,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        16
+      ],
+      "full_statistics_results": [
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        },
+        {
+          "inside": false,
+          "status": 2
+        }
+      ],
+      "count_results": [
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.1875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.15625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.234375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.203125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.109375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.21875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.21875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.21875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.203125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.1875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.171875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.15625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.140625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.234375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.1875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.171875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.109375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.203125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.078125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.21875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.203125,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.1875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.15625,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.1875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.234375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.1875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.234375,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.1875,
+          "weight_sum": 1.0
+        },
+        {
+          "inside": true,
+          "status": 0,
+          "max_residual": 0.0,
+          "min_weight": 0.203125,
+          "weight_sum": 1.0
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "The domain vertices are constructed operator inputs, not measured GPU rows.",
+    "No latency/count predictor, native selector, CV, accuracy gate or canonical schedule coverage was evaluated.",
+    "Count-domain membership does not establish performance invariance or the accuracy of a model trained on summary features."
+  ]
+}

@@ -4,11 +4,12 @@ Modification History
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | A3/D coverage design 通过普通 review；明确 ordered-count domain、shared-manager 范围和后续实测验收，继续等待原 G/E。 |
 | 2026-10-29 | Item 2b 普通 review 完成并落实 E/L2 条件；保留 A3/D 设计前置，原 G/E 继续运行。 |
 | 2026-10-29 | 核对 c6526b39 已提交，启动 clean G/E；纠正残留的待 commit 记录。 |
 | 2026-10-29 | 完成定价归因和短 DES，关闭初始化 design blocker；继续回归和 clean G/E。 |
 
-**汇总：** PASS 12｜BLOCKED/FAILED/SKIPPED 1｜TODO 5
+**汇总：** PASS 13｜BLOCKED/FAILED/SKIPPED 1｜TODO 4
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -21,53 +22,53 @@ Modification History
 | Item 5 correction/G | TODO | 设备残差仍未解决。 |
 | Item 4 real join | PASS | 4dad40c6：16/16 ×2。 |
 | Item 4 native bounds | PASS | 26cc28ea：2,976/2,976 复核。 |
-| Item 4 112 ms split | PASS | 112.336498 ms 定价 + 0.003946 ms 等待。 |
-| Item 4 design/review/短 DES | PASS | review 无 blocker；实际 32.232165 ms 闭合，92 root 不变。 |
-| Item 4 回归/77 fidelity | PASS | 234 checks，7 旧失败；77/77 identical；官方 clean-cache flag 未验证。 |
-| Item 4 clean G/E | TODO | 原 simulator 978278/978280 活跃；尚无最终指标。 |
-| Item 2b E/L2 design/review | PASS | review_2026-10-29_item2b.md 条件已落实到 design。 |
-| Item 2b A3/D design | TODO | curve/exact coverage、physical width 和空 rank 测量仍需明确。 |
-| Item 2b 实施和实测 | TODO | 用户规定先判读 Item 4；不提前修改或提交 profiling。 |
-| E/G 最终 10% gate | TODO | 既有 G 6/14 失败；E exploratory。 |
-| 六个 deferred 项 | SKIPPED | 用户明确暂缓。 |
+| Item 4 112 ms split | PASS | 112.336498 ms 定价 +0.003946 ms 等待。 |
+| Item 4 design/review/短 DES | PASS | 实际32.232165 ms闭合，92 root不变。 |
+| Item 4 回归/77 fidelity | PASS | 234 checks，7旧失败；77/77 identical；官方clean-cache flag未验证。 |
+| Item 4 clean G/E | TODO | 原 simulator978278/978280运行中；尚无最终指标。 |
+| Item 2b E/L2 design/review | PASS | review_2026-10-29_item2b.md条件已落实到design。 |
+| Item 2b A3/D design/review | PASS | coverage review dated follow-up接受shared-manager范围；实际实现/实测待验。 |
+| Item 2b 实施和实测 | TODO | 用户规定先判读Item4；不提前修改或提交profiling。 |
+| E/G 最终10% gate | TODO | 既有G 6/14失败；E exploratory。 |
+| 六个deferred项 | SKIPPED | 用户明确暂缓。 |
 
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** a5d59bd8 的 G/E 启动记录至 Item 2b preparation review 完成｜**当前前沿：** Item 4 G/E 判读；并行 A3/D coverage design
+**检测窗口：** 45ff2830的Item2b preparation review至A3/D coverage review完成｜**当前前沿：** 原Item4 G/E判读；A3/D设计已交付
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1 工具打磨 | CLEAR | 仅核对实际表和测量循环；未扩展运行 harness，也未重跑已完成测试。 |
-| D2 细节反复重试 | CLEAR | bare python、猜错路径和一次文档字符串错误均直接修正；不是 runtime 故障重试。 |
-| D3 支线问题修补 | CLEAR | 未改 deferred 或其他任务；680 行和内部 repeat 核对服务于 Item 2b。 |
-| D4 可并行任务停滞 | CLEAR | 原 G/E 并行运行；同时完成 design/review。代码与 profiling 的顺序来自用户要求。 |
-| D5 超范围镀金 | CLEAR | 未增加代码、配置或价格；保留 exact path，不把新 coverage schema 当成已决定。 |
-| D6 分析空转 | CLEAR | 本阶段交付已审阅设计：E 可实施，L2 repeat 位置已决定，A3/D 的缺口明确。 |
-| D7 路线违背 | CLEAR | Item 4 verdict 前只准备设计；无整步价格，无重复 GPU campaign。 |
+| D1 工具打磨 | CLEAR | 两个有界CPU诊断解决coverage设计问题；已有probe只收取一次，无新运行工具。 |
+| D2 细节反复重试 | CLEAR | 先记录exact-vector不足及非线性统计hull的假设，再用新证据决定count domain；不是参数反复试跑。 |
+| D3 支线问题修补 | CLEAR | 所有改动属于Item2b设计/证据；未改其他任务或deferred项。 |
+| D4 可并行任务停滞 | CLEAR | 原G/E并行运行期间完成设计；后续代码顺序来自用户要求。 |
+| D5 超范围镀金 | CLEAR | 删除未实施的exact-vector中间方案；不扩展独立训练，不增加预测价格。 |
+| D6 分析空转 | CLEAR | A3/D设计由TODO转为PASS；普通review完成，应停止继续扩展这个设计阶段。 |
+| D7 路线违背 | CLEAR | Item4 verdict前没有Item2b实现/提交profiling；整步时间未用于预测。 |
 
-**文档检查：** S5：原 Item 2b 文字仅列 geometry 放宽和外层 flush，不足以覆盖实际 source path 与内部 repeat。design/plan/summary/handoff 已补入 review 条件和 A3/D 未决项。S1–S4/S6 未发现新缺陷。
+**文档检查：** S5：旧draft和状态仍写exact-vector提案及review pending，与已完成coverage review不符；本轮已在同一design/plan/report及进度入口更新。S1–S4/S6未发现新缺陷；完整canonical覆盖仍有明确的后续实施/实测负责人，不虚列为设计已证明。
 **归因：** 无。
 
 ## 3. 纠正建议
 
-**分支：** B：spec/tickets 存在缺陷，先更新文档再继续。
+**分支：** B：spec/tickets存在缺陷，先更新文档再继续。
 
 **文档更新（先执行）：**
-1. design/plan：记录 L2 内部 repeat 方案、E selected-model/count 条件和 A3/D coverage-design 前置（可直接执行，已完成）。
-2. progress/summary/handoff：标明 review 已完成、原 G/E 仍运行和下一项实施条件（可直接执行，已完成）。
+1. design及test report：替换已否决的exact-vector提案，记录count-domain证据、shared-manager范围及review结论（可直接执行，已完成；不改用户验收门槛）。
+2. plan/progress/summary/handoff：把A3/D设计标为完成，实际代码/实测继续pending，并保留原G/E运行信息（可直接执行，已完成）。
 
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. 收取原 G/E w02 的请求完整性、原始指标和 30%/10% comparison；G TTFT 绝对相对误差低于 0.07988164158741655 且 E 全部 14 行不超过 0.054 才采纳 cadence。
-2. 并行：A3/D 明确一个贯通 registration、backend binding、feature/query 的 coverage contract，并确定 physical width/load 及空 rank 的测量要求；不直接开启 routing flag。
-3. Item 4 判读后按已审阅设计实施 E、L2，分别验证和 commit；A3/D 未决项不阻塞这两项。B 不重开，C 只处理两项 boundary gap。
+1. 收取原G/E w02的请求完整性、原始指标和30%/10% comparisons；G TTFT绝对相对误差低于0.07988164158741655且E全部14行不超过0.054才采纳cadence。
+2. Item4判读后按已审阅设计实施E、L2，分别验证和commit；不重开A3/D已完成的纯设计审查。
+3. 按已审阅A3/D方案实现producer/identity，在L2之后收集真实source-position算子画像，验证新负载覆盖与算子预测，再切换routing并重跑G/E；原始CPU构造点不能充当实测行。
 
-**暂缓事项：** 六项 deferred → plan.md；继续保持暂缓。
+**暂缓事项：** 六项deferred继续记于plan.md；独立native训练缺口仅记录为新能力的支持限制，不展开修复。
 
 ## 4. 最值得关注的 3 点
 
-1. 原 G/E 还没有完整结果；32.232 ms 的短 DES 不能替代 cadence 或最终精度验收。
-2. E 能用现有表的 native identity 去掉重复收费；L2 必须覆盖内部 20 次测量，不能只 flush 外层一次。
-3. A3/D 的 source counts 已有实现，但曲线预测仍缺 coverage contract 和 physical width/load 定义；不能用缺失 exact point 后的 fallback 绕过。
+1. 原G/E还没有完整结果；当前唯一实际等待条件是它们的终态和指标，不是新的用户批准。
+2. A3/D设计已解决逐项实现位置和覆盖语义；30/30、29/29仅是CPU输入域证据，不能证明GPU时间或canonical准确度。
+3. 本步骤没有runtime改动；77/77及已有局限原样保留。下一步应回到Item4判读和E/L2实施，避免继续扩展设计。
