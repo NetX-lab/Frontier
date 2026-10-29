@@ -1,0 +1,112 @@
+{
+  "file": "/data/ycfeng/tmp/d31_item2b_analysis_20261029/first_train/moe.csv",
+  "bytes": 454235477,
+  "physical_rows": 864,
+  "evidence_kinds": [
+    "native_measurement"
+  ],
+  "measurement_types": [
+    "CUDA_EVENT"
+  ],
+  "operators": [
+    {
+      "operator": "moe_gating_linear",
+      "layer_group": "3-87",
+      "rows": 48,
+      "cv_le_005": 0,
+      "cv_max": 4.090118513854708,
+      "samples": [
+        20.0
+      ],
+      "kernel_counts": [
+        1.0
+      ],
+      "median_ms": 0.0097920000553131
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer_group": "88-90",
+      "rows": 48,
+      "cv_le_005": 0,
+      "cv_max": 1.575632348836261,
+      "samples": [
+        20.0
+      ],
+      "kernel_counts": [
+        1.0
+      ],
+      "median_ms": 0.0097759999334812
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer_group": "3-87",
+      "rows": 48,
+      "cv_le_005": 0,
+      "cv_max": 2.649780216188512,
+      "samples": [
+        20.0
+      ],
+      "kernel_counts": [
+        12.0
+      ],
+      "median_ms": 0.19561599940061564
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer_group": "88-90",
+      "rows": 48,
+      "cv_le_005": 0,
+      "cv_max": 0.3148773232258895,
+      "samples": [
+        20.0
+      ],
+      "kernel_counts": [
+        12.0
+      ],
+      "median_ms": 0.1846320033073425
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer_group": "3-87",
+      "rows": 48,
+      "cv_le_005": 6,
+      "cv_max": 0.9309344968204203,
+      "samples": [
+        20.0
+      ],
+      "kernel_counts": [
+        1.0
+      ],
+      "median_ms": 0.0688959993422031
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer_group": "3-87",
+      "rows": 384,
+      "cv_le_005": 0,
+      "cv_max": 0.9399377801684086,
+      "samples": [
+        20.0
+      ],
+      "kernel_counts": [
+        11.0
+      ],
+      "median_ms": 0.155104000121355
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer_group": "88-90",
+      "rows": 384,
+      "cv_le_005": 354,
+      "cv_max": 2.6938306004386057,
+      "samples": [
+        20.0
+      ],
+      "kernel_counts": [
+        6.0
+      ],
+      "median_ms": 0.048104001209139755
+    }
+  ],
+  "preliminary_only": true
+}

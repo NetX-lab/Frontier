@@ -262,13 +262,20 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Item 2b numerical admission preparation — 2026-10-29 UTC
+
+- completed — Existing stage04 Pi/launcher resumed; no new GPU submission. Training CUDA_EVENT has passed the prior failure point and is producing cells. Exact current status remains in original ops; dated snapshots are diagnostic only.
+- completed — New analysis entry reuses existing native facts, row/feature validation, shared fit and count support. Six CPU cases pass; report test_report_2026-10-29_item2b_curve_analysis.md. No core edit or fidelity rerun.
+- completed — Ordinary focused Codex review closed after adding the required held-out order/lane comparison. Final7/7 focused checks pass; actual first864 native cells also pass frozen input/native facts/feature validation on clean16d83e79.
+- in-progress — Four-CSV collection and numerical admission. Preliminary CUDA_EVENT CV: both routing/linear groups0/48, FP8 grouped0/384, quantize6/48, BF16 grouped354/384. No new price is admitted.
+
 ## Item 2b stage03 dependency recovery — 2026-10-29 UTC
 
 - completed — Staged preparation records committed da49e0e0 without repeating checks. Original Pi45484 collected exp-1030-040958-272607 Failed/container1/launcher1, four source cells reached and zero persisted CSV rows; all8 RCA reads succeeded.
 - completed — Same locked Docker image with the old offline_site reproduces the exact gathered-feature import failure on CPU. Eager predictor imports require missing fasteners/scikit-learn/SciPy and their dependencies. Report: test_report_2026-10-29_item2b_curves_stage03.md.
 - completed — New supplemental offline_site passes actual feature/output imports, dependency closure, SciPy LP and sklearn in the pinned image; image NumPy/Torch preserved. Stage04 from the same clean16d83e79 source passes7733 hashes and four CLI dry runs; both inputs are byte-identical. Report: test_report_2026-10-29_item2b_env.md. No core source changed; prior77/77 evidence retained.
 - completed — Environment records committed c0523add. Original Pi45484 exited0 after complete stage03 collection.
-- in-progress — Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen. Latest retained read 2026-10-29T20:28:34.695387+00:00: Starting (queue lacks H200 quota), launcher alive; no timing artifact yet. Evidence: evidence/d31_item2b_curves_stage04_20261029/.
+- in-progress — Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen. Latest retained read 2026-10-29T20:35:36.890889+00:00: Running, launcher alive; training CUDA_EVENT is producing cells without a traceback. Evidence: evidence/d31_item2b_curves_stage04_20261029/.
 - pending — Actual H200 operator rows, CV/count admission, held-out evaluation and complete coverage, then final G/E. No whole-step table or new price is admitted.
 
 ## Item 2b corrected stage03 — 2026-10-29 UTC

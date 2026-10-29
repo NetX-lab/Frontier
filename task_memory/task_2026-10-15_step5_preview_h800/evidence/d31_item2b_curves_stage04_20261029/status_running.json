@@ -1,0 +1,108 @@
+{
+  "collected_at": "2026-10-29T20:35:36.890889+00:00",
+  "name": "exp-1030-042456-955638",
+  "uid": "fd598567-4176-4625-926e-3ba8684ed032",
+  "creator": "i-fengyicheng",
+  "phase": "Running",
+  "status": {
+    "phase": "Running",
+    "reason": "RJobRunning",
+    "message": "Tasks is running: [default]",
+    "taskStatuses": {
+      "default": {
+        "active": 1,
+        "taskStage": "stepmind-task-stage-1"
+      }
+    },
+    "taskStage": "stepmind-task-stage-1"
+  },
+  "stop_annotations": {
+    "stepmind.com/queue-reason": "Waiting in queue \"step-main-default\". Insufficient GPU quota. Request: task \"default\" 1 GPU/replica x 1 replicas = 1 GPU (H200). Queue remaining: H200=0."
+  },
+  "replicas": [
+    {
+      "name": "exp-1030-042456-955638-cfcd2084",
+      "uid": "f9b53edd-fb61-4851-b659-d243de2550a5",
+      "owner_references": [
+        {
+          "apiVersion": "rjob.brainpp.cn/v1alpha1",
+          "kind": "RJob",
+          "name": "exp-1030-042456-955638",
+          "uid": "fd598567-4176-4625-926e-3ba8684ed032",
+          "controller": true,
+          "blockOwnerDeletion": true
+        }
+      ],
+      "status": {
+        "conditions": [
+          {
+            "type": "Initialized",
+            "status": "True",
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-29T20:28:29Z"
+          },
+          {
+            "type": "Ready",
+            "status": "True",
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-29T20:28:40Z"
+          },
+          {
+            "type": "ContainersReady",
+            "status": "True",
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-29T20:28:40Z"
+          },
+          {
+            "type": "PodScheduled",
+            "status": "True",
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-29T20:28:20Z"
+          }
+        ],
+        "hostIP": "10.204.12.52",
+        "podIP": "10.204.12.52",
+        "podIPs": [
+          {
+            "ip": "10.204.12.52"
+          }
+        ],
+        "startTime": "2026-10-29T20:28:29Z",
+        "containerStatuses": [
+          {
+            "name": "default",
+            "state": {
+              "running": {
+                "startedAt": "2026-10-29T20:28:40Z"
+              }
+            },
+            "lastState": {},
+            "ready": true,
+            "restartCount": 0,
+            "image": "sha256:c5b699cacd61ca801a528a070a7804e3932328bb7dd109591c21a2c4a51fdb6e",
+            "imageID": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+            "containerID": "containerd://d492a75c5475509893ae182e5b397b4ed215cd9a14bb0a7e99cf6e7bb3eae67f",
+            "started": true
+          }
+        ],
+        "qosClass": "Guaranteed",
+        "phase": "Running",
+        "nodeName": "gpu-h200-0229.lgcm.sh.istep.fun"
+      },
+      "node": "gpu-h200-0229.lgcm.sh.istep.fun",
+      "platform_nccl": {},
+      "log_snapshot": "platform_logs/20261029T203536Z_exp-1030-042456-955638-cfcd2084.log",
+      "log_rows": 1226,
+      "worker_markers": [
+        "GPU 0: NVIDIA H200 (UUID: GPU-7562a756-e0cc-21a0-1503-262beb2f8576)",
+        "OFFLINE_DEPENDENCIES_READY 3.0.5",
+        "WORKER_HOST_DRIVER 570.124.06",
+        "NATIVE_SOURCE_PREFLIGHT platform projection truncated; use exact cloud worker log",
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130",
+        "WORKER_LIBCUDA ['/usr/local/cuda-13.0/compat/libcuda.so.580.82.07']"
+      ]
+    }
+  ],
+  "launcher_alive": true,
+  "errors": []
+}

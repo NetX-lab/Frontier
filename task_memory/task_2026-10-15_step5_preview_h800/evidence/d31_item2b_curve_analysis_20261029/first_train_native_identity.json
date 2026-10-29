@@ -1,0 +1,104 @@
+{
+  "physical_cells": 864,
+  "partitions": [
+    {
+      "operator": "moe_gating_linear",
+      "layer_group": "3-87",
+      "rows": 48,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "experts_class": "DeepGemmExperts"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer_group": "3-87",
+      "rows": 48,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "experts_class": "DeepGemmExperts"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer_group": "3-87",
+      "rows": 48,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "experts_class": "DeepGemmExperts"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer_group": "3-87",
+      "rows": 384,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "experts_class": "DeepGemmExperts"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer_group": "88-90",
+      "rows": 48,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "experts_class": "TritonExperts"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer_group": "88-90",
+      "rows": 48,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "experts_class": "TritonExperts"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer_group": "88-90",
+      "rows": 384,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "experts_class": "TritonExperts"
+    }
+  ],
+  "inventory_and_native_facts": "PASS",
+  "numerical_admission": "PENDING",
+  "source_worktree": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7"
+}

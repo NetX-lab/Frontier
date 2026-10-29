@@ -1,0 +1,59 @@
+{
+  "collected_at": "2026-10-29T20:34:56.665400+00:00",
+  "run_id": "item2b_curves_decode_dp4_20261029_04",
+  "read_only_source": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04",
+  "exists": true,
+  "producers": [
+    {
+      "split": "train",
+      "method": "cuda_event",
+      "planned_cells": 864,
+      "log_exists": true,
+      "log_bytes": 311050,
+      "max_progress_cells": 615,
+      "saved_csv_marker": false,
+      "traceback_present": false,
+      "worker_install_observed": false,
+      "native_source_preflight_count": 1,
+      "worker_device_markers": [
+        "WORKER_HOST_DRIVER 570.124.06",
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130"
+      ]
+    },
+    {
+      "split": "train",
+      "method": "record_function",
+      "planned_cells": 864,
+      "log_exists": false
+    },
+    {
+      "split": "heldout",
+      "method": "cuda_event",
+      "planned_cells": 288,
+      "log_exists": false
+    },
+    {
+      "split": "heldout",
+      "method": "record_function",
+      "planned_cells": 288,
+      "log_exists": false
+    }
+  ],
+  "files": [
+    {
+      "path": "train/moe/compute/h200/moe_config.yaml",
+      "bytes": 966
+    },
+    {
+      "path": "train_cuda_event_worker.log",
+      "bytes": 311050
+    }
+  ],
+  "profiler_traces": {
+    "files": 617,
+    "bytes": 506166584,
+    "by_split": {
+      "train": 617
+    }
+  }
+}

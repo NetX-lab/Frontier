@@ -22,9 +22,11 @@ Cloud output is
 The image digest remains f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee.
 
 Original Pi56087 (`d31-item2b-curves-submit-1029d`) and launcher3425084 remain active.
-The retained snapshot at 2026-10-29T20:28:34.695387+00:00 reports Pending/insufficient H200 quota, no replicas,
-launcher_alive=true and no read errors. This is a dated observation, not a terminal
-result. Read the original ops/status_latest.json and result.json before continuing.
+The original retained status_latest.json is a Starting snapshot at20:28:34UTC.
+The later status_running.json at 2026-10-29T20:35:36.890889+00:00 confirms Running, launcher alive and
+NVIDIA H200 on gpu-h200-0229. The platform container started at20:28:40UTC.
+producer_progress_running.json records observed producer progress. These are dated
+observations, not terminal results. Continue reading the original ops directory.
 No duplicate submit, stop, simulator edit or fidelity rerun occurred.
 
 ## Evidence and next check
