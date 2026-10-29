@@ -1,0 +1,422 @@
+{
+ "observed_utc": "2026-10-29T12:36:47.375200Z",
+ "operation": "read_only_transport_evidence_for_completed_job_exp-1029-202330-990614",
+ "job": {
+  "name": "exp-1029-202330-990614",
+  "phase": "Succeeded",
+  "created": "2026-10-29T12:23:31Z",
+  "finishTime": "2026-10-29T12:31:52Z",
+  "gpu": "32 H200 (4 replicas x 8)",
+  "cloud_files_read": "16 worker.log (control5/before5/single1/after5 x node 0-3), one counting pass plus one snippet-extraction pass, both bounded by 60s command timeouts",
+  "local_inputs_read": [
+   "artifacts/<phase>/transport.json",
+   "artifacts/<phase>/node_*/transport_snapshot.json",
+   "artifacts/<phase>/node_*/manifest.json",
+   "facts_stage04.json",
+   "tests/integration/step5_comm/transport.py (read-only)"
+  ]
+ },
+ "zero_channel_explanation": {
+  "classification": "parser literal mismatch (not missing logging, not socket data transport)",
+  "parser": {
+   "file": "tests/integration/step5_comm/transport.py",
+   "function": "check_logs",
+   "lines": "55-77",
+   "rdma_literal": "if channel and \"via NET/IB/\" in line:",
+   "gdrdma_literal": "record[\"gdrdma_channels\"] += int(\"GDRDMA\" in line)  # nested under the NET/IB branch",
+   "socket_literals": [
+    "via NET/Socket",
+    "Using network Socket"
+   ],
+   "pass_rule": "all nodes: rdma_channels and gdrdma_channels and not socket_channels"
+  },
+  "observed_format": "NCCL INFO Channel 01/0 : 0[7] -> 1[7] [send] via NET/Stepfun-IB/5/GDRDMA",
+  "plugin_context": "NCCL_NET_PLUGIN=stepfun (platform env, preserved unchanged); the loaded plugin names the transport Stepfun-IB, so the literal \"via NET/IB/\" never matches and the nested GDRDMA counter stays 0 as well",
+  "would_correct_pattern_yield": "inference: with the plugin-name-aware pattern all four nodes have rdma>0, gdrdma>0, socket==0, so check_logs own pass rule would return PASS; no source was changed and no parser run was performed",
+  "bootstrap_vs_data": "bootstrap/out-of-band TCP is not distinguishable in these INFO logs (0 literal \"Bootstrap\" lines, 0 Socket lines); every inter-node channel line that carries a transport name uses NET/Stepfun-IB and is a data-path channel. Intra-node channels use P2P/CUMEM"
+ },
+ "phases": {
+  "control5": [
+   {
+    "node_rank": 0,
+    "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029d/node_0/worker.log",
+    "log_bytes": 3029989,
+    "channel_lines_total": 1136,
+    "rdma_stepfun_ib_channels": 192,
+    "gdrdma_channels": 192,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 1664,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 01/0 : 0[7] -> 1[7] [send] via NET/Stepfun-IB/5/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0079:916:916 [6] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 1,
+    "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029d/node_1/worker.log",
+    "log_bytes": 3275986,
+    "channel_lines_total": 1168,
+    "rdma_stepfun_ib_channels": 288,
+    "gdrdma_channels": 288,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 2432,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 01/0 : 0[7] -> 1[7] [receive] via NET/Stepfun-IB/7/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0504:871:871 [7] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 2,
+    "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029d/node_2/worker.log",
+    "log_bytes": 3298146,
+    "channel_lines_total": 1168,
+    "rdma_stepfun_ib_channels": 288,
+    "gdrdma_channels": 288,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 2432,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 00/0 : 1[7] -> 2[7] [receive] via NET/Stepfun-IB/6/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0700:911:911 [7] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 3,
+    "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029d/node_3/worker.log",
+    "log_bytes": 2986562,
+    "channel_lines_total": 1072,
+    "rdma_stepfun_ib_channels": 192,
+    "gdrdma_channels": 192,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 1664,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 00/0 : 2[7] -> 3[7] [receive] via NET/Stepfun-IB/7/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0882:991:991 [6] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   }
+  ],
+  "before5": [
+   {
+    "node_rank": 0,
+    "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029d/node_0/worker.log",
+    "log_bytes": 3062198,
+    "channel_lines_total": 1136,
+    "rdma_stepfun_ib_channels": 192,
+    "gdrdma_channels": 192,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 1664,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 01/0 : 0[7] -> 1[7] [send] via NET/Stepfun-IB/5/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0079:4336:4336 [5] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 1,
+    "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029d/node_1/worker.log",
+    "log_bytes": 3309812,
+    "channel_lines_total": 1168,
+    "rdma_stepfun_ib_channels": 288,
+    "gdrdma_channels": 288,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 2432,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 01/0 : 0[7] -> 1[7] [receive] via NET/Stepfun-IB/7/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0504:4167:4167 [7] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 2,
+    "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029d/node_2/worker.log",
+    "log_bytes": 3332752,
+    "channel_lines_total": 1168,
+    "rdma_stepfun_ib_channels": 288,
+    "gdrdma_channels": 288,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 2431,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 00/0 : 1[7] -> 2[7] [receive] via NET/Stepfun-IB/6/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0700:4212:4212 [6] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 3,
+    "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029d/node_3/worker.log",
+    "log_bytes": 3017075,
+    "channel_lines_total": 1072,
+    "rdma_stepfun_ib_channels": 192,
+    "gdrdma_channels": 192,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 1664,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 00/0 : 2[7] -> 3[7] [receive] via NET/Stepfun-IB/7/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0882:4252:4252 [7] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   }
+  ],
+  "single1": [
+   {
+    "node_rank": 0,
+    "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029d/node_0/worker.log",
+    "log_bytes": 3062179,
+    "channel_lines_total": 1136,
+    "rdma_stepfun_ib_channels": 192,
+    "gdrdma_channels": 192,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 1664,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 01/0 : 0[0] -> 1[0] [send] via NET/Stepfun-IB/6/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0079:7055:7055 [6] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 1,
+    "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029d/node_1/worker.log",
+    "log_bytes": 3309814,
+    "channel_lines_total": 1168,
+    "rdma_stepfun_ib_channels": 288,
+    "gdrdma_channels": 288,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 2431,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 01/0 : 0[0] -> 1[0] [receive] via NET/Stepfun-IB/0/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0504:6813:6813 [5] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 2,
+    "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029d/node_2/worker.log",
+    "log_bytes": 3331690,
+    "channel_lines_total": 1168,
+    "rdma_stepfun_ib_channels": 288,
+    "gdrdma_channels": 288,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 2432,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 00/0 : 1[0] -> 2[0] [receive] via NET/Stepfun-IB/0/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0700:6824:6824 [6] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 3,
+    "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029d/node_3/worker.log",
+    "log_bytes": 3017792,
+    "channel_lines_total": 1072,
+    "rdma_stepfun_ib_channels": 192,
+    "gdrdma_channels": 192,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 1663,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 00/0 : 2[0] -> 3[0] [receive] via NET/Stepfun-IB/0/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0882:6863:6863 [6] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   }
+  ],
+  "after5": [
+   {
+    "node_rank": 0,
+    "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029d/node_0/worker.log",
+    "log_bytes": 3062554,
+    "channel_lines_total": 1136,
+    "rdma_stepfun_ib_channels": 192,
+    "gdrdma_channels": 192,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 1664,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 01/0 : 0[6] -> 1[6] [send] via NET/Stepfun-IB/4/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0079:7961:7961 [7] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 1,
+    "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029d/node_1/worker.log",
+    "log_bytes": 3309512,
+    "channel_lines_total": 1168,
+    "rdma_stepfun_ib_channels": 288,
+    "gdrdma_channels": 288,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 2432,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 01/0 : 0[6] -> 1[6] [receive] via NET/Stepfun-IB/6/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0504:7697:7697 [5] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 2,
+    "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029d/node_2/worker.log",
+    "log_bytes": 3332392,
+    "channel_lines_total": 1168,
+    "rdma_stepfun_ib_channels": 288,
+    "gdrdma_channels": 288,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 2431,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 00/0 : 1[6] -> 2[6] [receive] via NET/Stepfun-IB/5/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0700:7702:7702 [0] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   },
+   {
+    "node_rank": 3,
+    "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+    "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029d/node_3/worker.log",
+    "log_bytes": 3016390,
+    "channel_lines_total": 1072,
+    "rdma_stepfun_ib_channels": 192,
+    "gdrdma_channels": 192,
+    "rdma_literal_net_ib_channels": 0,
+    "socket_channel_lines": 0,
+    "socket_using_network_socket_lines": 0,
+    "p2p_cumem_channel_lines": 832,
+    "net_ib_hca_inventory_lines": 1664,
+    "bootstrap_literal_lines": 0,
+    "gdrdma_lines_outside_stepfun_ib": 0,
+    "snippets": {
+     "channel": "Channel 00/0 : 2[6] -> 3[6] [receive] via NET/Stepfun-IB/6/GDRDMA",
+     "gdrdma_enabled": "gpu-h200-0882:7748:7748 [7] NCCL INFO NET/GIN_IB_GDAKI : GPU Direct RDMA Enabled for HCA 0 'mlx5_bond100'"
+    }
+   }
+  ]
+ },
+ "aggregate": {
+  "rdma_stepfun_ib_channels": {
+   "control5": 960,
+   "before5": 960,
+   "single1": 960,
+   "after5": 960
+  },
+  "gdrdma_channels": {
+   "control5": 960,
+   "before5": 960,
+   "single1": 960,
+   "after5": 960
+  },
+  "socket_channel_lines": 0,
+  "p2p_cumem_channel_lines": {
+   "control5": 3328,
+   "before5": 3328,
+   "single1": 3328,
+   "after5": 3328
+  },
+  "channel_lines_total": {
+   "control5": 4544,
+   "before5": 4544,
+   "single1": 4544,
+   "after5": 4544
+  }
+ },
+ "verdict": {
+  "data_transport": "RDMA over RoCE via the Stepfun-IB net plugin with GDRDMA on every logged inter-node channel; no socket data channels",
+  "evidence_basis": "original NCCL channel and NET/GIN_IB_GDAKI lines listed per node, not hardware availability",
+  "status": "PASS (data path) with stated limitations",
+  "limitations": [
+   "NCCL bootstrap transport is not logged and cannot be separated from data channels beyond the absence of socket data channels",
+   "per-channel line counts are NCCL channel setup lines, not wire-traffic or bandwidth measurements",
+   "the advisory parser was not modified or re-run; the PASS claim rests on the logs plus the parser rule cited above",
+   "no verification of what the business measurements did with the transport beyond the recorded channels"
+  ]
+ },
+ "environment": {
+  "platform_link_type": "RoCE",
+  "hca_inventory": "mlx5_bond100..107 at 400000 Mb/s (NET/IB inventory lines)",
+  "nccl_env_source": "node manifests (platform NCCL values preserved; unchanged by this task)"
+ },
+ "instruction_compliance": {
+  "job_control": 0,
+  "submissions": 0,
+  "source_changes": 0,
+  "logs_read": 16,
+  "raw_logs_archived": false,
+  "only_selected_snippets_retained": true,
+  "outputs_written_only_under": "scratch/stage04/transport_followup",
+  "credentials_printed": false,
+  "deletions": 0
+ }
+}

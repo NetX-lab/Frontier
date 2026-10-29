@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record stage04 terminal success, complete paired artifacts and active numerical analysis. |
 | 2026-10-29 | Stage04 exact-import correction is CPU verified; return to paired measurement. |
 | 2026-10-29 | Record stage03 Failed at runtime import; require exact-entry CPU reproduction and new stage04 before submission. |
 | 2026-10-29 | Record collective03 CPU acceptance and next sole measurement; preserve rejected stage02. |
@@ -484,8 +485,15 @@ Calibration order for E, after the first error table:
       and Failed at 12:12:36 UTC before measurements: the task launcher could not import
       `tests.integration`. Exact-job RCA is complete: zero outputs and launcher exited. New stage04 uses an exact-file
       import of the same worker: real shadow-package subprocess checks, all 39 CPU checks
-      and inert dry-run pass. Lead verified the import-only diff; submit once through Pi. Recollect
-      all four invocations in that allocation. Old control data remain separate. Event-time increases alone cannot
+      and inert dry-run pass. Lead verified the import-only diff. Pi submitted exactly
+      `exp-1029-202330-990614` at 12:23:31 UTC; all four replicas Succeeded at 12:31:52 UTC.
+      All four invocations completed on the same 32 H200: measurements 30/36/36/36, kernels
+      10/12/12/12 and all 16 node exits zero. Launcher 3214716 exited normally. Runtime/source
+      checks pass. Original transport parser is UNVERIFIED, but all 16 original logs show
+      Stepfun-IB/GDRDMA and no Socket data channels. Paired analysis is complete: all 36
+      single1 medians exceed both baselines, while 35/36 max-rank and 29/36 group-min
+      single1 rows fail CV. Independent profiler entry waits prevent causal price attribution.
+      No price is admitted. Codex review selects the next discriminating scope check. Old control data remain separate. Event-time increases alone cannot
       admit a price; graph boundaries and peer waits remain separate.
 
 Out of scope until a measured E2E error needs them (D31.4): native qualification levels G1, G2

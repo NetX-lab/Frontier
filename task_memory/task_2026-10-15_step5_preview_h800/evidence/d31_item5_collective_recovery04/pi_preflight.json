@@ -1,0 +1,115 @@
+{
+ "observed_utc": "2026-10-29T12:23:24.452197Z",
+ "operation": "read_only_preflight_stage04",
+ "repository": {
+  "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+  "head": "dde68f925577fed3755217c6b96cd5177f34ea5a",
+  "detached_clean": true
+ },
+ "frozen_sequence": {
+  "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04",
+  "files_checked": 24,
+  "mismatches": [],
+  "submission_attempt_json_absent": true,
+  "launcher_log_absent": true,
+  "collective_worker_changed_vs_stage03": "file-path import of the existing source-bound worker only"
+ },
+ "request": {
+  "charged_group": "step_main",
+  "gpus": 32,
+  "gpu_per_replica": 8,
+  "replica": 4,
+  "positive_tags": [
+   "H200"
+  ],
+  "preemptible": false,
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "outer_timeout_seconds": 1800,
+  "nfs_source_expected": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+  "expected_measurements": [
+   30,
+   36,
+   36,
+   36
+  ],
+  "expected_node_exits": 16
+ },
+ "personal_nonterminal_jobs": {
+  "count": 3,
+  "h200_nonpreemptible_gpus": 0,
+  "gpus_by_gpu_tag": {
+   "H800": 16
+  },
+  "d31_active_jobs": [],
+  "duplicate_d31_job": false,
+  "other_jobs_aggregate": {
+   "total_gpus": 16,
+   "tags": {
+    "H800": 16
+   }
+  },
+  "authorization_check": {
+   "personal_h200_plus_request": 32,
+   "limit": 64,
+   "passes": true
+  }
+ },
+ "quota_step_main": {
+  "h200_total": "512",
+  "h200_nonpreemptible_used": "392",
+  "h200_preemptible_used": "0",
+  "nodes": {
+   "gpu_total": 616.0,
+   "gpu_usable": 104.0,
+   "nodes_with_8_usable_gpus": 13,
+   "returned": 64,
+   "total_reported": 64
+  },
+  "note": "snapshot only; zero spare capacity is not a submission gate"
+ },
+ "prior_jobs": {
+  "exp-1029-175619-544883": {
+   "phase": "Succeeded",
+   "finishTime": "2026-10-29T10:50:32Z",
+   "creator": "i-fengyicheng"
+  },
+  "exp-1029-193456-740626": {
+   "phase": "Failed",
+   "finishTime": "2026-10-29T11:46:54Z",
+   "creator": "i-fengyicheng"
+  },
+  "exp-1029-201214-534695": {
+   "phase": "Failed",
+   "finishTime": "2026-10-29T12:12:36Z",
+   "creator": "i-fengyicheng"
+  }
+ },
+ "cloud_output_paths": {
+  "mapping": "/mnt/ws-jfs/ycfeng (read-only ssh shai-ycfeng)",
+  "states": {
+   "control5": {
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029d",
+    "state": "ABSENT"
+   },
+   "before5": {
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029d",
+    "state": "ABSENT"
+   },
+   "single1": {
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029d",
+    "state": "ABSENT"
+   },
+   "after5": {
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029d",
+    "state": "ABSENT"
+   }
+  },
+  "all_unused": true
+ },
+ "cpu_evidence": {
+  "check_report": "/data/ycfeng/tmp/d31_item5_collective_recovery04/check_recovery_report_20261029d.json",
+  "dry_run": "/data/ycfeng/tmp/d31_item5_collective_recovery04/dry_run_20261029d.json",
+  "lead_verify": "/data/ycfeng/tmp/d31_item5_collective_lead04/lead_verify.json",
+  "reused_without_rerun": true
+ }
+}

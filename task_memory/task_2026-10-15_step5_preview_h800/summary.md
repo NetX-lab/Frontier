@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record stage04 terminal success, complete paired artifacts and active numerical analysis. |
 | 2026-10-29 | Stage04 actual-entry and dry-run verification complete; new measurement remains pending. |
 | 2026-10-29 | Record stage03 runtime import failure and pending CPU-verified stage04; measurement and prediction acceptance remain open. |
 | 2026-10-29 | Record 38 passing recovery CPU checks; stage03 is the only submission candidate. |
@@ -261,7 +262,14 @@ Status as of 2026-10-29:
      Stage03 then Failed as `exp-1029-201214-534695` at 12:12:36 UTC, before measurements:
      `collective_worker.py` could not import `tests.integration`. Pi completed RCA: zero outputs and launcher exited. The
      new stage04 uses an exact-file import of the same worker. Actual subprocess collision
-     checks, all 39 checks and dry-run pass; next is one Pi submission on 32 non-preemptible H200. The count review
+     checks, all 39 checks and dry-run pass. Pi submitted `exp-1029-202330-990614` at 12:23:31 UTC; all replicas Succeeded at
+     12:31:52 UTC on the same 32 non-preemptible H200. Measurement/kernel rows are
+     30/10, 36/12, 36/12 and 36/12; all 16 exits are zero. Launcher 3214716 exited normally.
+     Source/runtime checks pass. Original logs show Stepfun-IB/GDRDMA; a literal parser
+     mismatch caused the UNVERIFIED flag. Paired analysis confirms single1 is slower in all
+     36 comparisons, but 35/36 max-rank and 29/36 group-min single1 rows fail CV. The
+     independent kernel pass has first-entry waits and cannot locate the timed difference.
+     No new price is admitted; Codex review addresses the next discriminating scope check. The count review
      corrects 1,400 to 2,654 explicit gaps; inclusive attention gaps must not be charged twice.
      Inspect scope/CV/kernel evidence before a concrete correction and G rerun. Do not repeat
      the completed native timeline or reuse the failed stage.

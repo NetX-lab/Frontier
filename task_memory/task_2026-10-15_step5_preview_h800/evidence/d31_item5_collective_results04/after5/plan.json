@@ -1,0 +1,269 @@
+{
+  "config": {
+    "engine": {
+      "tensor_parallel_size": 8,
+      "data_parallel_size": 4,
+      "pipeline_parallel_size": 1,
+      "enable_expert_parallel": true,
+      "all2all_backend": "allgather_reducescatter",
+      "dtype": "bfloat16",
+      "async_scheduling": false,
+      "disable_custom_all_reduce": false,
+      "moe_backend": "auto"
+    },
+    "gpus_per_node": 8,
+    "warmup_calls": 3,
+    "repeats": 30,
+    "calls_per_repeat": 5,
+    "passes": 3,
+    "shuffle_seed": 20261020,
+    "grid": {
+      "scenarios": [
+        {
+          "name": "graph_decode_b8",
+          "tokens_per_dp_rank": [
+            8,
+            8,
+            8,
+            8
+          ],
+          "logit_rows_per_dp_rank": [
+            8,
+            8,
+            8,
+            8
+          ],
+          "cuda_graph": true
+        },
+        {
+          "name": "graph_decode_b16",
+          "tokens_per_dp_rank": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "logit_rows_per_dp_rank": [
+            16,
+            16,
+            16,
+            16
+          ],
+          "cuda_graph": true
+        },
+        {
+          "name": "graph_decode_b32",
+          "tokens_per_dp_rank": [
+            32,
+            32,
+            32,
+            32
+          ],
+          "logit_rows_per_dp_rank": [
+            32,
+            32,
+            32,
+            32
+          ],
+          "cuda_graph": true
+        }
+      ],
+      "native_call_names": [
+        "attention_all_reduce",
+        "moe_dispatch_all_gatherv_fp8",
+        "moe_dispatch_all_gatherv_bf16",
+        "moe_combine_reduce_scatterv"
+      ]
+    },
+    "model_config": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/data/config/models/stepfun-ai__Step-5-Preview.json",
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029d/collectives"
+  },
+  "cases": 12,
+  "runtime": {
+    "torch": "2.13.0+cu130",
+    "vllm": "0.1.dev22912+g8224bb82f",
+    "enabled_communicators": {
+      "tp": {
+        "pynccl_comm": true,
+        "ca_comm": true,
+        "symm_mem_comm": true,
+        "fi_ar_comm": true,
+        "fi_pcie_ipc_ar_comm": false,
+        "qr_comm": false,
+        "all2all_manager": false
+      },
+      "ep": {
+        "pynccl_comm": true,
+        "ca_comm": false,
+        "symm_mem_comm": false,
+        "fi_ar_comm": false,
+        "fi_pcie_ipc_ar_comm": false,
+        "qr_comm": false,
+        "all2all_manager": true
+      },
+      "dp": {
+        "pynccl_comm": true,
+        "ca_comm": false,
+        "symm_mem_comm": false,
+        "fi_ar_comm": false,
+        "fi_pcie_ipc_ar_comm": false,
+        "qr_comm": false,
+        "all2all_manager": false
+      }
+    },
+    "pynccl_versions": {
+      "tp": 23007,
+      "ep": 23007,
+      "dp": 23007
+    },
+    "disable_custom_all_reduce": false,
+    "disable_nccl_for_dp_synchronization": true,
+    "vllm_environment": {
+      "VLLM_ALLREDUCE_USE_FLASHINFER": {
+        "value": true,
+        "environment_override": null,
+        "source": "image_default"
+      },
+      "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+        "value": false,
+        "environment_override": null,
+        "source": "image_default"
+      },
+      "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+        "value": true,
+        "environment_override": null,
+        "source": "image_default"
+      },
+      "VLLM_USE_NCCL_SYMM_MEM": {
+        "value": false,
+        "environment_override": null,
+        "source": "image_default"
+      },
+      "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+        "value": "auto",
+        "environment_override": null,
+        "source": "image_default"
+      },
+      "VLLM_BATCH_INVARIANT": {
+        "value": false,
+        "environment_override": null,
+        "source": "image_default"
+      },
+      "VLLM_USE_V2_MODEL_RUNNER": {
+        "value": null,
+        "environment_override": null,
+        "source": "image_default"
+      }
+    },
+    "nccl_environment": {
+      "NCCL_DEBUG": "INFO",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_RETRY_CNT": "7",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_SOCKET_IFNAME": "bond0"
+    },
+    "nccl_log_destination": "stderr (stage wrapper log)",
+    "dp_rail_isolation": false,
+    "group_ranks": {
+      "tp": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "ep": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "dp": [
+        0,
+        8,
+        16,
+        24
+      ]
+    },
+    "hosts": [
+      "gpu-h200-0079.lgcm.sh.istep.fun",
+      "gpu-h200-0079.lgcm.sh.istep.fun",
+      "gpu-h200-0079.lgcm.sh.istep.fun",
+      "gpu-h200-0079.lgcm.sh.istep.fun",
+      "gpu-h200-0079.lgcm.sh.istep.fun",
+      "gpu-h200-0079.lgcm.sh.istep.fun",
+      "gpu-h200-0079.lgcm.sh.istep.fun",
+      "gpu-h200-0079.lgcm.sh.istep.fun",
+      "gpu-h200-0504.lgcm.sh.istep.fun",
+      "gpu-h200-0504.lgcm.sh.istep.fun",
+      "gpu-h200-0504.lgcm.sh.istep.fun",
+      "gpu-h200-0504.lgcm.sh.istep.fun",
+      "gpu-h200-0504.lgcm.sh.istep.fun",
+      "gpu-h200-0504.lgcm.sh.istep.fun",
+      "gpu-h200-0504.lgcm.sh.istep.fun",
+      "gpu-h200-0504.lgcm.sh.istep.fun",
+      "gpu-h200-0700.lgcm.sh.istep.fun",
+      "gpu-h200-0700.lgcm.sh.istep.fun",
+      "gpu-h200-0700.lgcm.sh.istep.fun",
+      "gpu-h200-0700.lgcm.sh.istep.fun",
+      "gpu-h200-0700.lgcm.sh.istep.fun",
+      "gpu-h200-0700.lgcm.sh.istep.fun",
+      "gpu-h200-0700.lgcm.sh.istep.fun",
+      "gpu-h200-0700.lgcm.sh.istep.fun",
+      "gpu-h200-0882.lgcm.sh.istep.fun",
+      "gpu-h200-0882.lgcm.sh.istep.fun",
+      "gpu-h200-0882.lgcm.sh.istep.fun",
+      "gpu-h200-0882.lgcm.sh.istep.fun",
+      "gpu-h200-0882.lgcm.sh.istep.fun",
+      "gpu-h200-0882.lgcm.sh.istep.fun",
+      "gpu-h200-0882.lgcm.sh.istep.fun",
+      "gpu-h200-0882.lgcm.sh.istep.fun"
+    ],
+    "sleep_cycles_per_us": 1976.6970250368188
+  }
+}

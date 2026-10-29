@@ -1,0 +1,80 @@
+{
+ "captured_utc": "2026-10-29T12:33:45.157541Z",
+ "listing_method": "RJobClient.api.list_namespaced_custom_object(plural=RJob, _request_timeout=60)",
+ "creator_filter": "i-fengyicheng",
+ "nonterminal_phases": [
+  "Creating",
+  "Pending",
+  "Queued",
+  "Restarting",
+  "Running",
+  "Starting"
+ ],
+ "nonterminal_count": 3,
+ "gpus_by_phase": {
+  "Running": 16
+ },
+ "gpus_by_preemptible": {
+  "no": 16
+ },
+ "gpus_by_gpu_tag": {
+  "H800": 16
+ },
+ "nonpreemptible_h200_gpus": 0,
+ "preemptible_h200_gpus": 0,
+ "target_exp_ids_present": [],
+ "nonpreemptible_jobs": [
+  {
+   "name": "exp-1029-200120-553817",
+   "phase": "Running",
+   "created": "2026-10-29T12:01:20Z",
+   "creator": "i-fengyicheng",
+   "preemptible": "no",
+   "quotagroup": "codesign",
+   "positive_tags": [
+    "H800"
+   ],
+   "images": [
+    "hub.stepfun-inc.com/stepcast/stepcast:2026-08-06-server-vllm-0.19.0.post20-71edaeac"
+   ],
+   "replicas": 1,
+   "gpus": 8,
+   "exp_id": "d3-system-profile-20261029a431b9/default"
+  },
+  {
+   "name": "exp-1029-200036-070888",
+   "phase": "Running",
+   "created": "2026-10-29T12:00:36Z",
+   "creator": "i-fengyicheng",
+   "preemptible": "no",
+   "quotagroup": "codesign",
+   "positive_tags": [
+    "H800"
+   ],
+   "images": [
+    "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+   ],
+   "replicas": 1,
+   "gpus": 0,
+   "exp_id": "d3-system-profile-20261029a79018/default"
+  },
+  {
+   "name": "exp-1029-200141-178468",
+   "phase": "Running",
+   "created": "2026-10-29T12:01:41Z",
+   "creator": "i-fengyicheng",
+   "preemptible": "no",
+   "quotagroup": "codesign",
+   "positive_tags": [
+    "H800"
+   ],
+   "images": [
+    "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+   ],
+   "replicas": 1,
+   "gpus": 8,
+   "exp_id": "d3-system-profile-20261029a662fc/default"
+  }
+ ],
+ "preemptible_jobs": []
+}

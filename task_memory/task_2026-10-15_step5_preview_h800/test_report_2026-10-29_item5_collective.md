@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Stage04 completed; preserve paired statistics, reject price admission and resolve the transport parser limitation from original logs. |
 | 2026-10-29 | Accept exact-file import recovery04 after 39 CPU checks and independent actual-entry verification. |
 | 2026-10-29 | Record stage03 exact startup import failure, zero measurements, RCA and exited launcher. |
 | 2026-10-29 | Verify fresh collective03 with production output layout, 16 exits and actual shell sequencing. |
@@ -272,3 +273,109 @@ Pi CPU session: `d31-dp4-collective-import-1029d`, session
 The tested change fixes the observed startup failure. Runtime GPU identity, all four measurements
 and price admission remain unverified until the new allocation. No simulator change, no G/E
 rerun, and no repeat of the previously passing 77/77 default simulator matrix.
+
+## Stage04 terminal result and paired statistics
+
+The single job `exp-1029-202330-990614` ran from 12:23:31 UTC to **12:31:52 UTC** on
+2026-10-29 and all four replicas Succeeded. Launcher **3214716** exited normally with
+`FINAL_STATUS succeeded`; exactly one Job Create was recorded. The platform confirms
+`i-fengyicheng`, `step_main`, non-preemptible, four replicas of eight H200 GPUs, pinned image
+`sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee` and the clean
+`step5-d31-collective-dde68f9` local NFS source. All four phases used the same hosts
+`gpu-h200-0079/0504/0700/0882`. Python 3.12.3, Torch 2.13.0+cu130, vLLM
+0.1.dev22912+g8224bb82f, host driver 570.124.06. Torch reports NCCL 2.29.7;
+the actual vLLM PyNccl communicator reports **23007**. These are separate receipts.
+
+| Check | Expected | Actual | Result |
+| --- | --- | --- | --- |
+| Measurements control/before/single/after | 30/36/36/36 | 30/36/36/36 | PASS |
+| Independent kernel records | 10/12/12/12 | 10/12/12/12 | PASS |
+| Node collective exits | 16, all zero | 16 cloud + corresponding 16 local copies, all zero | PASS |
+| Source/image/runtime/device receipts | Same source and actual H200 | All 16 node-phase receipts PASS | PASS |
+| Paired identities | 36 comparisons, no missing cell | Exact matching keys; same hosts/payloads | PASS |
+| Timing values | Positive finite | All 138 rows | PASS |
+| Price admission | Scope established and selected pass CV <=5% | Single1 max-rank 35/36 rows fail; scope unresolved | FAIL |
+
+The original Pi `facts_stage04.json` has `gpu_total="8888"` because a string resource value
+was multiplied by four. The new `facts_stage04_corrected.json` records integer `4 * 8 = 32`
+and preserves the original receipt. The lead independently verified this against platform
+container limits; no GPU or runtime configuration changed.
+
+Transport `check_logs` returned UNVERIFIED because it recognizes the literal `via NET/IB/`,
+while the installed plugin emits `via NET/Stepfun-IB/5/GDRDMA`. A bounded read of the exact
+16 completed-job logs found **960 Stepfun-IB/GDRDMA channel lines per phase**, distributed
+192/288/288/192 by node, and **zero Socket data-channel lines**. The original parser output
+is preserved; the independent original-line evidence establishes RDMA data channels. This
+is initialization evidence, not a bandwidth measurement or a per-call wire-traffic record.
+The parser itself remains unchanged. Evidence: `transport_followup.json`.
+
+The unchanged analysis command ran in
+`/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-analysis-1029e/scratch`, Python 3.10.6:
+
+```bash
+ulimit -v 31457280
+export TMPDIR=$PWD PYTHONDONTWRITEBYTECODE=1
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_20261029/analyze_sequence.py mapping.json analysis.json
+```
+
+Exit 0, 36 paired comparisons. `mapping.json` references the four downloaded immutable
+artifact roots. The lead independently recomputed single1 b16 FP8 dispatch pass 1 from the
+original 32-rank arrays: maximum-rank median **245.648004 us**, sample CV **0.0900607**, exactly
+matching the analyzer. No repeats or failed passes were removed.
+
+Below, values are **microseconds**, and each value is the median of the three pass medians
+for description only. These pooled descriptions are not admitted prediction rows.
+
+| b16 call | Max rank before5 | single1 | after5 | Group-min before5 | single1 | after5 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| TP attention all-reduce | 11.19 | 28.26 | 11.30 | 7.72 | 10.30 | 7.74 |
+| DP FP8 dispatch | 176.26 | 242.58 | 176.60 | 173.41 | 226.50 | 171.99 |
+| DP BF16 dispatch | 144.90 | 216.27 | 145.06 | 140.67 | 191.20 | 140.78 |
+| DP BF16 combine | 149.59 | 210.53 | 148.40 | 144.64 | 182.42 | 142.82 |
+
+For every one of 36 paired pass comparisons, single1 exceeds both five-call baselines under
+both statistics. Single/before ratios span **1.299–2.930** for max rank and **1.207–1.683**
+for max-over-groups/min-within-group. Baseline after/before ratios span **0.900–1.070** and
+**0.949–1.062**, respectively. This establishes graph-length dependence in the measured
+replay. It does **not** establish an intrinsic per-collective cost change.
+
+| Phase | Max-rank CV failures | Group-min CV failures | Rows with queue failures | Failed rank-repeat samples |
+| --- | ---: | ---: | ---: | ---: |
+| control5 | 22/30 | 7/30 | 5 | 6 |
+| before5 | 22/36 | 5/36 | 8 | 8 |
+| single1 | 35/36 | 29/36 | 2 | 3 |
+| after5 | 19/36 | 3/36 | 5 | 5 |
+
+The threshold is sample standard deviation / mean over each pass's 30 repeat statistics,
+not variation of pass medians. No paired comparison passes all three max-rank CV checks.
+Six pass comparisons pass all three group-min CV checks, but none supplies a complete
+three-pass DP-cell admission. Group-min remains diagnostic pending DP endpoint/scope evidence.
+
+All selected calls retain the same kernel identities: one AllGather RING_LL, one ReduceScatter
+BF16 RING_LL, or one FlashInfer TP kernel per call per rank. The independent kernel pass has
+no start alignment or queued sleep. For b16 before5, median first/later kernel durations are
+**547.2/13.4 us** for TP, **340.5/158.1 us** for FP8 dispatch, **218.5/125.3 us** for BF16
+dispatch, and **274.0/127.2 us** for combine. Single1 sole-kernel medians are 496–639 us,
+with large rank spread. Those observations show that this profiler pass includes first-entry
+waiting; they cannot locate the timed pass's 40–70 us difference or quantify its cause.
+CPU `cudaGraphLaunch` ranges also are not GPU entry/exit events. Internal DP burst gaps are
+about 1.6–1.9 us per call and supply no basis for adding the whole event delta to each layer.
+
+The allocating-control/into-output combine median ratios are 0.963–1.011 (max rank) and
+0.958–1.045 (group-min). This comparison finds no large API-driven shift. Its variation and
+failed passes prevent an exact equivalence claim. No extra staging-copy kernel was observed.
+
+**Disposition:** the paired experiment and raw evidence are complete. **No new price is
+admitted.** Reject direct use of single1 rows or a blanket group-min re-export; the remaining
+physical cause needs a discriminating scope check. Codex reviewer Godel is reviewing that
+next action. Existing G remains 6/14 outside the 10% gate, E remains exploratory, and no G/E
+rerun is warranted until a supported correction exists. No simulator source or predictor
+input changed; the previous 77/77 fidelity result remains the latest, without rerunning it.
+
+Reproducible evidence is under `evidence/d31_item5_collective_results04/`: per-phase compressed
+raw measurements/kernel records and plans, `analysis.json.gz`, `summary_passes.json.gz`, exact
+paired/CV/kernel CSVs, analyzer scripts, platform/transport receipts and lead verification.
+The corresponding full raw outputs stay at
+`/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_{control5,before5,single1,after5}_20261029d`.
+The draft Pi narrative is not the authoritative interpretation: the lead corrected its table
+unit and narrowed its unproven first-kernel-cause claim in this report.

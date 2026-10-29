@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record stage04 terminal success, complete paired artifacts and active numerical analysis. |
 | 2026-10-29 | Record stage04 CPU acceptance and preserve prior exact-job failure. |
 | 2026-10-29 | Lead verified latest Failed receipt and preserved the exact import repair/verification handoff. |
 | 2026-10-29 | Record rejected stage02 and verified collective03; preserve exact next-run scope. |
@@ -15,10 +16,12 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Latest continuation — stage04 CPU verified, awaiting submission
+## Latest continuation — stage04 complete; no new price admitted
 
 - New `d31_item5_collective04` at clean checkout `/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9` passes **39/39** CPU checks and inert dry-run. Exact worker-file import replaces ambient `tests.integration`; shared worker, benchmark/timing and shell wrapper are unchanged. Old CLI failure and new success were verified under a regular shadow `tests` package with both Python interpreters. Lead independently verified diff, frozen files and actual CLI/dry-run. Archive `evidence/d31_item5_collective_recovery04/`; scratch `/data/ycfeng/tmp/d31_item5_collective_recovery04/`. Verified source/evidence commit `0db8250a`; CPU Pi settled exit 0.
-- Next: submit stage04 once through Pi on 32 non-preemptible H200/step_main, outputs `_20261029d`. No D31 GPU job remains active in the last exact-job receipt. Inspect all four measurements and independent kernel evidence before burst/scope judgment; no automatic price admission. Native timeline is complete and must not be rerun.
+- Completed exact job: `exp-1029-202330-990614`, created 12:23:31 UTC, all four replicas Succeeded at 12:31:52 UTC on the same 32 non-preemptible H200/step_main. Launcher 3214716 exited normally. Measurements 30/36/36/36, kernels 10/12/12/12, all 16 exits zero; outputs end `_20261029d`. Receipts are `scratch/stage04/status_terminal.json` and `facts_stage04.json`; original facts has a GPU string-arithmetic typo (8888), while the actual platform is 4×8=32. Main evidence `evidence/d31_item5_collective_results04/lead_runtime_verification.json` verifies the resources.
+- Numerical artifacts from Pi `d31-dp4-collective-analysis-1029e` are complete in its scratch; authoritative interpretation is the final section of `test_report_2026-10-29_item5_collective.md`. All 36 single1 comparisons exceed both five-call baselines, but single1 fails CV on 35/36 max-rank and 29/36 group-min rows. Independent profiler kernels carry large first-entry waiting and cannot locate the timed difference. No new price is admitted.
+- Original submission Pi turn 3 settled exit 0: all 16 logs show Stepfun-IB/GDRDMA, zero Socket data channels; parser only matches NET/IB. Corrected GPU receipt is 32. Evidence including compressed raw rows is `evidence/d31_item5_collective_results04/`. No active GPU job; no resubmission/control required. Codex reviewer Godel (`01a187ab-4e71-70a2-93de-c75a2bf6e41e`) is reviewing the next discriminating scope check. No simulator/predictor change or G/E rerun yet. Native timeline and prior phase/count attribution are complete and must not be rerun.
 
 ## Prior runtime failure — collective03
 

@@ -1,0 +1,1053 @@
+{
+ "observed_utc": "2026-10-29T12:33:37.625886Z",
+ "operation": "single_authorized_submission_and_read_only_monitoring_stage04",
+ "submission": {
+  "job": "exp-1029-202330-990614",
+  "creator": "i-fengyicheng",
+  "charged_group": "step_main",
+  "preemptible": "no",
+  "queue": "step-main-default",
+  "created": "2026-10-29T12:23:31Z",
+  "finishTime": "2026-10-29T12:31:52Z",
+  "phase_final": "Succeeded",
+  "reason": "RJobSucceeded",
+  "gpu_total": 32,
+  "gpw_per_replica": "8",
+  "replicas": 4,
+  "tag": [
+   "H200"
+  ],
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "limits": {
+   "cpu": "32",
+   "mellanox.com/mlnx_rdma": "1",
+   "memory": "125Gi",
+   "nvidia.com/gpu": "8",
+   "rdma/mlnx_shared": "8"
+  },
+  "nfs_source": {
+   "default": "100.96.128.195:/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9:/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9"
+  },
+  "juicefs": {
+   "default": "s3://oss.i.shaipower.com/tenant:/mnt/shared-storage/tenant;s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
+  },
+  "env_selected": {
+   "DISTRIBUTED_JOB": "true",
+   "EXP_ID": "d31-h200-dp4-burst-1029dc0440/default",
+   "MASTER_PORT": "29610",
+   "NCCL_DEBUG": "INFO",
+   "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+   "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "launcher": {
+   "pid": 3214716,
+   "surviving_pid": 3214716,
+   "wrapper_pid": 3214714,
+   "now_exited": true,
+   "final_line": "JOB_ID exp-1029-202330-990614 FINAL_STATUS succeeded",
+   "job_create_lines": 1,
+   "log": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/launcher.log",
+   "receipt": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/submission_attempt.json"
+  },
+  "single_submission_verified": true
+ },
+ "monitoring": {
+  "snapshots": 11,
+  "first_phase": "Running",
+  "last_phase": "Succeeded",
+  "terminal_observed_utc": "2026-10-29T12:32:02.691284Z",
+  "history": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/stage04/status_history.jsonl"
+ },
+ "phases": {
+  "control5": {
+   "cloud_output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029d",
+   "measurements_rows": 30,
+   "kernels_rows": 10,
+   "summary_rows": 30,
+   "plan_cases": 10,
+   "plan_scenarios": 1,
+   "expected": {
+    "scenarios": 1,
+    "cases": 10,
+    "measurements": 30,
+    "kernel_rows": 10,
+    "wall_minutes": 7.5,
+    "gpu_hours": 4.0
+   },
+   "counts_match": true,
+   "execution_completed": true,
+   "advisories": {
+    "source_integrity": "PASS",
+    "manifest": "PASS",
+    "transport_snapshot": "PASS",
+    "image_source": "PASS",
+    "transport_logs": "UNVERIFIED"
+   },
+   "node_exits_cloud": [
+    {
+     "node_rank": 0,
+     "returncode": 0
+    },
+    {
+     "node_rank": 1,
+     "returncode": 0
+    },
+    {
+     "node_rank": 2,
+     "returncode": 0
+    },
+    {
+     "node_rank": 3,
+     "returncode": 0
+    }
+   ],
+   "node_exits_local_runtime": [
+    {
+     "node_rank": 0,
+     "returncode": 0
+    },
+    {
+     "node_rank": 1,
+     "returncode": 0
+    },
+    {
+     "node_rank": 2,
+     "returncode": 0
+    },
+    {
+     "node_rank": 3,
+     "returncode": 0
+    }
+   ],
+   "nodes": [
+    {
+     "rank": 0,
+     "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 1,
+     "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 2,
+     "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 3,
+     "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    }
+   ],
+   "artifacts_local": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/stage04/artifacts/control5",
+   "worker_log_cloud_sizes": {
+    "node_0": "3029989",
+    "node_1": "3275986",
+    "node_2": "3298146",
+    "node_3": "2986562"
+   },
+   "worker_log_excerpt_local": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/stage04/worker_log_excerpt_control5.txt"
+  },
+  "before5": {
+   "cloud_output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029d",
+   "measurements_rows": 36,
+   "kernels_rows": 12,
+   "summary_rows": 36,
+   "plan_cases": 12,
+   "plan_scenarios": 3,
+   "expected": {
+    "scenarios": 3,
+    "cases": 12,
+    "measurements": 36,
+    "kernel_rows": 12,
+    "wall_minutes": 7.5,
+    "gpu_hours": 4.0
+   },
+   "counts_match": true,
+   "execution_completed": true,
+   "advisories": {
+    "source_integrity": "PASS",
+    "manifest": "PASS",
+    "transport_snapshot": "PASS",
+    "image_source": "PASS",
+    "transport_logs": "UNVERIFIED"
+   },
+   "node_exits_cloud": [
+    {
+     "node_rank": 0,
+     "returncode": 0
+    },
+    {
+     "node_rank": 1,
+     "returncode": 0
+    },
+    {
+     "node_rank": 2,
+     "returncode": 0
+    },
+    {
+     "node_rank": 3,
+     "returncode": 0
+    }
+   ],
+   "node_exits_local_runtime": [
+    {
+     "node_rank": 0,
+     "returncode": 0
+    },
+    {
+     "node_rank": 1,
+     "returncode": 0
+    },
+    {
+     "node_rank": 2,
+     "returncode": 0
+    },
+    {
+     "node_rank": 3,
+     "returncode": 0
+    }
+   ],
+   "nodes": [
+    {
+     "rank": 0,
+     "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 1,
+     "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 2,
+     "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 3,
+     "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    }
+   ],
+   "artifacts_local": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/stage04/artifacts/before5",
+   "worker_log_cloud_sizes": {
+    "node_0": "3062198",
+    "node_1": "3309812",
+    "node_2": "3332752",
+    "node_3": "3017075"
+   },
+   "worker_log_excerpt_local": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/stage04/worker_log_excerpt_before5.txt"
+  },
+  "single1": {
+   "cloud_output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029d",
+   "measurements_rows": 36,
+   "kernels_rows": 12,
+   "summary_rows": 36,
+   "plan_cases": 12,
+   "plan_scenarios": 3,
+   "expected": {
+    "scenarios": 3,
+    "cases": 12,
+    "measurements": 36,
+    "kernel_rows": 12,
+    "wall_minutes": 7.5,
+    "gpu_hours": 4.0
+   },
+   "counts_match": true,
+   "execution_completed": true,
+   "advisories": {
+    "source_integrity": "PASS",
+    "manifest": "PASS",
+    "transport_snapshot": "PASS",
+    "image_source": "PASS",
+    "transport_logs": "UNVERIFIED"
+   },
+   "node_exits_cloud": [
+    {
+     "node_rank": 0,
+     "returncode": 0
+    },
+    {
+     "node_rank": 1,
+     "returncode": 0
+    },
+    {
+     "node_rank": 2,
+     "returncode": 0
+    },
+    {
+     "node_rank": 3,
+     "returncode": 0
+    }
+   ],
+   "node_exits_local_runtime": [
+    {
+     "node_rank": 0,
+     "returncode": 0
+    },
+    {
+     "node_rank": 1,
+     "returncode": 0
+    },
+    {
+     "node_rank": 2,
+     "returncode": 0
+    },
+    {
+     "node_rank": 3,
+     "returncode": 0
+    }
+   ],
+   "nodes": [
+    {
+     "rank": 0,
+     "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 1,
+     "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 2,
+     "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 3,
+     "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    }
+   ],
+   "artifacts_local": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/stage04/artifacts/single1",
+   "worker_log_cloud_sizes": {
+    "node_0": "3062179",
+    "node_1": "3309814",
+    "node_2": "3331690",
+    "node_3": "3017792"
+   },
+   "worker_log_excerpt_local": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/stage04/worker_log_excerpt_single1.txt"
+  },
+  "after5": {
+   "cloud_output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029d",
+   "measurements_rows": 36,
+   "kernels_rows": 12,
+   "summary_rows": 36,
+   "plan_cases": 12,
+   "plan_scenarios": 3,
+   "expected": {
+    "scenarios": 3,
+    "cases": 12,
+    "measurements": 36,
+    "kernel_rows": 12,
+    "wall_minutes": 7.5,
+    "gpu_hours": 4.0
+   },
+   "counts_match": true,
+   "execution_completed": true,
+   "advisories": {
+    "source_integrity": "PASS",
+    "manifest": "PASS",
+    "transport_snapshot": "PASS",
+    "image_source": "PASS",
+    "transport_logs": "UNVERIFIED"
+   },
+   "node_exits_cloud": [
+    {
+     "node_rank": 0,
+     "returncode": 0
+    },
+    {
+     "node_rank": 1,
+     "returncode": 0
+    },
+    {
+     "node_rank": 2,
+     "returncode": 0
+    },
+    {
+     "node_rank": 3,
+     "returncode": 0
+    }
+   ],
+   "node_exits_local_runtime": [
+    {
+     "node_rank": 0,
+     "returncode": 0
+    },
+    {
+     "node_rank": 1,
+     "returncode": 0
+    },
+    {
+     "node_rank": 2,
+     "returncode": 0
+    },
+    {
+     "node_rank": 3,
+     "returncode": 0
+    }
+   ],
+   "nodes": [
+    {
+     "rank": 0,
+     "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 1,
+     "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 2,
+     "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    },
+    {
+     "rank": 3,
+     "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+     "manifest": "PASS",
+     "hardware_matches": true,
+     "devices": 8,
+     "device_name": "NVIDIA H200",
+     "driver": "570.124.06",
+     "python": "3.12.3",
+     "torch": "2.13.0+cu130",
+     "torch_nccl": [
+      2,
+      29,
+      7
+     ],
+     "vllm": "0.1.dev22912+g8224bb82f",
+     "source_integrity": "PASS",
+     "image_source": "PASS",
+     "transport_snapshot": "PASS",
+     "platform_nccl": {
+      "NCCL_IB_BOND_MODE_BALANCE": "1",
+      "NCCL_IB_TC": "186",
+      "NCCL_IB_FIFO_TC": "192",
+      "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+      "NCCL_NET_PLUGIN": "stepfun",
+      "NCCL_RAS_ENABLE": "1",
+      "NCCL_SOCKET_IFNAME": "bond0",
+      "NCCL_NVLS_ENABLE": "0",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+      "NCCL_RAS_ADDR": "0.0.0.0:28028",
+      "NCCL_IB_GID_INDEX": "3",
+      "NCCL_PXN_DISABLE": "1",
+      "NCCL_SET_THREAD_NAME": "1",
+      "NCCL_IB_QPS_PER_CONNECTION": "8",
+      "NCCL_IB_TIMEOUT": "18",
+      "NCCL_IB_DISABLE": "0",
+      "NCCL_IB_RETRY_CNT": "7"
+     }
+    }
+   ],
+   "artifacts_local": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/stage04/artifacts/after5",
+   "worker_log_cloud_sizes": {
+    "node_0": "3062554",
+    "node_1": "3309512",
+    "node_2": "3332392",
+    "node_3": "3016390"
+   },
+   "worker_log_excerpt_local": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/stage04/worker_log_excerpt_after5.txt"
+  }
+ },
+ "synthesis": {
+  "all_phases_completed": true,
+  "measurements_total": 138,
+  "kernels_total": 46,
+  "node_exits_total": 32,
+  "same_four_nodes_all_phases": true,
+  "counts_match_expected": true,
+  "import_runtime_error_absent": true
+ },
+ "limits": {
+  "advisory_gate": "transport_logs advisory UNVERIFIED in result.json; worker_logs retained in cloud and read only as excerpts",
+  "not_covered": [
+   "native-layer qualification",
+   "price admission/export",
+   "measurement acceptance verdict"
+  ],
+  "note": "auxiliary advisories are soft gates; native runs completed with platform exit codes 0/0/0/0 per phase"
+ },
+ "instruction_compliance": {
+  "submissions": 1,
+  "resubmissions": 0,
+  "source_edits": 0,
+  "git_mutations": 0,
+  "other_job_control": 0,
+  "stage03_receipts_preserved": true,
+  "frozen_hashes_unchanged": true,
+  "credentials_printed": false,
+  "deletions": 0
+ },
+ "correction": {
+  "source_receipt": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/stage04/facts_stage04.json",
+  "field": "submission.gpu_total",
+  "original_value": "8888",
+  "original_type": "str",
+  "corrected_value": 32,
+  "corrected_type": "int",
+  "reason": "platform receipt values are strings: containers[0].limits[\"nvidia.com/gpu\"] == \"8\" and tasks.default.replicas == 4; string repetition produced \"8888\"; the numeric total is 4 * 8 = 32",
+  "derivation": {
+   "gpus_per_replica": {
+    "value": 8,
+    "source": "exp-1029-202330-990614 status receipt, limits.nvidia.com/gpu \"8\""
+   },
+   "replicas": {
+    "value": 4,
+    "source": "exp-1029-202330-990614 status receipt, tasks.default.replicas 4"
+   },
+   "product": 32
+  },
+  "other_fields_changed": "none"
+ }
+}
