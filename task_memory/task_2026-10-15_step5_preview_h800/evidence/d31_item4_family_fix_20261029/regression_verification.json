@@ -1,0 +1,34 @@
+{
+  "baseline": {
+    "passed": 200,
+    "failed": 7
+  },
+  "candidate_initial": {
+    "passed": 179,
+    "failed": 10
+  },
+  "public_fixture_rerun": {
+    "passed": 3,
+    "failed": 0
+  },
+  "manager_final": {
+    "passed": 25,
+    "failed": 0
+  },
+  "selector": {
+    "passed": 27,
+    "failed": 0
+  },
+  "final_verified_unique_passes": 234,
+  "remaining_failures": [
+    "tests/unit/test_measurement_family_selector.py::test_monolithic_spec_batch_stays_eager_under_piecewise_when_spec_decode_disables_cuda_graph",
+    "tests/unit/test_measurement_family_selector.py::test_monolithic_spec_batch_uses_kernel_only_under_piecewise_with_diagnostic_opt_in",
+    "tests/unit/test_measurement_family_selector.py::test_monolithic_spec_mixed_batch_uses_eager_when_full_decode_only_cannot_dispatch",
+    "tests/unit/test_measurement_family_selector.py::test_shared_manager_family_views_enable_kernel_only_only_when_graph_enabled",
+    "tests/unit/test_measurement_family_selector.py::test_shared_manager_pd_af_measurement_types_match_reference_contract",
+    "tests/unit/test_measurement_family_selector.py::test_shared_manager_returns_family_grouped_models_by_cluster",
+    "tests/unit/test_measurement_family_selector.py::test_shared_manager_trains_and_exposes_kernel_only_for_two_stream_clusters"
+  ],
+  "new_remaining_failures": [],
+  "scope": "Counts across affected candidate, corrected public fixture, manager and selector invocations; not one combined final run."
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify PREFILL graph-family initialization/selection, actual DES and 77/77 numerical fidelity; clean G/E next. |
 | 2026-10-29 | Complete native host-bound review; preserve conditional scope and continue dummy pricing. |
 | 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
 | 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
@@ -451,7 +452,13 @@ Calibration order for E, after the first error table:
       conditional maximum of 14 preceding pending dummies, covering 151,912/156,304
       observed dummy launches. This does not establish a queue capacity. Source and
       stamps support existing wave checks and next-real reset blocking; investigate
-      dummy device pricing before adding a host bound. The 112 ms split is in progress.
+      dummy device pricing before adding a host bound. The split is complete: 112.336498 ms
+      critical-rank priced work plus 0.003946 ms EP wait. Section 8 of
+      `design_dp_wave_tail.md` targets the eager family incorrectly chosen for captured
+      PREFILL forwards. Review and regression are complete; actual all-dummy DES is32.232165ms with92 unchanged
+      attention roots and full component closure. Default numerical fidelity is77/77;
+      observed cache names519/519 match, with the original clean-cache flag unverified.
+      Commit this verified code step, then clean G/E.
    Two smaller DP4 parts stay open: Frontier's solo prefill is about 60 ms above the native
    minimum, and the prefill-to-first-token handoff is about 28 ms low.
 5. DP4 decode device-body gap (opened 2026-10-29; diagnostic evidence in `progress.md`). At

@@ -4,44 +4,45 @@ Modification History
 
 | Date | Change |
 | --- | --- |
-| 2026-10-29 | Native bounds 复核结束，删除预设新增 queue 上限的路线，继续分项定价。 |
-| 2026-10-29 | Join 前置完成，继续 native host 和 dummy 定价分析。 |
+| 2026-10-29 | 完成定价归因和短 DES，关闭初始化 design blocker；继续回归和 clean G/E。 |
 
-**汇总：** PASS 8｜BLOCKED/FAILED/SKIPPED 1｜TODO 5
+**汇总：** PASS 11｜BLOCKED/FAILED/SKIPPED 1｜TODO 4
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
 | D31 A–D/F 前置 | PASS | plan 当前主线已验收。 |
 | E 30% gate | PASS | 既有 clean comparison。 |
-| Item 3 host profiles | PASS | DP4 已接受；DP2 保持 exploratory。 |
-| Item 4 queue=2 | PASS | w01 报告，cadence 未采纳。 |
-| Item 5 timeline/phase analysis | PASS | 既有 50 groups。 |
-| Item 5 collective/queue diagnostic | PASS | 2076cdb7：无新价格，分支结束。 |
-| Item 5 correction/G | TODO | 残差未解决。 |
-| Item 4 real join | PASS | 16/16 ×2，17 条 dummy 汇总不变。 |
-| Item 4 native host bounds | PASS | 2,976/2,976 独立复核，条件和覆盖限制已记录。 |
-| Item 4 112 ms split | TODO | 首个 all-dummy group 已记录，正在核对分项。 |
-| Item 4 design/review/实现与 G/E | TODO | 等待归因。 |
-| Item 2b | TODO | 用户要求 Item 4 后推进。 |
-| E/G 最终 10% gate | TODO | G 6/14 失败；E exploratory。 |
+| Item 3 host profiles | PASS | DP4 已接受；DP2 exploratory。 |
+| Item 4 queue=2 | PASS | w01 报告。 |
+| Item 5 timeline/phase | PASS | 既有 50 groups。 |
+| Item 5 collective/queue diagnostic | PASS | 2076cdb7：无新价格，结束采集。 |
+| Item 5 correction/G | TODO | 设备残差仍未解决。 |
+| Item 4 real join | PASS | 4dad40c6：16/16 ×2。 |
+| Item 4 native bounds | PASS | 26cc28ea：2,976/2,976 复核。 |
+| Item 4 112 ms split | PASS | 112.336498 ms 定价 + 0.003946 ms 等待。 |
+| Item 4 design/review/短 DES | PASS | review 无 blocker；实际 32.232165 ms 闭合，92 root 不变。 |
+| Item 4 回归/77 fidelity | PASS | 234 checks，7 旧失败；77/77 identical，519 cache 名一致；官方 clean-cache flag 未验证。 |
+| Item 4 clean G/E | TODO | 等待已验证源码，不能用短 DES 关闭 E2E。 |
+| Item 2b | TODO | 用户要求 Item 4 后。 |
+| E/G 最终 10% gate | TODO | 既有 G 6/14 失败；E exploratory。 |
 | 六个 deferred 项 | SKIPPED | 用户明确暂缓。 |
 
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** 025621bd 至 native bound 复核｜**当前前沿：** Item 4 dummy component split 和后续 design
+**检测窗口：** 26cc28ea 至短 DES 通过｜**当前前沿：** Item 4 回归、fidelity、commit 和 G/E
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1 工具打磨 | CLEAR | 用户明确要求先修 join；16/16 验证后停止扩展。 |
-| D2 细节反复重试 | CLEAR | 全窗口 offset 被实际约束否决后检验短区间假设；不调 offset。 |
-| D3 支线问题修补 | CLEAR | 未碰 deferred、其他任务或完成的 queue 诊断。 |
-| D4 可并行任务停滞 | CLEAR | Curie 修 join，lead native；Bohr 随后拆 Frontier 112 ms。 |
-| D5 超范围镀金 | CLEAR | 仅既有日志恢复，无 simulator/config 扩展。 |
-| D6 分析空转 | CLEAR | join 已完成；native 分析已结束，剩余分项核对直接服务 design。 |
-| D7 路线违背 | CLEAR | 按既有最新计划进入 Item 4；D31.10 保持。 |
+| D1 工具打磨 | CLEAR | dense 调用记录补齐用于验证当前组件闭合，通过后停止扩展。 |
+| D2 细节反复重试 | CLEAR | 首次 checker 漏 include_ffn=False 后的实际 dense 调用；补充观测后闭合。 |
+| D3 支线问题修补 | CLEAR | 未改 deferred 或其他任务。 |
+| D4 可并行任务停滞 | CLEAR | lead 实现/DES，Bohr 回归，Curie review，fidelity 同时执行。 |
+| D5 超范围镀金 | CLEAR | 2 个现有 core 边界新增 20 行，未增加配置或机制。 |
+| D6 分析空转 | CLEAR | 归因已经形成代码并通过实际 DES；无需再采 native。 |
+| D7 路线违背 | CLEAR | 先 design review 后实现；D31.10 无整步价格输入。 |
 
-**文档检查：** S5：plan 原先预设需要新增 dummy 上限，native source/观测未支持；已改为按证据决定，并优先拆分定价。其他 S 项无缺陷。
+**文档检查：** S5：summary 的 Next 仍写恢复已完成 collective 和重做 native bounds；已改为当前验证及 G/E。其余 S1–S4/S6 无明显缺陷。
 **归因：** 无。
 
 ## 3. 纠正建议
@@ -49,19 +50,20 @@ Modification History
 **分支：** B：spec/tickets 存在缺陷，先更新文档再继续。
 
 **文档更新（先执行）：**
-1. plan Item 4 step 4：删除预设新增上限的路线，保留测量与验收条件，先检查定价（可直接执行，已完成）。
+1. summary.md 的 Next、plan.md 的 Item 4 和 design section 8：记录已完成归因、manager 初始化修正及实际短 DES；删除重复已完成工作的下一步（可直接执行，已完成）。
 
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. 完成 Frontier priced work / EP waits 核对，区分 all-dummy 与 mixed；native 已完成，不扩大采集。
-2. 以 source 和测量写 design；Codex review 后才改 simulator。不得将观测的排队数直接设为容量。
-3. 必要回归、77/77 fidelity、clean G/E；G TTFT 优于 w01_q2 且 E 保持原误差范围才采纳。
+1. 验证已完成，提交已审查的独立修正；保留比较器 cache-clean flag 的验证限制。
+2. 在已提交的 clean worktree 启动 G/E，保留原 host 输入、cadence 和 native reference。
+3. clean G/E 沿用 host inputs；G TTFT 优于 w01_q2 且 E 全部误差仍在 5.4% 内才采纳 cadence。
+4. 之后 Item 2b；Item 5 无价格证据的设备残差继续保留。
 
-**暂缓事项：** 六个 deferred 项 → plan.md / progress.md，保持原范围。
+**暂缓事项：** 六项 deferred → plan.md；不扩展本轮。
 
 ## 4. 最值得关注的 3 点
 
-1. 两份旧日志的 real join 均已 16/16；这一前置无需再做。
-2. 112 ms 是 stage elapsed，包含等待；定价归因是下一个决定性证据。
-3. Native 14 是内部区间有条件的 preceding-pending 最大值，不是容量；4,392 次首尾 launch 未覆盖。
+1. 112 ms 的主因是错误的非 attention family；修正后实际 DES 32.232 ms，算子求和闭合。
+2. manager 必须独立初始化 PREFILL graph compute，不能靠 DECODE 恰好提供同形状模型。
+3. 短 DES 与 native 的 +0.44% 不是 G/E gate；完整波形和 10% 精度仍待重跑。

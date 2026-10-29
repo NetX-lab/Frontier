@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify PREFILL graph-family initialization/selection, actual DES and 77/77 numerical fidelity; clean G/E next. |
 | 2026-10-29 | Complete conditional native bounds; prioritize dummy cost attribution over an assumed capacity. |
 | 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
 | 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
@@ -127,7 +128,7 @@ task. Read these first:
 
 Status as of 2026-10-29:
 
-- **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native bounds are reviewed with explicit coverage/clock limits; the 112 ms component split is in progress. No simulator change or new G/E result. Report `test_report_2026-10-29_item4_join.md`.
+- **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native bounds and the 112 ms component split are complete with explicit limits. The family correction is implemented and reviewed, with actual 32.232165 ms DES closure and 77/77 identical default results. Both cache listings match 519/519; the official cache-clean flag remains unverified because --clean-cache was omitted. Clean G/E is next. See test_report_2026-10-29_item4_family_fix.md. Report `test_report_2026-10-29_item4_join.md`.
 
 - **Latest completed diagnostic:** queue job exp-1029-211126-168000 Succeeded at 13:14:04 UTC; 9 numeric rows, 864 profiler samples, four zero exits. The single-call event increment reproduces but CV and profiler drift prevent new pricing. Codex review accepts ending this diagnostic branch without another campaign. Item 5 correction/G remains unresolved. Next: Item 4 step 4 from retained host/wave evidence, then remaining Item 2b. See `test_report_2026-10-29_item5_queue_diagnostic.md`. No task GPU job remains active.
 
@@ -261,35 +262,17 @@ Status as of 2026-10-29:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Item 5: recover the failed collective experiment using the existing standalone collective
-     CLI and a task-local launcher. `exp-1029-193456-740626` Failed at 11:46:54 UTC after
-     control5 completed; the following native probe rejected legacy token-vector arguments
-     under position routing. RCA is complete and the launcher exited. Existing control rows
-     30/30 and kernel records 10/10 are preserved; no burst comparison or new price exists.
-     Banach accepted the recovery design. Fresh `d31_item5_collective03` passes 38 CPU checks
-     and dry-run; the lead corrected a node-zero fixture error and rejected unsubmitted stage02.
-     Stage03 then Failed as `exp-1029-201214-534695` at 12:12:36 UTC, before measurements:
-     `collective_worker.py` could not import `tests.integration`. Pi completed RCA: zero outputs and launcher exited. The
-     new stage04 uses an exact-file import of the same worker. Actual subprocess collision
-     checks, all 39 checks and dry-run pass. Pi submitted `exp-1029-202330-990614` at 12:23:31 UTC; all replicas Succeeded at
-     12:31:52 UTC on the same 32 non-preemptible H200. Measurement/kernel rows are
-     30/10, 36/12, 36/12 and 36/12; all 16 exits are zero. Launcher 3214716 exited normally.
-     Source/runtime checks pass. Original logs show Stepfun-IB/GDRDMA; a literal parser
-     mismatch caused the UNVERIFIED flag. Paired analysis confirms single1 is slower in all
-     36 comparisons, but 35/36 max-rank and 29/36 group-min single1 rows fail CV. The
-     independent kernel pass has first-entry waits and cannot locate the timed difference.
-     No new price is admitted; Codex review agrees. The b16 BF16 queue diagnostic is complete with no price admission; its CV and profiler drift leave Item 5 correction/G unresolved. Continue Item 4 step 4 without repeating the campaign. Exact head/tail timing remains unresolved; use a combined outer residual. The count review
-     corrects 1,400 to 2,654 explicit gaps; inclusive attention gaps must not be charged twice.
-     Inspect scope/CV/kernel evidence before a concrete correction and G rerun. Do not repeat
-     the completed native timeline or reuse the failed stage.
-  2. Item 4 step 4: measure the native bound on dummy steps queued ahead of the device, split
-     Frontier's 112 ms dummy device span, fix the cadence model, and rerun G/E.
-  3. Item 2b: the decode operator fixes (routed-expert token counts, collective statistic,
-     shuffling, routing kernels, kernel count, L2 flush in the profilers), with a design note
-     and codex review.
-  4. Deferred: DP2 probe on/off acceptance, the stale `moe_dp4_late_join` fixture, the 7 stale
-     `test_measurement_family_selector.py` failures, the misleading FP8 approximation warning,
-     PREFILL output host time, simulator wall time.
+  1. Item 4 step 4: commit the verified family correction,
+     and run clean G/E with the existing cadence inputs. The actual first all-dummy stage
+     is 32.232165 ms with complete component closure and 92 unchanged attention roots.
+     Native bounds and the old 112 ms attribution are complete; do not repeat them.
+  2. Accept cadence only if G TTFT improves over w01_q2 and all E errors stay within 5.4%.
+     Item 5's collective/device residual remains unresolved; its completed diagnostic
+     campaign admitted no new price and is not to be repeated.
+  3. Item 2b: remaining routed-expert counts, collective statistic, shuffling, routing
+     kernels, kernel count and L2-flush corrections, each with design and Codex review.
+  4. Deferred: DP2 probe on/off acceptance, moe_dp4_late_join, seven existing selector
+     failures, FP8 warning, PREFILL output host time and simulator wall time.
 
 ### Sub-task directories (`task_memory/`)
 

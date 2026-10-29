@@ -1,0 +1,110 @@
+Section 8 design review — 2026-10-29
+Repository: /data/ycfeng/Frontier/.worktrees/step5-preview
+Revision context: 26cc28ea, supplied by the user; no Git command was run.
+
+Verdict: CHANGES REQUIRED — one blocker to the selector-only design. The
+measured Step PREFILL selection rule itself is sound. Proceed with the narrow
+correction once family initialization is included as described below.
+
+B1 [P1] PREFILL does not declare the KERNEL_ONLY compute family that the new
+selector will consume.
+
+Section 8.2(4) and its "Only sklearn_execution_time_predictor.py" statement are
+not sufficient for the existing shared-manager initialization path:
+
+- simulator.py:152–178 selects ExecutionTimePredictionModelManager for PDD.
+- shared_prediction_model_manager.py:318–351 returns only the event compute
+  family for PREFILL unless two-stream eager pricing is enabled. The retained
+  options set skip_cpu_overhead_modeling=true, which disables that exception
+  (measurement_input_paths.py:160–179).
+- step5_cost.py:114–128 adds KERNEL_ONLY to the Step attention family union.
+  This does not add it to generic compute training. The manager's train_generic
+  checks at lines 507–599 exclude PREFILL KERNEL_ONLY input norm, dense/MoE FFN,
+  residual and applicable communication/CPU model fitting. Step attention's
+  trainer returns its root/count models before generic norm fitting
+  (prediction_family_trainers.py:737–753).
+- A nonempty attention-only family passes the current availability check
+  (sklearn_execution_time_predictor.py:1267–1284). That check does not establish
+  the non-attention model coverage needed by the proposed selector. Existing
+  test_step5_measured_manager.py:33–90 explicitly exercises this distinction:
+  PREFILL generic fitting is CUDA_EVENT only and its KERNEL_ONLY view contains
+  just the attention root and count.
+
+Why the retained query succeeds: the registry view projects globally trained
+models, including compatible DECODE models, into PREFILL
+(prediction_model_registry.py:515–565). The canonical P/D roles share topology
+and operator inputs; DECODE supplies the KERNEL_ONLY generic models. The
+family_queries.py diagnostic changes only the selector and does not fit missing
+PREFILL models. Its successful query therefore proves availability in that
+particular shared configuration, not that PREFILL initializes its own required
+compute family. With no compatible DECODE fit, a family can be nonempty while
+required operators or the requested physical contract are unavailable. This is
+a source-backed initialization gap, not a newly reproduced failing DES run.
+
+Smallest correction:
+
+1. Keep the proposed selector at its present seam, after PD-AF handling. Gate on
+   measured Step capability and PREFILL; unwrap EPBatchGroup with
+   _forward_step_batch. The bound source mode FULL/PIECEWISE selects KERNEL_ONLY;
+   an actually agreed NONE, including mixed real/dummy work under a graph-enabled
+   policy, retains the current eager/default result.
+2. Extend the existing shared-manager compute-family declaration for the same
+   measured Step PREFILL scope when the configured policy permits captured
+   execution. Include KERNEL_ONLY alongside the existing event family and fit it
+   from PREFILL's own configured operator inputs/contracts using existing
+   trainers. Keep the predictor's compute-family declaration consistent. Do not
+   make the role default KERNEL_ONLY or require new captured compute inputs for
+   a policy that permits only NONE. Preserve existing two-stream/PD-AF handling.
+   This needs a small shared_prediction_model_manager.py change in addition to
+   the proposed sklearn file change; no new loader, input, flag or cache format.
+
+Blocker closure and existing acceptance gates:
+
+- Establish complete PREFILL KERNEL_ONLY initialization without relying on a
+  compatible DECODE fit: include norm, dense FFN and EP/MoE queries, not merely
+  a nonempty family assertion. Use the PREFILL physical contracts and configured
+  input files. Missing required inputs/models must fail, not select another
+  family or substitute zero. The assigned regression worker can cover this at
+  the existing initialization seam; no separate suite is requested here.
+- Exercise bound FULL, PIECEWISE and actual NONE mixed sources, including EP
+  queries, plus unaffected synthetic/default behavior. Missing descriptors must
+  not become evidence of an agreed NONE: Batch's getter falls back to legacy
+  metadata/NONE (batch.py:827–833). Normal DES binds descriptors before pricing
+  (replica_stage_schedule_event.py:117–126; forward_start_agreement.py:100–127),
+  and Step attention rejects missing descriptors (step5_cost.py:153–176).
+  No missing-descriptor bypass was found in that normal path. Preserve those
+  guarantees; direct malformed measured FFN inputs, if exercised, must fail
+  explicitly rather than claim a physical mode from the generic getter.
+- Use _activate_measurement_type_for_batch so both operator and step family are
+  set. Preserve Step attention's independent temporary family and restoration
+  (step5_cost.py:317–382; sklearn_execution_time_predictor.py:1215–1227).
+  kernel_gap.py:189–208 excludes event-priced inclusive attention roots from
+  added attention gaps and uses the step family to choose graph/eager gaps.
+  Verify that behavior for the new captured PREFILL selection. Existing
+  independent training already enables Step attention families; it does not
+  cure the separate shared-manager compute declaration.
+- Retain section 8.3's actual short DES closure and 77-case default fidelity
+  gates, followed by the lead-owned G/E acceptance. The 32.23216504623539 ms
+  same-shape sum is a counterfactual, not a required exact DES outcome or an E2E
+  pass. Inspect actual scheduling/waits and operator sum closure, and require
+  all 92 attention root prices, measurement types and identities to remain
+  invariant. Do not add EP waits twice when summing phase maxima.
+
+No other blocker found within this review's scope. EP prediction batches retain
+source_batches, and the normal agreement path assigns a common mode before the
+aggregate/lane batches are constructed (batch_builders.py:37–62;
+ep_wave_inputs.py:69–125). No queue capacity, routing change, new input or native
+re-analysis is required by this finding.
+
+Evidence and limits:
+Read requirements.md D31, plan.md current Item4, design_dp_wave_tail.md section 8,
+test_report_2026-10-29_item4_dummy_diagnosis.md, and
+ evidence/d31_item4_dummy_diagnosis_20261029/component_summary.json
+under task_memory/task_2026-10-15_step5_preview_h800, plus the cited source and
+the retained diagnostic scripts. The evidence reports 112.3404443419641 ms
+baseline, 32.23216504623539 ms counterfactual and 92/92 invariant attention
+roots. These runs were not repeated by this review. No code, task records,
+archived evidence or Git was modified; no simulator/GPU run was launched.
+Only this review file was written. Scope self-check: the initialization finding
+belongs to Item4 step4's existing core-fix acceptance; regression and run setup
+remain with their assigned owners.

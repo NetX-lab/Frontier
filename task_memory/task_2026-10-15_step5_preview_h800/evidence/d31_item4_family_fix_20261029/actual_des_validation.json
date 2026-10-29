@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "actual_stage_ms": 32.23216504623727,
+  "component_sum_ms": 32.23216504623539,
+  "closure_error_ms": 1.8829382497642655e-12,
+  "components_ms": {
+    "attention_scope": 3.9821255261559574,
+    "dense_ffn": 0.11685663546048222,
+    "pre_dispatch": 3.541086610338512,
+    "dispatch": 8.728451257944107,
+    "routed_compute": 10.368313941705061,
+    "combine": 4.579379057884216,
+    "post_combine": 0.9159520167470491
+  },
+  "attention_roots_unchanged": 92,
+  "moe_waves": 88,
+  "native_diagnostic_mean_ms": 32.09195,
+  "native_signed_error_ms": 0.1402150462372731,
+  "native_relative_error": 0.004369165670433648,
+  "scope": "First all-dummy DP4 FULL forward only; no E2E gate or routing acceptance"
+}

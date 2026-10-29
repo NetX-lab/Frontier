@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "identical_cases": 77,
+  "cache_filename_count_per_side": 519,
+  "cache_filename_difference_count": 0,
+  "baseline_revision": "26cc28eaf8abaf2eb41743e6faa5962036b81ca2",
+  "candidate_revision": "26cc28eaf8abaf2eb41743e6faa5962036b81ca2",
+  "candidate_source_patch": "core.patch",
+  "runtime_source_patch_matches": true,
+  "tracked_baseline_cache_files": 0,
+  "basis": "Both worktrees were newly created at 26cc28ea before their first complete matrix run. The only separate DES writes its cache under the scratch output, not either worktree cache.",
+  "official_compare_returncode": 1,
+  "official_compare_cache_flag": false,
+  "limitation": "Separate observed cache-name verification; does not relabel original manifests or official comparator status."
+}

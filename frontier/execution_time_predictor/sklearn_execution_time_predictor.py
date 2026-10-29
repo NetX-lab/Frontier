@@ -980,7 +980,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 ClusterType.DECODE_FFN,
             ):
                 return use_cuda_graph
-            return self._two_stream_eager_pricing
+            return self._two_stream_eager_pricing or (
+                self._cluster_type == ClusterType.PREFILL
+                and getattr(self, "requires_forward_start_agreement", False)
+                and decode_graph_mode != "none"
+            )
 
         raise ValueError(f"Unsupported measurement_type={measurement_type!r}")
 
@@ -997,6 +1001,13 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 ClusterType.DECODE_FFN,
             ):
                 return self._get_default_measurement_type_for_cluster()
+
+        if self._cluster_type == ClusterType.PREFILL and getattr(
+            self, "requires_forward_start_agreement", False
+        ):
+            step_batch = self._forward_step_batch(batch)
+            if self._get_decode_cuda_graph_runtime_mode(step_batch) in ("FULL", "PIECEWISE"):
+                return MeasurementType.KERNEL_ONLY
 
         if self._cluster_type in (
             ClusterType.PREFILL,

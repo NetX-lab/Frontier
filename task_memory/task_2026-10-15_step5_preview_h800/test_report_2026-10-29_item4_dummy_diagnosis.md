@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Close Frontier112ms arithmetic; identify PREFILL family selection error and prepare design review. |
 | 2026-10-29 | Accept independently reproduced native bounds with explicit coverage/clock limits; Frontier attribution remains in progress. |
 
 ## Scope and current status
@@ -11,7 +12,7 @@
 Item 4 step 4 follows the completed join prerequisite (`4dad40c6`). No GPU job is
 launched and no prediction input changes. The native analysis below is diagnostic;
 it never supplies a whole-step price (D31.10). Curie independently reviewed the inequalities and reproduced all 2,976 bounds and maxima exactly; findings and fixes are archived in `evidence/d31_item4_dummy_diagnosis_20261029/native_bounds_review.txt`.
-The Frontier 112.34 ms component split is being collected separately before design.
+The Frontier112.34ms split is complete; selector design review is next.
 
 ## Inputs and commands
 
@@ -119,10 +120,74 @@ Source evidence explains the blocking locations:
    storage hook; `Step5SparseSummaryCacheLayer._ids` calls tensor `.tolist()`.
    The next real reset therefore waits for earlier queued main-stream work.
 
-## Pending Frontier attribution and decision
+## Frontier component attribution
 
-Bohr is decomposing the 112.34 ms stage elapsed time into priced components and
-EP waiting using a short CPU diagnostic. No queue capacity, scaling factor,
-whole-step table or simulator correction is selected before that evidence and
-Codex design review. The accepted q2 behavior, unaccepted cadence option and
-previous 77/77 fidelity remain unchanged; G/E have not been rerun.
+Bohr ran a short CPU DES diagnostic from clean `d5b11f63` with the retained
+16-request trace and h200_64 host-wave options. Six involved source files are
+byte-identical to this branch. Exact commands:
+
+```bash
+bash /data/ycfeng/tmp/d31_item4_20261029/frontier/run_components.sh
+bash /data/ycfeng/tmp/d31_item4_20261029/frontier/run_family_queries.sh
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_item4_20261029/frontier/analyze_components.py
+```
+
+Interpreter: Python 3.10.6, GCC 11.3.0; BLAS/OMP=1, W&B/bytecode disabled,
+`ulimit -v 31457280`, TMPDIR under `/data/ycfeng/tmp`. An initial 60 s total timeout
+ended midway through layer 46 (exit124); a 240 s timeout completed all layers.
+The successful DES section took 39.229 s after imports. Existing caches were
+copied into fresh diagnostic output directories; original inputs were preserved.
+
+All four first all-dummy stage ends equal the retained log exactly. Their descriptor
+is FULL with one physical token per lane; host delay and pre-MoE peer wait are zero.
+The 92 attention layers, four dense layers and 88 MoE layers fully close the elapsed
+**112.340444 ms**, with arithmetic residual **7.19e-12 ms** (tolerance1e-8 ms).
+
+| Component | Count | Current CUDA_EVENT ms | Same-shape KERNEL_ONLY query ms |
+| --- | ---: | ---: | ---: |
+| Attention scope, including norm and TP | 92 | 10.267609 | 3.982126 |
+| Dense FFN | 4 | 0.877587 | 0.116857 |
+| MoE pre-dispatch | 88 | 27.499133 | 3.541087 |
+| Dispatch collective | 88 | 8.728451 | 8.728451 |
+| Routed compute | 88 | 55.578134 | 10.368314 |
+| Combine collective | 88 | 4.579379 | 4.579379 |
+| Post-combine | 88 | 4.810150 | 0.915952 |
+| Total | | 112.340444 | 32.232165 |
+
+Each EP phase uses the maximum rank time exactly as the simulator does; adding
+rank waits again would double count them. Rank0 has112.336498 ms priced work plus
+0.003946 ms barrier wait; rank8 has51.955632 ms local work plus60.384813 ms waiting
+on the same all-dummy cohort. No real prefill is in this cohort.
+
+Root cause: `_select_measurement_type_for_batch` returns the PREFILL role default
+before examining the source forward's agreed graph mode. It therefore selects
+ordinary Python-call CUDA_EVENT prices for FULL execution. The selected H200
+linear/MoE event scopes include host launch spacing; their paired KERNEL_ONLY
+rows measure device activity. One-token input layernorm rows, for example, have
+0.069392/0.070672 ms event medians versus0.001440 ms kernel-only medians.
+
+Step attention already has an independent correct physical-root choice in
+`step5_cost.py`: all92 root times, measurement types and model identities are
+unchanged in the query. Their total is3.033864 ms. The larger attention-scope
+change in the table is from surrounding norm/communication composition, not
+switching the attention root.
+
+The same-shape query is32.232165 ms, an80.108279 ms decrease. Against native
+all-dummy mean32.091950 ms, signed/absolute error is+0.140215 ms (+0.437%). Against
+native median30.964 ms it differs by+1.268165 ms (+4.096%). These are diagnostics
+from operator inputs, not an implemented DES correction or accepted E2E result.
+
+## Decision and remaining validation
+
+Design revision: `design_dp_wave_tail.md` section8. Correct measured Step PREFILL
+non-attention family selection using the agreed source-forward graph mode;
+FULL/PIECEWISE use KERNEL_ONLY, NONE keeps existing eager policy. Preserve the
+independent Step attention family, existing gap/collective pricing and host cadence.
+Codex design review precedes the source change, then targeted regressions, the
+77-case fidelity matrix, actual short DES replay and clean G/E reruns.
+
+The all-dummy routed allocation currently has32 assignments on ranks0/1/2, while
+native padding validity remains a separate concern. No routing change is inferred
+from agreement with the native mean. Item2b retains ownership of that investigation.
+No new queue capacity, scale factor, whole-step input, configuration switch or GPU
+run is justified for this selector correction. G/E admission remains unchanged.

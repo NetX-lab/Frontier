@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Section8: fix measured Step PREFILL graph-family selection after native bounds and112ms component attribution. |
 | 2026-10-27 | Section 7.5: implementation status (`d5b11f63`, checks 1 and 2 pass; checks 3 and 4 running). |
 | 2026-10-27 | Section 7.4: cadence estimator excludes the 3 ordinals after a real step and uses per-engine intervals; DP4 6.014 ms (admitted), DP2 4.464 ms (exploratory); near-real excess recorded as P output host time evidence. |
 | 2026-10-27 | Added section 7: the revision after codex review 63785f72 (per-pass dummy state, host dispatch barrier keyed by the forward ordinal, group cadence profile, PREFILL queue of two only without chunked prefill). Sections 4.1, 4.2 and 5 are superseded where section 7 differs. |
@@ -278,3 +279,99 @@ Status (2026-10-27): implemented in `d5b11f63` (`vllm_v1_dp_dispatch.py`,
 `dp_dummy_step_host_time.py`, the PREFILL flag). Checks 1 and 2 pass (unit tests in
 `test_step5_dp_dummy_pacing.py` and `test_dp_dummy_step_host_time.py`; 77/77 identical metrics on
 the default path). Checks 3 and 4 are running; results go to `progress.md`.
+
+## 8. Revision after w01: measured PREFILL graph-family selection (2026-10-29)
+
+This is the current Item4 step4 proposal. It preserves the queue-of-two result and
+supersedes the unverified assumption that dummy host run-ahead needs another
+capacity limit. Evidence: `test_report_2026-10-29_item4_dummy_diagnosis.md` and its
+`evidence/d31_item4_dummy_diagnosis_20261029/` artifacts.
+
+### 8.1 Cause and fidelity gain
+
+Native source and reviewed reset-anchored intervals support host run-ahead beyond
+two dummies. A conditional observed maximum is14 preceding unfinished dummies at
+a launch stamp in151,912 covered launches;4,392 edge launches and a whole-run
+maximum are unclaimed. The next real reset waits for preceding device work.
+A new dummy capacity is unsupported.
+
+Frontier's first all-dummy FULL forward is112.340444ms, entirely reproduced by
+92attention+4dense+88MoE component scopes. The critical rank has112.336498ms
+priced work and0.003946ms EP wait. `_select_measurement_type_for_batch` in
+`sklearn_execution_time_predictor.py` returns PREFILL's CUDA_EVENT default before
+reading the agreed mode. The same shapes and existing KERNEL_ONLY operator inputs
+sum to32.232165ms; native all-dummy mean is32.091950ms (diagnostic comparison only).
+The gain is correct operator-family semantics for a captured PREFILL forward,
+with an observed80.108279ms pricing error. No per-step value enters prediction.
+
+### 8.2 Smallest change
+
+Change only the existing batch-family selection boundary:
+
+1. Keep existing PD-AF handling first. On PREFILL with the existing
+   `requires_forward_start_agreement` capability, obtain the source forward via
+   `_forward_step_batch(batch)`. The capability is already set only for measured
+   Step attention; synthetic dummy-timing and other models retain their behavior.
+2. Read its already-bound `forward_start_descriptor.graph_mode` through the
+   existing graph-mode access mechanism. `FULL` or `PIECEWISE` selects KERNEL_ONLY;
+   `NONE` continues the existing eager policy. Do not infer physical mode from a
+   dummy's empty logical request/token lists. EP layer queries must follow their
+   source forward, using the same existing `_forward_step_batch` method.
+3. Leave `predict_step5_attention_time` independent. For FULL it deliberately
+   prices the captured inclusive graph-root CUDA_EVENT row. All92 root model IDs,
+   measurement types and prices stayed unchanged in the diagnostic family query.
+4. Declare captured non-attention compute families at the existing shared manager
+   boundary as well as the predictor boundary. When measured Step PREFILL permits
+   graph execution, initialize KERNEL_ONLY from its own operator inputs and physical
+   contracts alongside the event family. Do not rely on compatible DECODE models
+   being present in the shared view. Graph policy NONE and synthetic timing retain
+   current requirements; PD-AF handling remains first. Reuse the existing trainers,
+   kernel-gap composition, collectives and CPU terms. No new field, flag, fallback,
+   table or cache identity is needed.
+
+Core edits stay in `frontier/execution_time_predictor/sklearn_execution_time_predictor.py`
+and `frontier/execution_time_predictor/shared_prediction_model_manager.py`, their existing
+selection and initialization boundaries. The inspected selector is the existing owner of batch family
+selection; replacing its inappropriate early-default result avoids a parallel
+selector. No redundant independent mechanism was found to remove. The module is
+above2,000lines; this small correction stays at its current family-state boundary.
+The existing split plan in `docs/general/module-size-exceptions.md` remains:
+move measurement-family state and its callers together before extracting other
+pricing responsibilities. This fix does not attempt that unrelated refactor.
+
+### 8.3 Review questions and acceptance
+
+Codex review must check the capability/role boundary, descriptor ownership for EP
+source batches, NONE and PIECEWISE behavior, independent attention-root choice,
+and interactions with family loading and gap accounting.
+
+Review result: Curie found one P1 initialization blocker in the selector-only
+proposal. The shared manager trained PREFILL generic operators only in the event
+family; its kernel-only view could borrow compatible DECODE models. The change
+above addresses that blocker. Review artifact:
+`evidence/d31_item4_dummy_diagnosis_20261029/family_design_review.txt`.
+
+After review:
+
+- Initialize a PREFILL-only manager with its own event/kernel-only fixtures and
+  query norm, dense FFN and MoE prices. Missing required models must fail. This
+  settles the initialization blocker without relying on DECODE.
+- Reproduce a failing regression with actual bound FULL dummy batches and EP
+  source groups; cover NONE/mixed and PIECEWISE and unaffected synthetic/default
+  paths. Existing targeted Step input/forward/pacing tests pass, with no new
+  failure added to the deferred measurement-family test failures.
+- Run the existing77-case fidelity matrix with `frontier-py310`; require77/77
+  identical default results. Use fresh output paths and preserve old caches.
+- Rerun the short measured DP4 DES probe: FULL non-attention family must be
+  KERNEL_ONLY, actual first all-dummy stage must close to its operator sum, and
+  its attention-root identity must remain unchanged. The counterfactual32.232ms
+  alone is insufficient; inspect actual scheduling, gaps and outputs.
+- Commit the verified code step; run clean G/E with existing host profiles and
+  corrected cadence, compare against w01_q2 and the frozen native references.
+  Accept cadence only if G TTFT improves over w01_q2 while E stays within its
+  previous error band (all rows within5.4%, still exploratory).
+
+Routed padding validity, Item2b changes, Item5 unresolved collective residual and
+the six deferred topics retain their recorded scope. Coincidental agreement of
+32.232ms with native does not settle routing correctness. No E2E gate is closed
+by this design or the short diagnostic.

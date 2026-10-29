@@ -79,6 +79,12 @@ def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, ow
             MRv2DummyDescriptor(1, 1, "full", None, "CPU_P_FULL_DUMMY_FIXTURE", 1),
             block_table_columns=512), duration=.321, count=17) for layer in range(92)],
         MeasurementType.CUDA_EVENT)
+    kernel_compute_dir = tmp_path / "kernel_compute"
+    kernel_compute_dir.mkdir()
+    kernel_linear, kernel_moe = ffn_fixture._tables(
+        kernel_compute_dir, replica.model_config, token_counts=(1, 8, 16, 32),
+        include_stage_boundaries=True,
+    )
     metadata = ffn_fixture._metadata
     with monkeypatch.context() as context:
         # Generate event-labelled CPU fixtures; never relabel existing measurements.
@@ -97,6 +103,8 @@ def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, ow
     config = RandomForrestExecutionTimePredictorConfig(
         enable_dummy_mode=False, skip_cpu_overhead_modeling=True,
         linear_op_input_file=str(linear), moe_input_file=str(moe),
+        linear_op_kernel_only_input_file=str(kernel_linear),
+        moe_kernel_only_input_file=str(kernel_moe),
         atten_input_file=str(event_attention),
         atten_kernel_only_input_file=str(attention), kernel_gap_input_file=str(gap),
         prediction_max_tokens_per_request=32, prediction_max_batch_size=1,
@@ -130,16 +138,20 @@ def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, ow
     batch = Batch(replica_id=0, requests=[request], num_tokens=[16], is_moe=True,
                   request_is_decoding=[False], num_context_tokens=[8176])
     bind_forward_start([batch], group_id=0, request_capacity=scheduler.batch_size_cap)
+    assert batch.forward_start_descriptor.graph_mode == "NONE"
     stage = predictor.predict_stage_execution_time(
         batch, stage_id=0, cluster_type=ClusterType.PREFILL,
         layer_id=1, num_layers=1, include_attention=False, include_moe=False,
     )
     assert stage.global_layer_ids == (1,)
+    assert predictor._step_measurement_type == MeasurementType.CUDA_EVENT
+    assert predictor._active_measurement_type == MeasurementType.CUDA_EVENT
     layer = stage.layer_execution_times[0]
     assert math.isfinite(layer.get_single_layer_post_attention_time())
     assert layer.get_single_layer_post_attention_time() > 0
     assert layer._step5_ffn_operator_costs["mlp_up_proj"]["precision"] == "BF16"
     assert layer._step5_ffn_operator_costs["mlp_up_proj"]["evidence_kind"] == "cpu_fixture"
+    assert layer._step5_ffn_operator_costs["mlp_up_proj"]["measurement_type"] == MeasurementType.CUDA_EVENT.value
     first = predictor.predict_stage_execution_time(
         batch, 0, ClusterType.PREFILL, layer_id=0, include_moe=False,
     )
@@ -152,9 +164,14 @@ def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, ow
     assert last.final_residual_time > 0
     dummy = DummyForwardBatch(0, 0, 0)
     bind_forward_start([dummy], group_id=1, request_capacity=scheduler.batch_size_cap)
+    assert dummy.forward_start_descriptor.graph_mode == "FULL"
     idle = predictor.predict_stage_execution_time(
         dummy, 0, ClusterType.PREFILL, layer_id=1, num_layers=1, include_moe=False,
     ).layer_execution_times[0]
+    assert predictor._step_measurement_type == MeasurementType.KERNEL_ONLY
+    assert predictor._active_measurement_type == MeasurementType.KERNEL_ONLY
+    assert idle._step5_ffn_operator_costs["mlp_up_proj"]["measurement_type"] == MeasurementType.KERNEL_ONLY.value
+    assert idle.attention_operator_times.costs["step5_layer_e2e"].measurement_type == MeasurementType.CUDA_EVENT
     assert idle.get_single_layer_attention_scope_time() >= .321
     assert idle.get_single_layer_post_attention_time() > 0
     assert idle._step5_ffn_operator_costs["mlp_up_proj"]["duration_ms"] > 0
@@ -166,6 +183,8 @@ def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, ow
     result = {"first": first, "last": last, "dummy_first": boundary}[owner_scope]
     assert result.stage_execution_time.attention_operator_times.costs == {}
     root_cost = result.layer_execution_times[0].attention_operator_times.costs["step5_layer_e2e"]
+    expected_root_family = MeasurementType.CUDA_EVENT if owner_scope == "dummy_first" else MeasurementType.KERNEL_ONLY
+    assert root_cost.measurement_type == expected_root_family
     ledger = MetricsStore.__new__(MetricsStore)._build_frontier_stage_batch_component_ledger(result)
     assert ledger["step5_layer_e2e"] == root_cost.duration_ms
     assert math.fsum(ledger.values()) == pytest.approx(result.total_time * 1e3)

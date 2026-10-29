@@ -1,0 +1,69 @@
+Item4 section 8 implementation review — 2026-10-29
+
+Verdict: no concrete implementation blockers found in the exact two-file diff.
+B1 is structurally closed. Proceed with the already assigned verification;
+this source review does not close the pending regression, DES or fidelity gates.
+
+Reviewed scope:
+  frontier/execution_time_predictor/sklearn_execution_time_predictor.py
+  frontier/execution_time_predictor/shared_prediction_model_manager.py
+Read-only diff command, from /data/ycfeng/Frontier/.worktrees/step5-preview:
+  git diff -- frontier/execution_time_predictor/sklearn_execution_time_predictor.py frontier/execution_time_predictor/shared_prediction_model_manager.py
+Observed scope: 20 added lines, 1 removed line, three hunks. Compared with the
+revised design_dp_wave_tail.md section 8 and the accepted B1 design review.
+
+Structural closure of B1:
+- shared_prediction_model_manager.py:338–347 adds KERNEL_ONLY only for measured
+  Step PREFILL with a configured graph policy other than none. Existing
+  two-stream inclusion is deduplicated. The event family remains present and
+  PD-AF returns before the new branch.
+- That declaration feeds both the family iteration and generic_types in the
+  existing trainer loop (lines 479–515). KERNEL_ONLY therefore satisfies
+  train_generic for PREFILL. Input norm, FFN including dense/MoE operators,
+  residual and applicable communication/CPU trainers now run through the
+  existing PREFILL input resolution and physical contracts (lines 501–607).
+  The missing declaration no longer makes PREFILL depend on a DECODE fit.
+- sklearn_execution_time_predictor.py:983–987 supplies the corresponding
+  compute-family declaration using requires_forward_start_agreement, whose
+  definition is measured Step attention (base_execution_time_predictor.py:39–44).
+  No new loader, API, configuration, cache format or schema was introduced.
+
+Selection and state checks:
+- The new selector branch is after PD-AF and before the PREFILL default return
+  (sklearn_execution_time_predictor.py:991–1018). It unwraps EPBatchGroup through
+  _forward_step_batch, which uses source_batches[0], and selects KERNEL_ONLY
+  only for source runtime mode FULL or PIECEWISE. It contains no request-count,
+  token-count or dummy-type heuristic.
+- An actually agreed NONE, including mixed work while the configured policy
+  permits graphs, reaches the existing event default. Adding KERNEL_ONLY to
+  available compute families does not change that default because PREFILL's
+  event compute family remains enabled (lines 913–930 and 963–971).
+  Policy none adds no new compute requirement. Synthetic timing, other models
+  and other roles retain their existing conditions; two-stream behavior remains.
+- The change still passes through _activate_measurement_type_for_batch
+  (lines 1031–1045), which sets both operator and step families. Step attention's
+  independent temporary family and finally restoration remain intact
+  (step5_cost.py:317–332; sklearn_execution_time_predictor.py:1226–1238).
+  kernel_gap.py:189–208 consequently receives the captured step family for
+  graph gaps while excluding event-priced inclusive attention roots from added
+  attention gaps. No new gap or collective charge was added by this diff.
+- Missing-descriptor handling is unchanged: the generic getter is not a
+  descriptor validator. Normal measured DES binds before the first prediction
+  (replica_stage_schedule_event.py:117–125), and Step attention rejects a
+  missing/invalid descriptor (step5_cost.py:153–176). This review found no new
+  bypass of that normal path. A malformed standalone input is not evidence of
+  an actually agreed NONE.
+
+Verification performed here:
+- Read the exact diff and the affected selection, initialization and family
+  state call paths. Both complete changed files passed Python ast.parse via
+  python3 -B; no package was imported and no bytecode/cache was written.
+- No regression suite, model training, simulator replay, fidelity comparison
+  or GPU work was run by this review. The PREFILL-only actual-fixture regression,
+  short measured DES and baseline/candidate fidelity results are still pending
+  with their assigned owners. In particular, this review does not claim new
+  runtime prices, 92/92 attention invariance or E2E acceptance.
+
+Scope self-check: this review settles the three core hunks against revised
+section 8. Only this scratch review file was written. No repository, task-record
+or evidence edits, Git mutations, queue-capacity work or native re-analysis.

@@ -1,0 +1,11 @@
+{
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "head_before": "26cc28eaf8abaf2eb41743e6faa5962036b81ca2",
+  "started_utc": "2026-10-29T13:53:48.418991+00:00",
+  "finished_utc": "2026-10-29T13:53:50.587290+00:00",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "command": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_step5_prefill_measurement_family.py -q -p no:cacheprovider -p no:logging --basetemp /data/ycfeng/tmp/d31_item4_20261029/family_fix/selector_red2_tmp --tb=short --junitxml /data/ycfeng/tmp/d31_item4_20261029/family_fix/selector_red2.xml",
+  "ulimit_v_kib": 31457280,
+  "timeout_s": 60,
+  "returncode": 1
+}

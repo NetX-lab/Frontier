@@ -1,0 +1,19 @@
+{
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "source_state": "HEAD 26cc28ea plus lead-owned core correction",
+  "started_utc": "2026-10-29T13:58:37.548183+00:00",
+  "finished_utc": "2026-10-29T13:59:42.525646+00:00",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "command": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_step5_measured_manager.py -q -p no:cacheprovider -p no:logging --basetemp /data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp --tb=short --junitxml /data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final.xml",
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-preview:/data/ycfeng/Frontier/.worktrees/step5-preview/tests/unit",
+    "TMPDIR": "/data/ycfeng/tmp",
+    "FRONTIER_TMP_ROOT": "/data/ycfeng/tmp",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "ulimit_v_kib": 31457280,
+  "timeout_s": 180,
+  "returncode": 0
+}

@@ -20,6 +20,25 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
+## Current continuation — Item 4 family fix verified (2026-10-29)
+
+This section supersedes all older continuation blocks below. Main source remains
+26cc28ea plus the reviewed two-file family patch until the next scoped commit.
+Core and tests are complete: non-attention captured PREFILL KERNEL_ONLY selection,
+independent PREFILL manager initialization, actual first dummy32.232165ms with
+1.88e-12ms component closure and92 unchanged attention roots. Regression234 passes
+across final applicable invocations, same7 deferred failures. Numerical fidelity
+77/77 identical; observed cache filenames519/519 match. Official comparator exits1
+for omitted --clean-cache; raw flags/manifests are unchanged. See
+`test_report_2026-10-29_item4_family_fix.md` and its evidence.
+
+Next: scoped commit, then clean G/E wave reruns via prepared
+`/data/ycfeng/tmp/d31_e06_run/run_w02.sh <clean-repo> <h200_32|h200_64> wave`.
+Do not repeat completed native/collective/queue runs or the native/dummy attribution.
+No GPU job is active. Item5 device residual remains; Item2b follows Item4.
+Accept cadence only if G TTFT improves on w01_q2 and E stays within5.4% on every row;
+E stays exploratory. Whole-step tables remain diagnostic only (D31.10).
+
 ## Latest continuation — Item 4 join complete
 
 `summarize_wave_probe.py` restores 16/16 real batches on both retained logs; dummy

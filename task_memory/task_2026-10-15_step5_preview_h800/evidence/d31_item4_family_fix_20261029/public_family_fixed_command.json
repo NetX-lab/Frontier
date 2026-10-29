@@ -1,0 +1,17 @@
+{
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "source_state": "shared workspace with parent-owned core family correction",
+  "started_utc": "2026-10-29T14:02:49.775234+00:00",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "command": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_step5_measured_public_predictor.py::test_normal_public_constructor_and_dense_ffn_stage -q -p no:cacheprovider -p no:logging --basetemp /data/ycfeng/tmp/d31_pytest/public_family_fixed --tb=short --junitxml /data/ycfeng/tmp/d31_pytest/public_family_fixed.xml",
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-preview:/data/ycfeng/Frontier/.worktrees/step5-preview/tests/unit",
+    "TMPDIR": "/data/ycfeng/tmp",
+    "FRONTIER_TMP_ROOT": "/data/ycfeng/tmp",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "ulimit_v_kib": 31457280,
+  "timeout_s": 210
+}

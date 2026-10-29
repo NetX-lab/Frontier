@@ -336,6 +336,14 @@ class ExecutionTimePredictionModelManager(
             # kernel-only operator tables.
             eager_step_families.append(MeasurementType.KERNEL_ONLY)
         if cluster_type == ClusterType.PREFILL:
+            if (
+                resolve_runtime_attention_family(replica_config.model_config).family_id
+                == STEP5_ATTENTION_FAMILY.family_id
+                and not self._cluster_configs[cluster_type].execution_time_predictor_config.enable_dummy_mode
+                and str(global_vars.get_decode_cuda_graph_mode()).lower() != "none"
+                and MeasurementType.KERNEL_ONLY not in eager_step_families
+            ):
+                eager_step_families.append(MeasurementType.KERNEL_ONLY)
             return eager_step_families
         if cluster_type in (
             ClusterType.DECODE,
