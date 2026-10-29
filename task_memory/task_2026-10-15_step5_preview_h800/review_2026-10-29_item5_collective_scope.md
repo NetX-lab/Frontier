@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Archive Godel's no-price decision and smallest follow-up diagnostic. |
 
 ## Component, reviewer and evidence
@@ -59,3 +60,31 @@ unverified and keeps the raw event/error. It does not silently remove the event.
 Six direct checks pass, including three partial-event forms (missing end, null
 scope timestamp and empty row). Exact formulas remain unchanged. Parent closes P2;
 no remaining actionable finding. Fresh GPU execution remains unverified.
+
+## Completed queue diagnostic — Franklin review, 2026-10-29
+
+Reviewer: Codex Franklin, agent 01a187cd-58c7-7ca1-893f-379aecf7acbc. Inspected D31,
+Item 5 plan/design and numeric/diagnostic analysis01, with lead's analysis02 correction
+and runtime checks supplied separately. Read-only; no GPU, code or price change.
+
+**Accepted:** no new collective price, stop this diagnostic branch, no repeat campaign.
+Item 5 correction/G remains incomplete. Numeric single1 is slower, but max-rank CV fails
+2/3 passes and group-min fails 3/3; the single CV-passing pass still lacks native operator
+scope. Do not select it opportunistically or replace within-pass CV by CV of pass medians.
+Profiler observations have only three repeats per pass, correlated across ranks; 864 rows
+are not 864 independent repeats. Same-statistic profiler/numeric comparisons and drifting
+before5/after5 baselines prevent unprofiled quantitative attribution. This does not prove
+all drift was caused by the profiler. The 68–69 us/replay outer residual is compatible
+with amortization but cannot be added to or subtracted from a price. Kernel time may include
+peer/proxy waits; group-min is not an admitted intrinsic transport estimator.
+
+The lead corrected the observed spin_kernel selector, verified 864 unique preceding
+landmarks and unchanged duration fields, and retained six queue failures. Missing sleep
+landmarks are therefore no longer a reason for rejection. Exact GPU graph boundaries and
+cross-rank simultaneous starts remain unverified.
+
+Next route accepted: Item 4 step 4's retained-evidence analysis, with Item 5 residual kept
+open. Repair the real-batch/stage-end join first; then measure host run-ahead and split
+Frontier's 112 ms. Batch queue depth two does not itself prove a bound on dummy graphs;
+native mixed eager versus all-dummy graph cohorts must be distinguished. Design/review
+precedes changes and G/E, then remaining Item 2b. No unverified correction is adopted.

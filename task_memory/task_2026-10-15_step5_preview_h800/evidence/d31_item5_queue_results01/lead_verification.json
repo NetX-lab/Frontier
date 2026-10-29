@@ -1,0 +1,207 @@
+{
+  "status": "PASS",
+  "job": "exp-1029-211126-168000",
+  "finished_utc": "2026-10-29T13:14:04Z",
+  "source_commit": "8134b796d865da068206c961953d1e4b1cb9926e",
+  "gpus": 32,
+  "measurements": 9,
+  "numeric_rank_samples": 8640,
+  "diagnostic_samples": 864,
+  "numeric_queue_failures": 0,
+  "diagnostic_queue_failures": 6,
+  "observer_errors": 0,
+  "attribution_errors": 0,
+  "analyzer_checks": "Six synthetic checks; all864 actual samples retain unchanged numerical decomposition and unique preceding spin_kernel landmark",
+  "nodes": [
+    {
+      "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "torch": "2.13.0+cu130",
+      "vllm": "0.1.dev22912+g8224bb82f",
+      "torch_nccl_version": [
+        2,
+        29,
+        7
+      ],
+      "devices": [
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200"
+      ],
+      "host_driver_versions": [
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06"
+      ]
+    },
+    {
+      "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "torch": "2.13.0+cu130",
+      "vllm": "0.1.dev22912+g8224bb82f",
+      "torch_nccl_version": [
+        2,
+        29,
+        7
+      ],
+      "devices": [
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200"
+      ],
+      "host_driver_versions": [
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06"
+      ]
+    },
+    {
+      "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "torch": "2.13.0+cu130",
+      "vllm": "0.1.dev22912+g8224bb82f",
+      "torch_nccl_version": [
+        2,
+        29,
+        7
+      ],
+      "devices": [
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200"
+      ],
+      "host_driver_versions": [
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06"
+      ]
+    },
+    {
+      "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "torch": "2.13.0+cu130",
+      "vllm": "0.1.dev22912+g8224bb82f",
+      "torch_nccl_version": [
+        2,
+        29,
+        7
+      ],
+      "devices": [
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200",
+        "NVIDIA H200"
+      ],
+      "host_driver_versions": [
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06",
+        "570.124.06"
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "phase": "before5",
+      "numeric_max_medians_us": [
+        146.34559750556946,
+        143.25119853019714,
+        143.61599683761597
+      ],
+      "numeric_group_min_medians_us": [
+        141.9040024280548,
+        139.19360041618347,
+        139.60960507392883
+      ],
+      "numeric_max_cv_failures": 1,
+      "numeric_group_min_cv_failures": 0,
+      "profiler_queue_failures": 2,
+      "profiler_total_outer_mean_us": 68.29824840058278,
+      "profiler_pooled_per_call_median_us": 149.83360171318054
+    },
+    {
+      "phase": "single1",
+      "numeric_max_medians_us": [
+        207.88799971342087,
+        206.89599961042404,
+        207.2800025343895
+      ],
+      "numeric_group_min_medians_us": [
+        190.64000248908997,
+        180.88000267744064,
+        182.8799992799759
+      ],
+      "numeric_max_cv_failures": 2,
+      "numeric_group_min_cv_failures": 3,
+      "profiler_queue_failures": 0,
+      "profiler_total_outer_mean_us": 68.11928796172208,
+      "profiler_pooled_per_call_median_us": 246.19200080633163
+    },
+    {
+      "phase": "after5",
+      "numeric_max_medians_us": [
+        142.7519977092743,
+        147.6576030254364,
+        143.57119798660278
+      ],
+      "numeric_group_min_medians_us": [
+        138.87999653816223,
+        141.7408049106598,
+        139.60319757461548
+      ],
+      "numeric_max_cv_failures": 1,
+      "numeric_group_min_cv_failures": 0,
+      "profiler_queue_failures": 4,
+      "profiler_total_outer_mean_us": 69.10315326963564,
+      "profiler_pooled_per_call_median_us": 188.48640322685242
+    }
+  ],
+  "decision": "No price admission; numeric increment reproduced but profiler drift prevents unprofiled causal attribution. Stop this diagnostic branch without another campaign.",
+  "cloud": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_queue_b16_20261029a",
+  "local": "/data/ycfeng/tmp/d31_item5_queue_20261029/scratch/artifacts",
+  "limitations": [
+    "Six profiler queue failures are retained.",
+    "Combined outer residual does not locate exact graph head/tail.",
+    "Rank-local profiler timestamps are never subtracted across ranks.",
+    "A kernel-contained increment can include peer/proxy wait.",
+    "Launcher terminal success is logged; detached numeric exit code was not captured."
+  ]
+}

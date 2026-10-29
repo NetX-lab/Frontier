@@ -1,0 +1,11 @@
+{
+  "observed_utc": "2026-10-29T13:11:06.845713+00:00",
+  "status": "PASS",
+  "duplicate_task_jobs": [],
+  "personal_nonterminal_count": 3,
+  "new_task_gpus": 32,
+  "session_gpu_cap": 64,
+  "current_free_capacity": "not inferred from historical quota files; platform queues an authorized allocation",
+  "other_session_control": false,
+  "stage": "/data/ycfeng/Frontier/.worktrees/step5-d31-queue-8134b79/task_memory/step5_comm/d31_item5_queue01"
+}

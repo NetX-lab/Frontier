@@ -1,0 +1,41 @@
+{
+  "status": "UNVERIFIED",
+  "advisory_only": true,
+  "expected_nodes": 4,
+  "observed_logs": 4,
+  "nodes": [
+    {
+      "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_queue_b16_20261029a/node_0/worker.log",
+      "rdma_channels": 0,
+      "gdrdma_channels": 0,
+      "socket_channels": 0,
+      "rdma_example": null,
+      "socket_example": null
+    },
+    {
+      "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_queue_b16_20261029a/node_1/worker.log",
+      "rdma_channels": 0,
+      "gdrdma_channels": 0,
+      "socket_channels": 0,
+      "rdma_example": null,
+      "socket_example": null
+    },
+    {
+      "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_queue_b16_20261029a/node_2/worker.log",
+      "rdma_channels": 0,
+      "gdrdma_channels": 0,
+      "socket_channels": 0,
+      "rdma_example": null,
+      "socket_example": null
+    },
+    {
+      "path": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_queue_b16_20261029a/node_3/worker.log",
+      "rdma_channels": 0,
+      "gdrdma_channels": 0,
+      "socket_channels": 0,
+      "rdma_example": null,
+      "socket_example": null
+    }
+  ],
+  "scope": "NCCL channel evidence; not a per-call wire-traffic measurement"
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Accept no-price review and start the single-shape queue-matched diagnostic. |
 | 2026-10-29 | Record stage04 terminal success, complete paired artifacts and active numerical analysis. |
 | 2026-10-29 | Stage04 exact-import correction is CPU verified; return to paired measurement. |
@@ -496,6 +497,13 @@ Calibration order for E, after the first error table:
       single1 rows fail CV. Independent profiler entry waits prevent causal price attribution.
       No price is admitted. Codex review agrees and selects one queue-matched b16 BF16 dispatch diagnostic. The tests-only script reuses actual gpu_repeat with the numeric sleep budget; all unprofiled numeric passes precede the profiler. Follow the final design section, then verify/dry-run and submit one fresh 32-H200 allocation through Pi. Old control data remain separate. Event-time increases alone cannot
       admit a price; graph boundaries and peer waits remain separate.
+      Completed 2026-10-29: queue01 job exp-1029-211126-168000 Succeeded, 9 numeric rows,
+      864 diagnostic samples, four zero exits. Single1 remains higher but fails most CV
+      checks; profiler baselines drift and retain six queue failures. No new price is admitted.
+      Franklin review accepts ending this diagnostic branch per its declared stop condition.
+      Item 5 correction/G stays unresolved; proceed to the next requested Item 4 step 4 using
+      existing evidence, then remaining Item 2b. No extra campaign or whole-step pricing.
+
 
 Out of scope until a measured E2E error needs them (D31.4): native qualification levels G1, G2
 and G3, exact-byte KV checks, observer validation, census data and the D29 scope ledger.

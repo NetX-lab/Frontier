@@ -56,7 +56,8 @@ def decompose(rank, sample, count):
               and e['start_us'] >= scope['start_us'] and e['end_us'] <= scope['end_us']]
     kernels = sorted([e for e in device if 'nccl' in e['name'].lower()
                       and 'allgather' in e['name'].lower()], key=lambda e: e['start_us'])
-    sleeps = [e for e in device if 'sleep' in e['name'].lower()]
+    sleeps = [e for e in device if 'sleep' in e['name'].lower()
+              or e['name'] == "at::cuda::(anonymous namespace)::spin_kernel(long)"]
     result.update(selected_kernel_count=len(kernels), device_event_count=len(device), sleep_count=len(sleeps))
     if len(kernels) != count:
         result['errors'].append(f'Expected {count} AllGather kernels, observed {len(kernels)}')

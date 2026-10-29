@@ -1,0 +1,31 @@
+{
+  "action": "SIGTERM to one stalled read-only showmount child",
+  "pid": 3973598,
+  "owner": 3967409,
+  "ancestry": [
+    {
+      "pid": 3973598,
+      "comm": "showmount"
+    },
+    {
+      "pid": 3973591,
+      "comm": "bash"
+    },
+    {
+      "pid": 3973572,
+      "comm": "bash"
+    },
+    {
+      "pid": 3967418,
+      "comm": "pi"
+    },
+    {
+      "pid": 3967409,
+      "comm": "pi"
+    }
+  ],
+  "utc": "2026-10-29T13:06:39Z",
+  "gpu_action": false,
+  "followup": "SIGTERM did not end the same read-only query; SIGKILL sent",
+  "followup_utc": "2026-10-29T13:07:25Z"
+}

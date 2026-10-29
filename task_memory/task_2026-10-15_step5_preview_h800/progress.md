@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Resume from 4e21db54; archive Codex no-price/design review and prepare one b16 queue diagnostic. |
 | 2026-10-29 | Stage04 passes actual namespace-collision entry checks and 39-check verification; next is the paired measurement. |
 | 2026-10-29 | Record stage03 startup import failure and the exact file-path repair hypothesis before stage04 verification. |
@@ -239,7 +240,18 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Item 5 queue diagnostic completed; Item 4 step 4 next (2026-10-29)
+
+- completed — Pi g submitted only exp-1029-211126-168000, 32 non-preemptible H200/step_main; all four replicas Succeeded at 13:14:04 UTC. Nine numeric rows, nine diagnostic rows, 864 profiler samples and four zero collective exits are retained. Pi exited 0; the GPU launcher logged FINAL_STATUS succeeded and exited. Earlier Pi f never submitted. Evidence: `evidence/d31_item5_queue_results01/` and `test_report_2026-10-29_item5_queue_diagnostic.md`.
+- completed — The exact observed CUDA wait-kernel name spin_kernel is now accepted by the analyzer. Six synthetic checks pass; real reanalysis retains all 864 samples, unchanged numeric rows and duration decomposition, 864 unique preceding landmarks, and all six profiler queue failures. No simulator/predictor change; previous 77/77 fidelity is retained.
+- completed — Unprofiled single1 medians about 207 us versus five-call medians 143–148 us reproduce the effect, but single1 CV fails 2/3 max-rank and 3/3 group-min passes. Profiler same-statistic times drift; combined outer residual is about 68–69 us per replay. No price is admitted and no repeat campaign follows. Franklin's independent Codex review accepts this disposition; do not treat 864 correlated rank observations as independent repeats.
+- pending — Item 5 correction/G remains unresolved with the original 6.765–8.661 ms device-body gap. G w01_q2 remains 6/14 outside 10%; E exploratory. The next source-backed work is Item 4 step 4: repair the real-batch/stage-end join, measure native dummy run-ahead from existing hostprobe01, and split Frontier dummy cost/waits before design/review. Remaining Item 2b stays after Item 4.
+
 ## Item 5 queue-matched diagnostic preparation (2026-10-29)
+
+- in-progress — Pi f then began an unbounded quota-script search. Lead stopped that executor (exit130) after verifying no submission marker; zero GPU submissions. Replacement Pi g (`d31-dp4-queue-submit-1029g`, session5752421f-b43e-4cd0-8170-28a8d5be4c76, supervisor4090509) receives the exact prior environment/monitor and one bounded duplicate check. Stage queue01 is unchanged. No repeated build/tests or other-job operations.
+
+- in-progress — Pi preflight issued showmount without a timeout and stalled. At 13:06:39 UTC the lead verified PID3973598 was a descendant of the exact Pi3967409 and canceled only that read-only query (SIGTERM, then SIGKILL when it stayed alive). The exact query exited and the same Pi session resumed preflight. Pi and GPU launchers were not stopped; no submission had occurred. Receipt: /data/ycfeng/tmp/d31_item5_queue_20261029/showmount_cancellation.json. Continue the existing Pi session; no duplicate dispatch.
 
 - completed — Godel review accepts no-price disposition; archived in `review_2026-10-29_item5_collective_scope.md`. Only b16 BF16 dispatch is selected for a queue-matched follow-up; latest design records hypotheses, observations and stop conditions.
 - completed — Codex Dewey delivered queued_replay_diagnostic.py and 25 focused CPU checks. Primary combined tests pass 246/246; five direct analyzer checks pass. All numeric phases precede profiler; graph/count and actual gpu_repeat reuse are covered. Godel approved the producer; parent closed analyzer P2 for partial-event retention with six direct checks. Source committed 8134b796. Fresh queue01 stage passes eight source/CLI/command/dry-run checks; Pi d31-dp4-queue-submit-1029f (session12c8ad9c-f8ff-4b70-951c-6eaff8cd3c29) is authorized to submit once and retain results. Actual platform name/status pending; no simulator/predictor change.

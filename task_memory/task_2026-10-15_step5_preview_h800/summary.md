@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Accept no-price review and start the single-shape queue-matched diagnostic. |
 | 2026-10-29 | Record stage04 terminal success, complete paired artifacts and active numerical analysis. |
 | 2026-10-29 | Stage04 actual-entry and dry-run verification complete; new measurement remains pending. |
@@ -123,6 +124,9 @@ task. Read these first:
 ### Status in plain words
 
 Status as of 2026-10-29:
+
+- **Latest completed diagnostic:** queue job exp-1029-211126-168000 Succeeded at 13:14:04 UTC; 9 numeric rows, 864 profiler samples, four zero exits. The single-call event increment reproduces but CV and profiler drift prevent new pricing. Codex review accepts ending this diagnostic branch without another campaign. Item 5 correction/G remains unresolved. Next: Item 4 step 4 from retained host/wave evidence, then remaining Item 2b. See `test_report_2026-10-29_item5_queue_diagnostic.md`. No task GPU job remains active.
+
 
 - **Native reference results.**
   - H200 32 GPUs (step C, routing image): TTFT 1,083.7 ms, TPOT 61.7 ms, E2E 64.25 s, total
@@ -270,7 +274,7 @@ Status as of 2026-10-29:
      mismatch caused the UNVERIFIED flag. Paired analysis confirms single1 is slower in all
      36 comparisons, but 35/36 max-rank and 29/36 group-min single1 rows fail CV. The
      independent kernel pass has first-entry waits and cannot locate the timed difference.
-     No new price is admitted; Codex review agrees. Next is one b16 BF16 dispatch diagnostic with queue conditions matching the numeric pass, implemented under tests/ without predictor changes. Exact head/tail timing remains unresolved; use a combined outer residual. The count review
+     No new price is admitted; Codex review agrees. The b16 BF16 queue diagnostic is complete with no price admission; its CV and profiler drift leave Item 5 correction/G unresolved. Continue Item 4 step 4 without repeating the campaign. Exact head/tail timing remains unresolved; use a combined outer residual. The count review
      corrects 1,400 to 2,654 explicit gaps; inclusive attention gaps must not be charged twice.
      Inspect scope/CV/kernel evidence before a concrete correction and G rerun. Do not repeat
      the completed native timeline or reuse the failed stage.
