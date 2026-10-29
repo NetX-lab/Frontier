@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
 | 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Resume from 4e21db54; archive Codex no-price/design review and prepare one b16 queue diagnostic. |
 | 2026-10-29 | Stage04 passes actual namespace-collision entry checks and 39-check verification; next is the paired measurement. |
@@ -239,6 +240,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 4 real-batch join verified (2026-10-29)
+
+- `completed`: `tests/integration/step5_pd/summarize_wave_probe.py` recovers real issues/completions by per-lane FIFO for the verified single-replica/single-stage trace. Real `_forward_cohort_id` mutates at each layer; dummy `forward_index` stays stable. No multiplier or time fitting is used.
+- `verified`: lead inspected Curie's 224-line implementation and reran both retained q2/wave CLIs plus `/data/ycfeng/tmp/d31_item4_20261029/join/verify_join.py` with Python 3.10.6. Real joins 16/16 on each; dummy joins 240/240 and 304/304; all 17 prior dummy summary lines unchanged. Three exact synthetic request rows and eight rejection cases pass; invalid CLI exits 2 without partial output.
+- `observed`: recovered wave backlog mean/max 293.0/1374.8 ms, q2 0/0 ms. Stage elapsed time includes waiting and cannot be called isolated GPU computation. Report `test_report_2026-10-29_item4_join.md`; evidence `evidence/d31_item4_join_20261029/`.
+- `in-progress`: retained native host bounds and Frontier 112 ms component split. Global constant-offset reconstruction is infeasible in 55/96 windows; reset-to-reset reconstruction is being independently reviewed. Do not treat its preliminary count as a configured queue capacity. No simulator change or new G/E result yet.
+- `check-progress`: the join milestone clears the immediate Item 4 prerequisite; stop extending that tool and proceed to pricing/wait attribution. See `check_progress_2026-10-29_item4.md`. Item 5 no-price conclusion and six deferred topics remain unchanged.
 
 ## Item 5 queue diagnostic completed; Item 4 step 4 next (2026-10-29)
 

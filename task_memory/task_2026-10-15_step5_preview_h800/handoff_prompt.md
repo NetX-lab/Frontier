@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
 | 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Accept no-price review and start the single-shape queue-matched diagnostic. |
 | 2026-10-29 | Record stage04 terminal success, complete paired artifacts and active numerical analysis. |
@@ -17,6 +18,14 @@
 | 2026-10-29 | Preserve the final reviewed analyzer command and regression evidence; original job remains queued. |
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
+
+## Latest continuation — Item 4 join complete
+
+`summarize_wave_probe.py` restores 16/16 real batches on both retained logs; dummy
+summaries are unchanged. Lead reproduced the checks. Do not repeat this repair.
+Next: finish native host-bound review and Frontier112ms component split, then
+design/Codex review before a simulator change. Scratch `/data/ycfeng/tmp/d31_item4_20261029/`.
+No task GPU job, new prediction input, or G/E rerun.
 
 ## Latest continuation state — queue diagnostic complete
 

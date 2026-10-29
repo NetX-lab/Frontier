@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
 | 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Accept no-price review and start the single-shape queue-matched diagnostic. |
 | 2026-10-29 | Record stage04 terminal success, complete paired artifacts and active numerical analysis. |
@@ -442,6 +443,9 @@ Calibration order for E, after the first error table:
       lanes, and compare with the native 32 ms. (c) Short design note and codex review, then
       rerun G and E with the corrected cadence; accept only if G TTFT improves on `w01_q2`
       without E leaving its band. Fix the real-batch join in the probe's `summarize.py` first.
+      Completed prerequisite: `summarize_wave_probe.py` restores 16/16 real joins in both
+      retained logs; dummy summaries are unchanged. See `test_report_2026-10-29_item4_join.md`.
+      Native host bounds and the 112 ms component split are in progress.
    Two smaller DP4 parts stay open: Frontier's solo prefill is about 60 ms above the native
    minimum, and the prefill-to-first-token handoff is about 28 ms low.
 5. DP4 decode device-body gap (opened 2026-10-29; diagnostic evidence in `progress.md`). At

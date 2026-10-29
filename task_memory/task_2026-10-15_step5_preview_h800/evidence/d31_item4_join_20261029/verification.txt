@@ -1,0 +1,21 @@
+Python 3.10.6 (/usr/bin/python3); standard library only
+PASS h200_64_q2: legacy 0/16 -> FIFO real batches 16/16; unique requests 16/16; timestamps ordered 16/16; dummy summary lines 17/17 byte-identical; row counts/header unchanged
+backlog_ms mean 0.0 median 0.0 min 0.0 max 0.0
+prefill_ms mean 740.7 median 740.4 min 689.7 max 796.5
+dummy device span ms: n 240 median 112.34 mean 227.70
+legacy FIFO join: real_batches 16/16 requests 16/16 dummy_passes 240/240; unmatched 0 ambiguous 0
+PASS h200_64_wave: legacy 0/16 -> FIFO real batches 16/16; unique requests 16/16; timestamps ordered 16/16; dummy summary lines 17/17 byte-identical; row counts/header unchanged
+backlog_ms mean 293.0 median 0.6 min 0.0 max 1374.8
+prefill_ms mean 1344.2 median 1343.8 min 689.7 max 2127.3
+dummy device span ms: n 304 median 112.34 mean 198.28
+legacy FIFO join: real_batches 16/16 requests 16/16 dummy_passes 304/304; unmatched 0 ambiguous 0
+PASS mutable-ordinal counterexample: 3/3 exact request rows; shuffled log, interleaved lanes, queued real work, shared real/dummy ordinal
+PASS rejects missing real end: unmatched real records lane 0: issues 2 stage_ends 1
+PASS rejects extra real end: unmatched real records lane 0: issues 2 stage_ends 3
+PASS rejects tied real issues: ambiguous FIFO order lane 0: tied real issues
+PASS rejects stage overlap: overlapping stages violate single-stage FIFO lane 0
+PASS rejects stage before issue: invalid issue <= stage_start <= stage_end for real_issue lane 0 ordinal 9: 1.0 <= 0.0 <= 5.0
+PASS rejects duplicate request: request coverage mismatch: missing [2]; duplicate [0]
+PASS rejects missing dummy end: unmatched dummy records: issues_without_end [(0, 7)]; ends_without_issue []
+PASS rejects duplicate dummy end: duplicate dummy stage end key (0, 7)
+PASS invalid CLI: exit 2, explicit unmatched error, no partial output file

@@ -1,0 +1,40 @@
+rows 944 real_issue 16 dummy_issue 304 host_tick 260 dummy_blocking_end 44
+req lane arrival_s issue_s dev_start_s dev_end_s backlog_ms queued_dummy prefill_ms exec_ms
+  0 0    0.000    0.000    0.000    0.690      0.0   0    689.7   689.7
+  1 1    1.000    1.000    2.375    3.064   1374.8  13   2064.5   689.7
+  3 3    3.000    3.064    3.064    4.127      0.6   0   1127.3  1062.8
+  2 2    2.000    3.064    3.064    4.127      0.6   0   2127.3  1062.8
+  4 0    4.000    4.127    4.127    4.817      0.6   0    817.0   689.7
+  5 1    5.000    5.000    6.277    6.967   1277.4  12   1967.1   689.7
+  6 2    6.000    6.967    6.967    7.657      0.6   0   1656.8   689.7
+  7 3    7.000    7.656    7.657    8.346      0.6   0   1346.5   689.7
+  8 0    8.000    8.346    8.346    9.036      0.6   0   1036.2   689.7
+  9 1    9.000    9.036    9.036    9.726      0.6   0    725.9   689.7
+ 10 2   10.000   10.000   10.962   11.651    961.6   9   1651.3   689.7
+ 11 3   11.000   11.651   11.651   12.341      0.6   0   1341.0   689.7
+ 12 0   12.000   12.340   12.341   13.031      0.6   0   1030.7   689.7
+ 13 1   13.000   13.030   13.031   13.720      0.6   0    720.4   689.7
+ 14 2   14.000   14.000   15.068   15.758   1068.5  10   1758.2   689.7
+ 15 3   15.000   15.758   15.758   16.448      0.6   0   1447.9   689.7
+backlog_ms mean 293.0 median 0.6 min 0.0 max 1374.8
+prefill_ms mean 1344.2 median 1343.8 min 689.7 max 2127.3
+window 0 [0,1) dummy_issues_per_lane [15, 16, 16, 16] last_dummy_device_end_minus_arrival_ms [2374.8, 2374.8, 2374.8, 2374.8]
+window 1 [1,2) dummy_issues_per_lane [0, 0, 1, 1] last_dummy_device_end_minus_arrival_ms [None, None, 2063.9, 2063.9]
+window 2 [2,3) dummy_issues_per_lane [1, 0, 0, 0] last_dummy_device_end_minus_arrival_ms [1063.9, None, None, None]
+window 3 [3,4) dummy_issues_per_lane [1, 1, 0, 0] last_dummy_device_end_minus_arrival_ms [1126.7, 1126.7, None, None]
+window 4 [4,5) dummy_issues_per_lane [13, 14, 14, 14] last_dummy_device_end_minus_arrival_ms [2277.4, 2277.4, 2277.4, 2277.4]
+window 5 [5,6) dummy_issues_per_lane [0, 0, 1, 1] last_dummy_device_end_minus_arrival_ms [None, None, 1966.6, 1966.6]
+window 6 [6,7) dummy_issues_per_lane [2, 1, 0, 1] last_dummy_device_end_minus_arrival_ms [1656.2, 1656.2, None, 1656.2]
+window 7 [7,8) dummy_issues_per_lane [1, 1, 1, 0] last_dummy_device_end_minus_arrival_ms [1345.9, 1345.9, 1345.9, None]
+window 8 [8,9) dummy_issues_per_lane [0, 1, 1, 1] last_dummy_device_end_minus_arrival_ms [None, 1035.6, 1035.6, 1035.6]
+window 9 [9,10) dummy_issues_per_lane [12, 11, 12, 12] last_dummy_device_end_minus_arrival_ms [1961.6, 1961.6, 1961.6, 1961.6]
+window 10 [10,11) dummy_issues_per_lane [1, 1, 0, 1] last_dummy_device_end_minus_arrival_ms [1650.8, 1650.8, None, 1650.8]
+window 11 [11,12) dummy_issues_per_lane [1, 1, 1, 0] last_dummy_device_end_minus_arrival_ms [1340.4, 1340.4, 1340.4, None]
+window 12 [12,13) dummy_issues_per_lane [0, 1, 1, 1] last_dummy_device_end_minus_arrival_ms [None, 1030.1, 1030.1, 1030.1]
+window 13 [13,14) dummy_issues_per_lane [13, 12, 13, 13] last_dummy_device_end_minus_arrival_ms [2068.5, 2068.5, 2068.5, 2068.5]
+window 14 [14,15) dummy_issues_per_lane [0, 1, 0, 1] last_dummy_device_end_minus_arrival_ms [None, 1757.6, None, 1757.6]
+window 15 [15,inf) dummy_issues_per_lane [16, 15, 15, 14] last_dummy_device_end_minus_arrival_ms [3020.6, 3020.6, 3020.6, 3020.6]
+dummy device span ms: n 304 median 112.34 mean 198.28
+legacy FIFO join: real_batches 16/16 requests 16/16 dummy_passes 304/304; unmatched 0 ambiguous 0
+scope: one replica, one stage, FIFO per lane, one real batch per request; real ordinals are mutable sync-room IDs; dummy ordinals are forward_index.
+timing: dev_start_s = stage_end t - exec_s; dev_end_s = stage_end t; exec_s/exec_ms and dummy device span include waits inside the stage, not isolated GPU compute; backlog_ms is the wait before stage start.
