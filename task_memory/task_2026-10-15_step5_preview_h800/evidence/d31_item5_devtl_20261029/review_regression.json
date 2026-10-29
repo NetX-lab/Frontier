@@ -1,0 +1,31 @@
+{
+  "matched_groups_before": 26,
+  "matched_groups_after": 26,
+  "summary_identical": true,
+  "steps_identical": true,
+  "max_absolute_closure_us": 0.003111328129307367,
+  "moe_layers": 88,
+  "matching": {
+    "rejected_reference_steps": {
+      "mixed_prefill": 3
+    },
+    "unmatched_steps_by_rank": {
+      "dp0_tp0": 0,
+      "dp0_tp1": 0,
+      "dp0_tp2": 0,
+      "dp0_tp3": 0,
+      "dp0_tp4": 0,
+      "dp0_tp5": 0,
+      "dp0_tp6": 0,
+      "dp0_tp7": 0,
+      "dp1_tp0": 0,
+      "dp1_tp1": 0,
+      "dp1_tp2": 0,
+      "dp1_tp3": 0,
+      "dp1_tp4": 0,
+      "dp1_tp5": 0,
+      "dp1_tp6": 0,
+      "dp1_tp7": 0
+    }
+  }
+}

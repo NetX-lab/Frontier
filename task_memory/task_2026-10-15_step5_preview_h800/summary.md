@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Close the Item 5 analyzer review with 24 passing checks; native DP4 evidence remains pending. |
+| 2026-10-29 | Item 5 resumed: unique DP4 diagnostic RJob queued after stage checks; phase-analysis code and tests committed. |
 | 2026-10-29 | Update the current status: item 4 reruns (queue of two kept: G TTFT −8.0%, TPOT −10.2%; E within 5.4%; the cadence is not admitted), item 5 (DP4 device-body gap) opened, next steps and the handoff rewritten. |
 | 2026-10-27 | Update the current status: item 3 done (E host within 4.1%, G host TTFT −12.9%, TPOT −9.6%), item 4 (DP wave tail) opened, next steps rewritten. |
 | 2026-10-27 | Update the current status: h200_32 sweep03 result and E against it (14/14 pass, TPOT −13.9%), item 3 Frontier side implemented and checked. |
@@ -215,6 +217,15 @@ Status as of 2026-10-29:
   the native DP4 decode step runs 56.8–59.4 ms on the device; Frontier's DP4 device body is
   about 50 ms. At DP2 the two agree within about 1 ms. This is most of the G TPOT error. A
   native h200_64 decode device timeline would attribute it by phase.
+- **Item 5 execution (2026-10-29, continuation).** Stage and offline checks are complete
+  (`88a9c27f`), using the clean `f111e1c3` native harness, the pinned routing image, a 780 s
+  sweep, and profiler windows at 36/48/60 s. Pi submitted `exp-1029-175619-544883` at 09:56:19
+  UTC, exactly 64 H200, non-preemptible, `step_main`; currently queued. Local launcher PID
+  `499188` must remain alive. New DP4 diagnostic analysis (`abdf2fda`) passes 24 focused tests
+  after the review correction for jointly truncated forwards; every retained DP2 step and
+  summary value is unchanged. The analyzer now requires `--moe-layers 88`. Native results and phase attribution remain
+  pending. Report: `test_report_2026-10-29_item5_device_timeline.md`; execution directory:
+  `/data/ycfeng/tmp/ds4_runs/d31-h20064-devtl-submit-1029a/`.
 - **Native kernel compiles.** Most of the native TTFT/TPOT tail comes from just-in-time compiles
   of the DSA scoring kernel during the measured repeats (about 0.4 s per compile, 84, 54 and 34
   stall events in the three h200_32 repeats). A native length sweep before the first repeat
@@ -232,9 +243,10 @@ Status as of 2026-10-29:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Item 5: build, verify and dry-run a native h200_64 decode device-timeline stage (64 H200,
-     non-preemptible, like `h200_32_devtl01`), submit through Pi when no other session GPU job
-     runs, and compare phase by phase with the Frontier DP4 step curve.
+  1. Item 5: monitor the already submitted `exp-1029-175619-544883` through its existing Pi
+     session; do not rebuild or resubmit it. Once native evidence exists, inspect the three
+     windows, compare phases with the Frontier DP4 step curve, and make only evidence-backed
+     operator/collective corrections under D31.10 before rerunning G.
   2. Item 4 step 4: measure the native bound on dummy steps queued ahead of the device, split
      Frontier's 112 ms dummy device span, fix the cadence model, and rerun G/E.
   3. Item 2b: the decode operator fixes (routed-expert token counts, collective statistic,

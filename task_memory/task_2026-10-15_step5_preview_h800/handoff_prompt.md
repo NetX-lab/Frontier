@@ -4,7 +4,21 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Preserve the final reviewed analyzer command and regression evidence; original job remains queued. |
+| 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
+
+## Current continuation state — 2026-10-29
+
+This update supersedes the Item 5 build/submission instruction in the original handoff below.
+
+- Item 5 stage is built and verified: `/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage`, clean native source `/data/ycfeng/Frontier/.worktrees/step5-d31-native-f111e1c` at `f111e1c3`. 780 s sweep, windows 36/48/60 s, pinned image/source listing, 64 H200 non-preemptible on `step_main`.
+- Already submitted exactly once: **`exp-1029-175619-544883`**, created 09:56:19 UTC, still Pending in the 10:11:37 UTC read. Launcher PID `499188` and Pi monitoring remain alive. Do not build another stage or resubmit while this job exists.
+- Pi session: `d31-h20064-devtl-submit-1029a`; output `/data/ycfeng/tmp/ds4_runs/d31-h20064-devtl-submit-1029a/output.md`, continuous phase history `scratch/poll_1029a.log`. Platform operations stay through Pi. The lead may read these local receipts. If that executor turn has ended, resume the same label with an exact-job read/analysis assignment, not another submission.
+- Cloud output: `/mnt/codesign-exp/ycfeng/frontier/step5_native_pd/d31_h200_64_devtl01_20261029`; worker evidence should appear in the stage's `evidence/` directory at archive time.
+- Commits: `88a9c27f` (stage and records), `abdf2fda` (DP4 phase analyzer and regression checks). New `tests/integration/step5_pd/native_decode_critical_path.py` accepts the existing compact export from `/data/ycfeng/tmp/d31_diag/critpath/extract.py`; use `--dp-size 4 --tp-size 8 --moe-layers 88`, supply a clock-offset tolerance and inspect all matching/closure fields. All DP peers are included; old `critpath5.py` cannot be used directly for DP4. 24 checks pass; retained DP2 summary and all steps are unchanged. Reviewer P2 (jointly truncated forwards accepted) is closed after requiring the configured MoE layer count and terminal TP logits AllGather. This output is diagnostic only.
+- Full records: `test_report_2026-10-29_item5_device_timeline.md`, `evidence/d31_item5_devtl_20261029/`, and the first section of `progress.md`. No new GPU measurements, prediction prices or G/E runs yet. G remains 6/14 failures at 10%; E remains exploratory.
+- Next: obtain this job's terminal/business evidence, analyze actual DP4 windows and choose the measured operator/collective correction; then rerun G. Item 4 step 4 and Item 2b retain the original order and acceptance criteria.
 
 Copy the block below into the new session.
 

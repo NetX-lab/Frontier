@@ -4,7 +4,8 @@
 
 | Date | Change |
 | --- | --- |
-| 2026-10-29 | Check the resumed route after offline stage preparation. |
+| 2026-10-29 | Recheck after the complete-forward review correction; retain the native dependency and stop tooling expansion. |
+| 2026-10-29 | Check the resumed route through the verified analyzer review correction. |
 
 ## 1. 规划完成情况
 
@@ -19,7 +20,7 @@
 | Item 3 DP4 host term | PASS | 已采纳的 DP4 profile；DP2 acceptance 另行暂缓。 |
 | Item 4 queue depth 2 | PASS | w01_q2 结果支持保留。 |
 | Item 4 原 dummy cadence | FAILED | G TTFT +44.9%，未采纳。 |
-| Item 5 stage/native/attribution | TODO | 新 stage verify/dry-run 完成，唯一 RJob 已排队；DP4 分析检查21通过，尚无 native 结果。 |
+| Item 5 stage/native/attribution | TODO | 新 stage verify/dry-run 完成，唯一 RJob 已排队；DP4 分析检查24通过，review P2 已关闭，尚无 native 结果。 |
 | Item 4 step 4 | TODO | 按用户顺序等待 Item 5。 |
 | Item 2b | TODO | 按用户顺序等待 Item 5/4，合并共用修正。 |
 | G 最终 10% gate | TODO | w01_q2 失败 6/14。 |
@@ -28,16 +29,16 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** f111e1c3 handoff 至本轮 stage verify/dry-run｜**当前前沿：** Item 5 native DP4 device timeline
+**检测窗口：** f111e1c3 handoff 至 abdf2fda 的完整 forward review 修正｜**当前前沿：** Item 5 native DP4 device timeline
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1 工具打磨 | CLEAR | 复用 canonical_stage；新增工作仅准备请求的三段窗口。 |
+| D1 工具打磨 | CLEAR | 复用 canonical_stage；新增工作仅准备请求的三段窗口及 DP4 归因；完整性回归通过后停止扩展工具。 |
 | D2 细节反复重试 | CLEAR | 一次新 stage build 成功；未提交重复 GPU 作业。 |
 | D3 支线问题修补 | CLEAR | 六个暂缓事项未动。 |
 | D4 可并行任务停滞 | CLEAR | 用户明确规定 Item 5→4→2b；GPU 只能一项64卡作业。 |
 | D5 超范围镀金 | CLEAR | 无新增模拟能力或预测方法。 |
-| D6 分析空转 | CLEAR | 读完 handoff 后完成 fresh stage 和 verify/dry-run，Pi 执行中。 |
+| D6 分析空转 | CLEAR | stage 和 DP4 分析器已验证，唯一作业排队；没有进入后续 item 或重复分析已完成内容。 |
 | D7 路线违背 | CLEAR | 沿用 D31.10，诊断结果不进入预测。 |
 
 **文档检查：** S1–S6 均未发现新的明显缺陷；历史 ticket 内容由 Current plan — D31 明确取代。
@@ -60,4 +61,4 @@
 
 1. Offline stage PASS 不表示 native 执行或精度通过。
 2. G 仍失败 6/14；新 trace 只回答 7–9 ms 缺口的原因。
-3. 既有 critpath5 使用 DP2 的 `1-dp` peer 假设；DP4 分析已修正为四个 engine 的 collective group，21 项检查通过；新 trace 的 clock offsets 仍需核对。
+3. 既有 critpath5 使用 DP2 的 `1-dp` peer 假设；DP4 分析已修正为四个 engine 的 collective group，24 项检查通过，review P2 已关闭；新 trace 的 clock offsets 仍需核对。

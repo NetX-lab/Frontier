@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Close the truncated-forward review finding; 24 checks pass and retained DP2 steps are identical. |
 | 2026-10-29 | Record the unique queued RJob and DP4 phase-analysis regression checks. |
 | 2026-10-29 | Record offline preparation and Pi execution assignment; native results pending. |
 
@@ -73,3 +74,18 @@ timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m 
 Expected: synthetic DP4 selects the fourth engine when it has the shortest collective duration; missing ranks and duplicate/mixed steps cannot count as full coverage; overlap is excluded; each step's components close to its span. Actual: **21 passed**, including the existing timeline checks. Real DP2 export: **26 matched groups**, three mixed groups explicitly excluded, all 16 ranks matched, maximum absolute closure error **0.003112 µs**. All five request-count bucket body medians are unchanged from `crit5_load_t016.json` within floating-point roundoff. Detailed per-step result stays in scratch; the body comparison and pytest log are retained in evidence.
 
 Limit: the minimum peer duration estimates transport cost for diagnosis; it is not admitted as a profiling table. The 1,000 µs matching tolerance is an explicit diagnostic input, supported by the prior DP2 endpoint offsets (~150 µs); new DP4 offsets and one-to-one coverage still require inspection. Native DP4 execution, phase attribution and E2E rerun remain pending.
+
+## Review correction: require a complete forward
+
+Reviewer Ohm (`01a1871a-6741-76d2-81e1-3519bbc2c505`) found that all ranks could share a truncated forward and still pass the old signature/closure checks. The analyzer now requires exactly one dispatch and combine per backbone MoE layer plus exactly one terminal TP logits AllGather on every matched rank. `--moe-layers` is required; the staged model configuration contains 88 entries in `text_config.moe_layer_list`. This is model input, not a literal in the analyzer.
+
+Final commands from the main worktree, under the same environment and memory limit as above:
+
+```bash
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_native_decode_critical_path.py tests/unit/test_native_decode_timeline.py --basetemp /data/ycfeng/tmp/d31_pytest/item5_critical02 -p no:cacheprovider -p no:logging -q
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m tests.integration.step5_pd.native_decode_critical_path /data/ycfeng/tmp/d31_diag/critpath/load_t016.json.gz --dp-size 2 --tp-size 8 --max-clock-offset-us 1000 --moe-layers 88 --output /data/ycfeng/tmp/d31_item5_20261029/dp2_critical_path_review01.json
+```
+
+Actual: **24 passed in 0.16 s**. The retained DP2 export still has **26 matched groups**, three mixed groups excluded, no unmatched steps, and identical complete `summary` and `steps` outputs before/after the correction. Maximum absolute closure residual is **0.003111328129307367 µs**. Reviewer independently ran the three new regressions (**3 passed, 5 deselected**) and closed P2 with no remaining concrete finding. This supersedes the initial 21-test result for current source; the earlier command above is historical and lacks the now-required `--moe-layers` argument.
+
+Evidence: `evidence/d31_item5_devtl_20261029/pytest_critical02.log`, `review_regression.json`; review record: `review_2026-10-29_item5_critical_path.md`. No simulator code, predictor options or profiling table changed. Native DP4 attribution and G rerun remain pending.

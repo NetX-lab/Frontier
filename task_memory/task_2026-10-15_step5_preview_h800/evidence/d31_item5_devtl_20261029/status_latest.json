@@ -1,0 +1,9 @@
+{
+  "utc": "2026-10-29T10:10:51Z",
+  "job": "exp-1029-175619-544883",
+  "phase": "Pending",
+  "reason": "RJob is queuing",
+  "startTime": null,
+  "finishTime": null,
+  "replica_phases": {}
+}

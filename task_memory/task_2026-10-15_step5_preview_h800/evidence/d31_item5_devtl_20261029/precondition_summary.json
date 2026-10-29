@@ -1,0 +1,66 @@
+{
+ "captured_utc": "2026-10-29T09:56:08.054448Z",
+ "job_tag_expected": "d31h20064devtl1029a",
+ "ownership_filter": "kubebrain.brainpp.cn/creator == i-fengyicheng",
+ "personal_nonterminal_jobs": {
+  "count": 0,
+  "names_phases_gpus_owner": [],
+  "duplicate_of_job_tag": []
+ },
+ "capacity_snapshot_step_main": {
+  "h200_quota_total": {
+   "H200": 512
+  },
+  "h200_nonpreemptible_used": "496",
+  "nodes": {
+   "gpu_total": 512.0,
+   "gpu_usable": 0.0,
+   "nodes_with_8_usable_gpus": 0,
+   "returned": 64,
+   "total_reported": 64
+  },
+  "note": "snapshot only; zero available is not a submission blocker, the job may queue"
+ },
+ "stage_checks": {
+  "stage_dir": "/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage",
+  "launcher_dir_absent": true,
+  "submission_attempt_json_absent": true,
+  "launcher_log_absent": true,
+  "evidence_dir_absent": true,
+  "diagnostic_kind": "device_timeline",
+  "decode_profile_windows": [
+   [
+    36,
+    42
+   ],
+   [
+    48,
+    54
+   ],
+   [
+    60,
+    66
+   ]
+  ],
+  "length_sweep_duration_s": 780,
+  "replica": 8,
+  "gpu_per_replica": 8,
+  "gpu_total": 64,
+  "within_64_gpu_cap": true,
+  "charged_group": "step_main",
+  "positive_tags": [
+   "H200"
+  ],
+  "preemptible": false,
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "mounts": [
+   "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
+  ],
+  "verify_rc": 0,
+  "manifest_sha256": "5c3acb69017a9088ce20179c4a1bbfa99eadb8fbc15f6ced510496edc78c55d3",
+  "config_sha256": "26cfdb7c9703d0ad5cded67d6ba3a152a80ad92981148a96700a61823677a76e",
+  "runtime_qualification": "UNVERIFIED",
+  "reference_admission": "UNVERIFIED",
+  "profile_window_expectation": "3 windows x max 30 iterations in the first formal replay; expected 9-16 requests per engine"
+ }
+}

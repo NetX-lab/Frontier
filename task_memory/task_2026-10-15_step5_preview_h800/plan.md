@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Item 5 analyzer review closed: 24 passing checks, complete-forward guard and unchanged DP2 results. |
+| 2026-10-29 | Item 5 stage verify/dry-run passed; one native DP4 job queued; DP4 phase analyzer validated on synthetic and retained DP2 evidence. |
 | 2026-10-29 | D31: item 4 step 3 reruns done: PREFILL queue of two kept (G TTFT −8.0%, E +3.1%); the dummy-step cadence overshoots TTFT (G +44.9%, E +65.1%) and is not admitted; item 4 step 4 (bounded host run-ahead, dummy device span) and item 5 (DP4 device-body gap, native h200_64 device timeline) added. |
 | 2026-10-27 | D31: item 4 step 3 code done (`d5b11f63`, fidelity 77/77 identical metrics); cadence profiles DP4 6.014 ms admitted, DP2 4.464 ms exploratory; G/E reruns with queue-of-two and queue-of-two plus cadence started. |
 | 2026-10-27 | D31: item 4 step 1 done (Frontier's PREFILL wave ends after step 1: PREFILL batch queue of one step against native async scheduling's two); item 4 step 2 design written; item 2b fix list corrected with the overlap-free critical path (section 10.1 of the slope report). |
@@ -432,8 +434,18 @@ Calibration order for E, after the first error table:
    1. Native h200_64 decode device timeline (64 H200, non-preemptible, diagnostic only), built
       like `h200_32_devtl01` with `canonical_stage.py`, verified and dry-run, submitted through
       Pi only when no other session GPU job is running.
+      Update 2026-10-29: fresh stage `/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage`
+      built from clean `f111e1c3`, with the routing source listing, 780 s sweep and windows at
+      36/48/60 s (existing probe shows 9–15 requests/engine). Verify and StepMind dry-run pass.
+      Pi submitted the single 64-GPU non-preemptible `step_main` job
+      `exp-1029-175619-544883` at 09:56:19 UTC; currently Pending, local launcher PID 499188.
+      Native worker identity, replay completion and trace availability remain pending.
    2. Compare phase by phase with the Frontier DP4 step curve
       (`evidence/d31_h200_64_frontier_step_curve_20261029.txt`), as was done for DP2.
+      Analyzer prerequisite done: `native_decode_critical_path.py` uses all DP peers instead of
+      the old DP2-only peer lookup. 24 focused checks pass after rejecting jointly truncated
+      forwards; retained DP2 summary and all steps are unchanged. Supply `--moe-layers 88`.
+      Inspect actual DP4 matching offsets and category attribution before choosing a repair.
    3. Fix the cause from op profiling or measured collective rows (D31.10); fold shared fixes
       into item 2b. Rerun G.
 

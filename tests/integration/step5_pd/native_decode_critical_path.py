@@ -4,7 +4,9 @@ This extends the D31 DP2 scratch analysis to the DP4 allgather/reduce-scatter
 path. Rank timelines are matched by their ordered collective endpoints, with
 one-to-one matches and an explicit maximum clock-offset tolerance. Within each
 engine, the last rank to enter a TP collective supplies the preceding segment.
-Overlapping device intervals count once. DP collective duration is split into
+Complete steps must contain one dispatch/combine per configured backbone MoE
+layer and the terminal TP logits all-gather. Overlapping device intervals count
+once. DP collective duration is split into
 the minimum across every DP peer at the same TP rank and the residual wait;
 this is a diagnostic estimate, not an independently measured transport price.
 
@@ -40,7 +42,7 @@ def collective_indices(kernels: list) -> dict[int, str]:
     return result
 
 
-def match_steps(ranks: dict, max_offset_us: float) -> tuple[list, dict]:
+def match_steps(ranks: dict, max_offset_us: float, moe_layers: int) -> tuple[list, dict]:
     """Match complete rank steps; reject duplicate matches and large clock offsets."""
     signatures = {}
     for rank, steps in ranks.items():
@@ -48,22 +50,28 @@ def match_steps(ranks: dict, max_offset_us: float) -> tuple[list, dict]:
         for step in steps:
             kinds = collective_indices(step["kernels"])
             ends = [step["kernels"][i][0] + step["kernels"][i][1] for i in kinds]
-            signatures[rank].append((tuple(kinds.values()), ends))
+            sequence = tuple(kinds.values())
+            counts = Counter(sequence)
+            complete = (counts["dp_all_gather"] == moe_layers
+                        and counts["dp_reduce_scatter"] == moe_layers
+                        and counts["tp_all_gather"] == 1
+                        and sequence[-1] == "tp_all_gather")
+            signatures[rank].append((sequence, ends, complete))
     reference = min(ranks)
     used = defaultdict(set)
     groups, rejected = [], Counter()
     for ref_index, step in enumerate(ranks[reference]):
-        sequence, ends = signatures[reference][ref_index]
-        if not ends or "dp_reduce_scatter" not in sequence:
-            rejected["no_complete_moe_collectives"] += 1
+        sequence, ends, complete = signatures[reference][ref_index]
+        if not complete:
+            rejected["incomplete_forward"] += 1
             continue
         chosen, offsets = {reference: ref_index}, {reference: 0.0}
         for rank in ranks:
             if rank == reference:
                 continue
             candidates = []
-            for index, (other_sequence, other_ends) in enumerate(signatures[rank]):
-                if other_sequence == sequence:
+            for index, (other_sequence, other_ends, other_complete) in enumerate(signatures[rank]):
+                if other_complete and other_sequence == sequence:
                     offset = statistics.median(a - b for a, b in zip(ends, other_ends))
                     candidates.append((abs(offset), index, offset))
             if not candidates:
@@ -151,12 +159,12 @@ def engine_phases(group: dict, dp: int) -> dict:
             "tp_end_spread_p50_us": statistics.median(end_spreads)}
 
 
-def analyze(exports: list, *, dp_size: int, tp_size: int, max_offset_us: float) -> dict:
+def analyze(exports: list, *, dp_size: int, tp_size: int, max_offset_us: float, moe_layers: int) -> dict:
     ranks = {(item["dp"], item["tp"]): item["steps"] for item in exports}
     expected = {(dp, tp) for dp in range(dp_size) for tp in range(tp_size)}
     if len(ranks) != len(exports) or set(ranks) != expected:
         raise ValueError("Expected exactly one trace for every configured DP/TP rank")
-    groups, matching = match_steps(ranks, max_offset_us)
+    groups, matching = match_steps(ranks, max_offset_us, moe_layers)
     records = []
     for ordinal, (group, offsets) in enumerate(groups):
         for dp in range(dp_size):
@@ -175,7 +183,7 @@ def analyze(exports: list, *, dp_size: int, tp_size: int, max_offset_us: float) 
                for field in ("span_ms", "prefix_ms", "body_ms", "tp_end_spread_p50_us")},
             "phase_medians_ms": {name: statistics.median(row["phases_ms"].get(name, 0) for row in rows)
                                  for name in names}}
-    return {"diagnostic_only": True, "dp_size": dp_size, "tp_size": tp_size,
+    return {"diagnostic_only": True, "dp_size": dp_size, "tp_size": tp_size, "moe_layers": moe_layers,
             "matching_tolerance_us": max_offset_us, "matching": matching,
             "matched_groups": len(groups), "summary": summary, "steps": records,
             "limitations": ["Minimum DP-peer duration estimates transport cost; it is not an operator profile.",
@@ -189,12 +197,14 @@ def main() -> int:
     parser.add_argument("--dp-size", type=int, required=True)
     parser.add_argument("--tp-size", type=int, required=True)
     parser.add_argument("--max-clock-offset-us", type=float, required=True)
+    parser.add_argument("--moe-layers", type=int, required=True,
+                        help="Number of backbone MoE layers from the native model configuration")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     with gzip.open(args.kernels, "rt") as handle:
         exports = json.load(handle)
     result = analyze(exports, dp_size=args.dp_size, tp_size=args.tp_size,
-                     max_offset_us=args.max_clock_offset_us)
+                     max_offset_us=args.max_clock_offset_us, moe_layers=args.moe_layers)
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({key: result[key] for key in ("matched_groups", "matching", "summary")}, indent=2))
     return 0
