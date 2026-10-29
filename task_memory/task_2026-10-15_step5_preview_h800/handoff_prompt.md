@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
 | 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
 | 2026-10-29 | Collect failed operator stage: EP32 constructor rejected before timing; C implemented with verification pending. |
 | 2026-10-29 | Record verified finite operator stage and sole queued1-H200 job; C boundary design review continues. |
@@ -46,8 +47,9 @@ container/launcher exit1, zero timing rows. MoEWrapper's EP16-only guard rejects
 the approved EP32 geometry. All8 RCA reads succeeded; selected evidence is in
 evidence/d31_item2b_curves_stage_20261029. Original `_02` stage is immutable.
 
-Next restore the constructor's approved EP16/EP32 scope with direct CPU tests,
-ordinary review and a separate commit; freeze/verify/dry-run a new stage, then
+Constructor recovery is verified on clean5650e2af: direct baseline EP16pass2/EP32fail2,
+then71 passing checks and ordinary review0 findings. See the EP32 constructor
+report. Commit the correction, freeze/verify/dry-run the fresh `_03` stage, then
 submit once through Pi. B prices and rejected E cadence remain unchanged;
 native timing, coverage and final G/E remain pending.
 

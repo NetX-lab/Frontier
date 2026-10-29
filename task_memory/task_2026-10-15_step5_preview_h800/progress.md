@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
 | 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
 | 2026-10-29 | Record verified finite operator stage and sole queued1-H200 job; C boundary design review continues. |
 | 2026-10-29 | Close runtime review and final77/77 fidelity with519/519 clean-cache equality; prepare finite native measurements. |
@@ -257,6 +258,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b EP32 constructor recovery — 2026-10-29 UTC
+
+- completed — C committed independently asde385ec7; no completed runtime/public/fidelity check restarted.
+- completed — Direct constructor regression on clean90aa529b, oneshot Python3.12.13/Torch2.13.0+cu130:2 pass (EP16 FP8/BF16),2 fail (EP32 FP8/BF16) with the exact native ValueError;13.15s. Only GPU component construction/allocation is replaced; real model/group/precision/scope initialization executes. Earlier runtime-Python import failure is preserved, not counted as constructor evidence.
+- completed — Small code change aligns MoEWrapper with main.py's already-approved EP16/EP32 scope. No other EP16 assumptions occur in the inspected MoE producer/native adapter files. Clean candidate5650e2af:71 affected producer/input/L2 checks pass/41.05s,0 skips,14 existing warnings. Volta ordinary review0 findings. Actual CUDA measurement is still required.
+- pending — Fresh `_03` stage recipe is prepared only; do not execute until reviewed source/CPU verification and independent commit. Old `_02` source/stage remains untouched.
 
 ## Item 2b C verified — 2026-10-29 UTC
 

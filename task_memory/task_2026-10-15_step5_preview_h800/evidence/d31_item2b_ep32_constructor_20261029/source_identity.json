@@ -1,0 +1,10 @@
+{
+  "frontier/profiling/moe/moe_wrapper.py": {
+    "sha256": "49ed12c3063c0a90459f6b6f6c54c55b267828f15064ad4ab6bd6b693837e94b",
+    "matches_clean_5650e2af": true
+  },
+  "tests/unit/test_step5_moe_profiling.py": {
+    "sha256": "16e73d2b22d7cf67854bc04228d3ab75c85345402b40e6fbc5f4a0a0d45acef0",
+    "matches_clean_5650e2af": true
+  }
+}

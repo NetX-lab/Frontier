@@ -250,6 +250,51 @@ def test_wrapper_rejects_layer_groups_on_paths_that_ignore_them(updates, message
         MoEWrapper(**kwargs)
 
 
+@pytest.mark.parametrize("expert_parallel_size", [16, 32])
+@pytest.mark.parametrize("group_index", [0, 1])
+def test_position_wrapper_constructor_accepts_both_profiled_geometries(
+    tmp_path, monkeypatch, expert_parallel_size, group_index,
+):
+    from unittest.mock import Mock
+
+    pytest.importorskip("torch")
+    from frontier.profiling.moe import moe_wrapper
+
+    model = ModelConfig.from_model_name(STEP5)
+    group = resolve_routed_layer_groups(model)[group_index]
+    # Replace only GPU component construction and allocation; execute the real wrapper.
+    gating = Mock()
+    gating.cuda.return_value = gating
+    gating.eval.return_value = gating
+    gating.parameters.return_value = ()
+    gating.routing_policy_metadata.return_value = {}
+    factory = Mock(return_value=gating)
+    evict = Mock()
+    prefix_allocation = Mock()
+    monkeypatch.setattr(moe_wrapper, "SigmoidBiasGatingNetwork", factory)
+    monkeypatch.setattr(moe_wrapper, "check_vllm_available", lambda: True)
+    monkeypatch.setattr(moe_wrapper, "check_fp8_available", lambda: True)
+    monkeypatch.setattr(moe_wrapper, "l2_cache_eviction", lambda: evict)
+    monkeypatch.setattr(moe_wrapper.MoEWrapper, "_init_gating_runtime_context_state", prefix_allocation)
+    wrapper = moe_wrapper.MoEWrapper(
+        model_config=model, num_tensor_parallel_workers=1,
+        expert_parallel_size=expert_parallel_size, profile_method="cuda_event", rank=0,
+        output_dir=str(tmp_path), routed_layer_group=group,
+        routing_runtime_path="position_cyclic", block_shape=[128, 128],
+    )
+
+    assert wrapper.num_experts_per_device == 352 // expert_parallel_size
+    assert wrapper.routed_layer_group == group
+    assert wrapper.quantization_mode == ("fp8" if group_index == 0 else "bf16")
+    assert wrapper.block_shape == ([128, 128] if group_index == 0 else None)
+    assert wrapper.activation == SWIGLUSTEP_ACTIVATION
+    assert wrapper.gating is gating
+    assert wrapper._evict_l2 is evict
+    assert factory.call_args.kwargs["routing_runtime_path"] == "position_cyclic"
+    assert factory.call_args.kwargs["router"] == STEP5_ROUTER
+    prefix_allocation.assert_called_once_with()
+
+
 def test_kernel_times_bf16_swiglustep_experts_of_the_last_layers(cuda_runtime):
     torch = cuda_runtime.torch
     cuda_runtime.expert_map.numel.return_value = 352

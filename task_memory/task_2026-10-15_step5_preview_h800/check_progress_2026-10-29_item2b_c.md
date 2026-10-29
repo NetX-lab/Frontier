@@ -8,7 +8,7 @@
 
 ## 1. 规划完成情况
 
-**汇总：** PASS 7｜BLOCKED/FAILED/SKIPPED 3｜TODO 1
+**汇总：** PASS 8｜BLOCKED/FAILED/SKIPPED 3｜TODO 1
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -19,7 +19,8 @@
 | Item2b L2 producer | PASS | 已提交且77/77；native另验 |
 | Item2b A3/D producer/runtime | PASS | a0833acf，既有检查未重跑 |
 | 有限stage准备、单次提交和收取 | PASS | 3441 pins、四条dry run、终态与8/8 RCA |
-| H200 operator measurements | FAILED | EP32在constructor被拒绝；0/2304 rows |
+| H200 operator measurements | FAILED | 原_02在constructor被拒绝；0/2304 rows |
+| EP32 constructor恢复 | PASS | 原失败已复现，修正71 checks/ordinary review0 |
 | Item2b C | PASS | public5/5、review0、clean77/77与519/519 cache相同 |
 | Item5 residual/最终G/E | TODO | 尚无新测量输入；最终10% gate未完成 |
 | B与既有暂缓项 | SKIPPED | 保持原决定 |
@@ -27,7 +28,7 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** 45ee4452与上一stage checkpoint至本轮收取｜**当前前沿：** C已验证；修复operator constructor。
+**检测窗口：** 45ee4452与上一stage checkpoint至本轮收取｜**当前前沿：** C和constructor已验证；新stage。
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
@@ -53,7 +54,7 @@
 
 **接下去的路线：**
 1. C：验证已完成，单独commit；不重复已完成public/fidelity。
-2. 并行constructor修正准备：执行真实constructor的EP16/EP32与FP8/BF16回归 → 完成标志：复现原拒绝、修复并review，单独commit。
+2. Constructor：71 checks与review已通过，独立commit后构建新stage。
 3. 新stage：verify、dry run后通过Pi单次提交 → 完成标志：实际timing、CV与held-out判断；不重用失败stage。
 
 **暂缓事项：** DP2 probe、moe_dp4_late_join、selector failures、FP8、PREFILL output host time、simulator wall time，继续记在plan.md。
@@ -61,5 +62,5 @@
 ## 4. 最值得关注的 3 点
 
 1. GPU失败发生在第一行测量之前，不能以dry run代替真实constructor验证。
-2. C的ordinary review已结束；优先收取现有检查，不重跑已完成A3/D。
+2. C与constructor的review/CPU已完成；不重跑已完成A3/D/C验证。
 3. 有限DECODE operator inputs不等于canonical coverage，G/E仍待实际测量支撑。

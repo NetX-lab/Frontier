@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Original _02 failed before timing at EP32 constructor; recover source on CPU before a fresh _03 stage. |
 | 2026-10-29 | Record actual frozen _02 stage and sole queued job; preserve the original recipe below. |
 | 2026-10-29 | Initial draft from inspected source, approved design, and existing profile examples. Limit the first submission to one DECODE TP8/DP4/EP32 package; retain the larger grid only as later coverage. |
 
@@ -13,7 +14,7 @@ The parent froze this recipe at clean source `a0833acf` in
 `/data/ycfeng/Frontier/.worktrees/step5-d31-curves-a0833ac`, built and verified
 `/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage`, and submitted once through
 Pi as `exp-1030-033947-735249`. All four CLI dry runs pass (2,304 cells).
-The job is queued; native validation is pending. Actual run/output suffix is
+The job failed before its first timing row because MoEWrapper retained an EP16-only guard. Terminal artifacts and8/8 RCA reads are collected;0/2304 rows. CPU constructor repair and review precede a new `_03` stage; the recipe and admission criteria below remain unchanged. Actual run/output suffix is
 `_02`, superseding the draft `_01` paths below. Build uses runtime Python3.10;
 verification uses oneshot Python3.12 for the bundled offline dependencies.
 See `test_report_2026-10-29_item2b_curves_stage.md` for commands and evidence.

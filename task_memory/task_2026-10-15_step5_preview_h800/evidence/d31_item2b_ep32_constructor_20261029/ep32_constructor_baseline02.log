@@ -1,0 +1,370 @@
+.F.F                                                                     [100%]
+=================================== FAILURES ===================================
+___ test_position_wrapper_constructor_accepts_both_profiled_geometries[0-32] ___
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_ep32_constructor_baseline02/test_position_wrapper_construc1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fb05873b320>
+expert_parallel_size = 32, group_index = 0
+
+    @pytest.mark.parametrize("expert_parallel_size", [16, 32])
+    @pytest.mark.parametrize("group_index", [0, 1])
+    def test_position_wrapper_constructor_accepts_both_profiled_geometries(
+        tmp_path, monkeypatch, expert_parallel_size, group_index,
+    ):
+        from unittest.mock import Mock
+
+        pytest.importorskip("torch")
+        from frontier.profiling.moe import moe_wrapper
+
+        model = ModelConfig.from_model_name(STEP5)
+        group = resolve_routed_layer_groups(model)[group_index]
+        # Replace only GPU component construction and allocation; execute the real wrapper.
+        gating = Mock()
+        gating.cuda.return_value = gating
+        gating.eval.return_value = gating
+        gating.parameters.return_value = ()
+        gating.routing_policy_metadata.return_value = {}
+        factory = Mock(return_value=gating)
+        evict = Mock()
+        prefix_allocation = Mock()
+        monkeypatch.setattr(moe_wrapper, "SigmoidBiasGatingNetwork", factory)
+        monkeypatch.setattr(moe_wrapper, "check_vllm_available", lambda: True)
+        monkeypatch.setattr(moe_wrapper, "check_fp8_available", lambda: True)
+        monkeypatch.setattr(moe_wrapper, "l2_cache_eviction", lambda: evict)
+        monkeypatch.setattr(moe_wrapper.MoEWrapper, "_init_gating_runtime_context_state", prefix_allocation)
+>       wrapper = moe_wrapper.MoEWrapper(
+            model_config=model, num_tensor_parallel_workers=1,
+            expert_parallel_size=expert_parallel_size, profile_method="cuda_event", rank=0,
+            output_dir=str(tmp_path), routed_layer_group=group,
+            routing_runtime_path="position_cyclic", block_shape=[128, 128],
+        )
+
+tests/unit/test_step5_moe_profiling.py:279:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <frontier.profiling.moe.moe_wrapper.MoEWrapper object at 0x7fb05873bec0>
+model_config = <frontier.profiling.common.model_config.ModelConfig object at 0x7fb05873b890>
+num_tensor_parallel_workers = 1, expert_parallel_size = 32
+profile_method = 'cuda_event', rank = 0
+output_dir = '/data/ycfeng/tmp/d31_pytest/item2b_ep32_constructor_baseline02/test_position_wrapper_construc1'
+use_vllm_kernel = True, use_fp8 = False, per_channel_quant = False
+block_shape = [128, 128], routing_runtime_path = 'position_cyclic'
+gating_runtime_context = 'standalone_legacy'
+routed_layer_group = RoutedLayerGroup(layer_ids=(3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 2...', uses_selection_bias=True, renormalize=True, routed_scaling_factor=3.0, gate_precision=<PrecisionType.FP32: 'fp32'>))
+
+    def __init__(
+        self,
+        model_config: ModelConfig,
+        num_tensor_parallel_workers: int,
+        expert_parallel_size: int,
+        profile_method: str,
+        rank: int,
+        output_dir: str,
+        use_vllm_kernel: bool = True,  # New parameter for load imbalance profiling
+        use_fp8: bool = False,  # Enable FP8 W8A8 quantization profiling
+        per_channel_quant: bool = False,  # Per-channel vs per-tensor quantization
+        block_shape: Optional[List[int]] = None,  # Block-wise quantization shape (e.g., [128, 128])
+        routing_runtime_path: str = "standard_fused_topk",
+        gating_runtime_context: str = DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
+        routed_layer_group: Optional[RoutedLayerGroup] = None,
+    ):
+        """``routed_layer_group`` selects the expert precision, activation and
+        router of one group of routed layers; without it every routed layer
+        uses the model-wide precision, SiLU experts and softmax top-k routing.
+        """
+        super().__init__()
+
+        # Validate that this is a MoE model
+        if not model_config.is_moe:
+            raise ValueError(
+                f"MoEWrapper requires a MoE model (is_moe=True), "
+                f"but got model {model_config.name} with is_moe=False"
+            )
+        if routed_layer_group is not None:
+            if not use_vllm_kernel:
+                raise ValueError(
+                    "Routed layer groups require vLLM fused kernel profiling "
+                    "(use_vllm_kernel=True); the per-expert loop runs SiLU experts only."
+                )
+            if routing_runtime_path not in ("standard_fused_topk", "position_cyclic"):
+                raise ValueError(
+                    "Routed layer groups time their own router; "
+                    f"routing_runtime_path={routing_runtime_path!r} replaces it."
+                )
+
+        self.profile_method = normalize_profile_method(profile_method)
+        self.timer_stats_store = TimerStatsStore(profile_method=self.profile_method)
+
+        # Store model config and extract MoE-specific parameters
+        self.model_config = model_config
+        configure_quantization_manager_for_model_name(self.model_config.name)
+        self.num_tensor_parallel_workers = num_tensor_parallel_workers
+        self.expert_parallel_size = expert_parallel_size
+        self.rank = rank
+        self.output_dir = output_dir
+        self.use_vllm_kernel = use_vllm_kernel  # Flag for using vLLM kernel
+        self.per_channel_quant = per_channel_quant  # Per-channel quantization flag
+        self.routed_layer_group = routed_layer_group
+        self.activation = (
+            SILU_ACTIVATION if routed_layer_group is None else routed_layer_group.activation
+        )
+        self.routing_runtime_path = routing_runtime_path
+        self.routing_runtime_metadata = get_routing_runtime_metadata(
+            routing_runtime_path
+        )
+        self.gating_runtime_context_metadata = get_moe_gating_runtime_context_metadata(
+            gating_runtime_context
+        )
+        self.gating_runtime_context = self.gating_runtime_context_metadata[
+            "gating_runtime_context"
+        ]
+
+        # Extract MoE parameters from ModelConfig
+        self.hidden_dim = model_config.embedding_dim
+        routed_contract = self._resolve_routed_layer_contract()
+        self.expert_hidden_dim = routed_contract.effective_ffn_width
+        self.num_experts = model_config.num_experts
+        self.router_topk = model_config.num_experts_per_tok
+        self.use_gated = model_config.use_gated_mlp
+        self._dtype = model_config.dtype
+        if routed_layer_group is None:
+            precision = get_operation_precision("moe_grouped_gemm")
+        else:
+            precision = routed_layer_group.precision
+        use_fp8_from_manager = precision == PrecisionType.FP8
+        use_mxfp4_from_manager = precision == PrecisionType.FP4
+        quantization_mode = validate_moe_quantization_mode(
+            use_fp8=use_fp8_from_manager,
+            use_mxfp4=use_mxfp4_from_manager,
+        )
+        if (
+            use_fp8_from_manager or use_mxfp4_from_manager
+        ) and not self.use_vllm_kernel:
+            raise ValueError(
+                "Quantized moe_grouped_gemm requires vLLM fused kernel profiling "
+                "(use_vllm_kernel=True)."
+            )
+        if use_fp8_from_manager:
+            if not check_vllm_available():
+                raise ImportError(
+                    "vLLM fused MoE kernel is unavailable for FP8 moe_grouped_gemm profiling."
+                )
+            if not check_fp8_available():
+                raise ImportError(
+                    "vLLM FP8 quantization utilities are unavailable for moe_grouped_gemm profiling."
+                )
+        if use_mxfp4_from_manager:
+            validate_mxfp4_runtime(model_type=model_config.model_type)
+        self.use_fp8 = use_fp8_from_manager
+        self.use_mxfp4 = use_mxfp4_from_manager
+        self.quantization_mode = quantization_mode
+        # The model's weight block shape applies only to its FP8 experts.
+        self.block_shape = block_shape if self.use_fp8 else None
+
+        # Calculate num_experts_per_device based on EP
+        # EP is a distribution parameter: it determines how experts are distributed across devices
+        # For profiling, we calculate the number of experts each device handles
+        if self.num_experts % expert_parallel_size != 0:
+            raise ValueError(
+                f"num_experts ({self.num_experts}) must be divisible by "
+                f"expert_parallel_size ({expert_parallel_size})"
+            )
+        self.num_experts_per_device = self.num_experts // expert_parallel_size
+        if routing_runtime_path == "position_cyclic" and (routed_layer_group is None
+                or model_config.get_model_architecture_profile().profile_id != "step5"
+                or num_tensor_parallel_workers != 1 or expert_parallel_size != 16):
+>           raise ValueError("Position profiling requires a resolved Step routed group at MoE-TP1/EP16")
+E           ValueError: Position profiling requires a resolved Step routed group at MoE-TP1/EP16
+
+frontier/profiling/moe/moe_wrapper.py:202: ValueError
+----------------------------- Captured stdout call -----------------------------
+INFO 04:02:14 quantization_manager.py:289] Quantization configured from model config: model=stepfun-ai/Step-5-Preview default=BF16 quant_method=fp8
+___ test_position_wrapper_constructor_accepts_both_profiled_geometries[1-32] ___
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_ep32_constructor_baseline02/test_position_wrapper_construc3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fb058552ed0>
+expert_parallel_size = 32, group_index = 1
+
+    @pytest.mark.parametrize("expert_parallel_size", [16, 32])
+    @pytest.mark.parametrize("group_index", [0, 1])
+    def test_position_wrapper_constructor_accepts_both_profiled_geometries(
+        tmp_path, monkeypatch, expert_parallel_size, group_index,
+    ):
+        from unittest.mock import Mock
+
+        pytest.importorskip("torch")
+        from frontier.profiling.moe import moe_wrapper
+
+        model = ModelConfig.from_model_name(STEP5)
+        group = resolve_routed_layer_groups(model)[group_index]
+        # Replace only GPU component construction and allocation; execute the real wrapper.
+        gating = Mock()
+        gating.cuda.return_value = gating
+        gating.eval.return_value = gating
+        gating.parameters.return_value = ()
+        gating.routing_policy_metadata.return_value = {}
+        factory = Mock(return_value=gating)
+        evict = Mock()
+        prefix_allocation = Mock()
+        monkeypatch.setattr(moe_wrapper, "SigmoidBiasGatingNetwork", factory)
+        monkeypatch.setattr(moe_wrapper, "check_vllm_available", lambda: True)
+        monkeypatch.setattr(moe_wrapper, "check_fp8_available", lambda: True)
+        monkeypatch.setattr(moe_wrapper, "l2_cache_eviction", lambda: evict)
+        monkeypatch.setattr(moe_wrapper.MoEWrapper, "_init_gating_runtime_context_state", prefix_allocation)
+>       wrapper = moe_wrapper.MoEWrapper(
+            model_config=model, num_tensor_parallel_workers=1,
+            expert_parallel_size=expert_parallel_size, profile_method="cuda_event", rank=0,
+            output_dir=str(tmp_path), routed_layer_group=group,
+            routing_runtime_path="position_cyclic", block_shape=[128, 128],
+        )
+
+tests/unit/test_step5_moe_profiling.py:279:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <frontier.profiling.moe.moe_wrapper.MoEWrapper object at 0x7fb0585537d0>
+model_config = <frontier.profiling.common.model_config.ModelConfig object at 0x7fb0585526c0>
+num_tensor_parallel_workers = 1, expert_parallel_size = 32
+profile_method = 'cuda_event', rank = 0
+output_dir = '/data/ycfeng/tmp/d31_pytest/item2b_ep32_constructor_baseline02/test_position_wrapper_construc3'
+use_vllm_kernel = True, use_fp8 = False, per_channel_quant = False
+block_shape = [128, 128], routing_runtime_path = 'position_cyclic'
+gating_runtime_context = 'standalone_legacy'
+routed_layer_group = RoutedLayerGroup(layer_ids=(88, 89, 90), precision=<PrecisionType.BF16: 'bf16'>, activation='swiglustep', router=Route...', uses_selection_bias=True, renormalize=True, routed_scaling_factor=3.0, gate_precision=<PrecisionType.FP32: 'fp32'>))
+
+    def __init__(
+        self,
+        model_config: ModelConfig,
+        num_tensor_parallel_workers: int,
+        expert_parallel_size: int,
+        profile_method: str,
+        rank: int,
+        output_dir: str,
+        use_vllm_kernel: bool = True,  # New parameter for load imbalance profiling
+        use_fp8: bool = False,  # Enable FP8 W8A8 quantization profiling
+        per_channel_quant: bool = False,  # Per-channel vs per-tensor quantization
+        block_shape: Optional[List[int]] = None,  # Block-wise quantization shape (e.g., [128, 128])
+        routing_runtime_path: str = "standard_fused_topk",
+        gating_runtime_context: str = DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
+        routed_layer_group: Optional[RoutedLayerGroup] = None,
+    ):
+        """``routed_layer_group`` selects the expert precision, activation and
+        router of one group of routed layers; without it every routed layer
+        uses the model-wide precision, SiLU experts and softmax top-k routing.
+        """
+        super().__init__()
+
+        # Validate that this is a MoE model
+        if not model_config.is_moe:
+            raise ValueError(
+                f"MoEWrapper requires a MoE model (is_moe=True), "
+                f"but got model {model_config.name} with is_moe=False"
+            )
+        if routed_layer_group is not None:
+            if not use_vllm_kernel:
+                raise ValueError(
+                    "Routed layer groups require vLLM fused kernel profiling "
+                    "(use_vllm_kernel=True); the per-expert loop runs SiLU experts only."
+                )
+            if routing_runtime_path not in ("standard_fused_topk", "position_cyclic"):
+                raise ValueError(
+                    "Routed layer groups time their own router; "
+                    f"routing_runtime_path={routing_runtime_path!r} replaces it."
+                )
+
+        self.profile_method = normalize_profile_method(profile_method)
+        self.timer_stats_store = TimerStatsStore(profile_method=self.profile_method)
+
+        # Store model config and extract MoE-specific parameters
+        self.model_config = model_config
+        configure_quantization_manager_for_model_name(self.model_config.name)
+        self.num_tensor_parallel_workers = num_tensor_parallel_workers
+        self.expert_parallel_size = expert_parallel_size
+        self.rank = rank
+        self.output_dir = output_dir
+        self.use_vllm_kernel = use_vllm_kernel  # Flag for using vLLM kernel
+        self.per_channel_quant = per_channel_quant  # Per-channel quantization flag
+        self.routed_layer_group = routed_layer_group
+        self.activation = (
+            SILU_ACTIVATION if routed_layer_group is None else routed_layer_group.activation
+        )
+        self.routing_runtime_path = routing_runtime_path
+        self.routing_runtime_metadata = get_routing_runtime_metadata(
+            routing_runtime_path
+        )
+        self.gating_runtime_context_metadata = get_moe_gating_runtime_context_metadata(
+            gating_runtime_context
+        )
+        self.gating_runtime_context = self.gating_runtime_context_metadata[
+            "gating_runtime_context"
+        ]
+
+        # Extract MoE parameters from ModelConfig
+        self.hidden_dim = model_config.embedding_dim
+        routed_contract = self._resolve_routed_layer_contract()
+        self.expert_hidden_dim = routed_contract.effective_ffn_width
+        self.num_experts = model_config.num_experts
+        self.router_topk = model_config.num_experts_per_tok
+        self.use_gated = model_config.use_gated_mlp
+        self._dtype = model_config.dtype
+        if routed_layer_group is None:
+            precision = get_operation_precision("moe_grouped_gemm")
+        else:
+            precision = routed_layer_group.precision
+        use_fp8_from_manager = precision == PrecisionType.FP8
+        use_mxfp4_from_manager = precision == PrecisionType.FP4
+        quantization_mode = validate_moe_quantization_mode(
+            use_fp8=use_fp8_from_manager,
+            use_mxfp4=use_mxfp4_from_manager,
+        )
+        if (
+            use_fp8_from_manager or use_mxfp4_from_manager
+        ) and not self.use_vllm_kernel:
+            raise ValueError(
+                "Quantized moe_grouped_gemm requires vLLM fused kernel profiling "
+                "(use_vllm_kernel=True)."
+            )
+        if use_fp8_from_manager:
+            if not check_vllm_available():
+                raise ImportError(
+                    "vLLM fused MoE kernel is unavailable for FP8 moe_grouped_gemm profiling."
+                )
+            if not check_fp8_available():
+                raise ImportError(
+                    "vLLM FP8 quantization utilities are unavailable for moe_grouped_gemm profiling."
+                )
+        if use_mxfp4_from_manager:
+            validate_mxfp4_runtime(model_type=model_config.model_type)
+        self.use_fp8 = use_fp8_from_manager
+        self.use_mxfp4 = use_mxfp4_from_manager
+        self.quantization_mode = quantization_mode
+        # The model's weight block shape applies only to its FP8 experts.
+        self.block_shape = block_shape if self.use_fp8 else None
+
+        # Calculate num_experts_per_device based on EP
+        # EP is a distribution parameter: it determines how experts are distributed across devices
+        # For profiling, we calculate the number of experts each device handles
+        if self.num_experts % expert_parallel_size != 0:
+            raise ValueError(
+                f"num_experts ({self.num_experts}) must be divisible by "
+                f"expert_parallel_size ({expert_parallel_size})"
+            )
+        self.num_experts_per_device = self.num_experts // expert_parallel_size
+        if routing_runtime_path == "position_cyclic" and (routed_layer_group is None
+                or model_config.get_model_architecture_profile().profile_id != "step5"
+                or num_tensor_parallel_workers != 1 or expert_parallel_size != 16):
+>           raise ValueError("Position profiling requires a resolved Step routed group at MoE-TP1/EP16")
+E           ValueError: Position profiling requires a resolved Step routed group at MoE-TP1/EP16
+
+frontier/profiling/moe/moe_wrapper.py:202: ValueError
+----------------------------- Captured stdout call -----------------------------
+INFO 04:02:16 quantization_manager.py:289] Quantization configured from model config: model=stepfun-ai/Step-5-Preview default=BF16 quant_method=fp8
+=============================== warnings summary ===============================
+tests/unit/test_step5_moe_profiling.py: 14 warnings
+  /data/ycfeng/envs/oneshot-opd-py312/lib/python3.12/site-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_step5_moe_profiling.py::test_position_wrapper_constructor_accepts_both_profiled_geometries[0-32]
+FAILED tests/unit/test_step5_moe_profiling.py::test_position_wrapper_constructor_accepts_both_profiled_geometries[1-32]
+2 failed, 2 passed, 38 deselected, 14 warnings in 13.15s

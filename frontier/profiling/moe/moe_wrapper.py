@@ -196,10 +196,15 @@ class MoEWrapper:
                 f"expert_parallel_size ({expert_parallel_size})"
             )
         self.num_experts_per_device = self.num_experts // expert_parallel_size
-        if routing_runtime_path == "position_cyclic" and (routed_layer_group is None
-                or model_config.get_model_architecture_profile().profile_id != "step5"
-                or num_tensor_parallel_workers != 1 or expert_parallel_size != 16):
-            raise ValueError("Position profiling requires a resolved Step routed group at MoE-TP1/EP16")
+        if routing_runtime_path == "position_cyclic" and (
+            routed_layer_group is None
+            or model_config.get_model_architecture_profile().profile_id != "step5"
+            or num_tensor_parallel_workers != 1
+            or expert_parallel_size not in (16, 32)
+        ):
+            raise ValueError(
+                "Position profiling requires a resolved Step routed group at MoE-TP1/EP16 or EP32"
+            )
 
         os.makedirs(f"{self.output_dir}/profiler_traces/", exist_ok=True)
 

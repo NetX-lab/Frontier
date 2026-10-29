@@ -582,3 +582,15 @@ stage component owner and one layer loop, with no redundant boundary-gap path
 to remove. Four lines extend that existing owner; extracting a parallel ledger
 would duplicate ownership. The existing later metrics split in
 `docs/general/module-size-exceptions.md` remains the proposed boundary.
+
+## EP32 constructor correction — 2026-10-29 UTC
+
+The failed first finite operator job exposed a third EP16-only validation in
+MoEWrapper.__init__, after the producer's input and CLI validation already
+accepted the reviewed DP4 geometry. Align only that existing guard with EP16/32;
+retain resolved Step routed-group and MoE-TP1 requirements. This restores the
+approved producer path without changing operator scopes, measurements, routing
+prediction, or simulator numbers. A direct CPU constructor check executes actual
+model/group/precision setup with GPU allocation boundaries replaced, covering
+both FP8/BF16 groups and both EP sizes. It reproduces two EP32 rejections before
+repair. Runtime CUDA execution remains the next stage's acceptance boundary.
