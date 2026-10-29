@@ -4,9 +4,10 @@
 
 | Date (UTC) | Change |
 | --- | --- |
+| 2026-10-29 | Collect terminal dependency failure, zero CSV rows, exact traceback and eight RCA reads. |
 | 2026-10-29 | Freeze16d83e79, verify3441 files/four CLI dry runs, and record sole new submission. |
 
-## Result
+## Preparation result (before execution)
 
 Preparation PASS. New stage `_03` uses clean16d83e797ec6f8d6c2041f97455a94a1e8f3212e
 at `/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7`. All3441 packaged
@@ -59,3 +60,34 @@ admitted training rows; evaluate held-out inputs separately with actual/predicte
 values, absolute/relative errors and explicit domain gaps. No new per-operator
 error threshold is invented. B/cadence and D31.10 remain unchanged; final G/E
 await measurement and actual coverage.
+
+## Terminal result — 2026-10-29 20:14 UTC
+
+FAIL for measurement. Container exit1 at20:14:09Z, platform Failed20:14:10Z,
+launcher exit1 at20:14:13.317641Z. The producer completed four source-local
+cells, then its gathered-expert path imported step5_cost, which initializes
+the sklearn predictor package and requires fasteners. The original exception
+is `ModuleNotFoundError: No module named 'fasteners'`. No CSV was persisted:
+0/2304 output rows. The other three producers did not start. Four partial
+traces are retained only as diagnostic artifacts; their contents do not
+establish admitted operator rows.
+
+Identity PASS: one H200/step_main/non-preemptible, creator i-fengyicheng,
+current-host NFS100.96.128.195, fixed image, Python3.12.3/Torch2.13.0+cu130,
+host driver570.124.06 and compatibility libcuda580.82.07. Native preflight
+validated53 source pins and524 import origins. All3441 staged files still
+match their original hashes. This establishes source/worker identity, not
+timing validity.
+
+Pi completed8/8 RCA reads: live/historical Events, exact incident logs, both
+all-operation audits and existing DeepScan. Native traceback/container exit1
+establish the failure. No positive preemption or OOM evidence was returned;
+finite query coverage does not rule out every unsampled host event. Later
+platform cleanup and launcher Job Stop20:14:12.667Z did not initiate the failure.
+No explicit operator stop or resubmission occurred.
+
+Exact results and traceback: `evidence/d31_item2b_curves_stage03_20261029/`.
+Full raw artifacts remain at `/data/ycfeng/tmp/step5_item2b_curves_20261029_03/ops/artifacts`
+and the original cloud root above. Repair the persistent offline dependency
+package and exercise actual imports on the CPU host before preparing a distinct
+stage. The failed stage and timing rules remain unchanged.

@@ -1,0 +1,20 @@
+fasteners MISSING
+scikit-learn MISSING
+scipy MISSING
+numpy 2.2.6
+pandas 3.0.5
+joblib MISSING
+threadpoolctl MISSING
+ddsketch MISSING
+plotly MISSING
+psutil 7.2.2
+torch 2.13.0+cu130
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/profile/frontier/execution_time_predictor/__init__.py", line 4, in <module>
+    from frontier.execution_time_predictor.execution_time_predictor_registry import (
+  File "/profile/frontier/execution_time_predictor/execution_time_predictor_registry.py", line 13, in <module>
+    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
+  File "/profile/frontier/execution_time_predictor/sklearn_execution_time_predictor.py", line 28, in <module>
+    from fasteners import InterProcessReaderWriterLock
+ModuleNotFoundError: No module named 'fasteners'

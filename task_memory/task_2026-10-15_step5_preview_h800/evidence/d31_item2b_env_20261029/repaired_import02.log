@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "python": "3.12.3",
+  "versions": {
+    "fasteners": "0.20",
+    "scikit-learn": "1.7.2",
+    "scipy": "1.15.3",
+    "joblib": "1.6.0",
+    "threadpoolctl": "3.7.0",
+    "ddsketch": "3.0.1",
+    "plotly": "7.1.0",
+    "narwhals": "2.26.0",
+    "numpy": "2.2.6",
+    "pandas": "3.0.5",
+    "torch": "2.13.0+cu130"
+  },
+  "checks": [
+    "actual gathered-feature import",
+    "gathered feature call",
+    "producer output facts import",
+    "dependency closure",
+    "SciPy LP",
+    "sklearn fit/predict",
+    "image numpy/torch preserved"
+  ],
+  "native_cuda_verified": false
+}

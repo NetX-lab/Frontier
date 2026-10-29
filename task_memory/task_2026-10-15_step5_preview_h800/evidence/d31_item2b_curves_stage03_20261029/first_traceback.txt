@@ -1,0 +1,26 @@
+Traceback (most recent call last):
+[rank0]:   File "<frozen runpy>", line 198, in _run_module_as_main
+[rank0]:   File "<frozen runpy>", line 88, in _run_code
+[rank0]:   File "/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage/frontier/profiling/moe/main.py", line 1325, in <module>
+[rank0]:     main()
+[rank0]:   File "/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage/frontier/profiling/moe/main.py", line 1275, in main
+[rank0]:     result_df = profile_model(
+[rank0]:                 ^^^^^^^^^^^^^^
+[rank0]:   File "/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage/frontier/profiling/moe/main.py", line 980, in profile_model
+[rank0]:     result = wrapper.profile(**test_case)
+[rank0]:              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+[rank0]:     return func(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage/frontier/profiling/moe/moe_wrapper.py", line 1075, in profile
+[rank0]:     return self._profile_position_cell(routing_cell)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage/frontier/profiling/moe/moe_wrapper.py", line 1004, in _profile_position_cell
+[rank0]:     from frontier.execution_time_predictor.step5_cost import step5_native_expert_features
+[rank0]:   File "/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage/frontier/execution_time_predictor/__init__.py", line 4, in <module>
+[rank0]:     from frontier.execution_time_predictor.execution_time_predictor_registry import (
+[rank0]:   File "/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage/frontier/execution_time_predictor/execution_time_predictor_registry.py", line 13, in <module>
+[rank0]:     from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
+[rank0]:   File "/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage/frontier/execution_time_predictor/sklearn_execution_time_predictor.py", line 28, in <module>
+[rank0]:     from fasteners import InterProcessReaderWriterLock
+[rank0]: ModuleNotFoundError: No module named 'fasteners'

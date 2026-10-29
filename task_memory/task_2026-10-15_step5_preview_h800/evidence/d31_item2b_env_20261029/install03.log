@@ -1,0 +1,18 @@
+Using CPython 3.12.13 interpreter at: /data/ycfeng/envs/oneshot-opd-py312/bin/python
+Resolved 8 packages in 499ms
+Downloading plotly (9.2MiB)
+Downloading scikit-learn (9.0MiB)
+Downloading scipy (35.6MiB)
+ Downloaded scikit-learn
+ Downloaded scipy
+ Downloaded plotly
+Prepared 8 packages in 742ms
+Installed 8 packages in 68ms
+ + ddsketch==3.0.1
+ + fasteners==0.20
+ + joblib==1.6.0
+ + narwhals==2.26.0
+ + plotly==7.1.0
+ + scikit-learn==1.7.2
+ + scipy==1.15.3
+ + threadpoolctl==3.7.0

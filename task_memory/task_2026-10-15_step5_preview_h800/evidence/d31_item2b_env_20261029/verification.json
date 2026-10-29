@@ -1,0 +1,296 @@
+{
+  "status": "PASS",
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "stage": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage",
+  "source_files": 7733,
+  "manifest_sha256": "6f79ccce8f7ae2687b1dda3b8030255000097f7122763ec601701d49441f9854",
+  "gpus": 1,
+  "preemptible": false,
+  "source_pairs": [
+    [
+      16,
+      0
+    ],
+    [
+      16,
+      1
+    ],
+    [
+      16,
+      8
+    ],
+    [
+      16,
+      9
+    ],
+    [
+      16,
+      10
+    ],
+    [
+      16,
+      11
+    ],
+    [
+      16,
+      12
+    ],
+    [
+      16,
+      13
+    ],
+    [
+      16,
+      14
+    ],
+    [
+      16,
+      15
+    ],
+    [
+      16,
+      16
+    ]
+  ],
+  "dry_runs": [
+    {
+      "invocation": "train_cuda_event",
+      "command": [
+        "/data/ycfeng/envs/oneshot-opd-py312/bin/python",
+        "-B",
+        "-m",
+        "frontier.profiling.moe.main",
+        "--disable_ray",
+        "--num_gpus",
+        "1",
+        "--models",
+        "stepfun-ai/Step-5-Preview",
+        "--num_tensor_parallel_workers",
+        "1",
+        "--expert_parallel_sizes",
+        "32",
+        "--num_tokens_list",
+        "64",
+        "--max_tokens",
+        "64",
+        "--precision",
+        "BF16",
+        "--profile_method",
+        "cuda_event",
+        "--device",
+        "h200",
+        "--load_distributions",
+        "balanced",
+        "--num_samples_per_distribution",
+        "1",
+        "--routing_runtime_path",
+        "position_cyclic",
+        "--output_dir",
+        "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/train/moe",
+        "--yes",
+        "--source_revision",
+        "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "--model_config_revision",
+        "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "--routing_input_file",
+        "profile_artifacts/moe_inputs.json",
+        "--dry_run"
+      ],
+      "status": "PASS",
+      "cells": 864,
+      "groups": [
+        {
+          "moe_layer_ids": "3-87",
+          "moe_routed_precision": "fp8",
+          "moe_activation": "swiglustep"
+        },
+        {
+          "moe_layer_ids": "88-90",
+          "moe_routed_precision": "bf16",
+          "moe_activation": "swiglustep"
+        }
+      ]
+    },
+    {
+      "invocation": "train_record_function",
+      "command": [
+        "/data/ycfeng/envs/oneshot-opd-py312/bin/python",
+        "-B",
+        "-m",
+        "frontier.profiling.moe.main",
+        "--disable_ray",
+        "--num_gpus",
+        "1",
+        "--models",
+        "stepfun-ai/Step-5-Preview",
+        "--num_tensor_parallel_workers",
+        "1",
+        "--expert_parallel_sizes",
+        "32",
+        "--num_tokens_list",
+        "64",
+        "--max_tokens",
+        "64",
+        "--precision",
+        "BF16",
+        "--profile_method",
+        "record_function",
+        "--device",
+        "h200",
+        "--load_distributions",
+        "balanced",
+        "--num_samples_per_distribution",
+        "1",
+        "--routing_runtime_path",
+        "position_cyclic",
+        "--output_dir",
+        "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/train/moe",
+        "--yes",
+        "--source_revision",
+        "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "--model_config_revision",
+        "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "--routing_input_file",
+        "profile_artifacts/moe_inputs.json",
+        "--dry_run"
+      ],
+      "status": "PASS",
+      "cells": 864,
+      "groups": [
+        {
+          "moe_layer_ids": "3-87",
+          "moe_routed_precision": "fp8",
+          "moe_activation": "swiglustep"
+        },
+        {
+          "moe_layer_ids": "88-90",
+          "moe_routed_precision": "bf16",
+          "moe_activation": "swiglustep"
+        }
+      ]
+    },
+    {
+      "invocation": "heldout_cuda_event",
+      "command": [
+        "/data/ycfeng/envs/oneshot-opd-py312/bin/python",
+        "-B",
+        "-m",
+        "frontier.profiling.moe.main",
+        "--disable_ray",
+        "--num_gpus",
+        "1",
+        "--models",
+        "stepfun-ai/Step-5-Preview",
+        "--num_tensor_parallel_workers",
+        "1",
+        "--expert_parallel_sizes",
+        "32",
+        "--num_tokens_list",
+        "64",
+        "--max_tokens",
+        "64",
+        "--precision",
+        "BF16",
+        "--profile_method",
+        "cuda_event",
+        "--device",
+        "h200",
+        "--load_distributions",
+        "balanced",
+        "--num_samples_per_distribution",
+        "1",
+        "--routing_runtime_path",
+        "position_cyclic",
+        "--output_dir",
+        "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/heldout/moe",
+        "--yes",
+        "--source_revision",
+        "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "--model_config_revision",
+        "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "--routing_input_file",
+        "profile_artifacts/moe_inputs_heldout.json",
+        "--dry_run"
+      ],
+      "status": "PASS",
+      "cells": 288,
+      "groups": [
+        {
+          "moe_layer_ids": "3-87",
+          "moe_routed_precision": "fp8",
+          "moe_activation": "swiglustep"
+        },
+        {
+          "moe_layer_ids": "88-90",
+          "moe_routed_precision": "bf16",
+          "moe_activation": "swiglustep"
+        }
+      ]
+    },
+    {
+      "invocation": "heldout_record_function",
+      "command": [
+        "/data/ycfeng/envs/oneshot-opd-py312/bin/python",
+        "-B",
+        "-m",
+        "frontier.profiling.moe.main",
+        "--disable_ray",
+        "--num_gpus",
+        "1",
+        "--models",
+        "stepfun-ai/Step-5-Preview",
+        "--num_tensor_parallel_workers",
+        "1",
+        "--expert_parallel_sizes",
+        "32",
+        "--num_tokens_list",
+        "64",
+        "--max_tokens",
+        "64",
+        "--precision",
+        "BF16",
+        "--profile_method",
+        "record_function",
+        "--device",
+        "h200",
+        "--load_distributions",
+        "balanced",
+        "--num_samples_per_distribution",
+        "1",
+        "--routing_runtime_path",
+        "position_cyclic",
+        "--output_dir",
+        "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/heldout/moe",
+        "--yes",
+        "--source_revision",
+        "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "--model_config_revision",
+        "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "--routing_input_file",
+        "profile_artifacts/moe_inputs_heldout.json",
+        "--dry_run"
+      ],
+      "status": "PASS",
+      "cells": 288,
+      "groups": [
+        {
+          "moe_layer_ids": "3-87",
+          "moe_routed_precision": "fp8",
+          "moe_activation": "swiglustep"
+        },
+        {
+          "moe_layer_ids": "88-90",
+          "moe_routed_precision": "bf16",
+          "moe_activation": "swiglustep"
+        }
+      ]
+    }
+  ],
+  "cells": 2304,
+  "platform_operations": 0,
+  "native_timing_verified": false,
+  "admitted": false
+}

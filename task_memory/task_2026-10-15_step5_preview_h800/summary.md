@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
 | 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
@@ -141,7 +142,7 @@ task. Read these first:
 
 ### Status in plain words
 
-- **Corrected finite operator stage submitted once:** `_03` from clean16d83e79 passes3441 source hashes and four CLI dry runs; input JSONs match the approved finite recipe. Pi session45484 owns `exp-1030-040958-272607`, launcher3152888. Actual worker identity/timing and terminal state remain pending collection. See `test_report_2026-10-29_item2b_curves_stage03.md`. C and constructor checks are complete; do not repeat them.
+- **Stage03 failed and is collected:** exp-1030-040958-272607 reached four source cells before the gathered-feature import failed on missing fasteners; no CSV rows. Container/launcher exit1,8/8 RCA reads, frozen source intact. Same-image CPU dependency repair is verified; stage04 passes7733 hashes and four CLI dry runs, with unchanged inputs/source. Single Pi submission is next. See test_report_2026-10-29_item2b_curves_stage03.md. Completed C/constructor checks are not repeated.
 
 - **Finite operator stage failed before timing:** `_02` passed3441 source hashes and four CLI dry runs, then the sole1-H200 Pi job `exp-1030-033947-735249` failed in MoEWrapper's EP16-only guard with EP32 requested. Container/launcher exit1, zero timing rows. Pi collected terminal evidence and8/8 RCA reads. Preserve the frozen stage; the constructor correction is verified by direct CPU reproduction,71 passing checks and ordinary review0 findings. A new stage is next. C's five-file implementation is verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality. See test_report_2026-10-29_item2b_c.md.
 

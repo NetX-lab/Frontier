@@ -1,0 +1,103 @@
+{
+  "cause": "native_producer_runtime_dependency_failure",
+  "first_exception": "ModuleNotFoundError: No module named 'fasteners'",
+  "first_traceback_file": "first_traceback.txt",
+  "initiating_failure_time_utc": "UNKNOWN: cloud traceback has no per-line timestamp",
+  "import_chain": [
+    "frontier/profiling/moe/moe_wrapper.py:1004 _profile_position_cell expert branch imports step5_native_expert_features",
+    "frontier/execution_time_predictor/__init__.py:4 eagerly imports ExecutionTimePredictorRegistry",
+    "frontier/execution_time_predictor/execution_time_predictor_registry.py:13 eagerly imports SklearnExecutionTimePredictor",
+    "frontier/execution_time_predictor/sklearn_execution_time_predictor.py:28 imports fasteners.InterProcessReaderWriterLock"
+  ],
+  "preflight_gap": "Offline dependency imports verified pandas/dateutil/pytz/tzdata/yaml/tqdm/six and native sources, but did not exercise this eager expert-feature/predictor import. CLI dry runs did not execute it.",
+  "native_failure_classification": "Unmodified native producer failure, not an auxiliary operator-analysis failure; no predictor fitting/serving invocation occurred.",
+  "container": {
+    "name": "default",
+    "state": {
+      "terminated": {
+        "exitCode": 1,
+        "reason": "Error",
+        "message": "user command: exit status 1",
+        "startedAt": "2026-10-29T20:13:23Z",
+        "finishedAt": "2026-10-29T20:14:09Z",
+        "containerID": "containerd://493fca1ac64ea8016a95385b2da31478ab50bf04eb35670f3507e8b930f5b77d"
+      }
+    },
+    "lastState": {},
+    "ready": false,
+    "restartCount": 0,
+    "image": "sha256:c5b699cacd61ca801a528a070a7804e3932328bb7dd109591c21a2c4a51fdb6e",
+    "imageID": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "containerID": "containerd://493fca1ac64ea8016a95385b2da31478ab50bf04eb35670f3507e8b930f5b77d",
+    "started": false
+  },
+  "system_stop_reason": "Some critical tasks failed.",
+  "system_stop_timestamp": "2026-10-29T20:14:10Z",
+  "launcher_cleanup": {
+    "logged_at_utc": "2026-10-29T20:14:12.667Z",
+    "operation": "staged launcher atexit Job Stop",
+    "role": "subsequent cleanup, after native exit and platform failure; not initiating failure"
+  },
+  "operator_explicit_stop_requested": false,
+  "initiating_manual_stop_actor": "UNKNOWN/not evidenced",
+  "initiating_manual_stop_reason": "UNKNOWN/not evidenced",
+  "initiating_manual_stop_request_time": "UNKNOWN/not evidenced",
+  "preemption_evidence": "No positive preemption/reclaim/eviction event in collected exact events; native traceback plus container exit1 establish this workload failure. Event coverage is finite.",
+  "oom_evidence": "No OOMKilled in exact container status; no positive OOM evidence collected. No claim of full node/cgroup monitoring coverage.",
+  "all_operation_audit_observation": "9 RJob records (1 create,8 update) and1 replica create; all data fields null, no stop operation; final queue-controller updates at20:14:10Z are after container exit20:14:09Z.",
+  "existing_deepscan_flows": 0,
+  "sherlock_deeper_reads": "Not needed for this established Python import failure; not queried. No new analysis flow created.",
+  "query_window": {
+    "start": "2026-10-29T20:13:20+00:00",
+    "end": "2026-10-29T20:14:20+00:00"
+  },
+  "query_coverage": {
+    "existing-deepscan": {
+      "ok": true,
+      "count": 0,
+      "pagination_complete": true
+    },
+    "incident-logs": {
+      "ok": true,
+      "count": 113,
+      "pagination_complete": null,
+      "limit": 3000,
+      "limit_reached": false,
+      "exact_traceback_present": false,
+      "limitation": "The retrieved incident snapshot ends at progress3/864; exact final traceback comes from full cloud producer log."
+    },
+    "replica-audit": {
+      "ok": true,
+      "count": 1,
+      "pagination_complete": true
+    },
+    "replica-historical-events": {
+      "ok": true,
+      "count": 1,
+      "pagination_complete": true
+    },
+    "replica-live-events": {
+      "ok": true,
+      "count": 6,
+      "pagination_complete": true
+    },
+    "rjob-audit": {
+      "ok": true,
+      "count": 9,
+      "pagination_complete": true
+    },
+    "rjob-historical-events": {
+      "ok": true,
+      "count": 2,
+      "pagination_complete": true
+    },
+    "rjob-live-events": {
+      "ok": true,
+      "count": 2,
+      "pagination_complete": true
+    }
+  },
+  "collector_exit_code": 0,
+  "repair_performed": false,
+  "resubmission_performed": false
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
 | 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
@@ -384,7 +385,7 @@ Calibration order for E, after the first error table:
       clean candidate27b6609f passes77/77 identical, comparator0, with equal
       clean519/519 cache inventories and no provenance/evidence findings.
       Current12 source/test files match that candidate. This is CPU capability only;
-      H200 observations and canonical coverage remain pending. Finite stage `_02` passed verify and four CLI dry runs (2304 cells), but sole Pi job `exp-1030-033947-735249` failed before timing because MoEWrapper still rejects EP32. Preserve this stage; the constructor is now fixed with direct CPU reproduction,71 passing checks and ordinary review0 findings. Fresh `_03` from clean16d83e79 passes3441 source hashes and four CLI dry runs. Pi submitted once as exp-1030-040958-272607; collect this exact job, with timing/admission still pending. C is source/CPU verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality; see test_report_2026-10-29_item2b_c.md.
+      H200 observations and canonical coverage remain pending. Finite stage `_02` passed verify and four CLI dry runs (2304 cells), but sole Pi job `exp-1030-033947-735249` failed before timing because MoEWrapper still rejects EP32. Preserve this stage; the constructor is now fixed with direct CPU reproduction,71 passing checks and ordinary review0 findings. Fresh `_03` from clean16d83e79 passes3441 source hashes and four CLI dry runs. Pi submitted once as exp-1030-040958-272607; now Failed and fully collected: gathered-feature import lacks fasteners,0 CSV rows. Same-image CPU dependency repair is verified; distinct stage04 passes7733 hashes/four CLI dry runs with the same source and inputs. Submit once via Pi, then collect actual rows. C is source/CPU verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality; see test_report_2026-10-29_item2b_c.md.
       CPU examples accept 30/30 DP2 and 29/29 DP4 non-exact query rows; these are
       constructed inputs, not GPU measurements or canonical coverage. The
       corresponding statistics hull accepted only 1/30 and 0/29.

@@ -1,0 +1,312 @@
+{
+  "run_id": "item2b_curves_decode_dp4_20261029_03",
+  "job_name": "exp-1030-040958-272607",
+  "state": "Failed",
+  "reason": "RJobFailed",
+  "measurement_complete": false,
+  "admitted": false,
+  "platform_finished_at": "2026-10-29T20:14:10Z",
+  "container_exit_code": 1,
+  "launcher_exit_code": 1,
+  "launcher_terminal": {
+    "exit_code": 1,
+    "finished_at": "2026-10-29T20:14:13.317641+00:00"
+  },
+  "launcher_pid": 3152888,
+  "submit_count": 1,
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "worker_identity": {
+    "node": "gpu-h200-1192.lgcm.sh.istep.fun",
+    "replica_uid": "90b8a5f0-5da6-4bc4-84c6-da547d867f96",
+    "pod_uid": "e08444c9-a971-4407-b5fd-b1e5fbc8bdd1",
+    "rjob_uid": "0338ca83-a957-42c2-8519-b86352f7afd3",
+    "gpu_count": 1,
+    "gpu_name": "NVIDIA H200",
+    "torch_version": "2.13.0+cu130",
+    "vllm_version": "0.1.dev22912+g8224bb82f",
+    "worker_python_version": "3.12.3",
+    "worker_python_evidence": "successful preflight requires sealed native receipt python_version == sys.version.split()[0]",
+    "host_driver": "570.124.06",
+    "loaded_libcuda": "/usr/local/cuda-13.0/compat/libcuda.so.580.82.07",
+    "package_installation_observed": false,
+    "runtime_markers": [
+      "GPU 0: NVIDIA H200 (UUID: GPU-b25fe8f9-97e5-7cb2-82a1-c528180c2896)",
+      "OFFLINE_DEPENDENCIES_READY 3.0.5",
+      "WORKER_HOST_DRIVER 570.124.06",
+      "WORKER_DEVICE NVIDIA H200 2.13.0+cu130",
+      "WORKER_LIBCUDA ['/usr/local/cuda-13.0/compat/libcuda.so.580.82.07']",
+      "  0%|          | 0/864 [00:00<?, ?it/s]vLLM 0.1.dev22912+g8224bb82f loaded successfully (API: functional_fused_experts)"
+    ],
+    "native_preflight_import_count": 524,
+    "native_serving_source_pin_count": 53,
+    "source_commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+    "native_facts_file": "artifacts/train/selected_native_facts.json",
+    "platform_NCCL_values": "Preserved; no NCCL_* environment values were overridden by the operator or staged worker command. Selected job/replica API env lists contain no NCCL_* values; effective worker values were not dumped."
+  },
+  "resource_shape": {
+    "replica": 1,
+    "gpus_per_replica": 1,
+    "cpu": 8,
+    "mem_gb": 32,
+    "memory_platform_Mi": 32000,
+    "gpu_tag": "H200",
+    "charged_group": "step_main",
+    "preemptible": false
+  },
+  "nfs_source": "100.96.128.195:/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage:/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage",
+  "producers": [
+    {
+      "name": "train_cuda_event",
+      "state": "failed",
+      "reported_cell_progress": 4,
+      "expected_cells": 864,
+      "persisted_csv_rows": 0
+    },
+    {
+      "name": "train_record_function",
+      "state": "not_started",
+      "expected_cells": 864,
+      "persisted_csv_rows": 0
+    },
+    {
+      "name": "heldout_cuda_event",
+      "state": "not_started",
+      "expected_cells": 288,
+      "persisted_csv_rows": 0
+    },
+    {
+      "name": "heldout_record_function",
+      "state": "not_started",
+      "expected_cells": 288,
+      "persisted_csv_rows": 0
+    }
+  ],
+  "artifact_inventory": {
+    "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_03",
+    "read_only_fallback_output": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_03",
+    "cloud_file_count": 6,
+    "local_file_count": 8,
+    "files": [
+      {
+        "path": "train/moe/compute/h200/moe_config.yaml",
+        "bytes": 966,
+        "sha256": "0737d19e50e1af561882bbe715c1a3aee7a166a7a7ff37922d89a02f58c89d55",
+        "origin": "exact_cloud_output"
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_152aeab4.json",
+        "bytes": 1045267,
+        "sha256": "0ee7c8279615729682f73b3b27fbca988a39128d264cc6cbdd6313ee608c4269",
+        "origin": "exact_cloud_output",
+        "trace_events": 2969,
+        "distributed_world_size": 1,
+        "admitted": false
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_3941f440.json",
+        "bytes": 1045337,
+        "sha256": "c3b84d278c54316a86d3c48b997c7c9d6fdee937d79ed71f770dab2175901657",
+        "origin": "exact_cloud_output",
+        "trace_events": 2969,
+        "distributed_world_size": 1,
+        "admitted": false
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_a61543a6.json",
+        "bytes": 1041764,
+        "sha256": "e3ff66109bb902af3cbe4218b9bbf84f16729894e39dd82b60775945434337b1",
+        "origin": "exact_cloud_output",
+        "trace_events": 2970,
+        "distributed_world_size": 1,
+        "admitted": false
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_ac2a2621.json",
+        "bytes": 1045415,
+        "sha256": "bba02f02dcc117d208138d9134e0fd2e276592c9f392e18d6835a7684bb3e33a",
+        "origin": "exact_cloud_output",
+        "trace_events": 2969,
+        "distributed_world_size": 1,
+        "admitted": false
+      },
+      {
+        "path": "train/native_source_preflight.json",
+        "bytes": 183226,
+        "sha256": "cb78a8ff3acabefa41ffc65287b68e17736b5ca0c3e9918dc59ae5519a55f291",
+        "origin": "derived_from_exact_worker_log"
+      },
+      {
+        "path": "train/selected_native_facts.json",
+        "bytes": 9378,
+        "sha256": "4f9ec1464e0e1fe113c67f9a3d768efd6633914ef88809e263f1d0018636903f",
+        "origin": "derived_from_exact_worker_log"
+      },
+      {
+        "path": "train_cuda_event_worker.log",
+        "bytes": 175752,
+        "sha256": "51cef9782344d70d10bf74ff6f11d68b20378fbc0ffabf641c4ec6149b2bc7de",
+        "origin": "exact_cloud_output",
+        "logical_lines": 115
+      }
+    ],
+    "csv_file_count": 0,
+    "csv_data_rows": 0,
+    "worker_logs_present": [
+      "train_cuda_event_worker.log"
+    ],
+    "worker_logs_missing": [
+      "train_record_function_worker.log",
+      "heldout_cuda_event_worker.log",
+      "heldout_record_function_worker.log"
+    ],
+    "metadata_present": [
+      "train/moe/compute/h200/moe_config.yaml"
+    ],
+    "trace_file_count": 4,
+    "heldout_output_present": false,
+    "collection_complete_for_existing_cloud_files": true,
+    "successful_measurement_artifacts_complete": false
+  },
+  "failure": {
+    "cause": "native_producer_runtime_dependency_failure",
+    "first_exception": "ModuleNotFoundError: No module named 'fasteners'",
+    "first_traceback_file": "first_traceback.txt",
+    "initiating_failure_time_utc": "UNKNOWN: cloud traceback has no per-line timestamp",
+    "import_chain": [
+      "frontier/profiling/moe/moe_wrapper.py:1004 _profile_position_cell expert branch imports step5_native_expert_features",
+      "frontier/execution_time_predictor/__init__.py:4 eagerly imports ExecutionTimePredictorRegistry",
+      "frontier/execution_time_predictor/execution_time_predictor_registry.py:13 eagerly imports SklearnExecutionTimePredictor",
+      "frontier/execution_time_predictor/sklearn_execution_time_predictor.py:28 imports fasteners.InterProcessReaderWriterLock"
+    ],
+    "preflight_gap": "Offline dependency imports verified pandas/dateutil/pytz/tzdata/yaml/tqdm/six and native sources, but did not exercise this eager expert-feature/predictor import. CLI dry runs did not execute it.",
+    "native_failure_classification": "Unmodified native producer failure, not an auxiliary operator-analysis failure; no predictor fitting/serving invocation occurred.",
+    "container": {
+      "name": "default",
+      "state": {
+        "terminated": {
+          "exitCode": 1,
+          "reason": "Error",
+          "message": "user command: exit status 1",
+          "startedAt": "2026-10-29T20:13:23Z",
+          "finishedAt": "2026-10-29T20:14:09Z",
+          "containerID": "containerd://493fca1ac64ea8016a95385b2da31478ab50bf04eb35670f3507e8b930f5b77d"
+        }
+      },
+      "lastState": {},
+      "ready": false,
+      "restartCount": 0,
+      "image": "sha256:c5b699cacd61ca801a528a070a7804e3932328bb7dd109591c21a2c4a51fdb6e",
+      "imageID": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+      "containerID": "containerd://493fca1ac64ea8016a95385b2da31478ab50bf04eb35670f3507e8b930f5b77d",
+      "started": false
+    },
+    "system_stop_reason": "Some critical tasks failed.",
+    "system_stop_timestamp": "2026-10-29T20:14:10Z",
+    "launcher_cleanup": {
+      "logged_at_utc": "2026-10-29T20:14:12.667Z",
+      "operation": "staged launcher atexit Job Stop",
+      "role": "subsequent cleanup, after native exit and platform failure; not initiating failure"
+    },
+    "operator_explicit_stop_requested": false,
+    "initiating_manual_stop_actor": "UNKNOWN/not evidenced",
+    "initiating_manual_stop_reason": "UNKNOWN/not evidenced",
+    "initiating_manual_stop_request_time": "UNKNOWN/not evidenced",
+    "preemption_evidence": "No positive preemption/reclaim/eviction event in collected exact events; native traceback plus container exit1 establish this workload failure. Event coverage is finite.",
+    "oom_evidence": "No OOMKilled in exact container status; no positive OOM evidence collected. No claim of full node/cgroup monitoring coverage.",
+    "all_operation_audit_observation": "9 RJob records (1 create,8 update) and1 replica create; all data fields null, no stop operation; final queue-controller updates at20:14:10Z are after container exit20:14:09Z.",
+    "existing_deepscan_flows": 0,
+    "sherlock_deeper_reads": "Not needed for this established Python import failure; not queried. No new analysis flow created.",
+    "query_window": {
+      "start": "2026-10-29T20:13:20+00:00",
+      "end": "2026-10-29T20:14:20+00:00"
+    },
+    "query_coverage": {
+      "existing-deepscan": {
+        "ok": true,
+        "count": 0,
+        "pagination_complete": true
+      },
+      "incident-logs": {
+        "ok": true,
+        "count": 113,
+        "pagination_complete": null,
+        "limit": 3000,
+        "limit_reached": false,
+        "exact_traceback_present": false,
+        "limitation": "The retrieved incident snapshot ends at progress3/864; exact final traceback comes from full cloud producer log."
+      },
+      "replica-audit": {
+        "ok": true,
+        "count": 1,
+        "pagination_complete": true
+      },
+      "replica-historical-events": {
+        "ok": true,
+        "count": 1,
+        "pagination_complete": true
+      },
+      "replica-live-events": {
+        "ok": true,
+        "count": 6,
+        "pagination_complete": true
+      },
+      "rjob-audit": {
+        "ok": true,
+        "count": 9,
+        "pagination_complete": true
+      },
+      "rjob-historical-events": {
+        "ok": true,
+        "count": 2,
+        "pagination_complete": true
+      },
+      "rjob-live-events": {
+        "ok": true,
+        "count": 2,
+        "pagination_complete": true
+      }
+    },
+    "collector_exit_code": 0,
+    "repair_performed": false,
+    "resubmission_performed": false
+  },
+  "state_transitions": [
+    {
+      "observed_at": "2026-10-29T20:10:57.588377+00:00",
+      "phase": "Starting"
+    },
+    {
+      "observed_at": "2026-10-29T20:13:49.864741+00:00",
+      "phase": "Running"
+    },
+    {
+      "observed_at": "2026-10-29T20:14:21.606895+00:00",
+      "phase": "Failed"
+    }
+  ],
+  "unverified": [
+    "Native timing rows/CV/kernel counts/held-out latency/runtime coverage; no CSV table persisted.",
+    "Partial traces are collected evidence only, not admitted operator curves."
+  ],
+  "resubmitted": false,
+  "explicit_operator_stop": false,
+  "exact_first_traceback_raw_file": "first_traceback_raw_excerpt.txt",
+  "evidence_secret_review_file": "evidence_secret_review.json",
+  "source_integrity": {
+    "checked_files": 3441,
+    "stage_hash_mismatches": [],
+    "manifest_sha256": "b47aaf72c6d36587a5cc4d40f8c2bbc3170eb139c4a8ffe9e1d7571dab556f7d",
+    "source_commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+    "source_clean": true,
+    "source_check_exit_codes": [
+      0,
+      0
+    ],
+    "repository_or_staged_source_changed_by_operator": false
+  },
+  "completed_at": "2026-10-29T20:17:35.898783+00:00"
+}

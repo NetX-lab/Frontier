@@ -1,0 +1,28 @@
+{
+  "node": "gpu-h200-1192.lgcm.sh.istep.fun",
+  "replica_uid": "90b8a5f0-5da6-4bc4-84c6-da547d867f96",
+  "pod_uid": "e08444c9-a971-4407-b5fd-b1e5fbc8bdd1",
+  "rjob_uid": "0338ca83-a957-42c2-8519-b86352f7afd3",
+  "gpu_count": 1,
+  "gpu_name": "NVIDIA H200",
+  "torch_version": "2.13.0+cu130",
+  "vllm_version": "0.1.dev22912+g8224bb82f",
+  "worker_python_version": "3.12.3",
+  "worker_python_evidence": "successful preflight requires sealed native receipt python_version == sys.version.split()[0]",
+  "host_driver": "570.124.06",
+  "loaded_libcuda": "/usr/local/cuda-13.0/compat/libcuda.so.580.82.07",
+  "package_installation_observed": false,
+  "runtime_markers": [
+    "GPU 0: NVIDIA H200 (UUID: GPU-b25fe8f9-97e5-7cb2-82a1-c528180c2896)",
+    "OFFLINE_DEPENDENCIES_READY 3.0.5",
+    "WORKER_HOST_DRIVER 570.124.06",
+    "WORKER_DEVICE NVIDIA H200 2.13.0+cu130",
+    "WORKER_LIBCUDA ['/usr/local/cuda-13.0/compat/libcuda.so.580.82.07']",
+    "  0%|          | 0/864 [00:00<?, ?it/s]vLLM 0.1.dev22912+g8224bb82f loaded successfully (API: functional_fused_experts)"
+  ],
+  "native_preflight_import_count": 524,
+  "native_serving_source_pin_count": 53,
+  "source_commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "native_facts_file": "artifacts/train/selected_native_facts.json",
+  "platform_NCCL_values": "Preserved; no NCCL_* environment values were overridden by the operator or staged worker command. Selected job/replica API env lists contain no NCCL_* values; effective worker values were not dumped."
+}

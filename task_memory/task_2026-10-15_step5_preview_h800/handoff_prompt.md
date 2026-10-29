@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
 | 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
@@ -36,27 +37,25 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — corrected stage03 submitted (2026-10-29 UTC)
+## Current continuation — stage03 dependency failure collected (2026-10-29 UTC)
 
-Main HEAD16d83e79 includes Cde385ec7 and the independent EP32 constructor fix.
-C: public5/5, ordinary review0, fresh77/77 identical and519/519 clean-cache equality.
-Constructor: exact baseline EP16pass2/EP32fail2, corrected71pass/0skip, ordinary
-review0. Do not rerun these checks. Reports are the dated C/EP32 constructor files.
+Main source remains16d83e79, with preparation records committed da49e0e0.
+C and EP32 constructor checks/reviews are complete; do not repeat them.
+Pi45484 has collected exp-1030-040958-272607 Failed/container1/launcher1.
+Four source-local cells ran before the first gathered-expert feature import
+failed on missing fasteners;0/2304 persisted CSV rows. Eight RCA reads
+succeeded. Original `_02` and `_03` stay frozen and must not be resubmitted.
 
-New frozen root `/data/ycfeng/tmp/step5_item2b_curves_20261029_03`, stage `stage/`,
-clean source `/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7`. All3441
-hashes and four actual CLI dry runs pass. Both input JSONs equal the original
-finite recipe. Pi session45484 / name d31-item2b-curves-submit-1029c / pi_sessions
-owns sole job `exp-1030-040958-272607`, launcher3152888. Requested1 H200,
-non-preemptible/step_main. Inspect its ops/submission.json and later status/result;
-no duplicate submission and no edits to frozen stages. Keep launcher alive.
-
-Original `_02` job exp-1030-033947-735249 is terminal Failed, fully collected,
-zero timing rows; its8 RCA reads identify the repaired constructor guard. Do not
-restart it. Next collect `_03` worker/source identity and measured rows, then
-CV/count/held-out/domain judgment. B prices, cadence rejection and deferred items
-remain unchanged. D31.10 prohibits whole-step prediction. Canonical coverage and
-final G/E are still pending.
+Same locked-image CPU import reproduces the failure. Current repair scratch:
+`/data/ycfeng/tmp/d31_item2b_env_20261029`; pinned supplemental dependencies
+are installed into a new offline_site, without replacing image NumPy/Torch.
+Same-image actual imports/numerical checks PASS in repaired_import02.log.
+Fresh `/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage` passes7733 hashes
+and four CLI dry runs; both inputs are byte-identical. No source change.
+Next submit stage04 once through Pi under the standing one-H200 scope.
+Original Pi45484 exited0 after collection; do not reopen completed checks.
+Actual rows/CV/counts/held-out/domain judgment precede routing and G/E.
+B prices, rejected cadence, deferred topics and D31.10 remain unchanged.
 
 ## Historical continuation — A3/D producer verified; covered inference next (2026-10-30)
 

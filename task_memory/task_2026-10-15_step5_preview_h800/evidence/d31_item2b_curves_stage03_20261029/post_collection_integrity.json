@@ -1,0 +1,12 @@
+{
+  "checked_files": 3441,
+  "stage_hash_mismatches": [],
+  "manifest_sha256": "b47aaf72c6d36587a5cc4d40f8c2bbc3170eb139c4a8ffe9e1d7571dab556f7d",
+  "source_commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "source_clean": true,
+  "source_check_exit_codes": [
+    0,
+    0
+  ],
+  "repository_or_staged_source_changed_by_operator": false
+}

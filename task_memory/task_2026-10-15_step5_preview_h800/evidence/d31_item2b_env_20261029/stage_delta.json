@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "unchanged_source_files": 553,
+  "unchanged_previous_dependency_files": 2880,
+  "added_dependency_files": 4292,
+  "source_commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "input_files_identical": true,
+  "image_numpy_torch_overridden": false,
+  "native_measurements_admitted": false
+}
