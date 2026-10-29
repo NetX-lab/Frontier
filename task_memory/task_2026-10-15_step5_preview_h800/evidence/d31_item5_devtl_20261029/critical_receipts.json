@@ -1,0 +1,68 @@
+[
+  {
+    "command": [
+      "timeout",
+      "60s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-m",
+      "tests.integration.step5_pd.native_decode_critical_path",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036.json.gz",
+      "--dp-size",
+      "4",
+      "--tp-size",
+      "8",
+      "--max-clock-offset-us",
+      "6000",
+      "--moe-layers",
+      "88",
+      "--output",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036_critical.json"
+    ],
+    "exit": 124,
+    "elapsed_s": 60.10939359664917
+  },
+  {
+    "command": [
+      "timeout",
+      "60s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-m",
+      "tests.integration.step5_pd.native_decode_critical_path",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t048.json.gz",
+      "--dp-size",
+      "4",
+      "--tp-size",
+      "8",
+      "--max-clock-offset-us",
+      "6000",
+      "--moe-layers",
+      "88",
+      "--output",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t048_critical.json"
+    ],
+    "exit": 124,
+    "elapsed_s": 60.10447669029236
+  },
+  {
+    "command": [
+      "timeout",
+      "60s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-m",
+      "tests.integration.step5_pd.native_decode_critical_path",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t060.json.gz",
+      "--dp-size",
+      "4",
+      "--tp-size",
+      "8",
+      "--max-clock-offset-us",
+      "6000",
+      "--moe-layers",
+      "88",
+      "--output",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t060_critical.json"
+    ],
+    "exit": 0,
+    "elapsed_s": 1.4028847217559814
+  }
+]

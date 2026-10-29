@@ -1,0 +1,11 @@
+{
+  "source": "/data/ycfeng/tmp/ds4_runs/d31-h20064-devtl-submit-1029a/events.jsonl",
+  "job": "exp-1029-175619-544883",
+  "observations": [
+    {
+      "timestamp": "2026-10-29T10:39:16.273000+00:00",
+      "tool_call_id": "call_00_mIxNaygynJfdK9vK2dhD7990|4b50fc38-0010-4855-9123-6a54a8acf3f9",
+      "text": "{\"utc\": \"2026-10-29T10:38:43Z\", \"job\": \"exp-1029-175619-544883\", \"phase\": \"Running\", \"reason\": \"RJobRunning\", \"startTime\": null, \"finishTime\": null, \"replica_phases\": {\"exp-1029-175619-544883-8f14e45f\": \"Running\", \"exp-1029-175619-544883-a87ff679\": \"Running\", \"exp-1029-175619-544883-c81e728d\": \"Running\", \"exp-1029-175619-544883-e4da3b7f\": \"Running\", \"exp-1029-175619-544883-1679091c\": \"Running\", \"exp-1029-175619-544883-eccbc87e\": \"Running\", \"exp-1029-175619-544883-cfcd2084\": \"Running\", \"exp-1029-175619-544883-c4ca4238\": \"Running\"}}\n    PID     ELAPSED\n 499188       43:02\n-rw-r--r-- 1 root root 1286 Oct 29 18:37 /mnt/ws-jfs/ycfeng/frontier/step5_native_pd/d31_h200_64_devtl01_20261029/nodes/gpu-h200-0075.lgcm.sh.istep.fun/replay.log\nrequest length-sweep-short-23100 failed: ClientOSError: [Errno 104] Connection reset by peer\nNATIVE_PD_AUXILIARY_UNVERIFIED length_sweep coverage True failed 14\ncanonical_summary.json\nclient_requests.jsonl\nproxy_requests.jsonl\n"
+    }
+  ]
+}

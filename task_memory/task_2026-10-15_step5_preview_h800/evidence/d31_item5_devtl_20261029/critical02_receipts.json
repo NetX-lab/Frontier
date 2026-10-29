@@ -1,0 +1,96 @@
+[
+  {
+    "name": "pytest",
+    "command": [
+      "timeout",
+      "60s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-m",
+      "pytest",
+      "tests/unit/test_native_decode_critical_path.py",
+      "tests/unit/test_native_decode_timeline.py",
+      "--basetemp",
+      "/data/ycfeng/tmp/d31_pytest/item5_critical03",
+      "-p",
+      "no:cacheprovider",
+      "-p",
+      "no:logging",
+      "-q"
+    ],
+    "exit": 0,
+    "elapsed_s": 0.39096736907958984,
+    "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+  },
+  {
+    "name": "dp2",
+    "command": [
+      "timeout",
+      "60s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-m",
+      "tests.integration.step5_pd.native_decode_critical_path",
+      "/data/ycfeng/tmp/d31_diag/critpath/load_t016.json.gz",
+      "--dp-size",
+      "2",
+      "--tp-size",
+      "8",
+      "--max-clock-offset-us",
+      "1000",
+      "--moe-layers",
+      "88",
+      "--output",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/dp2_critical02.json"
+    ],
+    "exit": 0,
+    "elapsed_s": 13.586978197097778,
+    "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+  },
+  {
+    "name": "load_t048",
+    "command": [
+      "timeout",
+      "60s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-m",
+      "tests.integration.step5_pd.native_decode_critical_path",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t048.json.gz",
+      "--dp-size",
+      "4",
+      "--tp-size",
+      "8",
+      "--max-clock-offset-us",
+      "6000",
+      "--moe-layers",
+      "88",
+      "--output",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t048_critical02.json"
+    ],
+    "exit": 0,
+    "elapsed_s": 32.147531270980835,
+    "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+  },
+  {
+    "name": "load_t036",
+    "command": [
+      "timeout",
+      "60s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-m",
+      "tests.integration.step5_pd.native_decode_critical_path",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036.json.gz",
+      "--dp-size",
+      "4",
+      "--tp-size",
+      "8",
+      "--max-clock-offset-us",
+      "6000",
+      "--moe-layers",
+      "88",
+      "--output",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036_critical02.json"
+    ],
+    "exit": 0,
+    "elapsed_s": 34.93636417388916,
+    "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+  }
+]

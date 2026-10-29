@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Replace Running instructions with terminal success and the active local analysis state. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Preserve the final reviewed analyzer command and regression evidence; original job remains queued. |
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
@@ -14,13 +15,13 @@
 This update supersedes the Item 5 build/submission instruction in the original handoff below.
 
 - Item 5 stage is built and verified: `/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage`, clean native source `/data/ycfeng/Frontier/.worktrees/step5-d31-native-f111e1c` at `f111e1c3`. 780 s sweep, windows 36/48/60 s, pinned image/source listing, 64 H200 non-preemptible on `step_main`.
-- Already submitted exactly once: **`exp-1029-175619-544883`**, created 09:56:19 UTC, all 8 replicas Running in the 10:23:14 UTC read. Launcher PID `499188` and Pi monitoring remain alive. Do not build another stage or resubmit while this job exists.
+- Completed exactly once: **`exp-1029-175619-544883`**, created 09:56:19 UTC, all Running 10:18:35 UTC, all Succeeded 10:50:32 UTC. Formal requests 384/384, warmups 48/48, 96 traces retained. Do not rebuild or resubmit. Pi has settled successfully; no launcher needs to be kept alive for this completed job.
 - Pi session: `d31-h20064-devtl-submit-1029a`; output `/data/ycfeng/tmp/ds4_runs/d31-h20064-devtl-submit-1029a/output.md`, continuous phase history `scratch/poll_1029a.log`. Platform operations stay through Pi. The lead may read these local receipts. If that executor turn has ended, resume the same label with an exact-job read/analysis assignment, not another submission.
-- Cloud output: `/mnt/codesign-exp/ycfeng/frontier/step5_native_pd/d31_h200_64_devtl01_20261029`; worker evidence should appear in the stage's `evidence/` directory at archive time.
+- Cloud output: `/mnt/codesign-exp/ycfeng/frontier/step5_native_pd/d31_h200_64_devtl01_20261029`; worker evidence is archived in the stage's `evidence/` directory.
 - Commits: `88a9c27f` (stage and records), `abdf2fda` (DP4 phase analyzer and regression checks), `d56a049f` (review correction and final evidence). New `tests/integration/step5_pd/native_decode_critical_path.py` accepts the existing compact export from `/data/ycfeng/tmp/d31_diag/critpath/extract.py`; use `--dp-size 4 --tp-size 8 --moe-layers 88`, supply a clock-offset tolerance and inspect all matching/closure fields. All DP peers are included; old `critpath5.py` cannot be used directly for DP4. 24 checks pass; retained DP2 summary and all steps are unchanged. Reviewer P2 (jointly truncated forwards accepted) is closed after requiring the configured MoE layer count and terminal TP logits AllGather. This output is diagnostic only.
-- Full records: `test_report_2026-10-29_item5_device_timeline.md`, `evidence/d31_item5_devtl_20261029/`, and the first section of `progress.md`. No new GPU measurements, prediction prices or G/E runs yet. G remains 6/14 failures at 10%; E remains exploratory.
+- Full records: `test_report_2026-10-29_item5_device_timeline.md`, `evidence/d31_item5_devtl_20261029/`, and the first section of `progress.md`. Native measurements are complete; prediction prices and G/E results remain unchanged. G remains 6/14 failures at 10%; E remains exploratory.
 - Frontier comparison is ready: `evidence/d31_item5_devtl_20261029/frontier_components_sample.json` retains four existing FULL steps at 9/12/15/16 requests and their operator/phase values; each has 88 waves. These are representative individual steps, not replacement aggregate medians.
-- Next: obtain this job's terminal/business evidence, analyze actual DP4 windows and choose the measured operator/collective correction; then rerun G. Item 4 step 4 and Item 2b retain the original order and acceptance criteria.
+- Next: DP4 phase attribution is complete: 50 groups, 8 mixed excluded, no unmatched ranks, closure <0.007 us; use `--max-clock-offset-us 6000`. Both windows now finish within 35 s, with 24 passing checks and exact retained DP2 equality. Choose and review an operator/collective correction, then rerun G. The mean phase budget and raw collective statistic comparison are retained in the Item 5 evidence directory. Item 4 step 4 and Item 2b retain the original order and acceptance criteria.
 
 Copy the block below into the new session.
 

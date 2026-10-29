@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record terminal native evidence and measured analysis bottleneck; continue Item 5 attribution. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Archive the reviewed full-forward guard, 24 passing checks and unchanged DP2 attribution. |
 | 2026-10-29 | Item 5 resumed; new clean run worktree and 64-GPU device-timeline stage verify/dry-run pass; Pi submission assigned. |
@@ -230,6 +231,17 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Item 5 continuation: native complete; DP4 phase analysis (2026-10-29)
+
+- **completed / native:** `exp-1029-175619-544883` reached Succeeded at 10:50:32 UTC on every replica. 384/384 formal requests and 48/48 warmups completed. All eight nodes report H200 and position-cyclic routing; 96 traces total 804,887,794 bytes. Do not resubmit. Selected evidence is in `evidence/d31_item5_devtl_20261029/`.
+- **limits / auxiliary:** sweep coverage is verified (31,208/31,208 recorded); 14 short sweep requests had connection errors and the soft gate marked them unverified. Instrumented repeat 1 is perturbed and cannot replace the clean reference. The third window has one mixed step, so it supplies no decode-only evidence. Valid windows cover 9–10 and 12–13 requests, not 15–16.
+- **completed / clocks:** endpoint offsets reach about 5.45 ms on DP3, with the closest wrong-step margin above 42.57 ms; use the measured 6,000 us matching tolerance for this run. All exports pass gzip integrity checks. Source and command receipts: `/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/`.
+- **failed / analysis budget:** both full-window analyzer commands reached 60 s (exit 124); the third window completed and excluded its mixed group. Timing one valid window measured JSON load 10.327 s, matching 31.824 s (27 matched groups, 2 mixed groups excluded, no unmatched ranks). cProfile of one engine phase measured 2.360 s, of which 2.252 s came from reclassifying every kernel to locate collectives.
+- **in-progress / minimal correction:** identify TP all-reduces using the existing classifier's TP fragments without traversing unrelated categories. This leaves matching, phase arithmetic and classification of non-collective work unchanged. Expected verification: existing 24 checks pass; retained DP2 output exactly equals the reviewed baseline; both actual DP4 windows finish within 60 s with closed per-step components. No simulator pricing or G/E rerun yet.
+- **completed / phase milestone:** the narrowed collective detection completes both original inputs under 60 s (34.936/32.148 s); 24 checks pass and the retained DP2 JSON equals its reviewed baseline exactly. DP4 has 27+23 complete groups, 2+6 mixed excluded, no unmatched ranks. Max closure residual 0.006872 us. Native body medians 56.749–59.018 ms; diagnostic mean phase comparison identifies DP collectives/waits and kernel gaps as shortfalls, partly canceled by routed/TP overpricing. See the updated Item 5 report and `phase_comparison.json`.
+- **pending / correction:** raw group-minimum statistics lower the collective estimate and fail the 5% CV threshold in several DP cells; do not republish them blindly. Determine the source of the remaining DP collective/input gap, design/review the shared Item 5/2b correction, verify, and rerun G. No simulator price change has been made.
+
+
 ## D31 Item 5 continuation — 2026-10-29
 
 - completed — Resumed at `f111e1c3`, read the D31 requirements/current plan/handoff and the 2026-10-29 rerun report. The unrelated dirty position_routing files, `.pi/`, `.cortexkit/` and `attention_census.py` are preserved. No completed E/G run was repeated.
@@ -242,6 +254,10 @@
 - in-progress — Exact-job poll at 10:10:51 UTC still reports Pending / RJob is queuing; launcher PID 499188 remains alive. No new submission or simulator pricing change.
 - completed — Prepared the Item 5 Frontier operator comparison from four existing FULL steps at 9/12/15/16 requests, each with 88 waves. Operator sums exactly reproduce the existing analyzer output. Representative 9–15-request steps price dispatch 15.120 ms, combine 12.606 ms, grouped GEMM 10.919 ms; these are sampled steps, not new aggregate medians. Evidence: `evidence/d31_item5_devtl_20261029/frontier_components_sample.json`. Full 3.3 GB JSON reduction hit timeout 60s (124); selecting four step intervals before parsing avoids that cost. An initial scratch presentation lost the phase labels already flattened by the old script; the final output reads phase labels from the retained wave records and verifies identical operator sums. No predictor input changed.
 - in-progress — The original RJob reached Running on all 8 replicas at 10:18:35 UTC. Native business output and traces remain pending.
+- in-progress — Pi startup inspection confirms 8 H200 GPUs on each of 8 nodes, `position_cyclic` logged on every node, and replay started. The warm-up replay log contains five short-request `ServerDisconnectedError` entries; platform remains Running and initial worker errors are zero. Retain these failures and inspect final sweep coverage/replay completion before judging the diagnostic. Evidence: `evidence/d31_item5_devtl_20261029/pi_startup_observations.json`.
+- in-progress — Pi observation at 10:39:16 UTC: length sweep reached `coverage=True`, with 14 failed warm-up requests; the existing harness correctly reports `NATIVE_PD_AUXILIARY_UNVERIFIED` and lets formal replay continue. The log includes connection-reset failures. Final formal completion, compilation stalls and diagnostic window coverage still require inspection. Evidence: `evidence/d31_item5_devtl_20261029/pi_sweep_observations.json`.
+- completed — Native job `exp-1029-175619-544883` ended Succeeded at 10:50:32 UTC on all 8 replicas. Three formal repeats: 384/384 completed, zero failures; warmups 48/48; all idle boundaries verified and no observation errors. All nodes have 8 H200 GPUs and active position_cyclic routing. Archived 96 traces (804,887,794 bytes). `load_t060` has only two annotations/one interval per rank and contains mixed work on DP3, so it does not supply a complete decode-only group; synchronous stop_profile consumed that window. No t060 rerun is planned before assessing the first two windows.
+- in-progress — All 12 compact export commands passed under timeout 60s. Combined exports passed gzip integrity. Two combined write+alignment commands reached 60s; alignment now runs separately from the already completed write. Inspection is limited to matching/phase evidence, with no simulator source or prices changed.
 - pending — Collect DP4 phases, compare against the existing Frontier step curve, decide an operator/collective correction under D31.10, then rerun G. Item 4 step 4 and Item 2b follow. Diagnostic traces do not replace clean native references.
 
 Verification: `test_report_2026-10-29_item5_device_timeline.md`.

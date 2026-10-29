@@ -1,0 +1,4080 @@
+{
+  "produced_utc": "2026-10-29T10:51:32.093476Z",
+  "evidence_dir": "/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage/evidence",
+  "replay": {
+    "path": "/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage/evidence/replay/canonical_summary.json",
+    "bytes": 3352527,
+    "replay_kind": "device_timeline",
+    "status": "CLIENT_WORKLOAD_VERIFIED",
+    "client_workload_verified": true,
+    "observation_errors": [],
+    "length_sweep": {
+      "origin_monotonic": 106825.770485244,
+      "origin_wall": 1793269457.8984718,
+      "planned_requests": 31208,
+      "recorded_requests": 31208,
+      "failed_request_ids": [
+        "length-sweep-short-00617",
+        "length-sweep-short-00633",
+        "length-sweep-short-01110",
+        "length-sweep-short-04479",
+        "length-sweep-short-05649",
+        "length-sweep-short-10347",
+        "length-sweep-short-11489",
+        "length-sweep-short-12629",
+        "length-sweep-short-17116",
+        "length-sweep-short-17117",
+        "length-sweep-short-17120",
+        "length-sweep-short-20509",
+        "length-sweep-short-22904",
+        "length-sweep-short-23100"
+      ],
+      "last_long_token_monotonic": 107212.565810176,
+      "last_short_dispatch_monotonic": 107605.74641815,
+      "max_short_dispatch_gap_s": 0.5556260690063937,
+      "coverage_verified": true
+    },
+    "idle_boundaries": [
+      {
+        "boundary": "after_length_sweep",
+        "verified": true,
+        "error": null
+      },
+      {
+        "boundary": "after_repeat01_warmup",
+        "verified": true,
+        "error": null
+      },
+      {
+        "boundary": "after_repeat01_formal",
+        "verified": true,
+        "error": null
+      },
+      {
+        "boundary": "after_repeat02_warmup",
+        "verified": true,
+        "error": null
+      },
+      {
+        "boundary": "after_repeat02_formal",
+        "verified": true,
+        "error": null
+      },
+      {
+        "boundary": "after_repeat03_warmup",
+        "verified": true,
+        "error": null
+      },
+      {
+        "boundary": "after_repeat03_formal",
+        "verified": true,
+        "error": null
+      }
+    ],
+    "repetitions": [
+      {
+        "repeat": 1,
+        "client_workload_verified": true,
+        "phases": {
+          "warmup": {
+            "planned_requests": 16,
+            "recorded_requests": 16,
+            "failed_request_ids": [],
+            "profile_marks": null,
+            "profile_window_errors": null,
+            "transfer_delta": {
+              "prefill": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 24512.0,
+                      "1": 24512.0,
+                      "2": 24512.0,
+                      "3": 24512.0
+                    },
+                    "total": 98048.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 24512.0,
+                    "1": 24512.0,
+                    "2": 24512.0,
+                    "3": 24512.0
+                  },
+                  "total": 98048.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2.8866138458251953,
+                        "1": 3.9883997440338135,
+                        "2": 4.615351915359497,
+                        "3": 3.684818744659424
+                      },
+                      "total": 15.17518424987793
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2.8866138458251953,
+                        "1": 3.9883997440338135,
+                        "2": 4.615351915359497,
+                        "3": 3.684818744659424
+                      },
+                      "total": 15.17518424987793
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 24576.0,
+                        "1": 24576.0,
+                        "2": 24576.0,
+                        "3": 24576.0
+                      },
+                      "total": 98304.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              },
+              "decode": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4476387328.0,
+                        "1": 4476387328.0,
+                        "2": 4476387328.0,
+                        "3": 4476387328.0
+                      },
+                      "total": 17905549312.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 634064.0,
+                        "1": 634248.0,
+                        "2": 631488.0,
+                        "3": 630384.0
+                      },
+                      "total": 2530184.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2.151015999999913,
+                        "1": 1.9180569999998625,
+                        "2": 1.8339569999998275,
+                        "3": 1.8834550000002537
+                      },
+                      "total": 7.786484999999857
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 1.3035890000000023,
+                        "1": 1.3364130000000003,
+                        "2": 1.107736999999993,
+                        "3": 0.8032099999999787
+                      },
+                      "total": 4.550948999999974
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 64.0,
+                      "1": 64.0,
+                      "2": 64.0,
+                      "3": 64.0
+                    },
+                    "total": 256.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 24512.0,
+                      "1": 24512.0,
+                      "2": 24512.0,
+                      "3": 24512.0
+                    },
+                    "total": 98048.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 24576.0,
+                    "1": 24576.0,
+                    "2": 24576.0,
+                    "3": 24576.0
+                  },
+                  "total": 98304.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 1.5106585025787354,
+                        "1": 1.0662364959716797,
+                        "2": 1.166182041168213,
+                        "3": 1.11033034324646
+                      },
+                      "total": 4.853407382965088
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4092.0,
+                        "1": 4092.0,
+                        "2": 4092.0,
+                        "3": 4092.0
+                      },
+                      "total": 16368.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 174.81358866021037,
+                        "1": 174.71544242277741,
+                        "2": 175.6782100899145,
+                        "3": 175.54556841077283
+                      },
+                      "total": 700.7528095836751
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 176.31972074508667,
+                        "1": 175.78175258636475,
+                        "2": 176.8352391719818,
+                        "3": 176.6496365070343
+                      },
+                      "total": 705.5863490104675
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 24576.0,
+                        "1": 24576.0,
+                        "2": 24576.0,
+                        "3": 24576.0
+                      },
+                      "total": 98304.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              }
+            },
+            "work_accounting": {
+              "passed": true,
+              "observed": {
+                "prefill_prompt_sources": {
+                  "local_compute": 98048.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 0.0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 256.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 98048.0
+                },
+                "decode_inter_token_latencies": 16368.0
+              },
+              "expected": {
+                "prefill_prompt_sources": {
+                  "local_compute": 98048,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 256,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 98048
+                },
+                "decode_inter_token_latencies": 16368
+              }
+            },
+            "failed_request_ids_count": 0
+          },
+          "formal": {
+            "planned_requests": 128,
+            "recorded_requests": 128,
+            "failed_request_ids": [],
+            "profile_marks": [
+              {
+                "start_profile": {
+                  "requested_monotonic": 107711.011908997,
+                  "returned_monotonic": 107711.541144567
+                },
+                "stop_profile": {
+                  "requested_monotonic": 107717.013584612,
+                  "returned_monotonic": 107724.281138724
+                }
+              },
+              {
+                "start_profile": {
+                  "requested_monotonic": 107723.011976938,
+                  "returned_monotonic": 107724.424630594
+                },
+                "stop_profile": {
+                  "requested_monotonic": 107729.012622228,
+                  "returned_monotonic": 107741.084436713
+                }
+              },
+              {
+                "start_profile": {
+                  "requested_monotonic": 107735.011685957,
+                  "returned_monotonic": 107741.241649826
+                },
+                "stop_profile": {
+                  "requested_monotonic": 107741.241772417,
+                  "returned_monotonic": 107742.841250057
+                }
+              }
+            ],
+            "profile_window_errors": null,
+            "transfer_delta": {
+              "prefill": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 196096.0,
+                      "1": 196096.0,
+                      "2": 196096.0,
+                      "3": 196096.0
+                    },
+                    "total": 784384.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 196096.0,
+                    "1": 196096.0,
+                    "2": 196096.0,
+                    "3": 196096.0
+                  },
+                  "total": 784384.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 25.494726419448853,
+                        "1": 26.25484347343445,
+                        "2": 25.37725067138672,
+                        "3": 24.81805968284607
+                      },
+                      "total": 101.94488024711609
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 25.494726419448853,
+                        "1": 26.25484347343445,
+                        "2": 25.37725067138672,
+                        "3": 24.81805968284607
+                      },
+                      "total": 101.94488024711609
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 196608.0,
+                        "1": 196608.0,
+                        "2": 196608.0,
+                        "3": 196608.0
+                      },
+                      "total": 786432.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              },
+              "decode": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 35811098624.0,
+                        "1": 35811098624.0,
+                        "2": 35811098624.0,
+                        "3": 35811098624.0
+                      },
+                      "total": 143244394496.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 3627376.0,
+                        "1": 3906136.0,
+                        "2": 3839160.0,
+                        "3": 4388400.0
+                      },
+                      "total": 15761072.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 12.777882000000034,
+                        "1": 13.756434999999556,
+                        "2": 12.89901300000065,
+                        "3": 13.05994899999962
+                      },
+                      "total": 52.49327899999986
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 1.0872529999999188,
+                        "1": 1.1924550000000025,
+                        "2": 1.2513849999999778,
+                        "3": 1.480123000000063
+                      },
+                      "total": 5.011215999999962
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 512.0,
+                      "1": 512.0,
+                      "2": 512.0,
+                      "3": 512.0
+                    },
+                    "total": 2048.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 196096.0,
+                      "1": 196096.0,
+                      "2": 196096.0,
+                      "3": 196096.0
+                    },
+                    "total": 784384.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 196608.0,
+                    "1": 196608.0,
+                    "2": 196608.0,
+                    "3": 196608.0
+                  },
+                  "total": 786432.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 58.99632024765015,
+                        "1": 52.31090450286865,
+                        "2": 60.37784934043884,
+                        "3": 53.557170391082764
+                      },
+                      "total": 225.2422444820404
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32736.0,
+                        "1": 32736.0,
+                        "2": 32736.0,
+                        "3": 32736.0
+                      },
+                      "total": 130944.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2270.2343501225114,
+                        "1": 2271.2127017378807,
+                        "2": 2279.8837482128292,
+                        "3": 2281.38367642276
+                      },
+                      "total": 9102.714476495981
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2329.1995742321014,
+                        "1": 2323.5055344104767,
+                        "2": 2340.3998050689697,
+                        "3": 2335.002091884613
+                      },
+                      "total": 9328.10700559616
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 196608.0,
+                        "1": 196608.0,
+                        "2": 196608.0,
+                        "3": 196608.0
+                      },
+                      "total": 786432.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              }
+            },
+            "work_accounting": {
+              "passed": true,
+              "observed": {
+                "prefill_prompt_sources": {
+                  "local_compute": 784384.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 0.0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 2048.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 784384.0
+                },
+                "decode_inter_token_latencies": 130944.0
+              },
+              "expected": {
+                "prefill_prompt_sources": {
+                  "local_compute": 784384,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 2048,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 784384
+                },
+                "decode_inter_token_latencies": 130944
+              }
+            },
+            "failed_request_ids_count": 0
+          }
+        },
+        "metrics": {
+          "first_submission_monotonic": 107675.012295109,
+          "last_output_monotonic": 107859.411737414,
+          "window_s": 184.3994423050026,
+          "formal_requests": 128,
+          "total_tokens": 917504,
+          "total_thpt_tokens_s": 4975.63326944568,
+          "output_tokens": 131072,
+          "output_thpt_tokens_s": 710.8047527779543,
+          "request_thpt_requests_s": 0.694145266384721,
+          "ttft_ms": {
+            "mean": 2586.235442827956,
+            "p50": 1224.8814179984038,
+            "p90": 8506.309907999821,
+            "p95": 10959.581321003498
+          },
+          "tpot_ms": {
+            "mean": 69.51394107703334,
+            "p50": 62.19835328593106,
+            "p90": 86.78915932062908,
+            "p95": 87.38914323167944
+          },
+          "e2e_ms": {
+            "mean": 73698.99716463305,
+            "p50": 66500.79541849846,
+            "p90": 89990.9958900098,
+            "p95": 90489.52297000505
+          }
+        }
+      },
+      {
+        "repeat": 2,
+        "client_workload_verified": true,
+        "phases": {
+          "warmup": {
+            "planned_requests": 16,
+            "recorded_requests": 16,
+            "failed_request_ids": [],
+            "profile_marks": null,
+            "profile_window_errors": null,
+            "transfer_delta": {
+              "prefill": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 24512.0,
+                      "1": 24512.0,
+                      "2": 24512.0,
+                      "3": 24512.0
+                    },
+                    "total": 98048.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 24512.0,
+                    "1": 24512.0,
+                    "2": 24512.0,
+                    "3": 24512.0
+                  },
+                  "total": 98048.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2.9816510677337646,
+                        "1": 3.0177605152130127,
+                        "2": 3.1628384590148926,
+                        "3": 3.3601763248443604
+                      },
+                      "total": 12.52242636680603
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2.9816510677337646,
+                        "1": 3.0177605152130127,
+                        "2": 3.1628384590148926,
+                        "3": 3.3601763248443604
+                      },
+                      "total": 12.52242636680603
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 24576.0,
+                        "1": 24576.0,
+                        "2": 24576.0,
+                        "3": 24576.0
+                      },
+                      "total": 98304.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              },
+              "decode": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4476387328.0,
+                        "1": 4476387328.0,
+                        "2": 4476387328.0,
+                        "3": 4476387328.0
+                      },
+                      "total": 17905549312.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 514096.0,
+                        "1": 489072.0,
+                        "2": 570584.0,
+                        "3": 627624.0
+                      },
+                      "total": 2201376.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.921043999999938,
+                        "1": 1.2939080000003287,
+                        "2": 1.1612949999999955,
+                        "3": 0.8213950000003933
+                      },
+                      "total": 4.197642000000656
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.14098800000000722,
+                        "1": 0.15597100000001518,
+                        "2": 0.16130300000000375,
+                        "3": 0.18673200000000634
+                      },
+                      "total": 0.6449940000000325
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 64.0,
+                      "1": 64.0,
+                      "2": 64.0,
+                      "3": 64.0
+                    },
+                    "total": 256.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 24512.0,
+                      "1": 24512.0,
+                      "2": 24512.0,
+                      "3": 24512.0
+                    },
+                    "total": 98048.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 24576.0,
+                    "1": 24576.0,
+                    "2": 24576.0,
+                    "3": 24576.0
+                  },
+                  "total": 98304.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 1.1088883876800537,
+                        "1": 1.1489472389221191,
+                        "2": 1.0019936561584473,
+                        "3": 1.086421012878418
+                      },
+                      "total": 4.346250295639038
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4092.0,
+                        "1": 4092.0,
+                        "2": 4092.0,
+                        "3": 4092.0
+                      },
+                      "total": 16368.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 180.84327986091375,
+                        "1": 180.63354074954987,
+                        "2": 180.70837813057005,
+                        "3": 180.7988881575875
+                      },
+                      "total": 722.9840868986212
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 181.94809675216675,
+                        "1": 181.78172206878662,
+                        "2": 181.70350742340088,
+                        "3": 181.88027095794678
+                      },
+                      "total": 727.313597202301
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 24576.0,
+                        "1": 24576.0,
+                        "2": 24576.0,
+                        "3": 24576.0
+                      },
+                      "total": 98304.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              }
+            },
+            "work_accounting": {
+              "passed": true,
+              "observed": {
+                "prefill_prompt_sources": {
+                  "local_compute": 98048.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 0.0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 256.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 98048.0
+                },
+                "decode_inter_token_latencies": 16368.0
+              },
+              "expected": {
+                "prefill_prompt_sources": {
+                  "local_compute": 98048,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 256,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 98048
+                },
+                "decode_inter_token_latencies": 16368
+              }
+            },
+            "failed_request_ids_count": 0
+          },
+          "formal": {
+            "planned_requests": 128,
+            "recorded_requests": 128,
+            "failed_request_ids": [],
+            "profile_marks": null,
+            "profile_window_errors": null,
+            "transfer_delta": {
+              "prefill": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 196096.0,
+                      "1": 196096.0,
+                      "2": 196096.0,
+                      "3": 196096.0
+                    },
+                    "total": 784384.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 196096.0,
+                    "1": 196096.0,
+                    "2": 196096.0,
+                    "3": 196096.0
+                  },
+                  "total": 784384.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 25.26060390472412,
+                        "1": 25.669329166412354,
+                        "2": 25.558230876922607,
+                        "3": 25.830339670181274
+                      },
+                      "total": 102.31850361824036
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 25.26060390472412,
+                        "1": 25.669329166412354,
+                        "2": 25.558230876922607,
+                        "3": 25.830339670181274
+                      },
+                      "total": 102.31850361824036
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 196608.0,
+                        "1": 196608.0,
+                        "2": 196608.0,
+                        "3": 196608.0
+                      },
+                      "total": 786432.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              },
+              "decode": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 35811098624.0,
+                        "1": 35811098624.0,
+                        "2": 35811098624.0,
+                        "3": 35811098624.0
+                      },
+                      "total": 143244394496.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4465496.0,
+                        "1": 4538360.0,
+                        "2": 4430904.0,
+                        "3": 4918872.0
+                      },
+                      "total": 18353632.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 12.747440999999526,
+                        "1": 14.105395999999928,
+                        "2": 14.587677000000667,
+                        "3": 15.286562000000913
+                      },
+                      "total": 56.727076000001034
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 1.1435700000000182,
+                        "1": 1.379470999999974,
+                        "2": 1.42681400000005,
+                        "3": 1.5104619999999827
+                      },
+                      "total": 5.460317000000025
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 512.0,
+                      "1": 512.0,
+                      "2": 512.0,
+                      "3": 512.0
+                    },
+                    "total": 2048.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 196096.0,
+                      "1": 196096.0,
+                      "2": 196096.0,
+                      "3": 196096.0
+                    },
+                    "total": 784384.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 196608.0,
+                    "1": 196608.0,
+                    "2": 196608.0,
+                    "3": 196608.0
+                  },
+                  "total": 786432.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 11.128399133682251,
+                        "1": 11.520603895187378,
+                        "2": 11.120121479034424,
+                        "3": 11.39119577407837
+                      },
+                      "total": 45.16032028198242
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32736.0,
+                        "1": 32736.0,
+                        "2": 32736.0,
+                        "3": 32736.0
+                      },
+                      "total": 130944.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2032.61411492154,
+                        "1": 2032.8107406422496,
+                        "2": 2031.1275806641206,
+                        "3": 2032.030622318387
+                      },
+                      "total": 8128.583058546297
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2043.7364094257355,
+                        "1": 2044.384539604187,
+                        "2": 2042.3239448070526,
+                        "3": 2043.4813258647919
+                      },
+                      "total": 8173.926219701767
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 196608.0,
+                        "1": 196608.0,
+                        "2": 196608.0,
+                        "3": 196608.0
+                      },
+                      "total": 786432.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              }
+            },
+            "work_accounting": {
+              "passed": true,
+              "observed": {
+                "prefill_prompt_sources": {
+                  "local_compute": 784384.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 0.0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 2048.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 784384.0
+                },
+                "decode_inter_token_latencies": 130944.0
+              },
+              "expected": {
+                "prefill_prompt_sources": {
+                  "local_compute": 784384,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 2048,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 784384
+                },
+                "decode_inter_token_latencies": 130944
+              }
+            },
+            "failed_request_ids_count": 0
+          }
+        },
+        "metrics": {
+          "first_submission_monotonic": 107930.664886398,
+          "last_output_monotonic": 108115.701294242,
+          "window_s": 185.0364078440034,
+          "formal_requests": 128,
+          "total_tokens": 917504,
+          "total_thpt_tokens_s": 4958.5052514287345,
+          "output_tokens": 131072,
+          "output_thpt_tokens_s": 708.3578930612479,
+          "request_thpt_requests_s": 0.6917557549426249,
+          "ttft_ms": {
+            "mean": 1181.4392927586823,
+            "p50": 1185.0054440001259,
+            "p90": 1347.693136005546,
+            "p95": 1365.9826710063498
+          },
+          "tpot_ms": {
+            "mean": 62.07506109607134,
+            "p50": 62.771346853378105,
+            "p90": 64.10394298924778,
+            "p95": 64.32586193646537
+          },
+          "e2e_ms": {
+            "mean": 64684.226794039656,
+            "p50": 65457.26045349875,
+            "p90": 66784.28015600366,
+            "p95": 66898.97187400493
+          }
+        }
+      },
+      {
+        "repeat": 3,
+        "client_workload_verified": true,
+        "phases": {
+          "warmup": {
+            "planned_requests": 16,
+            "recorded_requests": 16,
+            "failed_request_ids": [],
+            "profile_marks": null,
+            "profile_window_errors": null,
+            "transfer_delta": {
+              "prefill": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 24512.0,
+                      "1": 24512.0,
+                      "2": 24512.0,
+                      "3": 24512.0
+                    },
+                    "total": 98048.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 24512.0,
+                    "1": 24512.0,
+                    "2": 24512.0,
+                    "3": 24512.0
+                  },
+                  "total": 98048.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 3.182589292526245,
+                        "1": 2.9862937927246094,
+                        "2": 3.159409284591675,
+                        "3": 3.382704973220825
+                      },
+                      "total": 12.710997343063354
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 3.182589292526245,
+                        "1": 2.9862937927246094,
+                        "2": 3.159409284591675,
+                        "3": 3.382704973220825
+                      },
+                      "total": 12.710997343063354
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 24576.0,
+                        "1": 24576.0,
+                        "2": 24576.0,
+                        "3": 24576.0
+                      },
+                      "total": 98304.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              },
+              "decode": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4476387328.0,
+                        "1": 4476387328.0,
+                        "2": 4476387328.0,
+                        "3": 4476387328.0
+                      },
+                      "total": 17905549312.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 623760.0,
+                        "1": 634432.0,
+                        "2": 616216.0,
+                        "3": 625232.0
+                      },
+                      "total": 2499640.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.9316539999999804,
+                        "1": 1.7498989999996866,
+                        "2": 1.0571840000001202,
+                        "3": 1.2930829999996831
+                      },
+                      "total": 5.03181999999947
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.16033899999999335,
+                        "1": 0.1800270000000026,
+                        "2": 0.15519600000001077,
+                        "3": 0.1778680000000108
+                      },
+                      "total": 0.6734300000000175
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 64.0,
+                      "1": 64.0,
+                      "2": 64.0,
+                      "3": 64.0
+                    },
+                    "total": 256.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 24512.0,
+                      "1": 24512.0,
+                      "2": 24512.0,
+                      "3": 24512.0
+                    },
+                    "total": 98048.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 24576.0,
+                    "1": 24576.0,
+                    "2": 24576.0,
+                    "3": 24576.0
+                  },
+                  "total": 98304.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 1.0985889434814453,
+                        "1": 1.081252098083496,
+                        "2": 0.945936918258667,
+                        "3": 1.0707473754882812
+                      },
+                      "total": 4.19652533531189
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4092.0,
+                        "1": 4092.0,
+                        "2": 4092.0,
+                        "3": 4092.0
+                      },
+                      "total": 16368.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 181.09541725367308,
+                        "1": 180.923836838454,
+                        "2": 181.12214145623147,
+                        "3": 181.10704538505524
+                      },
+                      "total": 724.2484409334138
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 182.18662905693054,
+                        "1": 182.00463199615479,
+                        "2": 182.06584644317627,
+                        "3": 182.17253279685974
+                      },
+                      "total": 728.4296402931213
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4.0,
+                        "1": 4.0,
+                        "2": 4.0,
+                        "3": 4.0
+                      },
+                      "total": 16.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 24576.0,
+                        "1": 24576.0,
+                        "2": 24576.0,
+                        "3": 24576.0
+                      },
+                      "total": 98304.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              }
+            },
+            "work_accounting": {
+              "passed": true,
+              "observed": {
+                "prefill_prompt_sources": {
+                  "local_compute": 98048.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 0.0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 256.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 98048.0
+                },
+                "decode_inter_token_latencies": 16368.0
+              },
+              "expected": {
+                "prefill_prompt_sources": {
+                  "local_compute": 98048,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 256,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 98048
+                },
+                "decode_inter_token_latencies": 16368
+              }
+            },
+            "failed_request_ids_count": 0
+          },
+          "formal": {
+            "planned_requests": 128,
+            "recorded_requests": 128,
+            "failed_request_ids": [],
+            "profile_marks": null,
+            "profile_window_errors": null,
+            "transfer_delta": {
+              "prefill": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 196096.0,
+                      "1": 196096.0,
+                      "2": 196096.0,
+                      "3": 196096.0
+                    },
+                    "total": 784384.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 196096.0,
+                    "1": 196096.0,
+                    "2": 196096.0,
+                    "3": 196096.0
+                  },
+                  "total": 784384.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 25.510908842086792,
+                        "1": 25.315677881240845,
+                        "2": 25.55570363998413,
+                        "3": 25.776087999343872
+                      },
+                      "total": 102.15837836265564
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 0.0,
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 0.0
+                      },
+                      "total": 0.0
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 25.510908842086792,
+                        "1": 25.315677881240845,
+                        "2": 25.55570363998413,
+                        "3": 25.776087999343872
+                      },
+                      "total": 102.15837836265564
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 196608.0,
+                        "1": 196608.0,
+                        "2": 196608.0,
+                        "3": 196608.0
+                      },
+                      "total": 786432.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              },
+              "decode": {
+                "nixl_failures": {
+                  "vllm:nixl_num_failed_transfers": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_failed_notifications": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_kv_expired_reqs": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "vllm:nixl_num_notifications_after_expiry": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  }
+                },
+                "nixl_transfers": {
+                  "vllm:nixl_bytes_transferred": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 35811098624.0,
+                        "1": 35811098624.0,
+                        "2": 35811098624.0,
+                        "3": 35811098624.0
+                      },
+                      "total": 143244394496.0
+                    }
+                  },
+                  "vllm:nixl_num_descriptors": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 4528976.0,
+                        "1": 4535784.0,
+                        "2": 4340376.0,
+                        "3": 4796512.0
+                      },
+                      "total": 18201648.0
+                    }
+                  },
+                  "vllm:nixl_xfer_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 14.237807999999063,
+                        "1": 14.831346999999596,
+                        "2": 13.770312999999533,
+                        "3": 13.931857000001173
+                      },
+                      "total": 56.771324999999365
+                    }
+                  },
+                  "vllm:nixl_post_time_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 256.0,
+                        "1": 256.0,
+                        "2": 256.0,
+                        "3": 256.0
+                      },
+                      "total": 1024.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 1.20251099999998,
+                        "1": 1.3356810000000081,
+                        "2": 1.204788999999984,
+                        "3": 1.5309890000000053
+                      },
+                      "total": 5.273969999999977
+                    }
+                  }
+                },
+                "prompt_tokens_by_source": {
+                  "local_compute": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 512.0,
+                      "1": 512.0,
+                      "2": 512.0,
+                      "3": 512.0
+                    },
+                    "total": 2048.0
+                  },
+                  "local_cache_hit": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 0.0,
+                      "1": 0.0,
+                      "2": 0.0,
+                      "3": 0.0
+                    },
+                    "total": 0.0
+                  },
+                  "external_kv_transfer": {
+                    "present": true,
+                    "per_engine": {
+                      "0": 196096.0,
+                      "1": 196096.0,
+                      "2": 196096.0,
+                      "3": 196096.0
+                    },
+                    "total": 784384.0
+                  }
+                },
+                "prompt_tokens": {
+                  "present": true,
+                  "per_engine": {
+                    "0": 196608.0,
+                    "1": 196608.0,
+                    "2": 196608.0,
+                    "3": 196608.0
+                  },
+                  "total": 786432.0
+                },
+                "requests": {
+                  "vllm:time_to_first_token_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 10.950531721115112,
+                        "1": 11.299237728118896,
+                        "2": 11.162578582763672,
+                        "3": 11.168020248413086
+                      },
+                      "total": 44.58036828041077
+                    }
+                  },
+                  "vllm:inter_token_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32736.0,
+                        "1": 32736.0,
+                        "2": 32736.0,
+                        "3": 32736.0
+                      },
+                      "total": 130944.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2024.0528438054025,
+                        "1": 2024.6682115383446,
+                        "2": 2022.3519267970696,
+                        "3": 2023.565161417704
+                      },
+                      "total": 8094.638143558521
+                    }
+                  },
+                  "vllm:e2e_request_latency_seconds": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 2034.9953820705414,
+                        "1": 2036.0150084495544,
+                        "2": 2033.5832986831665,
+                        "3": 2034.798612356186
+                      },
+                      "total": 8139.392301559448
+                    }
+                  },
+                  "vllm:request_prefill_kv_computed_tokens": {
+                    "count": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 32.0,
+                        "1": 32.0,
+                        "2": 32.0,
+                        "3": 32.0
+                      },
+                      "total": 128.0
+                    },
+                    "sum": {
+                      "present": true,
+                      "per_engine": {
+                        "0": 196608.0,
+                        "1": 196608.0,
+                        "2": 196608.0,
+                        "3": 196608.0
+                      },
+                      "total": 786432.0
+                    }
+                  }
+                },
+                "kv_cache_usage_perc": {
+                  "0": 0.0,
+                  "1": 0.0,
+                  "2": 0.0,
+                  "3": 0.0
+                }
+              }
+            },
+            "work_accounting": {
+              "passed": true,
+              "observed": {
+                "prefill_prompt_sources": {
+                  "local_compute": 784384.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 0.0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 2048.0,
+                  "local_cache_hit": 0.0,
+                  "external_kv_transfer": 784384.0
+                },
+                "decode_inter_token_latencies": 130944.0
+              },
+              "expected": {
+                "prefill_prompt_sources": {
+                  "local_compute": 784384,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 0
+                },
+                "decode_prompt_sources": {
+                  "local_compute": 2048,
+                  "local_cache_hit": 0,
+                  "external_kv_transfer": 784384
+                },
+                "decode_inter_token_latencies": 130944
+              }
+            },
+            "failed_request_ids_count": 0
+          }
+        },
+        "metrics": {
+          "first_submission_monotonic": 108188.196045784,
+          "last_output_monotonic": 108373.006414336,
+          "window_s": 184.81036855200364,
+          "formal_requests": 128,
+          "total_tokens": 917504,
+          "total_thpt_tokens_s": 4964.569938303133,
+          "output_tokens": 131072,
+          "output_thpt_tokens_s": 709.2242769004476,
+          "request_thpt_requests_s": 0.6926018329105934,
+          "ttft_ms": {
+            "mean": 1176.615586554476,
+            "p50": 1186.6121255006874,
+            "p90": 1343.8286170130596,
+            "p95": 1376.1734220024664
+          },
+          "tpot_ms": {
+            "mean": 61.81256153312846,
+            "p50": 62.78065372776092,
+            "p90": 63.86963415444901,
+            "p95": 64.08404989051917
+          },
+          "e2e_ms": {
+            "mean": 64410.86603494489,
+            "p50": 65392.01193300687,
+            "p90": 66486.1181419983,
+            "p95": 66677.87203300395
+          }
+        }
+      }
+    ],
+    "repeat_metric_means": {
+      "ttft_ms": 1648.096774047038,
+      "tpot_ms": 64.46718790207771,
+      "e2e_ms": 67598.02999787254,
+      "total_thpt_tokens_s": 4966.2361530591825
+    },
+    "client_requests_bytes": 83791957
+  },
+  "platform": {
+    "name": "exp-1029-175619-544883",
+    "created": "2026-10-29T09:56:19Z",
+    "phase": "Succeeded",
+    "status_reason": "RJobSucceeded",
+    "status_message": "RJob succeeded",
+    "finishTime": "2026-10-29T10:50:32Z",
+    "creator": "i-fengyicheng",
+    "charged_group": "step_main",
+    "preemptible": "no",
+    "replica_total": 8,
+    "gpu_total": 64,
+    "replica_phases": {
+      "exp-1029-175619-544883-8f14e45f": "Succeeded",
+      "exp-1029-175619-544883-a87ff679": "Succeeded",
+      "exp-1029-175619-544883-c81e728d": "Succeeded",
+      "exp-1029-175619-544883-e4da3b7f": "Succeeded",
+      "exp-1029-175619-544883-1679091c": "Succeeded",
+      "exp-1029-175619-544883-eccbc87e": "Succeeded",
+      "exp-1029-175619-544883-cfcd2084": "Succeeded",
+      "exp-1029-175619-544883-c4ca4238": "Succeeded"
+    },
+    "replica_exit_evidence": "container-level exit codes unavailable: personal credentials read pods/RJobReplica as HTTP 403; replica phases all Succeeded"
+  },
+  "launcher": {
+    "pid": 499188,
+    "job_id": "exp-1029-175619-544883",
+    "launcher_log": "/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/launcher.log",
+    "final_status_line": "JOB_ID exp-1029-175619-544883 FINAL_STATUS succeeded"
+  },
+  "trace_aggregate": {
+    "decode_nodes": 4,
+    "prefill_nodes": 4,
+    "total_files": 96,
+    "total_bytes": 804887794,
+    "per_window": {
+      "load_t036": {
+        "files": 32,
+        "bytes": 375523781,
+        "nodes": [
+          "gpu-h200-0504.lgcm.sh.istep.fun",
+          "gpu-h200-0700.lgcm.sh.istep.fun",
+          "gpu-h200-0882.lgcm.sh.istep.fun",
+          "gpu-h200-1161.lgcm.sh.istep.fun"
+        ]
+      },
+      "load_t048": {
+        "files": 32,
+        "bytes": 394871903,
+        "nodes": [
+          "gpu-h200-0504.lgcm.sh.istep.fun",
+          "gpu-h200-0700.lgcm.sh.istep.fun",
+          "gpu-h200-0882.lgcm.sh.istep.fun",
+          "gpu-h200-1161.lgcm.sh.istep.fun"
+        ]
+      },
+      "load_t060": {
+        "files": 32,
+        "bytes": 34492110,
+        "nodes": [
+          "gpu-h200-0504.lgcm.sh.istep.fun",
+          "gpu-h200-0700.lgcm.sh.istep.fun",
+          "gpu-h200-0882.lgcm.sh.istep.fun",
+          "gpu-h200-1161.lgcm.sh.istep.fun"
+        ]
+      }
+    },
+    "note": "8 TP ranks per window per decode node; only the 4 decode nodes carry torch traces",
+    "integrity_check": "gzip -t on the load_t036 rank0 trace of all 4 decode nodes: OK",
+    "dp_mapping": {
+      "dp0": "decode lane 0",
+      "dp1": "decode lane 1",
+      "dp2": "decode lane 2",
+      "dp3": "decode lane 3",
+      "note": "each trace file name carries dp/pp/tp/ep/rank; ep offsets 0/8/16/24 match TP8 x DP4 = EP32"
+    }
+  },
+  "profile_windows": {
+    "clock": "repeat01 formal, origin 2026-10-29T10:38:27.139Z",
+    "windows": [
+      {
+        "window": 0,
+        "profile_prefix": "load_t036",
+        "start_requested_utc": "2026-10-29T10:39:03.139Z",
+        "start_returned_utc": "2026-10-29T10:39:03.669Z",
+        "stop_requested_utc": "2026-10-29T10:39:09.141Z",
+        "stop_returned_utc": "2026-10-29T10:39:16.409Z",
+        "start_call_latency_s": 0.529,
+        "stop_call_latency_s": 7.268,
+        "client_open_interval_s": 5.472,
+        "mark_errors": []
+      },
+      {
+        "window": 1,
+        "profile_prefix": "load_t048",
+        "start_requested_utc": "2026-10-29T10:39:15.139Z",
+        "start_returned_utc": "2026-10-29T10:39:16.552Z",
+        "stop_requested_utc": "2026-10-29T10:39:21.140Z",
+        "stop_returned_utc": "2026-10-29T10:39:33.212Z",
+        "start_call_latency_s": 1.413,
+        "stop_call_latency_s": 12.072,
+        "client_open_interval_s": 4.588,
+        "mark_errors": []
+      },
+      {
+        "window": 2,
+        "profile_prefix": "load_t060",
+        "start_requested_utc": "2026-10-29T10:39:27.139Z",
+        "start_returned_utc": "2026-10-29T10:39:33.369Z",
+        "stop_requested_utc": "2026-10-29T10:39:33.369Z",
+        "stop_returned_utc": "2026-10-29T10:39:34.969Z",
+        "start_call_latency_s": 6.23,
+        "stop_call_latency_s": 1.599,
+        "client_open_interval_s": 0.0,
+        "mark_errors": []
+      }
+    ],
+    "errors": [],
+    "observation": "All 3 start/stop marks returned without error. /stop_profile is synchronous and queues: window 0 open 5.47 s, window 1 open 4.59 s, window 2 open 0.0001 s on the client clock because its start_profile response arrived only at its own stop time. Window 2 traces are correspondingly smaller (34.5 MB total vs 375.5 MB and 394.9 MB), so window coverage is uneven even though every prefix produced 32 traces.",
+    "max_iterations_requested": 30
+  },
+  "checks": {
+    "job_phase_succeeded": true,
+    "all_8_replicas_succeeded": true,
+    "eight_nodes_h200_8_devices": true,
+    "node_roles_4_prefill_4_decode": true,
+    "routing_position_cyclic_all_nodes": true,
+    "workload_returncode_zero_all_nodes": true,
+    "observation_errors_empty_all_nodes": true,
+    "four_decode_nodes_have_traces": true,
+    "three_repeats_formal_128_of_128": true,
+    "length_sweep_coverage_verified": true,
+    "replay_status_client_workload_verified": true
+  },
+  "longest_sweep_soft_gate": {
+    "planned": 31208,
+    "recorded": 31208,
+    "coverage_verified": true,
+    "failed_request_ids_count": 14,
+    "failed_kind": "length-sweep-short ServerDisconnectedError/ClientOSError",
+    "effect": "soft gate only; recorded as NATIVE_PD_AUXILIARY_UNVERIFIED, native replay continued"
+  },
+  "cloud_output": {
+    "root": "/mnt/codesign-exp/ycfeng/frontier/step5_native_pd/d31_h200_64_devtl01_20261029",
+    "size": "924M",
+    "replay": {
+      "canonical_summary.json": 3352527,
+      "client_requests.jsonl": 83791957,
+      "proxy_requests.jsonl": 65043010
+    },
+    "trace_files": 96,
+    "trace_bytes": 804887794
+  },
+  "commands": [
+    "bash /data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage/submit.sh  (setsid nohup, stdin /dev/null, KUBEBRAIN_CLUSTER_ENTRY/NAMESPACE/WORKSPACE_NAME exported)",
+    "scratch/list_nonterminal_jobs.py scratch/precondition_nonterminal_jobs.json",
+    "scratch/quota_step_main.py scratch/precondition_quota_step_main.json",
+    "scratch/status_read.py exp-1029-175619-544883 h200_64_devtl01/status_first.json and status_terminal.json",
+    "scratch/log_tail.py exp-1029-175619-544883 scratch/platform_log_tail_1.txt 80",
+    "scratch/inspect_stage_evidence.py stage/evidence scratch/facts_devtl.json h200_64_devtl01/status_terminal.json",
+    "ssh shai-ycfeng read-only: cloud node evidence listing and gzip -t integrity checks"
+  ],
+  "diagnostic_validity": {
+    "exit_success": true,
+    "diagnostic_evidence": "usable with window asymmetry caveat",
+    "timing_note": "first-repeat metrics are perturbed by profiling (ttft mean 2586 ms vs 1181/1177 ms in repeats 2/3); this run never decides calibration acceptance"
+  },
+  "shutdown_log_note": {
+    "line": "APIServer ERROR 10:50:21 vllm.v1.engine.exceptions.EngineDeadError: EngineCore encountered an issue",
+    "context": "preceded by \"[shutdown] API server: shutdown triggered\" at 10:50:21 and followed by launcher shutdown lines; it is the intentional stop path, not a workload failure",
+    "server_stop": "SIGINT with returncode 0 on all 8 nodes",
+    "workload_returncode": 0,
+    "replica_phases": "all 8 Succeeded; RJob Succeeded at 2026-10-29T10:50:32Z"
+  },
+  "trace_files_per_node": {
+    "gpu-h200-0075.lgcm.sh.istep.fun": {
+      "role": "prefill",
+      "files": 0,
+      "bytes": 0
+    },
+    "gpu-h200-0079.lgcm.sh.istep.fun": {
+      "role": "prefill",
+      "files": 0,
+      "bytes": 0
+    },
+    "gpu-h200-0146.lgcm.sh.istep.fun": {
+      "role": "prefill",
+      "files": 0,
+      "bytes": 0
+    },
+    "gpu-h200-0375.lgcm.sh.istep.fun": {
+      "role": "prefill",
+      "files": 0,
+      "bytes": 0
+    },
+    "gpu-h200-0504.lgcm.sh.istep.fun": {
+      "role": "decode",
+      "files": 24,
+      "bytes": 201978725
+    },
+    "gpu-h200-0700.lgcm.sh.istep.fun": {
+      "role": "decode",
+      "files": 24,
+      "bytes": 202026523
+    },
+    "gpu-h200-0882.lgcm.sh.istep.fun": {
+      "role": "decode",
+      "files": 24,
+      "bytes": 201343962
+    },
+    "gpu-h200-1161.lgcm.sh.istep.fun": {
+      "role": "decode",
+      "files": 24,
+      "bytes": 199538584
+    }
+  },
+  "nodes": [
+    {
+      "host": "gpu-h200-0075.lgcm.sh.istep.fun",
+      "role": "prefill",
+      "lane": 0,
+      "h200_devices": 8,
+      "routing_position_cyclic_lines": 1,
+      "versions": {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "aiohttp": "3.14.5"
+      },
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      },
+      "observation_errors": []
+    },
+    {
+      "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+      "role": "prefill",
+      "lane": 1,
+      "h200_devices": 8,
+      "routing_position_cyclic_lines": 1,
+      "versions": {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "aiohttp": "3.14.5"
+      },
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      },
+      "observation_errors": []
+    },
+    {
+      "host": "gpu-h200-0146.lgcm.sh.istep.fun",
+      "role": "prefill",
+      "lane": 2,
+      "h200_devices": 8,
+      "routing_position_cyclic_lines": 1,
+      "versions": {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "aiohttp": "3.14.5"
+      },
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      },
+      "observation_errors": []
+    },
+    {
+      "host": "gpu-h200-0375.lgcm.sh.istep.fun",
+      "role": "prefill",
+      "lane": 3,
+      "h200_devices": 8,
+      "routing_position_cyclic_lines": 1,
+      "versions": {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "aiohttp": "3.14.5"
+      },
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      },
+      "observation_errors": []
+    },
+    {
+      "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+      "role": "decode",
+      "lane": 0,
+      "h200_devices": 8,
+      "routing_position_cyclic_lines": 1,
+      "versions": {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "aiohttp": "3.14.5"
+      },
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      },
+      "observation_errors": []
+    },
+    {
+      "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+      "role": "decode",
+      "lane": 1,
+      "h200_devices": 8,
+      "routing_position_cyclic_lines": 1,
+      "versions": {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "aiohttp": "3.14.5"
+      },
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      },
+      "observation_errors": []
+    },
+    {
+      "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+      "role": "decode",
+      "lane": 2,
+      "h200_devices": 8,
+      "routing_position_cyclic_lines": 1,
+      "versions": {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "aiohttp": "3.14.5"
+      },
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      },
+      "observation_errors": []
+    },
+    {
+      "host": "gpu-h200-1161.lgcm.sh.istep.fun",
+      "role": "decode",
+      "lane": 3,
+      "h200_devices": 8,
+      "routing_position_cyclic_lines": 1,
+      "versions": {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "aiohttp": "3.14.5"
+      },
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      },
+      "observation_errors": []
+    }
+  ]
+}

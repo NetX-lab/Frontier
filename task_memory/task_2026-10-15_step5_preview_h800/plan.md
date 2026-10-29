@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Item 5 native completed; phase attribution uses the first two windows and retains coverage limits. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Item 5 analyzer review closed: 24 passing checks, complete-forward guard and unchanged DP2 results. |
 | 2026-10-29 | Item 5 stage verify/dry-run passed; one native DP4 job queued; DP4 phase analyzer validated on synthetic and retained DP2 evidence. |
@@ -439,14 +440,21 @@ Calibration order for E, after the first error table:
       built from clean `f111e1c3`, with the routing source listing, 780 s sweep and windows at
       36/48/60 s (existing probe shows 9–15 requests/engine). Verify and StepMind dry-run pass.
       Pi submitted the single 64-GPU non-preemptible `step_main` job
-      `exp-1029-175619-544883` at 09:56:19 UTC; all 8 replicas reached Running at 10:18:35 UTC, local launcher PID 499188.
-      Native worker identity, replay completion and trace availability remain pending.
+      `exp-1029-175619-544883` at 09:56:19 UTC; all 8 replicas reached Running at 10:18:35 UTC
+      and Succeeded at 10:50:32 UTC. Native identity passes, formal requests 384/384 and warmups
+      48/48 complete; 96 traces retained. No resubmission. The 36/48 s windows cover 9–10 and
+      12–13 requests; the 60 s window has only one mixed step and is excluded. The sweep has
+      full coverage but 14 failed auxiliary short requests, explicitly marked unverified.
    2. Compare phase by phase with the Frontier DP4 step curve
       (`evidence/d31_h200_64_frontier_step_curve_20261029.txt`), as was done for DP2.
       Analyzer prerequisite done: `native_decode_critical_path.py` uses all DP peers instead of
       the old DP2-only peer lookup. 24 focused checks pass after rejecting jointly truncated
       forwards; retained DP2 summary and all steps are unchanged. Supply `--moe-layers 88`.
-      Inspect actual DP4 matching offsets and category attribution before choosing a repair.
+      Actual DP4 attribution is complete: 27+23 groups, 2+6 mixed exclusions, no unmatched
+      ranks, closure <0.007 us, maximum offset 5,446.495 us. Narrowed collective detection
+      keeps all DP2 output identical and finishes each window within 35 s. Native mean bodies
+      are 57.432/59.345 ms versus Frontier sample components 50.667/50.684 ms. DP collectives
+      and kernel gaps are low; routed/TP prices partly offset them. Design/review follows.
    3. Fix the cause from op profiling or measured collective rows (D31.10); fold shared fixes
       into item 2b. Rerun G.
 

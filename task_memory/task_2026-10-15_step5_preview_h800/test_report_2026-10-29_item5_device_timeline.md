@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Native completed; actual DP4 phases close, 24 checks pass and retained DP2 output is unchanged. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Close the truncated-forward review finding; 24 checks pass and retained DP2 steps are identical. |
 | 2026-10-29 | Record the unique queued RJob and DP4 phase-analysis regression checks. |
@@ -53,7 +54,8 @@ bash /data/ycfeng/codex-home/skills/ds4-exec/scripts/run_ds4.sh d31-h20064-devtl
 | Warm-up | Complete 780 s length sweep configured | duration_s=780, 2 long requests/lane, lane interval 0.1 s | PASS (configuration only) |
 | Formal inputs | Diagnostic exemption | NOT_REQUIRED from formal_release.validate | PASS |
 | Pi executor | Existing HOST service, expected route | session b84f1974-bfba-4033-97c9-4a054bdb9d21, custom/deepseek-v4.1-flash-sys, high | PASS |
-| Native execution and phase attribution | Terminal business evidence and traces | Pending | NOT RUN |
+| Native execution | All replicas succeed; complete requests | 8/8 Succeeded, 384/384 formal, 48/48 warmup, 96 traces | PASS |
+| Actual decode-only coverage | 9–16 requests | 9–10 and 12–13 only; third window mixed | PARTIAL |
 
 ## Verification limits
 
@@ -105,3 +107,91 @@ The next pass selected one FULL step at the median elapsed step duration for eac
 | 16 | 1479647 | 88 | 55.826 | 6.310 | 15.610 | 9.295 | 12.028 | 1.051 |
 
 These are individual representative steps. They supply an operator-level comparison input without repeating a simulation or changing its pricing; they are not native measurements or replacement aggregate medians. The elapsed step includes the KV reset host contribution, so it must not be compared directly with the native device body. Native phase attribution remains pending.
+
+## Native completion and actual window coverage
+
+The sole job `exp-1029-175619-544883` reached Succeeded on all 8 replicas at **2026-10-29
+10:50:32 UTC** (`evidence/d31_item5_devtl_20261029/status_terminal.json`). Starting was observed
+at 10:12:24 UTC; all Running at 10:18:35 UTC. Pi completed normally and no launcher must be
+preserved for this terminal job. Every node reported eight H200 devices and position-cyclic
+routing. The local NFS mount and personal creator are preserved in the receipts.
+
+Replay: `CLIENT_WORKLOAD_VERIFIED`; 384/384 formal requests and 48/48 warmups completed, no
+formal failures, no observation errors, every idle boundary verified. The 780 s sweep recorded
+31,208/31,208 requests and verified length coverage, but 14 short requests had connection errors.
+The auxiliary harness marked these unverified and continued; this is not a fully clean sweep.
+Instrumented repeat 1 TTFT was about 2,586 ms versus 1,181/1,177 ms in later repeats; this job
+never replaces `d31_h200_64_sweep02_native_metrics.json` as the clean reference.
+
+96 traces total 804,887,794 bytes under the stage `evidence/nodes/*/torch_trace/`. Compact
+exports are under `/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/`. `load_t036` and
+`load_t048` each have 29 rank steps. The third window has only one mixed group: synchronous
+`stop_profile` consumed the scheduled interval, and the actual open interval was about 0.0001 s.
+It supplies no decode-only evidence. No new GPU run was launched to replace this window.
+
+## Actual DP4 attribution and analyzer verification
+
+The first complete CLI attempts hit the 60 s limit (exit 124). A measured decomposition of
+`load_t036` showed JSON load 10.327 s, matching 31.824 s, and one cProfile-instrumented engine
+phase 2.360 s, of which 2.252 s classified all kernels only to locate collectives. The source
+change tests the existing TP all-reduce fragments directly. All other classification and
+arithmetic is unchanged. This is the minimum analysis correction needed for Item 5.
+
+The current commands, from the main worktree with `PYTHONPATH=$PWD`, `TMPDIR=/data/ycfeng/tmp`,
+`PYTHONDONTWRITEBYTECODE=1` and `ulimit -v 31457280`, are recorded exactly in
+`evidence/d31_item5_devtl_20261029/critical02_receipts.json`:
+
+```bash
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m tests.integration.step5_pd.native_decode_critical_path /data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036.json.gz --dp-size 4 --tp-size 8 --max-clock-offset-us 6000 --moe-layers 88 --output /data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036_critical02.json
+# The second window uses load_t048 in both paths.
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_native_decode_critical_path.py tests/unit/test_native_decode_timeline.py --basetemp /data/ycfeng/tmp/d31_pytest/item5_critical03 -p no:cacheprovider -p no:logging -q
+```
+
+| Check | Expectation | Observation | Result |
+| --- | --- | --- | --- |
+| Focused analyzer/timeline regression | All existing checks pass | 24 passed | PASS |
+| Retained DP2 output | Entire JSON equals reviewed output | Exact equality, 26 groups | PASS |
+| 36 s window | Complete ranks and closed components | 27 groups; 2 mixed excluded; no unmatched ranks; 34.936 s | PASS |
+| 48 s window | Complete ranks and closed components | 23 groups; 6 mixed excluded; no unmatched ranks; 32.148 s | PASS |
+| Per-engine phase closure | Residual below 0.01 us | Max absolute 0.006872 us | PASS |
+| Clock matching | Stable offsets, separated from adjacent steps | Maximum 5,446.495 us; nearest wrong-step margin >42,578 us; tolerance 6,000 us | PASS |
+| TP local endpoints | Small end spread supports segment selection | Bucket median spreads 0.784–0.912 us | PASS |
+| Full intended load coverage | 9–16 requests | 9–10 and 12–13 only; 15–16 absent | PARTIAL |
+
+Per-engine/request-bucket median device body is **56.749–58.077 ms** in the first window and
+**57.539–59.018 ms** in the second. Body excludes the prefix containing host/reset delays.
+Frontier's representative component sums are 50.667 ms (9 requests) and 50.684 ms (12 requests).
+
+For a closed comparison, the table below uses arithmetic means of native per-step components
+across all complete engine steps. The Frontier column uses the already retained individual
+representative step; these are different sampling procedures, explicitly diagnostic. Positive
+difference means Frontier is slower. Phase medians must not be summed.
+
+| Component | Native 36 s ms | Frontier 9 requests ms | Difference ms | Native 48 s ms | Frontier 12 requests ms | Difference ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| DP dispatch including wait | 19.126 | 15.120 | -4.006 | 20.277 | 15.120 | -5.157 |
+| DP combine including wait | 15.516 | 12.606 | -2.910 | 16.645 | 12.606 | -4.040 |
+| TP collectives | 1.869 | 3.321 | +1.452 | 1.874 | 3.321 | +1.448 |
+| Routed experts and all FFN activations | 9.140 | 11.019 | +1.879 | 8.948 | 11.019 | +2.072 |
+| Idle, tail and TP exit skew | 3.249 | 1.141 | -2.108 | 3.001 | 1.141 | -1.860 |
+| Other device compute | 8.532 | 7.460 | -1.072 | 8.601 | 7.477 | -1.124 |
+
+Absolute and relative errors are retained for every row in `phase_comparison.json`; no actual
+component is zero. Total mean-body errors are −6.765 ms (−11.78%) and −8.661 ms (−14.59%).
+The `routed_expert` native category includes quantization/alignment; Frontier's additional
+`moe_shuffling` remains in its other-compute column, so this table does not yet remove the
+known duplicate. TP logits are a native cost included in the TP column but not independently
+priced in the retained Frontier sample.
+
+Observed direction: the DP dispatch/combine path including peer waits is short by 6.916–9.197
+ms, and internal idle/tail/skew by 1.860–2.108 ms. Routed compute and TP collectives offset
+about 3.3–3.5 ms of these gaps. This identifies the budget, not an admissible correction value.
+The raw group-minimum collective statistic lowers prices and cannot by itself fill the DP4
+shortfall. Its sample variation also exceeds 5% in several DP rows; see
+`raw_collective_statistics.json`. A device-timeline phase or whole-step row must not become a
+prediction input. The next step is design/review of the source/measurement correction and any
+needed operator-level supplement, followed by affected verification and G rerun.
+
+No `frontier/` source or profiling price changed in this analyzer step. The 77-case simulator
+matrix is therefore not repeated; its previous 77/77 result remains the latest simulator
+regression evidence. G/E metrics and admission state are unchanged.

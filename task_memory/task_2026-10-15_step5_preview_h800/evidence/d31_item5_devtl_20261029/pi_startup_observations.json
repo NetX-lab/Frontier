@@ -1,0 +1,16 @@
+{
+  "source": "/data/ycfeng/tmp/ds4_runs/d31-h20064-devtl-submit-1029a/events.jsonl",
+  "job": "exp-1029-175619-544883",
+  "observations": [
+    {
+      "timestamp": "2026-10-29T10:27:10.357000+00:00",
+      "tool_call_id": "call_00_2mZKfXLB1qKzZezyFrNH1894|dcc0ac13-e026-47e1-ab19-d23b4548c88e",
+      "text": "gpu-h200-0075.lgcm.sh.istep.fun h200_lines=0 position_cyclic=1 traceback_or_error=0\ngpu-h200-0079.lgcm.sh.istep.fun h200_lines=0 position_cyclic=1 traceback_or_error=0\ngpu-h200-0146.lgcm.sh.istep.fun h200_lines=0 position_cyclic=1 traceback_or_error=0\ngpu-h200-0375.lgcm.sh.istep.fun h200_lines=0 position_cyclic=1 traceback_or_error=0\ngpu-h200-0504.lgcm.sh.istep.fun h200_lines=0 position_cyclic=1 traceback_or_error=0\ngpu-h200-0700.lgcm.sh.istep.fun h200_lines=0 position_cyclic=1 traceback_or_error=0\ngpu-h200-0882.lgcm.sh.istep.fun h200_lines=0 position_cyclic=1 traceback_or_error=0\ngpu-h200-1161.lgcm.sh.istep.fun h200_lines=0 position_cyclic=1 traceback_or_error=0\n"
+    },
+    {
+      "timestamp": "2026-10-29T10:27:13.318000+00:00",
+      "tool_call_id": "call_00_hcf21qmFFBiIV4jPcc9c4214|fb3d4fa7-dd7a-4241-ae0d-a4872369983f",
+      "text": "gpu-h200-0075.lgcm.sh.istep.fun h200= 8 host gpu-h200-0075.lgcm.sh.istep.fun stage replay errs 0 versions {'torch': '2.13.0+cu130', 'vllm': '0.1.dev22912+g8224bb82f', 'aiohttp': '3.14.5'}\ngpu-h200-0079.lgcm.sh.istep.fun h200= 8 host gpu-h200-0079.lgcm.sh.istep.fun stage await_replay errs 0 versions {'torch': '2.13.0+cu130', 'vllm': '0.1.dev22912+g8224bb82f', 'aiohttp': '3.14.5'}\ngpu-h200-0146.lgcm.sh.istep.fun h200= 8 host gpu-h200-0146.lgcm.sh.istep.fun stage await_replay errs 0 versions {'torch': '2.13.0+cu130', 'vllm': '0.1.dev22912+g8224bb82f', 'aiohttp': '3.14.5'}\ngpu-h200-0375.lgcm.sh.istep.fun h200= 8 host gpu-h200-0375.lgcm.sh.istep.fun stage await_replay errs 0 versions {'torch': '2.13.0+cu130', 'vllm': '0.1.dev22912+g8224bb82f', 'aiohttp': '3.14.5'}\ngpu-h200-0504.lgcm.sh.istep.fun h200= 8 host gpu-h200-0504.lgcm.sh.istep.fun stage await_replay errs 0 versions {'torch': '2.13.0+cu130', 'vllm': '0.1.dev22912+g8224bb82f', 'aiohttp': '3.14.5'}\ngpu-h200-0700.lgcm.sh.istep.fun h200= 8 host gpu-h200-0700.lgcm.sh.istep.fun stage await_replay errs 0 versions {'torch': '2.13.0+cu130', 'vllm': '0.1.dev22912+g8224bb82f', 'aiohttp': '3.14.5'}\ngpu-h200-0882.lgcm.sh.istep.fun h200= 8 host gpu-h200-0882.lgcm.sh.istep.fun stage await_replay errs 0 versions {'torch': '2.13.0+cu130', 'vllm': '0.1.dev22912+g8224bb82f', 'aiohttp': '3.14.5'}\ngpu-h200-1161.lgcm.sh.istep.fun h200= 8 host gpu-h200-1161.lgcm.sh.istep.fun stage await_replay errs 0 versions {'torch': '2.13.0+cu130', 'vllm': '0.1.dev22912+g8224bb82f', 'aiohttp': '3.14.5'}\n=== replay.log ===\nrequest length-sweep-short-00617 failed: ServerDisconnectedError: Server disconnected\nrequest length-sweep-short-00633 failed: ServerDisconnectedError: Server disconnected\nrequest length-sweep-short-01110 failed: ServerDisconnectedError: Server disconnected\nrequest length-sweep-short-04479 failed: ServerDisconnectedError: Server disconnected\nrequest length-sweep-short-05649 failed: ServerDisconnectedError: Server disconnected\n"
+    }
+  ]
+}

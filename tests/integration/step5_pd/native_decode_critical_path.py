@@ -32,8 +32,9 @@ from tests.integration.step5_pd import native_decode_timeline as timeline
 def collective_indices(kernels: list) -> dict[int, str]:
     last_combine = max((i for i, k in enumerate(kernels) if "ReduceScatter" in k[2]), default=-1)
     result = {}
+    tp_fragments = dict(timeline.KERNEL_CATEGORIES)["tp_all_reduce"]
     for i, (_, _, name, category) in enumerate(kernels):
-        if timeline.kernel_category({"name": name, "cat": category}) == "tp_all_reduce":
+        if category == "kernel" and any(fragment in name for fragment in tp_fragments):
             result[i] = "tp_all_reduce"
         elif "AllGather" in name:
             result[i] = "tp_all_gather" if i > last_combine else "dp_all_gather"

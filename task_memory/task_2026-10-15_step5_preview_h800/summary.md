@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Native Item 5 succeeded; update active status and next action to local phase attribution. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Close the Item 5 analyzer review with 24 passing checks; native DP4 evidence remains pending. |
 | 2026-10-29 | Item 5 resumed: unique DP4 diagnostic RJob queued after stage checks; phase-analysis code and tests committed. |
@@ -218,15 +219,16 @@ Status as of 2026-10-29:
   the native DP4 decode step runs 56.8–59.4 ms on the device; Frontier's DP4 device body is
   about 50 ms. At DP2 the two agree within about 1 ms. This is most of the G TPOT error. A
   native h200_64 decode device timeline would attribute it by phase.
-- **Item 5 execution (2026-10-29, continuation).** Stage and offline checks are complete
-  (`88a9c27f`), using the clean `f111e1c3` native harness, the pinned routing image, a 780 s
-  sweep, and profiler windows at 36/48/60 s. Pi submitted `exp-1029-175619-544883` at 09:56:19
-  UTC, exactly 64 H200, non-preemptible, `step_main`; all 8 replicas reached Running at 10:18:35 UTC. Local launcher PID
-  `499188` must remain alive. New DP4 diagnostic analysis (`abdf2fda`) passes 24 focused tests
-  after the review correction for jointly truncated forwards; every retained DP2 step and
-  summary value is unchanged. The analyzer now requires `--moe-layers 88`. Native results and phase attribution remain
-  pending. Report: `test_report_2026-10-29_item5_device_timeline.md`; execution directory:
-  `/data/ycfeng/tmp/ds4_runs/d31-h20064-devtl-submit-1029a/`.
+- **Item 5 execution (2026-10-29, continuation).** `exp-1029-175619-544883` completed at
+  10:50:32 UTC: all eight replicas Succeeded, 384/384 formal requests, 48/48 warmups, and 96
+  traces (804,887,794 bytes). Hardware and routing identity pass. The 780 s sweep covered its
+  target, with 14 failed short auxiliary requests reported as unverified. The first two windows
+  cover 9–10 and 12–13 requests per engine; the third contains only one mixed step and is
+  excluded. Instrumented repeat 1 is perturbed and never replaces the clean reference.
+  DP4 attribution is complete: 50 groups, 8 mixed exclusions, no unmatched ranks, component
+  closure <0.007 us. Native body medians are 56.749–59.018 ms. Collective/wait and kernel-gap
+  shortfalls are partly offset by routed/TP overpricing. The minimal analyzer change passed
+  24 checks and preserved every retained DP2 output field. Report: `test_report_2026-10-29_item5_device_timeline.md`. No new prediction yet.
 - **Native kernel compiles.** Most of the native TTFT/TPOT tail comes from just-in-time compiles
   of the DSA scoring kernel during the measured repeats (about 0.4 s per compile, 84, 54 and 34
   stall events in the three h200_32 repeats). A native length sweep before the first repeat
@@ -244,10 +246,9 @@ Status as of 2026-10-29:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Item 5: monitor the already submitted `exp-1029-175619-544883` through its existing Pi
-     session; do not rebuild or resubmit it. Once native evidence exists, inspect the three
-     windows, compare phases with the Frontier DP4 step curve, and make only evidence-backed
-     operator/collective corrections under D31.10 before rerunning G.
+  1. Item 5: design and review the correction using the two retained valid windows; do not rebuild or
+     resubmit the completed native job. Compare against the Frontier DP4 operator components,
+     then design/review an operator or collective correction under D31.10 and rerun G.
   2. Item 4 step 4: measure the native bound on dummy steps queued ahead of the device, split
      Frontier's 112 ms dummy device span, fix the cadence model, and rerun G/E.
   3. Item 2b: the decode operator fixes (routed-expert token counts, collective statistic,

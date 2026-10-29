@@ -1,0 +1,122 @@
+{
+  "load_t036": {
+    "diagnostic_only": true,
+    "native_groups": 27,
+    "native_request_counts": [
+      9,
+      10
+    ],
+    "frontier_requests": 9,
+    "native_mean_body_ms": 57.43223945222077,
+    "frontier_sample_components_ms": 50.666944315277924,
+    "comparison": [
+      {
+        "component": "DP dispatch including wait",
+        "native_ms": 19.125602561668114,
+        "frontier_ms": 15.119676595926283,
+        "difference_ms": -4.005925965741831,
+        "relative_error": -0.20945358206755701
+      },
+      {
+        "component": "DP combine including wait",
+        "native_ms": 15.515744823314526,
+        "frontier_ms": 12.60582380294798,
+        "difference_ms": -2.9099210203665464,
+        "relative_error": -0.1875463313881002
+      },
+      {
+        "component": "TP collectives",
+        "native_ms": 1.869438712962964,
+        "frontier_ms": 3.3214464063550984,
+        "difference_ms": 1.4520076933921344,
+        "relative_error": 0.7767078339202558
+      },
+      {
+        "component": "Routed experts and all FFN activations",
+        "native_ms": 9.140072586624711,
+        "frontier_ms": 11.019456175598451,
+        "difference_ms": 1.8793835889737398,
+        "relative_error": 0.20562020390559801
+      },
+      {
+        "component": "Idle, tail and TP exit skew",
+        "native_ms": 3.2493671784577547,
+        "frontier_ms": 1.1408819713549883,
+        "difference_ms": -2.1084852071027664,
+        "relative_error": -0.6488910274841625
+      },
+      {
+        "component": "Other device compute",
+        "native_ms": 8.532013589192708,
+        "frontier_ms": 7.459659363095128,
+        "difference_ms": -1.0723542260975805,
+        "relative_error": -0.12568594914756173
+      }
+    ],
+    "limitations": [
+      "Native phase means are pooled across all complete engine-steps; Frontier uses one retained representative step.",
+      "The routed-expert native category includes quantization and alignment; moe_shuffling stays in Frontier other compute for this diagnostic.",
+      "Collective peer minima are diagnostic transport estimates; no derived step or phase is a prediction input."
+    ]
+  },
+  "load_t048": {
+    "diagnostic_only": true,
+    "native_groups": 23,
+    "native_request_counts": [
+      12,
+      13
+    ],
+    "frontier_requests": 12,
+    "native_mean_body_ms": 59.34523089334239,
+    "frontier_sample_components_ms": 50.68385642427792,
+    "comparison": [
+      {
+        "component": "DP dispatch including wait",
+        "native_ms": 20.27702665909477,
+        "frontier_ms": 15.119676595926283,
+        "difference_ms": -5.1573500631684865,
+        "relative_error": -0.25434449290203415
+      },
+      {
+        "component": "DP combine including wait",
+        "native_ms": 16.645339488153876,
+        "frontier_ms": 12.60582380294798,
+        "difference_ms": -4.039515685205897,
+        "relative_error": -0.24268148379194862
+      },
+      {
+        "component": "TP collectives",
+        "native_ms": 1.8737350543478266,
+        "frontier_ms": 3.3214464063550984,
+        "difference_ms": 1.4477113520072717,
+        "relative_error": 0.7726339690598162
+      },
+      {
+        "component": "Routed experts and all FFN activations",
+        "native_ms": 8.947571458899457,
+        "frontier_ms": 11.019456175598451,
+        "difference_ms": 2.071884716698994,
+        "relative_error": 0.23155833135462145
+      },
+      {
+        "component": "Idle, tail and TP exit skew",
+        "native_ms": 3.000839339546536,
+        "frontier_ms": 1.1408819713549883,
+        "difference_ms": -1.8599573681915476,
+        "relative_error": -0.6198123783836459
+      },
+      {
+        "component": "Other device compute",
+        "native_ms": 8.60071889329992,
+        "frontier_ms": 7.476571472095124,
+        "difference_ms": -1.1241474212047962,
+        "relative_error": -0.1307038905876255
+      }
+    ],
+    "limitations": [
+      "Native phase means are pooled across all complete engine-steps; Frontier uses one retained representative step.",
+      "The routed-expert native category includes quantization and alignment; moe_shuffling stays in Frontier other compute for this diagnostic.",
+      "Collective peer minima are diagnostic transport estimates; no derived step or phase is a prediction input."
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "diagnostic_only": true,
+  "dp_size": 4,
+  "tp_size": 8,
+  "moe_layers": 88,
+  "matching_tolerance_us": 6000.0,
+  "matching": {
+    "rejected_reference_steps": {
+      "mixed_prefill": 1
+    },
+    "unmatched_steps_by_rank": {
+      "dp0_tp0": 0,
+      "dp0_tp1": 0,
+      "dp0_tp2": 0,
+      "dp0_tp3": 0,
+      "dp0_tp4": 0,
+      "dp0_tp5": 0,
+      "dp0_tp6": 0,
+      "dp0_tp7": 0,
+      "dp1_tp0": 0,
+      "dp1_tp1": 0,
+      "dp1_tp2": 0,
+      "dp1_tp3": 0,
+      "dp1_tp4": 0,
+      "dp1_tp5": 0,
+      "dp1_tp6": 0,
+      "dp1_tp7": 0,
+      "dp2_tp0": 0,
+      "dp2_tp1": 0,
+      "dp2_tp2": 0,
+      "dp2_tp3": 0,
+      "dp2_tp4": 0,
+      "dp2_tp5": 0,
+      "dp2_tp6": 0,
+      "dp2_tp7": 0,
+      "dp3_tp0": 0,
+      "dp3_tp1": 0,
+      "dp3_tp2": 0,
+      "dp3_tp3": 0,
+      "dp3_tp4": 0,
+      "dp3_tp5": 0,
+      "dp3_tp6": 0,
+      "dp3_tp7": 0
+    }
+  },
+  "matched_groups": 0,
+  "summary": {},
+  "steps": [],
+  "limitations": [
+    "Minimum DP-peer duration estimates transport cost; it is not an operator profile.",
+    "Matching assumes clock offsets smaller than the supplied tolerance.",
+    "Phase medians need not sum to the median body; use per-step closure."
+  ]
+}

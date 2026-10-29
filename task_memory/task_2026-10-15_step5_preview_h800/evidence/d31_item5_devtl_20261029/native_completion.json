@@ -1,0 +1,133 @@
+{
+  "job": "exp-1029-175619-544883",
+  "client_workload_verified": true,
+  "status": "CLIENT_WORKLOAD_VERIFIED",
+  "reference_admission": "UNVERIFIED",
+  "formal_completed": 384,
+  "formal_failures": 0,
+  "sweep_coverage": true,
+  "sweep_failed_requests": 14,
+  "observation_errors": [],
+  "nodes": [
+    {
+      "host": "gpu-h200-0075.lgcm.sh.istep.fun",
+      "stage": "finished",
+      "role": "prefill",
+      "h200_gpus": 8,
+      "trace_count": 0,
+      "errors": null,
+      "archive_error": null,
+      "observation_errors": [],
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      }
+    },
+    {
+      "host": "gpu-h200-0079.lgcm.sh.istep.fun",
+      "stage": "finished",
+      "role": "prefill",
+      "h200_gpus": 8,
+      "trace_count": 0,
+      "errors": null,
+      "archive_error": null,
+      "observation_errors": [],
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      }
+    },
+    {
+      "host": "gpu-h200-0146.lgcm.sh.istep.fun",
+      "stage": "finished",
+      "role": "prefill",
+      "h200_gpus": 8,
+      "trace_count": 0,
+      "errors": null,
+      "archive_error": null,
+      "observation_errors": [],
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      }
+    },
+    {
+      "host": "gpu-h200-0375.lgcm.sh.istep.fun",
+      "stage": "finished",
+      "role": "prefill",
+      "h200_gpus": 8,
+      "trace_count": 0,
+      "errors": null,
+      "archive_error": null,
+      "observation_errors": [],
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      }
+    },
+    {
+      "host": "gpu-h200-0504.lgcm.sh.istep.fun",
+      "stage": "finished",
+      "role": "decode",
+      "h200_gpus": 8,
+      "trace_count": 24,
+      "errors": null,
+      "archive_error": null,
+      "observation_errors": [],
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      }
+    },
+    {
+      "host": "gpu-h200-0700.lgcm.sh.istep.fun",
+      "stage": "finished",
+      "role": "decode",
+      "h200_gpus": 8,
+      "trace_count": 24,
+      "errors": null,
+      "archive_error": null,
+      "observation_errors": [],
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      }
+    },
+    {
+      "host": "gpu-h200-0882.lgcm.sh.istep.fun",
+      "stage": "finished",
+      "role": "decode",
+      "h200_gpus": 8,
+      "trace_count": 24,
+      "errors": null,
+      "archive_error": null,
+      "observation_errors": [],
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      }
+    },
+    {
+      "host": "gpu-h200-1161.lgcm.sh.istep.fun",
+      "stage": "finished",
+      "role": "decode",
+      "h200_gpus": 8,
+      "trace_count": 24,
+      "errors": null,
+      "archive_error": null,
+      "observation_errors": [],
+      "workload_returncode": 0,
+      "server_stop": {
+        "signal": "SIGINT",
+        "returncode": 0
+      }
+    }
+  ]
+}
