@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
 | 2026-10-29 | Retain startup configuration checks and exact w01 acceptance reference values. |
 | 2026-10-29 | Record clean source, exact launch commands and pending G/E acceptance. |
 
@@ -65,6 +66,24 @@ Original simulator PIDs are 978278 (G) and 978280 (E).
 Scratch root also holds `<case>_w02_wave.wrapper.log`, `.pid`, and later `.exit`.
 The experimental-architecture warning appeared at startup on both sides. No new
 failure or final result has been observed at this checkpoint.
+
+### Continuation observation — 2026-10-29 23:34 HKT
+
+The original simulator PIDs 978278/978280 are still active after 1h23m08s,
+with CPU time 1h18m44s/1h18m43s and CPU utilization 94.7%/94.6%. Both original
+wrapper PIDs remain alive and both `.exit` markers are absent. At 23:26 HKT,
+the clean checkout still had empty Git status at c6526b39, and neither side
+had request metrics, a final summary or either comparison output.
+`evidence/d31_item4_w02_20261029/continuation_status_20261029.json` retains both
+observations. The existing read-only waiter is session 48512. No source,
+input, cadence decision, GPU job or new test result changed in this continuation.
+The result remains **PENDING**, not a timing or accuracy failure.
+
+Inspection used Python 3 standard-library Path/JSON reads, `git rev-parse HEAD`,
+`git status --porcelain` in the clean source worktree, and
+`ps -p 978135,978137,978278,978280 -o pid,ppid,etime,time,%cpu,rss,stat,comm`.
+The combined evidence collection was limited by `ulimit -v 31457280` and
+`timeout 60s`. No process control or simulator instrumentation was used.
 
 ## Limitations
 

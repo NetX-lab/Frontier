@@ -1,0 +1,50 @@
+{
+  "observed_at": "2026-10-29T23:26:45.700651+08:00",
+  "source": "/data/ycfeng/Frontier/.worktrees/step5-d31-family-c6526b3",
+  "source_commit": "c6526b391c0d9911858570efebf12af2cdb12a37",
+  "source_status": [],
+  "process_status": "    PID    PPID     ELAPSED     TIME %CPU   RSS STAT COMMAND\n 978135       1    01:15:25 00:00:00  0.0  3480 S<s  bash\n 978137       1    01:15:25 00:00:00  0.0  3728 S<s  bash\n 978278  978157    01:15:24 01:11:00 94.1 1067776 R<l python\n 978280  978160    01:15:24 01:11:00 94.1 788580 R<l python\n",
+  "cases": {
+    "h200_64": {
+      "output_dir": "/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave",
+      "result_files": {
+        "/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave.exit": false,
+        "/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave/frontier_summary.json": false,
+        "/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave/compare_gate_0.3.json": false,
+        "/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave/compare_gate_0.1.json": false
+      },
+      "request_metrics": [],
+      "run_log_bytes": 170180,
+      "last_log_lines": [
+        "WARNING 22:16:48 quantization_manager.py:814] Profiling metadata mismatch for op=attn_pre_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv",
+        "WARNING 22:16:48 quantization_manager.py:814] Profiling metadata mismatch for op=attn_post_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv",
+        "WARNING 22:16:48 quantization_manager.py:814] Profiling metadata mismatch for op=moe_grouped_gemm (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/moe_kernel_only.csv"
+      ]
+    },
+    "h200_32": {
+      "output_dir": "/data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave",
+      "result_files": {
+        "/data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave.exit": false,
+        "/data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave/frontier_summary.json": false,
+        "/data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave/compare_gate_0.3.json": false,
+        "/data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave/compare_gate_0.1.json": false
+      },
+      "request_metrics": [],
+      "run_log_bytes": 164368,
+      "last_log_lines": [
+        "WARNING 22:16:47 quantization_manager.py:814] Profiling metadata mismatch for op=attn_pre_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv",
+        "WARNING 22:16:47 quantization_manager.py:814] Profiling metadata mismatch for op=attn_post_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv",
+        "WARNING 22:16:48 quantization_manager.py:814] Profiling metadata mismatch for op=moe_grouped_gemm (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/moe_kernel_only.csv"
+      ]
+    }
+  },
+  "latest_observation": {
+    "observed_at": "2026-10-29T23:34:29.318918+08:00",
+    "process_status": "    PID    PPID     ELAPSED     TIME %CPU   RSS STAT COMMAND\n 978135       1    01:23:09 00:00:00  0.0  3480 S<s  bash\n 978137       1    01:23:09 00:00:00  0.0  3728 S<s  bash\n 978278  978157    01:23:08 01:18:44 94.7 1089140 R<l python\n 978280  978160    01:23:08 01:18:43 94.6 812288 R<l python\n",
+    "exit_records": {
+      "h200_64": false,
+      "h200_32": false
+    },
+    "waiter_session": 48512
+  }
+}

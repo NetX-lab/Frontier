@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
 | 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
 | 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
 | 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
@@ -30,7 +31,12 @@ The original G/E w02 runs below remain the next acceptance dependency. Do not
 duplicate them. Source remains c6526b39; no Item 2b implementation, new profile,
 price or runner switch has been applied. Runtime PIDs G978278/E978280 and
 wrapper PIDs978135/978137 remain unchanged. Last observation:2026-10-29
-23:04HKT, both active after53m01s, no `.exit`, summary or comparison files.
+23:34HKT, both active after1h23m08s, CPU94.7%/94.6%, no `.exit` markers.
+The23:26HKT snapshot also confirmed no request CSV, summary or comparisons
+and an empty source Git status at c6526b39. Retained receipt:
+`evidence/d31_item4_w02_20261029/continuation_status_20261029.json`.
+The original read-only waiter remains session48512; collect it without
+starting another simulator or watcher.
 Read `.exit`, final request metrics
 and both comparison outputs before deciding cadence or beginning Item 2b code.
 

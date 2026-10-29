@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
 | 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
 | 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
 | 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
@@ -246,6 +247,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Original Item 4 w02 continuation check (2026-10-29)
+
+- `in-progress / original runs`: at 23:34:29 HKT, G/E simulator PIDs 978278/978280 remain active after 1h23m08s, with CPU 94.7%/94.6% and CPU time 1h18m44s/1h18m43s. Wrapper PIDs 978135/978137 remain unchanged. Neither exit marker exists. The earlier 23:26 check also found no request CSV, summary, or comparison output; its source status was empty at c6526b391c0d9911858570efebf12af2cdb12a37. Evidence: `evidence/d31_item4_w02_20261029/continuation_status_20261029.json`.
+- `completed / resumption checks`: reread D31, the active plan, latest progress, w02 report, and completed design/review dispositions; inspected the actual E selector and L2 repeat owners to prepare the next authorized code step. No repeated review, simulation, GPU submission, runtime edit, or profiling-input change. Run logs retain the previously recorded collective/FP8 warnings; no new failure was observed.
+- `pending / acceptance`: retain read-only waiter session 48512, which checks the original `.exit` markers every 50 seconds. On completion, read all 128 request rows, simulator return code and both 14-row comparisons. G must improve on 0.07988164158741655 absolute TTFT relative error, and every E row must stay within 0.054. Neither process activity nor a zero wrapper exit proves this gate.
+- `check-progress / resumption scope`: Item 4's result is TODO, Item 2b design is PASS, and its implementation remains TODO. D1–D7 are CLEAR for this continuation; the explicit serial order is retained, and no S1–S6 defect requiring a change was found in the active route. Existing runtime and deferred-warning work remains deferred.
+- `next`: collect the same original G/E results and record the cadence verdict; then implement, verify and commit E, followed by L2, before A3/D production and covered inference. No new fidelity run is justified without a source change; the prior 77/77 numerical result and its official clean-cache limitation remain as recorded.
 
 ## Item 2b A3/D coverage design complete (2026-10-29)
 
