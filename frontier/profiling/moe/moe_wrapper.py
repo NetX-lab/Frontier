@@ -15,6 +15,7 @@ import torch
 import torch.nn.functional as F
 
 from frontier.profiling.common.cuda_timer import CudaTimer
+from frontier.profiling.common.l2_cache import l2_cache_eviction
 from frontier.config import PrecisionType
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.common.timer_stats_store import TimerStatsStore
@@ -226,6 +227,7 @@ class MoEWrapper:
                 **self.gating.routing_policy_metadata(),
             }
 
+        self._evict_l2 = l2_cache_eviction()
         if routing_runtime_path == "position_cyclic":
             for param in self.gating.parameters():
                 torch.nn.init.xavier_uniform_(param) if param.dim() >= 2 else torch.nn.init.zeros_(param)
@@ -330,6 +332,7 @@ class MoEWrapper:
             store.clear_stats()
             if original_method is ProfileMethod.CUDA_EVENT:
                 for _ in range(ACTIVE_STEPS):
+                    self._evict_l2()
                     run()
                 torch.cuda.synchronize()
                 durations = store.get_stats()
@@ -337,7 +340,9 @@ class MoEWrapper:
                 store.profile_method = ProfileMethod.RECORD_FUNCTION
             tracer = RecordFunctionTracer(self.output_dir)
             with tracer:
-                run()
+                for _ in range(ACTIVE_STEPS):
+                    self._evict_l2()
+                    run()
             counts = tracer.get_operation_time_stats()
             if original_method is ProfileMethod.RECORD_FUNCTION:
                 durations = counts
@@ -520,6 +525,7 @@ class MoEWrapper:
 
             record_function_tracer = RecordFunctionTracer(self.output_dir)
             with record_function_tracer:
+                self._evict_l2()
                 self._run_gating_with_runtime_context(hidden_states)
 
             time_stats = record_function_tracer.get_operation_time_stats()
@@ -533,6 +539,7 @@ class MoEWrapper:
 
             # Active profiling
             for _ in range(ACTIVE_STEPS):
+                self._evict_l2()
                 self._run_gating_with_runtime_context(hidden_states)
             torch.cuda.synchronize()
 
@@ -612,6 +619,7 @@ class MoEWrapper:
 
             record_function_tracer = RecordFunctionTracer(self.output_dir)
             with record_function_tracer:
+                self._evict_l2()
                 self.shuffler(
                     hidden_states,
                     selected_experts,
@@ -635,6 +643,7 @@ class MoEWrapper:
 
             # Active profiling
             for _ in range(ACTIVE_STEPS):
+                self._evict_l2()
                 self.shuffler(
                     hidden_states,
                     selected_experts,
@@ -828,6 +837,7 @@ class MoEWrapper:
 
             record_function_tracer = RecordFunctionTracer(self.output_dir)
             with record_function_tracer:
+                self._evict_l2()
                 self.grouped_gemm(hidden_states, expert_allocation)
 
             time_stats = record_function_tracer.get_operation_time_stats()
@@ -841,6 +851,7 @@ class MoEWrapper:
 
             # Active profiling
             for _ in range(ACTIVE_STEPS):
+                self._evict_l2()
                 self.grouped_gemm(hidden_states, expert_allocation)
             torch.cuda.synchronize()
 

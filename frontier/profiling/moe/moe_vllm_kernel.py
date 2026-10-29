@@ -29,6 +29,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from frontier.profiling.common.accelerator import accelerator_platform
 from frontier.profiling.common.timer_stats_store import TimerStatsStore
+from frontier.profiling.common.l2_cache import l2_cache_eviction
 from frontier.profiling.moe.fp8_block_experts import (
     expert_parallel_layout,
     get_native_routed_experts,
@@ -644,9 +645,11 @@ def _get_functional_mxfp4_state(
 def _collect_cuda_event_stats(step_fn, active_steps: int) -> Dict:
     """Collect device-event samples through PyTorch's CUDA-compatible HIP API."""
     times = []
+    evict_l2 = l2_cache_eviction()
     for _ in range(active_steps):
         start_event = torch.cuda.Event(enable_timing=True)
         end_event = torch.cuda.Event(enable_timing=True)
+        evict_l2()
         start_event.record()
         step_fn()
         end_event.record()
@@ -680,9 +683,11 @@ def _collect_record_function_stats(
 
     from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
 
+    evict_l2 = l2_cache_eviction()
     tracer = RecordFunctionTracer(output_dir)
     with tracer:
         for _ in range(active_steps):
+            evict_l2()
             with torch.profiler.record_function(f"vidur_{operation_name}"):
                 step_fn()
 

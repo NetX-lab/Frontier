@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
@@ -249,6 +250,26 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b L2 source/CPU verified (2026-10-30)
+
+- completed / source: one shared twice-L2 buffer per actual device; eviction
+  inside linear repeats and before each MoE observation. Physical-cell traces
+  now contain 20 observations, preserving hot-prefix/event/trace boundaries.
+- completed / CPU: 68 distinct checks pass. The namespace collection error and
+  exact-zero floating-point assertion were resolved locally; raw failure logs
+  are retained. Six affected physical-cell checks passed after the assertion fix.
+- completed / review and fidelity: ordinary review has zero Standards/Spec
+  findings. Clean c08f1d48 versus reused E Candidate02 has 77/77 identical cases,
+  equal clean-cache inventories and comparator exit 0. Source bytes match the
+  clean snapshot. Initial comparator invocation/path errors are retained; final
+  comparison uses original absolute label paths without changing the harness.
+- evidence: `test_report_2026-10-30_item2b_l2.md`, ordinary review and
+  `evidence/d31_item2b_l2_20261030/`. Check-progress found no route drift.
+- pending: real H200 L2 timing/CV, A3/D producer/identity and covered inference,
+  new rows and held-out checks, then new G/E. The first A3/D input declaration
+  edits are separate and unverified. Original G continues without restart;
+  cadence stays off. No new GPU job or price was admitted.
 
 ## Item 2b E source correction verified (2026-10-30)
 

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
@@ -378,7 +379,10 @@ Calibration order for E, after the first error table:
       readiness. B stays unchanged; C is limited to two boundary-owned gaps.
       E source correction is verified on October 30: selected native identity,
       paired omission and old-cache transition; 134 checks, actual dummy31.490020ms
-      and clean77/77 fidelity. L2 source/CPU work is next. New profile admission,
+      and clean77/77 fidelity. L2 source/CPU is also verified: 68 distinct checks,
+      ordinary review with zero findings, clean77/77 fidelity and equal cache
+      inventories (test_report_2026-10-30_item2b_l2.md). A3/D producer/identity
+      and covered inference are next. Real L2 timing/CV and new profile admission,
       A3/D implementation, coverage and canonical accuracy remain pending. The 680 retained native-identity rows lack position native-context
       columns and must not be relabeled as the required measurements.
       The earlier 41.0 ms combined estimate and approximately 9% missing-C estimate are

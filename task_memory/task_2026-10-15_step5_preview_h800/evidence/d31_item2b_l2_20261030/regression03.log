@@ -1,0 +1,93 @@
+......................................................F........          [100%]
+=================================== FAILURES ===================================
+_ test_real_device_timer_annotations_parser_replay_and_event_preservation[True-None] _
+
+tmp_path = PosixPath('/data/ycfeng/tmp/d31_pytest/item2b_l2_03/test_real_device_timer_annotat3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd1de1ce3f0>
+failure = None, record_function = True
+
+    @pytest.mark.parametrize("failure", [None, "call", "parser"])
+    @pytest.mark.parametrize("record_function", [False, True])
+    def test_real_device_timer_annotations_parser_replay_and_event_preservation(tmp_path, monkeypatch, failure, record_function):
+        torch = pytest.importorskip("torch")
+        from frontier.profiling.common.device_timer import DeviceTimer
+        from frontier.profiling.common.timer_stats_store import TimerStatsStore
+        from frontier.profiling.moe.moe_wrapper import MoEWrapper, ACTIVE_STEPS, WARMUP_STEPS
+        from frontier.profiling.utils import ProfileMethod
+        from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+        store = TimerStatsStore.get_existing() or TimerStatsStore("cuda_event")
+        previous_method = store.profile_method
+        previous_disabled = store.disabled
+        method = ProfileMethod.RECORD_FUNCTION if record_function else ProfileMethod.CUDA_EVENT
+        store.profile_method, store.disabled = method, False
+        class Event:
+            def __init__(self, **kwargs):
+                pass
+            def record(self):
+                pass
+            def elapsed_time(self, end):
+                return 2.5
+        monkeypatch.setattr(torch.cuda, "Event", Event)
+        monkeypatch.setattr(torch.cuda, "synchronize", lambda: None)
+        captured = []
+        tracing = []
+        def transport_enter(tracer):
+            tracing.append(True)
+            tracer.profiler = torch.profiler.profile(activities=[torch.profiler.ProfilerActivity.CPU])
+            tracer.profiler.__enter__()
+            return tracer
+        def transport_exit(tracer, *exc):
+            tracer.profiler.__exit__(*exc)
+            annotations = [event for event in tracer.profiler.events() if event.name.startswith("vidur_")]
+            captured.extend(event.name for event in annotations)
+            events = []
+            for index, annotation in enumerate(annotations):
+                name = annotation.name
+                events.append(dict(cat="user_annotation", name=name, ts=100*index, dur=80))
+                for kernel in range(3):
+                    correlation = 10*index + kernel
+                    events.append(dict(cat="cuda_runtime", name="cudaLaunchKernel", ts=100*index+2+kernel, dur=1,
+                                       args={"correlation": correlation}))
+                    if failure != "parser":
+                        events.append(dict(cat="kernel", name="cpu_transport_only", dur=100,
+                                           args={"correlation": correlation}))
+            Path(tracer.trace_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(tracer.trace_path).write_text(json.dumps({"traceEvents": events}))
+        monkeypatch.setattr(RecordFunctionTracer, "__enter__", transport_enter)
+        monkeypatch.setattr(RecordFunctionTracer, "__exit__", transport_exit)
+        wrapper = object.__new__(MoEWrapper)
+        wrapper.timer_stats_store, wrapper.output_dir = store, str(tmp_path)
+        evictions = []
+        wrapper._evict_l2 = lambda: evictions.append(len(methods))
+        timer = DeviceTimer("moe_grouped_gemm")
+        methods = []
+        def run():
+            methods.append(store.profile_method)
+            with timer:
+                torch.ones(1).add_(1)
+                if failure == "call" and tracing:
+                    raise RuntimeError("replay call failure")
+        try:
+            if failure:
+                with pytest.raises((ValueError, RuntimeError)):
+                    wrapper._profile_cell_callable(run, ("moe_grouped_gemm",))
+            else:
+                row = wrapper._profile_cell_callable(run, ("moe_grouped_gemm",))["moe_grouped_gemm"]
+                assert row["median"] == (pytest.approx(.3) if record_function else 2.5)
+                assert row["count"] == ACTIVE_STEPS
+>               assert row["std"] == 0 and row["kernel_count"] == 3
+E               assert (np.float64(5.551115123125783e-17) == 0)
+
+tests/unit/test_step5_moe_profiling.py:541: AssertionError
+----------------------------- Captured stderr call -----------------------------
+USDT:2026-10-30 02:06:14 942116:942116 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-10-30 02:06:14 942116:942116 SyncActivityProfilerHandler.cpp:59] profiler_stop
+=============================== warnings summary ===============================
+../../../envs/oneshot-opd-py312/lib/python3.12/site-packages/torch/jit/_script.py:365: 14 warnings
+  /data/ycfeng/envs/oneshot-opd-py312/lib/python3.12/site-packages/torch/jit/_script.py:365: DeprecationWarning: `torch.jit.script_method` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_step5_moe_profiling.py::test_real_device_timer_annotations_parser_replay_and_event_preservation[True-None]
+1 failed, 62 passed, 14 warnings in 42.70s

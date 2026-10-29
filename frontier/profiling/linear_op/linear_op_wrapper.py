@@ -4,6 +4,7 @@ from collections.abc import Mapping
 
 import torch
 
+from frontier.profiling.common.l2_cache import l2_cache_eviction
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.common.parallel_utils.tensor_parallel_layers import (
     build_fp8_linear_method_kernels,
@@ -87,6 +88,7 @@ class LinearOpWrapper:
             ),
             pad_vocab_size=self.pad_vocab_size,
             profiling_plan=self.profiling_plan,
+            evict_l2=l2_cache_eviction(),
         )
         initialize_dummy_weights(self.model)
         self.model = self.model.to(dtype=self.model_config.dtype).cuda().eval()

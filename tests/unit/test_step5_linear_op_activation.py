@@ -362,6 +362,11 @@ def test_model_profiles_native_step_norm_dtypes_for_both_timing_modes(config, mo
         monkeypatch.setattr(module, "CudaTimer", Scope)
 
     factory_calls, native_calls, embeddings = [], [], []
+    evictions = []
+    def evict_l2():
+        assert active_scopes == []
+        evictions.append(len(embeddings))
+    monkeypatch.setattr("frontier.profiling.linear_op.linear_op_wrapper.l2_cache_eviction", lambda: evict_l2)
     native_module = ModuleType("vllm.models.step5.nvidia.layernorm")
 
     class NativeNorm(torch.nn.Module):
@@ -436,6 +441,10 @@ def test_model_profiles_native_step_norm_dtypes_for_both_timing_modes(config, mo
             model(torch.zeros(2, dtype=torch.long), torch.arange(2))
 
     count = 2 * expected_repeats
+    assert evictions == [
+        offset + repeat for offset in (0, expected_repeats + 1)
+        for repeat in range(1, expected_repeats + 1)
+    ]
     assert embeddings == [torch.bfloat16] * (2 * (expected_repeats + 1))
     assert inputs["input_layernorm"] == [(torch.float32, torch.float32, torch.float32)] * count
     assert inputs["post_attention_layernorm"] == [(torch.bfloat16, torch.float32, torch.float32)] * count

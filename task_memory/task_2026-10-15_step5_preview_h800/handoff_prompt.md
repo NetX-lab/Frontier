@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
@@ -27,17 +28,20 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — E implementation verified; L2 next (2026-10-30)
+## Current continuation — L2 source/CPU verified; A3/D next (2026-10-30)
 
-The native shuffle correction and cache-key transition are source/CPU verified.
-Do not repeat them: 134 checks pass, nine unchanged baseline failures, ordinary
-review with no outstanding findings. Actual dummy31.490020ms removes0.742145ms;
-92 attention roots and all other operator prices remain unchanged,88 waves.
-Clean Candidate02 34a370eb versus aabc536b:77/77 identical, official compare0,
-clean cache inventories519/519 equal. Report `test_report_2026-10-30_item2b_e.md`.
-Continue L2 according to the reviewed design, then A3/D producer/covered inference.
-Original G is still owned by wrapper978135/simulator978278 and waiter48512;
-collect without restart. Cadence stays rejected on the verified E result.
+E is committed as 3f34d6c0. L2 source/CPU is verified: 68 distinct checks,
+ordinary Codex review with no findings and clean c08f1d48 versus E Candidate02
+77/77 identical fidelity, comparator exit 0 and equal clean-cache inventories.
+Do not repeat these checks. Report `test_report_2026-10-30_item2b_l2.md` retains
+commands and initial invocation errors; evidence is `evidence/d31_item2b_l2_20261030/`.
+Actual H200 L2 timing and CV remain unmeasured. The first A3/D coverage
+classification/input-serialization edits are separate and unverified.
+Continue the reviewed A3/D producer/identity and covered-inference contract,
+then new operator rows/held-out checks and G/E. B remains unchanged; C is
+limited to two boundary-owned counts. Original G uses wrapper978135 and
+simulator978278, with existing waiter48512: collect without restart. Cadence
+remains off because the verified E result fails its required band.
 
 ## Current continuation — E w02 rejected cadence; G remains active (2026-10-30)
 
@@ -89,8 +93,8 @@ GPU rows, distinct-case counts, canonical coverage or accuracy. Do not repeat
 these probes. Producer/native binding, samples/CV, held-out accuracy and
 complete P/D coverage remain implementation/measurement acceptance.
 
-Next order: E verified code/commit (collect original G concurrently) -> L2 producer
-checks/commit -> fresh A3/D source-profile production and covered inference
+Next order: E and L2 source/CPU verified (collect original G concurrently)
+-> A3/D source-profile production and covered inference
 -> new clean G/E/residual judgment. Use profiling/step5/job.py and
 common/step5_job.py for operator stages. No completed native timeline,
 collective/queue, host bounds, dummy split or family fix is to be repeated.

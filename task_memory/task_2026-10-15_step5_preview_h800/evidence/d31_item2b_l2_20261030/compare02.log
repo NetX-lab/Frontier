@@ -1,0 +1,245 @@
+baseline candidate02 @ 34a370eb62a0
+candidate l2_candidate @ c08f1d48cede
+cases compared: 77 of 77 in the case table
+identical: 0
+mismatched: 77
+baseline failures: 0
+candidate-only failures: 0
+cases missing from one side: 0
+cases with missing evidence: 0
+cases with differing definitions: 0
+cases not compared: 0
+predictor cache file names differ: 0 baseline-only, 0 candidate-only
+
+MISMATCH coloc_dense_offline_attn_dp2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_attn_dp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_attn_dp2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_attn_dp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_attn_dp2'
+
+MISMATCH coloc_dense_offline_cuda_graph_piecewise
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_cuda_graph_piecewise/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_cuda_graph_piecewise' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_cuda_graph_piecewise/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_cuda_graph_piecewise'
+
+MISMATCH coloc_dense_offline_default
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_default/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_default' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_default/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_default'
+
+MISMATCH coloc_dense_offline_dummy_time_quarter
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_dummy_time_quarter/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_dummy_time_quarter' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_dummy_time_quarter/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_dummy_time_quarter'
+
+MISMATCH coloc_dense_offline_long_prefill
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_long_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_long_prefill' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_long_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_long_prefill'
+
+MISMATCH coloc_dense_offline_many_requests
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_many_requests/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_many_requests' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_many_requests/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_many_requests'
+
+MISMATCH coloc_dense_offline_no_chunked_prefill
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_no_chunked_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_no_chunked_prefill' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_no_chunked_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_no_chunked_prefill'
+
+MISMATCH coloc_dense_offline_pp2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_pp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_pp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp2'
+
+MISMATCH coloc_dense_offline_pp4
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_pp4/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp4' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_pp4/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp4'
+
+MISMATCH coloc_dense_offline_sarathi
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_sarathi/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_sarathi' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_sarathi/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_sarathi'
+
+MISMATCH coloc_dense_offline_sglang
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_sglang/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_sglang' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_sglang/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_sglang'
+
+MISMATCH coloc_dense_offline_small
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_small/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_small' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_small/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_small'
+
+MISMATCH coloc_dense_offline_tp1
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_tp1/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_tp1' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_tp1/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_tp1'
+
+MISMATCH coloc_dense_offline_two_replicas
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_offline_two_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_two_replicas' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_offline_two_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_two_replicas'
+
+MISMATCH coloc_dense_online_qps0p5
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_online_qps0p5/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps0p5' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_online_qps0p5/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps0p5'
+
+MISMATCH coloc_dense_online_qps2p0
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_online_qps2p0/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps2p0' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_online_qps2p0/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps2p0'
+
+MISMATCH coloc_dense_online_qps8p0
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_dense_online_qps8p0/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps8p0' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_dense_online_qps8p0/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps8p0'
+
+MISMATCH coloc_moe_offline_cuda_graph_none
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_cuda_graph_none/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_cuda_graph_none' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_cuda_graph_none/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_cuda_graph_none'
+
+MISMATCH coloc_moe_offline_default
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default'
+
+MISMATCH coloc_moe_offline_ep1
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep1' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep1'
+
+MISMATCH coloc_moe_offline_ep4
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_ep4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep4' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_ep4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep4'
+
+MISMATCH coloc_moe_offline_long_prefill
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_long_prefill/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_long_prefill' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_long_prefill/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_long_prefill'
+
+MISMATCH coloc_moe_offline_many_requests
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_many_requests/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_many_requests' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_many_requests/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_many_requests'
+
+MISMATCH coloc_moe_offline_moe_tp1
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_moe_tp1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_moe_tp1' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_moe_tp1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_moe_tp1'
+
+MISMATCH coloc_moe_offline_routing_random
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_routing_random/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_random' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_routing_random/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_random'
+
+MISMATCH coloc_moe_offline_routing_skewed
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_skewed' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_skewed'
+
+MISMATCH coloc_moe_offline_routing_zipf
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_routing_zipf/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_zipf' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_routing_zipf/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_zipf'
+
+MISMATCH coloc_moe_offline_topk4
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_offline_topk4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_topk4' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_offline_topk4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_topk4'
+
+MISMATCH coloc_moe_online_qps0p5
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_online_qps0p5/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps0p5' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_online_qps0p5/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps0p5'
+
+MISMATCH coloc_moe_online_qps2p0
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_online_qps2p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps2p0' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_online_qps2p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps2p0'
+
+MISMATCH coloc_moe_online_qps8p0
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_moe_online_qps8p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps8p0' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_moe_online_qps8p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps8p0'
+
+MISMATCH coloc_mtp_offline_pp2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_mtp_offline_pp2/metrics/phi_tiny_moe_instruct/offline_batch/coloc_mtp_offline_pp2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_mtp_offline_pp2/metrics/phi_tiny_moe_instruct/offline_batch/coloc_mtp_offline_pp2'
+
+MISMATCH coloc_prefix_cache_offline
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_prefix_cache_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_prefix_cache_offline' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_prefix_cache_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_prefix_cache_offline'
+
+MISMATCH coloc_prefix_cache_online
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_prefix_cache_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_prefix_cache_online' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_prefix_cache_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_prefix_cache_online'
+
+MISMATCH coloc_spec_dec_offline
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline'
+
+MISMATCH coloc_spec_dec_offline_ntokens4
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_spec_dec_offline_ntokens4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline_ntokens4' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_spec_dec_offline_ntokens4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline_ntokens4'
+
+MISMATCH coloc_spec_dec_online
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_spec_dec_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_spec_dec_online' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_spec_dec_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_spec_dec_online'
+
+MISMATCH coloc_thinking_offline
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_thinking_offline/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_thinking_offline' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_thinking_offline/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_thinking_offline'
+
+MISMATCH coloc_thinking_online
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_thinking_online/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_thinking_online' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_thinking_online/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_thinking_online'
+
+MISMATCH dp_dense_offline_lanes2_replicas2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/dp_dense_offline_lanes2_replicas2/metrics/meta_llama_llama_2_7b_hf/offline_batch/dp_dense_offline_lanes2_replicas2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/dp_dense_offline_lanes2_replicas2/metrics/meta_llama_llama_2_7b_hf/offline_batch/dp_dense_offline_lanes2_replicas2'
+
+MISMATCH dp_dense_online_lanes2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/dp_dense_online_lanes2/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/dp_dense_online_lanes2/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes2'
+
+MISMATCH dp_dense_online_lanes2_replicas2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/dp_dense_online_lanes2_replicas2/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes2_replicas2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/dp_dense_online_lanes2_replicas2/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes2_replicas2'
+
+MISMATCH dp_dense_online_lanes4
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/dp_dense_online_lanes4/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes4' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/dp_dense_online_lanes4/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes4'
+
+MISMATCH dp_moe_coloc_online_lanes2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/dp_moe_coloc_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_coloc_online_lanes2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/dp_moe_coloc_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_coloc_online_lanes2'
+
+MISMATCH dp_moe_pdd_online_lanes2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/dp_moe_pdd_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_pdd_online_lanes2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/dp_moe_pdd_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_pdd_online_lanes2'
+
+MISMATCH dp_moe_pdd_online_lanes2_trained
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/dp_moe_pdd_online_lanes2_trained/metrics/qwen3_30b_a3b_tiny/online_serving/dp_moe_pdd_online_lanes2_trained' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/dp_moe_pdd_online_lanes2_trained/metrics/qwen3_30b_a3b_tiny/online_serving/dp_moe_pdd_online_lanes2_trained'
+
+MISMATCH pdaf_dense_offline_cuda_graph
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph'
+
+MISMATCH pdaf_dense_offline_default
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default'
+
+MISMATCH pdaf_dense_online_default
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default'
+
+MISMATCH pdaf_moe_offline_cuda_graph
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph'
+
+MISMATCH pdaf_moe_offline_default
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default'
+
+MISMATCH pdaf_moe_offline_ep2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2'
+
+MISMATCH pdaf_moe_offline_ep2_many
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many'
+
+MISMATCH pdaf_moe_online_cuda_graph
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph'
+
+MISMATCH pdaf_moe_online_default
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default'
+
+MISMATCH pdaf_moe_online_ep2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2'
+
+MISMATCH pdd_dense_offline_astra_sim_analytical
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_dense_offline_astra_sim_analytical/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_astra_sim_analytical' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_dense_offline_astra_sim_analytical/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_astra_sim_analytical'
+
+MISMATCH pdd_dense_offline_default
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_dense_offline_default/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_default' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_dense_offline_default/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_default'
+
+MISMATCH pdd_dense_offline_no_chunked_prefill
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_dense_offline_no_chunked_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_no_chunked_prefill' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_dense_offline_no_chunked_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_no_chunked_prefill'
+
+MISMATCH pdd_dense_offline_tp2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_dense_offline_tp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_tp2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_dense_offline_tp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_tp2'
+
+MISMATCH pdd_dense_offline_two_decode_replicas
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_dense_offline_two_decode_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_two_decode_replicas' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_dense_offline_two_decode_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_two_decode_replicas'
+
+MISMATCH pdd_dense_offline_two_prefill_replicas
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_dense_offline_two_prefill_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_two_prefill_replicas' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_dense_offline_two_prefill_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_two_prefill_replicas'
+
+MISMATCH pdd_dense_online_qps2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_dense_online_qps2/metrics/meta_llama_llama_2_7b_hf/online_serving/pdd_dense_online_qps2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_dense_online_qps2/metrics/meta_llama_llama_2_7b_hf/online_serving/pdd_dense_online_qps2'
+
+MISMATCH pdd_dense_online_qps8
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_dense_online_qps8/metrics/meta_llama_llama_2_7b_hf/online_serving/pdd_dense_online_qps8' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_dense_online_qps8/metrics/meta_llama_llama_2_7b_hf/online_serving/pdd_dense_online_qps8'
+
+MISMATCH pdd_moe_offline_default
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default'
+
+MISMATCH pdd_moe_offline_ep1
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_ep1' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_ep1'
+
+MISMATCH pdd_moe_offline_routing_skewed
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_routing_skewed' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_routing_skewed'
+
+MISMATCH pdd_moe_online_qps2
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_moe_online_qps2/metrics/phi_tiny_moe_instruct/online_serving/pdd_moe_online_qps2' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_moe_online_qps2/metrics/phi_tiny_moe_instruct/online_serving/pdd_moe_online_qps2'
+
+MISMATCH pdd_prefix_cache_offline
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_prefix_cache_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_prefix_cache_offline' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_prefix_cache_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_prefix_cache_offline'
+
+MISMATCH pdd_spec_dec_offline
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_spec_dec_offline' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_spec_dec_offline'
+
+MISMATCH pdd_thinking_offline
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_thinking_offline/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_thinking_offline' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_thinking_offline/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_thinking_offline'
+
+MISMATCH trained_coloc_dense_h800
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/trained_coloc_dense_h800/metrics/llama2_7b_dense_example/offline_batch/trained_coloc_dense_h800' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/trained_coloc_dense_h800/metrics/llama2_7b_dense_example/offline_batch/trained_coloc_dense_h800'
+
+MISMATCH trained_coloc_dense_h800_cuda_graph
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/trained_coloc_dense_h800_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/trained_coloc_dense_h800_cuda_graph' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/trained_coloc_dense_h800_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/trained_coloc_dense_h800_cuda_graph'
+
+MISMATCH trained_coloc_moe_phi_h800
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/trained_coloc_moe_phi_h800/metrics/phi_tiny_moe_instruct/offline_batch/trained_coloc_moe_phi_h800' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/trained_coloc_moe_phi_h800/metrics/phi_tiny_moe_instruct/offline_batch/trained_coloc_moe_phi_h800'
+
+MISMATCH trained_coloc_moe_qwen3_h800
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/trained_coloc_moe_qwen3_h800/metrics/qwen3_30b_a3b_tiny/offline_batch/trained_coloc_moe_qwen3_h800' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/trained_coloc_moe_qwen3_h800/metrics/qwen3_30b_a3b_tiny/offline_batch/trained_coloc_moe_qwen3_h800'
+
+MISMATCH trained_dense_csv_smoke
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/trained_dense_csv_smoke/metrics/qwen2_dense_test/offline_batch/trained_dense_csv_smoke' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/trained_dense_csv_smoke/metrics/qwen2_dense_test/offline_batch/trained_dense_csv_smoke'
+
+MISMATCH trained_moe_csv_smoke
+  config.json [content] /metrics_config/output_dir: '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/trained_moe_csv_smoke/metrics/qwen3_30b_a3b_tiny/offline_batch/trained_moe_csv_smoke' != '/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/trained_moe_csv_smoke/metrics/qwen3_30b_a3b_tiny/offline_batch/trained_moe_csv_smoke'
+
+report: /data/ycfeng/tmp/d31_item2b_l2_20261030/fidelity_compare/comparison.json

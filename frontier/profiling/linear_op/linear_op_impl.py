@@ -1053,9 +1053,11 @@ class GPTModel(torch.nn.Module):
         num_repeat_steps: int = 1,
         pad_vocab_size: bool = False,
         profiling_plan: Optional[dict] = None,
+        evict_l2=None,
     ):
         super().__init__()
 
+        self._evict_l2 = evict_l2
         self.num_repeat_steps = num_repeat_steps
         self._fp32_block_input = (
             config.get_model_architecture_profile().linear_norm_impl
@@ -1171,6 +1173,8 @@ class GPTModel(torch.nn.Module):
         )
         residual = torch.zeros_like(hidden_states, dtype=residual_dtype)
         for _ in range(self.num_repeat_steps):
+            if self._evict_l2 is not None:
+                self._evict_l2()
             embedded = self.embed_tokens(input_ids)
             hidden_states = embedded
             # Step casts the embedding into its FP32 residual stream before

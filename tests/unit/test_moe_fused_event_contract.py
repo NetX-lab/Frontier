@@ -35,6 +35,7 @@ def event_runtime(monkeypatch):
         float32=torch.float32, int32=torch.int32,
     )
     monkeypatch.setattr(kernel, "torch", proxy)
+    monkeypatch.setattr(kernel, "l2_cache_eviction", lambda: Mock())
     monkeypatch.setattr(kernel, "VLLM_AVAILABLE", True)
     monkeypatch.setattr(kernel, "VLLM_API_VERSION", "functional_fused_experts")
     functional = Mock()

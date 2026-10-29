@@ -1,0 +1,15 @@
+{
+  "baseline": "3f34d6c01b573046b4f5c6ee9a40480faba96f21",
+  "candidate": "c08f1d48cedee3083895449a4e7f8cf8bf27df84",
+  "current_equals_clean_candidate": [
+    "frontier/profiling/common/l2_cache.py",
+    "frontier/profiling/linear_op/linear_op_impl.py",
+    "frontier/profiling/linear_op/linear_op_wrapper.py",
+    "frontier/profiling/moe/moe_wrapper.py",
+    "frontier/profiling/moe/moe_vllm_kernel.py"
+  ],
+  "cpu_distinct_passes": 68,
+  "fidelity_identical": 77,
+  "fidelity_comparator_exit": 0,
+  "native_timing_admitted": false
+}

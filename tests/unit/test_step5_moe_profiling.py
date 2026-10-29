@@ -475,7 +475,7 @@ def test_real_device_timer_annotations_parser_replay_and_event_preservation(tmp_
     torch = pytest.importorskip("torch")
     from frontier.profiling.common.device_timer import DeviceTimer
     from frontier.profiling.common.timer_stats_store import TimerStatsStore
-    from frontier.profiling.moe.moe_wrapper import MoEWrapper, ACTIVE_STEPS
+    from frontier.profiling.moe.moe_wrapper import MoEWrapper, ACTIVE_STEPS, WARMUP_STEPS
     from frontier.profiling.utils import ProfileMethod
     from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
     store = TimerStatsStore.get_existing() or TimerStatsStore("cuda_event")
@@ -520,6 +520,8 @@ def test_real_device_timer_annotations_parser_replay_and_event_preservation(tmp_
     monkeypatch.setattr(RecordFunctionTracer, "__exit__", transport_exit)
     wrapper = object.__new__(MoEWrapper)
     wrapper.timer_stats_store, wrapper.output_dir = store, str(tmp_path)
+    evictions = []
+    wrapper._evict_l2 = lambda: evictions.append(len(methods))
     timer = DeviceTimer("moe_grouped_gemm")
     methods = []
     def run():
@@ -535,11 +537,13 @@ def test_real_device_timer_annotations_parser_replay_and_event_preservation(tmp_
         else:
             row = wrapper._profile_cell_callable(run, ("moe_grouped_gemm",))["moe_grouped_gemm"]
             assert row["median"] == (pytest.approx(.3) if record_function else 2.5)
-            assert row["count"] == (1 if record_function else ACTIVE_STEPS)
-            assert row["std"] == 0 and row["kernel_count"] == 3
-        assert captured == ["vidur_moe_grouped_gemm"]
-        assert methods[-1] is ProfileMethod.RECORD_FUNCTION
-        assert set(methods[:-1]) == {method}
+            assert row["count"] == ACTIVE_STEPS
+            assert row["std"] == pytest.approx(0, abs=1e-15) and row["kernel_count"] == 3
+        traced_steps = 1 if failure == "call" else ACTIVE_STEPS
+        assert captured == ["vidur_moe_grouped_gemm"] * traced_steps
+        event_steps = 0 if record_function else ACTIVE_STEPS
+        assert methods == [method] * (WARMUP_STEPS + event_steps) + [ProfileMethod.RECORD_FUNCTION] * traced_steps
+        assert evictions == list(range(WARMUP_STEPS, len(methods)))
         assert store.profile_method is method and store.TIMING_STATS == {}
         assert TimerStatsStore.get_existing() is store
     finally:

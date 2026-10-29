@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/e2e/refactor_fidelity/run_matrix.py", line 42, in <module>
+    from tests.e2e.refactor_fidelity.cases import FidelityCase, build_cases, group_counts
+ModuleNotFoundError: No module named 'tests'

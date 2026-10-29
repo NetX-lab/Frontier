@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
@@ -132,7 +133,9 @@ task. Read these first:
 
 ### Status in plain words
 
-- **Item 2b E source correction verified:** native grouped-expert scope removes duplicate shuffle and its count, including shuffle-first calls. The existing cache key now includes that scope, preserving old cache files. 134 checks pass; nine baseline failures remain unchanged. Actual dummy31.490020ms, 0.742145ms removed with complete operator reconciliation; clean77/77 fidelity and519/519 cache inventory equality. See `test_report_2026-10-30_item2b_e.md`. Next is L2, then A3/D and new G/E.
+- **Item 2b L2 source/CPU verified:** 68 distinct checks, ordinary review with zero findings, and clean 77/77 identical fidelity. One buffer per device evicts before actual observations; physical-cell traces repeat 20 times. No H200 row has been collected or admitted by this step. See `test_report_2026-10-30_item2b_l2.md`. Continue A3/D producer/identity and covered inference.
+
+- **Item 2b E source correction verified:** native grouped-expert scope removes duplicate shuffle and its count, including shuffle-first calls. The existing cache key now includes that scope, preserving old cache files. 134 checks pass; nine baseline failures remain unchanged. Actual dummy31.490020ms, 0.742145ms removed with complete operator reconciliation; clean77/77 fidelity and519/519 cache inventory equality. See `test_report_2026-10-30_item2b_e.md`. L2 is now verified as recorded above; A3/D and new G/E remain.
 
 Status as of 2026-10-30:
 
