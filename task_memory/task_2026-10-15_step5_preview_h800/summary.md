@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
+| 2026-10-29 | Collect failed operator stage: EP32 constructor rejected before timing; C implemented with verification pending. |
 | 2026-10-29 | Record verified finite operator stage and sole queued1-H200 job; C boundary design review continues. |
 | 2026-10-29 | Verify A3/D shared runtime and final clean77/77 fidelity; proceed to finite native operator measurements. |
 | 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
@@ -137,7 +139,7 @@ task. Read these first:
 
 ### Status in plain words
 
-- **Finite operator stage verified and submitted once:** clean `a0833acf`, stage `_02`,3441 files and four CLI dry runs PASS (2304 cells). Pi job `exp-1030-033947-735249` is queued on1 non-preemptible H200/step_main; launcher alive. Native observations and admission remain pending. See `test_report_2026-10-29_item2b_curves_stage.md`. C design review proceeds in parallel.
+- **Finite operator stage failed before timing:** `_02` passed3441 source hashes and four CLI dry runs, then the sole1-H200 Pi job `exp-1030-033947-735249` failed in MoEWrapper's EP16-only guard with EP32 requested. Container/launcher exit1, zero timing rows. Pi collected terminal evidence and8/8 RCA reads. Preserve the frozen stage; direct constructor CPU coverage and a source correction precede a new stage. C's five-file implementation is verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality. See test_report_2026-10-29_item2b_c.md.
 
 - **A3/D runtime source/CPU verified:** actual shared DP2/DP4 P/D callers support
   ordered-count curves, exact source pairs and separate empty launch kinds.
@@ -296,11 +298,11 @@ Status as of 2026-10-30:
 - **Next** (handoff: `handoff_prompt.md`).
   1. The runtime source slice is verified; final clean27b6609f fidelity, ordinary
      review and affected checks are complete. Do not repeat them.
-  2. Collect the existing finite DECODE TP8/DP4/EP32 job `exp-1030-033947-735249`; do not rebuild or resubmit.
+  2. The finite DECODE TP8/DP4/EP32 job failed and is fully collected. Repair the EP16-only wrapper guard, test the actual constructor, review and commit; verify/dry-run a new stage before one Pi submission.
      Measure L2-evicted source-local pairs, empty scopes, count-domain vertices
      and held-out queries. Require CV<=5% and report each intended input gap
      before switching routing or rerunning clean G/E.
-  3. C has two boundary-owned counts; B's statistic remains unchanged. Item5's
+  3. C ordinary review/public/fidelity is complete; do not rerun these checks. B's statistic remains unchanged. Item5's
      residual remains open, without repeating its closed diagnostic campaign.
   4. Original G/E w02 are fully collected. E rejects cadence, so it remains off.
      DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning,

@@ -1,0 +1,35 @@
+{
+  "frontier/entities/execution_time.py": {
+    "sha256": "df8396e3df0e3e2b1c291744b076fda9b1faa886d38f5d9739faffb6667b5872",
+    "matches_fidelity_936b8e79": true
+  },
+  "frontier/entities/stage_execution_time.py": {
+    "sha256": "cfe90eec5135e3c78a8c5a3ada474a2ccc3097262ab0bf7b1b1a9d45aaf92ca4",
+    "matches_fidelity_936b8e79": true
+  },
+  "frontier/metrics/metrics_store.py": {
+    "sha256": "265bfac624d1119957e032ecba0068c682b58cb9d5b987cddc3b2bf53905de42",
+    "matches_fidelity_936b8e79": true
+  },
+  "frontier/scheduler/utils/collective_timing.py": {
+    "sha256": "4dc43312e557d8da152cc1578063359ddff5a6510b89421961780dccb6f6ad98",
+    "matches_fidelity_936b8e79": true
+  },
+  "frontier/scheduler/utils/dp_dummy_forward.py": {
+    "sha256": "0962319b0ad3e9e821e4afd1f227bb5319a5b609978fa9a0e94327aac4c2342b",
+    "matches_fidelity_936b8e79": true
+  },
+  "tests/unit/test_kernel_gap_pricing.py": {
+    "sha256": "cde7ed3bbe5e7342b5f9c67fa39a0bcd9e32c976295729b36f05b7bb8ebb2835",
+    "matches_fidelity_936b8e79": true
+  },
+  "tests/unit/test_collective_timing.py": {
+    "sha256": "dcc287cdf205e250e90b39f91973b566c1bef96e7444a833668f36423f323726",
+    "matches_fidelity_936b8e79": true
+  },
+  "public_test": {
+    "sha256": "7ef01c9d16351658a4d051dad7afeda71cf70ba8bde34069068326327730f446",
+    "verified_commit": "120cc628",
+    "same_five_core_files": true
+  }
+}

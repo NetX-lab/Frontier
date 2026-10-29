@@ -1,0 +1,7 @@
+{
+  "source_commit": "a0833acf0761121da358be50b0836480c6dc8576",
+  "source_worktree_clean": true,
+  "sealed_manifest_sha256": "cf24f4124753c2fc1356ce3c26522b211e838d7b08c84bfeec0cd1eb827294a3",
+  "stage_source_hashes_reverified": 3441,
+  "repository_or_staged_source_changed_by_operator": false
+}

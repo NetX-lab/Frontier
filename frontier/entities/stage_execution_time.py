@@ -95,7 +95,9 @@ _STAGE_ONLY_PUBLIC_NAMES = frozenset(
         "embedding_time",
         "embedding_allreduce_time",
         "input_cast_time",
+        "input_cast_kernel_gap_time",
         "final_residual_time",
+        "final_residual_kernel_gap_time",
     }
 )
 
@@ -353,7 +355,9 @@ class StageExecutionTime:
             self._owner_value("embedding_time"),
             self._owner_value("embedding_allreduce_time"),
             self._owner_value("input_cast_time"),
+            self._owner_value("input_cast_kernel_gap_time"),
             self._owner_value("final_residual_time"),
+            self._owner_value("final_residual_kernel_gap_time"),
         ))
 
     @property
@@ -418,6 +422,7 @@ class StageExecutionTime:
             self.embedding_time,
             self.embedding_allreduce_time,
             self.input_cast_time,
+            self.input_cast_kernel_gap_time,
         ))
 
     def get_single_layer_moe_comp_time(self) -> float:

@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
+| 2026-10-29 | Specify C boundary-gap consumption through stage totals, collective completion and the component ledger. |
 | 2026-10-29 | Replace the rejected exact-vector proposal with ordered-count domain admission for operator curves; complete the ordinary follow-up review of producer, selection, construction and accounting scope. |
 | 2026-10-29 | Apply Codex review: E selection/count conditions, internal linear eviction, repeated physical samples, and the explicit A3/D coverage blocker. |
 | 2026-10-29 | Verify 680 retained scope rows and identify the hidden linear profiler repeat loop before implementation. |
@@ -518,3 +520,65 @@ for every row. Formal cadence adoption remains the separate Item 4 condition;
 new operator correctness cannot be inferred from compensating total errors.
 If the device residual remains, identify it without a fitted scale, whole-step
 table, additional host delay or unverified collective statistic.
+
+
+## C implementation detail — 2026-10-29
+
+Source inspection confirms one additional consumer beyond stage aggregation:
+`collective_timing.py` explicitly schedules the final residual after the last
+layer, while the first-layer attention scope includes the input cast. Updating
+only `model_time_ms` would leave event completion unchanged. The implementation
+therefore carries the same boundary gaps through these existing consumers.
+
+Keep measured `input_cast_time` and `final_residual_time` unchanged. In
+`ExecutionTime.add_kernel_gap`, take only their two measured counts out of the
+layer count map and retain their gap durations as two stage-owned scalar values.
+Initialize them to zero and expose `input_cast_kernel_gap_time` and
+`final_residual_kernel_gap_time`. Existing `kernel_gap_time` stays layer-only;
+no copied owner attention/MLP/communication gap enters a stage-owned scalar.
+The existing KernelGapPricing family selection continues to decide whether
+add_kernel_gap runs, so event-inclusive measurements add no boundary gap.
+
+`StageExecutionTime` delegates the two stage-owned gap values, includes them
+once in its stage model sum, and adds the input-cast gap to the existing first
+attention-scope accessor. Direct `ExecutionTime.model_time` includes the same
+stage-owned values once. The PREFILL and DECODE final timing functions add the
+final-residual gap alongside its existing measured duration, including that
+scope in the device span used to hide host launch time. Metrics emit each
+positive stage gap under its own name; zero values introduce no default ledger
+columns. Layer roots, operator prices and stage boundary proof durations remain
+unchanged.
+
+This small capability is needed because the existing generic layer gap map
+charges all dense counts to its MLP, while stage aggregation intentionally
+ignores that copied owner layer. It cannot distinguish those two boundary
+counts without extracting them before phase accumulation. No new timing input,
+configuration field, fitted factor or stage-price table is introduced.
+
+Verification uses real public Step P/D constructors for first/last/interior and
+no-attention slices, eager event-inclusive and FULL kernel-only compute.
+Assert exact count-derived boundary gaps, unchanged measured operator duration
+and all attention roots, once-only stage model/ledger closure, and PREFILL and
+DECODE completion consumption. A copied owner with unrelated positive layer
+and communication gaps must not copy those into stage cost. Keep the existing
+finalized-stage and generic collective tests, then compare a fresh clean
+77-case candidate against the already completed runtime baseline. Retain the
+one known generic collective-spec assertion failure; no deferred selector work.
+
+### C design review correction
+
+Ordinary reviewer Volta found that actual dummy forwards bypass both final timing
+helpers. `advance_dummy_forward` also omits the selected final residual duration,
+so adding its gap alone would retain incomplete boundary timing. Its final branch
+will use the existing last-layer prediction, as real PREFILL finalization does,
+and schedule BatchStageEndEvent at the current time plus final residual duration
+and its gap. BatchStage elapsed times use the same completion. No additional
+host, sampling, pipeline transfer or serving metric is added. No timing cache
+or new caller parameter is needed. Actual dummy completion is part of the
+public P/D regression.
+
+MetricsStore is the only touched module above 2000 lines. Inspection finds one
+stage component owner and one layer loop, with no redundant boundary-gap path
+to remove. Four lines extend that existing owner; extracting a parallel ledger
+would duplicate ownership. The existing later metrics split in
+`docs/general/module-size-exceptions.md` remains the proposed boundary.

@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage/frontier/profiling/moe/main.py", line 1325, in <module>
+    main()
+  File "/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage/frontier/profiling/moe/main.py", line 1275, in main
+    result_df = profile_model(
+                ^^^^^^^^^^^^^^
+  File "/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage/frontier/profiling/moe/main.py", line 977, in profile_model
+    wrapper = moe_wrapper_class(**wrapper_kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage/frontier/profiling/moe/moe_wrapper.py", line 202, in __init__
+    raise ValueError("Position profiling requires a resolved Step routed group at MoE-TP1/EP16")
+ValueError: Position profiling requires a resolved Step routed group at MoE-TP1/EP16
+
+  0%|          | 0/864 [00:08<?, ?it/s]

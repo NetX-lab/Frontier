@@ -4,7 +4,25 @@
 
 | Date (UTC) | Change |
 | --- | --- |
+| 2026-10-29 | Collect Failed terminal state: EP32 wrapper guard rejects before first timing row;8/8 RCA reads complete. |
 | 2026-10-29 | Retain verified stage and the single Pi submission; native results remain pending. |
+
+## Terminal collection
+
+Native run FAIL: exact job exp-1030-033947-735249 reached Running then failed at
+2026-10-29T19:51:29.358976UTC in `moe_wrapper.py:199–202`: position profiling still
+requires EP16 while this reviewed command requests EP32. Container exit1/restart0;
+launcher exit1 at19:51:36.497329UTC. Zero CSVs and0/2304 timing rows. All53 native
+pins and worker H200 identity verified before the error; these are not timing
+acceptance. Pi session21935 completed collection and exited0.
+
+Eight exact-object RCA queries succeeded. Application traceback precedes platform
+failure and launcher cleanup. No operator stop or resubmission occurred. The two
+available cloud files (first worker log/config) match SHA256. See selected
+`evidence/d31_item2b_curves_stage_20261029/{terminal_summary.md,rca_summary.json}`;
+full local receipts remain under the original `ops/` path. The queued snapshot
+below is historical. Repair the constructor on CPU, review/commit, and use a new
+stage before another authorized submission. Original stage remains frozen.
 
 ## Result and scope
 
@@ -77,7 +95,7 @@ justifies re-running the completed runtime regression or77-case baseline.
 
 ## Pending admission
 
-Collect the existing job's four outputs and terminal evidence. Verify native
+The original job is fully collected and has no usable timing rows. A fresh corrected stage is required before new measurement. Verify native
 identity/scope, repeated samples and CV<=5%, paired kernel counts, empty launch
 partitions, and held-out duration/count error. Report actual/predicted values and
 absolute/relative errors; a zero actual value has undefined relative error.

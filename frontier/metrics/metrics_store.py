@@ -4390,6 +4390,10 @@ class MetricsStore:
                 "ray_comm_time", "decode_draft_proposer_time", "mtp_terminal_overshoot_time",
             )
         }
+        for name in ("input_cast_kernel_gap_time", "final_residual_kernel_gap_time"):
+            value = getattr(owner, name)
+            if value > 0:
+                stage_components[name] = _round_ledger_ms(value)
         attributes = canonical_operator_execution_time_attrs()
         for name, value in owner.op_times.items():
             if attributes.get(name) in StageExecutionTime.stage_owned_fields:

@@ -1,0 +1,107 @@
+{
+  "initiating_cause": "WORKLOAD_RUNTIME_VALIDATION_FAILURE",
+  "exception": "ValueError: Position profiling requires a resolved Step routed group at MoE-TP1/EP16",
+  "exception_at_utc": "2026-10-29T19:51:29.358976+00:00",
+  "exception_epoch_nanoseconds": "1793303489358976000",
+  "node": "gpu-h200-0714.lgcm.sh.istep.fun",
+  "pod": "exp-1030-033947-735249-cfcd2084",
+  "rjob_uid": "ece7f41a-66c9-4287-9c14-68dd8e18b69f",
+  "replica_uid": "94632bea-ca5f-4ce5-9c8e-944b355db4d9",
+  "replica_owner_uid_verified": true,
+  "source_guard": "frontier/profiling/moe/moe_wrapper.py:199-202 checks expert_parallel_size != 16 in the position_cyclic path.",
+  "requested_and_effective_expert_parallel_size": 32,
+  "wrapper_required_expert_parallel_size": 16,
+  "container_exit": {
+    "exitCode": 1,
+    "reason": "Error",
+    "message": "user command: exit status 1",
+    "startedAt": "2026-10-29T19:50:53Z",
+    "finishedAt": "2026-10-29T19:51:30Z",
+    "containerID": "containerd://81abb0c1edccdc6d9b29ace660e4b3df06e051070464c3e86a7639fcc1bb38eb"
+  },
+  "platform_finish_time": "2026-10-29T19:51:32Z",
+  "launcher_cleanup_logged_at_utc": "2026-10-29T19:51:35.559Z",
+  "launcher_cleanup_role": "Native launcher cleanup after failed worker; not the initiating cause.",
+  "system_stop_reason": "Some critical tasks failed.",
+  "audit_operations": [
+    "create",
+    "update"
+  ],
+  "audit_changed_data_all_null": true,
+  "initiating_manual_stop_actor": "UNKNOWN",
+  "initiating_manual_stop_reason": "UNKNOWN",
+  "initiating_manual_stop_request_time": "UNKNOWN",
+  "preemption_eviction_oom": "No positive preemption/eviction/OOM evidence in the collected exact events or container state; not an exhaustive node/cgroup exclusion.",
+  "existing_deepscan_flows": 0,
+  "deeper_sherlock_reads": "Not needed to identify this explicit timestamped application exception; not performed.",
+  "incident_window_utc": [
+    "2026-10-29T19:49:30Z",
+    "2026-10-29T19:52:30Z"
+  ],
+  "queries": {
+    "existing-deepscan": {
+      "ok": true,
+      "count": 0,
+      "pagination_complete": true,
+      "limit": null,
+      "limit_reached": null,
+      "file": "rca/existing-deepscan.json"
+    },
+    "incident-logs": {
+      "ok": true,
+      "count": 130,
+      "pagination_complete": null,
+      "limit": 500,
+      "limit_reached": false,
+      "file": "rca/incident-logs.json"
+    },
+    "replica-audit": {
+      "ok": true,
+      "count": 1,
+      "pagination_complete": true,
+      "limit": null,
+      "limit_reached": null,
+      "file": "rca/replica-audit.json"
+    },
+    "replica-historical-events": {
+      "ok": true,
+      "count": 1,
+      "pagination_complete": true,
+      "limit": null,
+      "limit_reached": null,
+      "file": "rca/replica-historical-events.json"
+    },
+    "replica-live-events": {
+      "ok": true,
+      "count": 6,
+      "pagination_complete": true,
+      "limit": null,
+      "limit_reached": null,
+      "file": "rca/replica-live-events.json"
+    },
+    "rjob-audit": {
+      "ok": true,
+      "count": 16,
+      "pagination_complete": true,
+      "limit": null,
+      "limit_reached": null,
+      "file": "rca/rjob-audit.json"
+    },
+    "rjob-historical-events": {
+      "ok": true,
+      "count": 3,
+      "pagination_complete": true,
+      "limit": null,
+      "limit_reached": null,
+      "file": "rca/rjob-historical-events.json"
+    },
+    "rjob-live-events": {
+      "ok": true,
+      "count": 3,
+      "pagination_complete": true,
+      "limit": null,
+      "limit_reached": null,
+      "file": "rca/rjob-live-events.json"
+    }
+  }
+}

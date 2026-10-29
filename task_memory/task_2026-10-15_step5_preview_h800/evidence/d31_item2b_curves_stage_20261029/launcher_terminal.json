@@ -1,0 +1,10 @@
+{
+  "run_id": "item2b_curves_decode_dp4_20261029_02",
+  "platform_name": "exp-1030-033947-735249",
+  "launcher_pid": 2612366,
+  "supervisor_pid": 2612332,
+  "exit_code": 1,
+  "started_at_utc": "2026-10-29T19:39:44.001682+00:00",
+  "finished_at_utc": "2026-10-29T19:51:36.497329+00:00",
+  "log": "/data/ycfeng/tmp/step5_item2b_curves_20261029_02/ops/launcher.log"
+}

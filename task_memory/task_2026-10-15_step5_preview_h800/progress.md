@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
 | 2026-10-29 | Record verified finite operator stage and sole queued1-H200 job; C boundary design review continues. |
 | 2026-10-29 | Close runtime review and final77/77 fidelity with519/519 clean-cache equality; prepare finite native measurements. |
 | 2026-10-30 | Collect count-domain training checks and record uncommitted runtime integration. |
@@ -256,6 +257,27 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b C verified — 2026-10-29 UTC
+
+- completed — public04 on clean120cc628:5 passed/76.81s. Dummy owner setup completed the intended real/dummy final path; stage elapsed/model time assertions also pass. Earlier public04 launcher path typo exited127 before tests; retained separately.
+- completed — Existing fidelity77671 exit0:77/77 artifacts. New comparison96825 against retained curves_runtime02 exit0:77/77 identical,0 findings and519/519 clean-cache equality. Five core files plus two supporting tests match936b8e79 byte for byte. No baseline or A3/D run repeated.
+- completed — Volta ordinary review returned no actionable findings; previous dummy final P2 fixed. Report test_report_2026-10-29_item2b_c.md, review_2026-10-29_item2b_c.md, selected evidence and checkpoint recorded.
+- in-progress — Constructor-level EP32 recovery: runtime Python lacks Torch (four imports failed before reaching the constructor), so use the documented oneshot Python3.12 and namespace-test binding. The original application failure remains the target; no new GPU submission.
+
+## Item 2b resumed collection — 2026-10-29 UTC
+
+- completed — Original Pi session21935 exited0 after collecting the sole `_02` job failure. Exact job `exp-1030-033947-735249` failed at wrapper initialization: EP32 is rejected by the retained MoEWrapper EP16-only guard. Container exit1/restart0; launcher exit1 at19:51:36.497329UTC. Zero of2304 timing rows, none admitted. RCA has8/8 successful exact-object reads; no initiating operator stop. `/data/ycfeng/tmp/step5_item2b_curves_20261029_02/ops/{result.json,summary.md,rca_summary.json}` contain terminal evidence. Stage remains immutable; no resubmission.
+- completed — public03:3 passed,2 failed/87.02s. Both roles passed root/count/family/ledger/first-last/interior and real final-helper assertions before the dummy fixture failed on missing `_stage_owner_replica_local_id`. Inspected the remaining BatchStageEndEvent constructor and handler dependencies; existing fixture methods cover them. Hypothesis for public04: bind the stage owner used by ordinary stage admission, then both dummy completions include the measured residual plus its gap, preserve elapsed stage time, and omit serving metrics. Only fixture changes; core bytes remain unchanged.
+- in-progress — Fresh fidelity session77671 remains active on936b8e79; reuse the existing runtime baseline and do not restart either run. C ordinary review pending collection. Mainline checkpoint identifies stale queued/no-C-code documentation (S5); corrected below, without changing scope or acceptance.
+
+## Item 2b C first candidate — 2026-10-29 UTC
+
+- in-progress — C design P2 accepted: actual dummy bypassed both final helpers and omitted the selected final residual duration. Five core files now carry two boundary-owned gaps and complete actual dummy final device work once. Ordinary implementation review is running.
+- in-progress — Clean candidate `a68b57aa` at `step5-d31-c-boundary-20261029`; affected regression session33396 remains active. Public01 exits1/2 failed: test assumed event evidence count0 and assumed DECODE tail compute was event-inclusive. Actual selected models preserve count7, and the existing DECODE graph configuration selects KERNEL_ONLY even for its NONE attention tail. Hypothesis: correct only these fixture expectations, preserve source family choice, then both public roles advance to the actual dummy assertions. No production adjustment is justified by these failures.
+- completed — regression01 exits1:136 passed,4 failed/151.48s. One new fixture lacks the dense ledger's required zero-valued attention operators; add those known entries without changing production. The collective-spec failure is retained baseline. Two stale first-serving fixtures lack `take_forward_start_batch` and fail in an unchanged event before timing; reproduce only these two on the existing clean baseline, then retain their disposition. No new core failure has been observed.
+
+- completed — Baseline serving-only reproduction:2 failed/2.33s with the identical missing fixture method; retain both as baseline failures. Public02: copied-owner ledger passes; public P/D reach the no-attention case, which incorrectly disabled FFN too. The supported post-attention-only contract requires FFN enabled; use that actual dense FFN call. This is a second fixture correction, with core bytes unchanged. Fresh clean77 matrix is running on936b8e79 (session77671).
 
 ## Item 2b finite operator stage — 2026-10-29 UTC
 

@@ -508,6 +508,8 @@ class ExecutionTime(BaseEntity):
         self._op_times = normalize_execution_op_times(merged_op_times)
         self._refresh_op_time_attr_values()
         self._kernel_gap_times: Mapping[str, float] = {}
+        self._input_cast_kernel_gap_time = 0.0
+        self._final_residual_kernel_gap_time = 0.0
 
     @staticmethod
     def _merge_operator_time_sources(
@@ -546,6 +548,8 @@ class ExecutionTime(BaseEntity):
         """
         self._require_mutable()
         compute_counts = dict(kernel_counts)
+        self._input_cast_kernel_gap_time = gap_ms * compute_counts.pop("input_cast", 0.0)
+        self._final_residual_kernel_gap_time = gap_ms * compute_counts.pop("final_residual", 0.0)
 
         def collective_count(op_name: str, time_ms: float) -> float:
             costs=self._communication_time.operator_times
@@ -581,6 +585,16 @@ class ExecutionTime(BaseEntity):
     def kernel_gap_time(self) -> float:
         """Device idle time before this layer's kernels, in milliseconds."""
         return math.fsum(self._kernel_gap_times.values())
+
+    @property
+    def input_cast_kernel_gap_time(self) -> float:
+        """Stage-owned device idle time before the input cast, in milliseconds."""
+        return self._input_cast_kernel_gap_time
+
+    @property
+    def final_residual_kernel_gap_time(self) -> float:
+        """Stage-owned device idle time before the final residual, in milliseconds."""
+        return self._final_residual_kernel_gap_time
 
     def moe_phase_kernel_gap_time(self, phase: str) -> float:
         """The kernel-gap part of one EP phase, in milliseconds."""
@@ -1777,7 +1791,9 @@ class ExecutionTime(BaseEntity):
             + self.embedding_time
             + self.embedding_allreduce_time
             + self.input_cast_time
+            + self.input_cast_kernel_gap_time
             + self.final_residual_time
+            + self.final_residual_kernel_gap_time
             + self.pipeline_parallel_communication_time
             + self._decode_draft_proposer_time
             + self._mtp_terminal_overshoot_time

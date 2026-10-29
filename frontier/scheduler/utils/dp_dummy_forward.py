@@ -115,18 +115,22 @@ def advance_dummy_forward(
             _predict_layer(scheduler, stage_id, dummy_forward, next_layer_id),
         )
 
+    execution_time = _predict_layer(scheduler, stage_id, dummy_forward, stage_layer_end - 1)
+    completion_time = time + (
+        execution_time.final_residual_time + execution_time.final_residual_kernel_gap_time
+    ) * 1e-3
     start_time = dummy_forward.stage_start_time
     # A dummy run samples nothing and sends nothing to the next rank. Its last
     # layer's room opened only once every lane had launched the whole stage
-    # (sync_entry), so no launch is left exposed and the part ends here.
+    # (sync_entry), so only its final device boundary remains.
     lane_id = dummy_forward._stage_owner_replica_local_id
     stage_scheduler = scheduler.get_replica_stage_scheduler(replica_id, lane_id, stage_id)
     batch_stage = BatchStage(
         dummy_forward.id,
         replica_id,
         stage_id,
-        time - start_time,
-        time - start_time,
+        completion_time - start_time,
+        completion_time - start_time,
         dummy_forward.requests,
         dummy_forward.num_tokens,
         dummy_forward.request_is_decoding,
@@ -135,7 +139,7 @@ def advance_dummy_forward(
     batch_stage.on_schedule(start_time)
     return [
         BatchStageEndEvent(
-            time,
+            completion_time,
             replica_id,
             stage_id,
             stage_scheduler.is_last_stage,

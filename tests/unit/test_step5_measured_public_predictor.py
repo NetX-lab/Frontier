@@ -233,3 +233,99 @@ def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, ow
     assert len(boundaries) == 1 and boundaries[0].duration_ms == ledger[boundary_name]
     pending = store._pending_frontier_stage_batch_ledger_rows[id(reported)]["execution_time"]
     assert pending["component_ledger_ms"] == ledger
+
+
+@pytest.mark.parametrize("role", [ClusterType.PREFILL, ClusterType.DECODE])
+def test_public_boundary_gaps_reach_real_and_dummy_completion(tmp_path, monkeypatch, role):
+    from unittest.mock import Mock
+
+    from frontier.scheduler.utils.collective_timing import (
+        prepare_decode_final_timing, prepare_prefill_final_timing,
+    )
+    from frontier.scheduler.utils.dp_dummy_forward import advance_dummy_forward
+
+    predictor, _, scheduler_config, _, _ = _public_predictor(tmp_path, monkeypatch, role=role)
+    request = Request(arrived_at=0., num_prefill_tokens=8192, num_decode_tokens=1,
+                      num_processed_tokens=8176)
+    real = Batch(replica_id=0, requests=[request], num_tokens=[16], is_moe=True,
+                 request_is_decoding=[False], num_context_tokens=[8176])
+    dummy = DummyForwardBatch(0, 0, 0)
+    store = MetricsStore.__new__(MetricsStore)
+    for group, batch in enumerate((real, dummy)):
+        bind_forward_start([batch], group_id=group, request_capacity=scheduler_config.batch_size_cap)
+        is_dummy = isinstance(batch, DummyForwardBatch)
+        assert batch.forward_start_descriptor.graph_mode == ("FULL" if is_dummy else "NONE")
+        full = predictor.predict_stage_execution_time(
+            batch, 0, role, layer_id=0, num_layers=92, include_ffn=False,
+        )
+        # All 92 native attention roots retain their measured values and counts.
+        roots = [layer.attention_operator_times.costs["step5_layer_e2e"]
+                 for layer in full.layer_execution_times]
+        assert len(roots) == 92
+        assert {root.kernel_count for root in roots} == ({17} if is_dummy else {23})
+        if is_dummy:
+            assert [root.duration_ms for root in roots] == [.321] * 92
+        kernel_compute = is_dummy or role == ClusterType.DECODE
+        expected_gap = .014 if kernel_compute else 0.0  # Seven fixture kernels at 2 us each.
+        assert full.input_cast_kernel_gap_time == pytest.approx(expected_gap)
+        assert full.final_residual_kernel_gap_time == pytest.approx(expected_gap)
+        full_ledger = store._build_frontier_stage_batch_component_ledger(full)
+        assert math.fsum(full_ledger.values()) == pytest.approx(full.model_time_ms)
+        for name in ("input_cast", "final_residual"):
+            proof = full._step5_stage_operator_costs[name]
+            assert proof["kernel_count"] == 7
+            assert proof["measurement_type"] == (MeasurementType.KERNEL_ONLY.value
+                                                  if kernel_compute else MeasurementType.CUDA_EVENT.value)
+            assert getattr(full, name + "_time") == proof["duration_ms"]
+            key = name + "_kernel_gap_time"
+            if kernel_compute:
+                assert full_ledger[key] == pytest.approx(expected_gap)
+            else:
+                assert key not in full_ledger
+        first, interior, last = [predictor.predict_stage_execution_time(
+            batch, 0, role, layer_id=layer_id, include_ffn=False,
+        ) for layer_id in (0, 1, 91)]
+        assert first.get_single_layer_attention_scope_time() == pytest.approx(
+            first.layer_execution_times[0].get_single_layer_attention_scope_time()
+            + first.input_cast_time + expected_gap
+        )
+        assert interior.input_cast_kernel_gap_time == interior.final_residual_kernel_gap_time == 0
+        no_attention = predictor.predict_stage_execution_time(
+            batch, 0, role, layer_id=0, include_attention=False, include_moe=False,
+        )
+        assert no_attention.input_cast_kernel_gap_time == no_attention.final_residual_kernel_gap_time == 0
+        residual_ms = last.final_residual_time + expected_gap
+        prefill = prepare_prefill_final_timing(last, [10.], .010, 0., 0.)
+        decode = prepare_decode_final_timing(last, .010)
+        assert prefill.explicit_model_time == pytest.approx((10. + residual_ms) * 1e-3)
+        assert prefill.total_time == pytest.approx(residual_ms * 1e-3)
+        assert decode.total_time == pytest.approx(residual_ms * 1e-3)
+        if is_dummy:
+            stage_scheduler = SimpleNamespace(is_last_stage=True, on_stage_end=Mock(),
+                                              is_empty=lambda: True)
+            engine = SimpleNamespace(consume_paced_dummy_end=lambda _: False,
+                                     on_dummy_forward_end=Mock(return_value=False))
+            cluster_scheduler = SimpleNamespace(
+                _predictor=predictor, _cluster_type=role,
+                get_replica_stage_scheduler=lambda *args: stage_scheduler,
+                get_replica_scheduler=lambda *args: engine,
+                release_stage_admission_for_batch=Mock(),
+                get_waiting_replica_stage_schedule_events=lambda **kwargs: [],
+            )
+            dummy._stage_owner_replica_local_id = 0
+            dummy.stage_start_time = .100
+            events = advance_dummy_forward(
+                cluster_scheduler, time=.110, replica_id=0, stage_id=0,
+                dummy_forward=dummy, next_layer_id=92, stage_layer_end=92,
+                owners_restored=True,
+            )
+            assert len(events) == 1
+            end = events[0]
+            assert end.time == pytest.approx(.110 + residual_ms * 1e-3)
+            assert end._batch_stage.execution_time == pytest.approx(end.time - .100)
+            assert end._batch_stage.model_execution_time == pytest.approx(end.time - .100)
+            metrics = Mock()
+            end.handle_event(SimpleNamespace(get_cluster_scheduler=lambda _: cluster_scheduler), metrics)
+            engine.on_dummy_forward_end.assert_called_once_with(end.time)
+            metrics.on_batch_stage_end.assert_not_called()
+            assert dummy.requests == []

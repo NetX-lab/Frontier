@@ -87,7 +87,9 @@ def prepare_prefill_final_timing(
             f"elapsed_stage_wall_time={elapsed_stage_wall_time}"
         )
 
-    final_residual_time = execution_time.final_residual_time * 1e-3
+    final_residual_time = (
+        execution_time.final_residual_time + execution_time.final_residual_kernel_gap_time
+    ) * 1e-3
     explicit_model_time = math.fsum(component_times_ms) * 1e-3 + final_residual_time
     pipeline_time = execution_time.pipeline_time * 1e-3
     cpu_overhead = execution_time.total_time - execution_time.model_time
@@ -126,7 +128,9 @@ def prepare_decode_final_timing(
     """
 
     pipeline_time = execution_time.pipeline_time * 1e-3
-    final_residual_time = execution_time.final_residual_time * 1e-3
+    final_residual_time = (
+        execution_time.final_residual_time + execution_time.final_residual_kernel_gap_time
+    ) * 1e-3
     # The forward's preparation ran before its first layer.
     cpu_overhead = max(
         execution_time.total_time
