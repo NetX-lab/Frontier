@@ -1,0 +1,230 @@
+{
+  "source": "/data/ycfeng/tmp/step5_d31_workload_20261027/h200_64_hostprobe01/stage/evidence",
+  "origin_wall": 1793085393.6217654,
+  "rows": [
+    {
+      "dp": 0,
+      "start_s": 36,
+      "steps": 31,
+      "requests_min": 9,
+      "requests_p50": 9,
+      "requests_max": 9
+    },
+    {
+      "dp": 0,
+      "start_s": 40,
+      "steps": 32,
+      "requests_min": 10,
+      "requests_p50": 10.0,
+      "requests_max": 10
+    },
+    {
+      "dp": 0,
+      "start_s": 44,
+      "steps": 31,
+      "requests_min": 11,
+      "requests_p50": 11,
+      "requests_max": 11
+    },
+    {
+      "dp": 0,
+      "start_s": 48,
+      "steps": 30,
+      "requests_min": 12,
+      "requests_p50": 12.0,
+      "requests_max": 12
+    },
+    {
+      "dp": 0,
+      "start_s": 52,
+      "steps": 32,
+      "requests_min": 13,
+      "requests_p50": 13.0,
+      "requests_max": 13
+    },
+    {
+      "dp": 0,
+      "start_s": 56,
+      "steps": 30,
+      "requests_min": 14,
+      "requests_p50": 14.0,
+      "requests_max": 14
+    },
+    {
+      "dp": 0,
+      "start_s": 60,
+      "steps": 31,
+      "requests_min": 14,
+      "requests_p50": 14,
+      "requests_max": 14
+    },
+    {
+      "dp": 1,
+      "start_s": 36,
+      "steps": 31,
+      "requests_min": 9,
+      "requests_p50": 9,
+      "requests_max": 9
+    },
+    {
+      "dp": 1,
+      "start_s": 40,
+      "steps": 32,
+      "requests_min": 10,
+      "requests_p50": 10.0,
+      "requests_max": 10
+    },
+    {
+      "dp": 1,
+      "start_s": 44,
+      "steps": 31,
+      "requests_min": 11,
+      "requests_p50": 11,
+      "requests_max": 11
+    },
+    {
+      "dp": 1,
+      "start_s": 48,
+      "steps": 29,
+      "requests_min": 12,
+      "requests_p50": 12,
+      "requests_max": 12
+    },
+    {
+      "dp": 1,
+      "start_s": 52,
+      "steps": 30,
+      "requests_min": 12,
+      "requests_p50": 13.0,
+      "requests_max": 13
+    },
+    {
+      "dp": 1,
+      "start_s": 56,
+      "steps": 30,
+      "requests_min": 14,
+      "requests_p50": 14.0,
+      "requests_max": 14
+    },
+    {
+      "dp": 1,
+      "start_s": 60,
+      "steps": 30,
+      "requests_min": 14,
+      "requests_p50": 14.0,
+      "requests_max": 15
+    },
+    {
+      "dp": 2,
+      "start_s": 36,
+      "steps": 30,
+      "requests_min": 9,
+      "requests_p50": 10.0,
+      "requests_max": 10
+    },
+    {
+      "dp": 2,
+      "start_s": 40,
+      "steps": 31,
+      "requests_min": 10,
+      "requests_p50": 10,
+      "requests_max": 11
+    },
+    {
+      "dp": 2,
+      "start_s": 44,
+      "steps": 30,
+      "requests_min": 11,
+      "requests_p50": 11.0,
+      "requests_max": 12
+    },
+    {
+      "dp": 2,
+      "start_s": 48,
+      "steps": 29,
+      "requests_min": 12,
+      "requests_p50": 13,
+      "requests_max": 13
+    },
+    {
+      "dp": 2,
+      "start_s": 52,
+      "steps": 30,
+      "requests_min": 13,
+      "requests_p50": 13.0,
+      "requests_max": 14
+    },
+    {
+      "dp": 2,
+      "start_s": 56,
+      "steps": 29,
+      "requests_min": 13,
+      "requests_p50": 13,
+      "requests_max": 14
+    },
+    {
+      "dp": 2,
+      "start_s": 60,
+      "steps": 30,
+      "requests_min": 14,
+      "requests_p50": 14.0,
+      "requests_max": 15
+    },
+    {
+      "dp": 3,
+      "start_s": 36,
+      "steps": 31,
+      "requests_min": 9,
+      "requests_p50": 9,
+      "requests_max": 9
+    },
+    {
+      "dp": 3,
+      "start_s": 40,
+      "steps": 32,
+      "requests_min": 10,
+      "requests_p50": 10.0,
+      "requests_max": 10
+    },
+    {
+      "dp": 3,
+      "start_s": 44,
+      "steps": 31,
+      "requests_min": 11,
+      "requests_p50": 11,
+      "requests_max": 11
+    },
+    {
+      "dp": 3,
+      "start_s": 48,
+      "steps": 30,
+      "requests_min": 12,
+      "requests_p50": 12.0,
+      "requests_max": 12
+    },
+    {
+      "dp": 3,
+      "start_s": 52,
+      "steps": 31,
+      "requests_min": 13,
+      "requests_p50": 13,
+      "requests_max": 13
+    },
+    {
+      "dp": 3,
+      "start_s": 56,
+      "steps": 30,
+      "requests_min": 13,
+      "requests_p50": 13.0,
+      "requests_max": 14
+    },
+    {
+      "dp": 3,
+      "start_s": 60,
+      "steps": 30,
+      "requests_min": 14,
+      "requests_p50": 14.0,
+      "requests_max": 14
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Item 5 resumed; new clean run worktree and 64-GPU device-timeline stage verify/dry-run pass; Pi submission assigned. |
 | 2026-10-29 | D31: item 4 G/E reruns done: PREFILL queue of two kept (G TTFT −8.0%, TPOT −10.2%; E TTFT +3.1%, TPOT −2.5%); the dummy-step cadence overshoots TTFT (G +44.9%, E +65.1%) and is not admitted; Frontier wave probe and DP4 step curve analyzed (DP4 device body about 7–9 ms below native); handoff written. |
 | 2026-10-27 | D31: item 4 accepted (`d5b11f63`; R1 applied, R2 withdrawn; fidelity 77/77, focused and full unit suites without code-caused new failures); final cadence profiles in evidence; G/E w01 reruns (queue of two, queue of two plus cadence) started. |
 | 2026-10-27 | D31: item 4 cadence estimator (exclude 3 ordinals after a real step, per-engine intervals): DP4 6.014 ms admitted, DP2 4.464 ms exploratory; codex-implement b36e6b25 delivered item 4 code (review and fidelity matrix in progress); old DP placement test failure bisected to b0bf0c78 (ticket 43 forward preparation; stale fixture timing, fix deferred). |
@@ -226,6 +227,16 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## D31 Item 5 continuation — 2026-10-29
+
+- completed — Resumed at `f111e1c3`, read the D31 requirements/current plan/handoff and the 2026-10-29 rerun report. The unrelated dirty position_routing files, `.pi/`, `.cortexkit/` and `attention_census.py` are preserved. No completed E/G run was repeated.
+- completed — New clean detached run worktree `/data/ycfeng/Frontier/.worktrees/step5-d31-native-f111e1c`, source `f111e1c38a6764b03241d3e5357fc8829af22bc8`. Native hostprobe01 TP-rank-0 stamps from all four engines place 9–10, 12–13 and 14–15 requests in the first two seconds at formal times 36, 48 and 60 s. The clock join uses each step's `wall_ns` and the replay `origin_wall`. Evidence: `evidence/d31_item5_devtl_20261029/profile_window_loads.json`.
+- completed — Built fresh `/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage`, job tag `d31h20064devtl1029a`, pinned routing image and routing source listing. The 780 s sweep and three 30-iteration windows (36–42, 48–54, 60–66 s) are configured. `canonical_stage.py verify` reproduces 37 file bindings; StepMind `--dry-run` passes with 8×8 H200, `step_main`, `preemptible=false`. `formal_release.validate` explicitly exempts `device_timeline` from formal inputs, so no `--formal-inputs` is needed. No simulation pricing has changed.
+- in-progress — Pi assignment `d31-h20064-devtl-submit-1029a`, session `b84f1974-bfba-4033-97c9-4a054bdb9d21`, submitted to the existing HOST service. It owns one GPU submission after task-owned job checks, monitoring and local evidence inspection. Current launcher receipt is an executor receipt, not proof of an RJob submission. Output: `/data/ycfeng/tmp/ds4_runs/d31-h20064-devtl-submit-1029a/output.md`. Cloud target: `/mnt/codesign-exp/ycfeng/frontier/step5_native_pd/d31_h200_64_devtl01_20261029`.
+- pending — Collect DP4 phases, compare against the existing Frontier step curve, decide an operator/collective correction under D31.10, then rerun G. Item 4 step 4 and Item 2b follow. Diagnostic traces do not replace clean native references.
+
+Verification: `test_report_2026-10-29_item5_device_timeline.md`.
 
 ## D31 mainline reset — 2026-10-25
 

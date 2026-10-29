@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record the continuation request, ordered Item 5/4/2b work and explicit 64-GPU authorization. |
 | 2026-10-29 | Record the save-and-handoff request; the next session continues from `handoff_prompt.md`. |
 | 2026-10-26 | D31.10: no per-step time table in predictions; such a table is diagnostic only. |
 | 2026-10-26 | D31.9: Frontier E2E runs use `balanced` routing; the native run keeps `position_cyclic`. |
@@ -100,6 +101,15 @@
 | 2026-10-16 | Recorded the parallel two-step request: native Grok G1 implementation checkpoint plus a primary multi-GPU NCCL/P2P diagnostic. |
 | 2026-10-16 | Recorded the user's `/grok-implement` command for checkpoint 04A and option a for the queued eight-GPU job. |
 
+
+## [Original Request] Resume D31 from the saved handoff — 2026-10-29
+
+> 继续执行 Frontier 的 Step-5-Preview 模拟支持和精度校准（D31 主线），从已有进度往下做，不要重做已完成的部分。
+> 先跑 verify 和 dry run，再通过 Pi 提交。
+> H200 不超过 64 张，必须是不可抢占的 step_main 作业。
+> 每个验证过的步骤单独 commit。
+
+The user explicitly orders Item 5 (native DP4 device timeline, phase attribution and an operator/collective correction, rerun G), then Item 4 step 4 (repair the real-batch join, measure native dummy run-ahead, split Frontier dummy pricing/waits, design and Codex review, rerun G/E), then Item 2b (A3/B/E/D/C/L2 flush with design and Codex review). Shared Item 5/2b corrections are combined. Use a new stage directory, the pinned position-cyclic image/source listing and a 780 s length sweep; choose windows with 9–16 requests per engine. D31.10 remains mandatory. The six deferred topics in the handoff stay deferred. Preserve other-session edits, use a clean run worktree, never stage position_routing, .pi, .cortexkit or attention_census.py, and retain 77/77 default fidelity after simulator changes. GPU operations remain delegated through Pi; stops, if needed and authorized, use the exact task-owned job via rjob_stop.sh. The 64-GPU authorization supersedes the general 32-GPU non-preemptible default for this task.
 
 ## [Original Request] Save progress and hand off — 2026-10-29
 
