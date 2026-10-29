@@ -1,0 +1,59 @@
+{
+ "exp-1029-201214-534695-eccbc87e": {
+  "phase": "Stopped",
+  "ip": "10.204.18.10",
+  "lines": []
+ },
+ "exp-1029-201214-534695-c4ca4238": {
+  "phase": "Failed",
+  "ip": "10.204.12.67",
+  "lines": []
+ },
+ "exp-1029-201214-534695-c81e728d": {
+  "phase": "Failed",
+  "ip": "10.204.13.90",
+  "lines": [
+   "{\"@caller\":\"gitlab.basemind.com/basemind/brainpp/projects/kubebrain/cmd/worker-init/app/options.(*Options).Run\",\"@file\":\"projects/kubebrain/cmd/worker-init/app/options/options.go:80\",\"@level\":\"info\",\"@msg\":\"SSHD not enabled\",\"@timestamp\":\"2026-10-29T12:12:30.255Z\"}",
+   "2026-10-29 12:12:30: DEBUG: Calling worker_init, DISTRIBUTED_JOB_ENVS_INITIALIZED=",
+   "2026-10-29 12:12:30: DEBUG: worker_init() function called",
+   "2026-10-29 12:12:30: DEBUG: SCRIPT_PATH=/jobutils/scripts, BASE_DIR=/jobutils",
+   "SOCKET_IP=10.204.13.90",
+   "2 reranked to 3",
+   "MASTER_NODE_NAME=gpu-h200-0504.lgcm.sh.istep.fun, LAST_NODE_NAME=gpu-h200-0882.lgcm.sh.istep.fun",
+   "MASTER_SOCKET_ADDR=10.204.10.11, LAST_SOCKET_ADDR=10.204.13.90",
+   "NODE_NAME=gpu-h200-0882.lgcm.sh.istep.fun",
+   "GPU_TYPE=H200",
+   "GPU_VENDOR=NVIDIA",
+   "NODE_RANK=3",
+   "NODE_COUNT=4",
+   "MASTER_ADDR=10.204.10.11",
+   "PROC_PER_NODE=8",
+   "JOB_ID=exp-1029-201214-534695",
+   "Verifying all RoCEv2 GID indexes equal to 3 ...",
+   "NCCL_SOCKET_IFNAME=bond0",
+   "NVSHMEM_BOOTSTRAP_UID_SOCK_IFNAME=bond0",
+   "NCCL_IB_HCA==mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+   "NCCL_IB_GID_INDEX=3",
+   "Bond HCA detected, try to set NCCL_NET_PLUGIN=stepfun",
+   "NCCL_NET_PLUGIN=stepfun",
+   "NCCL_GIN_PLUGIN=",
+   "LD_LIBRARY_PATH=/kubebrain:/usr/local/nvidia/lib64:/usr/local/cuda/lib64:/usr/local/cuda/lib64:/usr/local/nvidia/lib:/usr/local/nvidia/lib64:/usr/local/cuda/lib64",
+   "NVSHMEM_HCA_PE_MAPPING=mlx5_bond100:1:1,mlx5_bond101:1:1,mlx5_bond102:1:1,mlx5_bond103:1:1,mlx5_bond104:1:1,mlx5_bond105:1:1,mlx5_bond106:1:1,mlx5_bond107:1:1",
+   "LLDP_INFO_FILE=/host-config/lldp-info.txt",
+   "CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7",
+   "2026-10-29 12:12:32: Ready to go.",
+   "2026/10/29 12:12:32 [DEBUG] packaging-url , packaging-dir /workdir/src/rjob, Starting packaging server",
+   "D31_IMAGE_SOURCE PASS []",
+   "Traceback (most recent call last):",
+   "  File \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/collective_worker.py\", line 19, in <module>",
+   "    from tests.integration.step5_comm import worker",
+   "ModuleNotFoundError: No module named 'tests.integration'",
+   "ExitCode= 1"
+  ]
+ },
+ "exp-1029-201214-534695-cfcd2084": {
+  "phase": "Stopped",
+  "ip": "10.204.10.11",
+  "lines": []
+ }
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record stage03 startup import failure and the exact file-path repair hypothesis before stage04 verification. |
 | 2026-10-29 | Reject fixture-driven collective02 change; verify and archive new collective03 with 38 CPU checks. |
 | 2026-10-29 | Reconcile completed failure RCA and count review; recovery design is the current work. |
 | 2026-10-29 | Record the collective job failure after control timing and retain local phase exits; RCA is pending. |
@@ -235,6 +236,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 5 stage03 import failure and CPU repair (2026-10-29)
+
+- failed — Pi `d31-dp4-collective-submit-1029c` created exactly `exp-1029-201214-534695`, 32 non-preemptible H200 on step_main. Terminal receipt: created 12:12:14 UTC, Failed 12:12:36 UTC, two Failed/two Stopped replicas. The retained replica traceback fails before collective launch at `collective_worker.py:19`: `from tests.integration.step5_comm import worker`; `ModuleNotFoundError: No module named 'tests.integration'`. This is a launcher import failure, not a communication timing result. Container exit fields are unavailable through personal Pod reads (HTTP403); worker log explicitly prints ExitCode 1.
+- completed — Lead read exact local terminal/preflight/replica-log receipts. The 24 frozen source files matched at submission. Existing native timeline and phase analysis remain complete. No new price or simulator change; G/E unchanged.
+- in-progress — Pi submission session completed exact-job RCA: all four cloud outputs absent, zero measurements/exits, launcher 3005138 exited; both failing replica logs retained. Do not submit stage03 again or alter it. The concrete CPU hypothesis is an ambient regular `tests` package masking this repo's namespace. Its exact installed origin was not captured at failure.
+- in-progress — Pi CPU session `d31-dp4-collective-import-1029d`, session `1dbc6a22-4750-428f-8a92-491184f345e5`, owns only new scratch `/data/ycfeng/tmp/d31_item5_collective_recovery04/` and new stage `d31_item5_collective04`. Chosen repair: load the existing source-bound `tests/integration/step5_comm/worker.py` by accurate file path using importlib, as its local-module mechanism already does. Preserve worker/source/schema/timing behavior. Expected check: old real `--help` subprocess fails under a regular shadow `tests` package; fixed subprocess and exact worker origin/local-module loading pass under the same environment. Then existing 38 checks and inert dry-run must pass before a new Pi submission.
+- completed — Self-check after continuation found stale next-submission statements; corrected plan/summary/handoff and retained this failure. Route stays Item 5 measurement → causal correction/review/G → Item 4 step 4 → remaining Item 2b. Stop adding generic launch checks beyond the observed import defect.
 
 ## Item 5 collective recovery CPU milestone (2026-10-29)
 

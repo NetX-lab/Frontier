@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record stage03 exact startup import failure, zero measurements, RCA and exited launcher. |
 | 2026-10-29 | Verify fresh collective03 with production output layout, 16 exits and actual shell sequencing. |
 | 2026-10-29 | Record failed native-probe startup after control timing; CPU reproduction and all original control rows retained. |
 | 2026-10-29 | Record source/topology/shell verification and successful sequence dry-run. |
@@ -181,3 +182,47 @@ No remaining source finding in the next submission candidate. These are CPU chec
 GPU identity, kernel timelines, CV and all four business outcomes still need the one new run.
 No predictor input changed, no G/E rerun; the prior 77/77 fidelity evidence remains current for
 unchanged simulator code and was not rerun for task-only launcher changes.
+
+## Stage03 runtime import failure and exact-job RCA
+
+The 38 CPU checks did not cover the real command in an environment with a regular package
+named `tests`. Job `exp-1029-201214-534695` was created at 12:12:14 UTC and Failed at
+12:12:36 UTC (20:12:36 HKT), on 4×8 non-preemptible H200/step_main. Two replicas logged:
+
+```text
+collective_worker.py:19: from tests.integration.step5_comm import worker
+ModuleNotFoundError: No module named 'tests.integration'
+ExitCode= 1
+```
+
+This occurred before output preparation or any benchmark. Expected measurements
+30/36/36/36; actual **0/0/0/0**. Expected kernel rows 10/12/12/12; actual **0/0/0/0**.
+Expected node exits 16; actual **0**. FAIL. Pi verified all four cloud output paths absent
+through the personal read-only mapping. Only two of four installed-source receipts were
+written; both pass. Launcher PID 3005138 has exited. Its 12:12:38.590 UTC Stop log follows
+the platform failure and is cleanup. The two remaining replicas were closed by the failure
+policy. No resubmission or explicit stop was issued in recovery.
+
+Exact-job RCA queried object/owner bindings, replica logs, live/historical events,
+all-operation audits and existing DeepScan records. The decisive evidence is the two
+matching import tracebacks before `Some critical tasks failed.`. Pod container-state reads
+were forbidden (HTTP403); retain the explicit worker ExitCode 1 separately. The returned
+coverage contains no positive OOM, preemption or eviction evidence, which does not prove
+those events absent from every system log. The exact regular `tests` package origin in the
+image remains UNKNOWN. Pi's synthetic regular-package probe reproduces the import failure;
+it establishes the namespace mechanism, not the package's installed identity.
+
+Evidence: `evidence/d31_item5_collective_recovery03/pi_{terminal_status,preflight,failure_facts,replica_logs_first,replica_logs_final}.json`.
+Raw RCA remains `/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/rca_evidence/`.
+The lead's local JSON assertions verify the exact job/Failed state, exited launcher, zero
+measurements/exits and both error-bearing replicas: **PASS**. Pi exit 0 means its task
+settled, not a successful measurement. Its accidental local log copy at
+`/data/ycfeng/steptron/replica_logs_final.json` is left untouched and unstaged; deletion is
+outside this repair. The duplicate is already retained in scratch.
+
+Chosen bounded repair: the new task-local stage loads the existing source-bound worker by
+accurate file path. CPU verification must run the actual old/new `--help` subprocess with a
+regular shadow `tests` package, verify the loaded worker path and its `transport` dependency,
+and rerun the existing accepted checks/dry-run. The failed stage is immutable. This changes
+neither shared worker behavior nor dependencies. GPU resubmission waits for the verified new
+stage04, using fresh output names. G/E and profiling prices remain unchanged.

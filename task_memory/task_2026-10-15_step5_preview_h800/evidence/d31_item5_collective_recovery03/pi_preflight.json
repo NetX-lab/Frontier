@@ -1,0 +1,140 @@
+{
+ "cloud_output_paths": {
+  "all_unused": true,
+  "mapping": "/mnt/ws-jfs/ycfeng (read-only ssh shai-ycfeng)",
+  "states": {
+   "after5": {
+    "entries": [],
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029c",
+    "remote_probe": "/mnt/ws-jfs/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029c",
+    "state": "ABSENT"
+   },
+   "before5": {
+    "entries": [],
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029c",
+    "remote_probe": "/mnt/ws-jfs/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029c",
+    "state": "ABSENT"
+   },
+   "control5": {
+    "entries": [],
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029c",
+    "remote_probe": "/mnt/ws-jfs/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029c",
+    "state": "ABSENT"
+   },
+   "single1": {
+    "entries": [],
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029c",
+    "remote_probe": "/mnt/ws-jfs/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029c",
+    "state": "ABSENT"
+   }
+  }
+ },
+ "frozen_sequence": {
+  "files_checked": 24,
+  "launcher_log_absent": true,
+  "mismatches": [],
+  "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03",
+  "submission_attempt_json_absent": true
+ },
+ "observed_utc": "2026-10-29T12:12:07.350648Z",
+ "operation": "read_only_preflight",
+ "personal_nonterminal_jobs": {
+  "count": 3,
+  "d31_active_jobs": [],
+  "duplicate_d31_job": false,
+  "gpus_by_gpu_tag": {
+   "H800": 16
+  },
+  "jobs": [
+   {
+    "creator": "i-fengyicheng",
+    "exp_id": "d3-system-profile-20261029a662fc/default",
+    "gpus": 8,
+    "name": "exp-1029-200141-178468",
+    "phase": "Starting",
+    "positive_tags": [
+     "H800"
+    ],
+    "preemptible": "no",
+    "quotagroup": "codesign"
+   },
+   {
+    "creator": "i-fengyicheng",
+    "exp_id": "d3-system-profile-20261029a431b9/default",
+    "gpus": 8,
+    "name": "exp-1029-200120-553817",
+    "phase": "Running",
+    "positive_tags": [
+     "H800"
+    ],
+    "preemptible": "no",
+    "quotagroup": "codesign"
+   },
+   {
+    "creator": "i-fengyicheng",
+    "exp_id": "d3-system-profile-20261029a79018/default",
+    "gpus": 0,
+    "name": "exp-1029-200036-070888",
+    "phase": "Running",
+    "positive_tags": [
+     "H800"
+    ],
+    "preemptible": "no",
+    "quotagroup": "codesign"
+   }
+  ],
+  "nonpreemptible_gpus": 0
+ },
+ "prior_jobs": {
+  "exp-1029-175619-544883": {
+   "creator": "i-fengyicheng",
+   "finishTime": "2026-10-29T10:50:32Z",
+   "phase": "Succeeded"
+  },
+  "exp-1029-193456-740626": {
+   "creator": "i-fengyicheng",
+   "finishTime": "2026-10-29T11:46:54Z",
+   "phase": "Failed"
+  }
+ },
+ "quota_step_main": {
+  "h200_nonpreemptible_used": "392",
+  "h200_preemptible_used": "0",
+  "h200_total": "512",
+  "node_http_status": 200,
+  "nodes": {
+   "gpu_total": 624.0,
+   "gpu_usable": 112.0,
+   "nodes_with_8_usable_gpus": 14,
+   "returned": 64,
+   "total_reported": 64
+  },
+  "note": "snapshot only; zero spare capacity is not a submission gate",
+  "quota_http_status": 200
+ },
+ "repository": {
+  "detached_clean": true,
+  "head": "dde68f925577fed3755217c6b96cd5177f34ea5a",
+  "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9"
+ },
+ "request": {
+  "charged_group": "step_main",
+  "expected_measurements": [
+   30,
+   36,
+   36,
+   36
+  ],
+  "expected_node_exits": 16,
+  "gpu_per_replica": 8,
+  "gpus": 32,
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "nfs_source_expected": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+  "outer_timeout_seconds": 1800,
+  "positive_tags": [
+   "H200"
+  ],
+  "preemptible": false,
+  "replica": 4
+ }
+}

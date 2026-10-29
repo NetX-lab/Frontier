@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Lead verified latest Failed receipt and preserved the exact import repair/verification handoff. |
 | 2026-10-29 | Record rejected stage02 and verified collective03; preserve exact next-run scope. |
 | 2026-10-29 | Supersede queued handoff with failed-job RCA, count correction and pending recovery review. |
 | 2026-10-29 | Record collective sequence verify/dry-run and sole queued 32-H200 job. |
@@ -13,7 +14,12 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Latest Item 5 continuation — 2026-10-29, collective03 CPU verified
+## Latest Item 5 continuation — 2026-10-29, collective03 failed before measurement
+
+- Latest exact job: `exp-1029-201214-534695`, created 12:12:14 UTC, Failed 12:12:36 UTC. 32 H200/step_main/non-preemptible, two Failed/two Stopped replicas. `collective_worker.py:19` fails on `from tests.integration.step5_comm import worker` with `ModuleNotFoundError: No module named 'tests.integration'`; no collective measurement began. Read `/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/terminal_status.json` and `replica_logs_first.json`. Pi completed exact-job RCA (exit 0): four output directories absent, all measurement/kernel/exit counts zero, launcher 3005138 exited. Its 12:12:38.590 UTC Stop log is later cleanup.
+- Preserve stage03; do not retry it unchanged. New CPU-only Pi `d31-dp4-collective-import-1029d`, session `1dbc6a22-4750-428f-8a92-491184f345e5`, owns recovery04 scratch and new stage04. Lead selected exact-file loading of the existing repo worker, no package/worker/schema changes. It must reproduce the actual CLI import failure under a regular shadow tests package, verify the new actual CLI and worker origin, then pass existing 38 checks and inert dry-run. No new submission is authorized to this CPU executor.
+
+## Prior verified preparation — stage03 (now superseded by runtime failure)
 
 - Main HEAD at resume: `6aa944cb`. Completed native timeline and 50-group phase attribution stay complete; do not rerun them. G remains 6/14 failures at 10%; E remains exploratory.
 - **The collective job `exp-1029-193456-740626` Failed at 11:46:54 UTC.** All four control5 collective subprocesses returned 0, then native probes failed at argument parsing: `Bound position probe requires explicit input file/IDs, not a legacy token vector`. No profile manifest was attached, so the shared worker generated legacy token arguments. Exact CPU reproduction and Pi RCA are complete. Container exit lookup returned HTTP403. Launcher PID 2316384 has exited; do not keep monitoring it as active or resubmit that stage.

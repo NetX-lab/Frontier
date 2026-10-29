@@ -1,0 +1,292 @@
+{
+ "observed_utc": "2026-10-29T12:16:52.331282Z",
+ "operation": "single_authorized_submission_of_frozen_sequence_20261029c",
+ "job": {
+  "name": "exp-1029-201214-534695",
+  "uid": "39e3f8a6-04b8-48de-8a1a-2d7c2d235b3e",
+  "creator": "i-fengyicheng",
+  "created": "2026-10-29T12:12:14Z",
+  "phase": "Failed",
+  "finishTime": "2026-10-29T12:12:36Z",
+  "reason": "RJobFailed",
+  "message": "Tasks with failed status: [default]",
+  "taskStatuses": {
+   "default": {
+    "failed": 2,
+    "stopped": 2,
+    "taskStage": "stepmind-task-stage-1"
+   }
+  },
+  "run_time_seconds": 22.0,
+  "charged_group": "step_main",
+  "preemptible_label": "no",
+  "queue_name": "step-main-default",
+  "restartable_label": "false",
+  "stop_annotations": {
+   "rjob.brainpp.cn/system-stop-reason": "Some critical tasks failed."
+  },
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "replicas_requested": 4,
+  "gpus_per_replica": 8,
+  "gpus_total": 32,
+  "resource_limits": {
+   "cpu": "32",
+   "memory": "125Gi",
+   "nvidia.com/gpu": "8",
+   "mellanox.com/mlnx_rdma": "1",
+   "rdma/mlnx_shared": "8"
+  },
+  "nfs_source": "100.96.128.195:/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9:/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+  "juicefs_mount": "s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
+ },
+ "launcher": {
+  "pid": 3005138,
+  "alive": false,
+  "state": "terminal (exited after platform Failed; emitted its own Job Stop)",
+  "log": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/launcher.log",
+  "job_create_line": [
+   "2026-10-29 20:12:14.703 | INFO     | steptron.utils.stepmind:submit:784 - Job Create: by-stepmind/ce3bd(exp-1029-201214-534695)"
+  ],
+  "final_lines": [
+   "RuntimeError: Waited job [by-stepmind/ce3bd(exp-1029-201214-534695)] ended with status: failed",
+   "2026-10-29 20:12:38.590 | INFO     | steptron.utils.stepmind_control:stop:363 - Job Stop: by-stepmind/ce3bd(exp-1029-201214-534695)"
+  ],
+  "submission_attempt_json": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/submission_attempt.json",
+  "submissions": 1
+ },
+ "replicas": {
+  "exp-1029-201214-534695-eccbc87e": {
+   "phase": "Stopped",
+   "ip": "10.204.18.10",
+   "log_lines": 0,
+   "selected": []
+  },
+  "exp-1029-201214-534695-c4ca4238": {
+   "phase": "Failed",
+   "ip": "10.204.12.67",
+   "log_lines": 41,
+   "selected": [
+    "D31_IMAGE_SOURCE PASS []",
+    "Traceback (most recent call last):",
+    "ModuleNotFoundError: No module named 'tests.integration'",
+    "ExitCode= 1"
+   ]
+  },
+  "exp-1029-201214-534695-c81e728d": {
+   "phase": "Failed",
+   "ip": "10.204.13.90",
+   "log_lines": 41,
+   "selected": [
+    "D31_IMAGE_SOURCE PASS []",
+    "Traceback (most recent call last):",
+    "ModuleNotFoundError: No module named 'tests.integration'",
+    "ExitCode= 1"
+   ]
+  },
+  "exp-1029-201214-534695-cfcd2084": {
+   "phase": "Stopped",
+   "ip": "10.204.10.11",
+   "log_lines": 0,
+   "selected": []
+  }
+ },
+ "node_ranks": {
+  "rank0": "cfcd2084 @ gpu-h200-0504 (Stopped, no worker log)",
+  "rank1": "c4ca4238 @ gpu-h200-0375 (Failed at import, exit 1)",
+  "rank2": "eccbc87e @ 10.204.18.10 (Stopped, no worker log)",
+  "rank3": "c81e728d @ gpu-h200-0882 (Failed at import, exit 1)"
+ },
+ "business_outputs": {
+  "expected_dirs": [
+   "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029c",
+   "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029c",
+   "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029c",
+   "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029c"
+  ],
+  "observed_dirs": [],
+  "observed_dirs_state": "ABSENT on /mnt/ws-jfs/ycfeng (read-only ssh shai-ycfeng) at 12:15Z and re-checked after failure",
+  "expected_measurements": [
+   30,
+   36,
+   36,
+   36
+  ],
+  "observed_measurements": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "expected_kernel_rows": [
+   10,
+   12,
+   12,
+   12
+  ],
+  "observed_kernel_rows": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "expected_node_exits": 16,
+  "observed_node_exits": 0,
+  "absent_files": [
+   "job.json (per output dir)",
+   "manifest.json",
+   "measurements.jsonl",
+   "kernel rows/timeline",
+   "summary/validation/source/transport/result"
+  ],
+  "native_dispatch_receipts": "not part of this experiment and not produced"
+ },
+ "image_source_receipts": {
+  "path_pattern": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/image_source_node_*.json",
+  "written": {
+   "image_source_node_1.json": "PASS",
+   "image_source_node_3.json": "PASS"
+  },
+  "count": 2,
+  "expected": 4
+ },
+ "auxiliary": {
+  "run_reached": "inspect_image.py only (D31_IMAGE_SOURCE PASS [] on ranks 1 and 3); collective_worker import failed before worker.prepare_output",
+  "source_integrity": null,
+  "manifest": null,
+  "transport_snapshot": null,
+  "transport_logs": null,
+  "result": null,
+  "advisories_run": false
+ },
+ "root_cause": {
+  "classification": "native process failure (unhandled ModuleNotFoundError) -> critical task failed -> platform fail policy closed the remaining replicas",
+  "observed_error": "ModuleNotFoundError: No module named 'tests.integration' at collective_worker.py:19 (from tests.integration.step5_comm import worker); ExitCode=1",
+  "affected_replicas": [
+   "exp-1029-201214-534695-c4ca4238",
+   "exp-1029-201214-534695-c81e728d"
+  ],
+  "timeline_utc": [
+   "12:12:14 RJob created",
+   "12:12:17-18 replicas Started (co-scheduled pods)",
+   "12:12:30 containers start on ranks 1/3",
+   "12:12:32-33 inspect_image PASS, then import traceback, exit 1",
+   "12:12:36 platform finishTime, system-stop-reason \"Some critical tasks failed.\"",
+   "12:12:39 launcher observed failed status and issued its own Job Stop"
+  ],
+  "mechanism_inference": "The repo tree has no tests/__init__.py, so `tests` is only a PEP 420 namespace portion. Any later sys.path entry that provides a regular `tests` package overrides that portion, and `tests.integration` then does not exist. Reproduced deterministically on the CPU host with a synthetic shadow entry (identical ModuleNotFoundError). The worker image python apparently provides such a `tests` package, while the CPU host used for the 38-check verification does not.",
+  "supporting_evidence": [
+   "exp-1029-193456-740626 (stage01, same image, same mount) imported the same worker successfully at 11:41-11:45Z",
+   "the working stage pattern /data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage has tests/__init__.py",
+   "shadow probe under scratch/shadow_probe reproduces the identical error"
+  ],
+  "unknown": [
+   "which exact sys.path entry inside the image supplies the regular `tests` package (docker socket not accessible from this host; no image inspection possible)",
+   "whether the removed stage01 launcher file used a different import mechanism"
+  ],
+  "not_cause": [
+   "no preemption/eviction/reclaim event; system-stop-reason is the fail-policy cleanup",
+   "no OOM",
+   "not a quota or mount failure (replicas scheduled, NFS visible, receipts written)"
+  ]
+ },
+ "preflight": {
+  "frozen_hashes_mismatches": [],
+  "submission_markers_before_launch": {
+   "submission_attempt_json_absent": true,
+   "launcher_log_absent": true
+  },
+  "personal_nonterminal_jobs_before": {
+   "count": 3,
+   "d31_active_jobs": [],
+   "duplicate_d31_job": false,
+   "gpus_by_gpu_tag": {
+    "H800": 16
+   },
+   "jobs": [
+    {
+     "creator": "i-fengyicheng",
+     "exp_id": "d3-system-profile-20261029a662fc/default",
+     "gpus": 8,
+     "name": "exp-1029-200141-178468",
+     "phase": "Starting",
+     "positive_tags": [
+      "H800"
+     ],
+     "preemptible": "no",
+     "quotagroup": "codesign"
+    },
+    {
+     "creator": "i-fengyicheng",
+     "exp_id": "d3-system-profile-20261029a431b9/default",
+     "gpus": 8,
+     "name": "exp-1029-200120-553817",
+     "phase": "Running",
+     "positive_tags": [
+      "H800"
+     ],
+     "preemptible": "no",
+     "quotagroup": "codesign"
+    },
+    {
+     "creator": "i-fengyicheng",
+     "exp_id": "d3-system-profile-20261029a79018/default",
+     "gpus": 0,
+     "name": "exp-1029-200036-070888",
+     "phase": "Running",
+     "positive_tags": [
+      "H800"
+     ],
+     "preemptible": "no",
+     "quotagroup": "codesign"
+    }
+   ],
+   "nonpreemptible_gpus": 0
+  },
+  "personal_nonterminal_jobs_after": 3,
+  "h200_nonpreemptible_used_before": "392",
+  "h200_total": "512",
+  "cloud_paths_before": {
+   "after5": {
+    "entries": [],
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029c",
+    "remote_probe": "/mnt/ws-jfs/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029c",
+    "state": "ABSENT"
+   },
+   "before5": {
+    "entries": [],
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029c",
+    "remote_probe": "/mnt/ws-jfs/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029c",
+    "state": "ABSENT"
+   },
+   "control5": {
+    "entries": [],
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029c",
+    "remote_probe": "/mnt/ws-jfs/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029c",
+    "state": "ABSENT"
+   },
+   "single1": {
+    "entries": [],
+    "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029c",
+    "remote_probe": "/mnt/ws-jfs/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029c",
+    "state": "ABSENT"
+   }
+  }
+ },
+ "postflight": {
+  "no_orphan_job": true,
+  "other_session_jobs_untouched": [
+   "exp-1029-200120-553817",
+   "exp-1029-200036-070888",
+   "exp-1029-200141-178468"
+  ],
+  "resubmissions": 0
+ },
+ "scratch_notes": [
+  "accidentally created /data/ycfeng/steptron/replica_logs_final.json (same content copied here); no delete/move performed per scope"
+ ],
+ "limits": [
+  "container exit codes are not readable from this host (pods read returns HTTP 403); the two Failed replicas retain the platform log line ExitCode=1",
+  "the two Stopped replicas produced no worker log and no image-source receipt",
+  "no business statistics exist; this failure says nothing about benchmark validity"
+ ]
+}
