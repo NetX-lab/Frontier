@@ -1,0 +1,268 @@
+{
+  "status": "PASS",
+  "started_utc": "2026-10-29T11:32:16.594026+00:00",
+  "finished_utc": "2026-10-29T11:32:16.684175+00:00",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+  "commit": "dde68f925577fed3755217c6b96cd5177f34ea5a",
+  "checks": [
+    {
+      "label": "control5",
+      "sources": 208,
+      "calls": 5,
+      "repeats": 30,
+      "passes": 3,
+      "grid": {
+        "scenarios": [
+          {
+            "name": "graph_decode_b16",
+            "tokens_per_dp_rank": [
+              16,
+              16,
+              16,
+              16
+            ],
+            "logit_rows_per_dp_rank": [
+              16,
+              16,
+              16,
+              16
+            ],
+            "cuda_graph": true
+          }
+        ]
+      },
+      "expected": {
+        "scenarios": 1,
+        "cases": 10,
+        "measurements": 30,
+        "kernel_rows": 10,
+        "wall_minutes": 7.5,
+        "gpu_hours": 4.0
+      }
+    },
+    {
+      "label": "before5",
+      "sources": 208,
+      "calls": 5,
+      "repeats": 30,
+      "passes": 3,
+      "grid": {
+        "scenarios": [
+          {
+            "name": "graph_decode_b8",
+            "tokens_per_dp_rank": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "logit_rows_per_dp_rank": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "cuda_graph": true
+          },
+          {
+            "name": "graph_decode_b16",
+            "tokens_per_dp_rank": [
+              16,
+              16,
+              16,
+              16
+            ],
+            "logit_rows_per_dp_rank": [
+              16,
+              16,
+              16,
+              16
+            ],
+            "cuda_graph": true
+          },
+          {
+            "name": "graph_decode_b32",
+            "tokens_per_dp_rank": [
+              32,
+              32,
+              32,
+              32
+            ],
+            "logit_rows_per_dp_rank": [
+              32,
+              32,
+              32,
+              32
+            ],
+            "cuda_graph": true
+          }
+        ],
+        "native_call_names": [
+          "attention_all_reduce",
+          "moe_dispatch_all_gatherv_fp8",
+          "moe_dispatch_all_gatherv_bf16",
+          "moe_combine_reduce_scatterv"
+        ]
+      },
+      "expected": {
+        "scenarios": 3,
+        "cases": 12,
+        "measurements": 36,
+        "kernel_rows": 12,
+        "wall_minutes": 7.5,
+        "gpu_hours": 4.0
+      }
+    },
+    {
+      "label": "single1",
+      "sources": 208,
+      "calls": 1,
+      "repeats": 30,
+      "passes": 3,
+      "grid": {
+        "scenarios": [
+          {
+            "name": "graph_decode_b8",
+            "tokens_per_dp_rank": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "logit_rows_per_dp_rank": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "cuda_graph": true
+          },
+          {
+            "name": "graph_decode_b16",
+            "tokens_per_dp_rank": [
+              16,
+              16,
+              16,
+              16
+            ],
+            "logit_rows_per_dp_rank": [
+              16,
+              16,
+              16,
+              16
+            ],
+            "cuda_graph": true
+          },
+          {
+            "name": "graph_decode_b32",
+            "tokens_per_dp_rank": [
+              32,
+              32,
+              32,
+              32
+            ],
+            "logit_rows_per_dp_rank": [
+              32,
+              32,
+              32,
+              32
+            ],
+            "cuda_graph": true
+          }
+        ],
+        "native_call_names": [
+          "attention_all_reduce",
+          "moe_dispatch_all_gatherv_fp8",
+          "moe_dispatch_all_gatherv_bf16",
+          "moe_combine_reduce_scatterv"
+        ]
+      },
+      "expected": {
+        "scenarios": 3,
+        "cases": 12,
+        "measurements": 36,
+        "kernel_rows": 12,
+        "wall_minutes": 7.5,
+        "gpu_hours": 4.0
+      }
+    },
+    {
+      "label": "after5",
+      "sources": 208,
+      "calls": 5,
+      "repeats": 30,
+      "passes": 3,
+      "grid": {
+        "scenarios": [
+          {
+            "name": "graph_decode_b8",
+            "tokens_per_dp_rank": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "logit_rows_per_dp_rank": [
+              8,
+              8,
+              8,
+              8
+            ],
+            "cuda_graph": true
+          },
+          {
+            "name": "graph_decode_b16",
+            "tokens_per_dp_rank": [
+              16,
+              16,
+              16,
+              16
+            ],
+            "logit_rows_per_dp_rank": [
+              16,
+              16,
+              16,
+              16
+            ],
+            "cuda_graph": true
+          },
+          {
+            "name": "graph_decode_b32",
+            "tokens_per_dp_rank": [
+              32,
+              32,
+              32,
+              32
+            ],
+            "logit_rows_per_dp_rank": [
+              32,
+              32,
+              32,
+              32
+            ],
+            "cuda_graph": true
+          }
+        ],
+        "native_call_names": [
+          "attention_all_reduce",
+          "moe_dispatch_all_gatherv_fp8",
+          "moe_dispatch_all_gatherv_bf16",
+          "moe_combine_reduce_scatterv"
+        ]
+      },
+      "expected": {
+        "scenarios": 3,
+        "cases": 12,
+        "measurements": 36,
+        "kernel_rows": 12,
+        "wall_minutes": 7.5,
+        "gpu_hours": 4.0
+      }
+    }
+  ],
+  "shell_syntax": "PASS",
+  "selected_configs_equal_except_calls_and_output": true,
+  "submission_marker_absent": true,
+  "dry_run": "/data/ycfeng/tmp/d31_item5_collective_20261029/dry_run.json"
+}

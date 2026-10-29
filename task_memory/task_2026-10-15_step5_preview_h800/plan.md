@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record verified collective stage and retain group-minimum statistics as diagnostic pending DP endpoint evidence. |
 | 2026-10-29 | Item 5 native completed; phase attribution uses the first two windows and retains coverage limits. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Item 5 analyzer review closed: 24 passing checks, complete-forward guard and unchanged DP2 results. |
@@ -320,10 +321,12 @@ Calibration order for E, after the first error table:
         load-imbalance model; widen `validate_position_routing_scope` from the one profiled
         geometry to Step P/D with MoE-TP1 and EP = TP × DP. Correct the comment in
         `tests/integration/step5_pd/frontier_workload.py:83-84` with it.
-      - B, collective statistic: price a collective call by the last rank to arrive (median over
-        repeats of the max over groups of the fastest rank in a group), regenerated from the raw
-        per-rank `measurements.jsonl`; no GPU run (TP all-reduce b8 9.48 → 6.01 µs, b16
-        11.35 → 7.67 µs).
+      - B, collective statistic: candidate median over repeats of max over groups of the
+        fastest rank in each group, regenerated from raw `measurements.jsonl` (TP all-reduce
+        b8 9.48 → 6.01 µs, b16 11.35 → 7.67 µs). Item 5 review on 2026-10-29 keeps this
+        diagnostic: DP endpoint agreement and operator scope must support admission, and every
+        admitted pass must satisfy sample CV ≤5%. TP endpoint evidence cannot establish DP
+        agreement. The statistic alone lowers the DP estimate and cannot close the observed gap.
       - E, shuffling: skip `moe_shuffling` when the routed-expert row comes from
         `moe_native_experts_class`, whose kernels include the alignment.
       - D, routing kernels: price the native `position_cyclic` routing kernels; needs H200
@@ -456,7 +459,13 @@ Calibration order for E, after the first error table:
       are 57.432/59.345 ms versus Frontier sample components 50.667/50.684 ms. DP collectives
       and kernel gaps are low; routed/TP prices partly offset them. Design/review follows.
    3. Fix the cause from op profiling or measured collective rows (D31.10); fold shared fixes
-      into item 2b. Rerun G.
+      into item 2b. Rerun G. Reviewed next experiment (`design_2026-10-29_item5_collective.md`):
+      one 32-H200 allocation, historical allocating API control then selected into-output
+      5→1→5 calls, with kernel bounds recorded outside timed replay. `dde68f92` observation
+      change has 221 passing checks and No findings. Fresh `d31_item5_collective01` stage at
+      `.worktrees/step5-d31-collective-dde68f9` passed source verification and dry-run; Pi
+      `d31-dp4-collective-submit-1029a` owns the sole submission/monitoring. Event-time increases
+      alone cannot admit a new price; graph boundaries and peer waits remain separate.
 
 Out of scope until a measured E2E error needs them (D31.4): native qualification levels G1, G2
 and G3, exact-byte KV checks, observer validation, census data and the D29 scope ledger.

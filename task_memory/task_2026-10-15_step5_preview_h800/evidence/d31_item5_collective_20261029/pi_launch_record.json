@@ -1,0 +1,19 @@
+{
+ "launched_utc": "2026-10-29T11:34:52.676737Z",
+ "launcher_pid": 2316384,
+ "argv": [
+  "setsid",
+  "bash",
+  "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective01/submit_with_env.sh"
+ ],
+ "stdin": "/dev/null",
+ "stdout": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective01/launcher.log",
+ "env_vars_set": [
+  "KUBEBRAIN_CLUSTER_ENTRY",
+  "KUBEBRAIN_NAMESPACE",
+  "KUBEBRAIN_WORKSPACE_NAME"
+ ],
+ "cwd": "/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029a/scratch",
+ "setsid_pid_reported": 2316383,
+ "note": "setsid forks as the session leader; 2316384 is the live launcher (python submit_sequence.py, session/PGID 2316384)."
+}

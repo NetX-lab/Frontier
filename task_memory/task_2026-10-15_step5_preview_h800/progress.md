@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify the frozen four-invocation stage and assign its sole submission to Pi. |
 | 2026-10-29 | Resume collective design, retain source comparison and review findings. |
 | 2026-10-29 | Record terminal native evidence and measured analysis bottleneck; continue Item 5 attribution. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
@@ -231,6 +232,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 5 collective sequence verification and execution (2026-10-29)
+
+- completed — Resumed at `dde68f92` without repeating native collection or the 221 passing checks. Clean detached run checkout: `/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9`. Prepared stage: its `task_memory/step5_comm/d31_item5_collective01` directory.
+- completed — At 11:32:16 UTC, all four source/topology checks passed (208 source files each), three shell syntax checks passed, and `submit_sequence.py --dry-run` matched `sequence.json`. The three selected-API configurations differ only in output path and calls per repeat. No submission marker existed. Receipts: `evidence/d31_item5_collective_20261029/{verify_sequence,dry_run,sequence,sequence_sha256}.json`.
+- in-progress — Pi label `d31-dp4-collective-submit-1029a`, session `5ba7db42-ce79-461e-a731-ff8ab8a096f8`, owns one submission and monitoring of the 32-H200 non-preemptible `step_main` allocation. It first checks task-owned active jobs and exact unused cloud paths. Four sequential invocations: allocating control5, into-output before5, single1, after5; expected measurement rows 30/36/36/36. Created `exp-1029-193456-740626` at 11:34:56 UTC. First API snapshot confirms personal creator, non-preemptible `step_main`, 4×8 H200, local NFS `100.96.128.195` source and both RDMA limits. Pending: queue has 16 available H200 against 32 requested; launcher remains alive. No duplicate submission. Evidence: `evidence/d31_item5_collective_20261029/pi_{preflight,launch_record,status_first}.json`.
+- pending — Inspect source/runtime, actual into-output branch, per-repeat timings and queue flags, kernel boundaries and CV; decide whether the burst hypothesis survives. No table admission or G/E rerun yet. Preserve Item 5 → Item 4 → remaining Item 2b order.
 
 ## Item 5 collective design continuation (2026-10-29)
 

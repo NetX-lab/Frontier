@@ -4,11 +4,21 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record collective sequence verify/dry-run and sole queued 32-H200 job. |
 | 2026-10-29 | Replace Running instructions with terminal success and the active local analysis state. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Preserve the final reviewed analyzer command and regression evidence; original job remains queued. |
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
+
+## Latest Item 5 continuation — 2026-10-29 11:35 UTC
+
+- Main code HEAD `dde68f92`: collective kernel/graph time bounds from the existing untimed pass, into-output branch observation, 221 focused tests; Hypatia revised-design Proceed and code No findings. No simulator price changed.
+- New run checkout `/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9`, stage `task_memory/step5_comm/d31_item5_collective01`. Four configs and 208 sources each verified, shell syntax and `submit_sequence.py --dry-run` pass. Historical allocating control then selected into-output 5→1→5, widths 8/16/32, 30/36/36/36 rows expected.
+- **Already submitted once:** `exp-1029-193456-740626` at 11:34:56 UTC, 32 H200, `step_main`, non-preemptible, correct personal creator/local source/RDMA. Pending because queue has 16 GPUs available. Preserve the launcher, inspect this job only; do not submit the sequence again.
+- Pi label `d31-dp4-collective-submit-1029a`, session `5ba7db42-ce79-461e-a731-ff8ab8a096f8`; progress `/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029a/output.md`. Its scratch owns status/selected results; sequence owns launcher.log and worker records.
+- Next: native result → runtime/branch/buffer, queue, CV and kernel-boundary analysis → supported operator correction/G rerun. Event duration growth or group-minimum statistics alone cannot admit a price. D31.10 prohibits whole-step prediction tables. Then Item 4 step 4 and remaining Item 2b.
+- Original native `exp-1029-175619-544883` is Succeeded and its 50-group phase attribution is complete. Below is its retained background, not a request to re-run it.
 
 ## Current continuation state — 2026-10-29
 

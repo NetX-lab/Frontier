@@ -1,0 +1,74 @@
+{
+ "cloud_output_paths": {
+  "all_unused": true,
+  "mapping": "/mnt/ws-jfs/ycfeng (read-only ssh shai-ycfeng)",
+  "states": {
+   "after5": "ABSENT",
+   "before5": "ABSENT",
+   "control5": "ABSENT",
+   "single1": "ABSENT"
+  }
+ },
+ "frozen_sequence": {
+  "files_checked": 22,
+  "launcher_log_absent": true,
+  "mismatches": [],
+  "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective01",
+  "submission_attempt_json_absent": true
+ },
+ "observed_utc": "2026-10-29T11:34:48.498437Z",
+ "operation": "read_only_preflight",
+ "personal_nonterminal_jobs": {
+  "count": 0,
+  "duplicate_d31_job": false,
+  "nonpreemptible_jobs": [],
+  "preemptible_jobs_count": 0,
+  "target_exp_ids_present": []
+ },
+ "prior_job": {
+  "name": "exp-1029-175619-544883",
+  "state": "Succeeded (prior native job; not to be touched)"
+ },
+ "quota_step_main": {
+  "h200_nonpreemptible_used": {
+   "H200": "496",
+   "gpu": "496"
+  },
+  "h200_preemptible_used": {
+   "H200": "0",
+   "gpu": "0"
+  },
+  "h200_total": {
+   "H200": "512",
+   "gpu": "512"
+  },
+  "node_http_status": 200,
+  "nodes": {
+   "gpu_total": 528.0,
+   "gpu_usable": 16.0,
+   "nodes_with_8_usable_gpus": 2,
+   "returned": 64,
+   "total_reported": 64
+  },
+  "note": "snapshot only; zero spare capacity is not a submission gate",
+  "quota_http_status": 200
+ },
+ "repository": {
+  "detached_clean": true,
+  "head": "dde68f925577fed3755217c6b96cd5177f34ea5a",
+  "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9"
+ },
+ "request": {
+  "charged_group": "step_main",
+  "gpu_per_replica": 8,
+  "gpus": 32,
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "nfs_source_expected": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+  "outer_timeout_seconds": 1800,
+  "positive_tags": [
+   "H200"
+  ],
+  "preemptible": false,
+  "replica": 4
+ }
+}

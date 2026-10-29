@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record source/topology/shell verification and successful sequence dry-run. |
 | 2026-10-29 | Verify profiler observation fields and record environment limits before the GPU experiment. |
 
 ## Change and expected result
@@ -48,3 +49,24 @@ matrix is not repeated for this profiler-only observation change; previous 77/77
 latest simulator evidence. Prepare fresh four-job stages in a clean checkout, verify sources
 and dry-run the same-allocation command, then submit through Pi. Native timing, CV and the
 burst hypothesis are unverified.
+
+## Frozen sequence verification — 11:32 UTC
+
+Clean checkout `/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9`, commit
+`dde68f925577fed3755217c6b96cd5177f34ea5a`, Python 3.10.6. The inline verification used
+`timeout 60s` and `ulimit -v 31457280`, invoked existing `worker.verify_sources(job)` and
+`worker.validate_topology(job)` for each of the four configs, and `bash -n` on
+`run_sequence.sh`, `submit_with_env.sh`, and `tests/integration/step5_comm/run_on_worker.sh`.
+All 208 source bindings per job and all shell checks pass. The selected-API configs are equal
+except `calls_per_repeat` and `output_dir`. All cloud targets are under the personal root;
+4×8 H200, `step_main`, `preemptible=false`, expected 30/36/36/36 rows.
+
+Exact dry-run command (PASS, exit 0; no client constructed or submission marker written):
+
+```bash
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective01/submit_sequence.py --dry-run
+```
+
+Receipt: `evidence/d31_item5_collective_20261029/verify_sequence.json`; complete command and
+resource output: `dry_run.json` beside it. Pi submission assignment is
+`/data/ycfeng/tmp/ds4_runs/prompts/d31-dp4-collective-submit-1029a.md`. Native results remain pending.

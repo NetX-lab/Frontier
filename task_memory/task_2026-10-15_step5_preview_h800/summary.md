@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record collective observation commit and verified same-allocation experiment; prediction acceptance unchanged. |
 | 2026-10-29 | Native Item 5 succeeded; update active status and next action to local phase attribution. |
 | 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Close the Item 5 analyzer review with 24 passing checks; native DP4 evidence remains pending. |
@@ -246,9 +247,12 @@ Status as of 2026-10-29:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Item 5: design and review the correction using the two retained valid windows; do not rebuild or
-     resubmit the completed native job. Compare against the Frontier DP4 operator components,
-     then design/review an operator or collective correction under D31.10 and rerun G.
+  1. Item 5: monitor `exp-1029-193456-740626`, created once at 11:34:56 UTC and queued
+     for 32 non-preemptible H200. Pi `d31-dp4-collective-submit-1029a` keeps its launcher alive;
+     source is clean `dde68f92`, stage `d31_item5_collective01`. The reviewed allocating control
+     and into-output 5→1→5 experiment tests the burst hypothesis. Inspect kernel boundaries,
+     runtime and per-pass CV before deciding a new operator/collective correction and rerunning
+     G. Group-minimum statistics remain diagnostic. Do not resubmit the completed native job.
   2. Item 4 step 4: measure the native bound on dummy steps queued ahead of the device, split
      Frontier's 112 ms dummy device span, fix the cadence model, and rerun G/E.
   3. Item 2b: the decode operator fixes (routed-expert token counts, collective statistic,
