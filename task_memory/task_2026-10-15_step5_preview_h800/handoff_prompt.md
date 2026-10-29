@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
 | 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
@@ -25,6 +26,18 @@
 | 2026-10-29 | Preserve the final reviewed analyzer command and regression evidence; original job remains queued. |
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
+
+## Current continuation — E implementation verified; L2 next (2026-10-30)
+
+The native shuffle correction and cache-key transition are source/CPU verified.
+Do not repeat them: 134 checks pass, nine unchanged baseline failures, ordinary
+review with no outstanding findings. Actual dummy31.490020ms removes0.742145ms;
+92 attention roots and all other operator prices remain unchanged,88 waves.
+Clean Candidate02 34a370eb versus aabc536b:77/77 identical, official compare0,
+clean cache inventories519/519 equal. Report `test_report_2026-10-30_item2b_e.md`.
+Continue L2 according to the reviewed design, then A3/D producer/covered inference.
+Original G is still owned by wrapper978135/simulator978278 and waiter48512;
+collect without restart. Cadence stays rejected on the verified E result.
 
 ## Current continuation — E w02 rejected cadence; G remains active (2026-10-30)
 

@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "baseline_stage_ms": 32.23216504623727,
+  "removed_shuffle_and_gap_ms": 0.7421450448544794,
+  "omitted_shuffle_observations_per_lane": 88,
+  "shuffle_gap_delta_ms": [
+    0.0,
+    0.001719490576214
+  ],
+  "actual_stage_ms": 31.49002000137635,
+  "component_sum_ms": 31.490020001380906,
+  "closure_error_ms": -4.554578936222242e-12,
+  "components_ms": {
+    "attention_scope": 3.9821255261559574,
+    "dense_ffn": 0.11685663546048222,
+    "pre_dispatch": 2.798941565484034,
+    "dispatch": 8.728451257944107,
+    "routed_compute": 10.368313941705061,
+    "combine": 4.579379057884216,
+    "post_combine": 0.9159520167470491
+  },
+  "attention_roots_unchanged": 92,
+  "moe_waves": 88,
+  "native_diagnostic_mean_ms": 32.09195,
+  "native_signed_error_ms": -0.6019299986236462,
+  "native_relative_error": -0.018756417064829223,
+  "scope": "First all-dummy DP4 FULL forward only; no E2E gate or routing acceptance"
+}

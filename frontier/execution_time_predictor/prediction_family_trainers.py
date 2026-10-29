@@ -1741,8 +1741,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
 
         profiling_precision = self._get_profiling_precision_from_df(df)
         measurement_type = self._validate_active_measurement_type(df)
+        measured_scope = training_context and (
+            training_context.get("operator_facts")
+            or "moe_native_experts_class" in training_context.get("measurement_identity", {})
+        )
         hash_args = (
-            json.dumps([model_name, training_context["measurement_identity"]], sort_keys=True) if training_context and training_context.get("operator_facts") else model_name,
+            json.dumps([model_name, training_context["measurement_identity"]], sort_keys=True)
+            if measured_scope else model_name,
             df,
             execution_time_predictor_config,
             profiling_precision,

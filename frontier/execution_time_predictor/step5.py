@@ -498,6 +498,26 @@ def train_step5_attention_models(manager, df, predictor_config, training_context
     return models
 
 
+
+_STEP5_NATIVE_EXPERT_SCOPE_COLUMNS = ("moe_native_backend", "moe_native_experts_class")
+_STEP5_NATIVE_EXPERT_SHUFFLE_SCOPES = {
+    ("DEEPGEMM", "TritonOrDeepGemmExperts"): True,
+    ("TRITON", "TritonExperts"): True,
+}
+
+
+def step5_grouped_gemm_includes_shuffling(identity):
+    """Classify the complete native expert call recorded by the selected model."""
+    if not any(name in identity for name in _STEP5_NATIVE_EXPERT_SCOPE_COLUMNS):
+        return False
+    if not all(name in identity for name in _STEP5_NATIVE_EXPERT_SCOPE_COLUMNS):
+        raise ValueError("Step grouped GEMM requires both native expert scope fields")
+    scope = tuple(identity[name] for name in _STEP5_NATIVE_EXPERT_SCOPE_COLUMNS)
+    if scope not in _STEP5_NATIVE_EXPERT_SHUFFLE_SCOPES:
+        raise ValueError(f"Step grouped GEMM has an unclassified native expert scope: {scope}")
+    return _STEP5_NATIVE_EXPERT_SHUFFLE_SCOPES[scope]
+
+
 def step5_operator_training_rows(operator_name, frame, training_context, measurement_type):
     """Select actual outside-root measurements and their physical precision domains.
 
@@ -656,6 +676,17 @@ def step5_operator_training_rows(operator_name, frame, training_context, measure
                 if name in identity and identity[name] != values[0]:
                     raise ValueError(f"Step {operator_name} context conflicts with source {name}")
                 identity[name] = values[0]
+        if operator_name == "moe_grouped_gemm" and any(
+            name in rows for name in _STEP5_NATIVE_EXPERT_SCOPE_COLUMNS
+        ):
+            for name in _STEP5_NATIVE_EXPERT_SCOPE_COLUMNS:
+                if name not in rows or rows[name].isna().any() or rows[name].nunique() != 1:
+                    raise ValueError(f"Step grouped GEMM mixes or omits native expert scope {name}")
+                value = rows[name].iloc[0]
+                if name in identity and identity[name] != value:
+                    raise ValueError(f"Step grouped GEMM context conflicts with source {name}")
+                identity[name] = value
+            step5_grouped_gemm_includes_shuffling(identity)
         identity["operator_name"] = operator_name
         identity["physical_scope"] = operator_name
         identity["operator_precision"] = precision

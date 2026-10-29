@@ -9,6 +9,8 @@ from frontier.config import get_quantization_manager
 from frontier.config.precision_type import PrecisionType
 from frontier.entities import Batch, ExecutionTime
 from frontier.entities.time_components import MoEOperatorTimes, MoETime
+from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
+from frontier.execution_time_predictor.step5 import step5_grouped_gemm_includes_shuffling
 from frontier.logger import init_logger
 from frontier.moe_ep_workload import EPLaneWorkload, resolve_ep_lane_workload
 from frontier.moe_gating_runtime import (
@@ -586,8 +588,6 @@ class MoeOperatorTimes:
         """
         if not self._supports_operation("moe_shuffling"):
             raise NotImplementedError("MoE shuffling is not supported for cluster type")
-        if "moe_shuffling" not in self._predictions:
-            raise NotImplementedError("MoE shuffling is not supported for cluster type")
         if moe_tokens_input is not None and not isinstance(
             moe_tokens_input, EPLaneWorkload
         ):
@@ -596,6 +596,14 @@ class MoeOperatorTimes:
                 "explicit workload is supplied"
             )
 
+        if getattr(self, "_step5_layer_metadata", None) is not None:
+            model, _ = self._step5_ffn_model("moe_grouped_gemm")
+            if step5_grouped_gemm_includes_shuffling(
+                PredictionModelRegistry._measurement_identity(model)
+            ):
+                return 0.0
+        if "moe_shuffling" not in self._predictions:
+            raise NotImplementedError("MoE shuffling is not supported for cluster type")
         prediction_cache = self._predictions["moe_shuffling"]
         if isinstance(prediction_cache, dict) and prediction_cache.get(
             "_on_demand_prediction", False

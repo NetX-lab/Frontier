@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
 | 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
@@ -375,8 +376,10 @@ Calibration order for E, after the first error table:
       p95 +35.0%; required all rows within 5.4%). Cadence is not admitted.
       E/L2 can proceed while the original frozen G run finishes, independently of A3/D measurement
       readiness. B stays unchanged; C is limited to two boundary-owned gaps.
-      Actual new implementation, profile admission, coverage and accuracy remain
-      pending. The 680 retained native-identity rows lack position native-context
+      E source correction is verified on October 30: selected native identity,
+      paired omission and old-cache transition; 134 checks, actual dummy31.490020ms
+      and clean77/77 fidelity. L2 source/CPU work is next. New profile admission,
+      A3/D implementation, coverage and canonical accuracy remain pending. The 680 retained native-identity rows lack position native-context
       columns and must not be relabeled as the required measurements.
       The earlier 41.0 ms combined estimate and approximately 9% missing-C estimate are
       withdrawn: they used the invalid half-wave gap count. Items 2b and 4 get separate design documents; item 4 goes first because

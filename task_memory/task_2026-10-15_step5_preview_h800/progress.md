@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
 | 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
@@ -248,6 +249,47 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b E source correction verified (2026-10-30)
+
+- completed / E: retain native implementation scope per selected precision/family;
+  omit duplicate shuffle duration/count before querying; include that identity in
+  the existing duration/count cache key. Old cache bytes are preserved.
+- completed / verification: 134 distinct checks pass; nine failing IDs reproduce
+  unchanged on clean aabc536b. New-cache/cold/warm and both public caller orders
+  pass. Ordinary Codex review has no outstanding findings. Report
+  `test_report_2026-10-30_item2b_e.md`, evidence `evidence/d31_item2b_e_20261030/`.
+- completed / actual DES: first DP4 dummy 32.232165 -> 31.490020 ms; 0.742145 ms
+  reduction fully explained by shuffle/gap removal. All 92 attention roots and
+  other operator values unchanged; 88 waves, closure error -4.55e-12 ms.
+- completed / fidelity: clean Candidate02 34a370eb versus reused aabc536b baseline,
+  official compare exit0, 77/77 identical, clean cache inventories519/519 equal.
+  Candidate01 lacked the final cache-key correction and is not acceptance evidence.
+- in-progress / route: collect original G without restart; cadence remains off.
+  Continue reviewed L2 source/CPU verification, then A3/D producer/coverage and
+  measured H200 rows before new clean G/E. Existing diagnostics stay complete.
+
+## Item 2b E implementation and cache correction (2026-10-30)
+
+- in-progress / E: native implementation identity and shuffle omission are in
+  the existing Step training and shared shuffle owners. No constants or flags.
+- observed / first actual DES: reused pre-correction grouped cache rejected the
+  new identity. Root cause: generic `_fit_single_model` hashes the unchanged
+  dataframe but only includes measurement identity for operator_facts. Extend
+  that existing key construction for declared native experts on duration/count;
+  legacy keys stay unchanged. Independent ordinary review found the same P1.
+- verification / public fixture: early attempts first corrected family inventory,
+  then used the actual EP lane builder and actual CC method name. The fourth
+  attempt reached eager prediction and exposed an incorrect fixture expectation:
+  it selects legacy CUDA_EVENT rows, so shuffle must remain and gap is zero.
+  Preserve these failed logs; no production fallback was used.
+- check-progress / fixture checkpoint: E remains TODO, its review PASS with P1/P2
+  remediation required. D1/D2 CLEAR: direct acceptance fixtures, each failure
+  identifies a different constructor/accounting prerequisite; no repeated
+  production tuning. D3/D4/D5/D6/D7 CLEAR; original G and fresh fidelity continue.
+  S1–S6 CLEAR after the E result update. Branch A: finish cache-key fix and its
+  old-cache/cold/warm regression, correct eager expectation, then close E. Stop
+  expanding the fixture once those criteria pass. L2 follows E's scoped commit.
 
 ## Item 4 E w02 verified; cadence not admitted (2026-10-30)
 

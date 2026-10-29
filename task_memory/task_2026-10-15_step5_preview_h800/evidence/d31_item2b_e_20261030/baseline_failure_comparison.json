@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "new_failures": [],
+  "failure_sets": {
+    "regression06.log": [
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_gpu_active_runtime_rejects_a_missing_count_model",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_measured_ffn_refuses_outside_token_bounds_and_missing_gap",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_public_stage_replays_typed_cache_costs_without_attention_or_cpu_costs",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_real_dense_layer_replay_uses_bf16_mlp_not_shared[0]",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_real_dense_layer_replay_uses_bf16_mlp_not_shared[91]",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_real_routed_layer_replay_prices_source_precision_and_merge_once[3-FP8-0.32]",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_real_routed_layer_replay_prices_source_precision_and_merge_once[88-BF16-0.48]"
+    ],
+    "regression07.log": [
+      "FAILED tests/unit/test_kernel_gap_pricing.py::test_every_collective_launches_one_kernel_by_default",
+      "FAILED tests/unit/test_profiling_runtime_boundary.py::test_runtime_predictors_use_only_allowlisted_profiling_helpers"
+    ],
+    "baseline_replay.log": [
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_gpu_active_runtime_rejects_a_missing_count_model",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_measured_ffn_refuses_outside_token_bounds_and_missing_gap",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_public_stage_replays_typed_cache_costs_without_attention_or_cpu_costs",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_real_dense_layer_replay_uses_bf16_mlp_not_shared[0]",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_real_dense_layer_replay_uses_bf16_mlp_not_shared[91]",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_real_routed_layer_replay_prices_source_precision_and_merge_once[3-FP8-0.32]",
+      "FAILED tests/unit/test_step5_measured_ffn_replay.py::test_real_routed_layer_replay_prices_source_precision_and_merge_once[88-BF16-0.48]"
+    ],
+    "baseline_other.log": [
+      "FAILED tests/unit/test_kernel_gap_pricing.py::test_every_collective_launches_one_kernel_by_default",
+      "FAILED tests/unit/test_profiling_runtime_boundary.py::test_runtime_predictors_use_only_allowlisted_profiling_helpers"
+    ]
+  }
+}

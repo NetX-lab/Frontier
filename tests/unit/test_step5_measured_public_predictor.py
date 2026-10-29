@@ -40,14 +40,14 @@ from frontier.profiling.step5.inputs import Step5ProfileInput
 from frontier.scheduler.utils.forward_start_agreement import bind_forward_start
 
 
-@pytest.mark.parametrize("owner_scope", ["first", "last", "dummy_first"])
-def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, owner_scope):
-    """Train all categories normally, construct the public MoE predictor, replay FFN."""
+def _public_predictor(tmp_path, monkeypatch, *, role=ClusterType.PREFILL,
+                      graph_mode="full_decode_only", native_kernel=False):
+    """Construct the public predictor from independent labelled CPU families."""
     for name, value in (
         ("SYS_ARCH", "co-location"), ("SIMULATION_MODE", "offline"),
-        ("USE_CUDA_GRAPH", False), ("DECODE_CUDA_GRAPH_MODE", "full_decode_only"),
+        ("USE_CUDA_GRAPH", False), ("DECODE_CUDA_GRAPH_MODE", graph_mode),
         ("KV_CONNECTOR", "none"), ("QUANTIZATION_MANAGER", None),
-        ("CUDAGRAPH_CAPTURE_SIZES", [1, 2]), ("IS_MOE", None),
+        ("CUDAGRAPH_CAPTURE_SIZES", [1, 2, 16, 32]), ("IS_MOE", None),
         ("_IS_MOE_INITIALIZED", False),
     ):
         monkeypatch.setattr(global_vars, name, value)
@@ -74,17 +74,28 @@ def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, ow
     ])
     event_dir = tmp_path / "event_attention"
     event_dir.mkdir()
-    event_attention = _write(event_dir, [producer_row(replica.model_config,
+    event_rows = [producer_row(replica.model_config,
         Step5ProfileInput.from_mrv2_dummy(layer,
             MRv2DummyDescriptor(1, 1, "full", None, "CPU_P_FULL_DUMMY_FIXTURE", 1),
-            block_table_columns=512), duration=.321, count=17) for layer in range(92)],
-        MeasurementType.CUDA_EVENT)
+            block_table_columns=512), duration=.321, count=17) for layer in range(92)]
+    if graph_mode == "full_and_piecewise":
+        event_rows.extend(_row(replica.model_config, layer, context=8176,
+                               graph_mode="piecewise") for layer in range(92))
+    event_attention = _write(event_dir, event_rows, MeasurementType.CUDA_EVENT)
     kernel_compute_dir = tmp_path / "kernel_compute"
     kernel_compute_dir.mkdir()
     kernel_linear, kernel_moe = ffn_fixture._tables(
         kernel_compute_dir, replica.model_config, token_counts=(1, 8, 16, 32),
         include_stage_boundaries=True,
     )
+    if native_kernel:
+        frame = pd.read_csv(kernel_moe)
+        fp8 = frame["moe_routed_precision"].str.upper().eq("FP8")
+        frame["moe_native_backend"] = fp8.map({True: "DEEPGEMM", False: "TRITON"})
+        frame["moe_native_experts_class"] = fp8.map({
+            True: "TritonOrDeepGemmExperts", False: "TritonExperts",
+        })
+        frame.to_csv(kernel_moe, index=False)
     metadata = ffn_fixture._metadata
     with monkeypatch.context() as context:
         # Generate event-labelled CPU fixtures; never relabel existing measurements.
@@ -119,20 +130,28 @@ def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, ow
     cluster = ClusterConfig(
         replica_config=replica, replica_scheduler_config=scheduler,
         execution_time_predictor_config=config,
-        cc_backend_config=CollectiveSimCCBackendConfig(), cluster_type=ClusterType.PREFILL,
+        cc_backend_config=CollectiveSimCCBackendConfig(), cluster_type=role,
     )
-    manager = ExecutionTimePredictionModelManager({ClusterType.PREFILL: cluster}, metrics)
-    assert set(manager._step5_model_bundles[ClusterType.PREFILL]) == {"eager", "kernel_only"}
+    manager = ExecutionTimePredictionModelManager({role: cluster}, metrics)
+    assert set(manager._step5_model_bundles[role]) == {"eager", "kernel_only"}
 
     predictor = RandomForrestExecutionTimePredictor(
         predictor_config=config, replica_config=replica,
         replica_scheduler_config=scheduler, metrics_config=metrics,
-        model_manager=manager, cluster_type=ClusterType.PREFILL, actual_replica_ids=[0],
+        model_manager=manager, cluster_type=role, actual_replica_ids=[0],
         # Communication is explicitly isolated; this is not a communication profile.
-        cc_backend=SimpleNamespace(predict_allreduce=lambda **kwargs: 0.),
+        cc_backend=SimpleNamespace(predict_allreduce=lambda **kwargs: 0.,
+                                   predict_all_to_all=lambda **kwargs: 0.),
     )
     assert isinstance(predictor, SklearnMoEExecutionTimePredictor)
     assert not predictor._enable_dummy_mode
+    return predictor, replica, scheduler, manager, cluster
+
+
+@pytest.mark.parametrize("owner_scope", ["first", "last", "dummy_first"])
+def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, owner_scope):
+    """Train all categories normally, construct the public MoE predictor, replay FFN."""
+    predictor, replica, scheduler, manager, cluster = _public_predictor(tmp_path, monkeypatch)
     request = Request(arrived_at=0., num_prefill_tokens=8192, num_decode_tokens=1,
                       num_processed_tokens=8176)
     batch = Batch(replica_id=0, requests=[request], num_tokens=[16], is_moe=True,
