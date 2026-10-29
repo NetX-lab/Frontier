@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record verified finite operator stage and sole queued1-H200 job; C boundary design review continues. |
 | 2026-10-29 | Close runtime review and final77/77 fidelity with519/519 clean-cache equality; prepare finite native measurements. |
 | 2026-10-30 | Collect count-domain training checks and record uncommitted runtime integration. |
 | 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
@@ -255,6 +256,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b finite operator stage — 2026-10-29 UTC
+
+- completed — A3/D runtime committed as `a0833acf`; prior public17 and final clean77/77 remain valid and were not rerun.
+- completed — Finite DECODE stage `_02` frozen from clean `step5-d31-curves-a0833ac`:3441 files, four actual CLI dry runs,2304 cells; verification PASS. The Python namespace and offline pandas version failures are retained with the tested recovery.
+- in-progress — Pi submitted exactly once as `exp-1030-033947-735249` (1 H200,step_main,non-preemptible), Pending for quota, launcher alive. Existing session21935; inspect its `ops/` records, never resubmit this stage.
+- in-progress — Ordinary C design review on the two stage-owned gaps, first attention scope and final completion. No C code changed yet. B and E cadence decisions stay unchanged.
+- pending — Native identity/CV/held-out/coverage admission and final G/E. Report: `test_report_2026-10-29_item2b_curves_stage.md`.
 
 ## Item 2b runtime final collection (2026-10-29 UTC)
 

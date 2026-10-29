@@ -1,0 +1,63 @@
+{
+  "status": "PASS",
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-a0833ac",
+    "commit": "a0833acf0761121da358be50b0836480c6dc8576"
+  },
+  "stage": "/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage",
+  "source_files": 3441,
+  "manifest_sha256": "cf24f4124753c2fc1356ce3c26522b211e838d7b08c84bfeec0cd1eb827294a3",
+  "gpus": 1,
+  "preemptible": false,
+  "source_pairs": [
+    [
+      16,
+      0
+    ],
+    [
+      16,
+      1
+    ],
+    [
+      16,
+      8
+    ],
+    [
+      16,
+      9
+    ],
+    [
+      16,
+      10
+    ],
+    [
+      16,
+      11
+    ],
+    [
+      16,
+      12
+    ],
+    [
+      16,
+      13
+    ],
+    [
+      16,
+      14
+    ],
+    [
+      16,
+      15
+    ],
+    [
+      16,
+      16
+    ]
+  ],
+  "cells": 2304,
+  "platform_operations": 0,
+  "native_timing_verified": false,
+  "admitted": false
+}
+GROUPS [{"moe_layer_ids": "3-87", "moe_routed_precision": "fp8", "moe_activation": "swiglustep"}, {"moe_layer_ids": "88-90", "moe_routed_precision": "bf16", "moe_activation": "swiglustep"}]

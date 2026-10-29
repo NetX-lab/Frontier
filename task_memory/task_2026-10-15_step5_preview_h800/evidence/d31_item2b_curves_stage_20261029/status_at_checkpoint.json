@@ -1,0 +1,40 @@
+{
+  "timestamp_utc": "2026-10-29T19:43:39.099689+00:00",
+  "name": "exp-1030-033947-735249",
+  "creator": "i-fengyicheng",
+  "uid": "ece7f41a-66c9-4287-9c14-68dd8e18b69f",
+  "phase": "Pending",
+  "preemptible": "no",
+  "queue": {
+    "rjob.brainpp.cn/rjob-queue-approved": "",
+    "stepmind.com/queue-elem-ranking": "8",
+    "stepmind.com/queue-name": "step-main-default",
+    "stepmind.com/queue-reason": "Waiting in queue \"step-main-default\". Insufficient GPU quota. Request: task \"default\" 1 GPU/replica x 1 replicas = 1 GPU (H200). Queue remaining: H200=0."
+  },
+  "launcher_alive": true,
+  "query_errors": [],
+  "replicas": [],
+  "tasks": {
+    "default": {
+      "replicas": 1,
+      "nfs": "100.96.128.195:/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage:/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage",
+      "containers": [
+        {
+          "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+          "resources": {
+            "limits": {
+              "cpu": "8",
+              "memory": "32000Mi",
+              "nvidia.com/gpu": "1"
+            },
+            "requests": {
+              "cpu": "8",
+              "memory": "32000Mi",
+              "nvidia.com/gpu": "1"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

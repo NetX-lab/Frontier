@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record verified finite operator stage and sole queued1-H200 job; C boundary design review continues. |
 | 2026-10-29 | Close runtime review and final77/77 fidelity with519/519 clean-cache equality; prepare finite native measurements. |
 | 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
@@ -31,28 +32,29 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — A3/D runtime verified (2026-10-29 UTC)
+## Current continuation — finite operator job queued (2026-10-29 UTC)
 
-The final candidate27b6609f and all12 development source/test files match.
-public17 passes3/97.45s. Original session41841 completed77/77; final comparator
-session15967 exits0:77 identical,519/519 clean-cache inventories, zero source
-or evidence findings. Volta closes Standards/Spec including both parse fixes.
-Do not rerun the baseline, public checks or fidelity. Source commit follows the
-record update; next is the finite DECODE TP8/DP4/EP32 operator stage.
+HEAD `a0833acf` closes A3/D runtime: public17 and77/77 clean fidelity with519/519
+cache equality are complete. Do not rerun them. The finite measurement plan is
+implemented at `/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage`, source
+`/data/ycfeng/Frontier/.worktrees/step5-d31-curves-a0833ac`. Verify and all four
+producer dry runs pass:3441 staged files,2304 MoE cells, no attention/linear/collective.
 
-Scratch: /data/ycfeng/tmp/d31_item2b_curves_20261030. Reports:
-`test_report_2026-10-29_item2b_curve_runtime.md` and matching review/checkpoint.
-The8 baseline regression failures are retained; the single new warm-point
-failure is fixed and verified with unchanged thresholds. All test timings are
-CPU fixtures; real H200 observations, CV and held-out/coverage admission remain.
+Sole job `exp-1030-033947-735249` is Pending for quota,1 non-preemptible H200,
+step_main, personal creator verified. Pi session21935/name
+`d31-item2b-curves-submit-1029b` remains active; launcher PID2612366/supervisor2612332.
+Read `<stage root>/ops/submission.json`, `status_latest.json`, Pi logs/session and
+launcher status before any GPU action. Do not duplicate submission. Native
+identity/CV/paired-count/held-out/coverage acceptance is pending; cloud output is
+`/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_02`.
+Stage report: `test_report_2026-10-29_item2b_curves_stage.md`.
 
-Measurement preparation is assigned to the same Volta agent,
-01a18902-1b1b-7ad1-b6b3-c061892cc727, with document write scope only. Collect its
-`measurement_plan_2026-10-29_item2b_curves.md` before new stage generation.
-Use first finite width16-per-source/gathered64 package; no full30024-cell grid.
-Generate a fresh stage, verify, dry-run and submit once through Pi. C's two
-boundary gaps can proceed during native work. B stays unchanged. G w01_q2 stays
-the baseline; E's w02 cadence rejection remains. No active task GPU job.
+C implementation detail is written at the end of `design_2026-10-29_item2b.md`.
+Volta01a18902-1b1b-7ad1-b6b3-c061892cc727 is reviewing the two stage-owned gaps,
+first attention scope and final completion; collect that review before edits.
+No C implementation yet. Continue C while native queues/runs, then new native
+admission. B stays unchanged; G w01_q2 stays the baseline; E w02 rejects cadence.
+All deferred topics stay deferred.
 
 ## Historical continuation — A3/D producer verified; covered inference next (2026-10-30)
 

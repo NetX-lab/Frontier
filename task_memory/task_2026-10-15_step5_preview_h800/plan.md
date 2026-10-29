@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record verified finite operator stage and sole queued1-H200 job; C boundary design review continues. |
 | 2026-10-29 | Verify A3/D shared runtime: ordinary review closed, no new affected regression, final clean77/77 fidelity and equal519/519 cache inventories. |
 | 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
@@ -379,7 +380,7 @@ Calibration order for E, after the first error table:
       clean candidate27b6609f passes77/77 identical, comparator0, with equal
       clean519/519 cache inventories and no provenance/evidence findings.
       Current12 source/test files match that candidate. This is CPU capability only;
-      H200 observations and canonical coverage remain pending.
+      H200 observations and canonical coverage remain pending. Finite stage `_02` now passes verify and four CLI dry runs (2304 cells); sole Pi job `exp-1030-033947-735249` is queued on1 non-preemptible H200. Native admission proceeds alongside the C boundary-gap review.
       CPU examples accept 30/30 DP2 and 29/29 DP4 non-exact query rows; these are
       constructed inputs, not GPU measurements or canonical coverage. The
       corresponding statistics hull accepted only 1/30 and 0/29.

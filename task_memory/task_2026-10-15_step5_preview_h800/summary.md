@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record verified finite operator stage and sole queued1-H200 job; C boundary design review continues. |
 | 2026-10-29 | Verify A3/D shared runtime and final clean77/77 fidelity; proceed to finite native operator measurements. |
 | 2026-10-30 | Verify A3/D producer/identity: ordinary review, affected regressions and clean77/77 fidelity; continue count-domain queries. |
 | 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
@@ -136,6 +137,8 @@ task. Read these first:
 
 ### Status in plain words
 
+- **Finite operator stage verified and submitted once:** clean `a0833acf`, stage `_02`,3441 files and four CLI dry runs PASS (2304 cells). Pi job `exp-1030-033947-735249` is queued on1 non-preemptible H200/step_main; launcher alive. Native observations and admission remain pending. See `test_report_2026-10-29_item2b_curves_stage.md`. C design review proceeds in parallel.
+
 - **A3/D runtime source/CPU verified:** actual shared DP2/DP4 P/D callers support
   ordered-count curves, exact source pairs and separate empty launch kinds.
   Final clean candidate27b6609f passes3 public/warm-point checks; the affected
@@ -159,7 +162,7 @@ Status as of 2026-10-30:
 
 - **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native bounds and the 112 ms component split are complete with explicit limits. The family correction is committed as `c6526b39` and reviewed, with actual 32.232165 ms DES closure and 77/77 identical default results. Both cache listings match 519/519; the official cache-clean flag remains unverified because --clean-cache was omitted. E w02 completed (128/128 requests, exact summary/compare rebuild): TTFT +19.1%, p95 +35.0%; 12/14 rows pass 30%, 10/14 pass 10%. Cadence fails the required E band and is not admitted. Original G w02 is verified from frozen `step5-d31-family-c6526b3`: 128/128, exact summary/compare rebuilds, 14/14 at 30%, 13/14 at 10%; TTFT +4.1959%, TPOT p95 -10.3122%. Cadence remains rejected by E. See test_report_2026-10-29_item4_w02_reruns.md. See test_report_2026-10-29_item4_family_fix.md. Report `test_report_2026-10-29_item4_join.md`.
 
-- **Latest completed diagnostic:** queue job exp-1029-211126-168000 Succeeded at 13:14:04 UTC; 9 numeric rows, 864 profiler samples, four zero exits. The single-call event increment reproduces but CV and profiler drift prevent new pricing. Codex review accepts ending this diagnostic branch without another campaign. Item 5 correction/G remains unresolved. The Item 4 follow-up is recorded above; continue remaining Item 2b. See `test_report_2026-10-29_item5_queue_diagnostic.md`. No task GPU job remains active.
+- **Latest completed diagnostic:** queue job exp-1029-211126-168000 Succeeded at 13:14:04 UTC; 9 numeric rows, 864 profiler samples, four zero exits. The single-call event increment reproduces but CV and profiler drift prevent new pricing. Codex review accepts ending this diagnostic branch without another campaign. Item 5 correction/G remains unresolved. The Item 4 follow-up is recorded above; continue remaining Item 2b. See `test_report_2026-10-29_item5_queue_diagnostic.md`. That diagnostic job is terminal; the current finite operator job is listed above.
 
 
 - **Native reference results.**
@@ -293,7 +296,7 @@ Status as of 2026-10-30:
 - **Next** (handoff: `handoff_prompt.md`).
   1. The runtime source slice is verified; final clean27b6609f fidelity, ordinary
      review and affected checks are complete. Do not repeat them.
-  2. Build the first finite DECODE TP8/DP4/EP32 operator package from the existing staging owner.
+  2. Collect the existing finite DECODE TP8/DP4/EP32 job `exp-1030-033947-735249`; do not rebuild or resubmit.
      Measure L2-evicted source-local pairs, empty scopes, count-domain vertices
      and held-out queries. Require CV<=5% and report each intended input gap
      before switching routing or rerunning clean G/E.

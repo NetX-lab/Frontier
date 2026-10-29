@@ -1,0 +1,32 @@
+{
+  "run_id": "item2b_curves_decode_dp4_20261029_02",
+  "submitted_at_utc": "2026-10-29T19:39:44.001682+00:00",
+  "launcher_pid": 2612366,
+  "supervisor_pid": 2612332,
+  "cwd": "/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage",
+  "command": [
+    "bash",
+    "/data/ycfeng/tmp/step5_item2b_curves_20261029_02/stage/submit_with_env.sh"
+  ],
+  "platform_name": "exp-1030-033947-735249",
+  "submission_count": 1,
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-a0833ac",
+    "commit": "a0833acf0761121da358be50b0836480c6dc8576"
+  },
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "resources": {
+    "replicas": 1,
+    "gpus_per_replica": 1,
+    "gpu_tag": "H200",
+    "cpus": 8,
+    "mem_gb": 32,
+    "backend_memory_Mi": 32000,
+    "charged_group": "step_main",
+    "preemptible": false
+  },
+  "submission_host": "kun-workspace-vgen2",
+  "current_host_nfs": "100.96.128.195",
+  "job_create_at_utc": "2026-10-29T19:39:47.914101+00:00",
+  "job_create_line": "2026-10-30 03:39:47.913 | INFO     | steptron.utils.stepmind:submit:784 - Job Create: by-stepmind/0626b(exp-1030-033947-735249)"
+}
