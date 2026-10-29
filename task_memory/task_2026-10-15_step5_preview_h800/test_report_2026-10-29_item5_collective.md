@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Accept exact-file import recovery04 after 39 CPU checks and independent actual-entry verification. |
 | 2026-10-29 | Record stage03 exact startup import failure, zero measurements, RCA and exited launcher. |
 | 2026-10-29 | Verify fresh collective03 with production output layout, 16 exits and actual shell sequencing. |
 | 2026-10-29 | Record failed native-probe startup after control timing; CPU reproduction and all original control rows retained. |
@@ -226,3 +227,48 @@ regular shadow `tests` package, verify the loaded worker path and its `transport
 and rerun the existing accepted checks/dry-run. The failed stage is immutable. This changes
 neither shared worker behavior nor dependencies. GPU resubmission waits for the verified new
 stage04, using fresh output names. G/E and profiling prices remain unchanged.
+
+## Stage04 exact-import correction and CPU acceptance
+
+The only runtime code change loads `tests/integration/step5_comm/worker.py` through
+`importlib.util.spec_from_file_location`, with its exact path derived from the existing stage
+layout. Its functions, dependencies, output ownership, command construction and failure
+handling are unchanged. The shell wrapper is byte-identical. New stage `d31_item5_collective04`
+and cloud suffix `_20261029d` preserve every failed/prior stage. Source remains clean
+`dde68f925577fed3755217c6b96cd5177f34ea5a`. No new packages or image change.
+
+Exact CPU commands, executed from the clean repo with Python 3.10.6,
+`PYTHONDONTWRITEBYTECODE=1`, `TMPDIR=/data/ycfeng/tmp`, `PYTHONPATH=$PWD` and
+`ulimit -v 31457280`:
+
+```bash
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery04/reproduce_stage03_import.py
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery04/prepare_recovery.py /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery04/check_recovery.py
+```
+
+Expected and actual old-launcher failure: both the runtime interpreter and `/usr/bin/python3`
+return **1** on the real stage03 `--help` command with `ModuleNotFoundError` for
+`tests.integration`, when a scratch regular `tests` package follows the repo in PYTHONPATH.
+The resolved package origin is the scratch package. PASS for reproducing the failure.
+
+New stage04: **39/39 PASS**. The original 38 checks are retained. The added entry check runs
+both interpreters with and without that regular package, verifies actual `--help`, loads the
+unmodified worker from its exact source path and invokes its actual `local_module("transport")`.
+No Torch import or cloud access occurs in these checks. Existing real output/16-exit coordination,
+error propagation, shell sequencing and advisory checks pass. Dry-run reports 4×8 H200,
+step_main, non-preemptible, 30/36/36/36 measurement rows and 16 exits; it imports no StepMind
+client and writes no submission marker. The checker was rerun once to include explicit old-stage
+CLI assertions in its combined receipt; the stage source did not change between these runs.
+
+Lead independently inspected the exact import-only source diff, verified both old/new frozen
+file lists, ran the new real `--help` command under the shadow package, and ran the exact
+`submit_sequence.py --dry-run`: **PASS**. The comparison/readback and command outputs are in
+`evidence/d31_item5_collective_recovery04/lead_verify.json`. Stage04's 24 frozen files plus its
+index, reproduction and check scripts, and detailed check receipts are archived beside it.
+Pi CPU session: `d31-dp4-collective-import-1029d`, session
+`1dbc6a22-4750-428f-8a92-491184f345e5`.
+
+The tested change fixes the observed startup failure. Runtime GPU identity, all four measurements
+and price admission remain unverified until the new allocation. No simulator change, no G/E
+rerun, and no repeat of the previously passing 77/77 default simulator matrix.

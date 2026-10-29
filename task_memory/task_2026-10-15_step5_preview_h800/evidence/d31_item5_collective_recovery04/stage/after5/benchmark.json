@@ -1,0 +1,79 @@
+{
+  "engine": {
+    "tensor_parallel_size": 8,
+    "data_parallel_size": 4,
+    "pipeline_parallel_size": 1,
+    "enable_expert_parallel": true,
+    "all2all_backend": "allgather_reducescatter",
+    "dtype": "bfloat16",
+    "async_scheduling": false,
+    "disable_custom_all_reduce": false,
+    "moe_backend": "auto"
+  },
+  "gpus_per_node": 8,
+  "warmup_calls": 3,
+  "repeats": 30,
+  "calls_per_repeat": 5,
+  "passes": 3,
+  "shuffle_seed": 20261020,
+  "grid": {
+    "scenarios": [
+      {
+        "name": "graph_decode_b8",
+        "tokens_per_dp_rank": [
+          8,
+          8,
+          8,
+          8
+        ],
+        "logit_rows_per_dp_rank": [
+          8,
+          8,
+          8,
+          8
+        ],
+        "cuda_graph": true
+      },
+      {
+        "name": "graph_decode_b16",
+        "tokens_per_dp_rank": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "logit_rows_per_dp_rank": [
+          16,
+          16,
+          16,
+          16
+        ],
+        "cuda_graph": true
+      },
+      {
+        "name": "graph_decode_b32",
+        "tokens_per_dp_rank": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "logit_rows_per_dp_rank": [
+          32,
+          32,
+          32,
+          32
+        ],
+        "cuda_graph": true
+      }
+    ],
+    "native_call_names": [
+      "attention_all_reduce",
+      "moe_dispatch_all_gatherv_fp8",
+      "moe_dispatch_all_gatherv_bf16",
+      "moe_combine_reduce_scatterv"
+    ]
+  },
+  "model_config": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/data/config/models/stepfun-ai__Step-5-Preview.json",
+  "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029d/collectives"
+}

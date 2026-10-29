@@ -1,0 +1,62 @@
+{
+  "status": "PASS",
+  "observed": "ModuleNotFoundError: No module named 'tests.integration'",
+  "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+  "repository_head": "dde68f925577fed3755217c6b96cd5177f34ea5a",
+  "stage03_worker": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/collective_worker.py",
+  "stage03_worker_sha256": "1973b28ae089c343c07b7271321c1cece103906ae1d4f93a32bcb497646f914d",
+  "hostile_package": "/data/ycfeng/tmp/d31_item5_collective_recovery04/repro/hostile/tests/__init__.py",
+  "hostile_package_sha256": "9f8b1cc7e4b687fa7dd07526fc6283897ff927b61c4592c9b9f40df2a8ae6c0d",
+  "pythonpath": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9:/data/ycfeng/tmp/d31_item5_collective_recovery04/repro/hostile",
+  "interpreter_versions": {
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+    "/usr/bin/python3": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]"
+  },
+  "attempts": {
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python": {
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/collective_worker.py",
+        "--help"
+      ],
+      "cwd": "/data/ycfeng/tmp",
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/collective_worker.py\", line 19, in <module>\n    from tests.integration.step5_comm import worker\nModuleNotFoundError: No module named 'tests.integration'\n",
+      "traceback": [
+        "    from tests.integration.step5_comm import worker",
+        "ModuleNotFoundError: No module named 'tests.integration'"
+      ]
+    },
+    "/usr/bin/python3": {
+      "command": [
+        "/usr/bin/python3",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/collective_worker.py",
+        "--help"
+      ],
+      "cwd": "/data/ycfeng/tmp",
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/collective_worker.py\", line 19, in <module>\n    from tests.integration.step5_comm import worker\nModuleNotFoundError: No module named 'tests.integration'\n",
+      "traceback": [
+        "    from tests.integration.step5_comm import worker",
+        "ModuleNotFoundError: No module named 'tests.integration'"
+      ]
+    }
+  },
+  "resolved_tests_origin": {
+    "command": [
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-c",
+      "import tests, importlib.util;spec=importlib.util.find_spec('tests.integration');print(tests.__file__); print(list(tests.__path__)); print(spec)"
+    ],
+    "returncode": 0,
+    "stdout": [
+      "/data/ycfeng/tmp/d31_item5_collective_recovery04/repro/hostile/tests/__init__.py",
+      "['/data/ycfeng/tmp/d31_item5_collective_recovery04/repro/hostile/tests']",
+      "None"
+    ]
+  },
+  "gpu_imported": false,
+  "cloud_path_accessed": false
+}

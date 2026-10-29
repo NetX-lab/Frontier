@@ -1,0 +1,1725 @@
+{
+  "checks": [
+    {
+      "check": "source_head_unchanged",
+      "status": "PASS",
+      "detail": "dde68f925577fed3755217c6b96cd5177f34ea5a"
+    },
+    {
+      "check": "source_worktree_clean",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "sequence_hashes_complete",
+      "status": "PASS",
+      "detail": {
+        "listed": 24,
+        "actual": 24,
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "check": "shell_syntax",
+      "status": "PASS",
+      "detail": {
+        "run_sequence.sh": {
+          "returncode": 0,
+          "stderr": ""
+        },
+        "run_collective_on_worker.sh": {
+          "returncode": 0,
+          "stderr": ""
+        },
+        "submit_with_env.sh": {
+          "returncode": 0,
+          "stderr": ""
+        },
+        "control5/submit_with_env.sh": {
+          "returncode": 0,
+          "stderr": ""
+        },
+        "before5/submit_with_env.sh": {
+          "returncode": 0,
+          "stderr": ""
+        },
+        "single1/submit_with_env.sh": {
+          "returncode": 0,
+          "stderr": ""
+        },
+        "after5/submit_with_env.sh": {
+          "returncode": 0,
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "check": "no_native_probe_launch_surface",
+      "status": "PASS",
+      "detail": {
+        "forbidden_tokens": []
+      }
+    },
+    {
+      "check": "frozen_image_sources_unchanged",
+      "status": "PASS",
+      "detail": {
+        "sha256": "afc6845fbc1fd00dc8dc898e2f0d9c66a48ff0c0bfaf0852278c01dec0917ab2"
+      }
+    },
+    {
+      "check": "inspect_image_copy_unchanged",
+      "status": "PASS",
+      "detail": {
+        "sha256": "f9394b34cfaf0c7757097bbd46948d233c3a9f42a9afd60d4bf9df484bae93c0"
+      }
+    },
+    {
+      "check": "list_cases_control5",
+      "status": "PASS",
+      "detail": {
+        "command": [
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-m",
+          "frontier.profiling.collectives.vllm_collective_benchmark",
+          "--config",
+          "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/control5/benchmark.json",
+          "--list-cases"
+        ],
+        "returncode": 0,
+        "stderr": "",
+        "tail": "cases 10 passes 3 measurements 30",
+        "case_lines": 10
+      }
+    },
+    {
+      "check": "list_cases_before5",
+      "status": "PASS",
+      "detail": {
+        "command": [
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-m",
+          "frontier.profiling.collectives.vllm_collective_benchmark",
+          "--config",
+          "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/before5/benchmark.json",
+          "--list-cases"
+        ],
+        "returncode": 0,
+        "stderr": "",
+        "tail": "cases 12 passes 3 measurements 36",
+        "case_lines": 12
+      }
+    },
+    {
+      "check": "list_cases_single1",
+      "status": "PASS",
+      "detail": {
+        "command": [
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-m",
+          "frontier.profiling.collectives.vllm_collective_benchmark",
+          "--config",
+          "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/single1/benchmark.json",
+          "--list-cases"
+        ],
+        "returncode": 0,
+        "stderr": "",
+        "tail": "cases 12 passes 3 measurements 36",
+        "case_lines": 12
+      }
+    },
+    {
+      "check": "list_cases_after5",
+      "status": "PASS",
+      "detail": {
+        "command": [
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-m",
+          "frontier.profiling.collectives.vllm_collective_benchmark",
+          "--config",
+          "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/after5/benchmark.json",
+          "--list-cases"
+        ],
+        "returncode": 0,
+        "stderr": "",
+        "tail": "cases 12 passes 3 measurements 36",
+        "case_lines": 12
+      }
+    },
+    {
+      "check": "prepared_topology_and_command_control5",
+      "status": "PASS",
+      "detail": {
+        "run_id": "d31_h200_dp4_burst_control5_20261029d",
+        "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029d",
+        "expected": {
+          "scenarios": 1,
+          "cases": 10,
+          "measurements": 30,
+          "kernel_rows": 10,
+          "wall_minutes": 7.5,
+          "gpu_hours": 4.0
+        },
+        "ranks": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        ],
+        "master_port": [
+          "--master-port=29610",
+          "--master-port=29610",
+          "--master-port=29610",
+          "--master-port=29610"
+        ]
+      }
+    },
+    {
+      "check": "prepared_topology_and_command_before5",
+      "status": "PASS",
+      "detail": {
+        "run_id": "d31_h200_dp4_burst_before5_20261029d",
+        "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029d",
+        "expected": {
+          "scenarios": 3,
+          "cases": 12,
+          "measurements": 36,
+          "kernel_rows": 12,
+          "wall_minutes": 7.5,
+          "gpu_hours": 4.0
+        },
+        "ranks": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        ],
+        "master_port": [
+          "--master-port=29610",
+          "--master-port=29610",
+          "--master-port=29610",
+          "--master-port=29610"
+        ]
+      }
+    },
+    {
+      "check": "prepared_topology_and_command_single1",
+      "status": "PASS",
+      "detail": {
+        "run_id": "d31_h200_dp4_burst_single1_20261029d",
+        "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029d",
+        "expected": {
+          "scenarios": 3,
+          "cases": 12,
+          "measurements": 36,
+          "kernel_rows": 12,
+          "wall_minutes": 7.5,
+          "gpu_hours": 4.0
+        },
+        "ranks": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        ],
+        "master_port": [
+          "--master-port=29610",
+          "--master-port=29610",
+          "--master-port=29610",
+          "--master-port=29610"
+        ]
+      }
+    },
+    {
+      "check": "prepared_topology_and_command_after5",
+      "status": "PASS",
+      "detail": {
+        "run_id": "d31_h200_dp4_burst_after5_20261029d",
+        "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029d",
+        "expected": {
+          "scenarios": 3,
+          "cases": 12,
+          "measurements": 36,
+          "kernel_rows": 12,
+          "wall_minutes": 7.5,
+          "gpu_hours": 4.0
+        },
+        "ranks": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          [
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ],
+          [
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          [
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31
+          ]
+        ],
+        "master_port": [
+          "--master-port=29610",
+          "--master-port=29610",
+          "--master-port=29610",
+          "--master-port=29610"
+        ]
+      }
+    },
+    {
+      "check": "selected_configs_equal_except_calls_and_output",
+      "status": "PASS",
+      "detail": {
+        "labels": [
+          "after5",
+          "before5",
+          "single1"
+        ],
+        "equal": true
+      }
+    },
+    {
+      "check": "control5_is_historical_b16",
+      "status": "PASS",
+      "detail": {
+        "scenarios": [
+          "graph_decode_b16"
+        ],
+        "native_call_names": null
+      }
+    },
+    {
+      "check": "allocation_and_timeouts",
+      "status": "PASS",
+      "detail": {
+        "resources": {
+          "cpu": 32,
+          "gpu": 8,
+          "mem_gb": 128,
+          "replica": 4,
+          "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+          "positive_tags": [
+            "H200"
+          ],
+          "extra_requirements": [],
+          "mounts": [
+            "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
+          ],
+          "preemptible": false,
+          "envs": {
+            "DISTRIBUTED_JOB": "true",
+            "MASTER_PORT": "29610",
+            "NCCL_DEBUG": "INFO",
+            "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+            "PYTHONDONTWRITEBYTECODE": "1"
+          },
+          "task_anti_affinities": [
+            "hard/default"
+          ],
+          "command": "{COMMAND}",
+          "task_specs": {
+            "default": {
+              "is_critical": true
+            }
+          }
+        },
+        "command": "timeout 1800 bash /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/run_sequence.sh",
+        "phase_deadline_seconds": 900,
+        "outer_timeout_seconds": 1800
+      }
+    },
+    {
+      "check": "platform_nccl_environment_preserved",
+      "status": "PASS",
+      "detail": {
+        "resource_envs": {
+          "DISTRIBUTED_JOB": "true",
+          "MASTER_PORT": "29610",
+          "NCCL_DEBUG": "INFO",
+          "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        },
+        "host_nccl_keys": []
+      }
+    },
+    {
+      "check": "distinct_phase_outputs_and_coordination",
+      "status": "PASS",
+      "detail": {
+        "output_dirs": [
+          "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_control5_20261029d",
+          "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_before5_20261029d",
+          "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_single1_20261029d",
+          "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_h200_dp4_burst_after5_20261029d"
+        ],
+        "coordination_dirs": [
+          "control5/runtime",
+          "before5/runtime",
+          "single1/runtime",
+          "after5/runtime"
+        ]
+      }
+    },
+    {
+      "check": "driver_recipe_570",
+      "status": "PASS",
+      "detail": {
+        "returncode": 0,
+        "stdout": [
+          "1|/usr/local/cuda-13.0/compat:/existing",
+          "ARGV /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py --config unused.json",
+          "NCCL_NET_PLUGIN=stepfun",
+          "NCCL_SOCKET_IFNAME=bond0",
+          "NCCL_IB_HCA==mlx5_bond100,mlx5_bond101",
+          "NCCL_IB_GID_INDEX=3"
+        ],
+        "stderr": ""
+      }
+    },
+    {
+      "check": "driver_recipe_580",
+      "status": "PASS",
+      "detail": {
+        "returncode": 0,
+        "stdout": [
+          "0|/usr/local/nvidia/lib64:/existing",
+          "ARGV /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py --config unused.json",
+          "NCCL_NET_PLUGIN=stepfun",
+          "NCCL_SOCKET_IFNAME=bond0",
+          "NCCL_IB_HCA==mlx5_bond100,mlx5_bond101",
+          "NCCL_IB_GID_INDEX=3"
+        ],
+        "stderr": ""
+      }
+    },
+    {
+      "check": "driver_recipe_unsupported",
+      "status": "PASS",
+      "detail": {
+        "returncode": 1,
+        "stderr": "Unsupported observed driver branch 550 for the qualified launch recipe\n"
+      }
+    },
+    {
+      "check": "actual_launcher_import_and_local_module",
+      "status": "PASS",
+      "detail": {
+        "expected_worker": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/worker.py",
+        "expected_transport": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/transport.py",
+        "attempts": {
+          "python:hostile=False": {
+            "pythonpath": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+            "interpreter": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+            "help_command": [
+              "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+              "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py",
+              "--help"
+            ],
+            "help_returncode": 0,
+            "help_stdout": "usage: collective_worker.py [-h] --config CONFIG\n\nRun one prepared collective-only phase of the D31 DP4 burst recovery. This\ntask-local launcher reuses the existing Step communication worker for node\nidentity, source/runtime/output preparation and per-phase cross-node exits. It\nnever constructs or runs the native dispatch probe, and it reports collective\nexecution rather than native-layer qualification.\n\noptions:\n  -h, --help       show this help message and exit\n  --config CONFIG\n",
+            "help_stderr": "",
+            "probe_command": [
+              "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+              "-c",
+              "import importlib.util,json\nspec=importlib.util.spec_from_file_location('d31_stage04_probe','/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py')\nmodule=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)\ntransport=module.worker.local_module('transport')\nprint(json.dumps({'worker_file':module.worker.__file__,'transport_file':transport.__file__}))\n"
+            ],
+            "probe_returncode": 0,
+            "probe_stdout": "{\"worker_file\": \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/worker.py\", \"transport_file\": \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/transport.py\"}\n",
+            "probe_stderr": "",
+            "worker_file": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/worker.py",
+            "transport_file": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/transport.py",
+            "passed": true
+          },
+          "python:hostile=True": {
+            "pythonpath": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9:/data/ycfeng/tmp/d31_item5_collective_recovery04/repro/hostile",
+            "interpreter": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+            "help_command": [
+              "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+              "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py",
+              "--help"
+            ],
+            "help_returncode": 0,
+            "help_stdout": "usage: collective_worker.py [-h] --config CONFIG\n\nRun one prepared collective-only phase of the D31 DP4 burst recovery. This\ntask-local launcher reuses the existing Step communication worker for node\nidentity, source/runtime/output preparation and per-phase cross-node exits. It\nnever constructs or runs the native dispatch probe, and it reports collective\nexecution rather than native-layer qualification.\n\noptions:\n  -h, --help       show this help message and exit\n  --config CONFIG\n",
+            "help_stderr": "",
+            "probe_command": [
+              "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+              "-c",
+              "import importlib.util,json\nspec=importlib.util.spec_from_file_location('d31_stage04_probe','/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py')\nmodule=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)\ntransport=module.worker.local_module('transport')\nprint(json.dumps({'worker_file':module.worker.__file__,'transport_file':transport.__file__}))\n"
+            ],
+            "probe_returncode": 0,
+            "probe_stdout": "{\"worker_file\": \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/worker.py\", \"transport_file\": \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/transport.py\"}\n",
+            "probe_stderr": "",
+            "worker_file": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/worker.py",
+            "transport_file": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/transport.py",
+            "passed": true
+          },
+          "python3:hostile=False": {
+            "pythonpath": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+            "interpreter": "/usr/bin/python3",
+            "help_command": [
+              "/usr/bin/python3",
+              "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py",
+              "--help"
+            ],
+            "help_returncode": 0,
+            "help_stdout": "usage: collective_worker.py [-h] --config CONFIG\n\nRun one prepared collective-only phase of the D31 DP4 burst recovery. This\ntask-local launcher reuses the existing Step communication worker for node\nidentity, source/runtime/output preparation and per-phase cross-node exits. It\nnever constructs or runs the native dispatch probe, and it reports collective\nexecution rather than native-layer qualification.\n\noptions:\n  -h, --help       show this help message and exit\n  --config CONFIG\n",
+            "help_stderr": "",
+            "probe_command": [
+              "/usr/bin/python3",
+              "-c",
+              "import importlib.util,json\nspec=importlib.util.spec_from_file_location('d31_stage04_probe','/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py')\nmodule=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)\ntransport=module.worker.local_module('transport')\nprint(json.dumps({'worker_file':module.worker.__file__,'transport_file':transport.__file__}))\n"
+            ],
+            "probe_returncode": 0,
+            "probe_stdout": "{\"worker_file\": \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/worker.py\", \"transport_file\": \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/transport.py\"}\n",
+            "probe_stderr": "",
+            "worker_file": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/worker.py",
+            "transport_file": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/transport.py",
+            "passed": true
+          },
+          "python3:hostile=True": {
+            "pythonpath": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9:/data/ycfeng/tmp/d31_item5_collective_recovery04/repro/hostile",
+            "interpreter": "/usr/bin/python3",
+            "help_command": [
+              "/usr/bin/python3",
+              "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py",
+              "--help"
+            ],
+            "help_returncode": 0,
+            "help_stdout": "usage: collective_worker.py [-h] --config CONFIG\n\nRun one prepared collective-only phase of the D31 DP4 burst recovery. This\ntask-local launcher reuses the existing Step communication worker for node\nidentity, source/runtime/output preparation and per-phase cross-node exits. It\nnever constructs or runs the native dispatch probe, and it reports collective\nexecution rather than native-layer qualification.\n\noptions:\n  -h, --help       show this help message and exit\n  --config CONFIG\n",
+            "help_stderr": "",
+            "probe_command": [
+              "/usr/bin/python3",
+              "-c",
+              "import importlib.util,json\nspec=importlib.util.spec_from_file_location('d31_stage04_probe','/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py')\nmodule=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)\ntransport=module.worker.local_module('transport')\nprint(json.dumps({'worker_file':module.worker.__file__,'transport_file':transport.__file__}))\n"
+            ],
+            "probe_returncode": 0,
+            "probe_stdout": "{\"worker_file\": \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/worker.py\", \"transport_file\": \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/transport.py\"}\n",
+            "probe_stderr": "",
+            "worker_file": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/worker.py",
+            "transport_file": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/tests/integration/step5_comm/transport.py",
+            "passed": true
+          }
+        }
+      }
+    },
+    {
+      "check": "launcher_four_nodes_control5",
+      "status": "PASS",
+      "detail": {
+        "errors": {},
+        "exits": [
+          {
+            "node_rank": 0,
+            "returncode": 0
+          },
+          {
+            "node_rank": 1,
+            "returncode": 0
+          },
+          {
+            "node_rank": 2,
+            "returncode": 0
+          },
+          {
+            "node_rank": 3,
+            "returncode": 0
+          }
+        ],
+        "result": {
+          "execution_completed": true,
+          "phase": "collective",
+          "node_exits": [
+            {
+              "node_rank": 0,
+              "returncode": 0
+            },
+            {
+              "node_rank": 1,
+              "returncode": 0
+            },
+            {
+              "node_rank": 2,
+              "returncode": 0
+            },
+            {
+              "node_rank": 3,
+              "returncode": 0
+            }
+          ],
+          "expected": {
+            "scenarios": 1,
+            "cases": 10,
+            "measurements": 30,
+            "kernel_rows": 10,
+            "wall_minutes": 7.5,
+            "gpu_hours": 4.0
+          },
+          "scope": "collective execution only; no native-layer qualification",
+          "advisories": {
+            "source_integrity": "PASS",
+            "manifest": "PASS",
+            "transport_snapshot": "PASS",
+            "image_source": "UNVERIFIED",
+            "transport_logs": "PASS"
+          }
+        }
+      }
+    },
+    {
+      "check": "launcher_four_nodes_before5",
+      "status": "PASS",
+      "detail": {
+        "errors": {},
+        "exits": [
+          {
+            "node_rank": 0,
+            "returncode": 0
+          },
+          {
+            "node_rank": 1,
+            "returncode": 0
+          },
+          {
+            "node_rank": 2,
+            "returncode": 0
+          },
+          {
+            "node_rank": 3,
+            "returncode": 0
+          }
+        ],
+        "result": {
+          "execution_completed": true,
+          "phase": "collective",
+          "node_exits": [
+            {
+              "node_rank": 0,
+              "returncode": 0
+            },
+            {
+              "node_rank": 1,
+              "returncode": 0
+            },
+            {
+              "node_rank": 2,
+              "returncode": 0
+            },
+            {
+              "node_rank": 3,
+              "returncode": 0
+            }
+          ],
+          "expected": {
+            "scenarios": 3,
+            "cases": 12,
+            "measurements": 36,
+            "kernel_rows": 12,
+            "wall_minutes": 7.5,
+            "gpu_hours": 4.0
+          },
+          "scope": "collective execution only; no native-layer qualification",
+          "advisories": {
+            "source_integrity": "PASS",
+            "manifest": "PASS",
+            "transport_snapshot": "PASS",
+            "image_source": "UNVERIFIED",
+            "transport_logs": "PASS"
+          }
+        }
+      }
+    },
+    {
+      "check": "launcher_four_nodes_single1",
+      "status": "PASS",
+      "detail": {
+        "errors": {},
+        "exits": [
+          {
+            "node_rank": 0,
+            "returncode": 0
+          },
+          {
+            "node_rank": 1,
+            "returncode": 0
+          },
+          {
+            "node_rank": 2,
+            "returncode": 0
+          },
+          {
+            "node_rank": 3,
+            "returncode": 0
+          }
+        ],
+        "result": {
+          "execution_completed": true,
+          "phase": "collective",
+          "node_exits": [
+            {
+              "node_rank": 0,
+              "returncode": 0
+            },
+            {
+              "node_rank": 1,
+              "returncode": 0
+            },
+            {
+              "node_rank": 2,
+              "returncode": 0
+            },
+            {
+              "node_rank": 3,
+              "returncode": 0
+            }
+          ],
+          "expected": {
+            "scenarios": 3,
+            "cases": 12,
+            "measurements": 36,
+            "kernel_rows": 12,
+            "wall_minutes": 7.5,
+            "gpu_hours": 4.0
+          },
+          "scope": "collective execution only; no native-layer qualification",
+          "advisories": {
+            "source_integrity": "PASS",
+            "manifest": "PASS",
+            "transport_snapshot": "PASS",
+            "image_source": "UNVERIFIED",
+            "transport_logs": "PASS"
+          }
+        }
+      }
+    },
+    {
+      "check": "launcher_four_nodes_after5",
+      "status": "PASS",
+      "detail": {
+        "errors": {},
+        "exits": [
+          {
+            "node_rank": 0,
+            "returncode": 0
+          },
+          {
+            "node_rank": 1,
+            "returncode": 0
+          },
+          {
+            "node_rank": 2,
+            "returncode": 0
+          },
+          {
+            "node_rank": 3,
+            "returncode": 0
+          }
+        ],
+        "result": {
+          "execution_completed": true,
+          "phase": "collective",
+          "node_exits": [
+            {
+              "node_rank": 0,
+              "returncode": 0
+            },
+            {
+              "node_rank": 1,
+              "returncode": 0
+            },
+            {
+              "node_rank": 2,
+              "returncode": 0
+            },
+            {
+              "node_rank": 3,
+              "returncode": 0
+            }
+          ],
+          "expected": {
+            "scenarios": 3,
+            "cases": 12,
+            "measurements": 36,
+            "kernel_rows": 12,
+            "wall_minutes": 7.5,
+            "gpu_hours": 4.0
+          },
+          "scope": "collective execution only; no native-layer qualification",
+          "advisories": {
+            "source_integrity": "PASS",
+            "manifest": "PASS",
+            "transport_snapshot": "PASS",
+            "image_source": "UNVERIFIED",
+            "transport_logs": "PASS"
+          }
+        }
+      }
+    },
+    {
+      "check": "launcher_sixteen_node_exits",
+      "status": "PASS",
+      "detail": {
+        "exit_records": 16
+      }
+    },
+    {
+      "check": "launcher_runs_only_collective_cli",
+      "status": "PASS",
+      "detail": {
+        "commands": 16,
+        "first": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m torch.distributed.run --nproc-per-node=8 --nnodes=4 --node-rank=0 --master-addr=10.0.0.1 --master-port=29610 -m frontier.profiling.collectives.vllm_collective_benchmark --config /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/control5/benchmark.json"
+      }
+    },
+    {
+      "check": "launcher_nonzero_collective_is_fatal",
+      "status": "PASS",
+      "detail": {
+        "exit_records": [
+          {
+            "node_rank": 0,
+            "returncode": 0
+          },
+          {
+            "node_rank": 1,
+            "returncode": 0
+          },
+          {
+            "node_rank": 2,
+            "returncode": 7
+          },
+          {
+            "node_rank": 3,
+            "returncode": 0
+          }
+        ],
+        "node_errors": {
+          "2": "SystemExit(7)",
+          "3": "SystemExit(7)",
+          "0": "SystemExit(7)",
+          "1": "SystemExit(7)"
+        }
+      }
+    },
+    {
+      "check": "launcher_aborts_subsequent_phases",
+      "status": "PASS",
+      "detail": {
+        "aborted_phase": "control5",
+        "later_phase_outputs": []
+      }
+    },
+    {
+      "check": "actual_sequence_shell_exit_0",
+      "status": "PASS",
+      "detail": {
+        "returncode": 0,
+        "observed_phases": [
+          "control5",
+          "before5",
+          "single1",
+          "after5"
+        ],
+        "image_fault_reported": true
+      }
+    },
+    {
+      "check": "actual_sequence_shell_exit_7",
+      "status": "PASS",
+      "detail": {
+        "returncode": 7,
+        "observed_phases": [
+          "control5",
+          "before5"
+        ],
+        "image_fault_reported": true
+      }
+    },
+    {
+      "check": "auxiliary_faults_do_not_block_collective",
+      "status": "PASS",
+      "detail": {
+        "errors": {},
+        "advisories": {
+          "source_integrity": "UNVERIFIED",
+          "manifest": "UNVERIFIED",
+          "transport_snapshot": "UNVERIFIED",
+          "image_source": "UNVERIFIED",
+          "transport_logs": "UNVERIFIED"
+        },
+        "result": {
+          "execution_completed": true,
+          "phase": "collective",
+          "node_exits": [
+            {
+              "node_rank": 0,
+              "returncode": 0
+            },
+            {
+              "node_rank": 1,
+              "returncode": 0
+            },
+            {
+              "node_rank": 2,
+              "returncode": 0
+            },
+            {
+              "node_rank": 3,
+              "returncode": 0
+            }
+          ],
+          "expected": {
+            "scenarios": 3,
+            "cases": 12,
+            "measurements": 36,
+            "kernel_rows": 12,
+            "wall_minutes": 7.5,
+            "gpu_hours": 4.0
+          },
+          "scope": "collective execution only; no native-layer qualification",
+          "advisories": {
+            "source_integrity": "UNVERIFIED",
+            "manifest": "UNVERIFIED",
+            "transport_snapshot": "UNVERIFIED",
+            "image_source": "UNVERIFIED",
+            "transport_logs": "UNVERIFIED"
+          }
+        }
+      }
+    },
+    {
+      "check": "image_source_failure_is_advisory_and_exits_zero",
+      "status": "PASS",
+      "detail": {
+        "returncode": 0,
+        "stdout": "D31_IMAGE_SOURCE UNVERIFIED [\"FileNotFoundError(2, 'No such file or directory')\"]\n",
+        "status": "UNVERIFIED",
+        "errors": [
+          "FileNotFoundError(2, 'No such file or directory')"
+        ]
+      }
+    },
+    {
+      "check": "submit_dry_run_inert",
+      "status": "PASS",
+      "detail": {
+        "returncode": 0,
+        "stderr": "",
+        "receipt": "/data/ycfeng/tmp/d31_item5_collective_recovery04/dry_run_20261029d.json",
+        "matches_sequence": true
+      }
+    },
+    {
+      "check": "dry_run_does_not_import_steptron",
+      "status": "PASS",
+      "detail": {
+        "returncode": 0,
+        "stderr": ""
+      }
+    },
+    {
+      "check": "no_runtime_submission_or_cache_artifacts",
+      "status": "PASS",
+      "detail": []
+    }
+  ],
+  "warnings": [],
+  "benchmark_plans": {
+    "control5": {
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/control5/benchmark.json",
+        "--list-cases"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "tail": "cases 10 passes 3 measurements 30",
+      "case_lines": 10
+    },
+    "before5": {
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/before5/benchmark.json",
+        "--list-cases"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "tail": "cases 12 passes 3 measurements 36",
+      "case_lines": 12
+    },
+    "single1": {
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/single1/benchmark.json",
+        "--list-cases"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "tail": "cases 12 passes 3 measurements 36",
+      "case_lines": 12
+    },
+    "after5": {
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/after5/benchmark.json",
+        "--list-cases"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "tail": "cases 12 passes 3 measurements 36",
+      "case_lines": 12
+    }
+  },
+  "prepared": {
+    "control5": {
+      "source_hashes": 213,
+      "launch_scope": "collective_only",
+      "native_probe_execution": "not_run"
+    },
+    "before5": {
+      "source_hashes": 213,
+      "launch_scope": "collective_only",
+      "native_probe_execution": "not_run"
+    },
+    "single1": {
+      "source_hashes": 213,
+      "launch_scope": "collective_only",
+      "native_probe_execution": "not_run"
+    },
+    "after5": {
+      "source_hashes": 213,
+      "launch_scope": "collective_only",
+      "native_probe_execution": "not_run"
+    }
+  },
+  "launcher_success": {
+    "control5": {
+      "errors": {},
+      "exits": [
+        {
+          "node_rank": 0,
+          "returncode": 0
+        },
+        {
+          "node_rank": 1,
+          "returncode": 0
+        },
+        {
+          "node_rank": 2,
+          "returncode": 0
+        },
+        {
+          "node_rank": 3,
+          "returncode": 0
+        }
+      ],
+      "result": {
+        "execution_completed": true,
+        "phase": "collective",
+        "node_exits": [
+          {
+            "node_rank": 0,
+            "returncode": 0
+          },
+          {
+            "node_rank": 1,
+            "returncode": 0
+          },
+          {
+            "node_rank": 2,
+            "returncode": 0
+          },
+          {
+            "node_rank": 3,
+            "returncode": 0
+          }
+        ],
+        "expected": {
+          "scenarios": 1,
+          "cases": 10,
+          "measurements": 30,
+          "kernel_rows": 10,
+          "wall_minutes": 7.5,
+          "gpu_hours": 4.0
+        },
+        "scope": "collective execution only; no native-layer qualification",
+        "advisories": {
+          "source_integrity": "PASS",
+          "manifest": "PASS",
+          "transport_snapshot": "PASS",
+          "image_source": "UNVERIFIED",
+          "transport_logs": "PASS"
+        }
+      }
+    },
+    "before5": {
+      "errors": {},
+      "exits": [
+        {
+          "node_rank": 0,
+          "returncode": 0
+        },
+        {
+          "node_rank": 1,
+          "returncode": 0
+        },
+        {
+          "node_rank": 2,
+          "returncode": 0
+        },
+        {
+          "node_rank": 3,
+          "returncode": 0
+        }
+      ],
+      "result": {
+        "execution_completed": true,
+        "phase": "collective",
+        "node_exits": [
+          {
+            "node_rank": 0,
+            "returncode": 0
+          },
+          {
+            "node_rank": 1,
+            "returncode": 0
+          },
+          {
+            "node_rank": 2,
+            "returncode": 0
+          },
+          {
+            "node_rank": 3,
+            "returncode": 0
+          }
+        ],
+        "expected": {
+          "scenarios": 3,
+          "cases": 12,
+          "measurements": 36,
+          "kernel_rows": 12,
+          "wall_minutes": 7.5,
+          "gpu_hours": 4.0
+        },
+        "scope": "collective execution only; no native-layer qualification",
+        "advisories": {
+          "source_integrity": "PASS",
+          "manifest": "PASS",
+          "transport_snapshot": "PASS",
+          "image_source": "UNVERIFIED",
+          "transport_logs": "PASS"
+        }
+      }
+    },
+    "single1": {
+      "errors": {},
+      "exits": [
+        {
+          "node_rank": 0,
+          "returncode": 0
+        },
+        {
+          "node_rank": 1,
+          "returncode": 0
+        },
+        {
+          "node_rank": 2,
+          "returncode": 0
+        },
+        {
+          "node_rank": 3,
+          "returncode": 0
+        }
+      ],
+      "result": {
+        "execution_completed": true,
+        "phase": "collective",
+        "node_exits": [
+          {
+            "node_rank": 0,
+            "returncode": 0
+          },
+          {
+            "node_rank": 1,
+            "returncode": 0
+          },
+          {
+            "node_rank": 2,
+            "returncode": 0
+          },
+          {
+            "node_rank": 3,
+            "returncode": 0
+          }
+        ],
+        "expected": {
+          "scenarios": 3,
+          "cases": 12,
+          "measurements": 36,
+          "kernel_rows": 12,
+          "wall_minutes": 7.5,
+          "gpu_hours": 4.0
+        },
+        "scope": "collective execution only; no native-layer qualification",
+        "advisories": {
+          "source_integrity": "PASS",
+          "manifest": "PASS",
+          "transport_snapshot": "PASS",
+          "image_source": "UNVERIFIED",
+          "transport_logs": "PASS"
+        }
+      }
+    },
+    "after5": {
+      "errors": {},
+      "exits": [
+        {
+          "node_rank": 0,
+          "returncode": 0
+        },
+        {
+          "node_rank": 1,
+          "returncode": 0
+        },
+        {
+          "node_rank": 2,
+          "returncode": 0
+        },
+        {
+          "node_rank": 3,
+          "returncode": 0
+        }
+      ],
+      "result": {
+        "execution_completed": true,
+        "phase": "collective",
+        "node_exits": [
+          {
+            "node_rank": 0,
+            "returncode": 0
+          },
+          {
+            "node_rank": 1,
+            "returncode": 0
+          },
+          {
+            "node_rank": 2,
+            "returncode": 0
+          },
+          {
+            "node_rank": 3,
+            "returncode": 0
+          }
+        ],
+        "expected": {
+          "scenarios": 3,
+          "cases": 12,
+          "measurements": 36,
+          "kernel_rows": 12,
+          "wall_minutes": 7.5,
+          "gpu_hours": 4.0
+        },
+        "scope": "collective execution only; no native-layer qualification",
+        "advisories": {
+          "source_integrity": "PASS",
+          "manifest": "PASS",
+          "transport_snapshot": "PASS",
+          "image_source": "UNVERIFIED",
+          "transport_logs": "PASS"
+        }
+      }
+    }
+  },
+  "launcher_commands": [
+    {
+      "node_rank": 0,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=0",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/control5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 1,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=1",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/control5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 2,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=2",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/control5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 3,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=3",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/control5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 3,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=3",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/before5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 0,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=0",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/before5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 2,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=2",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/before5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 1,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=1",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/before5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 0,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=0",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/single1/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 2,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=2",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/single1/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 3,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=3",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/single1/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 1,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=1",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/single1/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 0,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=0",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/after5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 2,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=2",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/after5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 3,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=3",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/after5/benchmark.json"
+      ]
+    },
+    {
+      "node_rank": 1,
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-m",
+        "torch.distributed.run",
+        "--nproc-per-node=8",
+        "--nnodes=4",
+        "--node-rank=1",
+        "--master-addr=10.0.0.1",
+        "--master-port=29610",
+        "-m",
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "--config",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/after5/benchmark.json"
+      ]
+    }
+  ],
+  "launcher_abort": {
+    "exit_records": [
+      {
+        "node_rank": 0,
+        "returncode": 0
+      },
+      {
+        "node_rank": 1,
+        "returncode": 0
+      },
+      {
+        "node_rank": 2,
+        "returncode": 7
+      },
+      {
+        "node_rank": 3,
+        "returncode": 0
+      }
+    ],
+    "node_errors": {
+      "2": "SystemExit(7)",
+      "3": "SystemExit(7)",
+      "0": "SystemExit(7)",
+      "1": "SystemExit(7)"
+    },
+    "next_phase_launched": false
+  },
+  "launcher_advisory_faults": {
+    "errors": {},
+    "advisories": {
+      "source_integrity": "UNVERIFIED",
+      "manifest": "UNVERIFIED",
+      "transport_snapshot": "UNVERIFIED",
+      "image_source": "UNVERIFIED",
+      "transport_logs": "UNVERIFIED"
+    }
+  },
+  "dry_run": {
+    "receipt": "/data/ycfeng/tmp/d31_item5_collective_recovery04/dry_run_20261029d.json",
+    "returncode": 0,
+    "matches_sequence": true
+  },
+  "stage_files": [
+    "after5/benchmark.json",
+    "after5/job.json",
+    "after5/model_metadata/config.json",
+    "after5/submit_with_env.sh",
+    "before5/benchmark.json",
+    "before5/job.json",
+    "before5/model_metadata/config.json",
+    "before5/submit_with_env.sh",
+    "collective_worker.py",
+    "control5/benchmark.json",
+    "control5/job.json",
+    "control5/model_metadata/config.json",
+    "control5/submit_with_env.sh",
+    "expected_image_sources.json",
+    "inspect_image.py",
+    "run_collective_on_worker.sh",
+    "run_sequence.sh",
+    "sequence.json",
+    "sequence_sha256.json",
+    "single1/benchmark.json",
+    "single1/job.json",
+    "single1/model_metadata/config.json",
+    "single1/submit_with_env.sh",
+    "submit_sequence.py",
+    "submit_with_env.sh"
+  ],
+  "stage_file_count": 25,
+  "status": "PASS"
+}

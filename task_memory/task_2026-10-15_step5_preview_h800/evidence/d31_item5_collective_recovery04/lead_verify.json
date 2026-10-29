@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "checks": [
+    {
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/collective_worker.py",
+        "--help"
+      ],
+      "returncode": 0,
+      "stdout": "usage: collective_worker.py [-h] --config CONFIG\n\nRun one prepared collective-only phase of the D31 DP4 burst recovery. This\ntask-local launcher reuses the existing Step communication worker for node\nidentity, source/runtime/output preparation and per-phase cross-node exits. It\nnever constructs or runs the native dispatch probe, and it reports collective\nexecution rather than native-layer qualification.\n\noptions:\n  -h, --help       show this help message and exit\n  --config CONFIG\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/submit_sequence.py",
+        "--dry-run"
+      ],
+      "returncode": 0,
+      "stdout": "{\n  \"repository\": \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9\",\n  \"sequence\": \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04\",\n  \"jobs\": [\n    \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/control5/job.json\",\n    \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/before5/job.json\",\n    \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/single1/job.json\",\n    \"/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/after5/job.json\"\n  ],\n  \"image\": \"hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee\",\n  \"resources\": {\n    \"cpu\": 32,\n    \"gpu\": 8,\n    \"mem_gb\": 128,\n    \"replica\": 4,\n    \"image\": \"hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee\",\n    \"positive_tags\": [\n      \"H200\"\n    ],\n    \"extra_requirements\": [],\n    \"mounts\": [\n      \"juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp\"\n    ],\n    \"preemptible\": false,\n    \"envs\": {\n      \"DISTRIBUTED_JOB\": \"true\",\n      \"MASTER_PORT\": \"29610\",\n      \"NCCL_DEBUG\": \"INFO\",\n      \"NCCL_DEBUG_SUBSYS\": \"INIT,NET,GRAPH\",\n      \"PYTHONDONTWRITEBYTECODE\": \"1\"\n    },\n    \"task_anti_affinities\": [\n      \"hard/default\"\n    ],\n    \"command\": \"{COMMAND}\",\n    \"task_specs\": {\n      \"default\": {\n        \"is_critical\": true\n      }\n    }\n  },\n  \"command\": \"timeout 1800 bash /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective04/run_sequence.sh\",\n  \"charged_group\": \"step_main\",\n  \"expected_wall_minutes\": 30,\n  \"expected_gpu_hours\": 16,\n  \"expected_measurements\": [\n    30,\n    36,\n    36,\n    36\n  ],\n  \"expected_kernel_rows\": [\n    10,\n    12,\n    12,\n    12\n  ],\n  \"expected_node_exits\": 16,\n  \"launch_scope\": \"collective_only\",\n  \"native_probe_execution\": \"not_run\",\n  \"phase_deadline_seconds\": 900,\n  \"phase_deadline_semantics\": \"Bounds each node's wait in worker.run_phase for the four collective exit records of that phase. The collective subprocess itself has no per-phase shell timeout.\",\n  \"outer_timeout_seconds\": 1800,\n  \"outer_timeout_semantics\": \"timeout(1) around the entire four-phase sequence. set -e stops the sequence at the first nonzero phase.\"\n}\n",
+      "stderr": ""
+    }
+  ],
+  "old_and_new_frozen_hashes_match": true,
+  "only_worker_import_changed": true,
+  "no_submission_marker": true
+}

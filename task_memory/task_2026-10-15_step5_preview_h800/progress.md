@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Stage04 passes actual namespace-collision entry checks and 39-check verification; next is the paired measurement. |
 | 2026-10-29 | Record stage03 startup import failure and the exact file-path repair hypothesis before stage04 verification. |
 | 2026-10-29 | Reject fixture-driven collective02 change; verify and archive new collective03 with 38 CPU checks. |
 | 2026-10-29 | Reconcile completed failure RCA and count review; recovery design is the current work. |
@@ -236,6 +237,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 5 stage04 CPU acceptance (2026-10-29)
+
+- completed — The old actual CLI fails under a regular shadow `tests` package in both Python 3.10.6 interpreters. New stage04 loads the exact existing worker file; both interpreter/environment combinations pass actual CLI, worker origin and actual `transport` dependency checks. Existing runtime behavior and wrapper are unchanged. All 39 checks pass, including the retained 38 checks and inert dry-run. Archive: `evidence/d31_item5_collective_recovery04/`.
+- completed — Lead independently verified the import-only diff, old/new frozen files, real hostile-package CLI and exact submission dry-run. No simulator, prices, package dependencies or shared schema changed. Prior 77/77 remains current for simulator source. The CPU executor owns no GPU operation.
+- completed — check-progress correction applied: observed entry failure reproduced and fixed; stop expanding this harness and proceed to measurement. Stage03 RCA is closed; latest GPU job Failed, zero outputs and launcher exited.
+- pending — One Pi submission of stage04, outputs `_20261029d`, 32 H200/step_main/non-preemptible. All four invocations must complete on that allocation before burst/scope judgment; then causal correction/review/G and ordered Item 4/2b.
 
 ## Item 5 stage03 import failure and CPU repair (2026-10-29)
 
