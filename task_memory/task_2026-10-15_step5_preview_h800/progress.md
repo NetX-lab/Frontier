@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
 | 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
 | 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
@@ -247,6 +248,36 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 4 E w02 verified; cadence not admitted (2026-10-30)
+
+- completed / formal verification: 128 requests, exact IDs 0–127, all 6144/1024
+  token counts, finite time fields and ordered TTFT/E2E/transfer endpoints pass.
+  Existing summarize and compare reproduce the stored JSON exactly. Both compare
+  return codes are 1; simulator/wrapper exit is 0, wall11612.5265s.
+- failed / cadence accuracy: E TTFT mean+19.058%, p95+34.975%; 12/14 at30%,
+  10/14 at10%. The all-rows5.4% condition fails. Cadence stays off regardless
+  of G's eventual result. Report `test_report_2026-10-29_item4_w02_reruns.md`.
+- in-progress / original G: wrapper978135, simulator978278, still active at
+  01:28HKT after3h17m; no exit/result. Keep its frozen source and existing waiter.
+- next / Item2b: implement reviewed E duplicate-shuffle scope/count correction,
+  then L2, while collecting G. No rerun of completed native/diagnostic work.
+
+### Check-progress checkpoint
+
+1. Plan status: PASS E formal verification and E/L2/A3-D design reviews; FAILED
+   cadence acceptance; TODO original G result, E implementation, L2, A3/D and
+   new canonical comparisons. Item5 diagnostics PASS, correction still TODO.
+2. Drift: D1 CLEAR (direct result checks); D2 CLEAR (no repeated fix); D3 CLEAR
+   (only Item4/2b); D4 CLEAR (original G continues alongside E); D5 CLEAR;
+   D6 CLEAR (result changes the decision); D7 CLEAR (reviewed corrections next).
+   S1–S4/S6 CLEAR. S5 HIT: current documents still described E as running.
+3. Branch B: update report/plan/summary/handoff to E completed/cadence failed;
+   preserve original G as pending. These evidence-only changes need no new
+   decision. Next E verified code/commit, L2, A3/D; collect G concurrently.
+   Six deferred topics stay deferred. No off-mainline behavior needs stopping.
+4. Focus: cadence cannot pass; do not restart G; E removes a real duplicate cost
+   even if its removal makes the negative TPOT error larger.
 
 ## Original Item 4 w02 continuation check (2026-10-29)
 

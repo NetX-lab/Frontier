@@ -1,0 +1,30 @@
+{
+  "observed_at": "2026-10-29T17:29:24.808478+00:00",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "case": "h200_32",
+  "output": "/data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave",
+  "reference": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_32_sweep03_native_metrics.json",
+  "source_commit": "c6526b391c0d9911858570efebf12af2cdb12a37",
+  "request_count": 128,
+  "exact_ids_0_to_127": true,
+  "all_token_counts_6144_1024": true,
+  "finite_time_fields": true,
+  "ordered_time_intervals": true,
+  "summary_exact_rebuild": true,
+  "comparisons_exact_rebuild": true,
+  "wall_s": 11612.526515442878,
+  "gates": {
+    "0.3": {
+      "status": "FAIL",
+      "passed": 12,
+      "rows": 14,
+      "returncode": 1
+    },
+    "0.1": {
+      "status": "FAIL",
+      "passed": 10,
+      "rows": 14,
+      "returncode": 1
+    }
+  }
+}

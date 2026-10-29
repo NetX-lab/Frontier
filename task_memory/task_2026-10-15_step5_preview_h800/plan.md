@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
 | 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
 | 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
@@ -370,7 +371,9 @@ Calibration order for E, after the first error table:
       CPU examples accept 30/30 DP2 and 29/29 DP4 non-exact query rows; these are
       constructed inputs, not GPU measurements or canonical coverage. The
       corresponding statistics hull accepted only 1/30 and 0/29.
-      E/L2 can proceed after Item 4's verdict, independently of A3/D measurement
+      E w02 completed on October 30 and fails the cadence condition (TTFT +19.1%,
+      p95 +35.0%; required all rows within 5.4%). Cadence is not admitted.
+      E/L2 can proceed while the original frozen G run finishes, independently of A3/D measurement
       readiness. B stays unchanged; C is limited to two boundary-owned gaps.
       Actual new implementation, profile admission, coverage and accuracy remain
       pending. The 680 retained native-identity rows lack position native-context
@@ -482,9 +485,12 @@ Calibration order for E, after the first error table:
       attention roots and full component closure. Default numerical fidelity is77/77;
       observed cache names519/519 match, with the original clean-cache flag unverified.
       `c6526b39` commits this verified code step. Clean G/E w02 wave runs started
-      at 14:11 UTC from `step5-d31-family-c6526b3`; results are pending.
-      Item 2b design may be prepared during these CPU runs; changes and new
-      profiling inputs follow the Item 4 result so its comparison stays isolated.
+      at 14:11 UTC from `step5-d31-family-c6526b3`. E has completed and its
+      128 formal requests and summaries are verified: 12/14 rows at 30%,
+      10/14 at 10%, TTFT mean +19.1% and p95 +35.0%. Cadence fails the
+      necessary E condition and remains off. G is still running on its original
+      frozen source; collect it without restarting. Reviewed Item 2b code can
+      proceed in the development checkout without altering either original run.
    Two smaller DP4 parts stay open: Frontier's solo prefill is about 60 ms above the native
    minimum, and the prefill-to-first-token handoff is about 28 ms low.
 5. DP4 decode device-body gap (opened 2026-10-29; diagnostic evidence in `progress.md`). At

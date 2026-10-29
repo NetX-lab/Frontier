@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
 | 2026-10-29 | Retain startup configuration checks and exact w01 acceptance reference values. |
 | 2026-10-29 | Record clean source, exact launch commands and pending G/E acceptance. |
@@ -56,7 +57,7 @@ request metrics and timing. Diagnostic ledgers and traces are disabled.
 | Case | Wrapper PID | Output path | Status |
 | --- | ---: | --- | --- |
 | G | 978135 | /data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave | RUNNING; no metrics verdict yet |
-| E | 978137 | /data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave | RUNNING; no metrics verdict yet |
+| E | 978137 (exited) | /data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave | Completed; cadence accuracy FAIL |
 
 Launch JSON and runner are archived in `evidence/d31_item4_w02_20261029/`.
 `startup_verification.json` confirms eight configuration conditions per case
@@ -85,9 +86,50 @@ Inspection used Python 3 standard-library Path/JSON reads, `git rev-parse HEAD`,
 The combined evidence collection was limited by `ulimit -v 31457280` and
 `timeout 60s`. No process control or simulator instrumentation was used.
 
+## E formal result — 2026-10-30
+
+Verification command (Python3.10.6):
+
+```bash
+ulimit -v 31457280
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item2b_e_20261030/verify_w02.py h200_32
+```
+
+The 128 requests have exact IDs0–127 and all 6144/1024 token counts. Finite time
+fields and `0 <= ttft <= client_ttft <= request_e2e_time` pass, as do ordered
+transfer endpoints. Existing `frontier_workload.summarize` reproduces every
+stored metric exactly; both compare outputs and return codes reproduce exactly.
+Simulator/wrapper exit0; wall11612.526515s. Execution PASS, accuracy FAIL.
+Archived CSV/summary/commands/comparisons/receipt:
+`evidence/d31_item4_w02_20261029/h200_32_results_20261030/`.
+
+| Metric | Frontier | Native | Signed difference | Relative error | 10% | 30% |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| ttft_ms.mean | 1086.095021 | 912.238963 | +173.856058 | +19.0582% | FAIL | PASS |
+| ttft_ms.p50 | 1069.087189 | 918.345676 | +150.741513 | +16.4145% | FAIL | PASS |
+| ttft_ms.p90 | 1264.431584 | 949.969314 | +314.462270 | +33.1024% | FAIL | FAIL |
+| ttft_ms.p95 | 1292.229542 | 957.382142 | +334.847400 | +34.9753% | FAIL | FAIL |
+| tpot_ms.mean | 51.453295 | 53.302554 | -1.849259 | -3.4694% | PASS | PASS |
+| tpot_ms.p50 | 52.300673 | 54.815201 | -2.514528 | -4.5873% | PASS | PASS |
+| tpot_ms.p90 | 53.469596 | 55.232692 | -1.763096 | -3.1921% | PASS | PASS |
+| tpot_ms.p95 | 53.519026 | 55.261502 | -1.742476 | -3.1531% | PASS | PASS |
+| e2e_ms.mean | 53722.815674 | 55440.751425 | -1717.935750 | -3.0987% | PASS | PASS |
+| e2e_ms.p50 | 54513.786855 | 56990.025180 | -2476.238325 | -4.3450% | PASS | PASS |
+| e2e_ms.p90 | 55786.356931 | 57432.651097 | -1646.294166 | -2.8665% | PASS | PASS |
+| e2e_ms.p95 | 55886.573938 | 57455.466412 | -1568.892474 | -2.7306% | PASS | PASS |
+| total_thpt_tokens_s | 5251.094077 | 5219.819138 | +31.274940 | +0.5992% | PASS | PASS |
+| output_thpt_tokens_s | 750.156297 | 745.688448 | +4.467849 | +0.5992% | PASS | PASS |
+
+All latency values/differences above are milliseconds; throughput is tokens/s.
+All native denominators are nonzero. There are12/14 passing rows at30% and
+10/14 at10%; both compare return1. E exceeds the required5.4% band, so the
+joint cadence acceptance is **FAIL / not admitted**, regardless of G's final
+result. G remains active on its original frozen source; its formal result is
+still pending and must be collected. E remains exploratory (DP2 host profile).
+
 ## Limitations
 
 The earlier 77/77 numerical fidelity result is reused: no core code changed after
 its verification. Its official clean-cache flag remains UNVERIFIED; this run does
-not relabel that prior result. Item 5 device residual remains unresolved. Neither
-cadence nor E's host profile is newly accepted until the applicable evidence is read.
+not relabel that prior result. Item 5 device residual remains unresolved. Cadence is rejected by E; E's host profile remains exploratory.
+G formal results and the other Item 2b corrections remain pending.

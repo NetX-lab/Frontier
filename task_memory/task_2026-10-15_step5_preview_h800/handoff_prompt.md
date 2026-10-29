@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
 | 2026-10-29 | Complete A3/D operator-curves design review with ordered-count domain evidence; retain shared-manager scope and pending Item 4 G/E verdict. |
 | 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
@@ -25,20 +26,17 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current preparation — A3/D coverage design reviewed (2026-10-29)
+## Current continuation — E w02 rejected cadence; G remains active (2026-10-30)
 
-The original G/E w02 runs below remain the next acceptance dependency. Do not
-duplicate them. Source remains c6526b39; no Item 2b implementation, new profile,
-price or runner switch has been applied. Runtime PIDs G978278/E978280 and
-wrapper PIDs978135/978137 remain unchanged. Last observation:2026-10-29
-23:34HKT, both active after1h23m08s, CPU94.7%/94.6%, no `.exit` markers.
-The23:26HKT snapshot also confirmed no request CSV, summary or comparisons
-and an empty source Git status at c6526b39. Retained receipt:
-`evidence/d31_item4_w02_20261029/continuation_status_20261029.json`.
-The original read-only waiter remains session48512; collect it without
-starting another simulator or watcher.
-Read `.exit`, final request metrics
-and both comparison outputs before deciding cadence or beginning Item 2b code.
+E w02 completed with exit 0 and 128/128 formal requests. Exact IDs, 6144/1024
+counts, finite/ordered time fields, summary and both comparisons are verified.
+TTFT mean +19.058%, p95 +34.975%; 12/14 rows pass 30%, 10/14 pass 10%.
+Cadence is not admitted because E fails the required all-rows 5.4% band.
+Archive: `evidence/d31_item4_w02_20261029/h200_32_results_20261030/`.
+G remains on its original frozen c6526b39 checkout, wrapper978135/simulator978278.
+Keep collecting it with the existing waiter48512; do not restart it. Its result
+must still be archived but cannot change the failed E condition. Reviewed E
+operator code can now proceed in the development checkout. No new GPU run.
 
 E/L2 retain the completed ordinary review in `review_2026-10-29_item2b.md`.
 E omits shuffle duration/count using the actual selected grouped model even
@@ -78,7 +76,7 @@ GPU rows, distinct-case counts, canonical coverage or accuracy. Do not repeat
 these probes. Producer/native binding, samples/CV, held-out accuracy and
 complete P/D coverage remain implementation/measurement acceptance.
 
-Next order: original Item4 G/E verdict -> E verified code/commit -> L2 producer
+Next order: E verified code/commit (collect original G concurrently) -> L2 producer
 checks/commit -> fresh A3/D source-profile production and covered inference
 -> new clean G/E/residual judgment. Use profiling/step5/job.py and
 common/step5_job.py for operator stages. No completed native timeline,
