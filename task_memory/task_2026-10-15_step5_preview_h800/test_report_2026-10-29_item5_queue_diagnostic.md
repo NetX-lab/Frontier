@@ -220,3 +220,8 @@ without another campaign. Item 5's device-body residual and correction/G rerun
 remain unresolved; current G w01_q2 still fails 6/14 at 10%, E is exploratory.
 Continue the next requested Item 4 step 4 with retained evidence, then remaining
 Item 2b; any shared operator correction must be applied only once.
+
+Archive formatting follow-up: git diff --check flagged the generated CSV CRLF endings.
+The archived file and analyzer writer now use LF; csv.DictReader equality verifies all
+864 sample rows are unchanged. The subsequent diff check passes. No timing reanalysis
+or GPU run is needed for this output-format correction.

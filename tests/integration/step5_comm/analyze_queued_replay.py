@@ -115,7 +115,7 @@ def main():
     (args.output/'analysis.json').write_text(json.dumps(report,indent=2)+'\n')
     fields=list(dict.fromkeys(key for row in report['samples'] for key in row))
     with (args.output/'samples.csv').open('w',newline='') as stream:
-        writer=csv.DictWriter(stream,fieldnames=fields)
+        writer=csv.DictWriter(stream,fieldnames=fields,lineterminator='\n')
         writer.writeheader()
         writer.writerows(report['samples'])
     print(json.dumps({key:report[key] for key in ('units','numeric','diagnostics','interpretation')},indent=2))

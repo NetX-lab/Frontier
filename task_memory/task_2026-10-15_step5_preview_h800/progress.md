@@ -242,6 +242,8 @@
 
 ## Item 5 queue diagnostic completed; Item 4 step 4 next (2026-10-29)
 
+- completed — Post-commit diff check exposed csv.DictWriter CRLF output in the archived samples. Normalized that selected CSV to LF and made the analyzer write LF explicitly. CSV parsing before/after is identical for all 864 samples. No numeric change or GPU work. The failed whitespace check did not block the earlier shell commit; subsequent dependent shell commands use set -e.
+
 - completed — Pi g submitted only exp-1029-211126-168000, 32 non-preemptible H200/step_main; all four replicas Succeeded at 13:14:04 UTC. Nine numeric rows, nine diagnostic rows, 864 profiler samples and four zero collective exits are retained. Pi exited 0; the GPU launcher logged FINAL_STATUS succeeded and exited. Earlier Pi f never submitted. Evidence: `evidence/d31_item5_queue_results01/` and `test_report_2026-10-29_item5_queue_diagnostic.md`.
 - completed — The exact observed CUDA wait-kernel name spin_kernel is now accepted by the analyzer. Six synthetic checks pass; real reanalysis retains all 864 samples, unchanged numeric rows and duration decomposition, 864 unique preceding landmarks, and all six profiler queue failures. No simulator/predictor change; previous 77/77 fidelity is retained.
 - completed — Unprofiled single1 medians about 207 us versus five-call medians 143–148 us reproduce the effect, but single1 CV fails 2/3 max-rank and 3/3 group-min passes. Profiler same-statistic times drift; combined outer residual is about 68–69 us per replay. No price is admitted and no repeat campaign follows. Franklin's independent Codex review accepts this disposition; do not treat 864 correlated rank observations as independent repeats.
