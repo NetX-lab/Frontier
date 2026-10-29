@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
@@ -28,22 +29,22 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — L2 source/CPU verified; A3/D next (2026-10-30)
+## Current continuation — original G collected; A3/D verification (2026-10-30)
 
-E is committed as 3f34d6c0. L2 source/CPU is verified: 68 distinct checks,
-ordinary Codex review with no findings and clean c08f1d48 versus E Candidate02
-77/77 identical fidelity, comparator exit 0 and equal clean-cache inventories.
-Do not repeat these checks. Report `test_report_2026-10-30_item2b_l2.md` retains
-commands and initial invocation errors; evidence is `evidence/d31_item2b_l2_20261030/`.
-Actual H200 L2 timing and CV remain unmeasured. The first A3/D coverage
-classification/input-serialization edits are separate and unverified.
-Continue the reviewed A3/D producer/identity and covered-inference contract,
-then new operator rows/held-out checks and G/E. B remains unchanged; C is
-limited to two boundary-owned counts. Original G uses wrapper978135 and
-simulator978278, with existing waiter48512: collect without restart. Cadence
-remains off because the verified E result fails its required band.
+Original G and E w02 are complete and verified. G: 128 requests, exact summary
+and compare rebuilds, 14/14 at 30%, 13/14 at 10%; TTFT +4.1959%, TPOT p95
+-10.3122%. E's failed 5.4% band rejects cadence. No restart, new watcher or GPU
+run is needed. See test_report_2026-10-29_item4_w02_reruns.md.
 
-## Current continuation — E w02 rejected cadence; G remains active (2026-10-30)
+E source correction is committed as 3f34d6c0 and L2 as 90f74790. Their scoped
+checks and clean77/77 fidelity are complete. A3/D producer/identity code is
+implemented with ordinary review (0 findings) and regression05 (166 passed,
+142 skipped); clean candidate ee4959724ff5552389119eddd07c40da8893b261 is running
+77-case fidelity. Commit this slice after comparison, then continue reviewed
+count-domain/runtime integration and actual H200 rows/held-out checks. Existing
+B and C limits remain. No new curve prediction or measurement is admitted.
+
+## Historical continuation — E w02 rejected cadence before G completed (2026-10-30)
 
 E w02 completed with exit 0 and 128/128 formal requests. Exact IDs, 6144/1024
 counts, finite/ordered time fields, summary and both comparisons are verified.

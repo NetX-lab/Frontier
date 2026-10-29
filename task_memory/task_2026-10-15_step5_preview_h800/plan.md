@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
@@ -495,9 +496,11 @@ Calibration order for E, after the first error table:
       at 14:11 UTC from `step5-d31-family-c6526b3`. E has completed and its
       128 formal requests and summaries are verified: 12/14 rows at 30%,
       10/14 at 10%, TTFT mean +19.1% and p95 +35.0%. Cadence fails the
-      necessary E condition and remains off. G is still running on its original
-      frozen source; collect it without restarting. Reviewed Item 2b code can
-      proceed in the development checkout without altering either original run.
+      necessary E condition and remains off. G is now verified: 128 requests,
+      exact summary/compare rebuilds, 14/14 at 30%, 13/14 at 10%, TTFT mean
+      +4.1959%, TPOT p95 -10.3122%. G improves absolute TTFT error, but E
+      rejects joint cadence acceptance. Original G/E collection is complete;
+      continue the reviewed Item 2b implementation and measurement sequence.
    Two smaller DP4 parts stay open: Frontier's solo prefill is about 60 ms above the native
    minimum, and the prefill-to-first-token handoff is about 28 ms low.
 5. DP4 decode device-body gap (opened 2026-10-29; diagnostic evidence in `progress.md`). At

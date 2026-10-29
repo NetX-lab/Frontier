@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify original G w02: 128 requests, exact summary/compare rebuild, 13/14 at 10%; joint cadence remains rejected by E. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
 | 2026-10-29 | Record original w02 processes still active at 23:34 HKT; retain the existing waiter and unchanged acceptance dependency. |
 | 2026-10-29 | Retain startup configuration checks and exact w01 acceptance reference values. |
@@ -56,7 +57,7 @@ request metrics and timing. Diagnostic ledgers and traces are disabled.
 
 | Case | Wrapper PID | Output path | Status |
 | --- | ---: | --- | --- |
-| G | 978135 | /data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave | RUNNING; no metrics verdict yet |
+| G | 978135 (exited) | /data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave | Completed; 14/14 at 30%, 13/14 at 10% |
 | E | 978137 (exited) | /data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave | Completed; cadence accuracy FAIL |
 
 Launch JSON and runner are archived in `evidence/d31_item4_w02_20261029/`.
@@ -65,8 +66,7 @@ at 14:17:58 UTC: measured backend, balanced routing, P/D queue=2, measured
 compute, diagnostics off, independent cache and the original cadence profile.
 Original simulator PIDs are 978278 (G) and 978280 (E).
 Scratch root also holds `<case>_w02_wave.wrapper.log`, `.pid`, and later `.exit`.
-The experimental-architecture warning appeared at startup on both sides. No new
-failure or final result has been observed at this checkpoint.
+The experimental-architecture warning appeared at startup on both sides. Final verification for both cases is recorded below.
 
 ### Continuation observation — 2026-10-29 23:34 HKT
 
@@ -124,12 +124,54 @@ All latency values/differences above are milliseconds; throughput is tokens/s.
 All native denominators are nonzero. There are12/14 passing rows at30% and
 10/14 at10%; both compare return1. E exceeds the required5.4% band, so the
 joint cadence acceptance is **FAIL / not admitted**, regardless of G's final
-result. G remains active on its original frozen source; its formal result is
-still pending and must be collected. E remains exploratory (DP2 host profile).
+result. G completed later; its verified result is recorded below. E remains exploratory (DP2 host profile).
+
+## G formal result — 2026-10-30 (HKT)
+
+The original run completed without a restart. The existing waiter observed
+wrapper exit 0 at 2026-10-29T18:29:48Z. Verification at 18:34:26Z (October 30
+02:34 HKT) used Python 3.10.6 and the already retained verifier:
+
+```bash
+ulimit -v 31457280
+export TMPDIR=/data/ycfeng/tmp PYTHONPATH=$PWD
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B \
+  task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item4_w02_20261029/verify_w02.py h200_64
+```
+
+All 128 IDs, 6144/1024 token counts, finite and ordered times pass. The summary,
+both comparisons and their return codes rebuild exactly. Simulator and wrapper
+exit 0; wall time 15478.111694 s. The source remains c6526b39. Archived artifacts:
+`evidence/d31_item4_w02_20261029/h200_64_results_20261030/`.
+
+| Metric | Frontier | Native | Signed difference | Relative error | 10% | 30% |
+| --- | ---: | ---: | ---: | ---: | --- | --- |
+| ttft_ms.mean | 1229.384324 | 1179.878243 | +49.506081 | +4.1959% | PASS | PASS |
+| ttft_ms.p50 | 1238.732254 | 1184.369651 | +54.362603 | +4.5900% | PASS | PASS |
+| ttft_ms.p90 | 1428.027347 | 1341.272462 | +86.754885 | +6.4681% | PASS | PASS |
+| ttft_ms.p95 | 1442.061231 | 1366.968993 | +75.092237 | +5.4933% | PASS | PASS |
+| tpot_ms.mean | 55.142269 | 61.258205 | -6.115936 | -9.9839% | PASS | PASS |
+| tpot_ms.p50 | 56.715002 | 62.442784 | -5.727783 | -9.1728% | PASS | PASS |
+| tpot_ms.p90 | 57.158727 | 63.481683 | -6.322956 | -9.9603% | PASS | PASS |
+| tpot_ms.p95 | 57.176348 | 63.750440 | -6.574093 | -10.3122% | FAIL | PASS |
+| e2e_ms.mean | 57639.925256 | 63847.021702 | -6207.096446 | -9.7218% | PASS | PASS |
+| e2e_ms.p50 | 59259.977881 | 65074.752852 | -5814.774971 | -8.9355% | PASS | PASS |
+| e2e_ms.p90 | 59803.994156 | 66161.652815 | -6357.658659 | -9.6093% | PASS | PASS |
+| e2e_ms.p95 | 59829.603043 | 66354.582207 | -6524.979164 | -9.8335% | PASS | PASS |
+| total_thpt_tokens_s | 5159.325974 | 4994.472745 | +164.853229 | +3.3007% | PASS | PASS |
+| output_thpt_tokens_s | 737.046568 | 713.496106 | +23.550461 | +3.3007% | PASS | PASS |
+
+Latencies are milliseconds and throughput is tokens/s; all denominators are
+nonzero. G has 14/14 passing rows at 30% (return 0) and 13/14 at 10% (return 1).
+Only TPOT p95 fails, at -10.3122%. TTFT mean absolute relative error improves
+from w01_q2's 7.9882% to 4.1959%, satisfying the G part of the cadence condition.
+E's previously verified 34.9753% maximum error fails its required 5.4% band,
+so the joint result is **FAIL / cadence not admitted**. The accepted G baseline
+remains w01_q2. Neither original simulator nor its waiter needs further work.
 
 ## Limitations
 
 The earlier 77/77 numerical fidelity result is reused: no core code changed after
 its verification. Its official clean-cache flag remains UNVERIFIED; this run does
 not relabel that prior result. Item 5 device residual remains unresolved. Cadence is rejected by E; E's host profile remains exploratory.
-G formal results and the other Item 2b corrections remain pending.
+The remaining Item 2b corrections, new operator measurements and final 10% accuracy remain pending.

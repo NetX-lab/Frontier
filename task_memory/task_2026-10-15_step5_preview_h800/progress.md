@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
+| 2026-10-30 | Record A3/D producer/identity implementation, completed scoped regressions and ordinary review; clean fidelity is running. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
@@ -250,6 +252,50 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Original G w02 formal result verified (2026-10-30)
+
+- completed: existing waiter returned wrapper exit 0; no restart. Reused
+  verify_w02.py verifies 128/128 request IDs, all 6144/1024 counts, finite/ordered
+  times, and exact summary/compare rebuilds. Wall 15478.111694 s at c6526b39.
+- result: 30% gate 14/14, 10% gate 13/14. TTFT mean 1229.384324 versus
+  1179.878243 ms (+4.1959%); TPOT mean -9.9839%, p95 -10.3122% (only failure);
+  E2E mean -9.7218%. G improves absolute TTFT error over w01_q2, but E fails its
+  5.4% band. Cadence remains unadmitted and w01_q2 remains the accepted baseline.
+- evidence: test_report_2026-10-29_item4_w02_reruns.md and
+  evidence/d31_item4_w02_20261029/h200_64_results_20261030/. No task simulator
+  or GPU run is active. A3/D clean fidelity is the only active verification.
+- check-progress: completed G collection clears its open plan item. Summary's
+  Next list still requested completed L2 work (S5); corrected directly to the
+  active A3/D producer/covered-query and measurement sequence. No campaign or
+  completed E/L2 work was repeated. See current producer checkpoint.
+
+## Item 2b A3/D producer and identity verification (2026-10-30)
+
+- completed / source: explicit physical_point/operator_curves classification;
+  legacy absence survives input/cell/probe/fixture round trips. Actual producer
+  emits coverage and gathered width in both scopes. Separate DP2/EP16 and
+  DP4/EP32 packages use their selected geometry.
+- completed / identities: validate declarations before filtering; retain actual
+  native padding receipts and derive curve features from ordered counts.
+  Shared training registers separate duration/count pairs for every fixed width,
+  with full metadata. Unsupported independent/standalone trainers reject curves;
+  physical-point indexing rejects curve audit rows.
+- completed / verification: scope03 has 22 passes (one shared-registration check
+  and 21 existing padded-feature checks); producer04 has 2 Torch CPU passes.
+  Regression05 completed with 166 passes and 142 skips, including final
+  registration persistence and physical-point guard assertions. Skipped cases
+  are not claimed as verified. Earlier scope01 fixture errors (missing output
+  directory) and scope02's post-fit schema failure were corrected; raw logs remain.
+- completed / review: Hegel reports zero Standards and Spec findings for this
+  source slice; see review_2026-10-30_item2b_curves_producer.md.
+- in-progress / fidelity: clean candidate ee4959724ff5552389119eddd07c40da8893b261
+  in step5-d31-curves-producer-20261030; fresh --clean-cache 77-case run against
+  the retained L2 baseline. No baseline or E/L2 validation is rerun.
+- pending: count-domain query implementation, active/empty count rules, actual
+  shared P/D constructors and both public prediction paths, communication and
+  merge ownership, H200 rows/CV/held-out validation, then new G/E. This slice
+  does not make operator curves usable for prediction. Original G w02 is now verified as recorded above; no restart occurred.
 
 ## Item 2b L2 source/CPU verified (2026-10-30)
 

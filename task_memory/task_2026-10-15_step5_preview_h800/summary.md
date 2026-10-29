@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Close original G w02 collection: 128 verified requests, 13/14 at 10%, TTFT +4.2%; E still rejects cadence. |
 | 2026-10-30 | Verify L2 producer source/CPU and clean 77/77 fidelity; continue reviewed A3/D implementation with native L2 timing pending. |
 | 2026-10-30 | Complete E native shuffle/cache correction, 134 passing checks, actual DES reconciliation and clean 77/77 fidelity; continue L2. |
 | 2026-10-30 | Verify E w02 formal results; reject cadence on its E acceptance condition and continue reviewed Item 2b while original G finishes. |
@@ -141,7 +142,7 @@ Status as of 2026-10-30:
 
 - **Item 2b design reviewed:** E/L2 retain their prior selected-model/count and per-observation eviction requirements. A3/D now has a reviewed operator_curves design: ordered local-count support within exact physical-width/native partitions, existing load-statistics RF, complete producer/identity propagation, shared-manager construction and ordinary communication/count ownership. The unimplemented exact-vector proposal was rejected. CPU examples accept 30/30 DP2 and 29/29 DP4 non-exact query rows; this demonstrates a useful domain in those examples, not measured latency or canonical coverage. See `design_2026-10-29_item2b.md`, `review_2026-10-29_item2b_coverage.md`, and `test_report_2026-10-29_item2b_design.md`. E source correction is now verified as recorded above; A3/D code, new measurements and routing switch remain pending.
 
-- **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native bounds and the 112 ms component split are complete with explicit limits. The family correction is committed as `c6526b39` and reviewed, with actual 32.232165 ms DES closure and 77/77 identical default results. Both cache listings match 519/519; the official cache-clean flag remains unverified because --clean-cache was omitted. E w02 completed (128/128 requests, exact summary/compare rebuild): TTFT +19.1%, p95 +35.0%; 12/14 rows pass 30%, 10/14 pass 10%. Cadence fails the required E band and is not admitted. Original G w02 remains running on frozen `step5-d31-family-c6526b3`; its result is pending. See test_report_2026-10-29_item4_family_fix.md. Report `test_report_2026-10-29_item4_join.md`.
+- **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native bounds and the 112 ms component split are complete with explicit limits. The family correction is committed as `c6526b39` and reviewed, with actual 32.232165 ms DES closure and 77/77 identical default results. Both cache listings match 519/519; the official cache-clean flag remains unverified because --clean-cache was omitted. E w02 completed (128/128 requests, exact summary/compare rebuild): TTFT +19.1%, p95 +35.0%; 12/14 rows pass 30%, 10/14 pass 10%. Cadence fails the required E band and is not admitted. Original G w02 is verified from frozen `step5-d31-family-c6526b3`: 128/128, exact summary/compare rebuilds, 14/14 at 30%, 13/14 at 10%; TTFT +4.1959%, TPOT p95 -10.3122%. Cadence remains rejected by E. See test_report_2026-10-29_item4_w02_reruns.md. See test_report_2026-10-29_item4_family_fix.md. Report `test_report_2026-10-29_item4_join.md`.
 
 - **Latest completed diagnostic:** queue job exp-1029-211126-168000 Succeeded at 13:14:04 UTC; 9 numeric rows, 864 profiler samples, four zero exits. The single-call event increment reproduces but CV and profiler drift prevent new pricing. Codex review accepts ending this diagnostic branch without another campaign. Item 5 correction/G remains unresolved. The Item 4 follow-up is recorded above; continue remaining Item 2b. See `test_report_2026-10-29_item5_queue_diagnostic.md`. No task GPU job remains active.
 
@@ -275,20 +276,18 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Item 4 step 4: collect original G w02 at `c6526b39` (wrapper 978135, simulator 978278).
-     E is verified and rejects cadence; preserve its archived result. The actual first all-dummy stage
-     is 32.232165 ms with complete component closure and 92 unchanged attention roots.
-     Native bounds and the old 112 ms attribution are complete; do not repeat them.
-  2. Cadence is rejected because E exceeds 5.4%; the G result cannot reverse that verdict.
-     E duplicate-shuffle correction is verified; continue L2 while original G finishes.
-     Item 5's collective/device residual remains unresolved; its completed diagnostic
-     campaign admitted no new price and is not to be repeated.
-  3. Item 2b: E is verified. Implement and verify the reviewed L2 producer change next. A3/D's coverage design is reviewed; implement
-     its producer/identity path and collect actual operator rows after L2, then
-     verify covered inference before switching routing. B stays unchanged; C has only two
-     boundary-owned counts. No whole-step table may supply prediction prices.
-  4. Deferred: DP2 probe on/off acceptance, moe_dp4_late_join, seven existing selector
-     failures, FP8 warning, PREFILL output host time and simulator wall time.
+  1. Finish A3/D producer/identity verification and commit it: ordinary review and
+     focused regression are complete; fresh clean 77-case fidelity is running.
+  2. Implement the reviewed ordered-count domain, active/empty count rules,
+     shared P/D binding and both public queries, preserving communication and
+     merge ownership. E and L2 source steps are verified; do not repeat them.
+  3. Collect fresh role/topology operator rows and held-out queries with L2
+     eviction. Admit only CV <=5% and covered inputs, then rerun clean G/E.
+     B remains unchanged; C has only two boundary-owned counts. Item 5's
+     residual remains open; its closed diagnostic campaign is not repeated.
+  4. Original G/E w02 are fully collected. E rejects cadence, so it remains off.
+     DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning,
+     PREFILL output host time and simulator wall time remain deferred.
 
 ### Sub-task directories (`task_memory/`)
 
