@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Preserve reviewed native bounds and their coverage limits; continue Frontier component split. |
 | 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
 | 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Accept no-price review and start the single-shape queue-matched diagnostic. |
@@ -23,7 +24,10 @@
 
 `summarize_wave_probe.py` restores 16/16 real batches on both retained logs; dummy
 summaries are unchanged. Lead reproduced the checks. Do not repeat this repair.
-Next: finish native host-bound review and Frontier112ms component split, then
+Native host-bound review is complete: 2,976/2,976 segment bounds independently
+reproduced; 14 preceding pending dummies is conditional and excludes 4,392 edge
+launches, not a capacity. Report `test_report_2026-10-29_item4_dummy_diagnosis.md`.
+Next: finish Frontier112ms component split, then
 design/Codex review before a simulator change. Scratch `/data/ycfeng/tmp/d31_item4_20261029/`.
 No task GPU job, new prediction input, or G/E rerun.
 

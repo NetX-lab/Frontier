@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Complete native host-bound review; preserve conditional scope and continue dummy pricing. |
 | 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
 | 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Resume from 4e21db54; archive Codex no-price/design review and prepare one b16 queue diagnostic. |
@@ -240,6 +241,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 4 native host run-ahead review complete (2026-10-29)
+
+- `completed / diagnostic`: reset-to-reset host/CUDA bounds are feasible in 2,976/2,976 rank segments, with maximum lower/upper bounds 14/14 preceding unfinished dummy forwards at a host launch stamp. This covers 151,912/156,304 observed dummy launches; 4,392 edge launches and full-process capture completeness are unclaimed. The extra current step is still being launched, not yet established as GPU submitted. No queue capacity is inferred.
+- `verified`: Curie reproduced every bound/max and checked the staged probe/native source hashes. Lead removed an invalid false-query/first_enter upper bound; one interval widens (12,13)->(12,14), maximum unchanged. Whole-window offset remains infeasible in 55/96 windows; local 3.775–4.454 s constant-offset consistency is conditional, not proof of zero clock drift.
+- `observed`: all-dummy device mean 32.092 ms versus mixed-dummy 592.762 ms; next real reset's first-hook interval mean 186.352 ms across 384 engine steps. This interval includes copy/hook work. Blocking locations are TP host RPC response, CPU DP synchronization, and the next real CUDA-IDs .tolist(); batch_queue=2 is not a dummy GPU bound. Report `test_report_2026-10-29_item4_dummy_diagnosis.md`.
+- `in-progress`: Bohr decomposes Frontier112.34ms. Host cadence/queue changes wait for that attribution and design review; no predictor or simulation change, GPU operation or new G/E result.
 
 ## Item 4 real-batch join verified (2026-10-29)
 

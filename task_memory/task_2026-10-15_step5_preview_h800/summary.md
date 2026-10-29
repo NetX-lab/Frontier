@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Complete conditional native bounds; prioritize dummy cost attribution over an assumed capacity. |
 | 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
 | 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Accept no-price review and start the single-shape queue-matched diagnostic. |
@@ -126,7 +127,7 @@ task. Read these first:
 
 Status as of 2026-10-29:
 
-- **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native host-bound analysis and the 112 ms component split are in progress; no simulator change or new G/E result. Report `test_report_2026-10-29_item4_join.md`.
+- **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native bounds are reviewed with explicit coverage/clock limits; the 112 ms component split is in progress. No simulator change or new G/E result. Report `test_report_2026-10-29_item4_join.md`.
 
 - **Latest completed diagnostic:** queue job exp-1029-211126-168000 Succeeded at 13:14:04 UTC; 9 numeric rows, 864 profiler samples, four zero exits. The single-call event increment reproduces but CV and profiler drift prevent new pricing. Codex review accepts ending this diagnostic branch without another campaign. Item 5 correction/G remains unresolved. Next: Item 4 step 4 from retained host/wave evidence, then remaining Item 2b. See `test_report_2026-10-29_item5_queue_diagnostic.md`. No task GPU job remains active.
 

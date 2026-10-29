@@ -1,0 +1,128 @@
+# Test report: Item 4 dummy host run-ahead and device cost
+
+## Modification History
+
+| Date | Change |
+| --- | --- |
+| 2026-10-29 | Accept independently reproduced native bounds with explicit coverage/clock limits; Frontier attribution remains in progress. |
+
+## Scope and current status
+
+Item 4 step 4 follows the completed join prerequisite (`4dad40c6`). No GPU job is
+launched and no prediction input changes. The native analysis below is diagnostic;
+it never supplies a whole-step price (D31.10). Curie independently reviewed the inequalities and reproduced all 2,976 bounds and maxima exactly; findings and fixes are archived in `evidence/d31_item4_dummy_diagnosis_20261029/native_bounds_review.txt`.
+The Frontier 112.34 ms component split is being collected separately before design.
+
+## Inputs and commands
+
+- Repository: `/data/ycfeng/Frontier/.worktrees/step5-preview`, `4dad40c6`.
+- `/usr/bin/python3`, Python 3.10.6; standard library; CPU only.
+- Existing native job `exp-1027-141317-610373`, stage
+  `/data/ycfeng/tmp/step5_d31_workload_20261027/h200_64_hostprobe01/stage`.
+- Input files: `evidence/nodes/*/host_probe/prefill_*.jsonl.gz` and
+  `evidence/replay/canonical_summary.json` under that stage. The previously verified
+  formal windows and 384 resetting engine steps are used. The existing host-probe
+  admission report is `evidence/d31_h200_64_kv_block_zeroing_host_report_20261027.json`.
+- Source inspection: `tests/integration/step5_pd/host_probe_bootstrap/host_step_probe.py`
+  and `/data/ycfeng/tmp/d29_published_sources01/source/vllm/`.
+
+Exact commands (repository working directory; scripts and raw results retained in scratch):
+
+```bash
+ulimit -v 31457280
+timeout 60s python3 /data/ycfeng/tmp/d31_item4_20261029/native/inspect_ahead.py
+timeout 60s python3 /data/ycfeng/tmp/d31_item4_20261029/native/inspect_segments.py
+timeout 60s python3 /data/ycfeng/tmp/d31_item4_20261029/native/inspect_host_blocks.py
+```
+
+The original segment report formatter raised `StatisticsError` when there were
+zero infeasible intervals; reporting that empty distribution as `n=0` fixed it.
+The rerun completed. A subsequent ordering review removed the false-query
+`first_enter` upper bound: the query is after that timestamp. The retained
+`segment_bounds02.log` is from the corrected rerun (exit 0). The positive-query
+lower bound remains valid. No timestamp is fitted, clamped or shifted to make an
+infeasible interval pass.
+
+## Native bounds and their limits
+
+Expectation: all considered launches have ordered CUDA gap/span intervals and
+an offset interval compatible with host launch and blocking reset observations.
+A full formal-window constant offset fails this check in **55/96** rank windows.
+That model is rejected. Small accumulated clock/measurement differences are a
+possible explanation; this analysis does not establish their cause.
+
+The next analysis anchors each segment between adjacent real KV resets in the
+same process. The first real reset has already drained previous main-stream work.
+CUDA gaps/spans reconstruct relative starts `s_i` and ends `e_i`; host times are
+relative to that segment's first launch. Each launch requires
+`offset >= host_launch_i - s_i`. The last real reset's blocking `.tolist()` gives
+`offset <= first_sync - e_previous`. If the end event was still pending at its
+first hook, `offset >= first_enter - e_previous`. The false-query observation does
+not tighten the upper bound because no query-return timestamp was recorded.
+
+For each dummy launch, count preceding dummy ends after that host timestamp at
+both permitted offset extremes. The observed maximum has a lower and an upper
+bound; uncertain individual counts remain intervals.
+
+- **2,976/2,976** reset-to-reset rank segments are feasible, covering all 96
+  rank/window combinations. PASS for this local reconstruction model.
+- Across those segments, both maximum bounds are **14 preceding unfinished dummy
+  forwards**, plus **one dummy currently being launched at the host boundary**. This is not an observation of 15 already-submitted GPU steps: the launch stamp precedes the CUDA event submission. Exact maximum 14 occurs
+  in 96 rank segments representing 12 distinct `(window, first ordinal, last ordinal)`
+  intervals. These are correlated rank observations, not independent repetitions.
+- The analysis covers **151,912 of 156,304** observed formal-window dummy launches;
+  **4,392** launches before the first or after the last local reset are excluded.
+  The 32 source files have no terminal probe `end` footer, so full-run capture
+  completeness is unclaimed. The internally anchored intervals remain usable.
+- Segments span **3.775–4.454 s**. A feasible constant offset checks consistency;
+  it does not prove unit relative clock rate or absence of timing error. The
+  measured maximum is conditional on this clock model and these covered intervals,
+  not a whole-run maximum, hardware capacity or universal queue bound.
+- The 4,980 complete DP×TP cohorts contain 384 mixed real/dummy cohorts and 4,596
+  all-dummy cohorts. Sixteen additional dummy rank observations lack a complete
+  cohort in the selected windows and do not enter the mode aggregates. Consecutive
+  all-dummy runs over the complete cohorts have lengths 1–15; 236 runs have 15.
+
+## Native timing attribution
+
+All values below are host-probe diagnostics, not admitted new operator prices.
+The cohort classification requires every DP/TP participant, avoiding confusion
+between a dummy lane accompanying a real peer and a truly all-dummy group.
+
+| Observed scope | Count | Mean ms | Median ms |
+| --- | ---: | ---: | ---: |
+| All-dummy device span, per rank | 147,072 | 32.092 | 30.964 |
+| Mixed-cohort dummy device span, per rank | 9,216 | 592.762 | 589.790 |
+| All-dummy launch to execute return, host | 147,072 | 0.958 | 0.888 |
+| Mixed dummy launch to execute return, host | 9,216 | 468.478 | 465.994 |
+| All-dummy CPU DP all-reduce | 147,072 | 10.541 | 2.486 |
+| Mixed dummy CPU DP all-reduce | 9,216 | 199.860 | 208.667 |
+| Real first reset hook interval, per engine | 384 | 186.352 | 194.772 |
+
+The per-engine reset interval is `min_TP(first_sync) - min_TP(first_enter)` on one
+node's clock; it includes the first copy/hook overhead, so it is not pure GPU
+backlog. In 360/384 engine steps every TP rank reports the previous end event
+pending; 22 report none, and two report 2/8 and 4/8 respectively.
+
+Source evidence explains the blocking locations:
+
+1. `multiproc_executor.py::execute_dummy_batch` blocks on every TP worker's host
+   response, without an explicit wait for completion of the dummy GPU forward.
+2. `core.py::run_busy_loop` invokes dummy execution outside the real batch queue.
+   `_has_global_unfinished_reqs` checks at step 1 and every configured interval
+   (16 here). The real batch queue of 2 cannot establish a dummy GPU limit of 2.
+3. `model_runner.py::_dummy_run` queues a forward and returns without sampling.
+   The host stamps show short return time for all-dummy work. Mixed eager work
+   has a much longer host interval; this probe does not isolate its internal
+   blocking API.
+4. `KVBlockZeroer.zero_block_ids` copies group IDs to CUDA then invokes each side
+   storage hook; `Step5SparseSummaryCacheLayer._ids` calls tensor `.tolist()`.
+   The next real reset therefore waits for earlier queued main-stream work.
+
+## Pending Frontier attribution and decision
+
+Bohr is decomposing the 112.34 ms stage elapsed time into priced components and
+EP waiting using a short CPU diagnostic. No queue capacity, scaling factor,
+whole-step table or simulator correction is selected before that evidence and
+Codex design review. The accepted q2 behavior, unaccepted cadence option and
+previous 77/77 fidelity remain unchanged; G/E have not been rerun.

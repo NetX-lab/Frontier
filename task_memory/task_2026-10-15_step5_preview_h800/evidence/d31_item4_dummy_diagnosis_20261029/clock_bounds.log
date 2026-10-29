@@ -1,0 +1,13 @@
+{'dp': 0, 'tp': 0, 'window': 0, 'steps': 1664, 'lower_offset_ms': 0.9355797097086906, 'upper_offset_ms': 0.44664304703474045, 'feasible': False, 'max_preceding_dummy_pending_low': None, 'max_preceding_dummy_pending_high': None}
+{'dp': 0, 'tp': 0, 'window': 1, 'steps': 1664, 'lower_offset_ms': 1.2455310225486755, 'upper_offset_ms': 0.3948332294821739, 'feasible': False, 'max_preceding_dummy_pending_low': None, 'max_preceding_dummy_pending_high': None}
+{'dp': 0, 'tp': 0, 'window': 2, 'steps': 1652, 'lower_offset_ms': 1.1634859815239906, 'upper_offset_ms': 0.552173301577568, 'feasible': False, 'max_preceding_dummy_pending_low': None, 'max_preceding_dummy_pending_high': None}
+{'dp': 1, 'tp': 0, 'window': 0, 'steps': 1664, 'lower_offset_ms': 0.13952559977769852, 'upper_offset_ms': 0.10779298841953278, 'feasible': False, 'max_preceding_dummy_pending_low': None, 'max_preceding_dummy_pending_high': None}
+{'dp': 1, 'tp': 0, 'window': 1, 'steps': 1664, 'lower_offset_ms': 0.10224219411611557, 'upper_offset_ms': 0.041984036564826965, 'feasible': False, 'max_preceding_dummy_pending_low': None, 'max_preceding_dummy_pending_high': None}
+{'dp': 1, 'tp': 0, 'window': 2, 'steps': 1654, 'lower_offset_ms': 0.1526966094970703, 'upper_offset_ms': 0.12710776925086975, 'feasible': False, 'max_preceding_dummy_pending_low': None, 'max_preceding_dummy_pending_high': None}
+{'dp': 2, 'tp': 0, 'window': 0, 'steps': 1664, 'lower_offset_ms': 24.165253907442093, 'upper_offset_ms': 23.91131893545389, 'feasible': False, 'max_preceding_dummy_pending_low': None, 'max_preceding_dummy_pending_high': None}
+{'dp': 2, 'tp': 0, 'window': 1, 'steps': 1664, 'lower_offset_ms': 1.7744254171848297, 'upper_offset_ms': 1.5523959770798683, 'feasible': False, 'max_preceding_dummy_pending_low': None, 'max_preceding_dummy_pending_high': None}
+{'dp': 2, 'tp': 0, 'window': 2, 'steps': 1652, 'lower_offset_ms': 1.1299850717186928, 'upper_offset_ms': 0.9234092235565186, 'feasible': False, 'max_preceding_dummy_pending_low': None, 'max_preceding_dummy_pending_high': None}
+{'dp': 3, 'tp': 0, 'window': 0, 'steps': 1664, 'lower_offset_ms': 0.15981313586235046, 'upper_offset_ms': 0.2611648142337799, 'feasible': True, 'max_preceding_dummy_pending_low': 14, 'max_preceding_dummy_pending_high': 14}
+{'dp': 3, 'tp': 0, 'window': 1, 'steps': 1664, 'lower_offset_ms': 0.1364932432770729, 'upper_offset_ms': 0.24215858429670334, 'feasible': True, 'max_preceding_dummy_pending_low': 14, 'max_preceding_dummy_pending_high': 14}
+{'dp': 3, 'tp': 0, 'window': 2, 'steps': 1652, 'lower_offset_ms': 0.17252818495035172, 'upper_offset_ms': 0.26957354694604874, 'feasible': True, 'max_preceding_dummy_pending_low': 14, 'max_preceding_dummy_pending_high': 14}
+TOTAL 96 feasible 41

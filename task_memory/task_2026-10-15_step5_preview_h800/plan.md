@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Complete native host-bound review; preserve conditional scope and continue dummy pricing. |
 | 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
 | 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
 | 2026-10-29 | Accept no-price review and start the single-shape queue-matched diagnostic. |
@@ -438,14 +439,19 @@ Calibration order for E, after the first error table:
    4. Fix the cadence model before any rerun with it (open). (a) From the native host-probe
       stamps of `h200_64_hostprobe01`, measure how many dummy steps the native host issues ahead
       of the device in a wave and what blocks it (async scheduling depth, DP all-reduce, launch
-      queue); model that bound instead of unlimited host run-ahead. (b) Split Frontier's 112 ms
+      queue). Add a further bound only if source and measurements establish one;
+      otherwise retain the existing wave checks and correct the supported device-price cause. (b) Split Frontier's 112 ms
       dummy device span into its priced work and its EP-synchronization waits behind peer
       lanes, and compare with the native 32 ms. (c) Short design note and codex review, then
       rerun G and E with the corrected cadence; accept only if G TTFT improves on `w01_q2`
       without E leaving its band. Fix the real-batch join in the probe's `summarize.py` first.
       Completed prerequisite: `summarize_wave_probe.py` restores 16/16 real joins in both
       retained logs; dummy summaries are unchanged. See `test_report_2026-10-29_item4_join.md`.
-      Native host bounds and the 112 ms component split are in progress.
+      Native bounds are now reviewed: 2,976/2,976 reset-anchored segments support a
+      conditional maximum of 14 preceding pending dummies, covering 151,912/156,304
+      observed dummy launches. This does not establish a queue capacity. Source and
+      stamps support existing wave checks and next-real reset blocking; investigate
+      dummy device pricing before adding a host bound. The 112 ms split is in progress.
    Two smaller DP4 parts stay open: Frontier's solo prefill is about 60 ms above the native
    minimum, and the prefill-to-first-token handoff is about 28 ms low.
 5. DP4 decode device-body gap (opened 2026-10-29; diagnostic evidence in `progress.md`). At

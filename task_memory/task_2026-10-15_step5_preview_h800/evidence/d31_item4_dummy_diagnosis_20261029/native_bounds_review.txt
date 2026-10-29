@@ -1,0 +1,167 @@
+Native local clock-bounds review — 2026-10-29
+Reviewer: Codex, independent read-only review
+Scope: inspect_segments.py, segment_bounds.json, staged/current host_step_probe.py,
+and the published native source used by h200_64_hostprobe01. This review writes
+only this file. No simulator/native/probe/analysis source, JSON evidence, task
+records, or Git was modified; no GPU collection or delegation occurred.
+
+Decision
+Accept 14 as a CONDITIONAL maximum of preceding dummy steps whose recorded
+main-stream end has not completed, evaluated at dummy launch host timestamps
+inside the 2,976 retained reset-to-reset segments. Under the stated per-segment
+constant-offset/unit-rate clock model, the maximum's lower and upper bounds
+both equal 14. Do not call it a universal capacity, an unqualified whole-run
+maximum, or 15 GPU-submitted steps. The correction described below was applied
+by the lead during this review and the current result was independently checked.
+
+1. Concrete inequality flaw: corrected by the lead
+At initial inspection, inspect_segments.py lines 45–46 tightened the upper bound
+to first_enter when prior_pending was False. host_step_probe.py lines 195–196
+record first_enter BEFORE calling last_end.query(). A previous end may complete
+between the stamp and query. False therefore does NOT prove end <= first_enter.
+For example, first_enter=100, previous_end=101, query=102, first_sync=105 is a
+valid ordering; the old upper bound incorrectly excludes previous_end=101.
+True does establish previous_end > query_observation >= first_enter, so the
+first_enter lower bound is safe (using >= is a conservative closed relaxation).
+
+Smallest correction: remove only the False/first_enter upper-bound branch;
+retain first_sync as the upper bound and True/first_enter as the lower bound.
+The current scratch source already implements that correction. Its probe
+module docstring line 10 says pending was observed 'at its entry'; interpret
+that as the query AFTER the entry stamp, not a query at the stamp itself.
+No probe change or new GPU collection is needed for this corrected inference.
+
+2. Source-backed equations and monotonic counting
+Let H_i=(launch_i-origin)/1e6. Build cumulative event coordinates S_i and E_i
+from gap_ms and span_ms, with S_0=0. Assume host-relative time of a device event
+is its event coordinate plus one constant theta throughout this segment.
+The host launch stamp precedes recording the launch event (probe lines 228–232),
+so theta >= H_i-S_i. Let R be the terminal reset, with the preceding launched
+step's end coordinate E_prev. Then:
+
+  L = max_i(H_i-S_i)
+  if R.prior_pending: L = max(L, (R.first_enter-origin)/1e6-E_prev)
+  U = (R.first_sync-origin)/1e6-E_prev
+
+The first_sync upper bound has a source-backed dependency in this workload:
+KVBlockZeroer.zero_block_ids copies flattened group IDs to its CUDA device via
+async_tensor_h2d, passes a nonempty slice to the first hook, and the inspected
+Step5SparseSummaryCacheLayer._ids calls Tensor.tolist() on that CUDA tensor.
+The hook return stamp follows that blocking conversion and the prior work in
+the same stream. Merely seeing an _ids return would not prove this for arbitrary
+list/CPU inputs or a different stream; this review relies on this concrete path.
+
+At dummy host stamp H_i, preceding dummy pending is:
+  N_i(theta) = count(j<i, dummy_j, E_j+theta>H_i).
+It is nondecreasing in theta, so max_i N_i(L) and max_i N_i(U) bound the segment
+maximum. bisect_right implements completed-at-or-before-H as not pending.
+No sign reversal was found in these equations or in the corrected counts.
+
+3. Segment boundaries and observed coverage
+The left reset completes its first blocking IDs conversion before its launch.
+Under the same-stream dependency above, older pending dummy work is drained
+before that segment starts. It is therefore legitimate to start the segment's
+earlier-dummy list empty. The right reset anchors the previous launched step's
+end; ends[-2] is the relevant end, not the right reset step's own end. All 3,072
+reset rows inspected are real steps, have first_enter <= first_sync <= launch,
+and each of the 96 rank/window combinations has 32 resets, yielding 31 segments.
+Thus the shared reset endpoints do not duplicate dummy launches in the maximum.
+
+However, zip(resets,resets[1:]) excludes each rank/window's prefix and suffix:
+  formal-window launches:                 159,376
+  formal-window dummy launches:           156,304
+  dummy launches covered by segments:     151,912
+  dummy launches before first reset:        2,224
+  dummy launches after last reset:          2,168
+  dummy launches excluded in total:         4,392
+An all-observed-formal-window maximum is not established by this segmentation.
+Smallest correction is to state covered-segment scope and these omissions;
+recovering the omitted edges would be a separate task, not required here.
+
+The 32 files cover exactly DP 0–3 x TP 0–7 and contain no 'error' records, but
+none ends in the probe's terminal 'end' record. The probe docstring explicitly
+uses that footer as its completeness contract. These retained files cannot
+establish full process/run capture completeness. This does not by itself negate
+an interior segment with both reset anchors and its captured event chain.
+159,024 formal-window step rows have no launch and are not device intervals;
+all retained launched rows have span_ms and every subsequent one has gap_ms.
+Sequence and host launch order are strictly increasing; inspected spans/gaps
+are finite/nonnegative. The no-launch rows must not be reported as dummy GPU
+launches or as missing launched intervals.
+
+4. Clock assumption and claim strength
+Corrected segment durations, first to terminal host launch, are:
+  min 3.774648928 s; median 3.9387219605 s; max 4.454211481 s.
+Each has a nonempty constant-offset interval, but feasibility checks consistency
+with that model; it does not independently prove zero intra-segment clock drift,
+exact unit relative clock rate, zero event timing error, or negligible probe
+perturbation. Splitting at reset boundaries removes the need to carry pending
+history across them. It does not physically reset/synchronize the host and GPU
+clocks. No clock-error envelope was measured by these equations.
+
+Even after the False-bound correction, only 41/96 whole-window constant-offset
+fits are feasible. The other 55 have lower-minus-upper conflicts from
+0.0017063414 to 0.8506977623 ms (median 0.1996864908 ms). This is evidence that
+one exact whole-window offset is inconsistent with these readings. It does not
+identify drift as the unique cause or validate the local model by itself.
+Smallest reporting correction: label the 14 result conditional on the local
+clock model and measured instrumentation; do not insert an arbitrary tolerance.
+
+5. Independent numerical verification
+Read-only CPU recomputation streamed the 32 known PREFILL gzip files, using the
+same three canonical windows. It calculated both the initially inspected and
+corrected inequalities without running the writing analysis script.
+
+  corrected feasible segments:             2,976 / 2,976
+  current JSON bounds reproduced exactly:   2,976 / 2,976
+  current JSON maxima reproduced exactly:   2,976 / 2,976
+  upper bounds relaxed by the correction:     162
+  relaxation min / median / max:            0.058613 / 0.0820665 / 0.228517 ms
+  changed segment maximum intervals:            1, from (12,13) to (12,14)
+  global maximum lower / upper:              14 / 14
+
+Corrected per-segment maximum interval histogram:
+  (11,11): 32;   (11,12): 8;
+  (12,12): 2080; (12,13): 104; (12,14): 8;
+  (13,13): 647;  (13,14): 1;   (14,14): 96.
+Offset interval widths min / median / max:
+  0.0986839747 / 0.3558343172 / 48.1187552663 ms.
+Example guaranteed-14 segment: DP0 TP4 window0 ordinals 8659–8713,
+  theta in [11.9691272816, 12.5967051189] ms.
+
+The lead separately supplied 384 reset-engine groups, first-hook wait mean
+186.352 ms / median 194.772 ms, and 236 all-dummy consecutive-ordinal runs of
+length 15. Those additional aggregates were not independently recomputed in
+this bounded review. They are compatible observations, not proof of a universal
+queue capacity or that every issue in a 15-step run was pending simultaneously.
+
+6. 'Including current' must identify the counted boundary
+At the logged launch timestamp, Probe.launched has not yet called device_event,
+and the original StepTimingCollector.forward_start/model call follows the probe
+callback. Consequently '14 preceding pending + this currently launching dummy =
+15 counted steps' is a valid bookkeeping definition. It is not a measurement of
+15 CUDA-submitted/in-flight forwards at that timestamp. Counts also exclude
+pending real steps and unrelated GPU work. Smallest correction is to name the
+host boundary and the count definition rather than describe 15 as GPU capacity.
+
+Inspected source locations
+- /data/ycfeng/tmp/d31_item4_20261029/native/inspect_segments.py
+- /data/ycfeng/tmp/d31_item4_20261029/native/segment_bounds.json
+- /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/host_probe_bootstrap/host_step_probe.py
+  (byte-identical to the retained stage/host_probe_bootstrap copy)
+- /data/ycfeng/tmp/d29_published_sources01/source/vllm/v1/worker/utils.py:585–597
+- /data/ycfeng/tmp/d29_published_sources01/source/vllm/models/step5/nvidia/sparse_summary_cache.py:486–509
+- /data/ycfeng/tmp/d29_published_sources01/source/vllm/v1/worker/gpu/model_runner.py:1273–1280,2022
+The three published native files' SHA-256 values match this run's
+stage/config.json expected_source_hashes entries.
+
+Execution notes and scope checkpoint
+The normal systemd scope failed with 'Interactive authentication required';
+the user scope failed with 'No such file or directory' for its bus. The read-only
+scan instead used timeout 60s, Python 3.10.6 -B, and a 30 GiB RLIMIT_AS, reading
+one worker file at a time. An initial comparison assertion encountered the lead's
+concurrent correction of the source/JSON; the final comparison calculated both
+formulas and matched the updated JSON exactly. No artifact was overwritten.
+Core equations, source dependency, corrected maxima, coverage and conditional
+limits are settled. No broader algorithm work or Frontier 112 ms decomposition
+was undertaken. No further action is needed in this review assignment.
