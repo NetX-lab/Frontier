@@ -1,0 +1,60 @@
+{
+ "observed_utc": "2026-10-29T09:56:45.807901Z",
+ "query_method": "RJobClient.api.get_namespaced_custom_object + get_rjob_infos",
+ "name": "exp-1029-175619-544883",
+ "created": "2026-10-29T09:56:19Z",
+ "creator": "i-fengyicheng",
+ "phase": "Pending",
+ "status_reason": "RJob is queuing",
+ "status_message": "RJob is queuing",
+ "startTime": null,
+ "finishTime": null,
+ "preemptible": "no",
+ "charged_group": "step_main",
+ "queue": "step-main-default",
+ "restartable": "false",
+ "tasks": {
+  "default": {
+   "replicas": 8,
+   "gpus_per_replica": 8,
+   "rdma_limits": {
+    "mellanox.com/mlnx_rdma": "1",
+    "rdma/mlnx_shared": "8"
+   },
+   "cpu": "32",
+   "memory": "125Gi",
+   "positive_tags": [
+    "H200"
+   ],
+   "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+   "filestore_volume": "100.96.128.195:/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01:/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01",
+   "env_names": [
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "DISTRIBUTED_JOB",
+    "ENABLE_SUBMODULE_COMMIT_CACHE",
+    "EXP_ID",
+    "HF_DATASETS_OFFLINE",
+    "HF_HUB_OFFLINE",
+    "HOST_NETWORK",
+    "KUBEBRAIN_CLUSTER_ENTRY",
+    "KUBEBRAIN_CLUSTER_ENTRY",
+    "KUBEBRAIN_NAMESPACE",
+    "KUBEBRAIN_NODE_NAME",
+    "KUBEBRAIN_QUOTA_GROUP",
+    "KUBEBRAIN_WORKSPACE_NAME",
+    "KUBEBRAIN_WORKSPACE_NAMESPACE",
+    "MC_DISABLE_METACACHE",
+    "PYTHONDONTWRITEBYTECODE",
+    "PYTHONPATH",
+    "TRANSFORMERS_OFFLINE",
+    "VLLM_ENABLE_CUDA_COMPATIBILITY"
+   ],
+   "exp_id": "d31h20064devtl1029aeb985/default"
+  }
+ },
+ "replica_total": 8,
+ "gpu_total": 64,
+ "replicas": [],
+ "replica_phases": {}
+}

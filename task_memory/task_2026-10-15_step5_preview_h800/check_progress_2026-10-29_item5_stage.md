@@ -19,7 +19,7 @@
 | Item 3 DP4 host term | PASS | 已采纳的 DP4 profile；DP2 acceptance 另行暂缓。 |
 | Item 4 queue depth 2 | PASS | w01_q2 结果支持保留。 |
 | Item 4 原 dummy cadence | FAILED | G TTFT +44.9%，未采纳。 |
-| Item 5 stage/native/attribution | TODO | 新 stage verify/dry-run 完成，Pi 已接单，尚无 native 结果。 |
+| Item 5 stage/native/attribution | TODO | 新 stage verify/dry-run 完成，唯一 RJob 已排队；DP4 分析检查21通过，尚无 native 结果。 |
 | Item 4 step 4 | TODO | 按用户顺序等待 Item 5。 |
 | Item 2b | TODO | 按用户顺序等待 Item 5/4，合并共用修正。 |
 | G 最终 10% gate | TODO | w01_q2 失败 6/14。 |
@@ -60,4 +60,4 @@
 
 1. Offline stage PASS 不表示 native 执行或精度通过。
 2. G 仍失败 6/14；新 trace 只回答 7–9 ms 缺口的原因。
-3. 既有 critpath5 使用 DP2 的 `1-dp` peer 假设；DP4 分析必须按实际四个 engine 的 collective group 归因，不能直接套用。
+3. 既有 critpath5 使用 DP2 的 `1-dp` peer 假设；DP4 分析已修正为四个 engine 的 collective group，21 项检查通过；新 trace 的 clock offsets 仍需核对。

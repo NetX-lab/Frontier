@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record the unique queued RJob and DP4 phase-analysis regression checks. |
 | 2026-10-29 | Record offline preparation and Pi execution assignment; native results pending. |
 
 ## Scope and expectations
@@ -55,3 +56,20 @@ bash /data/ycfeng/codex-home/skills/ds4-exec/scripts/run_ds4.sh d31-h20064-devtl
 ## Verification limits
 
 No simulator source or measurement table changed, so this preparation does not rerun the 77-case fidelity matrix. The previous verified 77/77 remains the current evidence. The selected windows are supported by previous native observations; actual profiled request counts must still be checked. No new E2E prediction or accuracy acceptance is claimed.
+
+## Submitted job and diagnostic analysis checks
+
+Pi created exactly one job, `exp-1029-175619-544883`, at 2026-10-29 09:56:19 UTC (17:56:19 Hong Kong). Launcher PID `499188` remains under Pi monitoring. `status_first.json` at 09:56:45 UTC reports `Pending / RJob is queuing`, creator `i-fengyicheng`, 8×8 H200, `preemptible=no`, quota `step_main`, and RDMA limits `mellanox.com/mlnx_rdma=1`, `rdma/mlnx_shared=8`. The observed local NFS source is `100.96.128.195:/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01`. This proves submission only.
+
+The existing DP2 `critpath5.py` uses `peer=(1-dp,tp)`, so it cannot analyze DP4. `tests/integration/step5_pd/native_decode_critical_path.py` now computes the DP-group minimum across every peer at the same TP rank, selects the actual latest TP arrival, counts overlapping intervals only once, and records per-step closure and missing/mixed matches. It reads the existing compact kernel export from `/data/ycfeng/tmp/d31_diag/critpath/extract.py`; no simulator import path uses its result.
+
+```bash
+export PYTHONPATH=$PWD PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp
+ulimit -v 31457280
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_native_decode_critical_path.py tests/unit/test_native_decode_timeline.py --basetemp /data/ycfeng/tmp/d31_pytest/item5_critical01 -p no:cacheprovider -p no:logging -q
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m tests.integration.step5_pd.native_decode_critical_path /data/ycfeng/tmp/d31_diag/critpath/load_t016.json.gz --dp-size 2 --tp-size 8 --max-clock-offset-us 1000 --output /data/ycfeng/tmp/d31_item5_20261029/dp2_critical_path.json
+```
+
+Expected: synthetic DP4 selects the fourth engine when it has the shortest collective duration; missing ranks and duplicate/mixed steps cannot count as full coverage; overlap is excluded; each step's components close to its span. Actual: **21 passed**, including the existing timeline checks. Real DP2 export: **26 matched groups**, three mixed groups explicitly excluded, all 16 ranks matched, maximum absolute closure error **0.003112 µs**. All five request-count bucket body medians are unchanged from `crit5_load_t016.json` within floating-point roundoff. Detailed per-step result stays in scratch; the body comparison and pytest log are retained in evidence.
+
+Limit: the minimum peer duration estimates transport cost for diagnosis; it is not admitted as a profiling table. The 1,000 µs matching tolerance is an explicit diagnostic input, supported by the prior DP2 endpoint offsets (~150 µs); new DP4 offsets and one-to-one coverage still require inspection. Native DP4 execution, phase attribution and E2E rerun remain pending.
