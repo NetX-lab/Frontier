@@ -4,11 +4,18 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Original _02 failed before timing at EP32 constructor; recover source on CPU before a fresh _03 stage. |
 | 2026-10-29 | Record actual frozen _02 stage and sole queued job; preserve the original recipe below. |
 | 2026-10-29 | Initial draft from inspected source, approved design, and existing profile examples. Limit the first submission to one DECODE TP8/DP4/EP32 package; retain the larger grid only as later coverage. |
 
 ## Execution update — 2026-10-29 UTC
+
+Latest: constructor recovery16d83e79 is verified (71 checks/ordinary review0).
+Fresh `_03` from clean step5-d31-curves-16d83e7 passes3441 pins/four CLI dry runs;
+input JSONs remain byte-identical. Pi submitted once as exp-1030-040958-272607,
+session45484. Actual timing/quality are pending. See the stage03 report.
+The following `_02` paragraph preserves the original failure context.
 
 The parent froze this recipe at clean source `a0833acf` in
 `/data/ycfeng/Frontier/.worktrees/step5-d31-curves-a0833ac`, built and verified

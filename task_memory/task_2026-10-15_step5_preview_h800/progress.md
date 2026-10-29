@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
 | 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
 | 2026-10-29 | Record verified finite operator stage and sole queued1-H200 job; C boundary design review continues. |
@@ -258,6 +259,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b corrected stage03 — 2026-10-29 UTC
+
+- completed — Constructor correction committed16d83e79. Clean source step5-d31-curves-16d83e7 created; `_03` build/verify sessions50468/33448 exit0.3441 pins and four actual CLI dry runs pass;2304cells. Train/held-out inputs are byte-identical to the approved `_02` recipe. Source/measurement rules unchanged beyond reviewed code.
+- in-progress — Pi session45484, d31-item2b-curves-submit-1029c, submitted once as exp-1030-040958-272607 at20:09:58UTC; launcher3152888. Exact ops receipts under /data/ycfeng/tmp/step5_item2b_curves_20261029_03. Native/terminal/quality admission pending; do not rebuild either stage or resubmit.
+- completed — Pi platform identity confirms i-fengyicheng,1x1H200,step_main/non-preemptible,8CPU/32000Mi, pinned image and current-host NFS100.96.128.195; retained state Starting. No duplicate or other-job operation.
+- pending — Native scopes, CV<=5%, counts, held-out and coverage judgment before routing or G/E. See test_report_2026-10-29_item2b_curves_stage03.md.
 
 ## Item 2b EP32 constructor recovery — 2026-10-29 UTC
 

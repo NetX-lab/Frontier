@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-10-29T20:11:54.182253+00:00",
+  "name": "exp-1030-040958-272607",
+  "creator": "i-fengyicheng",
+  "status": {
+    "phase": "Starting",
+    "reason": "RJobStarting",
+    "message": "Tasks is starting: [default]",
+    "taskStatuses": {
+      "default": {
+        "pending": 1,
+        "taskStage": "stepmind-task-stage-1"
+      }
+    },
+    "taskStage": "stepmind-task-stage-1"
+  },
+  "query_errors": []
+}

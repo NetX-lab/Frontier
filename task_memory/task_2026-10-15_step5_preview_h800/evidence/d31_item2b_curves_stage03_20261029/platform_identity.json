@@ -1,0 +1,42 @@
+{
+  "name": "exp-1030-040958-272607",
+  "uid": "0338ca83-a957-42c2-8519-b86352f7afd3",
+  "creator": "i-fengyicheng",
+  "created_at": "2026-10-29T20:09:58Z",
+  "labels": {
+    "brainpp.cn/restartable": "false",
+    "quotagroup.brainpp.cn/preemptible": "no",
+    "quotagroup.brainpp.cn/quotagroup": "step_main"
+  },
+  "tasks": {
+    "default": {
+      "replicas": 1,
+      "positive_tags": [
+        "H200"
+      ],
+      "mount_annotations": {
+        "kubebrain.brainpp.cn/filestore-volume": "100.96.128.195:/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage:/data/ycfeng/tmp/step5_item2b_curves_20261029_03/stage",
+        "mount.brainpp.cn/juicefs": "s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp;s3://oss.i.shaipower.com/tenant:/mnt/shared-storage/tenant"
+      },
+      "containers": [
+        {
+          "name": "default",
+          "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+          "resources": {
+            "limits": {
+              "cpu": "8",
+              "memory": "32000Mi",
+              "nvidia.com/gpu": "1"
+            },
+            "requests": {
+              "cpu": "8",
+              "memory": "32000Mi",
+              "nvidia.com/gpu": "1"
+            }
+          },
+          "NCCL_envs": {}
+        }
+      ]
+    }
+  }
+}

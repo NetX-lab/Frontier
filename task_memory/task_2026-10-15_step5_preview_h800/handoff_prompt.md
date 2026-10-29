@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
 | 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
 | 2026-10-29 | Collect failed operator stage: EP32 constructor rejected before timing; C implemented with verification pending. |
@@ -35,23 +36,27 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — failed operator stage and C verification (2026-10-29 UTC)
+## Current continuation — corrected stage03 submitted (2026-10-29 UTC)
 
-C source/CPU verification is complete: five core files, public5/5, ordinary
-review0 findings, clean77/77 identical and519/519 cache equality. Public source
-120cc628 and fidelity936b8e79 have identical five core files. Existing runtime
-baseline27b6609f was reused. See test_report_2026-10-29_item2b_c.md.
+Main HEAD16d83e79 includes Cde385ec7 and the independent EP32 constructor fix.
+C: public5/5, ordinary review0, fresh77/77 identical and519/519 clean-cache equality.
+Constructor: exact baseline EP16pass2/EP32fail2, corrected71pass/0skip, ordinary
+review0. Do not rerun these checks. Reports are the dated C/EP32 constructor files.
 
-Original Pi21935 completed collection: job exp-1030-033947-735249 Failed,
-container/launcher exit1, zero timing rows. MoEWrapper's EP16-only guard rejects
-the approved EP32 geometry. All8 RCA reads succeeded; selected evidence is in
-evidence/d31_item2b_curves_stage_20261029. Original `_02` stage is immutable.
+New frozen root `/data/ycfeng/tmp/step5_item2b_curves_20261029_03`, stage `stage/`,
+clean source `/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7`. All3441
+hashes and four actual CLI dry runs pass. Both input JSONs equal the original
+finite recipe. Pi session45484 / name d31-item2b-curves-submit-1029c / pi_sessions
+owns sole job `exp-1030-040958-272607`, launcher3152888. Requested1 H200,
+non-preemptible/step_main. Inspect its ops/submission.json and later status/result;
+no duplicate submission and no edits to frozen stages. Keep launcher alive.
 
-Constructor recovery is verified on clean5650e2af: direct baseline EP16pass2/EP32fail2,
-then71 passing checks and ordinary review0 findings. See the EP32 constructor
-report. Commit the correction, freeze/verify/dry-run the fresh `_03` stage, then
-submit once through Pi. B prices and rejected E cadence remain unchanged;
-native timing, coverage and final G/E remain pending.
+Original `_02` job exp-1030-033947-735249 is terminal Failed, fully collected,
+zero timing rows; its8 RCA reads identify the repaired constructor guard. Do not
+restart it. Next collect `_03` worker/source identity and measured rows, then
+CV/count/held-out/domain judgment. B prices, cadence rejection and deferred items
+remain unchanged. D31.10 prohibits whole-step prediction. Canonical coverage and
+final G/E are still pending.
 
 ## Historical continuation — A3/D producer verified; covered inference next (2026-10-30)
 

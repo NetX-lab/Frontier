@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Verify EP32 constructor correction: reproduced old failure,71 checks and ordinary review0 findings; new stage next. |
 | 2026-10-29 | Verify C ordinary review, public5/5 and clean77/77 with519/519 cache equality. |
 | 2026-10-29 | Collect failed operator stage: EP32 constructor rejected before timing; C implemented with verification pending. |
@@ -139,6 +140,8 @@ task. Read these first:
 - `progress.md`: the newest entries are at the top.
 
 ### Status in plain words
+
+- **Corrected finite operator stage submitted once:** `_03` from clean16d83e79 passes3441 source hashes and four CLI dry runs; input JSONs match the approved finite recipe. Pi session45484 owns `exp-1030-040958-272607`, launcher3152888. Actual worker identity/timing and terminal state remain pending collection. See `test_report_2026-10-29_item2b_curves_stage03.md`. C and constructor checks are complete; do not repeat them.
 
 - **Finite operator stage failed before timing:** `_02` passed3441 source hashes and four CLI dry runs, then the sole1-H200 Pi job `exp-1030-033947-735249` failed in MoEWrapper's EP16-only guard with EP32 requested. Container/launcher exit1, zero timing rows. Pi collected terminal evidence and8/8 RCA reads. Preserve the frozen stage; the constructor correction is verified by direct CPU reproduction,71 passing checks and ordinary review0 findings. A new stage is next. C's five-file implementation is verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality. See test_report_2026-10-29_item2b_c.md.
 
@@ -299,7 +302,7 @@ Status as of 2026-10-30:
 - **Next** (handoff: `handoff_prompt.md`).
   1. The runtime source slice is verified; final clean27b6609f fidelity, ordinary
      review and affected checks are complete. Do not repeat them.
-  2. The finite DECODE TP8/DP4/EP32 job failed and is fully collected. The wrapper guard correction is source/CPU verified (71 checks, ordinary review0); commit and verify/dry-run a fresh stage before one Pi submission.
+  2. The finite DECODE TP8/DP4/EP32 job failed and is fully collected. The wrapper guard correction is source/CPU verified (71 checks, ordinary review0); fresh `_03` is verified and submitted once as exp-1030-040958-272607. Collect that exact job without reusing either stage.
      Measure L2-evicted source-local pairs, empty scopes, count-domain vertices
      and held-out queries. Require CV<=5% and report each intended input gap
      before switching routing or rerunning clean G/E.

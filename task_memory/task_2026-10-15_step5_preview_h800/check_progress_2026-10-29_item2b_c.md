@@ -8,7 +8,7 @@
 
 ## 1. 规划完成情况
 
-**汇总：** PASS 8｜BLOCKED/FAILED/SKIPPED 3｜TODO 1
+**汇总：** PASS 9｜BLOCKED/FAILED/SKIPPED 3｜TODO 2
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -21,6 +21,8 @@
 | 有限stage准备、单次提交和收取 | PASS | 3441 pins、四条dry run、终态与8/8 RCA |
 | H200 operator measurements | FAILED | 原_02在constructor被拒绝；0/2304 rows |
 | EP32 constructor恢复 | PASS | 原失败已复现，修正71 checks/ordinary review0 |
+| 新stage03准备与单次提交 | PASS | clean16d83e79、3441pins、四条dry run、exp-1030-040958-272607 |
+| stage03实际测量和admission | TODO | 平台Starting；worker与测量待收取 |
 | Item2b C | PASS | public5/5、review0、clean77/77与519/519 cache相同 |
 | Item5 residual/最终G/E | TODO | 尚无新测量输入；最终10% gate未完成 |
 | B与既有暂缓项 | SKIPPED | 保持原决定 |
@@ -28,7 +30,7 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** 45ee4452与上一stage checkpoint至本轮收取｜**当前前沿：** C和constructor已验证；新stage。
+**检测窗口：** 45ee4452与上一stage checkpoint至本轮收取｜**当前前沿：** C/constructor/新stage已验证；收取当前测量。
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
@@ -55,12 +57,12 @@
 **接下去的路线：**
 1. C：验证已完成，单独commit；不重复已完成public/fidelity。
 2. Constructor：71 checks与review已通过，独立commit后构建新stage。
-3. 新stage：verify、dry run后通过Pi单次提交 → 完成标志：实际timing、CV与held-out判断；不重用失败stage。
+3. 新stage已verify/dry run并通过Pi单次提交；收取exp-1030-040958-272607 → 完成标志：实际timing、CV与held-out判断；不重用失败stage。
 
 **暂缓事项：** DP2 probe、moe_dp4_late_join、selector failures、FP8、PREFILL output host time、simulator wall time，继续记在plan.md。
 
 ## 4. 最值得关注的 3 点
 
-1. GPU失败发生在第一行测量之前，不能以dry run代替真实constructor验证。
+1. 原GPU初始化失败已修正；新stage已单次提交，继续核对实际worker和业务结果。
 2. C与constructor的review/CPU已完成；不重跑已完成A3/D/C验证。
 3. 有限DECODE operator inputs不等于canonical coverage，G/E仍待实际测量支撑。
