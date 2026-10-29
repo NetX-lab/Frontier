@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Verify fresh collective03 with production output layout, 16 exits and actual shell sequencing. |
 | 2026-10-29 | Record failed native-probe startup after control timing; CPU reproduction and all original control rows retained. |
 | 2026-10-29 | Record source/topology/shell verification and successful sequence dry-run. |
 | 2026-10-29 | Verify profiler observation fields and record environment limits before the GPU experiment. |
@@ -130,3 +131,53 @@ failures. **PASS** against the explicitly recorded expectations. `git diff --che
 This check rereads local artifacts only; it does not repeat a completed run or establish runtime
 acceptance. Pi `d31-dp4-collective-recovery-1029b` is preparing the new stage and actual CPU
 command/coordination checks. New GPU execution, new prices and G/E reruns are **NOT RUN**.
+
+## Collective03 recovery preparation and verification
+
+The lead rejected `d31_item5_collective02` before submission. Its CPU fixture placed node zero
+at the common output root even though `worker.prepare_output` places every node, including node
+zero, under `node_<rank>` for this four-node job. A fixture-driven source change then moved the
+common job/result/transport artifacts under node zero and constructed incorrect nested log paths.
+Earlier check-script errors also omitted the repo import path/master address and sorted the
+16 expected exits incorrectly. Pi was stopped at this CPU checkpoint (`exit 130`); no GPU was
+submitted. The prior stage remains intact and is not admitted by its last synthetic PASS result.
+
+The lead made a small direct correction to avoid another execution handoff: restore the existing
+common-root ownership, clone the prepared job with a scratch-only output path in the CPU test,
+and call the real `worker.prepare_output` on all four threads. The new check explicitly verifies
+node-zero placement and common result ownership. A recording Bash environment executes the actual
+`run_sequence.sh`: successful commands reach all four phases despite image-evidence failure;
+a simulated before5 exit 7 reaches only control5/before5 and returns 7. Actual collective native
+failures are separately injected into real `worker.run_phase` across four node threads.
+
+New stage (the sole next submission candidate):
+`/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03`.
+Source remains clean `dde68f925577fed3755217c6b96cd5177f34ea5a`. Four outputs end
+`_20261029c`. Scope, 4×8 non-preemptible H200/step_main, image, benchmark grid, calls/repeats,
+NCCL environment and 1800 s outer timeout retain the reviewed design. New task code is 117 lines
+plus its shell wrapper and existing preparation/submission mechanism; no shared source changed.
+
+Exact preparation/check commands (main-worktree cwd; Python 3.10.6; no conda activation):
+
+```bash
+ulimit -v 31457280
+timeout 60s env PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery03/prepare_recovery.py /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9
+timeout 60s env PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery03/check_recovery.py > /data/ycfeng/tmp/d31_item5_collective_recovery03/check.log 2>&1
+```
+
+Expected and actual: **38/38 PASS**, exit 0. Included: four actual benchmark `--list-cases`
+commands, expected measurement rows 30/36/36/36 and kernel rows 10/12/12/12; each job's source
+and topology; identical selected configs except calls/output; driver 570/580 recipes with
+inherited NCCL variables; 16 successful collective exits in the real node-directory layout;
+node failure propagation; both actual-shell cases; source/runtime/transport/image auxiliary
+faults nonblocking; dry-run with StepMind imports blocked; no stage runtime/submission/cache
+markers. Full per-check commands and results: `evidence/d31_item5_collective_recovery03/check_recovery_report_20261029c.json`.
+The check invokes the exact `submit_sequence.py --dry-run` and compares its JSON with the
+prepared plan. All 24 frozen files are archived alongside it under `stage/`.
+
+Lead source review: common versus per-node ownership, subprocess scope, output confinement,
+image receipts, driver ordering, native exits and outer timeout match the accepted design.
+No remaining source finding in the next submission candidate. These are CPU checks; actual
+GPU identity, kernel timelines, CV and all four business outcomes still need the one new run.
+No predictor input changed, no G/E rerun; the prior 77/77 fidelity evidence remains current for
+unchanged simulator code and was not rerun for task-only launcher changes.

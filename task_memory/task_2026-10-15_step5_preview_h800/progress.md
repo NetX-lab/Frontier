@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Reject fixture-driven collective02 change; verify and archive new collective03 with 38 CPU checks. |
 | 2026-10-29 | Reconcile completed failure RCA and count review; recovery design is the current work. |
 | 2026-10-29 | Record the collective job failure after control timing and retain local phase exits; RCA is pending. |
 | 2026-10-29 | Verify the frozen four-invocation stage and assign its sole submission to Pi. |
@@ -234,6 +235,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 5 collective recovery CPU milestone (2026-10-29)
+
+- completed — Recovery design Proceed and initial failure/count archive committed as `c0bd2d6b`. No simulator or price change.
+- failed / CPU preparation — Pi `d31-dp4-collective-recovery-1029b` used an incorrect node-zero output fixture and adjusted the launcher to it. The lead stopped that CPU executor (`exit 130`), rejected stage02, and preserved it. No GPU submission occurred. The fixture, not production output ownership, required correction.
+- completed — Small lead correction restores common-root artifacts and exercises real `worker.prepare_output` with scratch job outputs. Fresh `d31_item5_collective03`, outputs `_20261029c`, preserves old stages and benchmark plans. The 38 checks pass, including actual shell sequencing, 16 node exits, failure propagation, auxiliary isolation, source/driver bindings, four CLI lists and inert dry-run. Evidence: `evidence/d31_item5_collective_recovery03/`; exact commands in the collective test report.
+- completed — check-progress correction after the fixture retry loop: fix the test's production boundary, stop expanding checks after this pass, proceed to the reviewed measurement. G/E unchanged, no native timeline repeat.
+- pending — Through Pi, submit this exact stage once on 32 H200/step_main/non-preemptible, retain launcher and inspect all four outputs; scope/CV analysis then decides the correction/G rerun.
 
 ## Item 5 collective failure and retained diagnostics (2026-10-29)
 

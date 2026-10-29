@@ -1,0 +1,65 @@
+{
+  "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9",
+  "sequence": "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03",
+  "jobs": [
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/control5/job.json",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/before5/job.json",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/single1/job.json",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/after5/job.json"
+  ],
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "resources": {
+    "cpu": 32,
+    "gpu": 8,
+    "mem_gb": 128,
+    "replica": 4,
+    "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "positive_tags": [
+      "H200"
+    ],
+    "extra_requirements": [],
+    "mounts": [
+      "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
+    ],
+    "preemptible": false,
+    "envs": {
+      "DISTRIBUTED_JOB": "true",
+      "MASTER_PORT": "29610",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    },
+    "task_anti_affinities": [
+      "hard/default"
+    ],
+    "command": "{COMMAND}",
+    "task_specs": {
+      "default": {
+        "is_critical": true
+      }
+    }
+  },
+  "command": "timeout 1800 bash /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective03/run_sequence.sh",
+  "charged_group": "step_main",
+  "expected_wall_minutes": 30,
+  "expected_gpu_hours": 16,
+  "expected_measurements": [
+    30,
+    36,
+    36,
+    36
+  ],
+  "expected_kernel_rows": [
+    10,
+    12,
+    12,
+    12
+  ],
+  "expected_node_exits": 16,
+  "launch_scope": "collective_only",
+  "native_probe_execution": "not_run",
+  "phase_deadline_seconds": 900,
+  "phase_deadline_semantics": "Bounds each node's wait in worker.run_phase for the four collective exit records of that phase. The collective subprocess itself has no per-phase shell timeout.",
+  "outer_timeout_seconds": 1800,
+  "outer_timeout_semantics": "timeout(1) around the entire four-phase sequence. set -e stops the sequence at the first nonzero phase."
+}

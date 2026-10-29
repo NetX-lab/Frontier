@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record collective03 CPU acceptance and next sole measurement; preserve rejected stage02. |
 | 2026-10-29 | Replace the failed collective submission with its reviewed-scope recovery dependency. |
 | 2026-10-29 | Replace the invalid half-wave kernel-count premise with the completed 2,654-count review. |
 | 2026-10-29 | Record verified collective stage and retain group-minimum statistics as diagnostic pending DP endpoint evidence. |
@@ -474,9 +475,10 @@ Calibration order for E, after the first error table:
       `d31-dp4-collective-submit-1029a` submitted `exp-1029-193456-740626`, which Failed at
       11:46:54 UTC: control5 completed, then an unrelated position-bound native probe rejected
       legacy token-vector arguments. RCA and CPU reproduction are complete. No launcher remains
-      active. Recovery: review the final design section, prepare a new task-local launcher that
-      runs only the existing collective CLI, verify four-node coordination/soft gates/actual
-      commands and dry-run, then submit once through Pi. Recollect all four invocations in the
+      active. Recovery: final design review Proceed; the new `d31_item5_collective03` launcher runs only the existing
+      collective CLI and passes 38 CPU checks (real four-node output/exit coordination, soft
+      gates, actual commands and dry-run). Stage02 was rejected for a fixture-driven output
+      layout change and remains unsubmitted. Submit stage03 once through Pi. Recollect all four invocations in the
       same new allocation. Old control data remain separate. Event-time increases alone cannot
       admit a price; graph boundaries and peer waits remain separate.
 

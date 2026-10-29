@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record 38 passing recovery CPU checks; stage03 is the only submission candidate. |
 | 2026-10-29 | Record failed collective job, completed RCA/count review and recovery before a new stage. |
 | 2026-10-29 | Record collective observation commit and verified same-allocation experiment; prediction acceptance unchanged. |
 | 2026-10-29 | Native Item 5 succeeded; update active status and next action to local phase attribution. |
@@ -253,8 +254,9 @@ Status as of 2026-10-29:
      control5 completed; the following native probe rejected legacy token-vector arguments
      under position routing. RCA is complete and the launcher exited. Existing control rows
      30/30 and kernel records 10/10 are preserved; no burst comparison or new price exists.
-     Banach accepted the recovery design. Pi prepares a new stage, CPU verify and dry-run, then one
-     new Pi submission of all four invocations on 32 non-preemptible H200. The count review
+     Banach accepted the recovery design. Fresh `d31_item5_collective03` passes 38 CPU checks
+     and dry-run; the lead corrected a node-zero fixture error and rejected unsubmitted stage02.
+     Next is one Pi submission of all four invocations on 32 non-preemptible H200. The count review
      corrects 1,400 to 2,654 explicit gaps; inclusive attention gaps must not be charged twice.
      Inspect scope/CV/kernel evidence before a concrete correction and G rerun. Do not repeat
      the completed native timeline or reuse the failed stage.
