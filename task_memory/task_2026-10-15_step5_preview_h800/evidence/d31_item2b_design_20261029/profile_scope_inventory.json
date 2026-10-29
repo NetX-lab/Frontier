@@ -1,0 +1,90 @@
+{
+  "observed_at_utc": "2026-10-29T14:23:46.443340+00:00",
+  "source_commit": "a5d59bd8d37d677990e56177a988cdb75baba1d9",
+  "python": "3.10.6",
+  "kind": "SOURCE_AND_RETAINED_METADATA_INSPECTION_ONLY",
+  "tables": [
+    {
+      "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/moe.csv",
+      "row_count": 340,
+      "missing_scope_rows": 0,
+      "identity_columns": [
+        "moe_native_backend",
+        "moe_native_experts_class",
+        "measurement_type",
+        "moe_routed_precision"
+      ],
+      "identities": [
+        {
+          "values": [
+            "DEEPGEMM",
+            "TritonOrDeepGemmExperts",
+            "CUDA_EVENT",
+            "fp8"
+          ],
+          "rows": 170
+        },
+        {
+          "values": [
+            "TRITON",
+            "TritonExperts",
+            "CUDA_EVENT",
+            "bf16"
+          ],
+          "rows": 170
+        }
+      ],
+      "native_physical_context_columns": []
+    },
+    {
+      "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/moe_kernel_only.csv",
+      "row_count": 340,
+      "missing_scope_rows": 0,
+      "identity_columns": [
+        "moe_native_backend",
+        "moe_native_experts_class",
+        "measurement_type",
+        "moe_routed_precision"
+      ],
+      "identities": [
+        {
+          "values": [
+            "DEEPGEMM",
+            "TritonOrDeepGemmExperts",
+            "KERNEL_ONLY",
+            "fp8"
+          ],
+          "rows": 170
+        },
+        {
+          "values": [
+            "TRITON",
+            "TritonExperts",
+            "KERNEL_ONLY",
+            "bf16"
+          ],
+          "rows": 170
+        }
+      ],
+      "native_physical_context_columns": []
+    }
+  ],
+  "linear_repeat_sites": [
+    {
+      "path": "frontier/profiling/linear_op/linear_op_wrapper.py",
+      "line": 80,
+      "code": "GPTModel(model_config, num_tensor_parallel_workers, ACTIVE_STEPS if self.profile_method == ProfileMethod.RECORD_FUNCTION.value else 1, pad_vocab_size=self.pad_vocab_size, profiling_plan=self.profiling_plan)"
+    },
+    {
+      "path": "frontier/profiling/linear_op/linear_op_impl.py",
+      "line": 1173,
+      "code": "range(self.num_repeat_steps)"
+    }
+  ],
+  "limitations": [
+    "No new profile collected and no timing or CV admission inferred.",
+    "CSV scope presence does not establish selected runtime model metadata; E still requires runtime tests.",
+    "The current unbound tables lack per-point native_context/routing_input; they must not be relabeled as position measurements.",
+    "G/E w02 still run from the unchanged c6526b39 checkout."
+  ]
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Retain startup configuration checks and exact w01 acceptance reference values. |
 | 2026-10-29 | Record clean source, exact launch commands and pending G/E acceptance. |
 
 ## Scope and expected result
@@ -17,6 +18,10 @@ may decide the comparison; the prior 32.232165 ms dummy diagnostic cannot.
 Acceptance: G TTFT absolute relative error improves over w01_q2 (-8.0% mean),
 and every E comparison row stays within 5.4%. Report all 14 rows at 30% and 10%;
 E remains exploratory because DP2 host-probe acceptance is deferred.
+The exact G reference error is -0.07988164158741655 (1085.6276318205762 ms
+versus 1179.878242722528 ms); improvement means a smaller absolute relative
+error. E's retained maximum is 0.05359891368782368 at TTFT p95; the stated
+continuation acceptance band remains 0.054 on all 14 rows.
 
 ## Exact commands and environment
 
@@ -53,6 +58,10 @@ request metrics and timing. Diagnostic ledgers and traces are disabled.
 | E | 978137 | /data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave | RUNNING; no metrics verdict yet |
 
 Launch JSON and runner are archived in `evidence/d31_item4_w02_20261029/`.
+`startup_verification.json` confirms eight configuration conditions per case
+at 14:17:58 UTC: measured backend, balanced routing, P/D queue=2, measured
+compute, diagnostics off, independent cache and the original cadence profile.
+Original simulator PIDs are 978278 (G) and 978280 (E).
 Scratch root also holds `<case>_w02_wave.wrapper.log`, `.pid`, and later `.exit`.
 The experimental-architecture warning appeared at startup on both sides. No new
 failure or final result has been observed at this checkpoint.

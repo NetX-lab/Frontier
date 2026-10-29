@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Complete Item 2b preparation review; apply E/L2 conditions and retain the A3/D coverage-design follow-up while original G/E runs continue. |
 | 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
 | 2026-10-29 | Reconcile the completed c6526b39 commit and clean G/E run checkout. |
 | 2026-10-29 | Resume the diagnosed PREFILL family correction, review and current-revision fidelity. |
@@ -244,6 +245,15 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b preparation review complete (2026-10-29)
+
+- `completed / retained metadata`: a bounded Python CSV/AST inspection verifies 680/680 rows across merged04 MoE event/kernel tables have native backend/class identity. Each file contains 170 FP8 DEEPGEMM/TritonOrDeepGemmExperts and 170 BF16 TRITON/TritonExperts rows. Neither contains position native-context columns. Evidence `evidence/d31_item2b_design_20261029/profile_scope_inventory.json`; exact command and limits in `test_report_2026-10-29_item2b_design.md`.
+- `completed / design and ordinary review`: Dalton delivered `review_2026-10-29_item2b.md`; the lead applied its conditions in `design_2026-10-29_item2b.md`. E selects the active grouped model before omitting both shuffle duration/count, including callers that query shuffle first. L2 retains the existing GPTModel loop and evicts before every internal repeat, preserving outer embedding/MTP observations; all actual MoE collectors and repeated physical-cell samples are covered. The operator staging owner is profiling/step5/job.py and common/step5_job.py. Reviewer is closed.
+- `pending / A3/D design`: source intervals already exist, but exact-native and operator-curve coverage need one explicit discriminator across registration, constructor, features and queries. Existing load features omit gathered physical width. Prepared/full-native scope and reachable empty launches need matching measurements. Do not switch the runner or weaken exact receipts. This does not block E/L2 after Item 4's verdict. B/C disposition remains no new B price and only two small C stage-owned gaps.
+- `in-progress / Item 4`: original G/E w02 PIDs remain active; no terminal metrics or cadence verdict. Startup evidence confirms eight settings per case. The exact G w01_q2 absolute relative-error reference is 0.07988164158741655; E remains bounded by the stated 0.054 band on all 14 rows. Source, input tables and completed tests are unchanged.
+- `verification / limits`: source/design checks only; no GPU action, simulator code change, new tests or rerun of completed validation. Default 77/77 and its official clean-cache limitation remain as recorded. For future required fidelity runs, absent cache directories and fresh output labels allow --clean-cache without deleting existing files.
+- `quick iterations`: the first inspection used the unavailable bare `python`; `python3` read the records successfully. A draft document-edit command had a Python string SyntaxError before any write; the corrected script applied the reviewed changes. One guessed source path was absent; rg located the existing owner. These were local inspection/edit errors, not G/E failures.
 
 ## Item 4 clean G/E w02 running (2026-10-29)
 
