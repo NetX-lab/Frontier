@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
+| 2026-10-29 | Reconcile the completed c6526b39 commit and clean G/E run checkout. |
 | 2026-10-29 | Resume the diagnosed PREFILL family correction, review and current-revision fidelity. |
 | 2026-10-29 | Complete native host-bound review; preserve conditional scope and continue dummy pricing. |
 | 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
@@ -243,13 +245,23 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Item 4 clean G/E w02 running (2026-10-29)
+
+- `completed / source`: verified clean detached checkout `/data/ycfeng/Frontier/.worktrees/step5-d31-family-c6526b3` at `c6526b391c0d9911858570efebf12af2cdb12a37`. The already verified core step is committed; no tests or completed GPU diagnostics were repeated.
+- `in-progress / G`: launched at 14:11:20 UTC with wrapper PID `978135`, output `/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave`.
+- `in-progress / E`: launched at 14:11:20 UTC with wrapper PID `978137`, output `/data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave`.
+- Both use `/data/ycfeng/tmp/d31_e06_run/run_w02.sh <clean-repo> <case> wave`, unchanged options05 host-wave files, independent caches, 30 GiB virtual-memory limits and 36,000 s timeouts. Wrapper logs, PID files, launch JSON and `.exit` records stay in that scratch root. Launch receipts and the exact runner are retained in `evidence/d31_item4_w02_20261029/`.
+- `pending / acceptance`: inspect complete request metrics and both 30%/10% comparisons. Cadence requires G TTFT improvement over w01_q2 and all E rows within 5.4%; E remains exploratory. No gate claim until the runs finish. See `test_report_2026-10-29_item4_w02_reruns.md`.
+- `next / independent preparation`: prepare Item 2b design from retained operator and source evidence while these CPU runs execute. Apply no new simulator or pricing changes to the frozen run checkout. No GPU job is active.
+
 ## Item 4 family correction verified (2026-10-29)
 
 - `completed / code step`: measured Step PREFILL uses its bound FULL/PIECEWISE source-forward mode for non-attention KERNEL_ONLY selection, including EP queries. Shared manager independently initializes that family from PREFILL's inputs/contracts. NONE, default/synthetic, PD-AF precedence and DECODE remain unchanged. Two core files, 20 additions/1 deletion; no config, timing table, cadence, routing or collective change. Curie found the initializer omission in design and accepted its exact source fix.
 - `verified / actual DES`: first all-dummy FULL stage 32.232165046237 ms, 92 attention +4 dense +88 MoE components sum 32.232165046235 ms (residual 1.88e-12 ms); 92/92 attention-root records unchanged. Native diagnostic mean 32.091950 ms gives +0.140215 ms / +0.436917%. No whole-step price enters prediction. An initial checker omitted dense calls after attention-only prediction; the corrected observation closes without changing runtime values.
 - `verified / regression`: selector baseline 9 target failures/18 controls; corrected selector27 and independent manager25 pass. Affected candidate179 passed/10 failed; three public fixture failures were missing kernel input files, corrected with separate labelled inputs and3/3 passing rerun. Final applicable result234 passing checks, same7 deferred failures as baseline, no new unresolved failure. Reports preserve every failed attempt and exact command.
 - `verified / default numerical fidelity`: fresh 26cc28ea baseline and exact two-file candidate patch produce77/77 identical cases. Both observed cache lists match519/519. Official compare returns1 because --clean-cache was omitted; its cache-clean flag remains UNVERIFIED. Separate listing/source verification and unchanged raw manifests make the scope explicit; no cache deletion or rerun was used to relabel it. Evidence `/data/ycfeng/tmp/d31_item4_family_fidelity/` and `evidence/d31_item4_family_fix_20261029/`.
-- `pending`: scoped commit, clean G/E with unchanged host profiles, compare against w01_q2; E must stay within5.4% and remains exploratory. Item5 device residual and Item2b remain open. Completed GPU jobs are not rerun. `test_report_2026-10-29_item4_family_fix.md` is the detailed record.
+- `completed / commit`: `c6526b39` contains the verified family correction and tests. Clean run checkout `step5-d31-family-c6526b3` is at that revision with empty Git status.
+- `pending`: clean G/E with unchanged host profiles, compare against w01_q2; E must stay within5.4% and remains exploratory. Item5 device residual and Item2b remain open. Completed GPU jobs are not rerun. `test_report_2026-10-29_item4_family_fix.md` is the detailed record.
 
 ## Item 4 native host run-ahead review complete (2026-10-29)
 

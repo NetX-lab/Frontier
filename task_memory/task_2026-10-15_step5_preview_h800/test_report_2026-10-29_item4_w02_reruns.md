@@ -1,0 +1,65 @@
+# Test report: Item 4 clean G/E w02 wave reruns
+
+## Modification History
+
+| Date | Change |
+| --- | --- |
+| 2026-10-29 | Record clean source, exact launch commands and pending G/E acceptance. |
+
+## Scope and expected result
+
+Run the frozen full workload with the reviewed PREFILL family correction in
+`c6526b391c0d9911858570efebf12af2cdb12a37`. Keep queue=2, merged04 operator tables,
+measured collectives and existing options05 host-wave profiles. No whole-step
+measurement is used as a price (D31.10). Only the full formal request results
+may decide the comparison; the prior 32.232165 ms dummy diagnostic cannot.
+
+Acceptance: G TTFT absolute relative error improves over w01_q2 (-8.0% mean),
+and every E comparison row stays within 5.4%. Report all 14 rows at 30% and 10%;
+E remains exploratory because DP2 host-probe acceptance is deferred.
+
+## Exact commands and environment
+
+Clean source worktree: `/data/ycfeng/Frontier/.worktrees/step5-d31-family-c6526b3`.
+Empty Git status and the full commit above were checked immediately before launch.
+CPU only; no GPU allocation. Both commands started at 2026-10-29T14:11:20Z.
+
+```bash
+bash /data/ycfeng/tmp/d31_e06_run/run_w02.sh /data/ycfeng/Frontier/.worktrees/step5-d31-family-c6526b3 h200_64 wave
+bash /data/ycfeng/tmp/d31_e06_run/run_w02.sh /data/ycfeng/Frontier/.worktrees/step5-d31-family-c6526b3 h200_32 wave
+```
+
+The retained runner is `evidence/d31_item4_w02_20261029/run_w02.sh`.
+Python: `/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python`, 3.10.6.
+TMPDIR=/data/ycfeng/tmp; PYTHONDONTWRITEBYTECODE=1; PYTHONPATH is the clean checkout;
+OMP_NUM_THREADS=OPENBLAS_NUM_THREADS=MKL_NUM_THREADS=1. Each run sets
+`ulimit -v 31457280` and `timeout 36000s`. Each output directory has its own cache.
+Options: `/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_<case>_host_wave.json`.
+Native references: `evidence/d31_h200_64_sweep02_native_metrics.json` (G) and
+`evidence/d31_h200_32_sweep03_native_metrics.json` (E).
+
+The wrapper invokes `frontier_workload.py run --case <case> --measured-collectives
+--predictor-options <options> --output-dir <output>`, then `compare --frontier
+<output>/frontier_summary.json --native <reference> --gate <0.3|0.1> --output
+<output>/compare_gate_<gate>.json`. It preserves compare return codes independently
+of its process exit. The output records the simulator command, source revision,
+request metrics and timing. Diagnostic ledgers and traces are disabled.
+
+## Observed status and evidence
+
+| Case | Wrapper PID | Output path | Status |
+| --- | ---: | --- | --- |
+| G | 978135 | /data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave | RUNNING; no metrics verdict yet |
+| E | 978137 | /data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave | RUNNING; no metrics verdict yet |
+
+Launch JSON and runner are archived in `evidence/d31_item4_w02_20261029/`.
+Scratch root also holds `<case>_w02_wave.wrapper.log`, `.pid`, and later `.exit`.
+The experimental-architecture warning appeared at startup on both sides. No new
+failure or final result has been observed at this checkpoint.
+
+## Limitations
+
+The earlier 77/77 numerical fidelity result is reused: no core code changed after
+its verification. Its official clean-cache flag remains UNVERIFIED; this run does
+not relabel that prior result. Item 5 device residual remains unresolved. Neither
+cadence nor E's host profile is newly accepted until the applicable evidence is read.

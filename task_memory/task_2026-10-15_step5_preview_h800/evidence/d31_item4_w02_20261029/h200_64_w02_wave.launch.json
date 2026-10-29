@@ -1,0 +1,18 @@
+{
+  "command": [
+    "bash",
+    "/data/ycfeng/tmp/d31_e06_run/run_w02.sh",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-family-c6526b3",
+    "h200_64",
+    "wave"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-family-c6526b3",
+  "source_commit": "c6526b391c0d9911858570efebf12af2cdb12a37",
+  "source_dirty": false,
+  "started_at": "2026-10-29T14:11:20.902728+00:00",
+  "pid": 978135,
+  "wrapper_log": "/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave.wrapper.log",
+  "output_dir": "/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave",
+  "exit_record": "/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave.exit",
+  "gpu_count": 0
+}

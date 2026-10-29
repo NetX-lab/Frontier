@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
+| 2026-10-29 | Reconcile the completed c6526b39 commit and clean G/E run checkout. |
 | 2026-10-29 | Preserve reviewed native bounds and their coverage limits; continue Frontier component split. |
 | 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
 | 2026-10-29 | Close the queue diagnostic with no price admission; resume Item 4 step 4 from retained evidence. |
@@ -22,8 +24,8 @@
 
 ## Current continuation — Item 4 family fix verified (2026-10-29)
 
-This section supersedes all older continuation blocks below. Main source remains
-26cc28ea plus the reviewed two-file family patch until the next scoped commit.
+This section supersedes all older continuation blocks below. Main source is committed as `c6526b39`; the reviewed two-file patch and its
+verification are complete. Do not repeat this code step.
 Core and tests are complete: non-attention captured PREFILL KERNEL_ONLY selection,
 independent PREFILL manager initialization, actual first dummy32.232165ms with
 1.88e-12ms component closure and92 unchanged attention roots. Regression234 passes
@@ -32,8 +34,13 @@ across final applicable invocations, same7 deferred failures. Numerical fidelity
 for omitted --clean-cache; raw flags/manifests are unchanged. See
 `test_report_2026-10-29_item4_family_fix.md` and its evidence.
 
-Next: scoped commit, then clean G/E wave reruns via prepared
-`/data/ycfeng/tmp/d31_e06_run/run_w02.sh <clean-repo> <h200_32|h200_64> wave`.
+Clean G/E w02 wave runs are active from clean `step5-d31-family-c6526b3`,
+started 14:11 UTC. G wrapper PID 978135; E wrapper PID 978137. Read
+`/data/ycfeng/tmp/d31_e06_run/h200_{64,32}_w02_wave.launch.json`, wrapper logs,
+output folders and `.exit` files before any action; do not duplicate the runs.
+Runner: `/data/ycfeng/tmp/d31_e06_run/run_w02.sh <clean-repo> <case> wave`.
+Next: collect both results, then decide cadence; Item 2b design can be prepared
+while these CPU runs execute, without changing their source or inputs.
 Do not repeat completed native/collective/queue runs or the native/dummy attribution.
 No GPU job is active. Item5 device residual remains; Item2b follows Item4.
 Accept cadence only if G TTFT improves on w01_q2 and E stays within5.4% on every row;

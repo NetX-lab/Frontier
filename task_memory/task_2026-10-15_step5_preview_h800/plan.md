@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
 | 2026-10-29 | Verify PREFILL graph-family initialization/selection, actual DES and 77/77 numerical fidelity; clean G/E next. |
 | 2026-10-29 | Complete native host-bound review; preserve conditional scope and continue dummy pricing. |
 | 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
@@ -458,7 +459,10 @@ Calibration order for E, after the first error table:
       PREFILL forwards. Review and regression are complete; actual all-dummy DES is32.232165ms with92 unchanged
       attention roots and full component closure. Default numerical fidelity is77/77;
       observed cache names519/519 match, with the original clean-cache flag unverified.
-      Commit this verified code step, then clean G/E.
+      `c6526b39` commits this verified code step. Clean G/E w02 wave runs started
+      at 14:11 UTC from `step5-d31-family-c6526b3`; results are pending.
+      Item 2b design may be prepared during these CPU runs; changes and new
+      profiling inputs follow the Item 4 result so its comparison stays isolated.
    Two smaller DP4 parts stay open: Frontier's solo prefill is about 60 ms above the native
    minimum, and the prefill-to-first-token handoff is about 28 ms low.
 5. DP4 decode device-body gap (opened 2026-10-29; diagnostic evidence in `progress.md`). At

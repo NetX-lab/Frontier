@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Start clean c6526b39 G/E w02 wave reruns; preserve the cadence acceptance gate. |
+| 2026-10-29 | Reconcile the completed c6526b39 commit and clean G/E run checkout. |
 | 2026-10-29 | Verify PREFILL graph-family initialization/selection, actual DES and 77/77 numerical fidelity; clean G/E next. |
 | 2026-10-29 | Complete conditional native bounds; prioritize dummy cost attribution over an assumed capacity. |
 | 2026-10-29 | Verify Item 4 real-batch join; continue native bounds and dummy component attribution. |
@@ -128,7 +130,7 @@ task. Read these first:
 
 Status as of 2026-10-29:
 
-- **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native bounds and the 112 ms component split are complete with explicit limits. The family correction is implemented and reviewed, with actual 32.232165 ms DES closure and 77/77 identical default results. Both cache listings match 519/519; the official cache-clean flag remains unverified because --clean-cache was omitted. Clean G/E is next. See test_report_2026-10-29_item4_family_fix.md. Report `test_report_2026-10-29_item4_join.md`.
+- **Item 4 join complete:** both retained logs now recover 16/16 real batches with unchanged dummy summaries. Native bounds and the 112 ms component split are complete with explicit limits. The family correction is committed as `c6526b39` and reviewed, with actual 32.232165 ms DES closure and 77/77 identical default results. Both cache listings match 519/519; the official cache-clean flag remains unverified because --clean-cache was omitted. Clean G/E w02 wave runs started at 14:11 UTC from `step5-d31-family-c6526b3`; results are pending. See test_report_2026-10-29_item4_family_fix.md. Report `test_report_2026-10-29_item4_join.md`.
 
 - **Latest completed diagnostic:** queue job exp-1029-211126-168000 Succeeded at 13:14:04 UTC; 9 numeric rows, 864 profiler samples, four zero exits. The single-call event increment reproduces but CV and profiler drift prevent new pricing. Codex review accepts ending this diagnostic branch without another campaign. Item 5 correction/G remains unresolved. Next: Item 4 step 4 from retained host/wave evidence, then remaining Item 2b. See `test_report_2026-10-29_item5_queue_diagnostic.md`. No task GPU job remains active.
 
@@ -262,8 +264,8 @@ Status as of 2026-10-29:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Item 4 step 4: commit the verified family correction,
-     and run clean G/E with the existing cadence inputs. The actual first all-dummy stage
+  1. Item 4 step 4: collect the running clean G/E w02 wave results at `c6526b39`
+     with the existing cadence inputs (PIDs 978135 / 978137). The actual first all-dummy stage
      is 32.232165 ms with complete component closure and 92 unchanged attention roots.
      Native bounds and the old 112 ms attribution are complete; do not repeat them.
   2. Accept cadence only if G TTFT improves over w01_q2 and all E errors stay within 5.4%.
