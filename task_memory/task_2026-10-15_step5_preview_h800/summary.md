@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Update the current status: item 4 reruns (queue of two kept: G TTFT −8.0%, TPOT −10.2%; E within 5.4%; the cadence is not admitted), item 5 (DP4 device-body gap) opened, next steps and the handoff rewritten. |
 | 2026-10-27 | Update the current status: item 3 done (E host within 4.1%, G host TTFT −12.9%, TPOT −9.6%), item 4 (DP wave tail) opened, next steps rewritten. |
 | 2026-10-27 | Update the current status: h200_32 sweep03 result and E against it (14/14 pass, TPOT −13.9%), item 3 Frontier side implemented and checked. |
 | 2026-10-27 | Update the current status: h200_64 780 s sweep result and G against it (14/14 pass), h200_32 sweep03 running, item 3 design reviewed and revised (23 hooks / 46 writes). |
@@ -110,7 +111,7 @@ task. Read these first:
 
 ### Status in plain words
 
-Status as of 2026-10-27:
+Status as of 2026-10-29:
 
 - **Native reference results.**
   - H200 32 GPUs (step C, routing image): TTFT 1,083.7 ms, TPOT 61.7 ms, E2E 64.25 s, total
@@ -201,6 +202,19 @@ Status as of 2026-10-27:
   - Frontier gap: Frontier runs the dummy steps, but it finishes each one before the engine's
     next pass, so a new request never waits behind queued dummy work
     (`test_report_2026-10-27_h200_64_ttft_wave_tail.md`).
+- **Calibration item 4, result (2026-10-29,
+  `test_report_2026-10-29_item4_w01_reruns.md`).** A PREFILL batch queue of two steps, as in
+  native async scheduling, is kept. With it G is at TTFT −8.0% (p95 −14.2%), TPOT −10.2%,
+  E2E −10.1%, throughput +3.7%, and fails 6 of 14 rows at the 10% gate; E passes all 14 rows
+  (within 5.4%, exploratory). Pacing the dummy steps at the measured host period
+  (`dp_dummy_step_host_profile`, `d5b11f63`, off by default) makes TTFT far too long (G +44.9%,
+  E +65.1%) and is not admitted. A Frontier probe shows each lane queuing 12–16 paced dummy
+  steps on the device per wave, with a dummy device span of about 112 ms against about 32 ms
+  native; the native bound on queued dummy steps is not measured yet.
+- **Calibration item 5, DP4 decode device-body gap (diagnostic).** At 9–16 requests per engine
+  the native DP4 decode step runs 56.8–59.4 ms on the device; Frontier's DP4 device body is
+  about 50 ms. At DP2 the two agree within about 1 ms. This is most of the G TPOT error. A
+  native h200_64 decode device timeline would attribute it by phase.
 - **Native kernel compiles.** Most of the native TTFT/TPOT tail comes from just-in-time compiles
   of the DSA scoring kernel during the measured repeats (about 0.4 s per compile, 84, 54 and 34
   stall events in the three h200_32 repeats). A native length sweep before the first repeat
@@ -217,15 +231,18 @@ Status as of 2026-10-27:
   `test_report_2026-10-26_h200_profiles.md`). The first runs on them found five defects in the
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
-- **Next.**
-  1. Item 4: model the dummy steps that the host queues ahead of the GPU in a DP wave. Price their
-     GPU time from op profiling and use the probe's measured host period between them. Off by
-     default; rerun G.
-  2. Item 2b: the decode operator fixes from the exact native critical path (routed-expert
-     token counts, collective statistic, shuffling, routing kernels, kernel count, L2 flush in
-     the profilers). One design covers items 2b and 4, and codex reviews it.
-  3. Decompose the remaining G TPOT gap (about −5.9 ms at DP4), possibly with a DP4 decode device
-     timeline (diagnostic only).
+- **Next** (handoff: `handoff_prompt.md`).
+  1. Item 5: build, verify and dry-run a native h200_64 decode device-timeline stage (64 H200,
+     non-preemptible, like `h200_32_devtl01`), submit through Pi when no other session GPU job
+     runs, and compare phase by phase with the Frontier DP4 step curve.
+  2. Item 4 step 4: measure the native bound on dummy steps queued ahead of the device, split
+     Frontier's 112 ms dummy device span, fix the cadence model, and rerun G/E.
+  3. Item 2b: the decode operator fixes (routed-expert token counts, collective statistic,
+     shuffling, routing kernels, kernel count, L2 flush in the profilers), with a design note
+     and codex review.
+  4. Deferred: DP2 probe on/off acceptance, the stale `moe_dp4_late_join` fixture, the 7 stale
+     `test_measurement_family_selector.py` failures, the misleading FP8 approximation warning,
+     PREFILL output host time, simulator wall time.
 
 ### Sub-task directories (`task_memory/`)
 
@@ -259,6 +276,19 @@ are merged into `feat/step5-preview`. Of those 30:
   merge base `71cde5eb`.
 - `feat/step5-pressure-capacity` and `feat/step5-r2-correction` change only test-integration
   helpers for the parked D28 and R2 work.
+
+D31 run worktrees (kept for reruns; no unmerged code):
+
+- `step5-d31-wave-d5b11f6` (detached at `d5b11f63`): item 4 G/E reruns, wave probe and DP4 step
+  curve.
+- `step5-dp-wave-tail` (`feat/step5-dp-wave-tail` at `d5b11f63`, merged by fast-forward): item 4
+  implementation.
+- `step5-d31-native-{26d51a3,02bd453,320c208,e275c83,f677233}` (detached): clean sources for the
+  native stage builds (device timeline, host probe, length sweep).
+- `step5-d31-measured-comm`, `step5-d31-workflow`: items 2a and 1, merged.
+- `step5-d31-h200-comm` (read-only): one commit not in `feat/step5-preview`, `87b5c612` (H200
+  TP8/DP2 and TP8/DP4 collective collection definitions); the measured H200 curves themselves
+  are merged (`946595cd`).
 
 No worktree is deleted without the user's approval (D31.8).
 

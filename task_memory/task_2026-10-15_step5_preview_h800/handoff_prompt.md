@@ -1,0 +1,108 @@
+# Handoff prompt: Step-5-Preview calibration (D31), continue from 2026-10-29
+
+## Modification History
+
+| Date | Change |
+| --- | --- |
+| 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
+
+Copy the block below into the new session.
+
+---
+
+继续执行 Frontier 的 Step-5-Preview 模拟支持与精度校准任务（D31 主线），沿着已有进度推进，不要重做已完成的工作。
+
+**工作目录与文档**
+
+- Repo / worktree：`/data/ycfeng/Frontier/.worktrees/step5-preview`，branch `feat/step5-preview`。最新代码和文档都已提交在这个 branch 上。
+- 主文档目录：`task_memory/task_2026-10-15_step5_preview_h800/`。按以下顺序阅读：
+  1. `requirements.md`：D31 一节（D31.1–D31.10）和最新的 2026-10-29 条目。D31.10 规定：禁止用"每步耗时表"做预测，这类表只能用于诊断。
+  2. `plan.md`：顶部 "Current plan — D31 mainline reset"，重点看 item 4（第 4 步还未完成）、新增的 item 5 和 item 2b。
+  3. `summary.md`："Status in plain words" 和 "Next"。
+  4. `progress.md`：最新条目在顶部；正文看 "Item 4 rerun results and follow-up diagnostics (2026-10-28/29)"。
+  5. `test_report_2026-10-29_item4_w01_reruns.md`。
+
+**当前结果**
+
+参照基准是 clean native references：G 用 `evidence/d31_h200_64_sweep02_native_metrics.json`，E 用 `evidence/d31_h200_32_sweep03_native_metrics.json`。最终 gate 为 10%。
+
+| Case | TTFT mean | TPOT mean | E2E mean | Throughput | 10% gate |
+| --- | --- | --- | --- | --- | --- |
+| G（h200_64，TP8/DP4/EP32），`w01_q2`，当前最佳 | −8.0%（p95 −14.2%） | −10.2% | −10.1% | +3.7% | 失败 6/14 行 |
+| E（h200_32，TP8/DP2/EP16），`w01_q2` | +3.1% | −2.5% | −2.4% | −0.1% | 14/14 通过 |
+
+- E 的结果是 exploratory，因为 DP2 host profile 还没被接受。
+- 已采纳 PREFILL batch queue of two（`d5b11f63`）。
+- 没有采纳 dummy-step cadence（`dp_dummy_step_host_profile`，opt-in，默认关闭）。它导致 TTFT 严重偏高：G +44.9%，E +65.1%。
+
+**下一步（按顺序）**
+
+1. **Item 5：DP4 decode 的 device body 缺口，是 G TPOT 误差的主因。**
+   - 现象：在每个 engine 9–16 个 requests 时，native DP4 span 为 56.8–59.4 ms，而 Frontier DP4 body 约 50 ms，差 7–9 ms。DP2 下两者相差约 1 ms。
+   - 做法：参照 `h200_32_devtl01`（见 `progress.md` 约 838 行），用 `tests/integration/step5_pd/canonical_stage.py` 构建一个 native h200_64 decode device-timeline stage（64 张 H200，不可抢占，`step_main`）。
+   - 要注意的点：
+     - profile windows 选在 DP4 每个 engine 约 9–16 个 requests 的时段；
+     - 加入 780 s 的 length sweep，避免 DSA kernel 在测量中途 JIT compile 导致的 stall；
+     - 设置 `STEP5_POSITION_CYCLIC_IMAGE=sha256:f037d958…`；
+     - source listing 使用 `task_memory/task_2026-10-22_step5_position_routing/image_publication/installed_source_sha256.txt`；
+     - `build_stage` 不接受已存在的目录，每次重建都要换新名字；
+     - 检查 h200_64 是否需要 `--formal-inputs`。
+   - 提交前先跑 `canonical_stage.py verify` 和 StepMind dry run，再通过 Pi 提交。只有在没有其他本 session 的 GPU 作业时才提交。
+   - 结果与 Frontier DP4 step curve（`evidence/d31_h200_64_frontier_step_curve_20261029.txt`）按 phase 逐项对比。原因要用 op profiling 或实测的 collective 行来修正（D31.10），然后重跑 G。
+2. **Item 4 第 4 步：修正 cadence 模型。**
+   1. 先修好 `evidence/d31_diag_scripts_20261029/summarize.py` 里 real batch 与 stage-end 的匹配问题：目前 16 个 real batch 全部报 "missing stage end"。
+   2. 用 native `h200_64_hostprobe01` 的 stamps 测量两件事：native host 最多领先 device 多少个 dummy 步，以及是什么在阻塞它。
+   3. 把 Frontier dummy 设备耗时的中位数 112 ms 拆开，看其中多少是定价、多少是 EP 等待；native 的 dummy 步约 32 ms（DP4）。
+   4. 写一份短的 design note，并调用 codex review。
+   5. 重跑 G 和 E。只有当 G 的 TTFT 优于 `w01_q2`，且 E 仍在原来的误差范围内时，才采纳。
+3. **Item 2b：decode 算子修正。** 内容包括 A3 routed experts、B collective statistic、E shuffling、D routing kernels、C kernel count 和 L2 flush，见 `plan.md` item 2 第 1 步。按"design note → codex review → 实现"的顺序进行，与 item 5 共用的修正合并处理。
+4. **Deferred：**
+   - DP2 probe 的 on/off 对照（之后才能接受 DP2 host profile）；
+   - `moe_dp4_late_join` 测试 fixture 的时间前提过时（由 `b0bf0c78` 引入，不是 item 4 的问题）；
+   - 7 个过时的 `test_measurement_family_selector.py` 失败；
+   - 误导性的 FP8 approximation warning：factor 并未作用于 Step-5；
+   - PREFILL output host time；
+   - simulator wall time：G 约 5 小时，E 约 3.7 小时。
+
+**运行方式（复用现有脚本）**
+
+- Frontier E2E 运行在 clean worktree 中执行：
+  - 当前的 `/data/ycfeng/Frontier/.worktrees/step5-d31-wave-d5b11f6` 是 detached HEAD，停在 `d5b11f63`；代码有改动时新建一个对应 commit 的 clean worktree。
+  - 运行脚本参考 `/data/ycfeng/tmp/d31_e05_run/run_w01.sh <case> <q2|wave>`。
+  - predictor options 在 `/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_<case>_host.json`。
+  - 对比命令：`frontier_workload.py compare --frontier <dir>/frontier_summary.json --native <native json> --gate 0.3 --output <dir>/compare_gate30.json`。子命令是 `compare`，不是 `check`。
+- Python 环境：
+  - 运行：`/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python`，`PYTHONPATH=$PWD:$PWD/tests/unit`；
+  - fidelity matrix：`/data/ycfeng/envs/frontier-py310/bin/python`；
+  - 默认路径改动后必须保持 77/77 fidelity 不变。
+- pytest 一律带 `--basetemp /data/ycfeng/tmp/d31_pytest/<x> -p no:cacheprovider -p no:logging`，不要用 `-n`。
+- 诊断脚本：`/data/ycfeng/tmp/d31_diag/`，副本在 `evidence/d31_diag_scripts_20261029/`。
+
+**约束（必须遵守）**
+
+- GPU：
+  - 只能用 StepMind Python `RJobBackend`，`i-fengyicheng` auth，`STEPMIND_BACKEND=rjob`；StepMind、RJob、OSS 操作一律通过 Pi（`/ds4-exec`）。
+  - H200 最多 64 卡，且必须是不可抢占的 `step_main` 作业。32 卡及以上只能用 soft gates。
+  - 停止作业只能用 `/data/ycfeng/steptron/playground/users/ycfeng/tools/rjob_stop.sh`。
+  - 不要碰其他 session 的作业（glm53/dsv4、stepcast 等）。
+  - 截至 2026-10-29，本 session 没有运行中的 GPU 作业。
+- Cloud volume：只能读写 `/mnt/codesign-exp/ycfeng`。
+- 凭证：不得打印，也不得写入 docs 或 Git。
+- Host：
+  - 临时文件放在 `/data/ycfeng/tmp`，不要用 `/tmp`；
+  - 内存较大的命令要用 `ulimit -v` 加 `timeout` 包住；
+  - shell 是 zsh，含 glob 或 `[ = ]` 的命令用 `bash -c` 执行。
+- Git：
+  - 不要用裸 `git stash`；
+  - 不要 stage `.cortexkit/`、`.pi/`、`task_memory/task_2026-10-22_step5_position_routing/*` 或 `tests/integration/step5_pd/attention_census.py`；
+  - task_memory 文件用 `git add -f`；
+  - 每个验证过的步骤单独 commit。
+- 需要用户批准的操作：`rm`、`mv`、删除 worktree、改写 history、`--clean-cache`、批量编辑、临时补丁或任意 scaling factor。
+- 文档：
+  - task_memory 下每份文档顶部都有 Modification History 表，最新的在最上面；
+  - 进度写入 `progress.md`，测试报告命名为 `test_report_<date>_<topic>.md`。
+- 用户已授权：
+  - 可参考 `feat/glm53-dsv4-vllm028` worktree 的结论；
+  - 关键决策可以用 `codex-review`；
+  - 实现可以用 `/codex-implement`：Claude 负责设计、review、验收、commit 和 task records，Codex 执行，使用默认 model 和 effort。
+- 回复：以 "boss YC" 开头，用中文加英文技术术语。

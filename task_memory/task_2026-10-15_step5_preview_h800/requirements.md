@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record the save-and-handoff request; the next session continues from `handoff_prompt.md`. |
 | 2026-10-26 | D31.10: no per-step time table in predictions; such a table is diagnostic only. |
 | 2026-10-26 | D31.9: Frontier E2E runs use `balanced` routing; the native run keeps `position_cyclic`. |
 | 2026-10-25 | D31: mainline reset after review; H200 32/64 first with at most 64 non-preemptible H200 GPUs; stop native qualification and D29 process rules; diagnostics off in E2E runs; independent-median profiling rule becomes a diagnostic. |
@@ -99,6 +100,16 @@
 | 2026-10-16 | Recorded the parallel two-step request: native Grok G1 implementation checkpoint plus a primary multi-GPU NCCL/P2P diagnostic. |
 | 2026-10-16 | Recorded the user's `/grok-implement` command for checkpoint 04A and option a for the queued eight-GPU job. |
 
+
+## [Original Request] Save progress and hand off — 2026-10-29
+
+> 请你将最新进度保存更新到docs和代码中，生成一段handoff prompts，我将在其他session中继续执行（沿着已有进度）
+
+- The next session continues the D31 plan from `handoff_prompt.md` in this directory. All D31
+  decisions stay in force. Earlier follow-ups in this session: the user allowed reference to
+  the `feat/glm53-dsv4-vllm028` worktree branch, allowed `codex-review` for key decisions and
+  doubts, and asked to continue with `/codex-implement` (Claude leads design, review,
+  acceptance, commits and task records; Codex executes with the default model and effort).
 
 ## [Original Request / Decision] D31 — mainline reset and H200-first execution — 2026-10-25
 

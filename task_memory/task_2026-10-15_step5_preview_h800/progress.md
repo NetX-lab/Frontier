@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | D31: item 4 G/E reruns done: PREFILL queue of two kept (G TTFT −8.0%, TPOT −10.2%; E TTFT +3.1%, TPOT −2.5%); the dummy-step cadence overshoots TTFT (G +44.9%, E +65.1%) and is not admitted; Frontier wave probe and DP4 step curve analyzed (DP4 device body about 7–9 ms below native); handoff written. |
 | 2026-10-27 | D31: item 4 accepted (`d5b11f63`; R1 applied, R2 withdrawn; fidelity 77/77, focused and full unit suites without code-caused new failures); final cadence profiles in evidence; G/E w01 reruns (queue of two, queue of two plus cadence) started. |
 | 2026-10-27 | D31: item 4 cadence estimator (exclude 3 ordinals after a real step, per-engine intervals): DP4 6.014 ms admitted, DP2 4.464 ms exploratory; codex-implement b36e6b25 delivered item 4 code (review and fidelity matrix in progress); old DP placement test failure bisected to b0bf0c78 (ticket 43 forward preparation; stale fixture timing, fix deferred). |
 | 2026-10-27 | D31: item 4 group cadence measured (DP4 mean 6.307 ms, DP2 mean 4.599 ms exploratory); codex review 63785f72 of the item 4 design (F001–F004 accepted); design revised (section 7). |
@@ -1644,6 +1645,84 @@ report `test_report_2026-10-27_h200_64_ttft_wave_tail.md`, scripts in
   `forward_preparation_time` later, so the `moe_dp4_late_join` fixture's arrival times no longer
   produce the test premise (lanes 2 and 3 woken into forward 0 with dummies). It is a stale
   timing premise in the test fixture, not an item 4 defect; the fixture fix is deferred.
+
+Item 4 rerun results and follow-up diagnostics (2026-10-28/29; report
+`test_report_2026-10-29_item4_w01_reruns.md`):
+
+- The four G/E reruns finished with return code 0 (wall time: E q2 13,384 s, E wave 13,386 s,
+  G q2 18,090 s, G wave 18,403 s). Compared with `frontier_workload.py compare --gate 0.3` (the
+  subcommand is `compare`; `check` does not exist) against the clean references. Copies:
+  `evidence/d31_h200_64_w01_{q2,wave}_compare_sweep02.json`,
+  `evidence/d31_h200_32_w01_{q2,wave}_compare_sweep03.json`.
+
+  | Run | TTFT mean | TTFT p95 | TPOT mean | TPOT p95 | E2E mean | Throughput |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | G `m04_host` (queue of one) | −12.9% | −20.5% | −9.6% | −10.2% | −9.7% | +2.9% |
+  | G `w01_q2` (queue of two) | −8.0% | −14.2% | −10.2% | −10.2% | −10.1% | +3.7% |
+  | G `w01_wave` (queue of two + cadence) | +44.9% | +82.3% | −9.9% | −10.7% | −8.9% | +2.5% |
+  | E `m04_host` (queue of one) | −1.0% | −1.8% | −3.3% | −3.1% | −3.2% | +0.6% |
+  | E `w01_q2` (queue of two) | +3.1% | +5.4% | −2.5% | −2.9% | −2.4% | −0.1% |
+  | E `w01_wave` (queue of two + cadence) | +65.1% | +148.5% | −3.1% | −3.2% | −1.9% | −0.3% |
+
+  - Observation: the PREFILL batch queue of two alone moves G TTFT from −12.9% to −8.0% and E
+    from −1.0% to +3.1%; TPOT, E2E and throughput barely move. Adding the dummy-step cadence
+    pushes TTFT far above native at both scales; TPOT does not change.
+  - Decision: the cadence (`dp_dummy_step_host_profile`) is not admitted for E/G runs. It stays
+    opt-in and off by default (default path unchanged; fidelity 77/77 at `d5b11f63`). The best
+    current G configuration is `w01_q2`. At the final 10% gate, `w01_q2` G fails 6 of 14 rows (TTFT p90
+    −13.3%, TTFT p95 −14.2%, TPOT mean −10.2%, TPOT p95 −10.2%, E2E mean −10.1%, E2E p95 −10.1%);
+    E passes all 14 rows (all within 5.4%; exploratory, the DP2 host profile is not accepted).
+- Why the cadence overshoots (Frontier wave probe, 16-request trace at QPS 1, h200_64;
+  `/data/ycfeng/tmp/d31_diag/wave_frontier2/`, scripts copied to
+  `evidence/d31_diag_scripts_20261029/`; summaries
+  `evidence/d31_h200_64_frontier_wave_probe_{wave,q2}_20261029.txt`):
+  - With the cadence, at each arrival that starts a 16-step wave every lane issues 12–16 dummy
+    passes within one second (queue of two only: 2–4), and the last dummy device end comes
+    2.0–3.0 s after the arrival (queue of two only: 0.9–1.1 s). The native backlog at prefill
+    entry is a mean of about 180 ms at DP4.
+  - Frontier's dummy device span has a median of 112.3 ms in both variants (mean 198 ms with the
+    cadence, 228 ms without), against about 32 ms for a native dummy step.
+  - Inference, not yet verified: (1) Frontier lets the host run ahead of the device without
+    limit, so every paced dummy of a wave queues on the device, while the native host can only
+    run a bounded distance ahead (the bound and its cause are not measured yet; the native host
+    probe's dummy-step stamps are the data to check). (2) A Frontier dummy pass's device span
+    includes EP-synchronization waits behind peer lanes' real prefill or is priced too long;
+    the 112 ms has not been split into its parts.
+  - Script defect: `summarize.py` does not join real batches to their stage-end rows ("missing
+    stage end" for all 16 real batches), so its per-request backlog columns are empty. Fix the
+    join before reusing it.
+- DP4 decode decomposition (diagnostic only, D31.10):
+  - Native, from the host-probe stamps (TP rank 0, pure decode steps;
+    `native_decode_steps.py`; `evidence/d31_h200_64_native_decode_steps_20261027.txt` from
+    `h200_64_hostprobe01`, `evidence/d31_h200_32_native_decode_steps_20261027.txt` from
+    `h200_32_hostprobe03`): DP4 period p50 61.7 / 63.9 / 65.2 / 61.4 ms and span p50 57.8 /
+    59.1 / 59.4 / 56.8 ms at 9 / 12 / 15 / 16 requests per engine; DP2 span p50 43.0–44.0 ms at
+    9–16 requests per engine and about 48.5–49.6 ms at 17–24. The probe's `zero.blocks` is 0 in
+    every row, so `reset_share` is 0; `pre_launch` and `zero` include overlapped waits for the
+    previous step.
+  - Frontier DP4 step curve (`/data/ycfeng/tmp/d31_diag/dp4_tpot/curve`: h200_64 `_host`
+    options with the stage-batch ledger, 84 requests at 0.2 s spacing, 30 s limit, 4,060 s
+    wall; `analyze_window.py`; `evidence/d31_h200_64_frontier_step_curve_20261029.txt`): the
+    FULL step (stage `scheduled_at` to stage end) is 56.5–56.7 ms at 9–15 requests per engine and
+    55.8 ms at 16–21. At 9–15 it is the EP phases (44.8 ms: pre-dispatch 4.40, dispatch 15.12,
+    routed compute 11.40, combine 12.61, post-combine 1.27) plus the stage part (5.9 ms) plus
+    the KV host term (5.96 ms). At 8 requests the median step has no host term (50.6 ms).
+  - Comparison: the Frontier DP4 device body (about 50 ms) is about 7–9 ms below the native
+    span at 9–16 requests per engine. The older DP2 curve (`/data/ycfeng/tmp/d31_diag/step_curve/`,
+    no host term) gives 43.1 ms at 9–11 requests, within about 1 ms of the native DP2 span. From
+    DP2 to DP4 the native span grows by about 15 ms and the Frontier body by about 7.5 ms
+    (dispatch plus combine +12.7 ms, routed compute −5.5 ms). This confirms the earlier
+    inference: the G TPOT residual (about −5.9 ms) is a DP4-specific device-body gap, not host
+    time.
+  - Next: attribute the DP4 gap by phase with a native h200_64 decode device timeline (64 H200,
+    non-preemptible), built like `h200_32_devtl01` with `canonical_stage.py`, only when no other
+    session GPU job is running.
+- The FP8 approximation warning for the merged04 tables was rechecked: the 0.5 factor is not
+  applied on the Step-5 MoE predictor path (`QuantizationManager.adjust_compute_time`,
+  `frontier/config/quantization_manager.py:985`, is called only from the dense
+  `_predict_dense_layer_execution_time`), as recorded on 2026-10-26. The warning is misleading
+  for Step-5 (cosmetic, deferred).
+- Handoff for the next session: `handoff_prompt.md` in this directory.
 
 Step F status (2026-10-26):
 

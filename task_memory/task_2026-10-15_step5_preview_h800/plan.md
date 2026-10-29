@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | D31: item 4 step 3 reruns done: PREFILL queue of two kept (G TTFT −8.0%, E +3.1%); the dummy-step cadence overshoots TTFT (G +44.9%, E +65.1%) and is not admitted; item 4 step 4 (bounded host run-ahead, dummy device span) and item 5 (DP4 device-body gap, native h200_64 device timeline) added. |
 | 2026-10-27 | D31: item 4 step 3 code done (`d5b11f63`, fidelity 77/77 identical metrics); cadence profiles DP4 6.014 ms admitted, DP2 4.464 ms exploratory; G/E reruns with queue-of-two and queue-of-two plus cadence started. |
 | 2026-10-27 | D31: item 4 step 1 done (Frontier's PREFILL wave ends after step 1: PREFILL batch queue of one step against native async scheduling's two); item 4 step 2 design written; item 2b fix list corrected with the overlap-free critical path (section 10.1 of the slope report). |
 | 2026-10-27 | D31: item 3 step 4 done (E host within 4.1%; G host TTFT −12.9%, TPOT −9.6%); item 4 opened: the native DP wave tail queues dummy-step device work ahead of the next prefill at DP4. |
@@ -186,6 +187,12 @@ TPOT p95 fail). Against the clean 780 s h200_64 reference G passes all 14 rows (
 Status (2026-10-27, later): item 3 is done. With the host profiles E is within 4.1% on every row
 (exploratory) and G is at TTFT −12.9%, TPOT −9.6%. Next: item 4 (DP wave tail, the main G TTFT
 gap) and the item 2b operator fixes, designed together and reviewed by codex.
+Status (2026-10-29): item 4 step 3 reruns are done. The PREFILL batch queue of two is kept: G is
+at TTFT −8.0% (p95 −14.2%), TPOT −10.2%, E2E −10.1%, throughput +3.7% and fails 6 of 14 rows at
+the 10% gate; E passes all 14 rows (within 5.4%, exploratory). The dummy-step cadence overshoots
+TTFT (G +44.9%, E +65.1%) and is not admitted. Next, in order: item 5 (the DP4 device-body gap,
+about 7–9 ms per decode step, behind the G TPOT error), item 4 step 4 (fix the cadence model),
+then item 2b.
 
 Native rerun with a complete kernel warm-up (opened 2026-10-26; evidence in `progress.md`).
 Most of the native TTFT/TPOT tail comes from just-in-time compiles of the DSA scoring kernel
@@ -400,8 +407,35 @@ Calibration order for E, after the first error table:
       18:57 UTC from the clean worktree `step5-d31-wave-d5b11f6`, each in two variants: PREFILL
       queue of two only (`*_w01_q2`) and queue of two plus the cadence (`*_w01_wave`), both with
       the KV host profile, so each pairs with the `*_m04_host` run.
+      Result 2026-10-29 (`test_report_2026-10-29_item4_w01_reruns.md`): the queue of two alone
+      gives G TTFT −8.0% (from −12.9%) and E +3.1% (from −1.0%) with TPOT unchanged; it is kept.
+      The cadence gives G TTFT +44.9% and E +65.1% and is not admitted (it stays opt-in, off by
+      default). A Frontier wave probe shows each lane issuing 12–16 paced dummies within one
+      second, with the device busy with them until 2–3 s after the arrival (native backlog mean
+      about 180 ms), and a Frontier dummy device span median of 112 ms against about 32 ms
+      native.
+   4. Fix the cadence model before any rerun with it (open). (a) From the native host-probe
+      stamps of `h200_64_hostprobe01`, measure how many dummy steps the native host issues ahead
+      of the device in a wave and what blocks it (async scheduling depth, DP all-reduce, launch
+      queue); model that bound instead of unlimited host run-ahead. (b) Split Frontier's 112 ms
+      dummy device span into its priced work and its EP-synchronization waits behind peer
+      lanes, and compare with the native 32 ms. (c) Short design note and codex review, then
+      rerun G and E with the corrected cadence; accept only if G TTFT improves on `w01_q2`
+      without E leaving its band. Fix the real-batch join in the probe's `summarize.py` first.
    Two smaller DP4 parts stay open: Frontier's solo prefill is about 60 ms above the native
    minimum, and the prefill-to-first-token handoff is about 28 ms low.
+5. DP4 decode device-body gap (opened 2026-10-29; diagnostic evidence in `progress.md`). At
+   9–16 requests per engine the native DP4 decode span is 56.8–59.4 ms, while Frontier's DP4
+   device body is about 50 ms (step 55.8–56.7 ms including the 5.96 ms host term); at DP2 the
+   two agree within about 1 ms. From DP2 to DP4 the native span grows about 15 ms and the
+   Frontier body about 7.5 ms. This gap is most of the G TPOT error (−10.2%). Steps:
+   1. Native h200_64 decode device timeline (64 H200, non-preemptible, diagnostic only), built
+      like `h200_32_devtl01` with `canonical_stage.py`, verified and dry-run, submitted through
+      Pi only when no other session GPU job is running.
+   2. Compare phase by phase with the Frontier DP4 step curve
+      (`evidence/d31_h200_64_frontier_step_curve_20261029.txt`), as was done for DP2.
+   3. Fix the cause from op profiling or measured collective rows (D31.10); fold shared fixes
+      into item 2b. Rerun G.
 
 Out of scope until a measured E2E error needs them (D31.4): native qualification levels G1, G2
 and G3, exact-byte KV checks, observer validation, census data and the D29 scope ledger.

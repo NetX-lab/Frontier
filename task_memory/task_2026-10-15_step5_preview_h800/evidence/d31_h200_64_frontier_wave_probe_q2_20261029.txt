@@ -1,0 +1,35 @@
+rows 752 real_issue 16 dummy_issue 240 host_tick 0 dummy_blocking_end 240
+req lane arrival_s issue_s dev_start_s dev_end_s backlog_ms queued_dummy prefill_ms exec_ms
+missing stage end lane 0 ordinal 0
+missing stage end lane 1 ordinal 4
+missing stage end lane 2 ordinal 8
+missing stage end lane 3 ordinal 12
+missing stage end lane 0 ordinal 16
+missing stage end lane 1 ordinal 19
+missing stage end lane 2 ordinal 23
+missing stage end lane 3 ordinal 27
+missing stage end lane 0 ordinal 31
+missing stage end lane 1 ordinal 34
+missing stage end lane 2 ordinal 38
+missing stage end lane 3 ordinal 42
+missing stage end lane 0 ordinal 46
+missing stage end lane 1 ordinal 48
+missing stage end lane 2 ordinal 52
+missing stage end lane 3 ordinal 56
+window 0 [0,1) dummy_issues_per_lane [3, 4, 4, 4] last_dummy_device_end_minus_arrival_ms [1026.7, 1026.7, 1026.7, 1026.7]
+window 1 [1,2) dummy_issues_per_lane [4, 3, 4, 4] last_dummy_device_end_minus_arrival_ms [1053.4, 1053.4, 1053.4, 1053.4]
+window 2 [2,3) dummy_issues_per_lane [4, 4, 3, 4] last_dummy_device_end_minus_arrival_ms [1080.1, 1080.1, 1080.1, 1080.1]
+window 3 [3,4) dummy_issues_per_lane [4, 4, 4, 3] last_dummy_device_end_minus_arrival_ms [1106.9, 1106.9, 1106.9, 1106.9]
+window 4 [4,5) dummy_issues_per_lane [2, 3, 3, 3] last_dummy_device_end_minus_arrival_ms [1021.2, 1021.2, 1021.2, 1021.2]
+window 5 [5,6) dummy_issues_per_lane [4, 3, 4, 4] last_dummy_device_end_minus_arrival_ms [1047.9, 1047.9, 1047.9, 1047.9]
+window 6 [6,7) dummy_issues_per_lane [4, 4, 3, 4] last_dummy_device_end_minus_arrival_ms [1074.7, 1074.7, 1074.7, 1074.7]
+window 7 [7,8) dummy_issues_per_lane [4, 4, 4, 3] last_dummy_device_end_minus_arrival_ms [1101.4, 1101.4, 1101.4, 1101.4]
+window 8 [8,9) dummy_issues_per_lane [2, 3, 3, 3] last_dummy_device_end_minus_arrival_ms [1015.7, 1015.7, 1015.7, 1015.7]
+window 9 [9,10) dummy_issues_per_lane [4, 3, 4, 4] last_dummy_device_end_minus_arrival_ms [1042.5, 1042.5, 1042.5, 1042.5]
+window 10 [10,11) dummy_issues_per_lane [4, 4, 3, 4] last_dummy_device_end_minus_arrival_ms [1069.2, 1069.2, 1069.2, 1069.2]
+window 11 [11,12) dummy_issues_per_lane [4, 4, 4, 3] last_dummy_device_end_minus_arrival_ms [1095.9, 1095.9, 1095.9, 1095.9]
+window 12 [12,13) dummy_issues_per_lane [1, 2, 2, 2] last_dummy_device_end_minus_arrival_ms [897.9, 897.9, 897.9, 897.9]
+window 13 [13,14) dummy_issues_per_lane [4, 3, 4, 4] last_dummy_device_end_minus_arrival_ms [1026.7, 1026.7, 1026.7, 1026.7]
+window 14 [14,15) dummy_issues_per_lane [4, 4, 3, 4] last_dummy_device_end_minus_arrival_ms [1053.4, 1053.4, 1053.4, 1053.4]
+window 15 [15,inf) dummy_issues_per_lane [8, 8, 8, 7] last_dummy_device_end_minus_arrival_ms [1529.5, 1529.5, 1529.5, 1529.5]
+dummy device span ms: n 240 median 112.34 mean 227.70
