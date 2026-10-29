@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Close the Item 5 analyzer review with 24 passing checks; native DP4 evidence remains pending. |
 | 2026-10-29 | Item 5 resumed: unique DP4 diagnostic RJob queued after stage checks; phase-analysis code and tests committed. |
 | 2026-10-29 | Update the current status: item 4 reruns (queue of two kept: G TTFT −8.0%, TPOT −10.2%; E within 5.4%; the cadence is not admitted), item 5 (DP4 device-body gap) opened, next steps and the handoff rewritten. |
@@ -220,7 +221,7 @@ Status as of 2026-10-29:
 - **Item 5 execution (2026-10-29, continuation).** Stage and offline checks are complete
   (`88a9c27f`), using the clean `f111e1c3` native harness, the pinned routing image, a 780 s
   sweep, and profiler windows at 36/48/60 s. Pi submitted `exp-1029-175619-544883` at 09:56:19
-  UTC, exactly 64 H200, non-preemptible, `step_main`; currently queued. Local launcher PID
+  UTC, exactly 64 H200, non-preemptible, `step_main`; all 8 replicas reached Running at 10:18:35 UTC. Local launcher PID
   `499188` must remain alive. New DP4 diagnostic analysis (`abdf2fda`) passes 24 focused tests
   after the review correction for jointly truncated forwards; every retained DP2 step and
   summary value is unchanged. The analyzer now requires `--moe-layers 88`. Native results and phase attribution remain

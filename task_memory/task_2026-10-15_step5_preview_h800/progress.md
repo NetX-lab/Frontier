@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Archive the reviewed full-forward guard, 24 passing checks and unchanged DP2 attribution. |
 | 2026-10-29 | Item 5 resumed; new clean run worktree and 64-GPU device-timeline stage verify/dry-run pass; Pi submission assigned. |
 | 2026-10-29 | D31: item 4 G/E reruns done: PREFILL queue of two kept (G TTFT −8.0%, TPOT −10.2%; E TTFT +3.1%, TPOT −2.5%); the dummy-step cadence overshoots TTFT (G +44.9%, E +65.1%) and is not admitted; Frontier wave probe and DP4 step curve analyzed (DP4 device body about 7–9 ms below native); handoff written. |
@@ -239,6 +240,8 @@
 - completed — DP4 phase analysis uses all DP peers instead of the old DP2 `1-dp` assumption. Five new regression scenarios plus the existing timeline checks: 21 passed. The retained DP2 export matches 26 groups and preserves every body median, with maximum per-step closure error 0.003112 µs. Code: `tests/integration/step5_pd/native_decode_critical_path.py`; diagnostic only. No simulator source or prediction input changed.
 - completed — Closed reviewer P2: reject jointly truncated forwards unless all 88 backbone MoE dispatch/combine pairs and terminal logits AllGather are present on every rank. Final checks: 24 passed; retained DP2 summary and all steps unchanged, 26 matched groups, maximum closure residual 0.003111328129307367 µs. Independent reviewer: 3 passed / 5 deselected, no remaining finding. See `review_2026-10-29_item5_critical_path.md`.
 - in-progress — Exact-job poll at 10:10:51 UTC still reports Pending / RJob is queuing; launcher PID 499188 remains alive. No new submission or simulator pricing change.
+- completed — Prepared the Item 5 Frontier operator comparison from four existing FULL steps at 9/12/15/16 requests, each with 88 waves. Operator sums exactly reproduce the existing analyzer output. Representative 9–15-request steps price dispatch 15.120 ms, combine 12.606 ms, grouped GEMM 10.919 ms; these are sampled steps, not new aggregate medians. Evidence: `evidence/d31_item5_devtl_20261029/frontier_components_sample.json`. Full 3.3 GB JSON reduction hit timeout 60s (124); selecting four step intervals before parsing avoids that cost. An initial scratch presentation lost the phase labels already flattened by the old script; the final output reads phase labels from the retained wave records and verifies identical operator sums. No predictor input changed.
+- in-progress — The original RJob reached Running on all 8 replicas at 10:18:35 UTC. Native business output and traces remain pending.
 - pending — Collect DP4 phases, compare against the existing Frontier step curve, decide an operator/collective correction under D31.10, then rerun G. Item 4 step 4 and Item 2b follow. Diagnostic traces do not replace clean native references.
 
 Verification: `test_report_2026-10-29_item5_device_timeline.md`.

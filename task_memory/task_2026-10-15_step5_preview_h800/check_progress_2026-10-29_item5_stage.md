@@ -20,7 +20,7 @@
 | Item 3 DP4 host term | PASS | 已采纳的 DP4 profile；DP2 acceptance 另行暂缓。 |
 | Item 4 queue depth 2 | PASS | w01_q2 结果支持保留。 |
 | Item 4 原 dummy cadence | FAILED | G TTFT +44.9%，未采纳。 |
-| Item 5 stage/native/attribution | TODO | 新 stage verify/dry-run 完成，唯一 RJob 已排队；DP4 分析检查24通过，review P2 已关闭，尚无 native 结果。 |
+| Item 5 stage/native/attribution | TODO | 新 stage verify/dry-run 完成，唯一 RJob 已全部 Running；DP4 分析检查24通过，review P2 已关闭，尚无 native 结果。 |
 | Item 4 step 4 | TODO | 按用户顺序等待 Item 5。 |
 | Item 2b | TODO | 按用户顺序等待 Item 5/4，合并共用修正。 |
 | G 最终 10% gate | TODO | w01_q2 失败 6/14。 |
@@ -29,16 +29,16 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** f111e1c3 handoff 至 abdf2fda 的完整 forward review 修正｜**当前前沿：** Item 5 native DP4 device timeline
+**检测窗口：** f111e1c3 handoff 至 d56a049f 与四个已有 Frontier 步骤的 operator 对照提取｜**当前前沿：** Item 5 native DP4 device timeline
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1 工具打磨 | CLEAR | 复用 canonical_stage；新增工作仅准备请求的三段窗口及 DP4 归因；完整性回归通过后停止扩展工具。 |
+| D1 工具打磨 | CLEAR | 复用 canonical_stage；新增工作仅准备请求的三段窗口及 DP4 归因；完整性回归通过后停止扩展工具，仅提取四个已有步骤的对照数据。 |
 | D2 细节反复重试 | CLEAR | 一次新 stage build 成功；未提交重复 GPU 作业。 |
 | D3 支线问题修补 | CLEAR | 六个暂缓事项未动。 |
 | D4 可并行任务停滞 | CLEAR | 用户明确规定 Item 5→4→2b；GPU 只能一项64卡作业。 |
 | D5 超范围镀金 | CLEAR | 无新增模拟能力或预测方法。 |
-| D6 分析空转 | CLEAR | stage 和 DP4 分析器已验证，唯一作业排队；没有进入后续 item 或重复分析已完成内容。 |
+| D6 分析空转 | CLEAR | stage 和 DP4 分析器已验证，唯一作业运行；已有 Frontier 对照已保存，没有进入后续 item 或重复分析已完成内容。 |
 | D7 路线违背 | CLEAR | 沿用 D31.10，诊断结果不进入预测。 |
 
 **文档检查：** S1–S6 均未发现新的明显缺陷；历史 ticket 内容由 Current plan — D31 明确取代。

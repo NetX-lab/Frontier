@@ -1,0 +1,587 @@
+{
+  "diagnostic_only": true,
+  "source_run": "/data/ycfeng/tmp/d31_diag/dp4_tpot/curve/metrics/stepfun_ai_step_5_preview/online_serving/curve",
+  "selection": "One actual step at the median step duration per request count; not aggregate operator medians",
+  "request_counts": {
+    "9": {
+      "batch_id": 910616,
+      "start_s": 13.657314163066928,
+      "end_s": 13.713902860289053,
+      "waves": 88,
+      "step_ms": 56.588697222125006,
+      "stage_ms": 5.864747584,
+      "phases_ms": {
+        "combine": 12.60582380294798,
+        "dispatch": 15.119676595926283,
+        "post_combine": 1.2684931885309734,
+        "pre_dispatch": 4.404998371069936,
+        "routed_compute": 11.403204772802752
+      },
+      "operators": [
+        {
+          "phase": "combine",
+          "operator": "expert_parallel_alltoall_combine",
+          "ms": 12.60582380294798
+        },
+        {
+          "phase": "dispatch",
+          "operator": "expert_parallel_alltoall_dispatch",
+          "ms": 15.119676595926283
+        },
+        {
+          "phase": "post_combine",
+          "operator": "moe_tensor_parallel_allreduce",
+          "ms": 1.0745856031775491
+        },
+        {
+          "phase": "post_combine",
+          "operator": "step5_ffn_merge",
+          "ms": 0.11825000000000015
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_gating_linear",
+          "ms": 0.4621650000000005
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_gating_routing_topk",
+          "ms": 0.6005339999999989
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_shuffling",
+          "ms": 0.7431934630951222
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "post_attention_layernorm",
+          "ms": 0.13939200000000013
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_act",
+          "ms": 0.09574400000000012
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_down_proj",
+          "ms": 0.24780800000000053
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_tensor_parallel_allreduce",
+          "ms": 1.0745856031775491
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_up_proj",
+          "ms": 0.5498019999999998
+        },
+        {
+          "phase": "routed_compute",
+          "operator": "moe_grouped_gemm",
+          "ms": 10.919168175598452
+        },
+        {
+          "phase": "stage",
+          "operator": "attention_all_reduce_time",
+          "ms": 1.1234304
+        },
+        {
+          "phase": "stage",
+          "operator": "attn_norm_time",
+          "ms": 0.15157
+        },
+        {
+          "phase": "stage",
+          "operator": "final_residual",
+          "ms": 0.00128
+        },
+        {
+          "phase": "stage",
+          "operator": "input_cast",
+          "ms": 0.00255225
+        },
+        {
+          "phase": "stage",
+          "operator": "kernel_gap_time",
+          "ms": 0.089413484
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_all_reduce_time",
+          "ms": 0.0488448
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_act_execution_time",
+          "ms": 0.004544
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_down_proj_execution_time",
+          "ms": 0.024257
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_up_proj_execution_time",
+          "ms": 0.042943
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_norm_time",
+          "ms": 0.006336
+        },
+        {
+          "phase": "stage",
+          "operator": "step5_layer_e2e",
+          "ms": 4.369576639
+        }
+      ],
+      "phase_gap_ms": {
+        "pre_dispatch": 0.49177430479726425,
+        "dispatch": 0.0,
+        "routed_compute": 0.4840365972042999,
+        "combine": 0.0,
+        "post_combine": 0.07565758535342404
+      },
+      "step_minus_components_ms": 5.921752906847082
+    },
+    "12": {
+      "batch_id": 1159882,
+      "start_s": 18.3612614664157,
+      "end_s": 18.417983243000105,
+      "waves": 88,
+      "step_ms": 56.72177658440347,
+      "stage_ms": 5.881659693,
+      "phases_ms": {
+        "combine": 12.60582380294798,
+        "dispatch": 15.119676595926283,
+        "post_combine": 1.2684931885309734,
+        "pre_dispatch": 4.404998371069936,
+        "routed_compute": 11.403204772802752
+      },
+      "operators": [
+        {
+          "phase": "combine",
+          "operator": "expert_parallel_alltoall_combine",
+          "ms": 12.60582380294798
+        },
+        {
+          "phase": "dispatch",
+          "operator": "expert_parallel_alltoall_dispatch",
+          "ms": 15.119676595926283
+        },
+        {
+          "phase": "post_combine",
+          "operator": "moe_tensor_parallel_allreduce",
+          "ms": 1.0745856031775491
+        },
+        {
+          "phase": "post_combine",
+          "operator": "step5_ffn_merge",
+          "ms": 0.11825000000000015
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_gating_linear",
+          "ms": 0.4621650000000005
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_gating_routing_topk",
+          "ms": 0.6005339999999989
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_shuffling",
+          "ms": 0.7431934630951222
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "post_attention_layernorm",
+          "ms": 0.13939200000000013
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_act",
+          "ms": 0.09574400000000012
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_down_proj",
+          "ms": 0.24780800000000053
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_tensor_parallel_allreduce",
+          "ms": 1.0745856031775491
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_up_proj",
+          "ms": 0.5498019999999998
+        },
+        {
+          "phase": "routed_compute",
+          "operator": "moe_grouped_gemm",
+          "ms": 10.919168175598452
+        },
+        {
+          "phase": "stage",
+          "operator": "attention_all_reduce_time",
+          "ms": 1.1234304
+        },
+        {
+          "phase": "stage",
+          "operator": "attn_norm_time",
+          "ms": 0.15157
+        },
+        {
+          "phase": "stage",
+          "operator": "final_residual",
+          "ms": 0.00128
+        },
+        {
+          "phase": "stage",
+          "operator": "input_cast",
+          "ms": 0.00255225
+        },
+        {
+          "phase": "stage",
+          "operator": "kernel_gap_time",
+          "ms": 0.089413484
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_all_reduce_time",
+          "ms": 0.0488448
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_act_execution_time",
+          "ms": 0.004544
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_down_proj_execution_time",
+          "ms": 0.024257
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_up_proj_execution_time",
+          "ms": 0.042943
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_norm_time",
+          "ms": 0.006336
+        },
+        {
+          "phase": "stage",
+          "operator": "step5_layer_e2e",
+          "ms": 4.386488746
+        }
+      ],
+      "phase_gap_ms": {
+        "pre_dispatch": 0.49177430479726425,
+        "dispatch": 0.0,
+        "routed_compute": 0.4840365972042999,
+        "combine": 0.0,
+        "post_combine": 0.07565758535342404
+      },
+      "step_minus_components_ms": 6.0379201601255446
+    },
+    "15": {
+      "batch_id": 1382867,
+      "start_s": 22.58267634401794,
+      "end_s": 22.639150104588136,
+      "waves": 88,
+      "step_ms": 56.47376057019571,
+      "stage_ms": 5.749496093,
+      "phases_ms": {
+        "combine": 12.60582380294798,
+        "dispatch": 15.119676595926283,
+        "post_combine": 1.2684931885309734,
+        "pre_dispatch": 4.404998371069936,
+        "routed_compute": 11.403204772802752
+      },
+      "operators": [
+        {
+          "phase": "combine",
+          "operator": "expert_parallel_alltoall_combine",
+          "ms": 12.60582380294798
+        },
+        {
+          "phase": "dispatch",
+          "operator": "expert_parallel_alltoall_dispatch",
+          "ms": 15.119676595926283
+        },
+        {
+          "phase": "post_combine",
+          "operator": "moe_tensor_parallel_allreduce",
+          "ms": 1.0745856031775491
+        },
+        {
+          "phase": "post_combine",
+          "operator": "step5_ffn_merge",
+          "ms": 0.11825000000000015
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_gating_linear",
+          "ms": 0.4621650000000005
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_gating_routing_topk",
+          "ms": 0.6005339999999989
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_shuffling",
+          "ms": 0.7431934630951222
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "post_attention_layernorm",
+          "ms": 0.13939200000000013
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_act",
+          "ms": 0.09574400000000012
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_down_proj",
+          "ms": 0.24780800000000053
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_tensor_parallel_allreduce",
+          "ms": 1.0745856031775491
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_up_proj",
+          "ms": 0.5498019999999998
+        },
+        {
+          "phase": "routed_compute",
+          "operator": "moe_grouped_gemm",
+          "ms": 10.919168175598452
+        },
+        {
+          "phase": "stage",
+          "operator": "attention_all_reduce_time",
+          "ms": 1.1234304
+        },
+        {
+          "phase": "stage",
+          "operator": "attn_norm_time",
+          "ms": 0.15157
+        },
+        {
+          "phase": "stage",
+          "operator": "final_residual",
+          "ms": 0.00128
+        },
+        {
+          "phase": "stage",
+          "operator": "input_cast",
+          "ms": 0.00255225
+        },
+        {
+          "phase": "stage",
+          "operator": "kernel_gap_time",
+          "ms": 0.089413484
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_all_reduce_time",
+          "ms": 0.0488448
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_act_execution_time",
+          "ms": 0.004544
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_down_proj_execution_time",
+          "ms": 0.024257
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_up_proj_execution_time",
+          "ms": 0.042943
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_norm_time",
+          "ms": 0.006336
+        },
+        {
+          "phase": "stage",
+          "operator": "step5_layer_e2e",
+          "ms": 4.254325157
+        }
+      ],
+      "phase_gap_ms": {
+        "pre_dispatch": 0.49177430479726425,
+        "dispatch": 0.0,
+        "routed_compute": 0.4840365972042999,
+        "combine": 0.0,
+        "post_combine": 0.07565758535342404
+      },
+      "step_minus_components_ms": 5.922067745917786
+    },
+    "16": {
+      "batch_id": 1479647,
+      "start_s": 24.402644038231323,
+      "end_s": 24.45847037535067,
+      "waves": 88,
+      "step_ms": 55.826337119349034,
+      "stage_ms": 6.310427192,
+      "phases_ms": {
+        "combine": 9.294613067092577,
+        "dispatch": 15.610435234792837,
+        "post_combine": 1.425347321162034,
+        "pre_dispatch": 4.7519385081447085,
+        "routed_compute": 12.51182288911541
+      },
+      "operators": [
+        {
+          "phase": "combine",
+          "operator": "expert_parallel_alltoall_combine",
+          "ms": 9.294613067092577
+        },
+        {
+          "phase": "dispatch",
+          "operator": "expert_parallel_alltoall_dispatch",
+          "ms": 15.610435234792837
+        },
+        {
+          "phase": "post_combine",
+          "operator": "moe_tensor_parallel_allreduce",
+          "ms": 1.2271937358086056
+        },
+        {
+          "phase": "post_combine",
+          "operator": "step5_ffn_merge",
+          "ms": 0.12249600000000015
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_gating_linear",
+          "ms": 0.6124909999999993
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_gating_routing_topk",
+          "ms": 0.6061440000000003
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "moe_shuffling",
+          "ms": 0.7470714675388348
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "post_attention_layernorm",
+          "ms": 0.14080000000000004
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_act",
+          "ms": 0.09855999999999994
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_down_proj",
+          "ms": 0.24780800000000053
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_tensor_parallel_allreduce",
+          "ms": 1.2271937358086056
+        },
+        {
+          "phase": "pre_dispatch",
+          "operator": "share_expert_up_proj",
+          "ms": 0.5800959999999998
+        },
+        {
+          "phase": "routed_compute",
+          "operator": "moe_grouped_gemm",
+          "ms": 12.027786291911095
+        },
+        {
+          "phase": "stage",
+          "operator": "attention_all_reduce_time",
+          "ms": 1.282975236
+        },
+        {
+          "phase": "stage",
+          "operator": "attn_norm_time",
+          "ms": 0.158976
+        },
+        {
+          "phase": "stage",
+          "operator": "final_residual",
+          "ms": 0.001344
+        },
+        {
+          "phase": "stage",
+          "operator": "input_cast",
+          "ms": 0.002624
+        },
+        {
+          "phase": "stage",
+          "operator": "kernel_gap_time",
+          "ms": 0.089413484
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_all_reduce_time",
+          "ms": 0.055781532
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_act_execution_time",
+          "ms": 0.004736
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_down_proj_execution_time",
+          "ms": 0.02381
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_layer_up_proj_execution_time",
+          "ms": 0.044416
+        },
+        {
+          "phase": "stage",
+          "operator": "mlp_norm_time",
+          "ms": 0.0064
+        },
+        {
+          "phase": "stage",
+          "operator": "step5_layer_e2e",
+          "ms": 4.639950885
+        }
+      ],
+      "phase_gap_ms": {
+        "pre_dispatch": 0.4917743047972678,
+        "dispatch": 0.0,
+        "routed_compute": 0.48403659720431413,
+        "combine": 0.0,
+        "post_combine": 0.07565758535342826
+      },
+      "step_minus_components_ms": 5.921752907041473
+    }
+  }
+}

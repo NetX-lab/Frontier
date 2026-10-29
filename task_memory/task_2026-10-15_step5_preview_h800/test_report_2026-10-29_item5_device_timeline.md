@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Preserve four representative DP4 operator baselines and record the original RJob running on all replicas. |
 | 2026-10-29 | Close the truncated-forward review finding; 24 checks pass and retained DP2 steps are identical. |
 | 2026-10-29 | Record the unique queued RJob and DP4 phase-analysis regression checks. |
 | 2026-10-29 | Record offline preparation and Pi execution assignment; native results pending. |
@@ -89,3 +90,18 @@ timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m 
 Actual: **24 passed in 0.16 s**. The retained DP2 export still has **26 matched groups**, three mixed groups excluded, no unmatched steps, and identical complete `summary` and `steps` outputs before/after the correction. Maximum absolute closure residual is **0.003111328129307367 µs**. Reviewer independently ran the three new regressions (**3 passed, 5 deselected**) and closed P2 with no remaining concrete finding. This supersedes the initial 21-test result for current source; the earlier command above is historical and lacks the now-required `--moe-layers` argument.
 
 Evidence: `evidence/d31_item5_devtl_20261029/pytest_critical02.log`, `review_regression.json`; review record: `review_2026-10-29_item5_critical_path.md`. No simulator code, predictor options or profiling table changed. Native DP4 attribution and G rerun remain pending.
+
+## Frontier operator comparison input
+
+The existing diagnostic run is `/data/ycfeng/tmp/d31_diag/dp4_tpot/curve/metrics/stepfun_ai_step_5_preview/online_serving/curve`. Its stage ledger is 6,272,349 bytes; its EP wave ledger is 3,332,742,070 bytes. A full reduction using `runpy.run_path` of the existing `evidence/d31_diag_scripts_20261029/analyze_window.py` reached the requested 60 s limit (exit 124). System/user transient memory scopes are unavailable on this host (interactive authentication required / no user bus); the commands retained `ulimit -v 31457280` and `timeout 60s`.
+
+The next pass selected one FULL step at the median elapsed step duration for each of 9, 12, 15 and 16 requests, filtered matching time intervals before JSON parsing, then reused the same analyzer. Selection script: `/data/ycfeng/tmp/d31_item5_20261029/frontier_components_sample.py`; retained input steps: `evidence/d31_item5_devtl_20261029/frontier_selected_stage_rows.jsonl`. A presentation correction reads operator phase names from the analyzer's retained wave records because its flattened step operator map no longer contains those names. The final operator sums were asserted equal to that original flat map for all four steps. Final output: `evidence/d31_item5_devtl_20261029/frontier_components_sample.json`; the earlier scratch JSON is superseded.
+
+| Requests | Batch | Waves | Elapsed step ms | Stage components ms | Dispatch ms | Combine ms | Grouped GEMM ms | EP kernel gaps ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 9 | 910616 | 88 | 56.589 | 5.865 | 15.120 | 12.606 | 10.919 | 1.051 |
+| 12 | 1159882 | 88 | 56.722 | 5.882 | 15.120 | 12.606 | 10.919 | 1.051 |
+| 15 | 1382867 | 88 | 56.474 | 5.749 | 15.120 | 12.606 | 10.919 | 1.051 |
+| 16 | 1479647 | 88 | 55.826 | 6.310 | 15.610 | 9.295 | 12.028 | 1.051 |
+
+These are individual representative steps. They supply an operator-level comparison input without repeating a simulation or changing its pricing; they are not native measurements or replacement aggregate medians. The elapsed step includes the KV reset host contribution, so it must not be compared directly with the native device body. Native phase attribution remains pending.
