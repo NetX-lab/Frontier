@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Record stage04 CPU acceptance and preserve prior exact-job failure. |
 | 2026-10-29 | Lead verified latest Failed receipt and preserved the exact import repair/verification handoff. |
 | 2026-10-29 | Record rejected stage02 and verified collective03; preserve exact next-run scope. |
 | 2026-10-29 | Supersede queued handoff with failed-job RCA, count correction and pending recovery review. |
@@ -14,7 +15,12 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Latest Item 5 continuation — 2026-10-29, collective03 failed before measurement
+## Latest continuation — stage04 CPU verified, awaiting submission
+
+- New `d31_item5_collective04` at clean checkout `/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9` passes **39/39** CPU checks and inert dry-run. Exact worker-file import replaces ambient `tests.integration`; shared worker, benchmark/timing and shell wrapper are unchanged. Old CLI failure and new success were verified under a regular shadow `tests` package with both Python interpreters. Lead independently verified diff, frozen files and actual CLI/dry-run. Archive `evidence/d31_item5_collective_recovery04/`; scratch `/data/ycfeng/tmp/d31_item5_collective_recovery04/`. Verified source/evidence commit `0db8250a`; CPU Pi settled exit 0.
+- Next: submit stage04 once through Pi on 32 non-preemptible H200/step_main, outputs `_20261029d`. No D31 GPU job remains active in the last exact-job receipt. Inspect all four measurements and independent kernel evidence before burst/scope judgment; no automatic price admission. Native timeline is complete and must not be rerun.
+
+## Prior runtime failure — collective03
 
 - Latest exact job: `exp-1029-201214-534695`, created 12:12:14 UTC, Failed 12:12:36 UTC. 32 H200/step_main/non-preemptible, two Failed/two Stopped replicas. `collective_worker.py:19` fails on `from tests.integration.step5_comm import worker` with `ModuleNotFoundError: No module named 'tests.integration'`; no collective measurement began. Read `/data/ycfeng/tmp/ds4_runs/d31-dp4-collective-submit-1029c/scratch/terminal_status.json` and `replica_logs_first.json`. Pi completed exact-job RCA (exit 0): four output directories absent, all measurement/kernel/exit counts zero, launcher 3005138 exited. Its 12:12:38.590 UTC Stop log is later cleanup.
 - Preserve stage03; do not retry it unchanged. New CPU-only Pi `d31-dp4-collective-import-1029d`, session `1dbc6a22-4750-428f-8a92-491184f345e5`, owns recovery04 scratch and new stage04. Lead selected exact-file loading of the existing repo worker, no package/worker/schema changes. It must reproduce the actual CLI import failure under a regular shadow tests package, verify the new actual CLI and worker origin, then pass existing 38 checks and inert dry-run. No new submission is authorized to this CPU executor.

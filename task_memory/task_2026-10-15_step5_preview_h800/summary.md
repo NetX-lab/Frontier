@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Stage04 actual-entry and dry-run verification complete; new measurement remains pending. |
 | 2026-10-29 | Record stage03 runtime import failure and pending CPU-verified stage04; measurement and prediction acceptance remain open. |
 | 2026-10-29 | Record 38 passing recovery CPU checks; stage03 is the only submission candidate. |
 | 2026-10-29 | Record failed collective job, completed RCA/count review and recovery before a new stage. |
@@ -259,8 +260,8 @@ Status as of 2026-10-29:
      and dry-run; the lead corrected a node-zero fixture error and rejected unsubmitted stage02.
      Stage03 then Failed as `exp-1029-201214-534695` at 12:12:36 UTC, before measurements:
      `collective_worker.py` could not import `tests.integration`. Pi completed RCA: zero outputs and launcher exited. The
-     next stage04 uses an exact-file import of the same worker, with real subprocess collision
-     checks and the existing dry-run before one Pi submission on 32 non-preemptible H200. The count review
+     new stage04 uses an exact-file import of the same worker. Actual subprocess collision
+     checks, all 39 checks and dry-run pass; next is one Pi submission on 32 non-preemptible H200. The count review
      corrects 1,400 to 2,654 explicit gaps; inclusive attention gaps must not be charged twice.
      Inspect scope/CV/kernel evidence before a concrete correction and G rerun. Do not repeat
      the completed native timeline or reuse the failed stage.

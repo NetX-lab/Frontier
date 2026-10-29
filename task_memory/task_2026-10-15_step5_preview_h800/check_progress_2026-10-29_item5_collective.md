@@ -6,7 +6,7 @@ Modification History
 | --- | --- |
 | 2026-10-29 | 核对 stage03 Failed 与 RCA；新 stage04 只修准确入口导入，完成实际子进程验证后回到测量。 |
 
-**汇总：** PASS 8｜BLOCKED/FAILED/SKIPPED 4｜TODO 6
+**汇总：** PASS 9｜BLOCKED/FAILED/SKIPPED 4｜TODO 5
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Modification History
 | stage03 CPU preparation | PASS | 38 checks/dry-run，仅 CPU 覆盖。 |
 | stage03 GPU measurement | FAILED | 22 秒后因 tests.integration 导入退出，零测量。 |
 | stage03 exact-job RCA | PASS | 两个 traceback；launcher 退出，四个云目录不存在。 |
-| stage04 import repair / verification | TODO | Pi 执行准确文件加载与实际子进程碰撞验证。 |
+| stage04 import repair / verification | PASS | 39 checks，真实入口失败/成功对照和 lead 独立验证。 |
 | 四段 collective 测量 | TODO | 新 stage 验证之后。 |
 | Item 5 correction/G rerun | TODO | 无新价格准入。 |
 | Item 4 step 4 | TODO | 用户要求在 Item 5 后。 |
@@ -31,7 +31,7 @@ Modification History
 
 ## 2. 偏离检测
 
-**结论：** 已偏离：命中 D2；正在执行基于入口错误的纠正。
+**结论：** 已偏离：命中 D2；入口纠正已完成，下一步回到测量。
 **检测窗口：** collective launcher 恢复开始至 stage03 RCA 完成｜**当前前沿：** Item 5 配对测量
 
 | 模式 | 判定 | 依据 |
@@ -59,7 +59,7 @@ Modification History
 - D2：停止只靠模拟检查确认可运行；以实际 CLI 子进程和准确 worker 路径验证已观测的导入问题。通过后停止扩展 harness，使用新 stage 回到测量。
 
 **接下去的路线：**
-1. stage04：旧入口可复现失败，新入口在同一环境通过；现有 checks/dry-run PASS，旧 stage 完整保留。
+1. stage04 已完成：旧入口可复现失败，新入口在同一环境通过；39 checks/dry-run PASS，旧 stage 完整保留。
 2. 经 Pi 提交一次 32-H200 非抢占作业：四段完成、身份核验、30/36/36/36 行及 16 exits。
 3. 用已有分析器判定 burst 假设与价格作用范围：有算子/collective 因果证据后才设计、review、修正、测试并重跑 G，再 Item 4/2b。
 

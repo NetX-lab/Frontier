@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-29 | Stage04 exact-import correction is CPU verified; return to paired measurement. |
 | 2026-10-29 | Record stage03 Failed at runtime import; require exact-entry CPU reproduction and new stage04 before submission. |
 | 2026-10-29 | Record collective03 CPU acceptance and next sole measurement; preserve rejected stage02. |
 | 2026-10-29 | Replace the failed collective submission with its reviewed-scope recovery dependency. |
@@ -481,9 +482,9 @@ Calibration order for E, after the first error table:
       gates, actual commands and dry-run). Stage02 was rejected for a fixture-driven output
       layout change and remains unsubmitted. Stage03 was submitted as `exp-1029-201214-534695`
       and Failed at 12:12:36 UTC before measurements: the task launcher could not import
-      `tests.integration`. Exact-job RCA is complete: zero outputs and launcher exited. A new stage04 will use an exact-file
-      import of the same worker, verified in a real subprocess with a shadow `tests` package,
-      followed by the existing checks and dry-run; only then submit once through Pi. Recollect
+      `tests.integration`. Exact-job RCA is complete: zero outputs and launcher exited. New stage04 uses an exact-file
+      import of the same worker: real shadow-package subprocess checks, all 39 CPU checks
+      and inert dry-run pass. Lead verified the import-only diff; submit once through Pi. Recollect
       all four invocations in that allocation. Old control data remain separate. Event-time increases alone cannot
       admit a price; graph boundaries and peer waits remain separate.
 
