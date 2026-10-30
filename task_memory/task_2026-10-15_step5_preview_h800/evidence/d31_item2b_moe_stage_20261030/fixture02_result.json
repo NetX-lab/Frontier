@@ -1,0 +1,148 @@
+{
+  "status": "PASS",
+  "purpose": "CONSTRUCTED_STAGE_CAPABILITY_ONLY",
+  "cases": [
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "invocation": [
+        "timeout",
+        "120s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+        "verify",
+        "--stage",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_decode/package/stage",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_decode/verify02"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "started_at_utc": "2026-10-30T09:09:48.311754+00:00",
+      "finished_at_utc": "2026-10-30T09:09:52.399076+00:00",
+      "exit_code": 0,
+      "stage_manifest_sha256": "3e7d0a64f6a0dc7eacb32e85063225527af8ecc6280217d81812a474cdfd2fbd",
+      "status": "PASS",
+      "constructed_fixture": true,
+      "formal_request_acceptance": false,
+      "native_measurements": false,
+      "price_publication": false,
+      "source_files": 7731,
+      "methods": [
+        "record_function"
+      ],
+      "planned_cells": 576,
+      "dry_run_commands": 2,
+      "verification": "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_decode/verify02/verification.json"
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "invocation": [
+        "timeout",
+        "120s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+        "verify",
+        "--stage",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_prefill/package/stage",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_prefill/verify02"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "started_at_utc": "2026-10-30T09:09:48.311864+00:00",
+      "finished_at_utc": "2026-10-30T09:09:55.198221+00:00",
+      "exit_code": 0,
+      "stage_manifest_sha256": "2dd27bac9c43c82c1d8c00459dc9f413e95595c4856255fa4c3624e5ccfe9d13",
+      "status": "PASS",
+      "constructed_fixture": true,
+      "formal_request_acceptance": false,
+      "native_measurements": false,
+      "price_publication": false,
+      "source_files": 7731,
+      "methods": [
+        "cuda_event",
+        "record_function"
+      ],
+      "planned_cells": 1152,
+      "dry_run_commands": 4,
+      "verification": "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_prefill/verify02/verification.json"
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "invocation": [
+        "timeout",
+        "120s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+        "verify",
+        "--stage",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_decode/package/stage",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_decode/verify02"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "started_at_utc": "2026-10-30T09:09:48.314067+00:00",
+      "finished_at_utc": "2026-10-30T09:09:52.492020+00:00",
+      "exit_code": 0,
+      "stage_manifest_sha256": "898339518bd174e75ead13dfbbe2c704af5d732fdb6619aa05be2c9e52f2de12",
+      "status": "PASS",
+      "constructed_fixture": true,
+      "formal_request_acceptance": false,
+      "native_measurements": false,
+      "price_publication": false,
+      "source_files": 7731,
+      "methods": [
+        "record_function"
+      ],
+      "planned_cells": 1152,
+      "dry_run_commands": 2,
+      "verification": "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_decode/verify02/verification.json"
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "invocation": [
+        "timeout",
+        "120s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+        "verify",
+        "--stage",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_prefill/package/stage",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_prefill/verify02"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "started_at_utc": "2026-10-30T09:09:48.314162+00:00",
+      "finished_at_utc": "2026-10-30T09:09:55.460791+00:00",
+      "exit_code": 0,
+      "stage_manifest_sha256": "1ed8f20075171d40a392ab47df71dfaf6eef4e2dae1a8a236f6a2c2fdbfd2349",
+      "status": "PASS",
+      "constructed_fixture": true,
+      "formal_request_acceptance": false,
+      "native_measurements": false,
+      "price_publication": false,
+      "source_files": 7731,
+      "methods": [
+        "cuda_event",
+        "record_function"
+      ],
+      "planned_cells": 2304,
+      "dry_run_commands": 4,
+      "verification": "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_prefill/verify02/verification.json"
+    }
+  ],
+  "tool_sha256": "e6506f31b6f779143d98fb0d63508eb2e817cc513475153d46f56895430254e7",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "platform_operations": 0,
+  "native_measurements": false,
+  "canonical_coverage": false,
+  "price_publication": false,
+  "total_dry_run_commands": 12,
+  "total_planned_cells": 5184
+}

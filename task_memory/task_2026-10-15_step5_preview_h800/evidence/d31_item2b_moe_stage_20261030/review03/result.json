@@ -1,0 +1,121 @@
+{
+  "status": "PASS",
+  "purpose": "CONSTRUCTED_STAGE_IMMUTABILITY_CAPABILITY_ONLY",
+  "constructed_fixture": true,
+  "formal_request_acceptance": false,
+  "native_measurements": false,
+  "canonical_coverage": false,
+  "price_publication": false,
+  "platform_operations": 0,
+  "tool_sha256": "9a6b7714c30265acc07ca596962250d354507cb4e859b90e32f8c828a92191e0",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "stage": "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package/stage",
+  "stage_manifest_sha256": "8c1b3c5ed96e48430bf3c0981ea1b460cb5504e8982c1eb7ec48e50562c4eac1",
+  "source_files": 7731,
+  "stage_files_unchanged": 7732,
+  "rejected_outputs": 2,
+  "dry_runs": 2,
+  "planned_cells": 1152,
+  "preflight_argv": [
+    "python3",
+    "-B",
+    "-c",
+    "import pandas, dateutil, pytz, tzdata, yaml, tqdm, six; from frontier.execution_time_predictor.step5_cost import step5_native_expert_features; from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts; print(\"OFFLINE_DEPENDENCIES_READY\", pandas.__version__)"
+  ],
+  "commands": [
+    {
+      "label": "build",
+      "invocation": [
+        "timeout",
+        "120s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+        "build",
+        "--case",
+        "h200_64",
+        "--role",
+        "DECODE",
+        "--train-inputs",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_decode/train.json",
+        "--heldout-inputs",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_decode/heldout.json",
+        "--methods",
+        "record_function",
+        "--image-publication",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication",
+        "--dependency-site",
+        "/data/ycfeng/tmp/d31_item2b_env_20261029/offline_site",
+        "--run-id",
+        "d31_stage_fixture_h200_64_decode_20261030_03",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "started_at_utc": "2026-10-30T09:16:32.395460+00:00",
+      "finished_at_utc": "2026-10-30T09:16:39.075611+00:00",
+      "exit_code": 0,
+      "expected_exit": 0
+    },
+    {
+      "label": "reject_equal",
+      "invocation": [
+        "timeout",
+        "120s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+        "verify",
+        "--stage",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package/stage",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package/stage"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "started_at_utc": "2026-10-30T09:16:39.706944+00:00",
+      "finished_at_utc": "2026-10-30T09:16:40.474789+00:00",
+      "exit_code": 1,
+      "expected_exit": 1
+    },
+    {
+      "label": "reject_child",
+      "invocation": [
+        "timeout",
+        "120s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+        "verify",
+        "--stage",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package/stage",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package/stage/verify"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "started_at_utc": "2026-10-30T09:16:40.474994+00:00",
+      "finished_at_utc": "2026-10-30T09:16:41.242633+00:00",
+      "exit_code": 1,
+      "expected_exit": 1
+    },
+    {
+      "label": "verify",
+      "invocation": [
+        "timeout",
+        "120s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+        "verify",
+        "--stage",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package/stage",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/verification"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "started_at_utc": "2026-10-30T09:16:41.242915+00:00",
+      "finished_at_utc": "2026-10-30T09:16:45.517879+00:00",
+      "exit_code": 0,
+      "expected_exit": 0
+    }
+  ]
+}

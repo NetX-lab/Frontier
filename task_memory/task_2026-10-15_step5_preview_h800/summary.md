@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify isolated MoE supplement staging and close frozen-payload review; retain the original inventories and sole collector. |
 | 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
 | 2026-10-30 | Record active source02 inventories and verified cached-model support queries, without a new G/E result. |
 | 2026-10-30 | Complete cached native curve evaluation and count-domain gap check; archive derived CSVs and retain fitted models. |
@@ -146,6 +147,8 @@ task. Read these first:
 - `progress.md`: the newest entries are at the top.
 
 ### Status in plain words
+
+- **MoE supplement stager verified (October30):** `moe_curve_stage.py` uses existing stage owners for independent P/D and DP2/DP4 packages. Four constructed fixtures pass12 actual dry runs/5,184 planned cells. Frozen-stage review corrections pass two more dry runs, two invalid-output rejections and7,732/7,732 before/after file hashes. Final Standards/Spec have0 findings. This is stage capability only; original source02 inventories and sole collector50581 still run. No new GPU, price or G/E result. See `test_report_2026-10-30_item2b_moe_stage.md`.
 
 - **Source-support capability verified (October 30):** ordinary Spec review and locally completed Standards each report0 findings; the initial Standards service returned only HTTP429 failures. The full CLI passes on explicit constructed fixtures (336 DECODE support queries,288 PREFILL role rejections); this is not canonical acceptance. Original source02 runs remain protected, and one automatic collector (session50581) will inspect both complete128-request inventories once. Report: `test_report_2026-10-30_item2b_source_support.md`. No new G/E result.
 
@@ -314,7 +317,7 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Native collection, finite numerical evaluation, source review and existing fidelity are complete. Reuse the results and cached models.
+  1. Native collection, finite numerical evaluation, source review, supplement stager and existing fidelity are complete. Reuse their results and cached models; stop extending completed tools. Use `moe_curve_stage.py` for the next measured supplements.
   2. Collect the existing H20032/H20064 source02 inventories through the already started collector50581; do not restart inventories or duplicate the collector. Enumerate the selected topology/role/family/width gaps, exact physical/live source keys and ordered-count directions with the cached models. Step uses standalone_legacy gating; prefill_hot is not reachable. Collect only the required operator cells through the reviewed path. Observed balanced-schedule support is the initial demand check; verify the later position-priced schedule before accepting the routing switch.
   3. Establish profile quality/support before switching routing and rerunning clean G/E. BF16 active held-out error remains visible; B's collective statistic is unchanged. Item5's residual remains open without repeating its completed diagnostics.
   4. Original G/E w02 are fully collected and E rejects cadence, so cadence stays off. DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning, PREFILL output host time and simulator wall time remain deferred.

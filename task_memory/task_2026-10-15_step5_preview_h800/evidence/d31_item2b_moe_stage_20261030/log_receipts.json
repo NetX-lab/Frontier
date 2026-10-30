@@ -1,0 +1,116 @@
+[
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/fixture01.log.gz",
+    "uncompressed_sha256": "c791555fcaa65a3eebc81c9db5b91d367601095e962f98e42ff8543e11ff1d4b",
+    "bytes": 1696
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/verify02.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/verify02.log.gz",
+    "uncompressed_sha256": "e64cba3a2762e0fb5a46027fa873bc37d1c8b0713476da83c9f000155ea94a06",
+    "bytes": 4762
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/review03.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/review03.log.gz",
+    "uncompressed_sha256": "6aa8fe590d8b90b1a01680883f54ce248c3d2a84a1f01af215b1e147d80a029a",
+    "bytes": 723
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_32_decode_build.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_32_decode_build.log.gz",
+    "uncompressed_sha256": "9bb6939a29a838f568e76c196d0a159cf8b123a619760ff231d20b6e711ec1cf",
+    "bytes": 826
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_32_prefill_build.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_32_prefill_build.log.gz",
+    "uncompressed_sha256": "6fa46d534801221a8b20bb3b643ca08f73602308aa7872871f3d4ed4ed1f5278",
+    "bytes": 827
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_64_decode_build.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_64_decode_build.log.gz",
+    "uncompressed_sha256": "ea5970c5c7d51f4d82cacf30fd23b7f79a73fc8646d235f0e4bf168c9a5a2134",
+    "bytes": 826
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_64_prefill_build.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_64_prefill_build.log.gz",
+    "uncompressed_sha256": "84e91f80eae106087f33fd2f4c39a96314b15dc7c6db32cd8e1ffb7131099e7d",
+    "bytes": 827
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_32_decode_verify.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_32_decode_verify.log.gz",
+    "uncompressed_sha256": "02c0812db7500cce6999569ff115eaaff5fbb43e90c2caf3ec485f2b02258bf0",
+    "bytes": 680
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_32_prefill_verify.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_32_prefill_verify.log.gz",
+    "uncompressed_sha256": "f3ed97c043a78111a10a4a66c4d1555211dc5d2cae6f246d4f61445f06c9b3d8",
+    "bytes": 675
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_64_decode_verify.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_64_decode_verify.log.gz",
+    "uncompressed_sha256": "02c0812db7500cce6999569ff115eaaff5fbb43e90c2caf3ec485f2b02258bf0",
+    "bytes": 680
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_64_prefill_verify.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_64_prefill_verify.log.gz",
+    "uncompressed_sha256": "f3ed97c043a78111a10a4a66c4d1555211dc5d2cae6f246d4f61445f06c9b3d8",
+    "bytes": 675
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_32_decode_verify02.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_32_decode_verify02.log.gz",
+    "uncompressed_sha256": "4157628708f5b788df210d535de05f7bbd9ffa0b22d0efda6d94829fe88d6e0c",
+    "bytes": 560
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_32_prefill_verify02.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_32_prefill_verify02.log.gz",
+    "uncompressed_sha256": "436dfe203bb7cd5b668dd70bb362ad6665e1ba671efc20b2967b447f5c4082ee",
+    "bytes": 561
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_64_decode_verify02.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_64_decode_verify02.log.gz",
+    "uncompressed_sha256": "07e4d2dcdda6fff724c7a2ee102e72e2278e47b9aae6d30b75e3eaf5c0851094",
+    "bytes": 560
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/h200_64_prefill_verify02.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/h200_64_prefill_verify02.log.gz",
+    "uncompressed_sha256": "218d5d0fdd1f02fcf908b081500cffac7f9bf15e24f72769716673621db2902a",
+    "bytes": 561
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/build.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/review03/build.log.gz",
+    "uncompressed_sha256": "edf15a92c3a7d921840f64adac52b1ff766a16ab2c0ca2110f30a1a0fa80f3a6",
+    "bytes": 810
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/reject_equal.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/review03/reject_equal.log.gz",
+    "uncompressed_sha256": "115bb366c707bb7dd16b1fa7bd251ed75547c80d0fa3043418105e4c41aed785",
+    "bytes": 645
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/reject_child.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/review03/reject_child.log.gz",
+    "uncompressed_sha256": "115bb366c707bb7dd16b1fa7bd251ed75547c80d0fa3043418105e4c41aed785",
+    "bytes": 645
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/verify.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_moe_stage_20261030/review03/verify.log.gz",
+    "uncompressed_sha256": "a6146598c508d7f7f8d247fcef24abcaec4f304f7662aad3e5d135824bd6e73b",
+    "bytes": 544
+  }
+]

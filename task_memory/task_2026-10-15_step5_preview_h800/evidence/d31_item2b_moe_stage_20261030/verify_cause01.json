@@ -1,0 +1,50 @@
+{
+  "status": "PASS_CAUSE_REPRODUCED",
+  "hypothesis": "Dataclass tuples differ from CLI JSON lists; no CLI or staged input change",
+  "cases": [
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "cells_match": true,
+      "tp_match": true,
+      "ep_match": true,
+      "input_equal": false,
+      "json_normalized_input_equal": true,
+      "raw_source_frame_type": "tuple",
+      "cli_source_frame_type": "list"
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "cells_match": true,
+      "tp_match": true,
+      "ep_match": true,
+      "input_equal": false,
+      "json_normalized_input_equal": true,
+      "raw_source_frame_type": "tuple",
+      "cli_source_frame_type": "list"
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "cells_match": true,
+      "tp_match": true,
+      "ep_match": true,
+      "input_equal": false,
+      "json_normalized_input_equal": true,
+      "raw_source_frame_type": "tuple",
+      "cli_source_frame_type": "list"
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "cells_match": true,
+      "tp_match": true,
+      "ep_match": true,
+      "input_equal": false,
+      "json_normalized_input_equal": true,
+      "raw_source_frame_type": "tuple",
+      "cli_source_frame_type": "list"
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "captured_at_utc": "2026-10-30T09:18:16.941414+00:00",
+  "purpose": "ACTIVE_SOURCE02_PREFIX_ONLY",
+  "formal_request_acceptance": false,
+  "cases": [
+    {
+      "case": "h200_32",
+      "pid": 2247848,
+      "running": true,
+      "observed_forwards": {
+        "PREFILL": 1151,
+        "DECODE": 2200
+      },
+      "total_flushed_forwards": 3351,
+      "seen_request_ids": 108,
+      "observed_graph_modes": [
+        [
+          "DECODE",
+          [
+            "FULL",
+            "FULL"
+          ]
+        ],
+        [
+          "DECODE",
+          [
+            "PIECEWISE",
+            "PIECEWISE"
+          ]
+        ],
+        [
+          "PREFILL",
+          [
+            "FULL",
+            "FULL"
+          ]
+        ],
+        [
+          "PREFILL",
+          [
+            "NONE",
+            "NONE"
+          ]
+        ]
+      ],
+      "incomplete_gzip": true,
+      "inventory_summary_exists": false,
+      "latest_progress": {
+        "forwards": 3351,
+        "unique_inputs": 2200,
+        "elapsed_s": 6977.782873935066
+      }
+    },
+    {
+      "case": "h200_64",
+      "pid": 2247895,
+      "running": true,
+      "observed_forwards": {
+        "PREFILL": 633,
+        "DECODE": 1583
+      },
+      "total_flushed_forwards": 2216,
+      "seen_request_ids": 79,
+      "observed_graph_modes": [
+        [
+          "DECODE",
+          [
+            "FULL",
+            "FULL",
+            "FULL",
+            "FULL"
+          ]
+        ],
+        [
+          "DECODE",
+          [
+            "PIECEWISE",
+            "PIECEWISE",
+            "PIECEWISE",
+            "PIECEWISE"
+          ]
+        ],
+        [
+          "PREFILL",
+          [
+            "FULL",
+            "FULL",
+            "FULL",
+            "FULL"
+          ]
+        ],
+        [
+          "PREFILL",
+          [
+            "NONE",
+            "NONE",
+            "NONE",
+            "NONE"
+          ]
+        ]
+      ],
+      "incomplete_gzip": true,
+      "inventory_summary_exists": false,
+      "latest_progress": {
+        "forwards": 2216,
+        "unique_inputs": 1585,
+        "elapsed_s": 6927.671630629804
+      }
+    }
+  ],
+  "collector": {
+    "pid": 2759170,
+    "running": true,
+    "final_receipt_exists": false
+  }
+}

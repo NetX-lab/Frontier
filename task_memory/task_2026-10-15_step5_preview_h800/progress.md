@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify isolated MoE supplement staging and close frozen-payload review; retain the original inventories and sole collector. |
 | 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
 | 2026-10-30 | Resume the existing source02 inventories, correct optional routing-row handling and verify measured-support queries on cached native models. |
 | 2026-10-30 | Complete cached native curve evaluation and count-domain gap check; archive derived CSVs and retain fitted models. |
@@ -265,6 +266,15 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b isolated MoE stage capability verified — 2026-10-30
+
+- completed — New tests-only `moe_curve_stage.py` composes existing descriptor/resource/package owners for separate H20032/H20064 P/D training and held-out supplements. Methods are explicit; resources are1 H200,step_main,non-preemptible. Four constructed cases pass12 actual CPU dry runs and5,184 planned cells. These are capability fixtures, not canonical coverage or native measurements.
+- completed — Initial verifier failure is reproduced as dataclass tuple versus JSON list comparison; cells,TP,EP and normalized inputs were already correct. Typed validation followed by raw staged-JSON equality and input-count checking fixes the checker. Original stage payloads are unchanged.
+- completed — Sagan Spec has0 findings. Beauvoir Standards found two P2 immutability issues and a possible duplicated check; fixes use python3 -B preflight, reject output equal to/under stage before writing, and reuse committed_source(). Final follow-up No findings; both reviewers closed.
+- completed — `validate_review03.py`, runtime Python3.10.6, ulimit-v31457280/timeout300s, exits0. One fresh DP4 DECODE stage passes two actual dry runs and both prohibited-output rejections. All7,732 files are hash-identical before/after; zero pyc. Report/review/check-progress and selected evidence are recorded. Prior77/77 and519/519 evidence is retained for unchanged core.
+- in-progress — Original inventories and sole collector remain protected. At09:18:16UTC, H20032 prefix3,351 forwards/108 seen IDs, H20064 2,216/79; summaries absent, gzip open. This is not completed-request acceptance. Sessions27426/26050 and collector50581 remain active.
+- pending — Actual gap list → necessary measured train/heldout supplements via the verified stager and Pi → actual position schedule/support → routing acceptance and clean G/E. No GPU submission, price publication or new G/E result. Check-progress directs work back to original input collection; B remains unchanged, cadence off, six deferred topics parked.
 
 ## Item 2b source-support capability verified; original inventory collection continues — 2026-10-30
 

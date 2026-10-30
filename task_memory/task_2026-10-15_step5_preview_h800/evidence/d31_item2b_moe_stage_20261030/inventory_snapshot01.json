@@ -1,0 +1,112 @@
+{
+  "at_utc": "2026-10-30T09:11:37.990260+00:00",
+  "cases": [
+    {
+      "case": "h200_32",
+      "pid": 2247848,
+      "running": true,
+      "flushed_forwards": 3140,
+      "roles": {
+        "PREFILL": 1072,
+        "DECODE": 2068
+      },
+      "request_ids_seen": 101,
+      "modes": [
+        {
+          "role": "DECODE",
+          "graph_modes": [
+            "FULL",
+            "FULL"
+          ],
+          "count": 1968
+        },
+        {
+          "role": "DECODE",
+          "graph_modes": [
+            "PIECEWISE",
+            "PIECEWISE"
+          ],
+          "count": 100
+        },
+        {
+          "role": "PREFILL",
+          "graph_modes": [
+            "FULL",
+            "FULL"
+          ],
+          "count": 971
+        },
+        {
+          "role": "PREFILL",
+          "graph_modes": [
+            "NONE",
+            "NONE"
+          ],
+          "count": 101
+        }
+      ],
+      "gzip_not_closed": true,
+      "full_summary_exists": false,
+      "complete_request_acceptance": false
+    },
+    {
+      "case": "h200_64",
+      "pid": 2247895,
+      "running": true,
+      "flushed_forwards": 2097,
+      "roles": {
+        "PREFILL": 593,
+        "DECODE": 1504
+      },
+      "request_ids_seen": 75,
+      "modes": [
+        {
+          "role": "DECODE",
+          "graph_modes": [
+            "FULL",
+            "FULL",
+            "FULL",
+            "FULL"
+          ],
+          "count": 1430
+        },
+        {
+          "role": "DECODE",
+          "graph_modes": [
+            "PIECEWISE",
+            "PIECEWISE",
+            "PIECEWISE",
+            "PIECEWISE"
+          ],
+          "count": 74
+        },
+        {
+          "role": "PREFILL",
+          "graph_modes": [
+            "FULL",
+            "FULL",
+            "FULL",
+            "FULL"
+          ],
+          "count": 518
+        },
+        {
+          "role": "PREFILL",
+          "graph_modes": [
+            "NONE",
+            "NONE",
+            "NONE",
+            "NONE"
+          ],
+          "count": 75
+        }
+      ],
+      "gzip_not_closed": true,
+      "full_summary_exists": false,
+      "complete_request_acceptance": false
+    }
+  ],
+  "collector_running": true,
+  "final_collector_receipt_exists": false,
+  "limitation": "Flushed prefix and seen IDs are not complete request acceptance"
+}
