@@ -1,0 +1,10 @@
+{
+  "base_commit": "9723ea6f6eb3b4d28d9c9401c0becf4fffd6410c",
+  "files": {
+    "tests/integration/step5_pd/moe_curve_selection.py": "d60356be83a94dfc925e030c0a39adc88afedf09d1da3c3f79153833eb09f4c3",
+    "tests/integration/step5_pd/moe_curve_analysis.py": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c"
+  },
+  "core_or_profile_changes": false,
+  "legacy_fidelity_reused": "77/77",
+  "cache_equality_reused": "519/519"
+}

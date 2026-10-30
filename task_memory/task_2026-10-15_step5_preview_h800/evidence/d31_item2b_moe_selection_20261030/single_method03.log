@@ -1,0 +1,104 @@
+WARNING 17:54:40 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+INFO 17:54:45 shared_prediction_model_manager.py:100] ExecutionTimePredictionModelManager running in DUMMY mode
+INFO 17:54:45 shared_prediction_model_manager.py:101] Skipping all ML model training and caching
+INFO 17:54:48 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_gating_linear' from cache (hash: 26d4f418)
+INFO 17:54:48 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_linear_26d4f418.pkl
+EXISTING_CACHE moe_gating_linear 26d4f418
+INFO 17:54:48 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_gating_linear_kernel_count' from cache (hash: 1a7014bf)
+INFO 17:54:48 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_1a7014bf.pkl
+EXISTING_CACHE moe_gating_linear_kernel_count 1a7014bf
+INFO 17:54:48 prediction_model_registry.py:640] ✓ Saved trained model 'moe_gating_linear' to cache (hash: 26d4f418)
+INFO 17:54:48 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/cache/moe_gating_linear_26d4f418.pkl
+INFO 17:54:50 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_gating_routing_topk' from cache (hash: a8dfa6ff)
+INFO 17:54:50 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_routing_topk_a8dfa6ff.pkl
+EXISTING_CACHE moe_gating_routing_topk a8dfa6ff
+INFO 17:54:50 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_gating_routing_topk_kernel_count' from cache (hash: 5abe4db3)
+INFO 17:54:50 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_5abe4db3.pkl
+EXISTING_CACHE moe_gating_routing_topk_kernel_count 5abe4db3
+INFO 17:54:51 prediction_model_registry.py:640] ✓ Saved trained model 'moe_gating_routing_topk' to cache (hash: a8dfa6ff)
+INFO 17:54:51 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/cache/moe_gating_routing_topk_a8dfa6ff.pkl
+INFO 17:54:52 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_input_quantize' from cache (hash: 064620e7)
+INFO 17:54:52 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_input_quantize_064620e7.pkl
+EXISTING_CACHE moe_input_quantize 064620e7
+INFO 17:54:53 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_input_quantize_kernel_count' from cache (hash: b4e0da15)
+INFO 17:54:53 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_b4e0da15.pkl
+EXISTING_CACHE moe_input_quantize_kernel_count b4e0da15
+INFO 17:54:53 prediction_model_registry.py:640] ✓ Saved trained model 'moe_input_quantize' to cache (hash: 064620e7)
+INFO 17:54:53 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/cache/moe_input_quantize_064620e7.pkl
+INFO 17:55:00 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_grouped_gemm' from cache (hash: 48154775)
+INFO 17:55:00 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_grouped_gemm_48154775.pkl
+EXISTING_CACHE moe_grouped_gemm 48154775
+INFO 17:55:02 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_grouped_gemm_kernel_count' from cache (hash: 6efe682f)
+INFO 17:55:02 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_6efe682f.pkl
+EXISTING_CACHE moe_grouped_gemm_kernel_count 6efe682f
+INFO 17:55:02 prediction_model_registry.py:640] ✓ Saved trained model 'moe_grouped_gemm' to cache (hash: 48154775)
+INFO 17:55:02 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/cache/moe_grouped_gemm_48154775.pkl
+INFO 17:55:04 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_gating_linear' from cache (hash: 7654c680)
+INFO 17:55:04 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_linear_7654c680.pkl
+EXISTING_CACHE moe_gating_linear 7654c680
+INFO 17:55:04 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_gating_linear_kernel_count' from cache (hash: 06f73d8a)
+INFO 17:55:04 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_06f73d8a.pkl
+EXISTING_CACHE moe_gating_linear_kernel_count 06f73d8a
+INFO 17:55:04 prediction_model_registry.py:640] ✓ Saved trained model 'moe_gating_linear' to cache (hash: 7654c680)
+INFO 17:55:04 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/cache/moe_gating_linear_7654c680.pkl
+INFO 17:55:06 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_gating_routing_topk' from cache (hash: 2f019f19)
+INFO 17:55:06 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_routing_topk_2f019f19.pkl
+EXISTING_CACHE moe_gating_routing_topk 2f019f19
+INFO 17:55:06 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_gating_routing_topk_kernel_count' from cache (hash: 4e08b416)
+INFO 17:55:06 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_4e08b416.pkl
+EXISTING_CACHE moe_gating_routing_topk_kernel_count 4e08b416
+INFO 17:55:06 prediction_model_registry.py:640] ✓ Saved trained model 'moe_gating_routing_topk' to cache (hash: 2f019f19)
+INFO 17:55:06 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/cache/moe_gating_routing_topk_2f019f19.pkl
+INFO 17:55:14 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_grouped_gemm' from cache (hash: db8377e3)
+INFO 17:55:14 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_grouped_gemm_db8377e3.pkl
+EXISTING_CACHE moe_grouped_gemm db8377e3
+INFO 17:55:15 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'moe_grouped_gemm_kernel_count' from cache (hash: 78515bb0)
+INFO 17:55:15 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_78515bb0.pkl
+EXISTING_CACHE moe_grouped_gemm_kernel_count 78515bb0
+INFO 17:55:15 prediction_model_registry.py:640] ✓ Saved trained model 'moe_grouped_gemm' to cache (hash: db8377e3)
+INFO 17:55:15 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/cache/moe_grouped_gemm_db8377e3.pkl
+{
+  "input_csv_sha256": {
+    "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv": "0e163792d08f65ac2e4deba37897ab3877b2916d8f177f5b7d112d770a9ef337",
+    "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv": "c0f07743bd99b885dd7b39f1c652d900053fdadd501fab7387a9864d88ec6274"
+  },
+  "physical_csv_rows": 1152,
+  "observations": 1344,
+  "admitted_observations": 1316,
+  "measurement_methods": [
+    "KERNEL_ONLY"
+  ],
+  "paired_count_check": "NOT_APPLICABLE_SINGLE_METHOD",
+  "paired_count_mismatches": null,
+  "heldout_predictions": 336,
+  "heldout_inside": 336,
+  "heldout_pair_rows": 0,
+  "heldout_pair_check": "NOT_COLLECTED",
+  "heldout_nonexact_count_predictions": 16,
+  "heldout_estimated_active_predictions": 16,
+  "canonical_coverage": false,
+  "price_publication": false
+}
+{
+  "status": "PASS",
+  "purpose": "EXPLICIT_METHOD_ENTRY_REGRESSION_ONLY",
+  "started_at_utc": "2026-10-30T09:54:40.594167+00:00",
+  "finished_at_utc": "2026-10-30T09:55:16.389781+00:00",
+  "method": [
+    "KERNEL_ONLY"
+  ],
+  "paired_count_check": "NOT_APPLICABLE_SINGLE_METHOD",
+  "heldout_pair_check": "NOT_COLLECTED",
+  "heldout_pair_rows": 0,
+  "heldout_nonexact_count_predictions": 16,
+  "heldout_estimated_active_predictions": 16,
+  "paired_count_mismatches": null,
+  "physical_csv_rows": 1152,
+  "new_fits": 0,
+  "predictions_identical_to_completed_results": 336,
+  "previous_cache_files_unchanged": 14,
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "new_native_measurements": false,
+  "new_canonical_calibration": false,
+  "price_publication": false
+}

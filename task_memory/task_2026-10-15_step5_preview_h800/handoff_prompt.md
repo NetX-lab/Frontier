@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify MoE supplement selection and focused review; retain original collection and pending L2 linear measurements. |
 | 2026-10-30 | Verify isolated MoE supplement staging and close frozen-payload review; retain the original inventories and sole collector. |
 | 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
 | 2026-10-30 | Preserve active source02 inventory processes and cached-model coverage-query verification. |
@@ -43,7 +44,15 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — supplement stager verified; return to original input collection (2026-10-30)
+## Current continuation — selector verified; actual collection and measurement next (2026-10-30)
+
+`moe_curve_selection.py` and explicit-family/optional-pair analysis are verified. Current analysis pytest7/7, final active-empty DP2/DP4 negative checks pass, review0/0, and affected held-out dry runs cover288 planned cells. Input receipts/failed auxiliary attempts are retained in `evidence/d31_item2b_moe_selection_20261030`; check-progress identifies and stops D2 auxiliary retries. Commit this tests/docs step, then do not repeat fits, fixtures, core77/77 or519/519 checks. No new native/G/E result. Only14 disposable admitted CSV duplicates were removed; original native data/models remain.
+
+Keep original source02 sessions27426/26050, PIDs2247848/2247895, clean16d83e79 and options05. Keep sole collector50581/PID2759170 at `/data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py`; never duplicate or change its hash-bound coverage script. At18:15:57HKT prefixes are4,909/3,338 forwards, not completed requests; full summaries/coverage are pending. Require128 requests,917504 total tokens,131072 output tokens per case. Use actual complete coverage for role/family/width selection; zero/symmetric/non-exact evidence flags remain pending until measured. Constructed entry envelopes are never GPU input.
+
+Next: collect actual source/support; select necessary actual supplements; new `moe_curve_stage.py` stage, verify/dry run, Pi submission, count/CV/held-out admission, actual position-schedule support, routing and cleanG/E. In parallel, the existing L2 linear remeasurement remains pending because stage04 measured MoE only; reuse existing commands/worker instead of another tooling campaign. Cadence stays off, B unchanged, queue2 retained. Six deferred items remain deferred.
+
+## Previous continuation — supplement stager verified; return to original input collection (2026-10-30)
 
 New tests-only `tests/integration/step5_pd/moe_curve_stage.py` is verified for all four H20032/H20064 P/D combinations. Constructed fixtures pass12 actual dry runs and5,184 planned cells. Review is closed with0 Standards/Spec findings after JSON comparison, python3 -B preflight, output-outside-stage and committed_source reuse corrections. Fresh review03 passes both rejected output paths, two actual dry runs and7,732/7,732 identical before/after file hashes. Report/review: `test_report_2026-10-30_item2b_moe_stage.md` and matching review. Fixtures are explicitly constructed, never canonical coverage or measurements. No GPU submitted and no G/E update.
 

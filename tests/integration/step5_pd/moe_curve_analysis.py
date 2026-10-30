@@ -234,7 +234,8 @@ def main():
     parser.add_argument("--artifacts-root", type=Path, required=True)
     parser.add_argument("--train-inputs", type=Path, required=True)
     parser.add_argument("--heldout-inputs", type=Path, required=True)
-    parser.add_argument("--heldout-pair", nargs=2, action="append", required=True, metavar=("LEFT", "RIGHT"))
+    parser.add_argument("--heldout-pair", nargs=2, action="append", default=[], metavar=("LEFT", "RIGHT"),
+        help="Collected source/order variants; an absent pair remains unverified in the report")
     parser.add_argument("--predictor-options", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--device", required=True)
@@ -244,9 +245,15 @@ def main():
     parser.add_argument("--expected-samples", type=int, required=True)
     parser.add_argument("--max-cv", type=float, required=True)
     parser.add_argument("--training-jobs", type=int, default=1)
+    parser.add_argument("--methods", nargs="+", choices=[method.value for method in METHOD_FILES],
+        default=[method.value for method in METHOD_FILES],
+        help="Measurement families collected by this supplement; every selected CSV is required")
     args = parser.parse_args()
     if args.expected_samples < 2 or not 0 < args.max_cv <= .05:
         parser.error("Use repeated samples and the D31 CV ceiling of 0.05 or lower")
+    methods = [MeasurementType(name) for name in args.methods]
+    if len(methods) != len(set(methods)):
+        parser.error("Each selected measurement family must occur once")
     args.output_dir.mkdir(parents=True, exist_ok=False)
     replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device=args.device,
         attn_tensor_parallel_size=args.attention_tp, attn_dp=args.dp_size,
@@ -271,7 +278,8 @@ def main():
     config.num_training_job_threads = args.training_jobs
     (args.output_dir / "predictor_config.json").write_text(json.dumps(asdict(config), indent=2, default=str))
     observations, predictions, partitions, hashes, families = [], [], [], {}, {}
-    for method, filename in METHOD_FILES.items():
+    for method in methods:
+        filename = METHOD_FILES[method]
         frames = families[method] = {}
         for split in inputs:
             path = args.artifacts_root / split / "moe/compute" / args.device / replica.model_name / filename
@@ -280,21 +288,23 @@ def main():
             verify_inventory(frame, inputs[split], replica, method)
     # A paired-method count conflict invalidates the measurement before any fitting.
     mismatches = []
-    for split in inputs:
-        event, kernel = (families[method][split] for method in METHOD_FILES)
-        event = event.copy(); kernel = kernel.copy()
-        event.index = pd.Index(cell_keys(event), tupleize_cols=False)
-        kernel.index = pd.Index(cell_keys(kernel), tupleize_cols=False)
-        kernel = kernel.reindex(event.index)
-        columns = [c for c in event if c.startswith("time_stats.") and c.endswith(".kernel_count")]
-        if set(columns) != {c for c in kernel if c.startswith("time_stats.") and c.endswith(".kernel_count")}:
-            raise ValueError("Paired CSVs have different measured kernel-count scopes")
-        for column in columns:
-            equal = event[column].eq(kernel[column]) | (event[column].isna() & kernel[column].isna())
-            for key in event.index[~equal]:
-                mismatches.append(dict(split=split, cell=list(key), column=column,
-                    cuda_event_count=float(event.loc[[key], column].iloc[0]),
-                    kernel_only_count=float(kernel.loc[[key], column].iloc[0])))
+    paired_methods = len(methods) == len(METHOD_FILES)
+    if paired_methods:
+        for split in inputs:
+            event, kernel = (families[method][split] for method in METHOD_FILES)
+            event = event.copy(); kernel = kernel.copy()
+            event.index = pd.Index(cell_keys(event), tupleize_cols=False)
+            kernel.index = pd.Index(cell_keys(kernel), tupleize_cols=False)
+            kernel = kernel.reindex(event.index)
+            columns = [c for c in event if c.startswith("time_stats.") and c.endswith(".kernel_count")]
+            if set(columns) != {c for c in kernel if c.startswith("time_stats.") and c.endswith(".kernel_count")}:
+                raise ValueError("Paired CSVs have different measured kernel-count scopes")
+            for column in columns:
+                equal = event[column].eq(kernel[column]) | (event[column].isna() & kernel[column].isna())
+                for key in event.index[~equal]:
+                    mismatches.append(dict(split=split, cell=list(key), column=column,
+                        cuda_event_count=float(event.loc[[key], column].iloc[0]),
+                        kernel_only_count=float(kernel.loc[[key], column].iloc[0])))
     (args.output_dir / "paired_counts.json").write_text(json.dumps(mismatches, indent=2))
     if mismatches:
         raise ValueError(f"{len(mismatches)} paired-method kernel-count conflicts; no models fitted")
@@ -308,13 +318,20 @@ def main():
         pd.DataFrame(predictions).to_csv(args.output_dir / "heldout_predictions.csv", index=False)
     pair_rows = compare_heldout_pairs(predictions, args.heldout_pair)
     pd.DataFrame(pair_rows).to_csv(args.output_dir / "heldout_pairs.csv", index=False)
-    count_mismatches = len(mismatches)
+    count_mismatches = len(mismatches) if paired_methods else None
     report = dict(input_csv_sha256=hashes, physical_csv_rows=sum(len(v) for v in inputs.values())
-        *len(resolve_routed_layer_groups(replica.model_config))*(args.dp_size+replica.moe_expert_parallel_size)*len(METHOD_FILES),
+        *len(resolve_routed_layer_groups(replica.model_config))*(args.dp_size+replica.moe_expert_parallel_size)*len(methods),
         observations=len(observations), admitted_observations=sum(r["admitted"] for r in observations),
+        measurement_methods=[method.value for method in methods],
+        paired_count_check="COMPLETE" if paired_methods else "NOT_APPLICABLE_SINGLE_METHOD",
         paired_count_mismatches=count_mismatches, partitions=partitions,
         heldout_predictions=len(predictions), heldout_inside=sum(r["domain_membership"] == "inside" for r in predictions),
-        heldout_pair_rows=len(pair_rows), canonical_coverage=False, price_publication=False)
+        heldout_pair_rows=len(pair_rows),
+        heldout_pair_check="COMPLETE" if args.heldout_pair else "NOT_COLLECTED",
+        heldout_nonexact_count_predictions=sum(row.get("exact_ordered_counts") is False for row in predictions),
+        heldout_estimated_active_predictions=sum(row.get("launch_kind") == "active"
+            and row.get("exact_feature_lookup") is False for row in predictions),
+        canonical_coverage=False, price_publication=False)
     (args.output_dir / "summary.json").write_text(json.dumps(report, indent=2, allow_nan=False))
     print(json.dumps({k: v for k, v in report.items() if k != "partitions"}, indent=2))
 

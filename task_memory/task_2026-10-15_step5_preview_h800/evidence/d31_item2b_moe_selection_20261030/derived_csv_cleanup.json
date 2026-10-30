@@ -1,0 +1,81 @@
+{
+  "purpose": "REMOVE_COMPLETED_ENTRY_DERIVED_CSV_DUPLICATES_ONLY",
+  "authorization": "requirements.md: Reclaim local disk space, 2026-10-30",
+  "files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method01/output/KERNEL_ONLY/admitted_01_moe_gating_linear.csv",
+      "bytes": 21191609,
+      "sha256": "f971d0c92f7f0476389b6dd5012a5dea62df27de6c55aa60a20936f023561729"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method01/output/KERNEL_ONLY/admitted_02_moe_gating_routing_topk.csv",
+      "bytes": 25429690,
+      "sha256": "bef528e87fcd8137ded4306033a69a7b2d1957756ef2c8f426bf79b300adba96"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method01/output/KERNEL_ONLY/admitted_03_moe_input_quantize.csv",
+      "bytes": 20661731,
+      "sha256": "e259eb9072b2ead9d7c9a5e249b2b62487c7fc499ba9cb77f3d5d77df7bbaa96"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method01/output/KERNEL_ONLY/admitted_04_moe_grouped_gemm.csv",
+      "bytes": 203056382,
+      "sha256": "d02dd5a20552f24b7bffce81a073c6f8c3e2d51c121ce5abccd31f285ab9e7cb"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method01/output/KERNEL_ONLY/admitted_05_moe_gating_linear.csv",
+      "bytes": 21442018,
+      "sha256": "509383d8dca8e142e52fdc9f501463463b98a6e1c1e83c468f92dd4dc3048876"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method01/output/KERNEL_ONLY/admitted_06_moe_gating_routing_topk.csv",
+      "bytes": 25102988,
+      "sha256": "69369a5e41ebf5763684b8056bbc5924b6ade051803dc1bb06bef5d2ab6d8b9b"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method01/output/KERNEL_ONLY/admitted_07_moe_grouped_gemm.csv",
+      "bytes": 200636229,
+      "sha256": "261b849b5cad0b119b75acb6b6e7281723f20c7cb75b36703a4873697d9a8e18"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/admitted_01_moe_gating_linear.csv",
+      "bytes": 21191609,
+      "sha256": "f971d0c92f7f0476389b6dd5012a5dea62df27de6c55aa60a20936f023561729"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/admitted_02_moe_gating_routing_topk.csv",
+      "bytes": 25429690,
+      "sha256": "bef528e87fcd8137ded4306033a69a7b2d1957756ef2c8f426bf79b300adba96"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/admitted_03_moe_input_quantize.csv",
+      "bytes": 20661731,
+      "sha256": "e259eb9072b2ead9d7c9a5e249b2b62487c7fc499ba9cb77f3d5d77df7bbaa96"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/admitted_04_moe_grouped_gemm.csv",
+      "bytes": 203056382,
+      "sha256": "d02dd5a20552f24b7bffce81a073c6f8c3e2d51c121ce5abccd31f285ab9e7cb"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/admitted_05_moe_gating_linear.csv",
+      "bytes": 21442018,
+      "sha256": "509383d8dca8e142e52fdc9f501463463b98a6e1c1e83c468f92dd4dc3048876"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/admitted_06_moe_gating_routing_topk.csv",
+      "bytes": 25102988,
+      "sha256": "69369a5e41ebf5763684b8056bbc5924b6ade051803dc1bb06bef5d2ab6d8b9b"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/admitted_07_moe_grouped_gemm.csv",
+      "bytes": 200636229,
+      "sha256": "261b849b5cad0b119b75acb6b6e7281723f20c7cb75b36703a4873697d9a8e18"
+    }
+  ],
+  "total_bytes": 1035041294,
+  "native_raw_csvs_and_original_analysis_caches_preserved": true,
+  "retained_verification_receipt": "single_method03/verification.json",
+  "status": "PASS",
+  "completed_at_utc": "2026-10-30T10:15:59.082265+00:00"
+}

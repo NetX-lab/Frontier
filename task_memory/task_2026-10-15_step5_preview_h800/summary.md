@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify MoE supplement selection and focused review; retain original collection and pending L2 linear measurements. |
 | 2026-10-30 | Verify isolated MoE supplement staging and close frozen-payload review; retain the original inventories and sole collector. |
 | 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
 | 2026-10-30 | Record active source02 inventories and verified cached-model support queries, without a new G/E result. |
@@ -147,6 +148,8 @@ task. Read these first:
 - `progress.md`: the newest entries are at the top.
 
 ### Status in plain words
+
+- **MoE supplement selection verified (October30):** exact launch keys and the joint ordered-count domain select actual source owners; prior support is not reissued as measured rows. Empty counts cannot prove unseen active accuracy, and symmetric/no-candidate partitions remain explicitly unverified. Final review0/0, current analysis pytest7/7, and only affected held-out dry runs288 planned cells. No core, price or G/E change. Original source02/collector remain active. Removed14 completed derived CSV duplicates (1.035GB); required caches/native raw evidence remain. Report: `test_report_2026-10-30_item2b_moe_selection.md`.
 
 - **MoE supplement stager verified (October30):** `moe_curve_stage.py` uses existing stage owners for independent P/D and DP2/DP4 packages. Four constructed fixtures pass12 actual dry runs/5,184 planned cells. Frozen-stage review corrections pass two more dry runs, two invalid-output rejections and7,732/7,732 before/after file hashes. Final Standards/Spec have0 findings. This is stage capability only; original source02 inventories and sole collector50581 still run. No new GPU, price or G/E result. See `test_report_2026-10-30_item2b_moe_stage.md`.
 
@@ -317,9 +320,9 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Native collection, finite numerical evaluation, source review, supplement stager and existing fidelity are complete. Reuse their results and cached models; stop extending completed tools. Use `moe_curve_stage.py` for the next measured supplements.
+  1. Finite native collection/evaluation, source review, supplement stager, selector and existing fidelity are complete. Commit the verified selector/analysis step, then reuse these results and stop extending tools. Use `moe_curve_selection.py` only on actual completed coverage and `moe_curve_stage.py` for new measured supplements.
   2. Collect the existing H20032/H20064 source02 inventories through the already started collector50581; do not restart inventories or duplicate the collector. Enumerate the selected topology/role/family/width gaps, exact physical/live source keys and ordered-count directions with the cached models. Step uses standalone_legacy gating; prefill_hot is not reachable. Collect only the required operator cells through the reviewed path. Observed balanced-schedule support is the initial demand check; verify the later position-priced schedule before accepting the routing switch.
-  3. Establish profile quality/support before switching routing and rerunning clean G/E. BF16 active held-out error remains visible; B's collective statistic is unchanged. Item5's residual remains open without repeating its completed diagnostics.
+  3. In parallel with original inventory collection, complete the already required L2 linear remeasurement using existing profile commands; stage04 measured MoE only. Establish all required profile quality/support before routing and clean G/E. BF16 active held-out error remains visible, B stays unchanged, and Item5 residual remains open without repeating its completed diagnostics.
   4. Original G/E w02 are fully collected and E rejects cadence, so cadence stays off. DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning, PREFILL output host time and simulator wall time remain deferred.
 
 ### Sub-task directories (`task_memory/`)

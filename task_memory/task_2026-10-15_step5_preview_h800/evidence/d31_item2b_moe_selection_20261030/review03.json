@@ -1,0 +1,218 @@
+{
+  "status": "PASS",
+  "purpose": "CONSTRUCTED_REVIEW_COUNTEREXAMPLES_ONLY",
+  "checks": [
+    {
+      "label": "reject_corrupted_previous_support",
+      "status": "PASS",
+      "observed": "Coverage counts differ from actual source routing"
+    },
+    {
+      "label": "dp2_False_symmetric_has_no_fabricated_pair",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_2_False",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_APPLICABLE_EXACT_LAUNCHES",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": true,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp2_False_nonexact_not_falsely_verified",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_2_False",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_APPLICABLE_EXACT_LAUNCHES",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": true,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp2_False_active_acceptance_pending",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_2_False",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_APPLICABLE_EXACT_LAUNCHES",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": true,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp2_True_symmetric_has_no_fabricated_pair",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_2_True",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_AVAILABLE_FROM_RECORDED_INPUTS",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": false,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp2_True_nonexact_not_falsely_verified",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_2_True",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_AVAILABLE_FROM_RECORDED_INPUTS",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": false,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp2_True_active_acceptance_pending",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_2_True",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_AVAILABLE_FROM_RECORDED_INPUTS",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": false,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp2_distinct_order_survives_rotation_cancellation",
+      "status": "PASS",
+      "observed": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "label": "dp4_False_symmetric_has_no_fabricated_pair",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_4_False",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_APPLICABLE_EXACT_LAUNCHES",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": true,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp4_False_nonexact_not_falsely_verified",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_4_False",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_APPLICABLE_EXACT_LAUNCHES",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": true,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp4_False_active_acceptance_pending",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_4_False",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_APPLICABLE_EXACT_LAUNCHES",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": true,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp4_True_symmetric_has_no_fabricated_pair",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_4_True",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_AVAILABLE_FROM_RECORDED_INPUTS",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": false,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp4_True_nonexact_not_falsely_verified",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_4_True",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_AVAILABLE_FROM_RECORDED_INPUTS",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": false,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp4_True_active_acceptance_pending",
+      "status": "PASS",
+      "observed": {
+        "origin_input_id": "symmetric_4_True",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": false,
+        "nonexact_count_check": "NOT_AVAILABLE_FROM_RECORDED_INPUTS",
+        "source_order_check": "NOT_AVAILABLE_SYMMETRIC_INPUTS",
+        "active_heldout_candidates_ready": false,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "label": "dp4_distinct_order_survives_rotation_cancellation",
+      "status": "PASS",
+      "observed": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    }
+  ],
+  "canonical_position_schedule_coverage": false,
+  "native_measurements": false,
+  "finished_at_utc": "2026-10-30T09:54:24.424596+00:00"
+}

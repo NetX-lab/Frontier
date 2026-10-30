@@ -1,0 +1,40 @@
+{
+  "captured_at_utc": "2026-10-30T10:15:57.505607+00:00",
+  "inventory": {
+    "h200_32": {
+      "pid": 2247848,
+      "original_running": true,
+      "last_flushed_prefix": {
+        "forwards": 4909,
+        "unique_inputs": 3533,
+        "elapsed_s": 10397.26957076788
+      },
+      "summary_exists": false,
+      "coverage_exists": false,
+      "formal_request_acceptance": false
+    },
+    "h200_64": {
+      "pid": 2247895,
+      "original_running": true,
+      "last_flushed_prefix": {
+        "forwards": 3338,
+        "unique_inputs": 2363,
+        "elapsed_s": 10388.291423785966
+      },
+      "summary_exists": false,
+      "coverage_exists": false,
+      "formal_request_acceptance": false
+    }
+  },
+  "collector": {
+    "pid": 2759170,
+    "original_running": true,
+    "receipt_exists": false,
+    "script_sha256": "eae3aa8a65c493523876b65601f9823c08ed0c9d23b8bcad3f45d739a755092a"
+  },
+  "source_checkout": {
+    "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+    "clean": true
+  }
+}

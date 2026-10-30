@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "purpose": "FINAL_AFFECTED_HELDOUT_DRY_RUNS_ONLY",
+  "train_inputs_identical_to_previous": true,
+  "heldout_inputs_changed": true,
+  "planned_cells": 288,
+  "native_measurements": false,
+  "canonical_position_schedule_coverage": false,
+  "price_publication": false,
+  "input_sha256": {
+    "/data/ycfeng/tmp/d31_moe_selection_20261030/prefill_final08/train_inputs.json": "19bb901e71bdab797068b7507bed6c25ea27f9f693a88a40dbc496b8ef5e5d66",
+    "/data/ycfeng/tmp/d31_moe_selection_20261030/prefill_final08/heldout_inputs.json": "5f0c8fe44f32715bbfdc4d098fe206c7c02344b5d3185314739ab994c28ba8f3"
+  },
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "finished_at_utc": "2026-10-30T10:14:15.097605+00:00"
+}

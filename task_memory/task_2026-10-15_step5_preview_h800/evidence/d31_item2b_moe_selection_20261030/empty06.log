@@ -1,0 +1,55 @@
+WARNING 18:07:52 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{"gathered_physical_rows": 128, "training_inputs": 1, "heldout_inputs": 2, "required_count_vectors": 1}
+{"gathered_physical_rows": 256, "training_inputs": 1, "heldout_inputs": 2, "required_count_vectors": 1}
+{
+  "status": "PASS",
+  "purpose": "CONSTRUCTED_ACTIVE_EMPTY_REVIEW_COUNTEREXAMPLE_ONLY",
+  "checks": [
+    {
+      "dp": 2,
+      "status": "PASS",
+      "source_counts_recomputed": true,
+      "previous_empty_vectors": 1,
+      "old_unseen_including_empty": 1,
+      "active_unseen": 0,
+      "source_order_pairs": 1,
+      "expected_selection_status": "INSUFFICIENT_EVIDENCE",
+      "receipt": {
+        "origin_input_id": "active_dp2",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": true,
+        "nonexact_count_check": "NOT_AVAILABLE_FROM_RECORDED_INPUTS",
+        "source_order_check": "PENDING_NATIVE_MEASUREMENT",
+        "active_heldout_candidates_ready": false,
+        "estimated_operator_accuracy_verified": false
+      }
+    },
+    {
+      "dp": 4,
+      "status": "PASS",
+      "source_counts_recomputed": true,
+      "previous_empty_vectors": 1,
+      "old_unseen_including_empty": 1,
+      "active_unseen": 0,
+      "source_order_pairs": 1,
+      "expected_selection_status": "INSUFFICIENT_EVIDENCE",
+      "receipt": {
+        "origin_input_id": "active_dp4",
+        "original_also_in_training": true,
+        "unseen_ordered_counts_in_new_training": 0,
+        "source_order_variant": true,
+        "nonexact_count_check": "NOT_AVAILABLE_FROM_RECORDED_INPUTS",
+        "source_order_check": "PENDING_NATIVE_MEASUREMENT",
+        "active_heldout_candidates_ready": false,
+        "estimated_operator_accuracy_verified": false
+      }
+    }
+  ],
+  "tool_sha256": "d60356be83a94dfc925e030c0a39adc88afedf09d1da3c3f79153833eb09f4c3",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "native_measurements": false,
+  "canonical_position_schedule_coverage": false,
+  "price_publication": false,
+  "finished_at_utc": "2026-10-30T10:07:52.867669+00:00"
+}

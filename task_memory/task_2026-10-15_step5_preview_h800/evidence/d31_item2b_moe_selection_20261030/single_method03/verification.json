@@ -1,0 +1,124 @@
+{
+  "status": "PASS",
+  "purpose": "EXPLICIT_METHOD_ENTRY_REGRESSION_ONLY",
+  "invocation": [
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_analysis.py",
+    "--artifacts-root",
+    "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/artifacts",
+    "--train-inputs",
+    "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage/profile_artifacts/moe_inputs.json",
+    "--heldout-inputs",
+    "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage/profile_artifacts/moe_inputs_heldout.json",
+    "--predictor-options",
+    "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json",
+    "--output-dir",
+    "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output",
+    "--device",
+    "h200",
+    "--attention-tp",
+    "8",
+    "--dp-size",
+    "4",
+    "--role",
+    "DECODE",
+    "--expected-samples",
+    "20",
+    "--max-cv",
+    "0.05",
+    "--training-jobs",
+    "4",
+    "--methods",
+    "KERNEL_ONLY"
+  ],
+  "started_at_utc": "2026-10-30T09:54:40.594167+00:00",
+  "finished_at_utc": "2026-10-30T09:55:16.389781+00:00",
+  "method": [
+    "KERNEL_ONLY"
+  ],
+  "paired_count_check": "NOT_APPLICABLE_SINGLE_METHOD",
+  "heldout_pair_check": "NOT_COLLECTED",
+  "heldout_pair_rows": 0,
+  "heldout_nonexact_count_predictions": 16,
+  "heldout_estimated_active_predictions": 16,
+  "paired_count_mismatches": null,
+  "physical_csv_rows": 1152,
+  "cache_loads": [
+    {
+      "name": "moe_gating_linear",
+      "model_hash": "26d4f418",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_gating_linear_kernel_count",
+      "model_hash": "1a7014bf",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_gating_routing_topk",
+      "model_hash": "a8dfa6ff",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_gating_routing_topk_kernel_count",
+      "model_hash": "5abe4db3",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_input_quantize",
+      "model_hash": "064620e7",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_input_quantize_kernel_count",
+      "model_hash": "b4e0da15",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_grouped_gemm",
+      "model_hash": "48154775",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_grouped_gemm_kernel_count",
+      "model_hash": "6efe682f",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_gating_linear",
+      "model_hash": "7654c680",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_gating_linear_kernel_count",
+      "model_hash": "06f73d8a",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_gating_routing_topk",
+      "model_hash": "2f019f19",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_gating_routing_topk_kernel_count",
+      "model_hash": "4e08b416",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_grouped_gemm",
+      "model_hash": "db8377e3",
+      "cache_hit": true
+    },
+    {
+      "name": "moe_grouped_gemm_kernel_count",
+      "model_hash": "78515bb0",
+      "cache_hit": true
+    }
+  ],
+  "new_fits": 0,
+  "predictions_identical_to_completed_results": 336,
+  "previous_cache_files_unchanged": 14,
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "new_native_measurements": false,
+  "new_canonical_calibration": false,
+  "price_publication": false
+}

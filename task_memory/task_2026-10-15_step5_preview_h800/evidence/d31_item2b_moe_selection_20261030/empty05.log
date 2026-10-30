@@ -1,0 +1,7 @@
+WARNING 18:07:05 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_moe_selection_20261030/validate_empty05.py", line 32, in <module>
+    vectors[item.moe_input_id] = {rank: tuple(values[rank*experts:(rank+1)*experts])
+  File "/data/ycfeng/tmp/d31_moe_selection_20261030/validate_empty05.py", line 32, in <dictcomp>
+    vectors[item.moe_input_id] = {rank: tuple(values[rank*experts:(rank+1)*experts])
+TypeError: unhashable type: 'slice'

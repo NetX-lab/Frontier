@@ -1,0 +1,506 @@
+{
+  "status": "PASS",
+  "purpose": "CONSTRUCTED_SELECTION_VALIDATION_ONLY",
+  "checks": [
+    {
+      "label": "DECODE_required_measurements",
+      "status": "PASS",
+      "observed": {
+        "train": 0,
+        "heldout": 0,
+        "pairs": 0,
+        "queries": 336
+      }
+    },
+    {
+      "label": "DECODE_disjoint_ids",
+      "status": "PASS",
+      "observed": {
+        "train_ids": [],
+        "heldout_ids": []
+      }
+    },
+    {
+      "label": "PREFILL_required_measurements",
+      "status": "PASS",
+      "observed": {
+        "train": 2,
+        "heldout": 2,
+        "pairs": 1,
+        "queries": 288
+      }
+    },
+    {
+      "label": "PREFILL_disjoint_ids",
+      "status": "PASS",
+      "observed": {
+        "train_ids": [
+          "item2b_decode_dp4_h09_order",
+          "item2b_decode_dp4_h16_order"
+        ],
+        "heldout_ids": [
+          "item2b_decode_dp4_h16_lane_heldout_original",
+          "item2b_decode_dp4_h16_lane_heldout_source_order"
+        ]
+      }
+    },
+    {
+      "label": "PREFILL_width_partitions",
+      "status": "PASS",
+      "observed": [
+        {
+          "gathered_physical_rows": 64,
+          "required_source_keys": 2,
+          "required_empty_kinds": [
+            false
+          ],
+          "required_count_vectors": 5,
+          "previous_supported_count_vectors": 0,
+          "new_training_count_vectors": 5,
+          "planned_domain_count_vectors": 5,
+          "selected_reasons": {
+            "item2b_decode_dp4_h09_order": "exact_source_or_empty_launch",
+            "item2b_decode_dp4_h16_order": "exact_source_or_empty_launch"
+          },
+          "unresolved_launch_keys": 0,
+          "unresolved_count_vectors": 0,
+          "training_inputs": 2,
+          "heldout_inputs": 2,
+          "heldout": {
+            "origin_input_id": "item2b_decode_dp4_h16_lane",
+            "original_also_in_training": false,
+            "unseen_ordered_counts_in_new_training": 0,
+            "source_order_variant": true,
+            "estimated_operator_accuracy_verified": false
+          }
+        }
+      ]
+    },
+    {
+      "label": "PREFILL_preserved_global_positions",
+      "status": "PASS",
+      "observed": [
+        "item2b_decode_dp4_h16_lane_heldout_original",
+        "item2b_decode_dp4_h16_lane_heldout_source_order"
+      ]
+    },
+    {
+      "label": "PREFILL_actual_variant",
+      "status": "PASS",
+      "observed": [
+        "item2b_decode_dp4_h16_lane_heldout_original",
+        "item2b_decode_dp4_h16_lane_heldout_source_order"
+      ]
+    },
+    {
+      "label": "dp2_outside_joint_inside_rectangle",
+      "status": "PASS",
+      "observed": {
+        "query": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "prior": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "label": "dp2_intersection_of_previous_support",
+      "status": "PASS",
+      "observed": {
+        "required_source_keys": 0,
+        "required_empty_kinds": [],
+        "required_count_vectors": 1,
+        "previous_supported_count_vectors": 3,
+        "new_training_count_vectors": 2,
+        "planned_domain_count_vectors": 4,
+        "selected_reasons": {
+          "fixture_2_outside": "ordered_count_domain"
+        },
+        "unresolved_launch_keys": 0,
+        "unresolved_count_vectors": 0
+      }
+    },
+    {
+      "label": "dp2_new_source_owner_support",
+      "status": "PASS",
+      "observed": {
+        "required_source_keys": 0,
+        "required_empty_kinds": [],
+        "required_count_vectors": 1,
+        "previous_supported_count_vectors": 3,
+        "new_training_count_vectors": 2,
+        "planned_domain_count_vectors": 4,
+        "selected_reasons": {
+          "fixture_2_outside": "ordered_count_domain"
+        },
+        "unresolved_launch_keys": 0,
+        "unresolved_count_vectors": 0
+      }
+    },
+    {
+      "label": "dp2_both_empty_launch_kinds",
+      "status": "PASS",
+      "observed": [
+        {
+          "gathered_physical_rows": 8,
+          "required_source_keys": 2,
+          "required_empty_kinds": [
+            false,
+            true
+          ],
+          "required_count_vectors": 1,
+          "previous_supported_count_vectors": 3,
+          "new_training_count_vectors": 3,
+          "planned_domain_count_vectors": 4,
+          "selected_reasons": {
+            "fixture_2_axis0": "exact_source_or_empty_launch",
+            "fixture_2_empty": "exact_source_or_empty_launch",
+            "fixture_2_outside": "ordered_count_domain"
+          },
+          "unresolved_launch_keys": 0,
+          "unresolved_count_vectors": 0,
+          "training_inputs": 3,
+          "heldout_inputs": 2,
+          "heldout": {
+            "origin_input_id": "fixture_2_axis1",
+            "original_also_in_training": false,
+            "unseen_ordered_counts_in_new_training": 1,
+            "source_order_variant": true,
+            "estimated_operator_accuracy_verified": false
+          }
+        }
+      ]
+    },
+    {
+      "label": "dp2_exact_source_launch_keys",
+      "status": "PASS",
+      "observed": [
+        {
+          "gathered_physical_rows": 8,
+          "required_source_keys": 2,
+          "required_empty_kinds": [
+            false,
+            true
+          ],
+          "required_count_vectors": 1,
+          "previous_supported_count_vectors": 3,
+          "new_training_count_vectors": 3,
+          "planned_domain_count_vectors": 4,
+          "selected_reasons": {
+            "fixture_2_axis0": "exact_source_or_empty_launch",
+            "fixture_2_empty": "exact_source_or_empty_launch",
+            "fixture_2_outside": "ordered_count_domain"
+          },
+          "unresolved_launch_keys": 0,
+          "unresolved_count_vectors": 0,
+          "training_inputs": 3,
+          "heldout_inputs": 2,
+          "heldout": {
+            "origin_input_id": "fixture_2_axis1",
+            "original_also_in_training": false,
+            "unseen_ordered_counts_in_new_training": 1,
+            "source_order_variant": true,
+            "estimated_operator_accuracy_verified": false
+          }
+        }
+      ]
+    },
+    {
+      "label": "dp2_paired_positions",
+      "status": "PASS",
+      "observed": [
+        "fixture_2_axis1_heldout_original",
+        "fixture_2_axis1_heldout_source_order"
+      ]
+    },
+    {
+      "label": "dp4_outside_joint_inside_rectangle",
+      "status": "PASS",
+      "observed": {
+        "query": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "prior": [
+          [
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "label": "dp4_intersection_of_previous_support",
+      "status": "PASS",
+      "observed": {
+        "required_source_keys": 0,
+        "required_empty_kinds": [],
+        "required_count_vectors": 1,
+        "previous_supported_count_vectors": 4,
+        "new_training_count_vectors": 3,
+        "planned_domain_count_vectors": 5,
+        "selected_reasons": {
+          "fixture_4_outside": "ordered_count_domain"
+        },
+        "unresolved_launch_keys": 0,
+        "unresolved_count_vectors": 0
+      }
+    },
+    {
+      "label": "dp4_new_source_owner_support",
+      "status": "PASS",
+      "observed": {
+        "required_source_keys": 0,
+        "required_empty_kinds": [],
+        "required_count_vectors": 1,
+        "previous_supported_count_vectors": 4,
+        "new_training_count_vectors": 3,
+        "planned_domain_count_vectors": 5,
+        "selected_reasons": {
+          "fixture_4_outside": "ordered_count_domain"
+        },
+        "unresolved_launch_keys": 0,
+        "unresolved_count_vectors": 0
+      }
+    },
+    {
+      "label": "dp4_both_empty_launch_kinds",
+      "status": "PASS",
+      "observed": [
+        {
+          "gathered_physical_rows": 16,
+          "required_source_keys": 2,
+          "required_empty_kinds": [
+            false,
+            true
+          ],
+          "required_count_vectors": 1,
+          "previous_supported_count_vectors": 4,
+          "new_training_count_vectors": 4,
+          "planned_domain_count_vectors": 5,
+          "selected_reasons": {
+            "fixture_4_axis0": "exact_source_or_empty_launch",
+            "fixture_4_empty": "exact_source_or_empty_launch",
+            "fixture_4_outside": "ordered_count_domain"
+          },
+          "unresolved_launch_keys": 0,
+          "unresolved_count_vectors": 0,
+          "training_inputs": 3,
+          "heldout_inputs": 2,
+          "heldout": {
+            "origin_input_id": "fixture_4_axis1",
+            "original_also_in_training": false,
+            "unseen_ordered_counts_in_new_training": 1,
+            "source_order_variant": true,
+            "estimated_operator_accuracy_verified": false
+          }
+        }
+      ]
+    },
+    {
+      "label": "dp4_exact_source_launch_keys",
+      "status": "PASS",
+      "observed": [
+        {
+          "gathered_physical_rows": 16,
+          "required_source_keys": 2,
+          "required_empty_kinds": [
+            false,
+            true
+          ],
+          "required_count_vectors": 1,
+          "previous_supported_count_vectors": 4,
+          "new_training_count_vectors": 4,
+          "planned_domain_count_vectors": 5,
+          "selected_reasons": {
+            "fixture_4_axis0": "exact_source_or_empty_launch",
+            "fixture_4_empty": "exact_source_or_empty_launch",
+            "fixture_4_outside": "ordered_count_domain"
+          },
+          "unresolved_launch_keys": 0,
+          "unresolved_count_vectors": 0,
+          "training_inputs": 3,
+          "heldout_inputs": 2,
+          "heldout": {
+            "origin_input_id": "fixture_4_axis1",
+            "original_also_in_training": false,
+            "unseen_ordered_counts_in_new_training": 1,
+            "source_order_variant": true,
+            "estimated_operator_accuracy_verified": false
+          }
+        }
+      ]
+    },
+    {
+      "label": "dp4_paired_positions",
+      "status": "PASS",
+      "observed": [
+        "fixture_4_axis1_heldout_original",
+        "fixture_4_axis1_heldout_source_order"
+      ]
+    },
+    {
+      "label": "reject_noncanonical_inventory",
+      "status": "PASS",
+      "observed": {
+        "returncode": 1
+      }
+    }
+  ],
+  "source_inventory_complete": false,
+  "canonical_position_schedule_coverage": false,
+  "price_publication": false,
+  "tool_sha256": "11d2a2022cbbae9c7e6c9f60bb9cd2f985a86397e0240c680399e3a8d4a646f9",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "finished_at_utc": "2026-10-30T09:37:09.366613+00:00"
+}

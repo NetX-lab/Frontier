@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify MoE supplement selection and focused review; retain original collection and pending L2 linear measurements. |
 | 2026-10-30 | Verify isolated MoE supplement staging and close frozen-payload review; retain the original inventories and sole collector. |
 | 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
 | 2026-10-30 | Resume the existing source02 inventories, correct optional routing-row handling and verify measured-support queries on cached native models. |
@@ -266,6 +267,15 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b supplement selection verified — 2026-10-30
+
+- completed — Tests-only selector preserves exact source physical/live/context launches and both empty kinds, validates every input through actual source counts, and uses the existing joint ordered-count domain. Prior support remains planning-only. Analysis accepts explicit collected methods and optional pairs while preserving missing-method and native admission checks.
+- completed — Standards/Spec review each has0 final findings. Final P2 correction excludes all-zero vectors from unseen active evidence; actual source-derived DP2/DP4 constructed counterexamples retain a pair but report zero active unseen vectors, ready=false and estimated accuracy=false. `review03`15 checks, entry03 rejections and cached single-method03 results are retained. Current analysis pytest7/7 (8.46s). Training profile inputs are unchanged; held-out inputs changed, so only their two actual dry runs were finalized (288 planned cells). No fixture is canonical or submitted.
+- completed / auxiliary failure resolution — Counterexample scripts first used a nonexistent model attribute and dictionary slicing; equality checks confused tuple/list representations before revealing an actual held-out selection change. The first dry-run receipt writer then parsed a warning as JSON and canceled its uncollected companion. Preserved all errors; read the actual profiler output, recovered the already successful CUDA_EVENT child, and ran only the uncollected RECORD_FUNCTION companion. Final outputs match current inputs. Stop auxiliary retry work; see `check_progress_2026-10-30_item2b_moe_selection.md` (D2 execution drift).
+- completed / storage — Removed14 completed entry-derived admitted CSV duplicates,1,035,041,294bytes, under this step's scratch only. Exact hashes/paths in `evidence/d31_item2b_moe_selection_20261030/derived_csv_cleanup.json`. Native raw evidence, original fitted caches and active inventory inputs remain.
+- in-progress — Original source02 sessions27426/26050, Python2247848/2247895, and sole collector50581/Python2759170 are unchanged. At18:15:57HKT prefixes are4,909/3,338 forwards from clean16d83e79; no complete summaries/coverage receipts. Snapshot and source hashes are retained in the evidence directory. These prefixes are not completed-request counts.
+- pending / next — Commit this verified step; stop extending tools. Preserve original collection → actual required MoE supplement → new stage verify/dry run/Pi → admitted support and actual position schedule → routing and cleanG/E. In parallel, inspect and complete the existing L2 linear remeasurement requirement; finite stage04 only measured MoE. No core/profile/options change, no GPU submission and no new G/E;77/77 and519/519 are reused, B unchanged and cadence off.
 
 ## Item 2b isolated MoE stage capability verified — 2026-10-30
 
