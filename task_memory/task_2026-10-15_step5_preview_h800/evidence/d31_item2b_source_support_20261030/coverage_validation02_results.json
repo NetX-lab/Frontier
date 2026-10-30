@@ -1,0 +1,541 @@
+[
+  {
+    "case": "missing_ordered_direction",
+    "queries": 84,
+    "supported": 80,
+    "rejected": 4,
+    "reasons": {
+      "MoE expert query is outside the measured ordered-count domain": 4
+    },
+    "source_input": {
+      "moe_input_id": "CONSTRUCTED_CONTEXT6162",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162,
+            6162
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    "observation_kind": "constructed_source_input_not_measurement"
+  },
+  {
+    "case": "missing_source_live_key",
+    "queries": 84,
+    "supported": 64,
+    "rejected": 20,
+    "reasons": {
+      "MoE source-local curve requires an exact physical/live measured key": 20
+    },
+    "source_input": {
+      "moe_input_id": "CONSTRUCTED_LIVE5",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    "observation_kind": "constructed_source_input_not_measurement"
+  },
+  {
+    "case": "new_gathered_width",
+    "queries": 72,
+    "supported": 0,
+    "rejected": 72,
+    "reasons": {
+      "missing_native_expert_partition": 72
+    },
+    "source_input": {
+      "moe_input_id": "CONSTRUCTED_WIDTH32",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 32,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 32,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 32,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 32,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 128,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    "observation_kind": "constructed_source_input_not_measurement"
+  },
+  {
+    "case": "wrong_topology",
+    "queries": 36,
+    "supported": 0,
+    "rejected": 36,
+    "reasons": {
+      "missing_native_expert_partition": 36
+    },
+    "source_input": {
+      "moe_input_id": "CONSTRUCTED_DP2",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 32,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    "observation_kind": "constructed_source_input_not_measurement"
+  },
+  {
+    "case": "wrong_role",
+    "queries": 72,
+    "supported": 0,
+    "rejected": 72,
+    "reasons": {
+      "missing_native_expert_partition": 72
+    },
+    "source_input": {
+      "moe_input_id": "CONSTRUCTED_PREFILL",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160,
+            6160
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    "observation_kind": "constructed_source_input_not_measurement"
+  }
+]

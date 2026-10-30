@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
+| 2026-10-30 | Resume the existing source02 inventories, correct optional routing-row handling and verify measured-support queries on cached native models. |
 | 2026-10-30 | Complete cached native curve evaluation and count-domain gap check; archive derived CSVs and retain fitted models. |
 | 2026-10-30 | Resume user-authorized disk cleanup and archive retained evidence before completing Item 2b analysis. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
@@ -263,6 +265,25 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b source-support capability verified; original inventory collection continues — 2026-10-30
+
+- completed — Bernoulli Spec review returns0 findings; the agent is closed. Meitner Standards exhausted HTTP429 retries without a verdict; the lead completed that axis locally with0 findings and no service retry. Scope remains the two new tests-only scripts. Review: `review_2026-10-30_item2b_source_support.md`.
+- completed — Retained validation02 rejection results are now archived: context6162 rejects4/84, unmeasured live5 rejects20/84, wrong width/role reject72/72, wrong DP2 rejects36/36, and mixed modes raise. Validation01's336/336 KERNEL_ONLY held-out support is unchanged; neither direct validation was rerun.
+- completed — Full CLI validation03 exited0 on explicitly constructed held-out input fixtures: DECODE336/336 supported, PREFILL288/288 rejected,16 unique missing queries and INSUFFICIENT_EVIDENCE. This checks the CLI and output aggregation only; it is not the full canonical inventory. Report: `test_report_2026-10-30_item2b_source_support.md`.
+- in-progress — Both original source02 PIDs/sessions remain active. The latest exact time, process states, P/D modes, prefix counts and request IDs seen are retained in `evidence/d31_item2b_source_support_20261030/resume_snapshot01.json`. Seen IDs are not completed-request counts. The prefix contains PREFILL NONE/FULL and DECODE FULL/PIECEWISE; preserve the actual family selector.
+- in-progress — A single collector was started in tool session50581: `/data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py`. It waits for the original runs, verifies128 requests/917504 total tokens/131072 output tokens and then runs the actual support CLI once per case to new `h200_{32,64}_coverage01` directories. Collector log and receipts are under the same root. Do not restart any inventory or duplicate the collector.
+- completed — check-progress self-check finds no D1–D7 drift. S5 in the old finite measurement plan is corrected with a terminal current section; no scope or acceptance change. Checkpoint: `check_progress_2026-10-30_item2b_source_support.md`.
+- pending — Full source02 outputs and actual missing tuples, then only necessary operator supplementation, actual position-schedule support, routing acceptance and clean G/E. No core edit, GPU operation or new G/E result. Prior77/77 and519/519 remain valid; B and cadence-off are unchanged.
+
+## Item 2b source inventory and measured-support continuation — 2026-10-30
+
+- completed — Resumed original source02 processes instead of restarting. They use clean `step5-d31-curves-16d83e7` at `16d83e797ec6f8d6c2041f97455a94a1e8f3212e`, the existing options05 H200 host inputs and runtime Python 3.10.6. Exact runner: `/data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh`; arguments are case, generation, cache source. Both processes retain timeout36000s and ulimit-v31457280. Source01 caches are reused; no profile fitting was repeated deliberately.
+- completed — The earlier source01 invocations both exited1 with `KeyError: routing_token_count` at the first MoE forward. `moe_source_inventory.py` now follows the existing optional parameter contract with `kwargs.get("routing_token_count")`, then resolves physical rows when absent. Failed logs remain `h200_32_source01.log` and `h200_64_source01.log` under the runner directory. This is a recorder code change only; measured balanced prices remain unchanged.
+- in-progress — Original source02 sessions27426/26050, Python PIDs2247848/2247895, remain active. At15:33HKT they had333/228 forwards and236/178 unique inputs. Both P/D roles are already observed; complete128-request acceptance and final source frames are pending. Outputs: `h200_{32,64}_source02/`; logs: `h200_{32,64}_source02.log`. Do not restart these runs.
+- completed — New tests-only `moe_curve_coverage.py` reuses the real role/family/native-binding selector, registry and ordered-count/exact-source support. Direct cached-native validation loaded nine existing models, reproduced336/336 KERNEL_ONLY held-out queries, and retained CUDA_EVENT missing partitions. It does not predict costs or publish tables. The exact validation script/log/results are `/data/ycfeng/tmp/d31_inventory_20261030/coverage_validation01/`; direct section exited0. Full recorded-input coverage is pending the original inventory outputs.
+- observed — Runtime family selection is PREFILL NONE→CUDA_EVENT and FULL/PIECEWISE→KERNEL_ONLY; this configured DECODE uses KERNEL_ONLY including PIECEWISE forwards. The actual flushed inventories contain those modes. Step-5 does not enable the `prefill_hot` gating contract (`frontier/moe_gating_runtime.py`); no unreachable hot-context supplement is required.
+- pending — Collect both original128-request inventories, enumerate missing source-local keys and ordered-count directions in each selected topology/role/family/width/native partition, then prepare only the required new operator measurements. Coverage of the observed balanced schedule cannot establish coverage of the subsequent position-priced schedule. G/E metrics are unchanged, cadence stays off, B stays unchanged, and the deferred items remain parked.
 
 ## Item 2b native evaluation complete — 2026-10-30
 

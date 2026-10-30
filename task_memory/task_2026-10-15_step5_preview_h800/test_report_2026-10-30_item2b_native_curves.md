@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Clarify Step-5 gating reachability: standalone_legacy applies; no prefill_hot supplement is required. |
 | 2026-10-30 | Preserve raw CR/whitespace-containing logs as lossless gzip and verify byte-identical decompression. |
 | 2026-10-30 | Collect completed stage04, recover KERNEL_ONLY fitting after disk cleanup and record held-out errors plus finite-domain limits. |
 
@@ -97,9 +98,9 @@ beside its rejected observation-quality flags.
 The finite package contains only DP4/TP8/EP32 DECODE, physical source width 16,
 gathered width 64, query lengths 1, contexts 6160/6161 and `standalone_legacy`
 gating context. It has 12 training inputs and four held-out inputs. It contains
-no DP2 package, PREFILL long intervals/hot gating context, other capture widths,
+no DP2 package, PREFILL long intervals, other capture widths,
 or canonical schedule input census. CUDA_EVENT lacks complete admitted operator
-partitions. These gaps prevent using this package as complete P/D G/E inputs.
+partitions. These gaps prevent using this package as complete P/D G/E inputs. Step-5 does not enable the prefill_hot gating contract; standalone_legacy is the reachable context, so no hot-context supplement is required.
 
 A direct support check of the actual fitted KERNEL_ONLY models constructs legal
 DP4 sources with nine or 16 requests per source and contexts 6160–6203 (one full

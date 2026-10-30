@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
+| 2026-10-30 | Resume original source02 inventories and distinguish observed balanced-schedule demands from later position-schedule coverage. |
 | 2026-10-30 | Complete cached native curve evaluation and count-domain gap check; archive derived CSVs and retain fitted models. |
 | 2026-10-30 | Record terminal stage04 collection, storage recovery and cached KERNEL_ONLY analysis continuation. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
@@ -183,7 +185,7 @@ This section replaces every plan section below it. The older sections are kept o
 The reasons are in `review_2026-10-25_mainline_reset.md`, and the decisions are D31 in
 `requirements.md`.
 
-**Immediate continuation (2026-10-30).** Storage recovery and finite native numerical evaluation are complete. KERNEL_ONLY supports 336/336 held-out queries; the legal-input probe identifies unmeasured ordered-count directions. Next, derive the intended canonical P/D source input inventory and list missing topology/width/context partitions, then supplement the needed operator cells under the reviewed design. Establish coverage before switching routing and rerunning G/E. Do not repeat completed native collection, analysis, source checks or fidelity.
+**Immediate continuation (2026-10-30).** Native numerical evaluation is complete and its models remain cached. The original H20032/H20064 source02 inventories are running from clean16d83e79; retain those processes and collect complete128-request outputs. `moe_curve_coverage.py` has reproduced336/336 KERNEL_ONLY held-out support through the actual runtime selector. Ordinary Spec review and local Standards completion have zero findings; the full CLI also passes on explicitly constructed native-input fixtures (not canonical inventory acceptance). One collector, tool session50581 at `/data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py`, waits for the original PIDs and runs each actual coverage CLI once; do not duplicate it. Apply it to the complete recorded inputs to list missing topology/role/family/width, exact physical/live keys and ordered-count directions. Step-5 uses `standalone_legacy` gating; `prefill_hot` is not an active Step contract. Supplement needed measured operator cells under the reviewed design, then verify support of the position-priced schedule before routing acceptance and clean G/E. The balanced-price inventory supplies initial profile demands only. Do not repeat completed native collection, fitting, source checks or fidelity.
 
 **Goal.** Frontier simulates Step-5-Preview in PD disaggregation and is compared with the native
 vLLM run on TTFT, TPOT, E2E latency and throughput. The workload is the frozen fixed-length one:

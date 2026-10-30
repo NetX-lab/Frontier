@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
+| 2026-10-30 | Record active source02 inventories and verified cached-model support queries, without a new G/E result. |
 | 2026-10-30 | Complete cached native curve evaluation and count-domain gap check; archive derived CSVs and retain fitted models. |
 | 2026-10-30 | Record terminal stage04 collection, storage recovery and cached KERNEL_ONLY analysis continuation. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
@@ -144,6 +146,10 @@ task. Read these first:
 - `progress.md`: the newest entries are at the top.
 
 ### Status in plain words
+
+- **Source-support capability verified (October 30):** ordinary Spec review and locally completed Standards each report0 findings; the initial Standards service returned only HTTP429 failures. The full CLI passes on explicit constructed fixtures (336 DECODE support queries,288 PREFILL role rejections); this is not canonical acceptance. Original source02 runs remain protected, and one automatic collector (session50581) will inspect both complete128-request inventories once. Report: `test_report_2026-10-30_item2b_source_support.md`. No new G/E result.
+
+- **Source inventory running (October 30):** retained both original source02 processes at clean16d83e79; source01's optional routing-row KeyError is corrected without changing balanced prices. Both P/D roles are observed; complete128-request outputs remain pending. New `moe_curve_coverage.py` directly reproduces336/336 cached-native KERNEL_ONLY held-out support and preserves CUDA_EVENT missing bindings. Its final gap enumeration awaits those inventories. Step-5 does not enable prefill_hot. This inventory describes the observed balanced schedule; position-schedule coverage and routing acceptance remain later checks. No new G/E result.
 
 - **Native numerical evaluation complete (October 30):** KERNEL_ONLY fits seven partitions; 336/336 held-out queries are supported and count errors are zero. FP8/BF16 active maximum duration errors are 8.4460%/12.6176%. CUDA_EVENT retains 144/336 available predictions. A constructed valid-source probe at context6162 fails count-domain admission, so the finite DP4 package is not complete canonical coverage. No price or routing switch. See `test_report_2026-10-30_item2b_native_curves.md`.
 
@@ -309,7 +315,7 @@ Status as of 2026-10-30:
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
   1. Native collection, finite numerical evaluation, source review and existing fidelity are complete. Reuse the results and cached models.
-  2. Derive the intended canonical P/D source input inventory. Current profiles contain only DP4/TP8/EP32, gathered width64, source width16, DECODE contexts6160/6161. List missing DP2, PREFILL, widths, gating contexts and ordered-count directions; collect only the required operator cells through the reviewed path.
+  2. Collect the existing H20032/H20064 source02 inventories through the already started collector50581; do not restart inventories or duplicate the collector. Enumerate the selected topology/role/family/width gaps, exact physical/live source keys and ordered-count directions with the cached models. Step uses standalone_legacy gating; prefill_hot is not reachable. Collect only the required operator cells through the reviewed path. Observed balanced-schedule support is the initial demand check; verify the later position-priced schedule before accepting the routing switch.
   3. Establish profile quality/support before switching routing and rerunning clean G/E. BF16 active held-out error remains visible; B's collective statistic is unchanged. Item5's residual remains open without repeating its completed diagnostics.
   4. Original G/E w02 are fully collected and E rejects cadence, so cadence stays off. DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning, PREFILL output host time and simulator wall time remain deferred.
 

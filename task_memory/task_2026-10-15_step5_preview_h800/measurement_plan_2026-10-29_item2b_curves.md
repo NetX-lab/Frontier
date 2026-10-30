@@ -4,13 +4,20 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Mark the original stage04 execution as terminal and finite evaluation complete; retain its recipe as history and continue actual input coverage. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
 | 2026-10-29 | Original _02 failed before timing at EP32 constructor; recover source on CPU before a fresh _03 stage. |
 | 2026-10-29 | Record actual frozen _02 stage and sole queued job; preserve the original recipe below. |
 | 2026-10-29 | Initial draft from inspected source, approved design, and existing profile examples. Limit the first submission to one DECODE TP8/DP4/EP32 package; retain the larger grid only as later coverage. |
 
-## Execution update — 2026-10-29 UTC
+## Current continuation — 2026-10-30
+
+Stage04 is terminal and fully collected: `exp-1030-042456-955638` Succeeded at2026-10-29T20:50:12Z, container/launcher/Pi exited0;2,304 physical cells and10/10 cloud/local files verified. Finite numerical evaluation is complete with seven KERNEL_ONLY partitions and336/336 supported held-out queries. This task has no active GPU job. The original H20032/H20064 source02 inventories are running and one collector will enumerate actual support gaps; required supplements use a new stage after those tuples are available. No price or routing switch is admitted. Reports: `test_report_2026-10-30_item2b_native_curves.md` and `test_report_2026-10-30_item2b_source_support.md`.
+
+Everything below preserves the first finite package's historical recipe and earlier execution records; do not rebuild or resubmit it.
+
+## Execution update — 2026-10-29 UTC (historical)
 
 Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen.
 Stages `_02` and `_03` are fully collected failures (zero persisted rows). CPU image dependency repair and stage04 verification are complete; see test_report_2026-10-29_item2b_env.md. Recipe and admission criteria below remain unchanged.

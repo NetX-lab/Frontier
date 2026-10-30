@@ -1,0 +1,11 @@
+{
+  "validation_status": "PASS",
+  "observation_kind": "constructed_native_input_cli_validation_not_canonical_inventory",
+  "cli_exit": 0,
+  "queries": 624,
+  "supported_queries": 336,
+  "missing_queries": 288,
+  "missing_unique_queries": 16,
+  "registered_models": 9,
+  "source02_acceptance": false
+}

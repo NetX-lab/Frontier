@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
+| 2026-10-30 | Preserve active source02 inventory processes and cached-model coverage-query verification. |
 | 2026-10-30 | Complete cached native curve evaluation and count-domain gap check; archive derived CSVs and retain fitted models. |
 | 2026-10-30 | Replace obsolete active-job handoff with terminal collection and storage/analysis recovery. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
@@ -40,11 +42,22 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — numerical evaluation complete; coverage next (2026-10-30)
+## Current continuation — source-support capability verified; original inventories still running (2026-10-30)
+
+Both original source02 runs remain active: sessions27426/26050, Python2247848/2247895, clean16d83e79, existing options05 and source01 caches. Do not restart them. A single automatic collector is running in session50581, script `/data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py`, log `coverage_collection01.log` beside it. It waits for complete original128-request outputs and then invokes each actual coverage CLI once into `h200_{32,64}_coverage01`; check its receipt/output before any new collector action.
+
+The two tests-only scripts have zero Spec findings (Bernoulli) and zero locally completed Standards findings after Meitner's HTTP429 failure. Constructed full-CLI validation passes:336 DECODE supported and288 PREFILL role rejections,16 unique missing queries. Original validation02 negative checks are retained and passed; no direct checks were repeated. See `test_report_2026-10-30_item2b_source_support.md` and matching review. Exact current prefixes are recorded in `evidence/d31_item2b_source_support_20261030/resume_snapshot01.json`; they are not complete-request acceptance. Actual inventory coverage, required supplements, position schedule, routing and G/E are still pending. Core remains16d83e79-equivalent;77/77 is not rerun. B stays unchanged and cadence stays off.
+
+## Current continuation — source02 inventory running; measured-support queries ready (2026-10-30)
+
+The original source02 runs are active. Do not restart or duplicate them. H20032 session27426/Python2247848 and H20064 session26050/Python2247895 use `/data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh`, clean16d83e79 and options05 host inputs, reusing source01 caches. At15:33HKT they had333/228 forwards. Both P/D roles occur. Complete128-request inventories remain pending in `h200_{32,64}_source02/`, with adjacent logs. Source01's two exit1 KeyErrors are preserved; the recorder now handles the optional routing_token_count argument correctly.
+
+Tests-only `tests/integration/step5_pd/moe_curve_coverage.py` directly reproduces336/336 KERNEL_ONLY held-out support using nine existing fitted models and real role/family/native selection. Validation script, log and rows: `/data/ycfeng/tmp/d31_inventory_20261030/coverage_validation01/`. Full inventory CLI verification and ordinary review are pending. After source02 completes, enumerate topology/role/family/width/source-local/ordered-count gaps, then supplement only required measured operator cells. `prefill_hot` is not enabled for Step-5. Keep explicit limits: balanced-schedule demand capture is not position-schedule coverage; no price or new G/E result has been accepted.
+
+## Previous continuation — numerical evaluation complete; coverage next (2026-10-30)
 
 Simulator/analyzer code remains at cb7373e3; storage records were committed
-7cef81ad. Later completion records do not change core source. No task GPU job
-or analysis process remains. Do not resubmit stage04 or repeat finished fits.
+7cef81ad. Later completion records do not change core source. No task GPU job remains. The later source02 inventory processes listed above are active; the numerical fitting processes are complete. Do not resubmit stage04 or repeat finished fits.
 
 Stage04 `exp-1030-042456-955638` succeeded at 2026-10-29T20:50:12Z;
 container/launcher/Pi56087 exited0. Four CSVs contain864/864/288/288 cells,

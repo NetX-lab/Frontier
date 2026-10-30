@@ -1,0 +1,7 @@
+{
+  "source_inputs": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage/profile_artifacts/moe_inputs_heldout.json",
+  "purpose": "CONSTRUCTED_NATIVE_INPUT_CLI_VALIDATION_ONLY",
+  "expected_decode_supported_queries": 336,
+  "expected_prefill_missing_queries": 288,
+  "not_canonical_inventory": true
+}

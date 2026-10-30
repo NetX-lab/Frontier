@@ -1,0 +1,51 @@
+{
+  "observed_at_utc": "2026-10-30T07:55:51.989197+00:00",
+  "cases": [
+    {
+      "case": "h200_32",
+      "pid": 2247848,
+      "tool_session": 27426,
+      "process_snapshot": "2247848 R<         34:05 676672",
+      "observed_prefix_forwards": 985,
+      "roles": {
+        "PREFILL": 308,
+        "DECODE": 677
+      },
+      "graph_modes": {
+        "PREFILL:NONE,NONE": 29,
+        "PREFILL:FULL,FULL": 279,
+        "DECODE:FULL,FULL": 649,
+        "DECODE:PIECEWISE,PIECEWISE": 28
+      },
+      "distinct_request_ids_seen": 29,
+      "complete_inventory": false,
+      "observation_kind": "FLUSHED_PREFIX_ONLY_NOT_REQUEST_COMPLETION"
+    },
+    {
+      "case": "h200_64",
+      "pid": 2247895,
+      "tool_session": 26050,
+      "process_snapshot": "2247895 R<         34:05 1003024",
+      "observed_prefix_forwards": 664,
+      "roles": {
+        "PREFILL": 161,
+        "DECODE": 503
+      },
+      "graph_modes": {
+        "PREFILL:NONE,NONE,NONE,NONE": 21,
+        "PREFILL:FULL,FULL,FULL,FULL": 140,
+        "DECODE:FULL,FULL,FULL,FULL": 483,
+        "DECODE:PIECEWISE,PIECEWISE,PIECEWISE,PIECEWISE": 20
+      },
+      "distinct_request_ids_seen": 21,
+      "complete_inventory": false,
+      "observation_kind": "FLUSHED_PREFIX_ONLY_NOT_REQUEST_COMPLETION"
+    }
+  ],
+  "collector_tool_session": 50581,
+  "collector_log": "/data/ycfeng/tmp/d31_inventory_20261030/coverage_collection01.log",
+  "collector_script": "/data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py",
+  "no_inventory_restart": true,
+  "gpu_operations": 0,
+  "new_GE_result": false
+}
