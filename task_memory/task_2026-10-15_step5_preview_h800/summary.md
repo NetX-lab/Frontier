@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Record terminal stage04 collection, storage recovery and cached KERNEL_ONLY analysis continuation. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
@@ -143,9 +144,11 @@ task. Read these first:
 
 ### Status in plain words
 
-- **Stage03 failed and is collected:** exp-1030-040958-272607 reached four source cells before the gathered-feature import failed on missing fasteners; no CSV rows. Container/launcher exit1,8/8 RCA reads, frozen source intact. Same-image CPU dependency repair is verified; stage04 passes7733 hashes and four CLI dry runs, with unchanged inputs/source. Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen. See test_report_2026-10-29_item2b_curves_stage03.md. Completed C/constructor checks are not repeated.
+- **Storage recovery complete (October 30):** removed 199 obsolete temporary directories and archived four diagnostic/fidelity datasets to `/mnt/codesign-exp/ycfeng/step5_archives/local_space_20261030_01/`. All 8,296 member hashes match. Removed 1,159 verified large local files (15.73 GB), retained summaries and restoration indexes. See `test_report_2026-10-30_storage_recovery.md`. Remaining KERNEL_ONLY analysis reuses all six earlier caches and unchanged RF settings.
 
-- **Finite operator stage failed before timing:** `_02` passed3441 source hashes and four CLI dry runs, then the sole1-H200 Pi job `exp-1030-033947-735249` failed in MoEWrapper's EP16-only guard with EP32 requested. Container/launcher exit1, zero timing rows. Pi collected terminal evidence and8/8 RCA reads. Preserve the frozen stage; the constructor correction is verified by direct CPU reproduction,71 passing checks and ordinary review0 findings. The verified constructor is included in active stage04. C's five-file implementation is verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality. See test_report_2026-10-29_item2b_c.md.
+- **Stage03 failed and is collected:** exp-1030-040958-272607 reached four source cells before the gathered-feature import failed on missing fasteners; no CSV rows. Container/launcher exit1,8/8 RCA reads, frozen source intact. Same-image CPU dependency repair is verified; stage04 passes7733 hashes and four CLI dry runs, with unchanged inputs/source. Stage04 exact job `exp-1030-042456-955638` succeeded at 2026-10-29T20:50:12Z with container/launcher exit0; Pi56087 exited0. Four CSVs contain2,304 cells,10/10 local/cloud files match and7,733 stage hashes remain unchanged. No task GPU job remains; do not resubmit. Native01 analysis failed on local ENOSPC after CUDA_EVENT and three KERNEL_ONLY fits. The user authorized task cleanup/SSH archival; resume02 now reuses the completed CUDA_EVENT results and all six existing KERNEL_ONLY caches to finish the remaining fits. Source16d83e79 and both input JSONs remain frozen. See test_report_2026-10-29_item2b_curves_stage03.md. Completed C/constructor checks are not repeated.
+
+- **Finite operator stage failed before timing:** `_02` passed3441 source hashes and four CLI dry runs, then the sole1-H200 Pi job `exp-1030-033947-735249` failed in MoEWrapper's EP16-only guard with EP32 requested. Container/launcher exit1, zero timing rows. Pi collected terminal evidence and8/8 RCA reads. Preserve the frozen stage; the constructor correction is verified by direct CPU reproduction,71 passing checks and ordinary review0 findings. The verified constructor is included in completed stage04. C's five-file implementation is verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality. See test_report_2026-10-29_item2b_c.md.
 
 - **A3/D runtime source/CPU verified:** actual shared DP2/DP4 P/D callers support
   ordered-count curves, exact source pairs and separate empty launch kinds.
@@ -155,10 +158,10 @@ task. Read these first:
   Fresh77/77 fidelity is identical, comparator0, equal519/519 clean-cache
   inventories and no provenance/evidence findings. All12 source/test files
   match the verified candidate. See
-  `test_report_2026-10-29_item2b_curve_runtime.md`. H200 timing, source coverage,
+  `test_report_2026-10-29_item2b_curve_runtime.md`. H200 numerical admission, source coverage,
   routing-switch acceptance and new G/E remain unverified.
 
-- **A3/D producer/identity verified:** legacy absence, explicit coverage, DP2/DP4 package geometry and full fixed-width registration pass source checks and ordinary review. Clean77/77 identical, comparator0 and equal cache inventories; report test_report_2026-10-30_item2b_curves_producer.md. Count-domain/runtime integration is verified above; actual H200 measurements remain pending.
+- **A3/D producer/identity verified:** legacy absence, explicit coverage, DP2/DP4 package geometry and full fixed-width registration pass source checks and ordinary review. Clean77/77 identical, comparator0 and equal cache inventories; report test_report_2026-10-30_item2b_curves_producer.md. Count-domain/runtime integration is verified above; H200 raw measurements are collected; numerical admission and coverage remain pending.
 
 - **Item 2b L2 source/CPU verified:** 68 distinct checks, ordinary review with zero findings, and clean 77/77 identical fidelity. One buffer per device evicts before actual observations; physical-cell traces repeat 20 times. No H200 row has been collected or admitted by this step. See `test_report_2026-10-30_item2b_l2.md`. Continue fresh L2-evicted H200 measurements with the verified A3/D runtime.
 
@@ -304,7 +307,7 @@ Status as of 2026-10-30:
 - **Next** (handoff: `handoff_prompt.md`).
   1. The runtime source slice is verified; final clean27b6609f fidelity, ordinary
      review and affected checks are complete. Do not repeat them.
-  2. Stages `_02` and `_03` failed and are fully collected; their constructor and dependency repairs are verified. Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen.
+  2. Stages `_02` and `_03` failed and are fully collected; their constructor and dependency repairs are verified. Stage04 exact job `exp-1030-042456-955638` succeeded at 2026-10-29T20:50:12Z with container/launcher exit0; Pi56087 exited0. Four CSVs contain2,304 cells,10/10 local/cloud files match and7,733 stage hashes remain unchanged. No task GPU job remains; do not resubmit. Native01 analysis failed on local ENOSPC after CUDA_EVENT and three KERNEL_ONLY fits. The user authorized task cleanup/SSH archival; resume02 now reuses the completed CUDA_EVENT results and all six existing KERNEL_ONLY caches to finish the remaining fits. Source16d83e79 and both input JSONs remain frozen.
      Measure L2-evicted source-local pairs, empty scopes, count-domain vertices
      and held-out queries. Require CV<=5% and report each intended input gap
      before switching routing or rerunning clean G/E.

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Replace obsolete active-job handoff with terminal collection and storage/analysis recovery. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
@@ -38,26 +39,40 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — stage04 submitted; collect existing job (2026-10-29 UTC)
+## Current continuation — storage recovery and remaining KERNEL_ONLY analysis (2026-10-30)
 
-Main source remains16d83e79, with preparation records committed da49e0e0.
-C and EP32 constructor checks/reviews are complete; do not repeat them.
-Pi45484 has collected exp-1030-040958-272607 Failed/container1/launcher1.
-Four source-local cells ran before the first gathered-expert feature import
-failed on missing fasteners;0/2304 persisted CSV rows. Eight RCA reads
-succeeded. Original `_02` and `_03` stay frozen and must not be resubmitted.
+HEAD is `cb7373e3`. Stage04 exact job `exp-1030-042456-955638` succeeded at
+2026-10-29T20:50:12Z; container/launcher exit0 and Pi56087 exited0. Four CSVs
+contain864/864/288/288 cells.10/10 local/cloud hashes and7,733 stage hashes
+pass. No task GPU job remains. Do not repeat native collection or completed
+source/CPU/fidelity checks. Raw stage:
+`/data/ycfeng/tmp/step5_item2b_curves_20261029_04`; clean source16d83e79 at
+`/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7`.
 
-Same locked-image CPU import reproduces the failure. Current repair scratch:
-`/data/ycfeng/tmp/d31_item2b_env_20261029`; pinned supplemental dependencies
-are installed into a new offline_site, without replacing image NumPy/Torch.
-Same-image actual imports/numerical checks PASS in repaired_import02.log.
-Fresh `/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage` passes7733 hashes
-and four CLI dry runs; both inputs are byte-identical. No source change.
-Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen.
-Ops: `/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/`. Read status_latest.json/result.json and poll original Pi56087; the retained Pending snapshot is not a future status guarantee.
-Original Pi45484 exited0 after collection; do not reopen completed checks.
-Actual rows/CV/counts/held-out/domain judgment precede routing and G/E.
-B prices, rejected cadence, deferred topics and D31.10 remain unchanged.
+The user explicitly authorized direct rm of unused task smoke/large files,
+and SSH transfer of needed large files to personal OSS. Two duplicate/partial
+CSV files were removed (650,974,549bytes), followed by all199 paths in
+`/data/ycfeng/tmp/d31_storage_20261030/removal_plan.json`.
+Four retained directories were archived successfully by `archive_retained.py` there;
+read its receipts and `archive01.log` before taking another storage action.
+Destination: `/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/`
+on `shai-ycfeng`, or `/mnt/codesign-exp/ycfeng/step5_archives/local_space_20261030_01/`
+on workers. The old frontier directory is root-owned, so use this personal path.
+All 8,296 file hashes passed before deletion of 1,159 local files >=1 MiB (15.73 GB).
+Smaller files, comparison summaries, scripts and per-directory OSS_ARCHIVE.json stay local.
+
+Full native01 analysis hit ENOSPC after CUDA_EVENT and three KERNEL_ONLY
+partitions. Recovery: `/data/ycfeng/tmp/d31_item2b_analysis_20261029/run_resume02.sh`,
+log `resume02.log`, merged results under `resume02/`; original fitted models
+remain in `native01/KERNEL_ONLY/cache`. All six earlier KERNEL_ONLY cache files
+loaded successfully; RF grid unchanged. Read the original process/output before
+resuming; do not launch another analysis concurrently. CUDA_EVENT is reused.
+
+After storage and numerical results, record the remaining coverage gaps,
+then routing and clean G/E under D31.10. No new price has been published;
+B stays unchanged, cadence stays off, and77/77 fidelity plus519/519 cache
+comparison remain the last verified core evidence. Preserve unrelated
+position_routing, .pi, .cortexkit and attention_census.py edits.
 
 ## Historical continuation — A3/D producer verified; covered inference next (2026-10-30)
 

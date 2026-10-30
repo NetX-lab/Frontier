@@ -1,0 +1,835 @@
+{
+  "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+  "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+  "compressed_bytes": 63899798,
+  "verified_files": 1065,
+  "verified_bytes": 1405983931,
+  "verification": "all member SHA256 values match the local manifest",
+  "source": "/data/ycfeng/tmp/d31_item4_family_fidelity",
+  "verified_at": 1793336038.6429062,
+  "removed": [
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/trained_coloc_moe_phi_h800/run.log",
+      "bytes": 3154427,
+      "allocated_bytes": 3158016
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/dp_moe_pdd_online_lanes2_trained/run.log",
+      "bytes": 9760612,
+      "allocated_bytes": 9760768
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/dp_moe_pdd_online_lanes2_trained/metrics/qwen3_30b_a3b_tiny/online_serving/dp_moe_pdd_online_lanes2_trained/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3232564,
+      "allocated_bytes": 3235840
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_dense_offline_pp4/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp4/frontier_stage_batch_ledger.jsonl",
+      "bytes": 1293903,
+      "allocated_bytes": 1294336
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/run.log",
+      "bytes": 6883809,
+      "allocated_bytes": 6885376
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_ep1/run.log",
+      "bytes": 5696282,
+      "allocated_bytes": 5697536
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3012052,
+      "allocated_bytes": 3014656
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_moe_tp1/run.log",
+      "bytes": 6883568,
+      "allocated_bytes": 6885376
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_moe_tp1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_moe_tp1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5881961,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_routing_random/run.log",
+      "bytes": 6887688,
+      "allocated_bytes": 6889472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_routing_random/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_random/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_routing_skewed/run.log",
+      "bytes": 6887322,
+      "allocated_bytes": 6889472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_skewed/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_routing_zipf/run.log",
+      "bytes": 6888796,
+      "allocated_bytes": 6889472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_routing_zipf/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_zipf/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_topk4/run.log",
+      "bytes": 6888091,
+      "allocated_bytes": 6889472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_topk4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_topk4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_long_prefill/run.log",
+      "bytes": 2174428,
+      "allocated_bytes": 2174976
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_long_prefill/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_long_prefill/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 2012855,
+      "allocated_bytes": 2015232
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_many_requests/run.log",
+      "bytes": 2888246,
+      "allocated_bytes": 2891776
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_many_requests/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_many_requests/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1749549,
+      "allocated_bytes": 1753088
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_cuda_graph_none/run.log",
+      "bytes": 6884002,
+      "allocated_bytes": 6885376
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_cuda_graph_none/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_cuda_graph_none/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_ep4/run.log",
+      "bytes": 9260111,
+      "allocated_bytes": 9261056
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_ep4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 11622866,
+      "allocated_bytes": 11624448
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps0p5/run.log",
+      "bytes": 7223589,
+      "allocated_bytes": 7225344
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps0p5/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps0p5/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 6146551,
+      "allocated_bytes": 6148096
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps2p0/run.log",
+      "bytes": 4977893,
+      "allocated_bytes": 4980736
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps2p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps2p0/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3858571,
+      "allocated_bytes": 3862528
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps8p0/run.log",
+      "bytes": 4458763,
+      "allocated_bytes": 4460544
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps8p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps8p0/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3330527,
+      "allocated_bytes": 3334144
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_offline/run.log",
+      "bytes": 3702081,
+      "allocated_bytes": 3702784
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3154893,
+      "allocated_bytes": 3158016
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_online/run.log",
+      "bytes": 4652658,
+      "allocated_bytes": 4653056
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_spec_dec_online/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 4123401,
+      "allocated_bytes": 4124672
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_offline_ntokens4/run.log",
+      "bytes": 2065281,
+      "allocated_bytes": 2068480
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_offline_ntokens4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline_ntokens4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1749499,
+      "allocated_bytes": 1753088
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_mtp_offline_pp2/run.log",
+      "bytes": 3702913,
+      "allocated_bytes": 3706880
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_mtp_offline_pp2/metrics/phi_tiny_moe_instruct/offline_batch/coloc_mtp_offline_pp2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3154581,
+      "allocated_bytes": 3158016
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_default/run.log",
+      "bytes": 6398250,
+      "allocated_bytes": 6402048
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5954355,
+      "allocated_bytes": 5955584
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_ep1/run.log",
+      "bytes": 5283286,
+      "allocated_bytes": 5283840
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3049022,
+      "allocated_bytes": 3051520
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_routing_skewed/run.log",
+      "bytes": 6398369,
+      "allocated_bytes": 6402048
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_routing_skewed/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5954355,
+      "allocated_bytes": 5955584
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_spec_dec_offline/run.log",
+      "bytes": 3408561,
+      "allocated_bytes": 3411968
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3145575,
+      "allocated_bytes": 3145728
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_moe_online_qps2/run.log",
+      "bytes": 10688200,
+      "allocated_bytes": 10690560
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_moe_online_qps2/metrics/phi_tiny_moe_instruct/online_serving/pdd_moe_online_qps2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 9723685,
+      "allocated_bytes": 9723904
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5007122,
+      "allocated_bytes": 5009408
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1551899,
+      "allocated_bytes": 1552384
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/run.log",
+      "bytes": 2793116,
+      "allocated_bytes": 2793472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5456196,
+      "allocated_bytes": 5459968
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1549367,
+      "allocated_bytes": 1552384
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2/run.log",
+      "bytes": 22736768,
+      "allocated_bytes": 22736896
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+      "bytes": 63103904,
+      "allocated_bytes": 63107072
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_transfer_ledger.jsonl",
+      "bytes": 11305422,
+      "allocated_bytes": 11309056
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2_many/run.log",
+      "bytes": 21844228,
+      "allocated_bytes": 21848064
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+      "bytes": 61055797,
+      "allocated_bytes": 61059072
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_transfer_ledger.jsonl",
+      "bytes": 10945698,
+      "allocated_bytes": 10948608
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5007122,
+      "allocated_bytes": 5009408
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 1551899,
+      "allocated_bytes": 1552384
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_cuda_graph/run.log",
+      "bytes": 2793155,
+      "allocated_bytes": 2793472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5456196,
+      "allocated_bytes": 5459968
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 1549367,
+      "allocated_bytes": 1552384
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 6225388,
+      "allocated_bytes": 6225920
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1912699,
+      "allocated_bytes": 1912832
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_default/run.log",
+      "bytes": 4024002,
+      "allocated_bytes": 4026368
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 7324312,
+      "allocated_bytes": 7327744
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_transfer_ledger.jsonl",
+      "bytes": 2044635,
+      "allocated_bytes": 2048000
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_ep2/run.log",
+      "bytes": 23789562,
+      "allocated_bytes": 23789568
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1430780,
+      "allocated_bytes": 1433600
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+      "bytes": 63146350,
+      "allocated_bytes": 63148032
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_transfer_ledger.jsonl",
+      "bytes": 11306755,
+      "allocated_bytes": 11309056
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_cuda_graph/run.log",
+      "bytes": 4024039,
+      "allocated_bytes": 4026368
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 7324317,
+      "allocated_bytes": 7327744
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 2044299,
+      "allocated_bytes": 2048000
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/dp_moe_coloc_online_lanes2/run.log",
+      "bytes": 12576688,
+      "allocated_bytes": 12578816
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/dp_moe_coloc_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_coloc_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 22089552,
+      "allocated_bytes": 22089728
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/dp_moe_pdd_online_lanes2/run.log",
+      "bytes": 11638598,
+      "allocated_bytes": 11640832
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/dp_moe_pdd_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_pdd_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 11216526,
+      "allocated_bytes": 11218944
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/trained_coloc_moe_phi_h800/run.log",
+      "bytes": 3154421,
+      "allocated_bytes": 3158016
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/dp_moe_pdd_online_lanes2_trained/run.log",
+      "bytes": 9760606,
+      "allocated_bytes": 9760768
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/dp_moe_pdd_online_lanes2_trained/metrics/qwen3_30b_a3b_tiny/online_serving/dp_moe_pdd_online_lanes2_trained/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3232564,
+      "allocated_bytes": 3235840
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_dense_offline_pp4/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp4/frontier_stage_batch_ledger.jsonl",
+      "bytes": 1293903,
+      "allocated_bytes": 1294336
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_default/run.log",
+      "bytes": 6883803,
+      "allocated_bytes": 6885376
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_ep1/run.log",
+      "bytes": 5696276,
+      "allocated_bytes": 5697536
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3012052,
+      "allocated_bytes": 3014656
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_moe_tp1/run.log",
+      "bytes": 6883562,
+      "allocated_bytes": 6885376
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_moe_tp1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_moe_tp1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5881961,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_routing_random/run.log",
+      "bytes": 6887682,
+      "allocated_bytes": 6889472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_routing_random/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_random/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_routing_skewed/run.log",
+      "bytes": 6887316,
+      "allocated_bytes": 6889472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_skewed/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_routing_zipf/run.log",
+      "bytes": 6888790,
+      "allocated_bytes": 6889472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_routing_zipf/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_zipf/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_topk4/run.log",
+      "bytes": 6888085,
+      "allocated_bytes": 6889472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_topk4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_topk4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_long_prefill/run.log",
+      "bytes": 2174422,
+      "allocated_bytes": 2174976
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_long_prefill/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_long_prefill/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 2012855,
+      "allocated_bytes": 2015232
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_many_requests/run.log",
+      "bytes": 2888240,
+      "allocated_bytes": 2891776
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_many_requests/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_many_requests/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1749549,
+      "allocated_bytes": 1753088
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_cuda_graph_none/run.log",
+      "bytes": 6883996,
+      "allocated_bytes": 6885376
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_cuda_graph_none/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_cuda_graph_none/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_ep4/run.log",
+      "bytes": 9260105,
+      "allocated_bytes": 9261056
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_offline_ep4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 11622866,
+      "allocated_bytes": 11624448
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_online_qps0p5/run.log",
+      "bytes": 7223583,
+      "allocated_bytes": 7225344
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_online_qps0p5/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps0p5/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 6146551,
+      "allocated_bytes": 6148096
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_online_qps2p0/run.log",
+      "bytes": 4977887,
+      "allocated_bytes": 4980736
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_online_qps2p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps2p0/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3858571,
+      "allocated_bytes": 3862528
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_online_qps8p0/run.log",
+      "bytes": 4458757,
+      "allocated_bytes": 4460544
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_moe_online_qps8p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps8p0/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3330527,
+      "allocated_bytes": 3334144
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_spec_dec_offline/run.log",
+      "bytes": 3702081,
+      "allocated_bytes": 3702784
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3154893,
+      "allocated_bytes": 3158016
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_spec_dec_online/run.log",
+      "bytes": 4652658,
+      "allocated_bytes": 4653056
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_spec_dec_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_spec_dec_online/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 4123401,
+      "allocated_bytes": 4124672
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_spec_dec_offline_ntokens4/run.log",
+      "bytes": 2065281,
+      "allocated_bytes": 2068480
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_spec_dec_offline_ntokens4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline_ntokens4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1749499,
+      "allocated_bytes": 1753088
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_mtp_offline_pp2/run.log",
+      "bytes": 3702913,
+      "allocated_bytes": 3706880
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_mtp_offline_pp2/metrics/phi_tiny_moe_instruct/offline_batch/coloc_mtp_offline_pp2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3154581,
+      "allocated_bytes": 3158016
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_moe_offline_default/run.log",
+      "bytes": 6398244,
+      "allocated_bytes": 6402048
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5954355,
+      "allocated_bytes": 5955584
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_moe_offline_ep1/run.log",
+      "bytes": 5283280,
+      "allocated_bytes": 5283840
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3049022,
+      "allocated_bytes": 3051520
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_moe_offline_routing_skewed/run.log",
+      "bytes": 6398363,
+      "allocated_bytes": 6402048
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_routing_skewed/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5954355,
+      "allocated_bytes": 5955584
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_spec_dec_offline/run.log",
+      "bytes": 3408555,
+      "allocated_bytes": 3411968
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3145575,
+      "allocated_bytes": 3145728
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_moe_online_qps2/run.log",
+      "bytes": 10688194,
+      "allocated_bytes": 10690560
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_moe_online_qps2/metrics/phi_tiny_moe_instruct/online_serving/pdd_moe_online_qps2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 9723685,
+      "allocated_bytes": 9723904
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5007122,
+      "allocated_bytes": 5009408
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1551899,
+      "allocated_bytes": 1552384
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_default/run.log",
+      "bytes": 2793110,
+      "allocated_bytes": 2793472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5456196,
+      "allocated_bytes": 5459968
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1549367,
+      "allocated_bytes": 1552384
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_ep2/run.log",
+      "bytes": 22736762,
+      "allocated_bytes": 22736896
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+      "bytes": 63103904,
+      "allocated_bytes": 63107072
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_transfer_ledger.jsonl",
+      "bytes": 11305422,
+      "allocated_bytes": 11309056
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_ep2_many/run.log",
+      "bytes": 21844222,
+      "allocated_bytes": 21848064
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+      "bytes": 61055797,
+      "allocated_bytes": 61059072
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_transfer_ledger.jsonl",
+      "bytes": 10945698,
+      "allocated_bytes": 10948608
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5007122,
+      "allocated_bytes": 5009408
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 1551899,
+      "allocated_bytes": 1552384
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_cuda_graph/run.log",
+      "bytes": 2793149,
+      "allocated_bytes": 2793472
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5456196,
+      "allocated_bytes": 5459968
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 1549367,
+      "allocated_bytes": 1552384
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 6225388,
+      "allocated_bytes": 6225920
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1912699,
+      "allocated_bytes": 1912832
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_online_default/run.log",
+      "bytes": 4023996,
+      "allocated_bytes": 4026368
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 7324312,
+      "allocated_bytes": 7327744
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_transfer_ledger.jsonl",
+      "bytes": 2044635,
+      "allocated_bytes": 2048000
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_online_ep2/run.log",
+      "bytes": 23789556,
+      "allocated_bytes": 23789568
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1430780,
+      "allocated_bytes": 1433600
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+      "bytes": 63146350,
+      "allocated_bytes": 63148032
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_transfer_ledger.jsonl",
+      "bytes": 11306755,
+      "allocated_bytes": 11309056
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_online_cuda_graph/run.log",
+      "bytes": 4024033,
+      "allocated_bytes": 4026368
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 7324317,
+      "allocated_bytes": 7327744
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 2044299,
+      "allocated_bytes": 2048000
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/dp_moe_coloc_online_lanes2/run.log",
+      "bytes": 12576682,
+      "allocated_bytes": 12578816
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/dp_moe_coloc_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_coloc_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 22089552,
+      "allocated_bytes": 22089728
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/dp_moe_pdd_online_lanes2/run.log",
+      "bytes": 11638592,
+      "allocated_bytes": 11640832
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/dp_moe_pdd_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_pdd_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 11216526,
+      "allocated_bytes": 11218944
+    }
+  ],
+  "removed_bytes": 1354743930,
+  "removed_allocated_bytes": 1355104256,
+  "finished_at": 1793336041.912862
+}

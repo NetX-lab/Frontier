@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Authorize removal of unused task files and SSH archival of needed large artifacts to personal OSS. |
 | 2026-10-29 | Record the continuation request, ordered Item 5/4/2b work and explicit 64-GPU authorization. |
 | 2026-10-29 | Record the save-and-handoff request; the next session continues from `handoff_prompt.md`. |
 | 2026-10-26 | D31.10: no per-step time table in predictions; such a table is diagnostic only. |
@@ -101,6 +102,12 @@
 | 2026-10-16 | Recorded the parallel two-step request: native Grok G1 implementation checkpoint plus a primary multi-GPU NCCL/P2P diagnostic. |
 | 2026-10-16 | Recorded the user's `/grok-implement` command for checkpoint 04A and option a for the queued eight-GPU job. |
 
+
+## [Original Request] Reclaim local disk space — 2026-10-30
+
+> 当前本地磁盘空间不足，如果当前task引入了smoke和不再使用的大文件，请你直接rm，对于还需要使用的大文件，save到oss云盘上（通过ssh shai-ycfeng传输
+
+The user authorizes direct removal of unused files introduced by this task and SSH upload of needed large artifacts. Uploads are confined to `/mnt/ws-jfs/ycfeng` on `shai-ycfeng`, corresponding to `/mnt/codesign-exp/ycfeng`. Verify archive integrity and retain local summaries and an exact restoration index before removing needed local data. Active inputs, current analysis caches, unrelated-session files and Git worktrees remain outside this cleanup. This storage work clears the Item 2b analysis ENOSPC failure; it does not change profiling admission or D31.10.
 
 ## [Original Request] Resume D31 from the saved handoff — 2026-10-29
 

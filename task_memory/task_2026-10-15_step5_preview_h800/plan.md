@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Record terminal stage04 collection, storage recovery and cached KERNEL_ONLY analysis continuation. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
 | 2026-10-29 | Verified fresh_03 from16d83e79 and sole Pi job exp-1030-040958-272607; actual results pending. |
@@ -180,6 +181,8 @@
 This section replaces every plan section below it. The older sections are kept only as history.
 The reasons are in `review_2026-10-25_mainline_reset.md`, and the decisions are D31 in
 `requirements.md`.
+
+**Immediate continuation (2026-10-30).** Storage recovery is complete: the fixed 199 directories are removed and four OSS archives pass all 8,296 member hashes. The measured ENOSPC blocker for Item 2b is cleared. Resume only the unfinished KERNEL_ONLY analysis using existing caches, then complete held-out/coverage judgment before routing and G/E.
 
 **Goal.** Frontier simulates Step-5-Preview in PD disaggregation and is compared with the native
 vLLM run on TTFT, TPOT, E2E latency and throughput. The workload is the frozen fixed-length one:
@@ -386,7 +389,7 @@ Calibration order for E, after the first error table:
       clean candidate27b6609f passes77/77 identical, comparator0, with equal
       clean519/519 cache inventories and no provenance/evidence findings.
       Current12 source/test files match that candidate. This is CPU capability only;
-      H200 observations and canonical coverage remain pending. Finite stage `_02` passed verify and four CLI dry runs (2304 cells), but sole Pi job `exp-1030-033947-735249` failed before timing because MoEWrapper still rejects EP32. Preserve this stage; the constructor is now fixed with direct CPU reproduction,71 passing checks and ordinary review0 findings. Fresh `_03` from clean16d83e79 passes3441 source hashes and four CLI dry runs. Pi submitted once as exp-1030-040958-272607; now Failed and fully collected: gathered-feature import lacks fasteners,0 CSV rows. Same-image CPU dependency repair is verified; distinct stage04 passes7733 hashes/four CLI dry runs with the same source and inputs. Stage04 was submitted once through Pi as `exp-1030-042456-955638` (platform creation 2026-10-29T20:24:57Z). It uses 1 H200, non-preemptible, step_main, 8 CPUs and32000Mi; launcher3425084 and Pi56087 remain active. Collect this exact job without rebuilding or resubmitting. Source16d83e79 and both input JSONs remain frozen. C is source/CPU verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality; see test_report_2026-10-29_item2b_c.md.
+      H200 observations are collected; numerical admission and canonical coverage remain pending. Finite stage `_02` passed verify and four CLI dry runs (2304 cells), but sole Pi job `exp-1030-033947-735249` failed before timing because MoEWrapper still rejects EP32. Preserve this stage; the constructor is now fixed with direct CPU reproduction,71 passing checks and ordinary review0 findings. Fresh `_03` from clean16d83e79 passes3441 source hashes and four CLI dry runs. Pi submitted once as exp-1030-040958-272607; now Failed and fully collected: gathered-feature import lacks fasteners,0 CSV rows. Same-image CPU dependency repair is verified; distinct stage04 passes7733 hashes/four CLI dry runs with the same source and inputs. Stage04 exact job `exp-1030-042456-955638` succeeded at 2026-10-29T20:50:12Z with container/launcher exit0; Pi56087 exited0. Four CSVs contain2,304 cells,10/10 local/cloud files match and7,733 stage hashes remain unchanged. No task GPU job remains; do not resubmit. Native01 analysis failed on local ENOSPC after CUDA_EVENT and three KERNEL_ONLY fits. The user authorized task cleanup/SSH archival; resume02 now reuses the completed CUDA_EVENT results and all six existing KERNEL_ONLY caches to finish the remaining fits. Source16d83e79 and both input JSONs remain frozen. C is source/CPU verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality; see test_report_2026-10-29_item2b_c.md.
       CPU examples accept 30/30 DP2 and 29/29 DP4 non-exact query rows; these are
       constructed inputs, not GPU measurements or canonical coverage. The
       corresponding statistics hull accepted only 1/30 and 0/29.

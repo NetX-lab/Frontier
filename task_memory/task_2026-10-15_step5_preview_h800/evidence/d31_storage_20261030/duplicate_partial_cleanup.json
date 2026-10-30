@@ -1,0 +1,17 @@
+{
+  "authorized_by": "User 2026-10-30: directly rm unused task smoke/large files; archive needed large files via ssh shai-ycfeng",
+  "timestamp": "2026-10-30T04:41:19.309495+00:00",
+  "retained_original": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+  "sha256": "0f5835c3967cb63d0a757d840eae135324bdd4181a4985ae0f4f7906fe7369b8",
+  "removed": [
+    {
+      "path": "/data/ycfeng/tmp/d31_item2b_analysis_20261029/first_train/moe.csv",
+      "bytes": 454235477
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/admitted_04_moe_grouped_gemm.csv",
+      "bytes": 196739072
+    }
+  ],
+  "reclaimed_bytes": 650974549
+}

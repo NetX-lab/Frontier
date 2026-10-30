@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_storage_20261030/archive_retained.py", line 18, in <module>
+    remote('from pathlib import Path; Path('+repr(REMOTE)+').mkdir(parents=True, exist_ok=False)')
+  File "/data/ycfeng/tmp/d31_storage_20261030/archive_retained.py", line 16, in remote
+    return subprocess.run(SSH+['python3 -c '+shlex.quote(code)],input=payload,capture_output=True,check=True,timeout=1800).stdout
+  File "/usr/lib/python3.10/subprocess.py", line 524, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', 'shai-ycfeng', 'python3 -c \'from pathlib import Path; Path(\'"\'"\'/mnt/ws-jfs/ycfeng/frontier/step5_archives/local_space_20261030_01\'"\'"\').mkdir(parents=True, exist_ok=False)\'']' returned non-zero exit status 1.
