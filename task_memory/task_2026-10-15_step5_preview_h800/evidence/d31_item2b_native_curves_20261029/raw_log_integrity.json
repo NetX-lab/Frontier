@@ -1,0 +1,18 @@
+[
+  {
+    "raw_log": "native01.log",
+    "gzip_log": "native01.log.gz",
+    "raw_sha256": "dffb1950169225497a767ab1289e5167094267b0d795c346aa5dee9df6143b1b",
+    "raw_bytes": 40573,
+    "gzip_bytes": 3523,
+    "round_trip_equal": true
+  },
+  {
+    "raw_log": "resume02.log",
+    "gzip_log": "resume02.log.gz",
+    "raw_sha256": "cd938724c9e25d80cb19e78dd139350e742b10771067230e5a058629e6f18c9d",
+    "raw_bytes": 37932,
+    "gzip_bytes": 3702,
+    "round_trip_equal": true
+  }
+]

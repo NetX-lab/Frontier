@@ -266,6 +266,8 @@
 
 ## Item 2b native evaluation complete — 2026-10-30
 
+- completed — Raw numerical logs contained carriage returns/trailing whitespace; the precommit whitespace check reported them. Retained logs are now `.log.gz`, with byte-identical decompression and recorded SHA256. Raw local/OSS originals and numerical values are unchanged.
+
 - completed — `run_resume02.sh` exited 0, with a 271.534 s fit/evaluation section. It reused completed CUDA_EVENT results and all six KERNEL_ONLY duration/count cache files; only four unfinished partitions were fitted. RF grid unchanged: estimators250/500/750, depth8/16/32, min-split2/5/10, four training jobs. Report: `test_report_2026-10-30_item2b_native_curves.md`.
 - completed — All seven KERNEL_ONLY partitions fit; training admits 984/1,008 operator observations and held-out quality admits 332/336. All 336 held-out queries are in support, with zero count prediction error. FP8/BF16 active maximum duration errors are 8.4460%/12.6176%; all active observations pass CV. CUDA_EVENT retains only two fitted partitions and 144/336 available predictions. Paired-method count conflicts remain zero; no price publication.
 - completed — Order/lane pair observations and full actual/predicted/error CSVs retained. Direct legal-source support check: only 8/44 common contexts admit every EP rank at source sizes9/16, for both precisions. First rejection: context6162, rank1, nine requests per source. This constructed probe is not canonical schedule evidence; it establishes finite domain limits, not a canonical coverage percentage.

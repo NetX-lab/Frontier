@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Preserve raw CR/whitespace-containing logs as lossless gzip and verify byte-identical decompression. |
 | 2026-10-30 | Collect completed stage04, recover KERNEL_ONLY fitting after disk cleanup and record held-out errors plus finite-domain limits. |
 
 ## Result and disposition
@@ -149,7 +150,9 @@ elapsed 271.534 s. Final combined outputs are in `resume02/`.
 The direct count-domain probe runs `coverage_probe02.py` with the same Python,
 clean PYTHONPATH and thread environment under ulimit -v31457280 and timeout60s.
 It exits 0 after testing 5632 queries without changing models or prices.
-All commands and logs are copied into the evidence directory. Existing seven
+All commands and logs are retained in the evidence directory. Raw native01/resume02
+logs use `.log.gz` because their original CR/trailing whitespace triggers Git whitespace
+checks. `raw_log_integrity.json` verifies decompression reproduces every original byte. Existing seven
 analysis-entry tests, 77/77 fidelity and 519/519 cache equality were already
 verified before this data evaluation; no core code changed, so they were not
 repeated. This report establishes raw collection, measured quality and finite
