@@ -1,0 +1,16 @@
+{
+  "checked_at": "2026-10-29T20:52:16.332001+00:00",
+  "files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_item2b_analysis_20261029/first_train/moe.csv",
+      "bytes": 454235477,
+      "sha256": "0f5835c3967cb63d0a757d840eae135324bdd4181a4985ae0f4f7906fe7369b8"
+    },
+    {
+      "path": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 454235477,
+      "sha256": "0f5835c3967cb63d0a757d840eae135324bdd4181a4985ae0f4f7906fe7369b8"
+    }
+  ],
+  "identical": true
+}

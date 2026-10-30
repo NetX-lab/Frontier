@@ -1,0 +1,388 @@
+WARNING 04:52:03 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+INFO 04:52:13 shared_prediction_model_manager.py:100] ExecutionTimePredictionModelManager running in DUMMY mode
+INFO 04:52:13 shared_prediction_model_manager.py:101] Skipping all ML model training and caching
+WARNING 04:52:18 prediction_family_trainers.py:1868] 
+WARNING 04:52:18 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 04:52:18 prediction_family_trainers.py:1868] 
+WARNING 04:52:18 prediction_family_trainers.py:1868]         Model 'moe_input_quantize' with hash 'ab8933cc' not found in cache directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache
+WARNING 04:52:18 prediction_family_trainers.py:1868] 
+WARNING 04:52:18 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Model Name: moe_input_quantize
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Cache Hash: ab8933cc
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache/moe_input_quantize_ab8933cc.pkl
+WARNING 04:52:18 prediction_family_trainers.py:1868]         
+WARNING 04:52:18 prediction_family_trainers.py:1868]         Training Context:
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Tensor Parallel Size: Unknown
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/admitted_03_moe_input_quantize.csv
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens', 'live_routing_token_count']
+WARNING 04:52:18 prediction_family_trainers.py:1868]         - Target Column: time_stats.moe_input_quantize.median
+WARNING 04:52:18 prediction_family_trainers.py:1868]         
+WARNING 04:52:18 prediction_family_trainers.py:1868] 
+WARNING 04:52:18 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 04:52:18 prediction_family_trainers.py:1868] 
+WARNING 04:52:18 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 04:52:18 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 04:52:18 prediction_family_trainers.py:1868] 
+WARNING 04:52:18 prediction_family_trainers.py:1868]         ============================================================
+WARNING 04:52:18 prediction_family_trainers.py:1868] 
+WARNING 04:52:18 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 04:52:18 prediction_family_trainers.py:1868]         
+INFO 04:52:18 prediction_family_trainers.py:1869] CACHE MISS: Training model 'moe_input_quantize' with hash 'ab8933cc' in real-time...
+INFO 04:52:37 prediction_family_trainers.py:1901] ✓ Trained model moe_input_quantize with MAPE 1.3891983853871033%
+INFO 04:52:37 prediction_model_registry.py:640] ✓ Saved trained model 'moe_input_quantize' to cache (hash: ab8933cc)
+INFO 04:52:37 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache/moe_input_quantize_ab8933cc.pkl
+WARNING 04:52:37 prediction_family_trainers.py:1868] 
+WARNING 04:52:37 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 04:52:37 prediction_family_trainers.py:1868] 
+WARNING 04:52:37 prediction_family_trainers.py:1868]         Model 'moe_input_quantize_kernel_count' with hash '71014c25' not found in cache directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache
+WARNING 04:52:37 prediction_family_trainers.py:1868] 
+WARNING 04:52:37 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Model Name: moe_input_quantize_kernel_count
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Cache Hash: 71014c25
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache/moe_input_quantize_kernel_count_71014c25.pkl
+WARNING 04:52:37 prediction_family_trainers.py:1868]         
+WARNING 04:52:37 prediction_family_trainers.py:1868]         Training Context:
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Tensor Parallel Size: Unknown
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/admitted_03_moe_input_quantize.csv
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens', 'live_routing_token_count']
+WARNING 04:52:37 prediction_family_trainers.py:1868]         - Target Column: time_stats.moe_input_quantize.kernel_count
+WARNING 04:52:37 prediction_family_trainers.py:1868]         
+WARNING 04:52:37 prediction_family_trainers.py:1868] 
+WARNING 04:52:37 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 04:52:37 prediction_family_trainers.py:1868] 
+WARNING 04:52:37 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 04:52:37 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 04:52:37 prediction_family_trainers.py:1868] 
+WARNING 04:52:37 prediction_family_trainers.py:1868]         ============================================================
+WARNING 04:52:37 prediction_family_trainers.py:1868] 
+WARNING 04:52:37 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 04:52:37 prediction_family_trainers.py:1868]         
+INFO 04:52:37 prediction_family_trainers.py:1869] CACHE MISS: Training model 'moe_input_quantize_kernel_count' with hash '71014c25' in real-time...
+INFO 04:52:52 prediction_family_trainers.py:1901] ✓ Trained model moe_input_quantize_kernel_count with MAPE 0.0%
+INFO 04:52:52 prediction_model_registry.py:640] ✓ Saved trained model 'moe_input_quantize_kernel_count' to cache (hash: 71014c25)
+INFO 04:52:52 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache/moe_input_quantize_kernel_count_71014c25.pkl
+INFO 04:52:52 prediction_model_registry.py:640] ✓ Saved trained model 'moe_input_quantize' to cache (hash: ab8933cc)
+INFO 04:52:52 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache/moe_input_quantize_ab8933cc.pkl
+WARNING 04:53:04 prediction_family_trainers.py:1868] 
+WARNING 04:53:04 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 04:53:04 prediction_family_trainers.py:1868] 
+WARNING 04:53:04 prediction_family_trainers.py:1868]         Model 'moe_grouped_gemm' with hash '0f9bc625' not found in cache directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache
+WARNING 04:53:04 prediction_family_trainers.py:1868] 
+WARNING 04:53:04 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Model Name: moe_grouped_gemm
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Cache Hash: 0f9bc625
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache/moe_grouped_gemm_0f9bc625.pkl
+WARNING 04:53:04 prediction_family_trainers.py:1868]         
+WARNING 04:53:04 prediction_family_trainers.py:1868]         Training Context:
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Tensor Parallel Size: Unknown
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/admitted_07_moe_grouped_gemm.csv
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens', 'total_routed_tokens', 'num_experts_per_device', 'hidden_dim', 'expert_hidden_dim', 'router_topk', 'model_expansion_ratio', 'tokens_per_expert_avg', 'tokens_to_experts_ratio', 'expert_utilization', 'min_load_ratio', 'load_imbalance_cv', 'max_load_ratio', 'load_entropy', 'load_gini_coefficient']
+WARNING 04:53:04 prediction_family_trainers.py:1868]         - Target Column: time_stats.moe_grouped_gemm.median
+WARNING 04:53:04 prediction_family_trainers.py:1868]         
+WARNING 04:53:04 prediction_family_trainers.py:1868] 
+WARNING 04:53:04 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 04:53:04 prediction_family_trainers.py:1868] 
+WARNING 04:53:04 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 04:53:04 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 04:53:04 prediction_family_trainers.py:1868] 
+WARNING 04:53:04 prediction_family_trainers.py:1868]         ============================================================
+WARNING 04:53:04 prediction_family_trainers.py:1868] 
+WARNING 04:53:04 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 04:53:04 prediction_family_trainers.py:1868]         
+INFO 04:53:04 prediction_family_trainers.py:1869] CACHE MISS: Training model 'moe_grouped_gemm' with hash '0f9bc625' in real-time...
+INFO 04:53:36 prediction_family_trainers.py:1901] ✓ Trained model moe_grouped_gemm with MAPE 1.1397684346585717%
+INFO 04:53:36 prediction_model_registry.py:640] ✓ Saved trained model 'moe_grouped_gemm' to cache (hash: 0f9bc625)
+INFO 04:53:36 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache/moe_grouped_gemm_0f9bc625.pkl
+WARNING 04:53:37 prediction_family_trainers.py:1868] 
+WARNING 04:53:37 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 04:53:37 prediction_family_trainers.py:1868] 
+WARNING 04:53:37 prediction_family_trainers.py:1868]         Model 'moe_grouped_gemm_kernel_count' with hash '03d1ea3d' not found in cache directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache
+WARNING 04:53:37 prediction_family_trainers.py:1868] 
+WARNING 04:53:37 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Model Name: moe_grouped_gemm_kernel_count
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Cache Hash: 03d1ea3d
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_03d1ea3d.pkl
+WARNING 04:53:37 prediction_family_trainers.py:1868]         
+WARNING 04:53:37 prediction_family_trainers.py:1868]         Training Context:
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Tensor Parallel Size: Unknown
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/admitted_07_moe_grouped_gemm.csv
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens', 'total_routed_tokens', 'num_experts_per_device', 'hidden_dim', 'expert_hidden_dim', 'router_topk', 'model_expansion_ratio', 'tokens_per_expert_avg', 'tokens_to_experts_ratio', 'expert_utilization', 'min_load_ratio', 'load_imbalance_cv', 'max_load_ratio', 'load_entropy', 'load_gini_coefficient']
+WARNING 04:53:37 prediction_family_trainers.py:1868]         - Target Column: time_stats.moe_grouped_gemm.kernel_count
+WARNING 04:53:37 prediction_family_trainers.py:1868]         
+WARNING 04:53:37 prediction_family_trainers.py:1868] 
+WARNING 04:53:37 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 04:53:37 prediction_family_trainers.py:1868] 
+WARNING 04:53:37 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 04:53:37 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 04:53:37 prediction_family_trainers.py:1868] 
+WARNING 04:53:37 prediction_family_trainers.py:1868]         ============================================================
+WARNING 04:53:37 prediction_family_trainers.py:1868] 
+WARNING 04:53:37 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 04:53:37 prediction_family_trainers.py:1868]         
+INFO 04:53:37 prediction_family_trainers.py:1869] CACHE MISS: Training model 'moe_grouped_gemm_kernel_count' with hash '03d1ea3d' in real-time...
+INFO 04:54:07 prediction_family_trainers.py:1901] ✓ Trained model moe_grouped_gemm_kernel_count with MAPE 0.0%
+INFO 04:54:07 prediction_model_registry.py:640] ✓ Saved trained model 'moe_grouped_gemm_kernel_count' to cache (hash: 03d1ea3d)
+INFO 04:54:07 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_03d1ea3d.pkl
+INFO 04:54:07 prediction_model_registry.py:640] ✓ Saved trained model 'moe_grouped_gemm' to cache (hash: 0f9bc625)
+INFO 04:54:07 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache/moe_grouped_gemm_0f9bc625.pkl
+INFO 04:54:08 shared_prediction_model_manager.py:100] ExecutionTimePredictionModelManager running in DUMMY mode
+INFO 04:54:08 shared_prediction_model_manager.py:101] Skipping all ML model training and caching
+WARNING 04:54:10 prediction_family_trainers.py:1868] 
+WARNING 04:54:10 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 04:54:10 prediction_family_trainers.py:1868] 
+WARNING 04:54:10 prediction_family_trainers.py:1868]         Model 'moe_gating_linear' with hash '26d4f418' not found in cache directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:54:10 prediction_family_trainers.py:1868] 
+WARNING 04:54:10 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Model Name: moe_gating_linear
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Cache Hash: 26d4f418
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_linear_26d4f418.pkl
+WARNING 04:54:10 prediction_family_trainers.py:1868]         
+WARNING 04:54:10 prediction_family_trainers.py:1868]         Training Context:
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Tensor Parallel Size: Unknown
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/admitted_01_moe_gating_linear.csv
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens', 'live_routing_token_count']
+WARNING 04:54:10 prediction_family_trainers.py:1868]         - Target Column: time_stats.moe_gating_linear.median
+WARNING 04:54:10 prediction_family_trainers.py:1868]         
+WARNING 04:54:10 prediction_family_trainers.py:1868] 
+WARNING 04:54:10 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 04:54:10 prediction_family_trainers.py:1868] 
+WARNING 04:54:10 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 04:54:10 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 04:54:10 prediction_family_trainers.py:1868] 
+WARNING 04:54:10 prediction_family_trainers.py:1868]         ============================================================
+WARNING 04:54:10 prediction_family_trainers.py:1868] 
+WARNING 04:54:10 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 04:54:10 prediction_family_trainers.py:1868]         
+INFO 04:54:10 prediction_family_trainers.py:1869] CACHE MISS: Training model 'moe_gating_linear' with hash '26d4f418' in real-time...
+INFO 04:54:40 prediction_family_trainers.py:1901] ✓ Trained model moe_gating_linear with MAPE 0.5193178437756829%
+INFO 04:54:40 prediction_model_registry.py:640] ✓ Saved trained model 'moe_gating_linear' to cache (hash: 26d4f418)
+INFO 04:54:40 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_linear_26d4f418.pkl
+WARNING 04:54:40 prediction_family_trainers.py:1868] 
+WARNING 04:54:40 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 04:54:40 prediction_family_trainers.py:1868] 
+WARNING 04:54:40 prediction_family_trainers.py:1868]         Model 'moe_gating_linear_kernel_count' with hash '1a7014bf' not found in cache directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:54:40 prediction_family_trainers.py:1868] 
+WARNING 04:54:40 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Model Name: moe_gating_linear_kernel_count
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Cache Hash: 1a7014bf
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_1a7014bf.pkl
+WARNING 04:54:40 prediction_family_trainers.py:1868]         
+WARNING 04:54:40 prediction_family_trainers.py:1868]         Training Context:
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Tensor Parallel Size: Unknown
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/admitted_01_moe_gating_linear.csv
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens', 'live_routing_token_count']
+WARNING 04:54:40 prediction_family_trainers.py:1868]         - Target Column: time_stats.moe_gating_linear.kernel_count
+WARNING 04:54:40 prediction_family_trainers.py:1868]         
+WARNING 04:54:40 prediction_family_trainers.py:1868] 
+WARNING 04:54:40 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 04:54:40 prediction_family_trainers.py:1868] 
+WARNING 04:54:40 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 04:54:40 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 04:54:40 prediction_family_trainers.py:1868] 
+WARNING 04:54:40 prediction_family_trainers.py:1868]         ============================================================
+WARNING 04:54:40 prediction_family_trainers.py:1868] 
+WARNING 04:54:40 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 04:54:40 prediction_family_trainers.py:1868]         
+INFO 04:54:40 prediction_family_trainers.py:1869] CACHE MISS: Training model 'moe_gating_linear_kernel_count' with hash '1a7014bf' in real-time...
+INFO 04:55:09 prediction_family_trainers.py:1901] ✓ Trained model moe_gating_linear_kernel_count with MAPE 0.0%
+INFO 04:55:09 prediction_model_registry.py:640] ✓ Saved trained model 'moe_gating_linear_kernel_count' to cache (hash: 1a7014bf)
+INFO 04:55:09 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_1a7014bf.pkl
+INFO 04:55:09 prediction_model_registry.py:640] ✓ Saved trained model 'moe_gating_linear' to cache (hash: 26d4f418)
+INFO 04:55:09 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_linear_26d4f418.pkl
+WARNING 04:55:11 prediction_family_trainers.py:1868] 
+WARNING 04:55:11 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 04:55:11 prediction_family_trainers.py:1868] 
+WARNING 04:55:11 prediction_family_trainers.py:1868]         Model 'moe_gating_routing_topk' with hash 'a8dfa6ff' not found in cache directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:55:11 prediction_family_trainers.py:1868] 
+WARNING 04:55:11 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Model Name: moe_gating_routing_topk
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Cache Hash: a8dfa6ff
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_routing_topk_a8dfa6ff.pkl
+WARNING 04:55:11 prediction_family_trainers.py:1868]         
+WARNING 04:55:11 prediction_family_trainers.py:1868]         Training Context:
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Tensor Parallel Size: Unknown
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/admitted_02_moe_gating_routing_topk.csv
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens', 'live_routing_token_count']
+WARNING 04:55:11 prediction_family_trainers.py:1868]         - Target Column: time_stats.moe_gating_routing_topk.median
+WARNING 04:55:11 prediction_family_trainers.py:1868]         
+WARNING 04:55:11 prediction_family_trainers.py:1868] 
+WARNING 04:55:11 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 04:55:11 prediction_family_trainers.py:1868] 
+WARNING 04:55:11 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 04:55:11 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 04:55:11 prediction_family_trainers.py:1868] 
+WARNING 04:55:11 prediction_family_trainers.py:1868]         ============================================================
+WARNING 04:55:11 prediction_family_trainers.py:1868] 
+WARNING 04:55:11 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 04:55:11 prediction_family_trainers.py:1868]         
+INFO 04:55:11 prediction_family_trainers.py:1869] CACHE MISS: Training model 'moe_gating_routing_topk' with hash 'a8dfa6ff' in real-time...
+INFO 04:55:40 prediction_family_trainers.py:1901] ✓ Trained model moe_gating_routing_topk with MAPE 0.4212707117977495%
+INFO 04:55:40 prediction_model_registry.py:640] ✓ Saved trained model 'moe_gating_routing_topk' to cache (hash: a8dfa6ff)
+INFO 04:55:40 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_routing_topk_a8dfa6ff.pkl
+WARNING 04:55:40 prediction_family_trainers.py:1868] 
+WARNING 04:55:40 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 04:55:40 prediction_family_trainers.py:1868] 
+WARNING 04:55:40 prediction_family_trainers.py:1868]         Model 'moe_gating_routing_topk_kernel_count' with hash '5abe4db3' not found in cache directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:55:40 prediction_family_trainers.py:1868] 
+WARNING 04:55:40 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Model Name: moe_gating_routing_topk_kernel_count
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Cache Hash: 5abe4db3
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_5abe4db3.pkl
+WARNING 04:55:40 prediction_family_trainers.py:1868]         
+WARNING 04:55:40 prediction_family_trainers.py:1868]         Training Context:
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Tensor Parallel Size: Unknown
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/admitted_02_moe_gating_routing_topk.csv
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens', 'live_routing_token_count']
+WARNING 04:55:40 prediction_family_trainers.py:1868]         - Target Column: time_stats.moe_gating_routing_topk.kernel_count
+WARNING 04:55:40 prediction_family_trainers.py:1868]         
+WARNING 04:55:40 prediction_family_trainers.py:1868] 
+WARNING 04:55:40 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 04:55:40 prediction_family_trainers.py:1868] 
+WARNING 04:55:40 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 04:55:40 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 04:55:40 prediction_family_trainers.py:1868] 
+WARNING 04:55:40 prediction_family_trainers.py:1868]         ============================================================
+WARNING 04:55:40 prediction_family_trainers.py:1868] 
+WARNING 04:55:40 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 04:55:40 prediction_family_trainers.py:1868]         
+INFO 04:55:40 prediction_family_trainers.py:1869] CACHE MISS: Training model 'moe_gating_routing_topk_kernel_count' with hash '5abe4db3' in real-time...
+INFO 04:56:09 prediction_family_trainers.py:1901] ✓ Trained model moe_gating_routing_topk_kernel_count with MAPE 0.0%
+INFO 04:56:09 prediction_model_registry.py:640] ✓ Saved trained model 'moe_gating_routing_topk_kernel_count' to cache (hash: 5abe4db3)
+INFO 04:56:09 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_5abe4db3.pkl
+INFO 04:56:09 prediction_model_registry.py:640] ✓ Saved trained model 'moe_gating_routing_topk' to cache (hash: a8dfa6ff)
+INFO 04:56:09 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_gating_routing_topk_a8dfa6ff.pkl
+WARNING 04:56:11 prediction_family_trainers.py:1868] 
+WARNING 04:56:11 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 04:56:11 prediction_family_trainers.py:1868] 
+WARNING 04:56:11 prediction_family_trainers.py:1868]         Model 'moe_input_quantize' with hash '064620e7' not found in cache directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:56:11 prediction_family_trainers.py:1868] 
+WARNING 04:56:11 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Model Name: moe_input_quantize
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Cache Hash: 064620e7
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_input_quantize_064620e7.pkl
+WARNING 04:56:11 prediction_family_trainers.py:1868]         
+WARNING 04:56:11 prediction_family_trainers.py:1868]         Training Context:
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Tensor Parallel Size: Unknown
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/admitted_03_moe_input_quantize.csv
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens', 'live_routing_token_count']
+WARNING 04:56:11 prediction_family_trainers.py:1868]         - Target Column: time_stats.moe_input_quantize.median
+WARNING 04:56:11 prediction_family_trainers.py:1868]         
+WARNING 04:56:11 prediction_family_trainers.py:1868] 
+WARNING 04:56:11 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 04:56:11 prediction_family_trainers.py:1868] 
+WARNING 04:56:11 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 04:56:11 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 04:56:11 prediction_family_trainers.py:1868] 
+WARNING 04:56:11 prediction_family_trainers.py:1868]         ============================================================
+WARNING 04:56:11 prediction_family_trainers.py:1868] 
+WARNING 04:56:11 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 04:56:11 prediction_family_trainers.py:1868]         
+INFO 04:56:11 prediction_family_trainers.py:1869] CACHE MISS: Training model 'moe_input_quantize' with hash '064620e7' in real-time...
+INFO 04:56:41 prediction_family_trainers.py:1901] ✓ Trained model moe_input_quantize with MAPE 0.5503709649770683%
+INFO 04:56:41 prediction_model_registry.py:640] ✓ Saved trained model 'moe_input_quantize' to cache (hash: 064620e7)
+INFO 04:56:41 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_input_quantize_064620e7.pkl
+WARNING 04:56:41 prediction_family_trainers.py:1868] 
+WARNING 04:56:41 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 04:56:41 prediction_family_trainers.py:1868] 
+WARNING 04:56:41 prediction_family_trainers.py:1868]         Model 'moe_input_quantize_kernel_count' with hash 'b4e0da15' not found in cache directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:56:41 prediction_family_trainers.py:1868] 
+WARNING 04:56:41 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Model Name: moe_input_quantize_kernel_count
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Cache Hash: b4e0da15
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_b4e0da15.pkl
+WARNING 04:56:41 prediction_family_trainers.py:1868]         
+WARNING 04:56:41 prediction_family_trainers.py:1868]         Training Context:
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Tensor Parallel Size: Unknown
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/admitted_03_moe_input_quantize.csv
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens', 'live_routing_token_count']
+WARNING 04:56:41 prediction_family_trainers.py:1868]         - Target Column: time_stats.moe_input_quantize.kernel_count
+WARNING 04:56:41 prediction_family_trainers.py:1868]         
+WARNING 04:56:41 prediction_family_trainers.py:1868] 
+WARNING 04:56:41 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 04:56:41 prediction_family_trainers.py:1868] 
+WARNING 04:56:41 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 04:56:41 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 04:56:41 prediction_family_trainers.py:1868] 
+WARNING 04:56:41 prediction_family_trainers.py:1868]         ============================================================
+WARNING 04:56:41 prediction_family_trainers.py:1868] 
+WARNING 04:56:41 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 04:56:41 prediction_family_trainers.py:1868]         
+INFO 04:56:41 prediction_family_trainers.py:1869] CACHE MISS: Training model 'moe_input_quantize_kernel_count' with hash 'b4e0da15' in real-time...
+INFO 04:57:09 prediction_family_trainers.py:1901] ✓ Trained model moe_input_quantize_kernel_count with MAPE 0.0%
+INFO 04:57:09 prediction_model_registry.py:640] ✓ Saved trained model 'moe_input_quantize_kernel_count' to cache (hash: b4e0da15)
+INFO 04:57:09 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_b4e0da15.pkl
+INFO 04:57:09 prediction_model_registry.py:640] ✓ Saved trained model 'moe_input_quantize' to cache (hash: 064620e7)
+INFO 04:57:09 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache/moe_input_quantize_064620e7.pkl
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_item2b_analysis_20261029/moe_curve_analysis_cb7373e3.py", line 323, in <module>
+    main()
+  File "/data/ycfeng/tmp/d31_item2b_analysis_20261029/moe_curve_analysis_cb7373e3.py", line 304, in main
+    obs, pred, parts = analyze_family(frames, replica, method, config, directory,
+  File "/data/ycfeng/tmp/d31_item2b_analysis_20261029/moe_curve_analysis_cb7373e3.py", line 171, in analyze_family
+    admitted.to_csv(admitted_path, index=False)
+  File "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/util/_decorators.py", line 333, in wrapper
+    return func(*args, **kwargs)
+  File "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/generic.py", line 3989, in to_csv
+    return DataFrameRenderer(formatter).to_csv(
+  File "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/format.py", line 1014, in to_csv
+    csv_formatter.save()
+  File "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py", line 270, in save
+    self._save()
+  File "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py", line 275, in _save
+    self._save_body()
+  File "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py", line 313, in _save_body
+    self._save_chunk(start_i, end_i)
+  File "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/formats/csvs.py", line 324, in _save_chunk
+    libwriters.write_csv_rows(
+  File "pandas/_libs/writers.pyx", line 76, in pandas._libs.writers.write_csv_rows
+OSError: [Errno 28] No space left on device

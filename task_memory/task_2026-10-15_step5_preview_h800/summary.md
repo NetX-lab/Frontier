@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Complete cached native curve evaluation and count-domain gap check; archive derived CSVs and retain fitted models. |
 | 2026-10-30 | Record terminal stage04 collection, storage recovery and cached KERNEL_ONLY analysis continuation. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
@@ -144,9 +145,11 @@ task. Read these first:
 
 ### Status in plain words
 
-- **Storage recovery complete (October 30):** removed 199 obsolete temporary directories and archived four diagnostic/fidelity datasets to `/mnt/codesign-exp/ycfeng/step5_archives/local_space_20261030_01/`. All 8,296 member hashes match. Removed 1,159 verified large local files (15.73 GB), retained summaries and restoration indexes. See `test_report_2026-10-30_storage_recovery.md`. Remaining KERNEL_ONLY analysis reuses all six earlier caches and unchanged RF settings.
+- **Native numerical evaluation complete (October 30):** KERNEL_ONLY fits seven partitions; 336/336 held-out queries are supported and count errors are zero. FP8/BF16 active maximum duration errors are 8.4460%/12.6176%. CUDA_EVENT retains 144/336 available predictions. A constructed valid-source probe at context6162 fails count-domain admission, so the finite DP4 package is not complete canonical coverage. No price or routing switch. See `test_report_2026-10-30_item2b_native_curves.md`.
 
-- **Stage03 failed and is collected:** exp-1030-040958-272607 reached four source cells before the gathered-feature import failed on missing fasteners; no CSV rows. Container/launcher exit1,8/8 RCA reads, frozen source intact. Same-image CPU dependency repair is verified; stage04 passes7733 hashes and four CLI dry runs, with unchanged inputs/source. Stage04 exact job `exp-1030-042456-955638` succeeded at 2026-10-29T20:50:12Z with container/launcher exit0; Pi56087 exited0. Four CSVs contain2,304 cells,10/10 local/cloud files match and7,733 stage hashes remain unchanged. No task GPU job remains; do not resubmit. Native01 analysis failed on local ENOSPC after CUDA_EVENT and three KERNEL_ONLY fits. The user authorized task cleanup/SSH archival; resume02 now reuses the completed CUDA_EVENT results and all six existing KERNEL_ONLY caches to finish the remaining fits. Source16d83e79 and both input JSONs remain frozen. See test_report_2026-10-29_item2b_curves_stage03.md. Completed C/constructor checks are not repeated.
+- **Storage recovery complete (October 30):** removed 199 obsolete temporary directories and archived four diagnostic/fidelity datasets to `/mnt/codesign-exp/ycfeng/step5_archives/local_space_20261030_01/`. All 8,296 member hashes match. Removed 1,159 verified large local files (15.73 GB), retained summaries and restoration indexes. See `test_report_2026-10-30_storage_recovery.md`. The completed analysis reuses all six earlier caches and unchanged RF settings. Its additional 79-file archive in local_space_20261030_02 is verified, and nine derived CSVs (0.706 GB) were removed while fitted caches remain local.
+
+- **Stage03 failed and is collected:** exp-1030-040958-272607 reached four source cells before the gathered-feature import failed on missing fasteners; no CSV rows. Container/launcher exit1,8/8 RCA reads, frozen source intact. Same-image CPU dependency repair is verified; stage04 passes7733 hashes and four CLI dry runs, with unchanged inputs/source. Stage04 exact job `exp-1030-042456-955638` succeeded at 2026-10-29T20:50:12Z with container/launcher exit0; Pi56087 exited0. Four CSVs contain2,304 cells,10/10 local/cloud files match and7,733 stage hashes remain unchanged. No task GPU job remains; do not resubmit. Native01 analysis failed on ENOSPC; authorized storage recovery completed. Resume02 then reused CUDA_EVENT and six KERNEL_ONLY caches, fitting only the remaining four partitions. All seven KERNEL_ONLY partitions fit; all 336 held-out queries are supported, with zero count error. FP8/BF16 active maximum timing errors are 8.45%/12.62%. The package only covers one DP4 physical width and contexts6160/6161; a direct legal-input query at6162 is outside the measured count domain. Coverage and runner acceptance remain open. See test_report_2026-10-30_item2b_native_curves.md. Source16d83e79 and both input JSONs remain frozen. See test_report_2026-10-29_item2b_curves_stage03.md. Completed C/constructor checks are not repeated.
 
 - **Finite operator stage failed before timing:** `_02` passed3441 source hashes and four CLI dry runs, then the sole1-H200 Pi job `exp-1030-033947-735249` failed in MoEWrapper's EP16-only guard with EP32 requested. Container/launcher exit1, zero timing rows. Pi collected terminal evidence and8/8 RCA reads. Preserve the frozen stage; the constructor correction is verified by direct CPU reproduction,71 passing checks and ordinary review0 findings. The verified constructor is included in completed stage04. C's five-file implementation is verified: ordinary review0 findings, public5/5, clean77/77 identical and519/519 cache equality. See test_report_2026-10-29_item2b_c.md.
 
@@ -158,12 +161,12 @@ task. Read these first:
   Fresh77/77 fidelity is identical, comparator0, equal519/519 clean-cache
   inventories and no provenance/evidence findings. All12 source/test files
   match the verified candidate. See
-  `test_report_2026-10-29_item2b_curve_runtime.md`. H200 numerical admission, source coverage,
+  `test_report_2026-10-29_item2b_curve_runtime.md`. Finite H200 numerical evaluation is complete; full source coverage,
   routing-switch acceptance and new G/E remain unverified.
 
-- **A3/D producer/identity verified:** legacy absence, explicit coverage, DP2/DP4 package geometry and full fixed-width registration pass source checks and ordinary review. Clean77/77 identical, comparator0 and equal cache inventories; report test_report_2026-10-30_item2b_curves_producer.md. Count-domain/runtime integration is verified above; H200 raw measurements are collected; numerical admission and coverage remain pending.
+- **A3/D producer/identity verified:** legacy absence, explicit coverage, DP2/DP4 package geometry and full fixed-width registration pass source checks and ordinary review. Clean77/77 identical, comparator0 and equal cache inventories; report test_report_2026-10-30_item2b_curves_producer.md. Count-domain/runtime integration is verified above; H200 raw measurements and finite numerical evaluation are complete; full input admission and coverage remain pending.
 
-- **Item 2b L2 source/CPU verified:** 68 distinct checks, ordinary review with zero findings, and clean 77/77 identical fidelity. One buffer per device evicts before actual observations; physical-cell traces repeat 20 times. No H200 row has been collected or admitted by this step. See `test_report_2026-10-30_item2b_l2.md`. Continue fresh L2-evicted H200 measurements with the verified A3/D runtime.
+- **Item 2b L2 source/CPU verified:** 68 distinct checks, ordinary review with zero findings, and clean 77/77 identical fidelity. One buffer per device evicts before actual observations; physical-cell traces repeat 20 times. That source-only step admitted no H200 row. See `test_report_2026-10-30_item2b_l2.md`. The subsequent L2-evicted stage04 measurements and finite numerical evaluation are now complete above; broader input coverage remains.
 
 - **Item 2b E source correction verified:** native grouped-expert scope removes duplicate shuffle and its count, including shuffle-first calls. The existing cache key now includes that scope, preserving old cache files. 134 checks pass; nine baseline failures remain unchanged. Actual dummy31.490020ms, 0.742145ms removed with complete operator reconciliation; clean77/77 fidelity and519/519 cache inventory equality. See `test_report_2026-10-30_item2b_e.md`. L2 is now verified as recorded above; A3/D and new G/E remain.
 
@@ -305,17 +308,10 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. The runtime source slice is verified; final clean27b6609f fidelity, ordinary
-     review and affected checks are complete. Do not repeat them.
-  2. Stages `_02` and `_03` failed and are fully collected; their constructor and dependency repairs are verified. Stage04 exact job `exp-1030-042456-955638` succeeded at 2026-10-29T20:50:12Z with container/launcher exit0; Pi56087 exited0. Four CSVs contain2,304 cells,10/10 local/cloud files match and7,733 stage hashes remain unchanged. No task GPU job remains; do not resubmit. Native01 analysis failed on local ENOSPC after CUDA_EVENT and three KERNEL_ONLY fits. The user authorized task cleanup/SSH archival; resume02 now reuses the completed CUDA_EVENT results and all six existing KERNEL_ONLY caches to finish the remaining fits. Source16d83e79 and both input JSONs remain frozen.
-     Measure L2-evicted source-local pairs, empty scopes, count-domain vertices
-     and held-out queries. Require CV<=5% and report each intended input gap
-     before switching routing or rerunning clean G/E.
-  3. C ordinary review/public/fidelity is complete; do not rerun these checks. B's statistic remains unchanged. Item5's
-     residual remains open, without repeating its closed diagnostic campaign.
-  4. Original G/E w02 are fully collected. E rejects cadence, so it remains off.
-     DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning,
-     PREFILL output host time and simulator wall time remain deferred.
+  1. Native collection, finite numerical evaluation, source review and existing fidelity are complete. Reuse the results and cached models.
+  2. Derive the intended canonical P/D source input inventory. Current profiles contain only DP4/TP8/EP32, gathered width64, source width16, DECODE contexts6160/6161. List missing DP2, PREFILL, widths, gating contexts and ordered-count directions; collect only the required operator cells through the reviewed path.
+  3. Establish profile quality/support before switching routing and rerunning clean G/E. BF16 active held-out error remains visible; B's collective statistic is unchanged. Item5's residual remains open without repeating its completed diagnostics.
+  4. Original G/E w02 are fully collected and E rejects cadence, so cadence stays off. DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning, PREFILL output host time and simulator wall time remain deferred.
 
 ### Sub-task directories (`task_memory/`)
 

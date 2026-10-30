@@ -1,8 +1,8 @@
 {
-  "verified_at": "2026-10-30T04:55:06.318879+00:00",
+  "verified_at": "2026-10-30T05:04:01.472484+00:00",
   "ssh_host": "shai-ycfeng",
-  "ssh_root": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01",
-  "worker_root": "/mnt/codesign-exp/ycfeng/step5_archives/local_space_20261030_01",
+  "ssh_root": "/mnt/ws-jfs/ycfeng/step5_archives",
+  "worker_root": "/mnt/codesign-exp/ycfeng/step5_archives",
   "archives": [
     {
       "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_diag.tar.gz",
@@ -55,17 +55,30 @@
       "removed_bytes": 1354743930,
       "removed_allocated_bytes": 1355104256,
       "finished_at": 1793336041.912862
+    },
+    {
+      "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_02/d31_item2b_analysis_20261029.tar.gz",
+      "archive_sha256": "15bbfee1d3c359dfba07ea5438d56a61015260e6c285774cfd5d994baa6a8ce1",
+      "compressed_bytes": 140082340,
+      "verified_files": 79,
+      "verified_bytes": 721488127,
+      "verification": "all member SHA256 values match the local manifest",
+      "source": "/data/ycfeng/tmp/d31_item2b_analysis_20261029",
+      "verified_at": 1793336430.3119686,
+      "removed_bytes": 705670701,
+      "removed_allocated_bytes": 705687552,
+      "finished_at": 1793336431.3271365
     }
   ],
-  "verified_files": 8296,
-  "original_bytes": 16212896750,
-  "compressed_bytes": 863897812,
-  "removed_large_files": 1159,
-  "removed_large_bytes": 15725260634,
-  "removed_large_allocated_bytes": 15727824896,
+  "verified_files": 8375,
+  "original_bytes": 16934384877,
+  "compressed_bytes": 1003980152,
+  "removed_large_files": 1168,
+  "removed_large_bytes": 16430931335,
+  "removed_large_allocated_bytes": 16433512448,
   "removed_temporary_directories": 199,
   "previous_duplicate_partial_removed_bytes": 650974549,
-  "filesystem_available_bytes": 63878393856,
-  "filesystem_available_inodes": 99307520,
+  "filesystem_available_bytes": 64567926784,
+  "filesystem_available_inodes": 99307276,
   "filesystem_snapshot_limit": "The filesystem is shared; free-space deltas are not exclusively attributable to this cleanup."
 }

@@ -1,0 +1,1205 @@
+{
+  "run_id": "item2b_curves_decode_dp4_20261029_04",
+  "job": "exp-1030-042456-955638",
+  "job_uid": "fd598567-4176-4625-926e-3ba8684ed032",
+  "terminal_phase": "Succeeded",
+  "platform_status": {
+    "phase": "Succeeded",
+    "reason": "RJobSucceeded",
+    "message": "RJob succeeded",
+    "taskStatuses": {
+      "default": {
+        "succeeded": 1,
+        "taskStage": "stepmind-task-stage-1"
+      }
+    },
+    "finishTime": "2026-10-29T20:50:12Z",
+    "taskStage": "stepmind-task-stage-1"
+  },
+  "replicas": [
+    {
+      "name": "exp-1030-042456-955638-cfcd2084",
+      "uid": "f9b53edd-fb61-4851-b659-d243de2550a5",
+      "owner_references": [
+        {
+          "apiVersion": "rjob.brainpp.cn/v1alpha1",
+          "kind": "RJob",
+          "name": "exp-1030-042456-955638",
+          "uid": "fd598567-4176-4625-926e-3ba8684ed032",
+          "controller": true,
+          "blockOwnerDeletion": true
+        }
+      ],
+      "status": {
+        "conditions": [
+          {
+            "type": "Initialized",
+            "status": "True",
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-29T20:28:29Z",
+            "reason": "PodCompleted"
+          },
+          {
+            "type": "Ready",
+            "status": "False",
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-29T20:50:11Z",
+            "reason": "PodCompleted"
+          },
+          {
+            "type": "ContainersReady",
+            "status": "False",
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-29T20:50:11Z",
+            "reason": "PodCompleted"
+          },
+          {
+            "type": "PodScheduled",
+            "status": "True",
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-10-29T20:28:20Z"
+          }
+        ],
+        "hostIP": "10.204.12.52",
+        "podIP": "10.204.12.52",
+        "podIPs": [
+          {
+            "ip": "10.204.12.52"
+          }
+        ],
+        "startTime": "2026-10-29T20:28:29Z",
+        "containerStatuses": [
+          {
+            "name": "default",
+            "state": {
+              "terminated": {
+                "exitCode": 0,
+                "reason": "Completed",
+                "startedAt": "2026-10-29T20:28:40Z",
+                "finishedAt": "2026-10-29T20:50:10Z",
+                "containerID": "containerd://d492a75c5475509893ae182e5b397b4ed215cd9a14bb0a7e99cf6e7bb3eae67f"
+              }
+            },
+            "lastState": {},
+            "ready": false,
+            "restartCount": 0,
+            "image": "sha256:c5b699cacd61ca801a528a070a7804e3932328bb7dd109591c21a2c4a51fdb6e",
+            "imageID": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+            "containerID": "containerd://d492a75c5475509893ae182e5b397b4ed215cd9a14bb0a7e99cf6e7bb3eae67f",
+            "started": false
+          }
+        ],
+        "qosClass": "Guaranteed",
+        "phase": "Succeeded",
+        "nodeName": "gpu-h200-0229.lgcm.sh.istep.fun",
+        "finishTimestamp": "2026-10-29T20:50:12Z"
+      },
+      "node": "gpu-h200-0229.lgcm.sh.istep.fun",
+      "platform_nccl": {},
+      "log_snapshot": "platform_logs/20261029T205035Z_exp-1030-042456-955638-cfcd2084.log",
+      "log_rows": 4843,
+      "worker_markers": [
+        "GPU 0: NVIDIA H200 (UUID: GPU-7562a756-e0cc-21a0-1503-262beb2f8576)",
+        "OFFLINE_DEPENDENCIES_READY 3.0.5",
+        "WORKER_HOST_DRIVER 570.124.06",
+        "NATIVE_SOURCE_PREFLIGHT platform projection truncated; use exact cloud worker log",
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130",
+        "WORKER_LIBCUDA ['/usr/local/cuda-13.0/compat/libcuda.so.580.82.07']",
+        "WORKER_HOST_DRIVER 570.124.06",
+        "NATIVE_SOURCE_PREFLIGHT platform projection truncated; use exact cloud worker log",
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130",
+        "WORKER_LIBCUDA ['/usr/local/cuda-13.0/compat/libcuda.so.580.82.07']",
+        "WORKER_HOST_DRIVER 570.124.06",
+        "NATIVE_SOURCE_PREFLIGHT platform projection truncated; use exact cloud worker log",
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130",
+        "WORKER_LIBCUDA ['/usr/local/cuda-13.0/compat/libcuda.so.580.82.07']",
+        "WORKER_HOST_DRIVER 570.124.06",
+        "NATIVE_SOURCE_PREFLIGHT platform projection truncated; use exact cloud worker log",
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130",
+        "WORKER_LIBCUDA ['/usr/local/cuda-13.0/compat/libcuda.so.580.82.07']"
+      ]
+    }
+  ],
+  "launcher_terminal": {
+    "run_id": "item2b_curves_decode_dp4_20261029_04",
+    "platform_name": "exp-1030-042456-955638",
+    "launcher_pid": 3425084,
+    "supervisor_pid": 3425080,
+    "started_at": "2026-10-29T20:24:53.196343+00:00",
+    "finished_at": "2026-10-29T20:50:14.283594+00:00",
+    "exit_code": 0,
+    "log": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/launcher.log"
+  },
+  "submission": {
+    "run_id": "item2b_curves_decode_dp4_20261029_04",
+    "submitted_at": "2026-10-29T20:24:53.196343+00:00",
+    "launcher_pid": 3425084,
+    "supervisor_pid": 3425080,
+    "platform_name": "exp-1030-042456-955638",
+    "command": "cd /data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage; bash /data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage/submit_with_env.sh",
+    "submission_host": "kun-workspace-vgen2",
+    "nfs_server": "100.96.128.195",
+    "source_mount": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage",
+    "backend": "rjob",
+    "creator_expected": "i-fengyicheng",
+    "charged_group": "step_main",
+    "replicas": 1,
+    "gpus_per_replica": 1,
+    "gpu_tag": "H200",
+    "cpu": 8,
+    "memory_mi": 32000,
+    "preemptible": false,
+    "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "job_create_observed_at": "2026-10-29T20:24:57.150610+00:00"
+  },
+  "platform_identity": {
+    "name": "exp-1030-042456-955638",
+    "uid": "fd598567-4176-4625-926e-3ba8684ed032",
+    "creator": "i-fengyicheng",
+    "created_at": "2026-10-29T20:24:57Z",
+    "preemptible": "no",
+    "charged_group_labels": {
+      "quotagroup.brainpp.cn/preemptible": "no",
+      "quotagroup.brainpp.cn/quotagroup": "step_main"
+    },
+    "stop_annotations": {
+      "stepmind.com/queue-reason": "Waiting in queue \"step-main-default\". Insufficient GPU quota. Request: task \"default\" 1 GPU/replica x 1 replicas = 1 GPU (H200). Queue remaining: H200=0."
+    },
+    "tasks": {
+      "default": {
+        "replicas": 1,
+        "restart_policy": null,
+        "nfs_mount": "100.96.128.195:/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage:/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage",
+        "mount_annotations": {
+          "kubebrain.brainpp.cn/filestore-volume": "100.96.128.195:/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage:/data/ycfeng/tmp/step5_item2b_curves_20261029_04/stage",
+          "mount.brainpp.cn/juicefs": "s3://oss.i.shaipower.com/tenant:/mnt/shared-storage/tenant;s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
+        },
+        "labels": {
+          "brainpp.cn/restartable": "false",
+          "kubebrain.brainpp.cn/creator": "i-fengyicheng",
+          "kubebrain.brainpp.cn/creator-id": "e7163316ad76ba7266a33f9787afd70a",
+          "kubebrain.brainpp.cn/creator-type": "user",
+          "kubebrain.brainpp.cn/extraresourceid": "",
+          "kubebrain.brainpp.cn/extraresourcetype": "",
+          "kubebrain.brainpp.cn/real-creator-id": "group-shai-core-step-main",
+          "kubebrain.brainpp.cn/resourcetype": "rjob",
+          "logs.monitoring.basemind.com/collect": "true",
+          "privatemachine.brainpp.cn/privatemachine": "group",
+          "quotagroup.brainpp.cn/preemptible": "no",
+          "quotagroup.brainpp.cn/quotagroup": "step_main",
+          "rjob.brainpp.cn/is-critical-task": "yes",
+          "rjob.brainpp.cn/rjob-name": "exp-1030-042456-955638",
+          "rjob.brainpp.cn/rjob-task-id": "exp-1030-042456-955638-default",
+          "rjob.brainpp.cn/rjob-task-type": "default",
+          "rjob.brainpp.cn/task-fail-policy": "any",
+          "scheduling.kubebrain.brainpp.cn/podgroup_name": "exp-1030-042456-955638-default",
+          "scheduling.x-k8s.io/pod-group": "exp-1030-042456-955638-default",
+          "scheduling.x-k8s.io/pod-group-root": "exp-1030-042456-955638",
+          "stepmind.com/gang-group": "true",
+          "workspace.brainpp.cn/workspace": "ws-7fb014dfb4e3d7fe",
+          "workspace.brainpp.cn/workspace-namspace": "shai-core"
+        },
+        "node_selector": null,
+        "affinity": {},
+        "containers": [
+          {
+            "name": "default",
+            "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+            "resources": {
+              "limits": {
+                "cpu": "8",
+                "memory": "32000Mi",
+                "nvidia.com/gpu": "1"
+              },
+              "requests": {
+                "cpu": "8",
+                "memory": "32000Mi",
+                "nvidia.com/gpu": "1"
+              }
+            },
+            "platform_nccl": {},
+            "run_id": "item2b_curves_decode_dp4_20261029_04be8a8/default"
+          }
+        ]
+      }
+    }
+  },
+  "collected_at": "2026-10-29T20:52:37.493895+00:00",
+  "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04",
+  "artifacts_directory": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/artifacts",
+  "files": [
+    {
+      "path": "heldout/moe/compute/h200/moe_config.yaml",
+      "bytes": 981,
+      "sha256": "86859abf6b0ae6a9421bc464d043fbb134b669470ea675872b616736652e4fa3",
+      "local_exists": true,
+      "local_sha256": "86859abf6b0ae6a9421bc464d043fbb134b669470ea675872b616736652e4fa3",
+      "local_bytes": 981,
+      "cloud_local_match": true
+    },
+    {
+      "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 151431044,
+      "sha256": "76a93cc02655ee77311453d9ee83b70091c78e90fb4efa68d351f9803c14d901",
+      "local_exists": true,
+      "local_sha256": "76a93cc02655ee77311453d9ee83b70091c78e90fb4efa68d351f9803c14d901",
+      "local_bytes": 151431044,
+      "cloud_local_match": true
+    },
+    {
+      "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "bytes": 151423750,
+      "sha256": "c0f07743bd99b885dd7b39f1c652d900053fdadd501fab7387a9864d88ec6274",
+      "local_exists": true,
+      "local_sha256": "c0f07743bd99b885dd7b39f1c652d900053fdadd501fab7387a9864d88ec6274",
+      "local_bytes": 151423750,
+      "cloud_local_match": true
+    },
+    {
+      "path": "heldout_cuda_event_worker.log",
+      "bytes": 238707,
+      "sha256": "7465835b9584ae16e0ce1dbcb59ebdd84c3bfa0b6acf047e34f4f472cac66817",
+      "local_exists": true,
+      "local_sha256": "7465835b9584ae16e0ce1dbcb59ebdd84c3bfa0b6acf047e34f4f472cac66817",
+      "local_bytes": 238707,
+      "cloud_local_match": true
+    },
+    {
+      "path": "heldout_record_function_worker.log",
+      "bytes": 238724,
+      "sha256": "01f4181a0f569835db6970e2d54101547277e01459d178752b8b9a17e9841d09",
+      "local_exists": true,
+      "local_sha256": "01f4181a0f569835db6970e2d54101547277e01459d178752b8b9a17e9841d09",
+      "local_bytes": 238724,
+      "cloud_local_match": true
+    },
+    {
+      "path": "train/moe/compute/h200/moe_config.yaml",
+      "bytes": 971,
+      "sha256": "d92422070bda39bb6f9bbcb145b762442164bdd79653d6632609d5842599073a",
+      "local_exists": true,
+      "local_sha256": "d92422070bda39bb6f9bbcb145b762442164bdd79653d6632609d5842599073a",
+      "local_bytes": 971,
+      "cloud_local_match": true
+    },
+    {
+      "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 454235477,
+      "sha256": "0f5835c3967cb63d0a757d840eae135324bdd4181a4985ae0f4f7906fe7369b8",
+      "local_exists": true,
+      "local_sha256": "0f5835c3967cb63d0a757d840eae135324bdd4181a4985ae0f4f7906fe7369b8",
+      "local_bytes": 454235477,
+      "cloud_local_match": true
+    },
+    {
+      "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "bytes": 454214120,
+      "sha256": "0e163792d08f65ac2e4deba37897ab3877b2916d8f177f5b7d112d770a9ef337",
+      "local_exists": true,
+      "local_sha256": "0e163792d08f65ac2e4deba37897ab3877b2916d8f177f5b7d112d770a9ef337",
+      "local_bytes": 454214120,
+      "cloud_local_match": true
+    },
+    {
+      "path": "train_cuda_event_worker.log",
+      "bytes": 369897,
+      "sha256": "24ef8ab77fb51cc5da66037e2fe626946e411761ba68d12e7e0ee57e99ce4bf7",
+      "local_exists": true,
+      "local_sha256": "24ef8ab77fb51cc5da66037e2fe626946e411761ba68d12e7e0ee57e99ce4bf7",
+      "local_bytes": 369897,
+      "cloud_local_match": true
+    },
+    {
+      "path": "train_record_function_worker.log",
+      "bytes": 369908,
+      "sha256": "eefc4086086629a6e49fc202a1e81741e35adf62eb5d68ad87f344378df98e6d",
+      "local_exists": true,
+      "local_sha256": "eefc4086086629a6e49fc202a1e81741e35adf62eb5d68ad87f344378df98e6d",
+      "local_bytes": 369908,
+      "cloud_local_match": true
+    }
+  ],
+  "csv_files": [
+    {
+      "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "split": "heldout",
+      "method": "cuda_event",
+      "rows": 288,
+      "native_facts_nonempty_rows": 288,
+      "native_context_nonempty_rows": 288,
+      "selected_native_fact_files": [
+        "heldout/moe/selected_native_facts/moe/sample_01.json",
+        "heldout/moe/selected_native_facts/moe/sample_02.json",
+        "heldout/moe/selected_native_facts/moe/sample_03.json",
+        "heldout/moe/selected_native_facts/moe/sample_04.json"
+      ],
+      "columns": [
+        "time_stats.moe_gating_linear.min",
+        "time_stats.moe_gating_linear.max",
+        "time_stats.moe_gating_linear.mean",
+        "time_stats.moe_gating_linear.median",
+        "time_stats.moe_gating_linear.std",
+        "time_stats.moe_gating_linear.count",
+        "time_stats.moe_gating_linear.kernel_count",
+        "time_stats.moe_gating_routing_topk.min",
+        "time_stats.moe_gating_routing_topk.max",
+        "time_stats.moe_gating_routing_topk.mean",
+        "time_stats.moe_gating_routing_topk.median",
+        "time_stats.moe_gating_routing_topk.std",
+        "time_stats.moe_gating_routing_topk.count",
+        "time_stats.moe_gating_routing_topk.kernel_count",
+        "time_stats.moe_input_quantize.min",
+        "time_stats.moe_input_quantize.max",
+        "time_stats.moe_input_quantize.mean",
+        "time_stats.moe_input_quantize.median",
+        "time_stats.moe_input_quantize.std",
+        "time_stats.moe_input_quantize.count",
+        "time_stats.moe_input_quantize.kernel_count",
+        "time_stats.moe_grouped_gemm.min",
+        "time_stats.moe_grouped_gemm.max",
+        "time_stats.moe_grouped_gemm.mean",
+        "time_stats.moe_grouped_gemm.median",
+        "time_stats.moe_grouped_gemm.std",
+        "time_stats.moe_grouped_gemm.count",
+        "time_stats.moe_grouped_gemm.kernel_count",
+        "num_tokens",
+        "num_experts",
+        "num_experts_per_device",
+        "expert_parallel_size",
+        "routing_runtime_path",
+        "routing_assignment_policy",
+        "routing_weight_policy",
+        "routing_uses_router_logits",
+        "routing_assignment_uses_positions",
+        "routing_assignment_uses_scores",
+        "routing_weight_uses_scores",
+        "moe_router_routing_method",
+        "gating_runtime_context",
+        "gating_runtime_context_impl",
+        "router_topk",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "use_gated",
+        "num_tensor_parallel_workers",
+        "moe_layer_ids",
+        "moe_routed_precision",
+        "moe_activation",
+        "typed_operator_contracts",
+        "live_routing_token_count",
+        "moe_input_id",
+        "moe_source_lane_id",
+        "moe_ep_rank",
+        "moe_frame_scope",
+        "masked_routing_token_count",
+        "native_context",
+        "native_facts",
+        "point_diagnostics",
+        "native_binding",
+        "moe_quantization_mode",
+        "moe_gating_linear_backend",
+        "routing_input",
+        "moe_prediction_coverage",
+        "gathered_physical_rows",
+        "measurement_type",
+        "total_routed_tokens",
+        "native_capacity_rows",
+        "native_alignment",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient",
+        "expert_token_counts",
+        "num_tokens_post_padded",
+        "profiling_precision",
+        "model_arch",
+        "model_architecture_profile",
+        "quant_signature",
+        "evidence_kind",
+        "runtime_stack_signature",
+        "runtime_fingerprint",
+        "runtime_versions",
+        "source_revision",
+        "model_config_revision",
+        "model_config_sha256",
+        "weight_source",
+        "device_name",
+        "device_capability",
+        "schema_version",
+        "parallel_groups",
+        "graph_mode"
+      ],
+      "identity_values": {
+        "moe_routed_precision": [
+          "bf16",
+          "fp8"
+        ],
+        "moe_quantization_mode": [
+          "bf16",
+          "fp8"
+        ],
+        "measurement_type": [
+          "CUDA_EVENT"
+        ],
+        "profiling_precision": [
+          "BF16"
+        ],
+        "model_arch": [
+          "generic"
+        ],
+        "model_architecture_profile": [
+          "step5"
+        ],
+        "evidence_kind": [
+          "native_measurement"
+        ],
+        "runtime_stack_signature": [
+          "declared_image=hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee;vllm=0.1.dev22912+g8224bb82f;torch=2.13.0+cu130;cuda=13.0;triton=3.7.1;flashinfer=0.7.0.post1"
+        ],
+        "runtime_fingerprint": [
+          "65354d618b1b5513"
+        ],
+        "source_revision": [
+          "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+        ],
+        "model_config_revision": [
+          "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+        ]
+      },
+      "native_experts_class_rows": {
+        "DeepGemmExperts": 144,
+        "TritonExperts": 144
+      },
+      "frame_scope_rows": {
+        "source_local": 32,
+        "dp_gathered": 256
+      },
+      "expected_rows": 288,
+      "row_count_matches_plan": true
+    },
+    {
+      "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "split": "heldout",
+      "method": "record_function",
+      "rows": 288,
+      "native_facts_nonempty_rows": 288,
+      "native_context_nonempty_rows": 288,
+      "selected_native_fact_files": [
+        "heldout/moe/selected_native_facts/moe_kernel_only/sample_01.json",
+        "heldout/moe/selected_native_facts/moe_kernel_only/sample_02.json",
+        "heldout/moe/selected_native_facts/moe_kernel_only/sample_03.json",
+        "heldout/moe/selected_native_facts/moe_kernel_only/sample_04.json"
+      ],
+      "columns": [
+        "time_stats.moe_gating_linear.min",
+        "time_stats.moe_gating_linear.max",
+        "time_stats.moe_gating_linear.mean",
+        "time_stats.moe_gating_linear.median",
+        "time_stats.moe_gating_linear.std",
+        "time_stats.moe_gating_linear.count",
+        "time_stats.moe_gating_linear.kernel_count",
+        "time_stats.moe_gating_routing_topk.min",
+        "time_stats.moe_gating_routing_topk.max",
+        "time_stats.moe_gating_routing_topk.mean",
+        "time_stats.moe_gating_routing_topk.median",
+        "time_stats.moe_gating_routing_topk.std",
+        "time_stats.moe_gating_routing_topk.count",
+        "time_stats.moe_gating_routing_topk.kernel_count",
+        "time_stats.moe_input_quantize.min",
+        "time_stats.moe_input_quantize.max",
+        "time_stats.moe_input_quantize.mean",
+        "time_stats.moe_input_quantize.median",
+        "time_stats.moe_input_quantize.std",
+        "time_stats.moe_input_quantize.count",
+        "time_stats.moe_input_quantize.kernel_count",
+        "time_stats.moe_grouped_gemm.min",
+        "time_stats.moe_grouped_gemm.max",
+        "time_stats.moe_grouped_gemm.mean",
+        "time_stats.moe_grouped_gemm.median",
+        "time_stats.moe_grouped_gemm.std",
+        "time_stats.moe_grouped_gemm.count",
+        "time_stats.moe_grouped_gemm.kernel_count",
+        "num_tokens",
+        "num_experts",
+        "num_experts_per_device",
+        "expert_parallel_size",
+        "routing_runtime_path",
+        "routing_assignment_policy",
+        "routing_weight_policy",
+        "routing_uses_router_logits",
+        "routing_assignment_uses_positions",
+        "routing_assignment_uses_scores",
+        "routing_weight_uses_scores",
+        "moe_router_routing_method",
+        "gating_runtime_context",
+        "gating_runtime_context_impl",
+        "router_topk",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "use_gated",
+        "num_tensor_parallel_workers",
+        "moe_layer_ids",
+        "moe_routed_precision",
+        "moe_activation",
+        "typed_operator_contracts",
+        "live_routing_token_count",
+        "moe_input_id",
+        "moe_source_lane_id",
+        "moe_ep_rank",
+        "moe_frame_scope",
+        "masked_routing_token_count",
+        "native_context",
+        "native_facts",
+        "point_diagnostics",
+        "native_binding",
+        "moe_quantization_mode",
+        "moe_gating_linear_backend",
+        "routing_input",
+        "moe_prediction_coverage",
+        "gathered_physical_rows",
+        "measurement_type",
+        "total_routed_tokens",
+        "native_capacity_rows",
+        "native_alignment",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient",
+        "expert_token_counts",
+        "num_tokens_post_padded",
+        "profiling_precision",
+        "model_arch",
+        "model_architecture_profile",
+        "quant_signature",
+        "evidence_kind",
+        "runtime_stack_signature",
+        "runtime_fingerprint",
+        "runtime_versions",
+        "source_revision",
+        "model_config_revision",
+        "model_config_sha256",
+        "weight_source",
+        "device_name",
+        "device_capability",
+        "schema_version",
+        "parallel_groups",
+        "graph_mode"
+      ],
+      "identity_values": {
+        "moe_routed_precision": [
+          "bf16",
+          "fp8"
+        ],
+        "moe_quantization_mode": [
+          "bf16",
+          "fp8"
+        ],
+        "measurement_type": [
+          "KERNEL_ONLY"
+        ],
+        "profiling_precision": [
+          "BF16"
+        ],
+        "model_arch": [
+          "generic"
+        ],
+        "model_architecture_profile": [
+          "step5"
+        ],
+        "evidence_kind": [
+          "native_measurement"
+        ],
+        "runtime_stack_signature": [
+          "declared_image=hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee;vllm=0.1.dev22912+g8224bb82f;torch=2.13.0+cu130;cuda=13.0;triton=3.7.1;flashinfer=0.7.0.post1"
+        ],
+        "runtime_fingerprint": [
+          "65354d618b1b5513"
+        ],
+        "source_revision": [
+          "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+        ],
+        "model_config_revision": [
+          "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+        ]
+      },
+      "native_experts_class_rows": {
+        "DeepGemmExperts": 144,
+        "TritonExperts": 144
+      },
+      "frame_scope_rows": {
+        "source_local": 32,
+        "dp_gathered": 256
+      },
+      "expected_rows": 288,
+      "row_count_matches_plan": true
+    },
+    {
+      "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "split": "train",
+      "method": "cuda_event",
+      "rows": 864,
+      "native_facts_nonempty_rows": 864,
+      "native_context_nonempty_rows": 864,
+      "selected_native_fact_files": [
+        "train/moe/selected_native_facts/moe/sample_01.json",
+        "train/moe/selected_native_facts/moe/sample_02.json",
+        "train/moe/selected_native_facts/moe/sample_03.json",
+        "train/moe/selected_native_facts/moe/sample_04.json"
+      ],
+      "columns": [
+        "time_stats.moe_gating_linear.min",
+        "time_stats.moe_gating_linear.max",
+        "time_stats.moe_gating_linear.mean",
+        "time_stats.moe_gating_linear.median",
+        "time_stats.moe_gating_linear.std",
+        "time_stats.moe_gating_linear.count",
+        "time_stats.moe_gating_linear.kernel_count",
+        "time_stats.moe_gating_routing_topk.min",
+        "time_stats.moe_gating_routing_topk.max",
+        "time_stats.moe_gating_routing_topk.mean",
+        "time_stats.moe_gating_routing_topk.median",
+        "time_stats.moe_gating_routing_topk.std",
+        "time_stats.moe_gating_routing_topk.count",
+        "time_stats.moe_gating_routing_topk.kernel_count",
+        "time_stats.moe_input_quantize.min",
+        "time_stats.moe_input_quantize.max",
+        "time_stats.moe_input_quantize.mean",
+        "time_stats.moe_input_quantize.median",
+        "time_stats.moe_input_quantize.std",
+        "time_stats.moe_input_quantize.count",
+        "time_stats.moe_input_quantize.kernel_count",
+        "time_stats.moe_grouped_gemm.min",
+        "time_stats.moe_grouped_gemm.max",
+        "time_stats.moe_grouped_gemm.mean",
+        "time_stats.moe_grouped_gemm.median",
+        "time_stats.moe_grouped_gemm.std",
+        "time_stats.moe_grouped_gemm.count",
+        "time_stats.moe_grouped_gemm.kernel_count",
+        "num_tokens",
+        "num_experts",
+        "num_experts_per_device",
+        "expert_parallel_size",
+        "routing_runtime_path",
+        "routing_assignment_policy",
+        "routing_weight_policy",
+        "routing_uses_router_logits",
+        "routing_assignment_uses_positions",
+        "routing_assignment_uses_scores",
+        "routing_weight_uses_scores",
+        "moe_router_routing_method",
+        "gating_runtime_context",
+        "gating_runtime_context_impl",
+        "router_topk",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "use_gated",
+        "num_tensor_parallel_workers",
+        "moe_layer_ids",
+        "moe_routed_precision",
+        "moe_activation",
+        "typed_operator_contracts",
+        "live_routing_token_count",
+        "moe_input_id",
+        "moe_source_lane_id",
+        "moe_ep_rank",
+        "moe_frame_scope",
+        "masked_routing_token_count",
+        "native_context",
+        "native_facts",
+        "point_diagnostics",
+        "native_binding",
+        "moe_quantization_mode",
+        "moe_gating_linear_backend",
+        "routing_input",
+        "moe_prediction_coverage",
+        "gathered_physical_rows",
+        "measurement_type",
+        "total_routed_tokens",
+        "native_capacity_rows",
+        "native_alignment",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient",
+        "expert_token_counts",
+        "num_tokens_post_padded",
+        "profiling_precision",
+        "model_arch",
+        "model_architecture_profile",
+        "quant_signature",
+        "evidence_kind",
+        "runtime_stack_signature",
+        "runtime_fingerprint",
+        "runtime_versions",
+        "source_revision",
+        "model_config_revision",
+        "model_config_sha256",
+        "weight_source",
+        "device_name",
+        "device_capability",
+        "schema_version",
+        "parallel_groups",
+        "graph_mode"
+      ],
+      "identity_values": {
+        "moe_routed_precision": [
+          "bf16",
+          "fp8"
+        ],
+        "moe_quantization_mode": [
+          "bf16",
+          "fp8"
+        ],
+        "measurement_type": [
+          "CUDA_EVENT"
+        ],
+        "profiling_precision": [
+          "BF16"
+        ],
+        "model_arch": [
+          "generic"
+        ],
+        "model_architecture_profile": [
+          "step5"
+        ],
+        "evidence_kind": [
+          "native_measurement"
+        ],
+        "runtime_stack_signature": [
+          "declared_image=hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee;vllm=0.1.dev22912+g8224bb82f;torch=2.13.0+cu130;cuda=13.0;triton=3.7.1;flashinfer=0.7.0.post1"
+        ],
+        "runtime_fingerprint": [
+          "65354d618b1b5513"
+        ],
+        "source_revision": [
+          "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+        ],
+        "model_config_revision": [
+          "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+        ]
+      },
+      "native_experts_class_rows": {
+        "DeepGemmExperts": 432,
+        "TritonExperts": 432
+      },
+      "frame_scope_rows": {
+        "source_local": 96,
+        "dp_gathered": 768
+      },
+      "expected_rows": 864,
+      "row_count_matches_plan": true
+    },
+    {
+      "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "split": "train",
+      "method": "record_function",
+      "rows": 864,
+      "native_facts_nonempty_rows": 864,
+      "native_context_nonempty_rows": 864,
+      "selected_native_fact_files": [
+        "train/moe/selected_native_facts/moe_kernel_only/sample_01.json",
+        "train/moe/selected_native_facts/moe_kernel_only/sample_02.json",
+        "train/moe/selected_native_facts/moe_kernel_only/sample_03.json",
+        "train/moe/selected_native_facts/moe_kernel_only/sample_04.json"
+      ],
+      "columns": [
+        "time_stats.moe_gating_linear.min",
+        "time_stats.moe_gating_linear.max",
+        "time_stats.moe_gating_linear.mean",
+        "time_stats.moe_gating_linear.median",
+        "time_stats.moe_gating_linear.std",
+        "time_stats.moe_gating_linear.count",
+        "time_stats.moe_gating_linear.kernel_count",
+        "time_stats.moe_gating_routing_topk.min",
+        "time_stats.moe_gating_routing_topk.max",
+        "time_stats.moe_gating_routing_topk.mean",
+        "time_stats.moe_gating_routing_topk.median",
+        "time_stats.moe_gating_routing_topk.std",
+        "time_stats.moe_gating_routing_topk.count",
+        "time_stats.moe_gating_routing_topk.kernel_count",
+        "time_stats.moe_input_quantize.min",
+        "time_stats.moe_input_quantize.max",
+        "time_stats.moe_input_quantize.mean",
+        "time_stats.moe_input_quantize.median",
+        "time_stats.moe_input_quantize.std",
+        "time_stats.moe_input_quantize.count",
+        "time_stats.moe_input_quantize.kernel_count",
+        "time_stats.moe_grouped_gemm.min",
+        "time_stats.moe_grouped_gemm.max",
+        "time_stats.moe_grouped_gemm.mean",
+        "time_stats.moe_grouped_gemm.median",
+        "time_stats.moe_grouped_gemm.std",
+        "time_stats.moe_grouped_gemm.count",
+        "time_stats.moe_grouped_gemm.kernel_count",
+        "num_tokens",
+        "num_experts",
+        "num_experts_per_device",
+        "expert_parallel_size",
+        "routing_runtime_path",
+        "routing_assignment_policy",
+        "routing_weight_policy",
+        "routing_uses_router_logits",
+        "routing_assignment_uses_positions",
+        "routing_assignment_uses_scores",
+        "routing_weight_uses_scores",
+        "moe_router_routing_method",
+        "gating_runtime_context",
+        "gating_runtime_context_impl",
+        "router_topk",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "use_gated",
+        "num_tensor_parallel_workers",
+        "moe_layer_ids",
+        "moe_routed_precision",
+        "moe_activation",
+        "typed_operator_contracts",
+        "live_routing_token_count",
+        "moe_input_id",
+        "moe_source_lane_id",
+        "moe_ep_rank",
+        "moe_frame_scope",
+        "masked_routing_token_count",
+        "native_context",
+        "native_facts",
+        "point_diagnostics",
+        "native_binding",
+        "moe_quantization_mode",
+        "moe_gating_linear_backend",
+        "routing_input",
+        "moe_prediction_coverage",
+        "gathered_physical_rows",
+        "measurement_type",
+        "total_routed_tokens",
+        "native_capacity_rows",
+        "native_alignment",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient",
+        "expert_token_counts",
+        "num_tokens_post_padded",
+        "profiling_precision",
+        "model_arch",
+        "model_architecture_profile",
+        "quant_signature",
+        "evidence_kind",
+        "runtime_stack_signature",
+        "runtime_fingerprint",
+        "runtime_versions",
+        "source_revision",
+        "model_config_revision",
+        "model_config_sha256",
+        "weight_source",
+        "device_name",
+        "device_capability",
+        "schema_version",
+        "parallel_groups",
+        "graph_mode"
+      ],
+      "identity_values": {
+        "moe_routed_precision": [
+          "bf16",
+          "fp8"
+        ],
+        "moe_quantization_mode": [
+          "bf16",
+          "fp8"
+        ],
+        "measurement_type": [
+          "KERNEL_ONLY"
+        ],
+        "profiling_precision": [
+          "BF16"
+        ],
+        "model_arch": [
+          "generic"
+        ],
+        "model_architecture_profile": [
+          "step5"
+        ],
+        "evidence_kind": [
+          "native_measurement"
+        ],
+        "runtime_stack_signature": [
+          "declared_image=hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee;vllm=0.1.dev22912+g8224bb82f;torch=2.13.0+cu130;cuda=13.0;triton=3.7.1;flashinfer=0.7.0.post1"
+        ],
+        "runtime_fingerprint": [
+          "65354d618b1b5513"
+        ],
+        "source_revision": [
+          "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+        ],
+        "model_config_revision": [
+          "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+        ]
+      },
+      "native_experts_class_rows": {
+        "DeepGemmExperts": 432,
+        "TritonExperts": 432
+      },
+      "frame_scope_rows": {
+        "source_local": 96,
+        "dp_gathered": 768
+      },
+      "expected_rows": 864,
+      "row_count_matches_plan": true
+    }
+  ],
+  "total_csv_rows": 2304,
+  "producers": [
+    {
+      "split": "train",
+      "method": "cuda_event",
+      "planned_cells": 864,
+      "log": "train_cuda_event_worker.log",
+      "log_exists": true,
+      "log_bytes": 369897,
+      "saved_csv_marker": true,
+      "traceback_present": false,
+      "worker_install_observed": false,
+      "native_source_preflight_files": [
+        "train/moe/identity/cuda_event_native_source_preflight.json"
+      ]
+    },
+    {
+      "split": "train",
+      "method": "record_function",
+      "planned_cells": 864,
+      "log": "train_record_function_worker.log",
+      "log_exists": true,
+      "log_bytes": 369908,
+      "saved_csv_marker": true,
+      "traceback_present": false,
+      "worker_install_observed": false,
+      "native_source_preflight_files": [
+        "train/moe/identity/record_function_native_source_preflight.json"
+      ]
+    },
+    {
+      "split": "heldout",
+      "method": "cuda_event",
+      "planned_cells": 288,
+      "log": "heldout_cuda_event_worker.log",
+      "log_exists": true,
+      "log_bytes": 238707,
+      "saved_csv_marker": true,
+      "traceback_present": false,
+      "worker_install_observed": false,
+      "native_source_preflight_files": [
+        "heldout/moe/identity/cuda_event_native_source_preflight.json"
+      ]
+    },
+    {
+      "split": "heldout",
+      "method": "record_function",
+      "planned_cells": 288,
+      "log": "heldout_record_function_worker.log",
+      "log_exists": true,
+      "log_bytes": 238724,
+      "saved_csv_marker": true,
+      "traceback_present": false,
+      "worker_install_observed": false,
+      "native_source_preflight_files": [
+        "heldout/moe/identity/record_function_native_source_preflight.json"
+      ]
+    }
+  ],
+  "native_source_preflights": [
+    {
+      "split": "train",
+      "method": "cuda_event",
+      "file": "train/moe/identity/cuda_event_native_source_preflight.json",
+      "installed_source_hash_count": 53,
+      "pins_match_manifest": true,
+      "profile_generation": "item2b_curves_decode_dp4_20261029_04",
+      "shared": {
+        "installed_package": "/usr/local/lib/python3.12/dist-packages/vllm",
+        "model_config_revision": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "model_config_sha256": "e535c5c9e6385e5c39d55daf346fc0b42dd93496bf5e540ea442168b2524bb63",
+        "native_derivation_manifest_sha256": "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec",
+        "native_reference": {
+          "base_image": "a.z01.normandyfunc.com/docker-public/vllm/vllm-openai@sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20",
+          "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+          "routing_strategy": "position_cyclic"
+        },
+        "native_runtime_adapter": "step5_position_cyclic",
+        "native_source_receipt_sha256": "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09",
+        "profile_generation": "item2b_curves_decode_dp4_20261029_04"
+      }
+    },
+    {
+      "split": "train",
+      "method": "record_function",
+      "file": "train/moe/identity/record_function_native_source_preflight.json",
+      "installed_source_hash_count": 53,
+      "pins_match_manifest": true,
+      "profile_generation": "item2b_curves_decode_dp4_20261029_04",
+      "shared": {
+        "installed_package": "/usr/local/lib/python3.12/dist-packages/vllm",
+        "model_config_revision": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "model_config_sha256": "e535c5c9e6385e5c39d55daf346fc0b42dd93496bf5e540ea442168b2524bb63",
+        "native_derivation_manifest_sha256": "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec",
+        "native_reference": {
+          "base_image": "a.z01.normandyfunc.com/docker-public/vllm/vllm-openai@sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20",
+          "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+          "routing_strategy": "position_cyclic"
+        },
+        "native_runtime_adapter": "step5_position_cyclic",
+        "native_source_receipt_sha256": "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09",
+        "profile_generation": "item2b_curves_decode_dp4_20261029_04"
+      }
+    },
+    {
+      "split": "heldout",
+      "method": "cuda_event",
+      "file": "heldout/moe/identity/cuda_event_native_source_preflight.json",
+      "installed_source_hash_count": 53,
+      "pins_match_manifest": true,
+      "profile_generation": "item2b_curves_decode_dp4_20261029_04",
+      "shared": {
+        "installed_package": "/usr/local/lib/python3.12/dist-packages/vllm",
+        "model_config_revision": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "model_config_sha256": "e535c5c9e6385e5c39d55daf346fc0b42dd93496bf5e540ea442168b2524bb63",
+        "native_derivation_manifest_sha256": "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec",
+        "native_reference": {
+          "base_image": "a.z01.normandyfunc.com/docker-public/vllm/vllm-openai@sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20",
+          "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+          "routing_strategy": "position_cyclic"
+        },
+        "native_runtime_adapter": "step5_position_cyclic",
+        "native_source_receipt_sha256": "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09",
+        "profile_generation": "item2b_curves_decode_dp4_20261029_04"
+      }
+    },
+    {
+      "split": "heldout",
+      "method": "record_function",
+      "file": "heldout/moe/identity/record_function_native_source_preflight.json",
+      "installed_source_hash_count": 53,
+      "pins_match_manifest": true,
+      "profile_generation": "item2b_curves_decode_dp4_20261029_04",
+      "shared": {
+        "installed_package": "/usr/local/lib/python3.12/dist-packages/vllm",
+        "model_config_revision": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+        "model_config_sha256": "e535c5c9e6385e5c39d55daf346fc0b42dd93496bf5e540ea442168b2524bb63",
+        "native_derivation_manifest_sha256": "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec",
+        "native_reference": {
+          "base_image": "a.z01.normandyfunc.com/docker-public/vllm/vllm-openai@sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20",
+          "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+          "routing_strategy": "position_cyclic"
+        },
+        "native_runtime_adapter": "step5_position_cyclic",
+        "native_source_receipt_sha256": "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09",
+        "profile_generation": "item2b_curves_decode_dp4_20261029_04"
+      }
+    }
+  ],
+  "worker_identity": {
+    "markers": {
+      "WORKER_HOST_DRIVER": [
+        "WORKER_HOST_DRIVER 570.124.06"
+      ],
+      "WORKER_DEVICE": [
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130"
+      ],
+      "WORKER_LIBCUDA": [
+        "WORKER_LIBCUDA ['/usr/local/cuda-13.0/compat/libcuda.so.580.82.07']"
+      ]
+    },
+    "startup_markers": {
+      "OFFLINE_DEPENDENCIES_READY": [
+        "OFFLINE_DEPENDENCIES_READY 3.0.5"
+      ],
+      "WORKER_HOST_DRIVER": [
+        "WORKER_HOST_DRIVER 570.124.06"
+      ],
+      "WORKER_DEVICE": [
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130"
+      ],
+      "GPU 0:": [
+        "GPU 0: NVIDIA H200 (UUID: GPU-7562a756-e0cc-21a0-1503-262beb2f8576)"
+      ],
+      "WORKER_INSTALL": []
+    },
+    "python_version_enforced_by_successful_preflight": "3.12.3",
+    "nccl_operator_overrides": false,
+    "direct_pod_nccl_read": {
+      "available": false,
+      "error": "HTTP403 Forbidden"
+    },
+    "numpy_worker_version_directly_observed": false
+  },
+  "source_integrity": {
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+    "source_clean": true,
+    "staged_files_rehashed": 7733,
+    "staged_hash_mismatches": []
+  },
+  "cloud_trace_inventory": {
+    "files": 2304,
+    "bytes": 1746462926
+  },
+  "full_profiler_traces_local_collection": "Not requested; retained under exact cloud output, no deletion performed.",
+  "missing_artifacts": [],
+  "failures": [],
+  "operator_artifact_collection_complete": true,
+  "numerical_admission": {
+    "admitted": false,
+    "owner": "parent integration",
+    "not_performed": [
+      "predictor changes/publication",
+      "CV or latency acceptance",
+      "kernel-count numerical admission",
+      "distributed or serving validation"
+    ]
+  },
+  "auxiliary_read_limitations": [
+    "Platform log projection truncates long native-source JSON lines; complete facts collected from exact cloud logs.",
+    "Exact Pod API read returned HTTP403; no platform NCCL values were altered, and direct Pod env values remain unverified."
+  ],
+  "launcher_post_completion_cleanup": {
+    "job_stop_marker_observed": true,
+    "stop_marker_after_succeeded_marker": true,
+    "classification": "Unchanged backend exit cleanup after platform success; no operator stop issued."
+  },
+  "container_terminal_summary": [
+    {
+      "replica": "exp-1030-042456-955638-cfcd2084",
+      "phase": "Succeeded",
+      "containers": [
+        {
+          "name": "default",
+          "terminated": {
+            "exitCode": 0,
+            "reason": "Completed",
+            "startedAt": "2026-10-29T20:28:40Z",
+            "finishedAt": "2026-10-29T20:50:10Z",
+            "containerID": "containerd://d492a75c5475509893ae182e5b397b4ed215cd9a14bb0a7e99cf6e7bb3eae67f"
+          },
+          "restart_count": 0
+        }
+      ]
+    }
+  ],
+  "failure_rca_required": false
+}

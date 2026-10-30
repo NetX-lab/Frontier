@@ -1,0 +1,130 @@
+{
+  "collected_at": "2026-10-29T20:51:02.396924+00:00",
+  "run_id": "item2b_curves_decode_dp4_20261029_04",
+  "read_only_source": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04",
+  "exists": true,
+  "producers": [
+    {
+      "split": "train",
+      "method": "cuda_event",
+      "planned_cells": 864,
+      "log_exists": true,
+      "log_bytes": 369897,
+      "max_progress_cells": 864,
+      "saved_csv_marker": true,
+      "traceback_present": false,
+      "worker_install_observed": false,
+      "native_source_preflight_count": 1,
+      "worker_device_markers": [
+        "WORKER_HOST_DRIVER 570.124.06",
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130"
+      ]
+    },
+    {
+      "split": "train",
+      "method": "record_function",
+      "planned_cells": 864,
+      "log_exists": true,
+      "log_bytes": 369908,
+      "max_progress_cells": 864,
+      "saved_csv_marker": true,
+      "traceback_present": false,
+      "worker_install_observed": false,
+      "native_source_preflight_count": 1,
+      "worker_device_markers": [
+        "WORKER_HOST_DRIVER 570.124.06",
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130"
+      ]
+    },
+    {
+      "split": "heldout",
+      "method": "cuda_event",
+      "planned_cells": 288,
+      "log_exists": true,
+      "log_bytes": 238707,
+      "max_progress_cells": 288,
+      "saved_csv_marker": true,
+      "traceback_present": false,
+      "worker_install_observed": false,
+      "native_source_preflight_count": 1,
+      "worker_device_markers": [
+        "WORKER_HOST_DRIVER 570.124.06",
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130"
+      ]
+    },
+    {
+      "split": "heldout",
+      "method": "record_function",
+      "planned_cells": 288,
+      "log_exists": true,
+      "log_bytes": 238724,
+      "max_progress_cells": 288,
+      "saved_csv_marker": true,
+      "traceback_present": false,
+      "worker_install_observed": false,
+      "native_source_preflight_count": 1,
+      "worker_device_markers": [
+        "WORKER_HOST_DRIVER 570.124.06",
+        "WORKER_DEVICE NVIDIA H200 2.13.0+cu130"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "heldout/moe/compute/h200/moe_config.yaml",
+      "bytes": 981
+    },
+    {
+      "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 151431044,
+      "columns": 98,
+      "rows": 288
+    },
+    {
+      "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "bytes": 151423750,
+      "columns": 98,
+      "rows": 288
+    },
+    {
+      "path": "heldout_cuda_event_worker.log",
+      "bytes": 238707
+    },
+    {
+      "path": "heldout_record_function_worker.log",
+      "bytes": 238724
+    },
+    {
+      "path": "train/moe/compute/h200/moe_config.yaml",
+      "bytes": 971
+    },
+    {
+      "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 454235477,
+      "columns": 98,
+      "rows": 864
+    },
+    {
+      "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "bytes": 454214120,
+      "columns": 98,
+      "rows": 864
+    },
+    {
+      "path": "train_cuda_event_worker.log",
+      "bytes": 369897
+    },
+    {
+      "path": "train_record_function_worker.log",
+      "bytes": 369908
+    }
+  ],
+  "profiler_traces": {
+    "files": 2304,
+    "bytes": 1746462926,
+    "by_split": {
+      "heldout": 576,
+      "train": 1728
+    }
+  }
+}

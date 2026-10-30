@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Complete cached native curve evaluation and count-domain gap check; archive derived CSVs and retain fitted models. |
 | 2026-10-30 | Resume user-authorized disk cleanup and archive retained evidence before completing Item 2b analysis. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
@@ -263,13 +264,21 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Item 2b native evaluation complete — 2026-10-30
+
+- completed — `run_resume02.sh` exited 0, with a 271.534 s fit/evaluation section. It reused completed CUDA_EVENT results and all six KERNEL_ONLY duration/count cache files; only four unfinished partitions were fitted. RF grid unchanged: estimators250/500/750, depth8/16/32, min-split2/5/10, four training jobs. Report: `test_report_2026-10-30_item2b_native_curves.md`.
+- completed — All seven KERNEL_ONLY partitions fit; training admits 984/1,008 operator observations and held-out quality admits 332/336. All 336 held-out queries are in support, with zero count prediction error. FP8/BF16 active maximum duration errors are 8.4460%/12.6176%; all active observations pass CV. CUDA_EVENT retains only two fitted partitions and 144/336 available predictions. Paired-method count conflicts remain zero; no price publication.
+- completed — Order/lane pair observations and full actual/predicted/error CSVs retained. Direct legal-source support check: only 8/44 common contexts admit every EP rank at source sizes9/16, for both precisions. First rejection: context6162, rank1, nine requests per source. This constructed probe is not canonical schedule evidence; it establishes finite domain limits, not a canonical coverage percentage.
+- completed — The finished analysis directory was also archived to `.../step5_archives/local_space_20261030_02/d31_item2b_analysis_20261029.tar.gz`. All79 file hashes pass; removed nine derived admitted CSVs (705,670,701bytes), keeping fitted caches and result summaries. The durable archive index now includes all five archives and exact restoration paths.
+- pending — Canonical P/D source inventory, complete measured topology/width/context/count support, routing acceptance and G/E. Item5's remaining correction depends on those inputs. B, cadence-off and deferred topics remain unchanged; no GPU operation or core edit in this step.
+
 ## Storage recovery and Item 2b continuation — 2026-10-30
 
 - completed — Stage04 exact job `exp-1030-042456-955638` succeeded at 2026-10-29T20:50:12Z, container/launcher exit0. Four CSVs contain 864/864/288/288 cells; 10/10 local/cloud hashes agree and 7,733 frozen stage hashes are unchanged. Pi56087 exited0. The older active-job entries below are historical; do not resubmit.
 - failed — Full analysis `run_native01.sh` exhausted disk while writing the KERNEL_ONLY grouped-GEMM admitted CSV. CUDA_EVENT and three KERNEL_ONLY fitted partitions completed. Preserve the failed log and existing fitted caches; resume only unfinished work after cleanup.
 - completed — Removed a hash-identical duplicate training CSV and the incomplete derived CSV: 650,974,549 bytes. Receipt `/data/ycfeng/tmp/d31_item2b_analysis_20261029/cleanup_20261030_01.json`. The roughly 14.95 GB already free when this continuation began is not credited to this cleanup.
 - completed — Removed all 199 fixed temporary directories. Four OSS archives contain 8,296 files (16,212,896,750 original bytes; 863,897,812 compressed bytes), verified by archive hash and every member SHA256. Removed 1,159 archived local files >=1 MiB, freeing 15,725,260,634 logical bytes; retained small summaries, scripts and restoration indexes. OSS root: `/mnt/codesign-exp/ycfeng/step5_archives/local_space_20261030_01/`. At 04:55:06 UTC the shared filesystem had 63,878,393,856 bytes free. Report: `test_report_2026-10-30_storage_recovery.md`.
-- in-progress — `run_resume02.sh` successfully reused all six completed KERNEL_ONLY duration/count caches and the completed CUDA_EVENT results; it continues the remaining fit/held-out pairs with the unchanged RF grid, then coverage/routing and clean G/E. No price admitted; prior77/77 fidelity and519/519 cache equality remain valid for the unchanged core.
+- completed — `run_resume02.sh` reused all six completed KERNEL_ONLY duration/count caches and completed CUDA_EVENT results; final results are recorded above. No price admitted; prior77/77 fidelity and519/519 cache equality remain valid for the unchanged core.
 
 ## Item 2b numerical admission preparation — 2026-10-29 UTC
 

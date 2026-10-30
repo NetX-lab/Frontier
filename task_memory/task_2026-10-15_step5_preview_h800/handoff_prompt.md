@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Complete cached native curve evaluation and count-domain gap check; archive derived CSVs and retain fitted models. |
 | 2026-10-30 | Replace obsolete active-job handoff with terminal collection and storage/analysis recovery. |
 | 2026-10-29 | Record the sole stage04 submission and resume exact-job collection; no source or measurement change. |
 | 2026-10-29 | Collect stage03 dependency failure; CPU image reproduction confirmed, offline dependency repair in progress. |
@@ -39,40 +40,54 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — storage recovery and remaining KERNEL_ONLY analysis (2026-10-30)
+## Current continuation — numerical evaluation complete; coverage next (2026-10-30)
 
-HEAD is `cb7373e3`. Stage04 exact job `exp-1030-042456-955638` succeeded at
-2026-10-29T20:50:12Z; container/launcher exit0 and Pi56087 exited0. Four CSVs
-contain864/864/288/288 cells.10/10 local/cloud hashes and7,733 stage hashes
-pass. No task GPU job remains. Do not repeat native collection or completed
-source/CPU/fidelity checks. Raw stage:
-`/data/ycfeng/tmp/step5_item2b_curves_20261029_04`; clean source16d83e79 at
+Simulator/analyzer code remains at cb7373e3; storage records were committed
+7cef81ad. Later completion records do not change core source. No task GPU job
+or analysis process remains. Do not resubmit stage04 or repeat finished fits.
+
+Stage04 `exp-1030-042456-955638` succeeded at 2026-10-29T20:50:12Z;
+container/launcher/Pi56087 exited0. Four CSVs contain864/864/288/288 cells,
+10/10 file hashes match and7,733 stage hashes are unchanged. Raw local stage:
+`/data/ycfeng/tmp/step5_item2b_curves_20261029_04`; clean source16d83e79:
 `/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7`.
 
-The user explicitly authorized direct rm of unused task smoke/large files,
-and SSH transfer of needed large files to personal OSS. Two duplicate/partial
-CSV files were removed (650,974,549bytes), followed by all199 paths in
-`/data/ycfeng/tmp/d31_storage_20261030/removal_plan.json`.
-Four retained directories were archived successfully by `archive_retained.py` there;
-read its receipts and `archive01.log` before taking another storage action.
-Destination: `/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/`
-on `shai-ycfeng`, or `/mnt/codesign-exp/ycfeng/step5_archives/local_space_20261030_01/`
-on workers. The old frontier directory is root-owned, so use this personal path.
-All 8,296 file hashes passed before deletion of 1,159 local files >=1 MiB (15.73 GB).
-Smaller files, comparison summaries, scripts and per-directory OSS_ARCHIVE.json stay local.
+`/data/ycfeng/tmp/d31_item2b_analysis_20261029/run_resume02.sh` completed.
+It reused CUDA_EVENT results and six completed KERNEL_ONLY model caches;
+RF grid unchanged. Results: `resume02/summary.json`, `heldout_predictions.csv`,
+`heldout_pairs.csv`, `coverage_probe.json`. Fitted models remain in
+`native01/{CUDA_EVENT,KERNEL_ONLY}/cache`. Do not rerun the whole analysis.
+KERNEL_ONLY: seven fitted partitions,984/1008 training observations admitted,
+332/336 held-out observations meet CV,336/336 queries in support,zero count
+prediction errors. Active FP8/BF16 max duration errors8.4460%/12.6176%.
+CUDA_EVENT: two fitted partitions,144/336 predictions,192 unavailable.
 
-Full native01 analysis hit ENOSPC after CUDA_EVENT and three KERNEL_ONLY
-partitions. Recovery: `/data/ycfeng/tmp/d31_item2b_analysis_20261029/run_resume02.sh`,
-log `resume02.log`, merged results under `resume02/`; original fitted models
-remain in `native01/KERNEL_ONLY/cache`. All six earlier KERNEL_ONLY cache files
-loaded successfully; RF grid unchanged. Read the original process/output before
-resuming; do not launch another analysis concurrently. CUDA_EVENT is reused.
+Coverage is the next mainline step. Current native inputs are only DP4/TP8/EP32,
+source width16,gathered width64,DECODE contexts6160/6161. A direct constructed
+valid-source probe at6162,rank1,nine requests per source is outside the measured
+count domain. Only8/44 common contexts support every rank in that constructed
+probe; this is not canonical schedule coverage. Derive the actual intended
+P/D input inventory, enumerate missing topology/width/context/count directions,
+and supplement only needed operator cells under the reviewed design before
+switching routing and rerunning G/E. Do not substitute prices or weaken support.
+Report: `test_report_2026-10-30_item2b_native_curves.md`.
 
-After storage and numerical results, record the remaining coverage gaps,
-then routing and clean G/E under D31.10. No new price has been published;
-B stays unchanged, cadence stays off, and77/77 fidelity plus519/519 cache
-comparison remain the last verified core evidence. Preserve unrelated
-position_routing, .pi, .cortexkit and attention_census.py edits.
+Storage cleanup is complete under the user's explicit rm/SSH authorization.
+Removed199 old pytest/bisect-export/smoke directories, two duplicate/partial
+CSV files, and1,168 verified archived large files. Five archives preserve8,375
+files; exact receipts and current restore paths:
+`evidence/d31_storage_20261030/archive_index.json`.
+SSH cloud root `/mnt/ws-jfs/ycfeng/step5_archives/` on shai-ycfeng corresponds
+to `/mnt/codesign-exp/ycfeng/step5_archives/` on workers. Four original evidence
+archives are in local_space_20261030_01; the completed analysis archive is in
+local_space_20261030_02. Every member hash was verified before local deletion.
+Small summaries, scripts, original stage04 CSVs, runtime environment, active
+profiles and all fitted caches remain local. The nine admitted analysis CSVs
+are archived; restore selectively if needed. Do not restore whole smoke trees.
+
+No price is published, B stays unchanged and cadence stays off. Existing77/77
+fidelity and519/519 cache equality remain the last verified core evidence.
+Preserve unrelated position_routing, .pi, .cortexkit and attention_census.py edits.
 
 ## Historical continuation — A3/D producer verified; covered inference next (2026-10-30)
 

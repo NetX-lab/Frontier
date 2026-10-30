@@ -1,0 +1,92 @@
+{
+  "purpose": "Constructed legal source inputs expose finite count-domain limits; not canonical schedule evidence.",
+  "physical_rows_per_source": 16,
+  "gathered_physical_rows": 64,
+  "dp": 4,
+  "tp": 8,
+  "ep": 32,
+  "models": {
+    "FP8": {
+      "model_hash": "48154775",
+      "sha256": "d0959d2588ffc86cce45abe9ae6ad34a8b1dfeb0fcc56a080e0be8700e5dcc23"
+    },
+    "BF16": {
+      "model_hash": "db8377e3",
+      "sha256": "4bff886624c9e0efb9a0323bd3c26d0d18b3ac97744ef9cdf58ae25a452e00b6"
+    }
+  },
+  "queries": 5632,
+  "admitted": 5392,
+  "by_precision": {
+    "FP8": {
+      "complete_contexts_by_source_size": {
+        "9": [
+          6160,
+          6161,
+          6171,
+          6172,
+          6182,
+          6183,
+          6193,
+          6194
+        ],
+        "16": [
+          6160,
+          6161,
+          6171,
+          6172,
+          6182,
+          6183,
+          6193,
+          6194
+        ]
+      }
+    },
+    "BF16": {
+      "complete_contexts_by_source_size": {
+        "9": [
+          6160,
+          6161,
+          6171,
+          6172,
+          6182,
+          6183,
+          6193,
+          6194
+        ],
+        "16": [
+          6160,
+          6161,
+          6171,
+          6172,
+          6182,
+          6183,
+          6193,
+          6194
+        ]
+      }
+    }
+  },
+  "first_rejected": {
+    "precision": "FP8",
+    "source_requests": 9,
+    "context": 6162,
+    "ep_rank": 1,
+    "local_counts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36
+    ],
+    "admitted": false,
+    "reason": "MoE expert query is outside the measured ordered-count domain"
+  },
+  "canonical_coverage": false
+}

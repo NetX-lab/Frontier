@@ -1,0 +1,60 @@
+{
+  "collected_at": "2026-10-29T20:51:08.734858+00:00",
+  "root": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04",
+  "files": [
+    {
+      "path": "heldout/moe/compute/h200/moe_config.yaml",
+      "bytes": 981,
+      "sha256": "86859abf6b0ae6a9421bc464d043fbb134b669470ea675872b616736652e4fa3"
+    },
+    {
+      "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 151431044,
+      "sha256": "76a93cc02655ee77311453d9ee83b70091c78e90fb4efa68d351f9803c14d901"
+    },
+    {
+      "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "bytes": 151423750,
+      "sha256": "c0f07743bd99b885dd7b39f1c652d900053fdadd501fab7387a9864d88ec6274"
+    },
+    {
+      "path": "heldout_cuda_event_worker.log",
+      "bytes": 238707,
+      "sha256": "7465835b9584ae16e0ce1dbcb59ebdd84c3bfa0b6acf047e34f4f472cac66817"
+    },
+    {
+      "path": "heldout_record_function_worker.log",
+      "bytes": 238724,
+      "sha256": "01f4181a0f569835db6970e2d54101547277e01459d178752b8b9a17e9841d09"
+    },
+    {
+      "path": "train/moe/compute/h200/moe_config.yaml",
+      "bytes": 971,
+      "sha256": "d92422070bda39bb6f9bbcb145b762442164bdd79653d6632609d5842599073a"
+    },
+    {
+      "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 454235477,
+      "sha256": "0f5835c3967cb63d0a757d840eae135324bdd4181a4985ae0f4f7906fe7369b8"
+    },
+    {
+      "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "bytes": 454214120,
+      "sha256": "0e163792d08f65ac2e4deba37897ab3877b2916d8f177f5b7d112d770a9ef337"
+    },
+    {
+      "path": "train_cuda_event_worker.log",
+      "bytes": 369897,
+      "sha256": "24ef8ab77fb51cc5da66037e2fe626946e411761ba68d12e7e0ee57e99ce4bf7"
+    },
+    {
+      "path": "train_record_function_worker.log",
+      "bytes": 369908,
+      "sha256": "eefc4086086629a6e49fc202a1e81741e35adf62eb5d68ad87f344378df98e6d"
+    }
+  ],
+  "profiler_traces": {
+    "files": 2304,
+    "bytes": 1746462926
+  }
+}

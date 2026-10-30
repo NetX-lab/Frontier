@@ -1,0 +1,48 @@
+{
+  "job": "exp-1030-042456-955638",
+  "terminal_phase": "Succeeded",
+  "collected_at": "2026-10-29T20:51:41.596516+00:00",
+  "read_only_cloud_source": "shai-ycfeng:/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/",
+  "transfers": [
+    {
+      "source": "shai-ycfeng:/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/train/",
+      "destination": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/artifacts/train",
+      "started_at": "2026-10-29T20:51:08.545378+00:00",
+      "exit_code": 0,
+      "stderr": "",
+      "excluded": "profiler_traces (retained in exact cloud output; not requested for local full collection)"
+    },
+    {
+      "source": "shai-ycfeng:/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/heldout/",
+      "destination": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/artifacts/heldout",
+      "started_at": "2026-10-29T20:51:34.400940+00:00",
+      "exit_code": 0,
+      "stderr": "",
+      "excluded": "profiler_traces (retained in exact cloud output; not requested for local full collection)"
+    },
+    {
+      "source": "shai-ycfeng:/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/train_cuda_event_worker.log",
+      "destination": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/artifacts/train_cuda_event_worker.log",
+      "exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "source": "shai-ycfeng:/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/train_record_function_worker.log",
+      "destination": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/artifacts/train_record_function_worker.log",
+      "exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "source": "shai-ycfeng:/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/heldout_cuda_event_worker.log",
+      "destination": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/artifacts/heldout_cuda_event_worker.log",
+      "exit_code": 0,
+      "stderr": ""
+    },
+    {
+      "source": "shai-ycfeng:/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_curves_decode_dp4_20261029_04/heldout_record_function_worker.log",
+      "destination": "/data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/artifacts/heldout_record_function_worker.log",
+      "exit_code": 0,
+      "stderr": ""
+    }
+  ]
+}
