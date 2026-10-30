@@ -1,0 +1,183 @@
+{
+  "status": "PASS",
+  "purpose": "SOURCE_INPUT_INVENTORY_ONLY",
+  "case": "h200_32",
+  "simulator_source": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "recorder": "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_source_inventory.py",
+  "elapsed_s": 10571.270065980963,
+  "actual_pricing_policy": "balanced",
+  "planned_source_count_policy": "position_cyclic",
+  "trace": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/data/processed_traces/canonical_fixed_6144_1024_req128_qps1/trace.csv",
+  "predictor_options": "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_32_host.json",
+  "forwards": 4992,
+  "unique_inputs": {
+    "PREFILL": 3,
+    "DECODE": 3606
+  },
+  "widths": [
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        1,
+        1
+      ],
+      "forwards": 112
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        2,
+        2
+      ],
+      "forwards": 93
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        4,
+        4
+      ],
+      "forwards": 177
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        8,
+        8
+      ],
+      "forwards": 336
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        16,
+        16
+      ],
+      "forwards": 632
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        24,
+        24
+      ],
+      "forwards": 759
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        32,
+        32
+      ],
+      "forwards": 1413
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        40,
+        40
+      ],
+      "forwards": 28
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        48,
+        48
+      ],
+      "forwards": 66
+    },
+    {
+      "role": "PREFILL",
+      "source_physical_rows": [
+        1,
+        1
+      ],
+      "forwards": 1248
+    },
+    {
+      "role": "PREFILL",
+      "source_physical_rows": [
+        1,
+        6128
+      ],
+      "forwards": 64
+    },
+    {
+      "role": "PREFILL",
+      "source_physical_rows": [
+        6128,
+        1
+      ],
+      "forwards": 64
+    }
+  ],
+  "graph_modes": [
+    {
+      "role": "DECODE",
+      "modes": [
+        "FULL",
+        "FULL"
+      ],
+      "forwards": 3488
+    },
+    {
+      "role": "DECODE",
+      "modes": [
+        "PIECEWISE",
+        "PIECEWISE"
+      ],
+      "forwards": 128
+    },
+    {
+      "role": "PREFILL",
+      "modes": [
+        "FULL",
+        "FULL"
+      ],
+      "forwards": 1248
+    },
+    {
+      "role": "PREFILL",
+      "modes": [
+        "NONE",
+        "NONE"
+      ],
+      "forwards": 128
+    }
+  ],
+  "gating_contexts": [
+    "standalone_legacy"
+  ],
+  "request_metrics": {
+    "first_submission_monotonic": 0.0,
+    "last_output_monotonic": 174.916778029885,
+    "window_s": 174.916778029885,
+    "formal_requests": 128,
+    "total_tokens": 917504,
+    "total_thpt_tokens_s": 5245.374459408588,
+    "output_tokens": 131072,
+    "output_thpt_tokens_s": 749.3392084869412,
+    "request_thpt_requests_s": 0.7317765707880285,
+    "ttft_ms": {
+      "mean": 906.3212417206094,
+      "p50": 906.5128858080271,
+      "p90": 942.2073080384479,
+      "p95": 950.3057683868263
+    },
+    "tpot_ms": {
+      "mean": 50.963819817148014,
+      "p50": 51.91208383944465,
+      "p90": 52.74852030359259,
+      "p95": 52.75132267378441
+    },
+    "e2e_ms": {
+      "mean": 53042.30891466303,
+      "p50": 54017.519919078724,
+      "p90": 54856.026720601534,
+      "p95": 54872.37949778941
+    }
+  },
+  "canonical_position_schedule_coverage": false,
+  "limitation": "Observed balanced schedule supplies profile demands; position pricing can change its schedule."
+}

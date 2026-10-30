@@ -1,0 +1,22 @@
+{
+  "recorded_at_utc": "2026-10-30T11:20:00.636169+00:00",
+  "processes": [
+    {
+      "pid": 2247895,
+      "running": true,
+      "command": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_source_inventory.py --case h200_64 --predictor-options /data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json --cache-source /data/ycfeng/tmp/d31_inventory_20261030/h200_64_source01/cache --output-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02"
+    },
+    {
+      "pid": 2759170,
+      "running": true,
+      "command": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py"
+    }
+  ],
+  "h20064_summary_exists": false,
+  "h20064_coverage_receipt_exists": false,
+  "sole_collector_unchanged": true,
+  "coverage_script_sha256": "af0138d3923ab28a35e3741c694c6a56733a9aad2f20739ca9775d9dec343b49",
+  "no_new_simulator_run": true,
+  "no_new_native_measurement": true,
+  "no_new_ge_comparison": true
+}

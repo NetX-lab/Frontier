@@ -1,0 +1,17 @@
+WARNING 18:57:25 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{
+  "stage": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage",
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "gpus": 1,
+  "files": 7731,
+  "commands": 2,
+  "expected_cells": {
+    "train": 36,
+    "heldout": 72
+  },
+  "admitted": false,
+  "platform_operations": 0
+}

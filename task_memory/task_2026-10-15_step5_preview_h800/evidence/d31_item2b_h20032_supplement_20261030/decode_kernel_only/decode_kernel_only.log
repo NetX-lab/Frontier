@@ -1,0 +1,70 @@
+WARNING 18:52:53 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{"gathered_physical_rows": 2, "training_inputs": 12, "heldout_inputs": 2, "required_count_vectors": 15}
+{"gathered_physical_rows": 4, "training_inputs": 11, "heldout_inputs": 2, "required_count_vectors": 15}
+{"gathered_physical_rows": 8, "training_inputs": 11, "heldout_inputs": 2, "required_count_vectors": 27}
+{"gathered_physical_rows": 16, "training_inputs": 16, "heldout_inputs": 2, "required_count_vectors": 74}
+{"gathered_physical_rows": 32, "training_inputs": 68, "heldout_inputs": 2, "required_count_vectors": 174}
+{"gathered_physical_rows": 48, "training_inputs": 62, "heldout_inputs": 2, "required_count_vectors": 217}
+{"gathered_physical_rows": 64, "training_inputs": 92, "heldout_inputs": 2, "required_count_vectors": 325}
+{"gathered_physical_rows": 80, "training_inputs": 28, "heldout_inputs": 2, "required_count_vectors": 209}
+{"gathered_physical_rows": 96, "training_inputs": 46, "heldout_inputs": 2, "required_count_vectors": 248}
+{
+  "status": "INSUFFICIENT_EVIDENCE",
+  "planning_status": "PASS",
+  "active_heldout_candidates_ready": false,
+  "purpose": "PLANNED_OPERATOR_SUPPLEMENT_ONLY",
+  "case": "h200_32",
+  "role": "DECODE",
+  "method": "KERNEL_ONLY",
+  "queries": 129816,
+  "input_count": 3606,
+  "training_inputs": 346,
+  "heldout_inputs": 18,
+  "expected_cells": {
+    "train": 12456,
+    "heldout": 648
+  },
+  "heldout_pairs": [
+    [
+      "h200_32_decode_03605_heldout_original",
+      "h200_32_decode_03605_heldout_source_order"
+    ],
+    [
+      "h200_32_decode_03568_heldout_original",
+      "h200_32_decode_03568_heldout_source_order"
+    ],
+    [
+      "h200_32_decode_03529_heldout_original",
+      "h200_32_decode_03529_heldout_source_order"
+    ],
+    [
+      "h200_32_decode_00416_heldout_original",
+      "h200_32_decode_00416_heldout_source_order"
+    ],
+    [
+      "h200_32_decode_03206_heldout_original",
+      "h200_32_decode_03206_heldout_source_order"
+    ],
+    [
+      "h200_32_decode_01197_heldout_original",
+      "h200_32_decode_01197_heldout_source_order"
+    ],
+    [
+      "h200_32_decode_01697_heldout_original",
+      "h200_32_decode_01697_heldout_source_order"
+    ],
+    [
+      "h200_32_decode_01329_heldout_original",
+      "h200_32_decode_01329_heldout_source_order"
+    ],
+    [
+      "h200_32_decode_02088_heldout_original",
+      "h200_32_decode_02088_heldout_source_order"
+    ]
+  ],
+  "support_uses_previous_admitted_models": true,
+  "new_observations_admitted": false,
+  "canonical_position_schedule_coverage": false,
+  "price_publication": false,
+  "next_action": "Measure selected inputs; recheck support using only admitted observations"
+}

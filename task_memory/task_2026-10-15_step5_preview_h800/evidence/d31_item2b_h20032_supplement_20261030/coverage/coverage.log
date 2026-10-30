@@ -1,0 +1,18 @@
+WARNING 18:18:11 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+INFO 18:18:11 shared_prediction_model_manager.py:100] ExecutionTimePredictionModelManager running in DUMMY mode
+INFO 18:18:11 shared_prediction_model_manager.py:101] Skipping all ML model training and caching
+{
+  "analysis_state": "COMPLETE",
+  "status": "INSUFFICIENT_EVIDENCE",
+  "purpose": "BALANCED_SCHEDULE_SOURCE_SUPPORT_ONLY",
+  "case": "h200_32",
+  "input_inventory": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02",
+  "queries": 129924,
+  "supported_queries": 0,
+  "missing_unique_queries": 9702,
+  "complete_input_modes": 0,
+  "canonical_position_schedule_coverage": false,
+  "dispatch_scope_validation": false,
+  "price_publication": false,
+  "next_action": "Supplement missing measured operator partitions, then verify the position-priced schedule"
+}

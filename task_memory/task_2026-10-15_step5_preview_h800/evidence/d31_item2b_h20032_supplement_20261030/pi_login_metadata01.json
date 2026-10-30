@@ -1,0 +1,13 @@
+{
+  "recorded_at_utc": "2026-10-30T11:23:10.806462+00:00",
+  "auth_store": "/home/brainpp/.pi/agent/auth.json",
+  "modified_at_utc": "2026-10-25T18:01:16.601104+00:00",
+  "provider": "openai",
+  "type": "oauth",
+  "expires_at_utc": "2026-10-25T18:58:16.605000+00:00",
+  "expired": true,
+  "last_oauth_error_receipt": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_linear_20261030/pi_invocation02_result.json",
+  "refresh_attempted": false,
+  "secret_values_retained": false,
+  "shared_configuration_changed": false
+}

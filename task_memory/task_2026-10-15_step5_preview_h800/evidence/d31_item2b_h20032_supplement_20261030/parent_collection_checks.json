@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "started_at_utc": "2026-10-30T11:20:00.552311+00:00",
+  "finished_at_utc": "2026-10-30T11:20:00.636169+00:00",
+  "parent_head": "a909f747c7ccdc02c48bf7495bbdc51fa0a16728",
+  "simulator_source": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "command": [
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-B",
+    "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/record_actual_stage01.py"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "memory_limit_kib": 8388608,
+  "timeout_s": 60,
+  "exit_code": 0,
+  "preserved_file_hashes": 49,
+  "selected_inputs_match_frozen_stage": 6,
+  "original_selection_commands_exit_zero": 3,
+  "original_stage_commands_exit_zero": 6,
+  "original_actual_dry_runs_pass": 6,
+  "training_inputs": 348,
+  "heldout_inputs": 21,
+  "planned_cells": 13284,
+  "ready_packages": 5,
+  "planned_gpus": 5,
+  "submission_receipts": 0,
+  "fidelity_reused": "77/77",
+  "cache_equality_reused": "519/519",
+  "fidelity_rerun": false,
+  "platform_operations": 0
+}

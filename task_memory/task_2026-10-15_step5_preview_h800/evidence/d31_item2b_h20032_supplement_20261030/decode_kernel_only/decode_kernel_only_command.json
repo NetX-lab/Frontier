@@ -1,0 +1,48 @@
+{
+  "label": "decode_kernel_only",
+  "role": "DECODE",
+  "method": "KERNEL_ONLY",
+  "command": [
+    "timeout",
+    "900s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_selection.py",
+    "--coverage-dir",
+    "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_coverage01",
+    "--role",
+    "DECODE",
+    "--method",
+    "KERNEL_ONLY",
+    "--output-dir",
+    "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "TMPDIR": "/data/ycfeng/tmp",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "start_at_utc": "2026-10-30T10:52:52.403333+00:00",
+  "log": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only.log",
+  "source": "b8600b8a",
+  "purpose": "ACTUAL_SOURCE_SUPPLEMENT_SELECTION_ONLY",
+  "pid": 1566531,
+  "exit_code": 0,
+  "finish_at_utc": "2026-10-30T10:53:02.682412+00:00",
+  "selection": {
+    "status": "INSUFFICIENT_EVIDENCE",
+    "planning_status": "PASS",
+    "active_heldout_candidates_ready": false,
+    "training_inputs": 346,
+    "heldout_inputs": 18,
+    "expected_cells": {
+      "train": 12456,
+      "heldout": 648
+    }
+  }
+}

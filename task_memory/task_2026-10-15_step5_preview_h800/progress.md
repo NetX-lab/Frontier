@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Archive actual H20032 source-derived stage evidence and the exact five-package Pi submission list; retain original H20064 collection. |
 | 2026-10-30 | Record verified L2 packages, zero-submission OAuth failure and completed H20032 collection. |
 | 2026-10-30 | Verify MoE supplement selection and focused review; retain original collection and pending L2 linear measurements. |
 | 2026-10-30 | Verify isolated MoE supplement staging and close frozen-payload review; retain the original inventories and sole collector. |
@@ -268,6 +269,15 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b actual H20032 supplement evidence and five packages ready — 2026-10-30
+
+- completed — Original source02 and sole-collector coverage are fully collected:128 requests,917504 total/131072 output tokens,4992 forwards;129924 queries,0 supported,9702 unique missing native partitions. Three actual source-derived stage packages pass the six original dry runs:348 training/21 held-out inputs,13284 planned cells. No original selection,build,dry run,fits or77/77 was repeated.
+- completed — Parent preserves49 original file hashes and6 selected input JSONs equal to frozen stage payload/hash. Compact manifest identities retain clean16d83e79,7731 payload files/package,f037d958 image,53 serving pins and1H200/step_main/non-preemptible resources. Report test_report_2026-10-30_item2b_h20032_supplement.md; evidence/d31_item2b_h20032_supplement_20261030.
+- completed — Executed /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prepare_pi_ready01.py once with runtimePython3.10,ulimit-v8388608/timeout60s,exit0. Exact ready list pi_ready_packages01.json and prompt pi_submit_ready01.md contain2 L2+3 MoE packages,total5H200,0 platform operations/0 submissions.
+- blocked — Current Pi openai login remains expired after the prior invalid_grant. Read-only metadata check prints no credential values; this continuation does not refresh,retry,change provider/account or shared settings. Restore current login,then resume original Pi01a18c5e-dcbe-7424-aa7c-28e6ca3d74ab using the ready prompt and bounded exact duplicate/quota check.
+- completed / in-progress — Original H20064source02session26050 completed exit0:128 requests,917504 total/131072 output tokens,4512 forwards. Sole collectorPID2759170 is now running its original H20064 coverage command; final coverage remains pending. Transition receipt is in this step's evidence. No inventory restart,collector duplication or hash-bound script mutation.
+- pending — Actual count/sample/CV<=5%,held-out support,new input generation and actual position schedule before routing/cleanG/E. Non-exact active candidates remain unavailable for P CUDA_EVENT/D KERNEL_ONLY; planned source-order variants cannot establish estimated accuracy. Preserve BF16 active12.6176%,cadence-off,B unchanged,queue2 and77/77/519/519. check-progress found stale staging wording and updated the immediate route; no new drift.
 
 ## Item 2b L2 linear packages verified; Pi login blocks submission — 2026-10-30
 

@@ -1,0 +1,20 @@
+[
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "reason": "missing_native_expert_partition",
+    "unique_queries": 9682
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "reason": "missing_native_expert_partition",
+    "unique_queries": 16
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "reason": "missing_native_expert_partition",
+    "unique_queries": 4
+  }
+]

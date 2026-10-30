@@ -1,0 +1,20 @@
+{
+  "recorded_at_utc": "2026-10-30T11:24:42.143130+00:00",
+  "source_summary": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/inventory_summary.json",
+  "source_session": 26050,
+  "source_exit_code": 0,
+  "source_original_pid": 2247895,
+  "source_original_process_running": false,
+  "source_status": "PASS",
+  "forwards": 4512,
+  "formal_requests": 128,
+  "total_tokens": 917504,
+  "output_tokens": 131072,
+  "collector_original_pid": 2759170,
+  "collector_running": true,
+  "coverage_state": "RUNNING_ORIGINAL_COLLECTOR",
+  "coverage_summary_exists": false,
+  "source_restarted": false,
+  "collector_duplicated": false,
+  "new_ge_result": false
+}

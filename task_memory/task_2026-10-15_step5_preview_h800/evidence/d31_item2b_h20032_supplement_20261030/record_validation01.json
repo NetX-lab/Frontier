@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "recorded_at_utc": "2026-10-30T11:23:10.806732+00:00",
+  "retained_file_hashes": 49,
+  "json_records_parsed": 35,
+  "maintained_docs_checked": 5,
+  "checkpoint_counts": {
+    "BLOCKED": 2,
+    "TODO": 6,
+    "PASS": 19
+  },
+  "checkpoint_sections": 4,
+  "drift_patterns": 7,
+  "ready_packages": 5,
+  "submission_receipts": 0,
+  "pi_login_expired": true,
+  "core_changes": false,
+  "fidelity_rerun": false,
+  "platform_operations": 0
+}
