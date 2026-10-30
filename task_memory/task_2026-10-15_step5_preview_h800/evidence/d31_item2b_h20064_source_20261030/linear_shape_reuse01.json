@@ -1,0 +1,93 @@
+{
+  "recorded_at_utc": "2026-10-30T11:30:08.621692+00:00",
+  "status": "PASS",
+  "purpose": "ACTUAL_H20064_LINEAR_SHAPE_REUSE_ONLY",
+  "source_summary": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/inventory_summary.json",
+  "source_sha256": "867a868bb76b45bbe825eaa0985fd2c0851460e15d603053925d8812f3f2248e",
+  "roles": [
+    {
+      "role": "PREFILL",
+      "h20064_required_local_widths": [
+        1,
+        6128
+      ],
+      "existing_l2_stage": "/data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/stage",
+      "manifest_sha256": "99ee9ea81cb2df535e4c96f440f4cc3d6be8d8da0f54f4e670286b7ad6e54d74",
+      "methods": [
+        {
+          "method": "cuda_event",
+          "planned_widths": [
+            1,
+            6128
+          ],
+          "missing_widths": []
+        },
+        {
+          "method": "record_function",
+          "planned_widths": [
+            1,
+            6128
+          ],
+          "missing_widths": []
+        }
+      ],
+      "shape_coverage": "PASS",
+      "native_timing_verified": false,
+      "admitted": false,
+      "new_l2_stage_required_for_h20064_shapes": false
+    },
+    {
+      "role": "DECODE",
+      "h20064_required_local_widths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32
+      ],
+      "existing_l2_stage": "/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage",
+      "manifest_sha256": "d67a8c32565168010228e8feacdb2b96deddc45b0b1111197a3a39c2d9bd28df",
+      "methods": [
+        {
+          "method": "cuda_event",
+          "planned_widths": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32,
+            40,
+            48
+          ],
+          "missing_widths": []
+        },
+        {
+          "method": "record_function",
+          "planned_widths": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            24,
+            32,
+            40,
+            48
+          ],
+          "missing_widths": []
+        }
+      ],
+      "shape_coverage": "PASS",
+      "native_timing_verified": false,
+      "admitted": false,
+      "new_l2_stage_required_for_h20064_shapes": false
+    }
+  ],
+  "new_gpu_operations": 0,
+  "new_dry_runs": 0,
+  "native_timing_verified": false
+}

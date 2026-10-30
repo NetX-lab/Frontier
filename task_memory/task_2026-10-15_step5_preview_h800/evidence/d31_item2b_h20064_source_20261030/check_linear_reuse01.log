@@ -1,0 +1,1 @@
+{"linear_shape_reuse": "PASS", "roles": [{"role": "PREFILL", "h20064_required_local_widths": [1, 6128], "new_l2_stage_required_for_h20064_shapes": false}, {"role": "DECODE", "h20064_required_local_widths": [1, 2, 4, 8, 16, 24, 32], "new_l2_stage_required_for_h20064_shapes": false}], "continuation_pid": 2130621, "state": "WAITING_ORIGINAL_COVERAGE", "platform_operations": 0}

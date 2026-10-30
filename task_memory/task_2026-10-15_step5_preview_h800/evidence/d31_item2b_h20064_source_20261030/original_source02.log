@@ -1,0 +1,510 @@
+WARNING 15:21:48 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+WARNING 15:21:48 cluster_config.py:1586] Both disaggregated and monolithic configuration fields are set. The 'num_replicas' field (for monolithic mode) was provided but will be ignored in disaggregated mode. Please use cluster-specific replica counts like 'prefill_cluster_num_replicas'.
+Total world size: 64
+
+======================================================================
+CLUSTER CONFIGURATION SUMMARY
+======================================================================
+Simulation mode:  online
+System architecture:  pd-disaggregation
+======================================================================
+Total Clusters: 2
+Total World Size: 64
+Prefill server count: 4
+Decode server count: 4
+
+Cluster Type: PREFILL
+   Cluster World Size: 32
+   Num Replicas (Instances): 1
+   Replica World Size: 32
+   Configuration: PP1 × (Attn_TP8 x Attn_DP4) | (MoE_TP1 x MoE_EP32)
+   Total Expert Num: 352
+   Local Expert Num: 11
+--------------------------------------------------
+Cluster Type: DECODE
+   Cluster World Size: 32
+   Num Replicas (Instances): 1
+   Replica World Size: 32
+   Configuration: PP1 × (Attn_TP8 x Attn_DP4) | (MoE_TP1 x MoE_EP32)
+   Total Expert Num: 352
+   Local Expert Num: 11
+--------------------------------------------------
+======================================================================
+
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_reduce', 'tp', 8): bytes=(8192, 16384), us=(8.41280035674572, 8.393599838018417)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_reduce', 'tp', 8): bytes=(524288, 532480), us=(21.377599984407425, 19.26400065422058)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(274432, 278720), us=(211.98400259017944, 211.25439405441284)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(548864, 1097728), us=(300.8479952812195, 273.4048008918762)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(35127296, 35131584), us=(3925.3408432006836, 3894.576072692871)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(3018752, 3297472), us=(383.26079845428467, 333.3184003829956)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(6590656, 8794688), us=(543.9648151397705, 533.5968017578125)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(26349760, 26358336), us=(1679.3472290039062, 1055.507230758667)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(52699520, 61477056), us=(3843.1520462036133, 3551.625442504883)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(70263168, 79040704), us=(5101.043128967285, 4642.576026916504)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, True, False): bytes=(548864, 1097728), us=(311.81761026382446, 282.2272062301636)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, False): bytes=(536640, 1056768), us=(264.1824007034302, 228.33600044250488)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(3706944, 4243584), us=(455.35361766815186, 452.7935981750488)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(4243584, 4251840), us=(452.7935981750488, 357.41440057754517)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(12689472, 16933056), us=(816.3968086242676, 704.9792051315308)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(50733120, 50749632), us=(2959.4847679138184, 1613.5680198669434)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(101466240, 118366272), us=(6852.016067504883, 6205.79833984375)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(135282816, 152182848), us=(9055.38215637207, 8539.158630371094)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, True, False): bytes=(528384, 1056768), us=(272.11519479751587, 239.04640674591064)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, False): bytes=(524288, 1048576), us=(125.30879974365234, 75.07199943065643)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(3670016, 4202496), us=(382.28479623794556, 275.0719904899597)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(5242880, 6291456), us=(421.22881412506104, 399.40160512924194)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(7340032, 8396800), us=(626.1119842529297, 361.00159883499146)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(29360128, 33562624), us=(1121.2255954742432, 933.568000793457)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(50331648, 50348032), us=(1358.3263874053955, 1296.1568355560303)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(117440512, 134225920), us=(3028.480052947998, 2997.8495597839355)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, True, False): bytes=(524288, 1048576), us=(143.2479977607727, 85.0847989320755)
+WARNING 15:22:01 quantization_manager.py:814] Profiling metadata mismatch for op=attn_pre_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv
+WARNING 15:22:01 quantization_manager.py:814] Profiling metadata mismatch for op=attn_post_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv
+WARNING 15:22:01 quantization_manager.py:814] Profiling metadata mismatch for op=moe_grouped_gemm (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/moe.csv
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_reduce', 'tp', 8): bytes=(8192, 16384), us=(8.41280035674572, 8.393599838018417)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_reduce', 'tp', 8): bytes=(524288, 532480), us=(21.377599984407425, 19.26400065422058)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(274432, 278720), us=(211.98400259017944, 211.25439405441284)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(548864, 1097728), us=(300.8479952812195, 273.4048008918762)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(35127296, 35131584), us=(3925.3408432006836, 3894.576072692871)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(3018752, 3297472), us=(383.26079845428467, 333.3184003829956)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(6590656, 8794688), us=(543.9648151397705, 533.5968017578125)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(26349760, 26358336), us=(1679.3472290039062, 1055.507230758667)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(52699520, 61477056), us=(3843.1520462036133, 3551.625442504883)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(70263168, 79040704), us=(5101.043128967285, 4642.576026916504)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, True, False): bytes=(548864, 1097728), us=(311.81761026382446, 282.2272062301636)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, False): bytes=(536640, 1056768), us=(264.1824007034302, 228.33600044250488)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(3706944, 4243584), us=(455.35361766815186, 452.7935981750488)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(4243584, 4251840), us=(452.7935981750488, 357.41440057754517)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(12689472, 16933056), us=(816.3968086242676, 704.9792051315308)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(50733120, 50749632), us=(2959.4847679138184, 1613.5680198669434)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(101466240, 118366272), us=(6852.016067504883, 6205.79833984375)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(135282816, 152182848), us=(9055.38215637207, 8539.158630371094)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, True, False): bytes=(528384, 1056768), us=(272.11519479751587, 239.04640674591064)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, False): bytes=(524288, 1048576), us=(125.30879974365234, 75.07199943065643)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(3670016, 4202496), us=(382.28479623794556, 275.0719904899597)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(5242880, 6291456), us=(421.22881412506104, 399.40160512924194)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(7340032, 8396800), us=(626.1119842529297, 361.00159883499146)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(29360128, 33562624), us=(1121.2255954742432, 933.568000793457)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(50331648, 50348032), us=(1358.3263874053955, 1296.1568355560303)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(117440512, 134225920), us=(3028.480052947998, 2997.8495597839355)
+WARNING 15:22:01 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, True, False): bytes=(524288, 1048576), us=(143.2479977607727, 85.0847989320755)
+WARNING 15:22:02 quantization_manager.py:814] Profiling metadata mismatch for op=attn_pre_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv
+WARNING 15:22:02 quantization_manager.py:814] Profiling metadata mismatch for op=attn_post_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv
+WARNING 15:22:02 quantization_manager.py:814] Profiling metadata mismatch for op=moe_grouped_gemm (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/moe_kernel_only.csv
+SOURCE_INVENTORY {"forwards": 15, "unique_inputs": 5, "elapsed_s": 60.88254059199244}
+SOURCE_INVENTORY {"forwards": 38, "unique_inputs": 26, "elapsed_s": 120.88479635398835}
+SOURCE_INVENTORY {"forwards": 61, "unique_inputs": 45, "elapsed_s": 181.32607895694673}
+SOURCE_INVENTORY {"forwards": 83, "unique_inputs": 63, "elapsed_s": 244.53658639173955}
+SOURCE_INVENTORY {"forwards": 105, "unique_inputs": 79, "elapsed_s": 305.3497657435946}
+SOURCE_INVENTORY {"forwards": 125, "unique_inputs": 95, "elapsed_s": 366.4666060456075}
+SOURCE_INVENTORY {"forwards": 145, "unique_inputs": 114, "elapsed_s": 428.9110941430554}
+SOURCE_INVENTORY {"forwards": 167, "unique_inputs": 127, "elapsed_s": 491.7013881909661}
+SOURCE_INVENTORY {"forwards": 187, "unique_inputs": 145, "elapsed_s": 555.103858364746}
+SOURCE_INVENTORY {"forwards": 208, "unique_inputs": 161, "elapsed_s": 618.034319520928}
+SOURCE_INVENTORY {"forwards": 228, "unique_inputs": 178, "elapsed_s": 680.224363331683}
+SOURCE_INVENTORY {"forwards": 250, "unique_inputs": 192, "elapsed_s": 742.9638515696861}
+SOURCE_INVENTORY {"forwards": 270, "unique_inputs": 208, "elapsed_s": 805.5987955396995}
+SOURCE_INVENTORY {"forwards": 289, "unique_inputs": 226, "elapsed_s": 868.1519743287936}
+SOURCE_INVENTORY {"forwards": 311, "unique_inputs": 238, "elapsed_s": 932.7905648257583}
+SOURCE_INVENTORY {"forwards": 329, "unique_inputs": 254, "elapsed_s": 993.0976086198352}
+SOURCE_INVENTORY {"forwards": 349, "unique_inputs": 270, "elapsed_s": 1055.1303294380195}
+SOURCE_INVENTORY {"forwards": 369, "unique_inputs": 284, "elapsed_s": 1118.7100376067683}
+SOURCE_INVENTORY {"forwards": 389, "unique_inputs": 299, "elapsed_s": 1179.7339787790552}
+SOURCE_INVENTORY {"forwards": 410, "unique_inputs": 315, "elapsed_s": 1242.2789080790244}
+SOURCE_INVENTORY {"forwards": 429, "unique_inputs": 330, "elapsed_s": 1303.2791221640073}
+SOURCE_INVENTORY {"forwards": 450, "unique_inputs": 344, "elapsed_s": 1364.1757231010124}
+SOURCE_INVENTORY {"forwards": 468, "unique_inputs": 358, "elapsed_s": 1425.8146449509077}
+SOURCE_INVENTORY {"forwards": 486, "unique_inputs": 375, "elapsed_s": 1489.024027209729}
+SOURCE_INVENTORY {"forwards": 506, "unique_inputs": 385, "elapsed_s": 1549.238132727798}
+SOURCE_INVENTORY {"forwards": 525, "unique_inputs": 402, "elapsed_s": 1612.2392936307006}
+SOURCE_INVENTORY {"forwards": 545, "unique_inputs": 418, "elapsed_s": 1674.0950362086296}
+SOURCE_INVENTORY {"forwards": 565, "unique_inputs": 431, "elapsed_s": 1734.321578742005}
+SOURCE_INVENTORY {"forwards": 585, "unique_inputs": 447, "elapsed_s": 1796.6904713129625}
+SOURCE_INVENTORY {"forwards": 605, "unique_inputs": 462, "elapsed_s": 1857.4158748770133}
+SOURCE_INVENTORY {"forwards": 625, "unique_inputs": 473, "elapsed_s": 1918.2759645888582}
+SOURCE_INVENTORY {"forwards": 644, "unique_inputs": 489, "elapsed_s": 1978.2898590029217}
+SOURCE_INVENTORY {"forwards": 664, "unique_inputs": 505, "elapsed_s": 2041.310717283748}
+SOURCE_INVENTORY {"forwards": 685, "unique_inputs": 516, "elapsed_s": 2103.0434550410137}
+SOURCE_INVENTORY {"forwards": 704, "unique_inputs": 532, "elapsed_s": 2165.528469729703}
+SOURCE_INVENTORY {"forwards": 723, "unique_inputs": 548, "elapsed_s": 2226.970999133773}
+SOURCE_INVENTORY {"forwards": 744, "unique_inputs": 559, "elapsed_s": 2287.006615660619}
+SOURCE_INVENTORY {"forwards": 762, "unique_inputs": 574, "elapsed_s": 2347.8640005500056}
+SOURCE_INVENTORY {"forwards": 781, "unique_inputs": 590, "elapsed_s": 2409.397457728628}
+SOURCE_INVENTORY {"forwards": 802, "unique_inputs": 601, "elapsed_s": 2471.0048426249996}
+SOURCE_INVENTORY {"forwards": 820, "unique_inputs": 617, "elapsed_s": 2532.4872791720554}
+SOURCE_INVENTORY {"forwards": 839, "unique_inputs": 632, "elapsed_s": 2594.033058758825}
+SOURCE_INVENTORY {"forwards": 861, "unique_inputs": 644, "elapsed_s": 2657.8380570709705}
+SOURCE_INVENTORY {"forwards": 881, "unique_inputs": 660, "elapsed_s": 2718.4355349950492}
+SOURCE_INVENTORY {"forwards": 900, "unique_inputs": 677, "elapsed_s": 2780.63562278077}
+SOURCE_INVENTORY {"forwards": 922, "unique_inputs": 688, "elapsed_s": 2842.324069728609}
+SOURCE_INVENTORY {"forwards": 941, "unique_inputs": 703, "elapsed_s": 2905.464312262833}
+SOURCE_INVENTORY {"forwards": 959, "unique_inputs": 720, "elapsed_s": 2965.9366748789325}
+SOURCE_INVENTORY {"forwards": 981, "unique_inputs": 731, "elapsed_s": 3028.5495095686056}
+SOURCE_INVENTORY {"forwards": 1000, "unique_inputs": 746, "elapsed_s": 3091.5121822897345}
+SOURCE_INVENTORY {"forwards": 1018, "unique_inputs": 762, "elapsed_s": 3152.2379216989502}
+SOURCE_INVENTORY {"forwards": 1040, "unique_inputs": 774, "elapsed_s": 3215.165053125005}
+SOURCE_INVENTORY {"forwards": 1060, "unique_inputs": 789, "elapsed_s": 3277.6724811526947}
+SOURCE_INVENTORY {"forwards": 1080, "unique_inputs": 802, "elapsed_s": 3340.4709289968014}
+SOURCE_INVENTORY {"forwards": 1099, "unique_inputs": 817, "elapsed_s": 3401.661784614902}
+SOURCE_INVENTORY {"forwards": 1118, "unique_inputs": 831, "elapsed_s": 3461.743173792027}
+SOURCE_INVENTORY {"forwards": 1139, "unique_inputs": 841, "elapsed_s": 3522.096947934944}
+SOURCE_INVENTORY {"forwards": 1158, "unique_inputs": 856, "elapsed_s": 3583.107807513792}
+SOURCE_INVENTORY {"forwards": 1176, "unique_inputs": 871, "elapsed_s": 3645.4339952929877}
+SOURCE_INVENTORY {"forwards": 1197, "unique_inputs": 883, "elapsed_s": 3706.8418721640483}
+SOURCE_INVENTORY {"forwards": 1217, "unique_inputs": 898, "elapsed_s": 3769.6241040877067}
+SOURCE_INVENTORY {"forwards": 1237, "unique_inputs": 911, "elapsed_s": 3830.334361601621}
+SOURCE_INVENTORY {"forwards": 1257, "unique_inputs": 925, "elapsed_s": 3893.8345278319903}
+SOURCE_INVENTORY {"forwards": 1276, "unique_inputs": 941, "elapsed_s": 3955.38611693494}
+SOURCE_INVENTORY {"forwards": 1298, "unique_inputs": 952, "elapsed_s": 4017.222431518603}
+SOURCE_INVENTORY {"forwards": 1317, "unique_inputs": 967, "elapsed_s": 4079.756449208595}
+SOURCE_INVENTORY {"forwards": 1337, "unique_inputs": 981, "elapsed_s": 4139.999851515982}
+SOURCE_INVENTORY {"forwards": 1356, "unique_inputs": 994, "elapsed_s": 4200.813550810795}
+SOURCE_INVENTORY {"forwards": 1376, "unique_inputs": 1009, "elapsed_s": 4264.271992171649}
+SOURCE_INVENTORY {"forwards": 1397, "unique_inputs": 1020, "elapsed_s": 4325.137560773641}
+SOURCE_INVENTORY {"forwards": 1417, "unique_inputs": 1035, "elapsed_s": 4390.140197444707}
+SOURCE_INVENTORY {"forwards": 1436, "unique_inputs": 1051, "elapsed_s": 4452.450070534833}
+SOURCE_INVENTORY {"forwards": 1456, "unique_inputs": 1062, "elapsed_s": 4512.911221084651}
+SOURCE_INVENTORY {"forwards": 1475, "unique_inputs": 1076, "elapsed_s": 4573.366992269643}
+SOURCE_INVENTORY {"forwards": 1494, "unique_inputs": 1089, "elapsed_s": 4636.751401824877}
+SOURCE_INVENTORY {"forwards": 1513, "unique_inputs": 1103, "elapsed_s": 4699.32531339163}
+SOURCE_INVENTORY {"forwards": 1532, "unique_inputs": 1117, "elapsed_s": 4761.1834200848825}
+SOURCE_INVENTORY {"forwards": 1552, "unique_inputs": 1127, "elapsed_s": 4822.694106683601}
+SOURCE_INVENTORY {"forwards": 1571, "unique_inputs": 1141, "elapsed_s": 4883.657905950677}
+SOURCE_INVENTORY {"forwards": 1589, "unique_inputs": 1157, "elapsed_s": 4944.64412767766}
+SOURCE_INVENTORY {"forwards": 1610, "unique_inputs": 1168, "elapsed_s": 5008.019272109028}
+SOURCE_INVENTORY {"forwards": 1629, "unique_inputs": 1182, "elapsed_s": 5069.6694980147295}
+SOURCE_INVENTORY {"forwards": 1649, "unique_inputs": 1195, "elapsed_s": 5131.998063335661}
+SOURCE_INVENTORY {"forwards": 1668, "unique_inputs": 1209, "elapsed_s": 5194.245240157004}
+SOURCE_INVENTORY {"forwards": 1687, "unique_inputs": 1224, "elapsed_s": 5257.935867459979}
+SOURCE_INVENTORY {"forwards": 1708, "unique_inputs": 1234, "elapsed_s": 5318.524686656892}
+SOURCE_INVENTORY {"forwards": 1726, "unique_inputs": 1248, "elapsed_s": 5380.389285751618}
+SOURCE_INVENTORY {"forwards": 1745, "unique_inputs": 1264, "elapsed_s": 5444.418747446034}
+SOURCE_INVENTORY {"forwards": 1766, "unique_inputs": 1276, "elapsed_s": 5506.261805147864}
+SOURCE_INVENTORY {"forwards": 1785, "unique_inputs": 1290, "elapsed_s": 5567.481765545905}
+SOURCE_INVENTORY {"forwards": 1805, "unique_inputs": 1302, "elapsed_s": 5628.391294196714}
+SOURCE_INVENTORY {"forwards": 1824, "unique_inputs": 1316, "elapsed_s": 5690.730412992649}
+SOURCE_INVENTORY {"forwards": 1842, "unique_inputs": 1331, "elapsed_s": 5750.98684537271}
+SOURCE_INVENTORY {"forwards": 1864, "unique_inputs": 1342, "elapsed_s": 5813.729330805596}
+SOURCE_INVENTORY {"forwards": 1882, "unique_inputs": 1356, "elapsed_s": 5876.735808048863}
+SOURCE_INVENTORY {"forwards": 1901, "unique_inputs": 1370, "elapsed_s": 5939.826834555715}
+SOURCE_INVENTORY {"forwards": 1921, "unique_inputs": 1383, "elapsed_s": 6001.095183969941}
+SOURCE_INVENTORY {"forwards": 1941, "unique_inputs": 1398, "elapsed_s": 6063.798124692868}
+SOURCE_INVENTORY {"forwards": 1962, "unique_inputs": 1409, "elapsed_s": 6125.835693102796}
+SOURCE_INVENTORY {"forwards": 1981, "unique_inputs": 1424, "elapsed_s": 6186.3445122130215}
+SOURCE_INVENTORY {"forwards": 2000, "unique_inputs": 1440, "elapsed_s": 6246.750351619907}
+SOURCE_INVENTORY {"forwards": 2021, "unique_inputs": 1451, "elapsed_s": 6309.160273261834}
+SOURCE_INVENTORY {"forwards": 2040, "unique_inputs": 1465, "elapsed_s": 6369.623913903721}
+SOURCE_INVENTORY {"forwards": 2059, "unique_inputs": 1478, "elapsed_s": 6431.566360482015}
+SOURCE_INVENTORY {"forwards": 2078, "unique_inputs": 1492, "elapsed_s": 6493.097382477019}
+SOURCE_INVENTORY {"forwards": 2097, "unique_inputs": 1506, "elapsed_s": 6553.518789833877}
+SOURCE_INVENTORY {"forwards": 2118, "unique_inputs": 1517, "elapsed_s": 6617.092699212022}
+SOURCE_INVENTORY {"forwards": 2138, "unique_inputs": 1532, "elapsed_s": 6680.323780218605}
+SOURCE_INVENTORY {"forwards": 2157, "unique_inputs": 1547, "elapsed_s": 6740.855993544683}
+SOURCE_INVENTORY {"forwards": 2177, "unique_inputs": 1559, "elapsed_s": 6802.55377774965}
+SOURCE_INVENTORY {"forwards": 2196, "unique_inputs": 1573, "elapsed_s": 6863.604688855819}
+SOURCE_INVENTORY {"forwards": 2216, "unique_inputs": 1585, "elapsed_s": 6927.671630629804}
+SOURCE_INVENTORY {"forwards": 2235, "unique_inputs": 1600, "elapsed_s": 6988.962723035831}
+SOURCE_INVENTORY {"forwards": 2254, "unique_inputs": 1615, "elapsed_s": 7052.061840202659}
+SOURCE_INVENTORY {"forwards": 2276, "unique_inputs": 1626, "elapsed_s": 7114.648865601048}
+SOURCE_INVENTORY {"forwards": 2295, "unique_inputs": 1641, "elapsed_s": 7176.960915271658}
+SOURCE_INVENTORY {"forwards": 2315, "unique_inputs": 1655, "elapsed_s": 7237.764118801802}
+SOURCE_INVENTORY {"forwards": 2335, "unique_inputs": 1669, "elapsed_s": 7300.784896556754}
+SOURCE_INVENTORY {"forwards": 2354, "unique_inputs": 1683, "elapsed_s": 7360.9242174518295}
+SOURCE_INVENTORY {"forwards": 2375, "unique_inputs": 1694, "elapsed_s": 7421.685271600727}
+SOURCE_INVENTORY {"forwards": 2395, "unique_inputs": 1709, "elapsed_s": 7486.576823650859}
+SOURCE_INVENTORY {"forwards": 2413, "unique_inputs": 1724, "elapsed_s": 7547.153653369751}
+SOURCE_INVENTORY {"forwards": 2435, "unique_inputs": 1737, "elapsed_s": 7609.801176198758}
+SOURCE_INVENTORY {"forwards": 2455, "unique_inputs": 1752, "elapsed_s": 7671.9664364918135}
+SOURCE_INVENTORY {"forwards": 2476, "unique_inputs": 1764, "elapsed_s": 7734.095924693625}
+SOURCE_INVENTORY {"forwards": 2495, "unique_inputs": 1778, "elapsed_s": 7794.597858918831}
+SOURCE_INVENTORY {"forwards": 2514, "unique_inputs": 1795, "elapsed_s": 7857.1233986038715}
+SOURCE_INVENTORY {"forwards": 2536, "unique_inputs": 1806, "elapsed_s": 7919.418346157763}
+SOURCE_INVENTORY {"forwards": 2556, "unique_inputs": 1821, "elapsed_s": 7982.069656284992}
+SOURCE_INVENTORY {"forwards": 2576, "unique_inputs": 1834, "elapsed_s": 8044.855948289856}
+SOURCE_INVENTORY {"forwards": 2594, "unique_inputs": 1848, "elapsed_s": 8105.685124431737}
+SOURCE_INVENTORY {"forwards": 2614, "unique_inputs": 1863, "elapsed_s": 8168.417258214671}
+SOURCE_INVENTORY {"forwards": 2636, "unique_inputs": 1874, "elapsed_s": 8231.323059374}
+SOURCE_INVENTORY {"forwards": 2654, "unique_inputs": 1888, "elapsed_s": 8291.68035232788}
+SOURCE_INVENTORY {"forwards": 2673, "unique_inputs": 1903, "elapsed_s": 8352.250263676979}
+SOURCE_INVENTORY {"forwards": 2693, "unique_inputs": 1915, "elapsed_s": 8413.301428993698}
+SOURCE_INVENTORY {"forwards": 2713, "unique_inputs": 1930, "elapsed_s": 8475.71708972985}
+SOURCE_INVENTORY {"forwards": 2734, "unique_inputs": 1942, "elapsed_s": 8538.119026876055}
+SOURCE_INVENTORY {"forwards": 2753, "unique_inputs": 1956, "elapsed_s": 8598.5397160328}
+SOURCE_INVENTORY {"forwards": 2772, "unique_inputs": 1973, "elapsed_s": 8661.756935673766}
+SOURCE_INVENTORY {"forwards": 2794, "unique_inputs": 1984, "elapsed_s": 8723.403707720805}
+SOURCE_INVENTORY {"forwards": 2814, "unique_inputs": 1999, "elapsed_s": 8785.512435511686}
+SOURCE_INVENTORY {"forwards": 2834, "unique_inputs": 2012, "elapsed_s": 8847.51568515785}
+SOURCE_INVENTORY {"forwards": 2853, "unique_inputs": 2026, "elapsed_s": 8907.549194136634}
+SOURCE_INVENTORY {"forwards": 2873, "unique_inputs": 2042, "elapsed_s": 8969.507642563898}
+SOURCE_INVENTORY {"forwards": 2895, "unique_inputs": 2053, "elapsed_s": 9030.35532326065}
+SOURCE_INVENTORY {"forwards": 2914, "unique_inputs": 2068, "elapsed_s": 9092.40281913802}
+SOURCE_INVENTORY {"forwards": 2934, "unique_inputs": 2082, "elapsed_s": 9154.396509459708}
+SOURCE_INVENTORY {"forwards": 2954, "unique_inputs": 2096, "elapsed_s": 9217.765622047707}
+SOURCE_INVENTORY {"forwards": 2974, "unique_inputs": 2111, "elapsed_s": 9279.874500642996}
+SOURCE_INVENTORY {"forwards": 2995, "unique_inputs": 2122, "elapsed_s": 9340.513714425731}
+SOURCE_INVENTORY {"forwards": 3015, "unique_inputs": 2137, "elapsed_s": 9402.538897078019}
+SOURCE_INVENTORY {"forwards": 3035, "unique_inputs": 2153, "elapsed_s": 9464.471970138606}
+SOURCE_INVENTORY {"forwards": 3056, "unique_inputs": 2166, "elapsed_s": 9526.890518497676}
+SOURCE_INVENTORY {"forwards": 3076, "unique_inputs": 2181, "elapsed_s": 9588.113902803976}
+SOURCE_INVENTORY {"forwards": 3098, "unique_inputs": 2193, "elapsed_s": 9652.571942115668}
+SOURCE_INVENTORY {"forwards": 3118, "unique_inputs": 2208, "elapsed_s": 9714.627576302737}
+SOURCE_INVENTORY {"forwards": 3137, "unique_inputs": 2224, "elapsed_s": 9775.788644814864}
+SOURCE_INVENTORY {"forwards": 3158, "unique_inputs": 2236, "elapsed_s": 9836.777494169772}
+SOURCE_INVENTORY {"forwards": 3178, "unique_inputs": 2251, "elapsed_s": 9897.700460516848}
+SOURCE_INVENTORY {"forwards": 3199, "unique_inputs": 2263, "elapsed_s": 9957.758042593021}
+SOURCE_INVENTORY {"forwards": 3219, "unique_inputs": 2278, "elapsed_s": 10018.83649882581}
+SOURCE_INVENTORY {"forwards": 3238, "unique_inputs": 2294, "elapsed_s": 10079.914695300627}
+SOURCE_INVENTORY {"forwards": 3260, "unique_inputs": 2306, "elapsed_s": 10142.013372001704}
+SOURCE_INVENTORY {"forwards": 3280, "unique_inputs": 2321, "elapsed_s": 10203.737093035597}
+SOURCE_INVENTORY {"forwards": 3299, "unique_inputs": 2333, "elapsed_s": 10264.566987325903}
+SOURCE_INVENTORY {"forwards": 3319, "unique_inputs": 2348, "elapsed_s": 10325.816769024823}
+SOURCE_INVENTORY {"forwards": 3338, "unique_inputs": 2363, "elapsed_s": 10388.291423785966}
+SOURCE_INVENTORY {"forwards": 3360, "unique_inputs": 2374, "elapsed_s": 10448.957595687825}
+SOURCE_INVENTORY {"forwards": 3379, "unique_inputs": 2389, "elapsed_s": 10510.491055053659}
+SOURCE_INVENTORY {"forwards": 3399, "unique_inputs": 2404, "elapsed_s": 10571.429576755036}
+SOURCE_INVENTORY {"forwards": 3419, "unique_inputs": 2417, "elapsed_s": 10633.017697541974}
+SOURCE_INVENTORY {"forwards": 3438, "unique_inputs": 2431, "elapsed_s": 10694.17327048583}
+SOURCE_INVENTORY {"forwards": 3459, "unique_inputs": 2443, "elapsed_s": 10756.463011157699}
+SOURCE_INVENTORY {"forwards": 3479, "unique_inputs": 2457, "elapsed_s": 10819.907656166703}
+SOURCE_INVENTORY {"forwards": 3497, "unique_inputs": 2475, "elapsed_s": 10881.139204715844}
+SOURCE_INVENTORY {"forwards": 3515, "unique_inputs": 2493, "elapsed_s": 10941.763384010643}
+SOURCE_INVENTORY {"forwards": 3532, "unique_inputs": 2510, "elapsed_s": 11002.026041287929}
+SOURCE_INVENTORY {"forwards": 3550, "unique_inputs": 2528, "elapsed_s": 11064.082819886971}
+SOURCE_INVENTORY {"forwards": 3568, "unique_inputs": 2546, "elapsed_s": 11125.937540442683}
+SOURCE_INVENTORY {"forwards": 3586, "unique_inputs": 2564, "elapsed_s": 11186.97766612703}
+SOURCE_INVENTORY {"forwards": 3604, "unique_inputs": 2582, "elapsed_s": 11247.883005114738}
+SOURCE_INVENTORY {"forwards": 3622, "unique_inputs": 2600, "elapsed_s": 11309.981495085638}
+SOURCE_INVENTORY {"forwards": 3640, "unique_inputs": 2618, "elapsed_s": 11372.190261751879}
+SOURCE_INVENTORY {"forwards": 3658, "unique_inputs": 2636, "elapsed_s": 11434.134391839616}
+SOURCE_INVENTORY {"forwards": 3676, "unique_inputs": 2654, "elapsed_s": 11496.54028691398}
+SOURCE_INVENTORY {"forwards": 3694, "unique_inputs": 2672, "elapsed_s": 11559.28161498066}
+SOURCE_INVENTORY {"forwards": 3712, "unique_inputs": 2690, "elapsed_s": 11622.019245923962}
+SOURCE_INVENTORY {"forwards": 3730, "unique_inputs": 2708, "elapsed_s": 11683.232257452793}
+SOURCE_INVENTORY {"forwards": 3748, "unique_inputs": 2726, "elapsed_s": 11744.828704576008}
+SOURCE_INVENTORY {"forwards": 3766, "unique_inputs": 2744, "elapsed_s": 11806.598150540609}
+SOURCE_INVENTORY {"forwards": 3783, "unique_inputs": 2761, "elapsed_s": 11868.899362334982}
+SOURCE_INVENTORY {"forwards": 3800, "unique_inputs": 2778, "elapsed_s": 11929.504025361035}
+SOURCE_INVENTORY {"forwards": 3818, "unique_inputs": 2796, "elapsed_s": 11990.732616974972}
+SOURCE_INVENTORY {"forwards": 3836, "unique_inputs": 2814, "elapsed_s": 12053.215154021978}
+SOURCE_INVENTORY {"forwards": 3854, "unique_inputs": 2832, "elapsed_s": 12116.70464681182}
+SOURCE_INVENTORY {"forwards": 3871, "unique_inputs": 2849, "elapsed_s": 12179.118787236977}
+SOURCE_INVENTORY {"forwards": 3888, "unique_inputs": 2866, "elapsed_s": 12240.638693597633}
+SOURCE_INVENTORY {"forwards": 3905, "unique_inputs": 2883, "elapsed_s": 12301.620032900944}
+SOURCE_INVENTORY {"forwards": 3921, "unique_inputs": 2899, "elapsed_s": 12363.861625882797}
+SOURCE_INVENTORY {"forwards": 3937, "unique_inputs": 2915, "elapsed_s": 12424.869791217614}
+SOURCE_INVENTORY {"forwards": 3953, "unique_inputs": 2931, "elapsed_s": 12486.761701097712}
+SOURCE_INVENTORY {"forwards": 3971, "unique_inputs": 2949, "elapsed_s": 12549.767639518715}
+SOURCE_INVENTORY {"forwards": 3988, "unique_inputs": 2966, "elapsed_s": 12609.953208040912}
+SOURCE_INVENTORY {"forwards": 4007, "unique_inputs": 2985, "elapsed_s": 12673.217295445967}
+SOURCE_INVENTORY {"forwards": 4026, "unique_inputs": 3004, "elapsed_s": 12735.543070601765}
+SOURCE_INVENTORY {"forwards": 4045, "unique_inputs": 3023, "elapsed_s": 12798.789873401634}
+SOURCE_INVENTORY {"forwards": 4063, "unique_inputs": 3041, "elapsed_s": 12859.939813065808}
+SOURCE_INVENTORY {"forwards": 4082, "unique_inputs": 3060, "elapsed_s": 12922.388996114954}
+SOURCE_INVENTORY {"forwards": 4101, "unique_inputs": 3079, "elapsed_s": 12985.427768271882}
+SOURCE_INVENTORY {"forwards": 4120, "unique_inputs": 3098, "elapsed_s": 13048.201564562041}
+SOURCE_INVENTORY {"forwards": 4139, "unique_inputs": 3117, "elapsed_s": 13110.521450446919}
+SOURCE_INVENTORY {"forwards": 4158, "unique_inputs": 3136, "elapsed_s": 13171.582892189734}
+SOURCE_INVENTORY {"forwards": 4177, "unique_inputs": 3155, "elapsed_s": 13232.535943878815}
+SOURCE_INVENTORY {"forwards": 4196, "unique_inputs": 3174, "elapsed_s": 13293.211528029758}
+SOURCE_INVENTORY {"forwards": 4215, "unique_inputs": 3193, "elapsed_s": 13354.602127159946}
+SOURCE_INVENTORY {"forwards": 4233, "unique_inputs": 3211, "elapsed_s": 13415.187213604804}
+SOURCE_INVENTORY {"forwards": 4252, "unique_inputs": 3230, "elapsed_s": 13477.422416768037}
+SOURCE_INVENTORY {"forwards": 4271, "unique_inputs": 3249, "elapsed_s": 13538.324397291988}
+SOURCE_INVENTORY {"forwards": 4291, "unique_inputs": 3269, "elapsed_s": 13601.019227627665}
+SOURCE_INVENTORY {"forwards": 4310, "unique_inputs": 3288, "elapsed_s": 13663.573967379984}
+SOURCE_INVENTORY {"forwards": 4329, "unique_inputs": 3307, "elapsed_s": 13723.677817191929}
+SOURCE_INVENTORY {"forwards": 4349, "unique_inputs": 3327, "elapsed_s": 13786.57937770104}
+SOURCE_INVENTORY {"forwards": 4368, "unique_inputs": 3346, "elapsed_s": 13846.64445895888}
+SOURCE_INVENTORY {"forwards": 4387, "unique_inputs": 3365, "elapsed_s": 13908.203567049932}
+SOURCE_INVENTORY {"forwards": 4407, "unique_inputs": 3385, "elapsed_s": 13970.542176385876}
+SOURCE_INVENTORY {"forwards": 4426, "unique_inputs": 3404, "elapsed_s": 14031.6715798839}
+SOURCE_INVENTORY {"forwards": 4445, "unique_inputs": 3423, "elapsed_s": 14094.287530421745}
+SOURCE_INVENTORY {"forwards": 4462, "unique_inputs": 3440, "elapsed_s": 14156.407295358833}
+SOURCE_INVENTORY {"forwards": 4482, "unique_inputs": 3460, "elapsed_s": 14217.944305954035}
+SOURCE_INVENTORY {"forwards": 4503, "unique_inputs": 3481, "elapsed_s": 14278.295295251999}
+{
+  "status": "PASS",
+  "purpose": "SOURCE_INPUT_INVENTORY_ONLY",
+  "case": "h200_64",
+  "simulator_source": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "recorder": "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_source_inventory.py",
+  "elapsed_s": 14306.340294153895,
+  "actual_pricing_policy": "balanced",
+  "planned_source_count_policy": "position_cyclic",
+  "trace": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/data/processed_traces/canonical_fixed_6144_1024_req128_qps1/trace.csv",
+  "predictor_options": "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json",
+  "forwards": 4512,
+  "unique_inputs": {
+    "PREFILL": 5,
+    "DECODE": 3481
+  },
+  "widths": [
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "forwards": 195
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "forwards": 178
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "forwards": 331
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        8,
+        8,
+        8,
+        8
+      ],
+      "forwards": 606
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        16,
+        16,
+        16,
+        16
+      ],
+      "forwards": 2054
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        24,
+        24,
+        24,
+        24
+      ],
+      "forwards": 32
+    },
+    {
+      "role": "DECODE",
+      "source_physical_rows": [
+        32,
+        32,
+        32,
+        32
+      ],
+      "forwards": 92
+    },
+    {
+      "role": "PREFILL",
+      "source_physical_rows": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "forwards": 896
+    },
+    {
+      "role": "PREFILL",
+      "source_physical_rows": [
+        1,
+        1,
+        1,
+        6128
+      ],
+      "forwards": 32
+    },
+    {
+      "role": "PREFILL",
+      "source_physical_rows": [
+        1,
+        1,
+        6128,
+        1
+      ],
+      "forwards": 32
+    },
+    {
+      "role": "PREFILL",
+      "source_physical_rows": [
+        1,
+        6128,
+        1,
+        1
+      ],
+      "forwards": 32
+    },
+    {
+      "role": "PREFILL",
+      "source_physical_rows": [
+        6128,
+        1,
+        1,
+        1
+      ],
+      "forwards": 32
+    }
+  ],
+  "graph_modes": [
+    {
+      "role": "DECODE",
+      "modes": [
+        "FULL",
+        "FULL",
+        "FULL",
+        "FULL"
+      ],
+      "forwards": 3360
+    },
+    {
+      "role": "DECODE",
+      "modes": [
+        "PIECEWISE",
+        "PIECEWISE",
+        "PIECEWISE",
+        "PIECEWISE"
+      ],
+      "forwards": 128
+    },
+    {
+      "role": "PREFILL",
+      "modes": [
+        "FULL",
+        "FULL",
+        "FULL",
+        "FULL"
+      ],
+      "forwards": 896
+    },
+    {
+      "role": "PREFILL",
+      "modes": [
+        "NONE",
+        "NONE",
+        "NONE",
+        "NONE"
+      ],
+      "forwards": 128
+    }
+  ],
+  "gating_contexts": [
+    "standalone_legacy"
+  ],
+  "canonical_position_schedule_coverage": false,
+  "limitation": "Observed balanced schedule supplies profile demands; position pricing can change its schedule."
+}

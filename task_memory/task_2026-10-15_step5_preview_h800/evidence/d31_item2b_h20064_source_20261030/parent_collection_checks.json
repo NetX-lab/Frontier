@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "recorded_at_utc": "2026-10-30T11:32:17.055425+00:00",
+  "command": [
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-B",
+    "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/record_source01.py"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "memory_limit_kib": 8388608,
+  "timeout_s": 60,
+  "retained_file_hashes": 11,
+  "request_token_counts": "PASS",
+  "width_forward_conservation": "PASS",
+  "graph_forward_conservation": "PASS",
+  "linear_shape_reuse": "PASS",
+  "source_checkout_clean": true,
+  "coverage_script_unchanged": true,
+  "core_changes": false,
+  "fidelity_reused": "77/77",
+  "cache_equality_reused": "519/519",
+  "fidelity_rerun": false,
+  "source_restarted": false,
+  "coverage_repeated": false,
+  "platform_operations": 0
+}

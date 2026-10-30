@@ -1,0 +1,9 @@
+{
+  "status": "FAIL",
+  "purpose": "LOCAL_SHAPE_REUSE_RECEIPT_ONLY",
+  "error": "KeyError: argv; the ad hoc reader assumed the wrong producer command field",
+  "stage_changed": false,
+  "dry_run_repeated": false,
+  "platform_operations": 0,
+  "next_action": "Read the actual L2 producer command schema and correct the receipt reader"
+}

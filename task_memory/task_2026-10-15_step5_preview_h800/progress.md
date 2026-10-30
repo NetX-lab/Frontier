@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify original H20064 source completion and reuse existing L2 shapes; queue actual supplements behind the sole coverage collector. |
 | 2026-10-30 | Archive actual H20032 source-derived stage evidence and the exact five-package Pi submission list; retain original H20064 collection. |
 | 2026-10-30 | Record verified L2 packages, zero-submission OAuth failure and completed H20032 collection. |
 | 2026-10-30 | Verify MoE supplement selection and focused review; retain original collection and pending L2 linear measurements. |
@@ -269,6 +270,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b original H20064 source complete; actual supplements await sole coverage — 2026-10-30
+
+- completed — Original source02 session26050 exited0 with 128 requests, 917,504 total tokens, 131,072 output tokens and 4,512 forwards. It recorded 5 PREFILL and 3,481 DECODE unique inputs. Both width and graph-mode forward totals reconcile. Parent preserves 11 original file hashes. Report: `test_report_2026-10-30_item2b_h20064_source.md`; evidence: `evidence/d31_item2b_h20064_source_20261030`. No original source run was restarted.
+- completed — Existing L2 plans use attn_tp8, ffn_tp8 and moe_tp1. Both methods cover H20064's local PREFILL widths 1/6128 and DECODE widths 1/2/4/8/16/24/32. No additional L2 package is needed for these shapes. The first receipt reader failed with KeyError:argv; actual manifest field `arguments` was inspected, and the corrected reader passed once. The original error is retained; no frozen stage or native output changed.
+- in-progress — Sole original collector50581/PID2759170 runs coverage child PID2013904. Complete H20064 coverage receipt and summary remain pending; its script hash is unchanged. One CPU continuation, session90070/PID2130621 at `/data/ycfeng/tmp/d31_h20064_supplement_20261030_01`, waits for the original successful receipt, then uses the existing selector and stager only for actual missing P CUDA_EVENT, P KERNEL_ONLY and D KERNEL_ONLY inputs. It verifies the new stages and actual dry runs, with zero platform operations. Its memory/time limits are ulimit-v25165824 and timeout7200s. Inspect existing state, commands and logs before further action; do not duplicate this continuation.
+- blocked / pending — Current Pi openai login still requires restoration after existing invalid_grant; there was no new refresh attempt. The existing two L2 and three H20032 packages remain unsubmitted. Only successful H20064 stage verification may expand that list. Native count, samples, CV <=5%, held-out support, actual position schedule, routing, new inputs and clean G/E remain pending. Retain 77/77 fidelity, 519/519 cache equality, BF16 active error12.6176%, cadence-off, B and queue2. The progress checkpoint found no new drift; all six deferred topics remain parked.
 
 ## Item 2b actual H20032 supplement evidence and five packages ready — 2026-10-30
 

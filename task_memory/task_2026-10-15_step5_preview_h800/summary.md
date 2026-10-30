@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Verify original H20064 source completion and reuse existing L2 shapes; queue actual supplements behind the sole coverage collector. |
 | 2026-10-30 | Archive actual H20032 source-derived stage evidence and the exact five-package Pi submission list; retain original H20064 collection. |
 | 2026-10-30 | Record verified L2 stages, Pi login blocker and completed H20032 source/support collection. |
 | 2026-10-30 | Verify MoE supplement selection and focused review; retain original collection and pending L2 linear measurements. |
@@ -150,6 +151,8 @@ task. Read these first:
 - `progress.md`: the newest entries are at the top.
 
 ### Status in plain words
+
+- **Original H20064 source complete (October 30):** session26050 exited0 with 128 requests, 917,504 total tokens, 131,072 output tokens and 4,512 forwards; 5 PREFILL and 3,481 DECODE unique inputs. Width and graph counts reconcile. Existing L2 stages cover every H20064 local linear width, so no additional L2 package is needed. Original collector2759170 and child2013904 continue H20064 coverage. One CPU continuation90070/PID2130621 at `/data/ycfeng/tmp/d31_h20064_supplement_20261030_01` waits for its success, then selects and verifies actual missing native stages. Report: `test_report_2026-10-30_item2b_h20064_source.md`, with 11 retained file hashes. The current five-package Pi list remains unsubmitted; H20064 stages, native admission and new G/E are pending.
 
 - **L2 linear packages verified (October30):** clean16d83e79,7730 hashed payload files per role, four original dry runs and44 planned CSV rows. Both Pi invocations exited before tools/GPU; proxy handling is fixed, but current openai OAuth returns invalid_grant. Native timing/count/CV and G/E remain pending. See `test_report_2026-10-30_item2b_l2_linear_stage.md`.
 
@@ -326,10 +329,10 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Completed selector, L2 stages and actual H20032 stages are recorded. Reuse results; do not repeat staging, fits, fixtures,77/77 or519/519. Ready packages and prompt: `/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/{pi_ready_packages01.json,pi_submit_ready01.md}`.
-  2. Restore current Pi openai login,then resume the original session with the ready prompt. After exact duplicate/quota checks,submit only the2 L2+3 H20032 MoE packages,total5 non-preemptible H200. Collect native source/device/timing/count/CV evidence; no package has been submitted.
-  3. Both original128-request inventories are complete; preserve sole collector without restart and wait for complete H20064 coverage before necessary measured supplement selection. Verify actual position-priced schedule and routing after native count/sample/CV/held-out admission,then run cleanG/E. Keep BF16 active error12.6176% visible,B unchanged,queue2 and cadence off.
-  4. Original G/E w02 are collected and E rejects cadence. DP2 probe acceptance,moe_dp4_late_join,seven selector failures,FP8 warning,PREFILL output host time and simulator wall time stay deferred.
+  1. Reuse the completed selector, L2 stages and H20032 stages. Do not repeat stage verification, fits, fixtures, 77/77 fidelity or 519/519 cache equality. Ready list and prompt: `/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/{pi_ready_packages01.json,pi_submit_ready01.md}`.
+  2. Restore current Pi openai login, then resume the original session with the ready prompt. After exact duplicate and quota checks, submit only the two L2 and three H20032 packages, total five non-preemptible H200 GPUs. Collect native source, device, timing, count and CV evidence. None was submitted.
+  3. Preserve original collector2759170/child2013904 and the single CPU continuation90070/PID2130621. Inspect `/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/continuation_state.json` and its receipts. It waits for complete original coverage before selecting and verifying actual H20064 gaps. Add only its newly verified necessary packages to the GPU list; L2 local shapes are already covered. Actual position-schedule coverage and routing acceptance precede clean G/E. Keep BF16 active error12.6176% visible, B unchanged, queue2 and cadence off.
+  4. Original G/E w02 are collected and E rejects cadence. DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning, PREFILL output host time and simulator wall time remain deferred.
 
 ### Sub-task directories (`task_memory/`)
 

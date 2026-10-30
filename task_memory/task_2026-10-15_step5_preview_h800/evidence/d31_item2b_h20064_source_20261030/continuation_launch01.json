@@ -1,0 +1,21 @@
+{
+  "recorded_at_utc": "2026-10-30T11:30:08.637136+00:00",
+  "tool_session": 90070,
+  "pid": 2130621,
+  "command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/run_actual_supplements01.py"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "ulimit_v_kib": 25165824,
+  "log": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/run_actual_supplements01.log",
+  "state": "WAITING_ORIGINAL_COVERAGE",
+  "original_coverage_collector_pid": 2759170,
+  "coverage_repeated": false,
+  "source_restarted": false,
+  "platform_operations": 0
+}

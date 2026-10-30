@@ -1,0 +1,35 @@
+{
+  "recorded_at_utc": "2026-10-30T11:32:17.054797+00:00",
+  "processes": [
+    {
+      "pid": 2247895,
+      "running": false,
+      "command": null
+    },
+    {
+      "pid": 2759170,
+      "running": true,
+      "command": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py"
+    },
+    {
+      "pid": 2013904,
+      "running": true,
+      "command": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_coverage.py --inventory-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02 --analysis-dir /data/ycfeng/tmp/d31_item2b_analysis_20261029/resume02 --cache-root /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01 --output-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_64_coverage01"
+    },
+    {
+      "pid": 2130621,
+      "running": true,
+      "command": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_h20064_supplement_20261030_01/run_actual_supplements01.py"
+    }
+  ],
+  "coverage_receipt_exists": false,
+  "coverage_summary_exists": false,
+  "sole_coverage_collector_pid": 2759170,
+  "coverage_child_pid": 2013904,
+  "coverage_script_sha256": "af0138d3923ab28a35e3741c694c6a56733a9aad2f20739ca9775d9dec343b49",
+  "continuation_tool_session": 90070,
+  "continuation_pid": 2130621,
+  "continuation_root": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01",
+  "coverage_repeated": false,
+  "platform_operations": 0
+}

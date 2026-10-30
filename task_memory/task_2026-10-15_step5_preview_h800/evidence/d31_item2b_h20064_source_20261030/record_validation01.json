@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "recorded_at_utc": "2026-10-30T11:36:16.788332+00:00",
+  "retained_file_hashes": 11,
+  "json_records_parsed": 10,
+  "checkpoint_counts": {
+    "TODO": 7,
+    "PASS": 20,
+    "BLOCKED": 2
+  },
+  "checkpoint_sections": 4,
+  "drift_patterns": 7,
+  "maintained_documents": 5,
+  "source_checkout_clean": true,
+  "core_changes": false,
+  "fidelity_rerun": false,
+  "platform_operations": 0
+}

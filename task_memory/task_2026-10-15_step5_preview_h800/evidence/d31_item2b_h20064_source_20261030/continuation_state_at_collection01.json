@@ -1,0 +1,12 @@
+{
+  "case": "h200_64",
+  "started_at_utc": "2026-10-30T11:27:16.747921+00:00",
+  "purpose": "ORIGINAL_COVERAGE_THEN_ACTUAL_SUPPLEMENT_SELECTION_AND_STAGE",
+  "collector_original_pid": 2759170,
+  "source_original_pid": 2247895,
+  "source_restarted": false,
+  "coverage_repeated": false,
+  "platform_operations": 0,
+  "source": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "state": "WAITING_ORIGINAL_COVERAGE"
+}

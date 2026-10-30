@@ -1,0 +1,76 @@
+{
+  "purpose": "COMPLETED_H20064_SOURCE_AND_LINEAR_SHAPE_REUSE",
+  "retained_files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/inventory_summary.json",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/inventory_summary.json",
+      "sha256": "867a868bb76b45bbe825eaa0985fd2c0851460e15d603053925d8812f3f2248e",
+      "bytes": 4191
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/command.json",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/frontier_command.json",
+      "sha256": "c703ca7fad7cada8ee0839c6c4db042e1f1a1d9015a72dc8ccfe49c1ecf264b6",
+      "bytes": 6350
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02.log",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/original_source02.log",
+      "sha256": "83a858dd687146903cdaf478b9338ba74e8f6a50a035f2bd2282d37af1912866",
+      "bytes": 37892
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/run_inventory.sh",
+      "sha256": "a4651346ce3ca77c014472f9c095990ccca596e5f5891d88c201090d34a220f7",
+      "bytes": 844
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/linear_shape_reuse01.json",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/linear_shape_reuse01.json",
+      "sha256": "d64595741a27f846b1ea3ca542c17d162c099c8c02da224b36c5d4f3b7240dd4",
+      "bytes": 2283
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/linear_reuse_attempt01.json",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/linear_reuse_attempt01.json",
+      "sha256": "ac2448a28147bc041f752a056671e014a38d179e4272f12328645aabed45c68c",
+      "bytes": 336
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/check_linear_reuse01.py",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/check_linear_reuse01.py",
+      "sha256": "dbb1d208f546f16babbf9ca188f3fe9b141cb641a2273098bebe100e6d96c323",
+      "bytes": 3758
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/check_linear_reuse01.log",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/check_linear_reuse01.log",
+      "sha256": "d3e654c5360bc2a9a371c4f2cd7c16d1cec0bafb3e0f8121d06a096f3cb85764",
+      "bytes": 377
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/launch_receipt01.json",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/continuation_launch01.json",
+      "sha256": "64048ddf31343d445d45faafb0ec7b49eef30c49aa0eee3c5ee05e3029890980",
+      "bytes": 680
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/continuation_state.json",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/continuation_state_at_collection01.json",
+      "sha256": "93b9a402ca5cd1406c904409917a7df18dfaac01b219decd331d06ac3506e619",
+      "bytes": 411
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/run_actual_supplements01.py",
+      "retained": "evidence/d31_item2b_h20064_source_20261030/run_actual_supplements01.py",
+      "sha256": "57ea4104e2ccb6dc60ec62b56a2aa1787a650f8b5f9288eca6081edbc25aef6f",
+      "bytes": 10388
+    }
+  ],
+  "raw_inventory": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02",
+  "raw_coverage": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_coverage01",
+  "continuation_root": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01",
+  "native_timing_verified": false,
+  "admitted": false
+}

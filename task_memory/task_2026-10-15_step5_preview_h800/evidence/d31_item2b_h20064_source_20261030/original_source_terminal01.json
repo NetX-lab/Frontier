@@ -1,0 +1,21 @@
+{
+  "recorded_at_utc": "2026-10-30T11:32:17.054409+00:00",
+  "original_tool_session": 26050,
+  "original_pid": 2247895,
+  "source_exit_code": 0,
+  "source_status": "PASS",
+  "simulator_source": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "formal_requests": 128,
+  "total_tokens": 917504,
+  "output_tokens": 131072,
+  "forwards": 4512,
+  "unique_inputs": {
+    "PREFILL": 5,
+    "DECODE": 3481
+  },
+  "purpose": "BALANCED_SOURCE_INVENTORY_ONLY",
+  "source_restarted": false,
+  "canonical_position_schedule_coverage": false,
+  "new_ge_comparison": false,
+  "platform_operations": 0
+}
