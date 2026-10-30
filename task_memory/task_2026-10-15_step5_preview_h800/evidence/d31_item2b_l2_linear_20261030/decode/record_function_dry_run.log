@@ -1,0 +1,188 @@
+WARNING 18:30:20 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{
+  "profile_method": "record_function",
+  "num_tokens": [
+    48,
+    40,
+    32,
+    24,
+    16,
+    8,
+    4,
+    2,
+    1
+  ],
+  "models": {
+    "stepfun-ai/Step-5-Preview": {
+      "attention_family": "step5_attention",
+      "quantization": {
+        "quant_method": "fp8",
+        "weight_block_size": [
+          128,
+          128
+        ]
+      },
+      "plans": [
+        {
+          "tp_size": 1,
+          "sequence_parallel_moe_topology": null,
+          "enabled_ops": [
+            "input_layernorm",
+            "post_attention_layernorm",
+            "emb",
+            "input_cast",
+            "final_residual"
+          ],
+          "replicated_ops": [
+            "input_layernorm",
+            "post_attention_layernorm",
+            "emb",
+            "input_cast",
+            "final_residual"
+          ],
+          "padded_n_embd": 4096,
+          "padded_n_expanded_embd": 1536,
+          "operator_contracts": {
+            "input_layernorm": {
+              "operator_family_id": "memory",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            },
+            "post_attention_layernorm": {
+              "operator_family_id": "memory",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            },
+            "emb": {
+              "operator_family_id": "memory",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            },
+            "input_cast": {
+              "operator_family_id": "memory",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            },
+            "final_residual": {
+              "operator_family_id": "memory",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            }
+          },
+          "num_token_points": 9,
+          "skip_reasons": []
+        },
+        {
+          "tp_size": 8,
+          "sequence_parallel_moe_topology": null,
+          "enabled_ops": [
+            "input_layernorm",
+            "post_attention_layernorm",
+            "emb",
+            "input_cast",
+            "final_residual",
+            "step5_ffn_merge",
+            "mlp_up_proj",
+            "mlp_down_proj",
+            "mlp_act",
+            "share_expert_up_proj",
+            "share_expert_down_proj",
+            "share_expert_act"
+          ],
+          "replicated_ops": [
+            "input_layernorm",
+            "post_attention_layernorm",
+            "emb",
+            "input_cast",
+            "final_residual",
+            "step5_ffn_merge"
+          ],
+          "padded_n_embd": 4096,
+          "padded_n_expanded_embd": 13824,
+          "operator_contracts": {
+            "mlp_up_proj": {
+              "operator_family_id": "ffn",
+              "tensor_parallel_mode": "attention_tp",
+              "selected_tensor_parallel_size": 8,
+              "effective_ffn_width": 13824
+            },
+            "mlp_down_proj": {
+              "operator_family_id": "ffn",
+              "tensor_parallel_mode": "attention_tp",
+              "selected_tensor_parallel_size": 8,
+              "effective_ffn_width": 13824
+            },
+            "mlp_act": {
+              "operator_family_id": "ffn",
+              "tensor_parallel_mode": "attention_tp",
+              "selected_tensor_parallel_size": 8,
+              "effective_ffn_width": 13824
+            },
+            "share_expert_up_proj": {
+              "operator_family_id": "share_expert",
+              "tensor_parallel_mode": "attention_tp",
+              "selected_tensor_parallel_size": 8,
+              "effective_ffn_width": 1536
+            },
+            "share_expert_down_proj": {
+              "operator_family_id": "share_expert",
+              "tensor_parallel_mode": "attention_tp",
+              "selected_tensor_parallel_size": 8,
+              "effective_ffn_width": 1536
+            },
+            "share_expert_act": {
+              "operator_family_id": "share_expert",
+              "tensor_parallel_mode": "attention_tp",
+              "selected_tensor_parallel_size": 8,
+              "effective_ffn_width": 1536
+            },
+            "step5_ffn_merge": {
+              "operator_family_id": "step5_ffn",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            },
+            "input_layernorm": {
+              "operator_family_id": "memory",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            },
+            "post_attention_layernorm": {
+              "operator_family_id": "memory",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            },
+            "emb": {
+              "operator_family_id": "memory",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            },
+            "input_cast": {
+              "operator_family_id": "memory",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            },
+            "final_residual": {
+              "operator_family_id": "memory",
+              "tensor_parallel_mode": "replicated",
+              "selected_tensor_parallel_size": 1,
+              "effective_ffn_width": null
+            }
+          },
+          "num_token_points": 9,
+          "skip_reasons": []
+        }
+      ],
+      "profiled_steps": 18
+    }
+  }
+}

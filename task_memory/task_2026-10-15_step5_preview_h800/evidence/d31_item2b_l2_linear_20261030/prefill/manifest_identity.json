@@ -1,0 +1,15 @@
+{
+  "stage": "/data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/stage",
+  "manifest_sha256": "99ee9ea81cb2df535e4c96f440f4cc3d6be8d8da0f54f4e670286b7ad6e54d74",
+  "files": 7730,
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "tokens": [
+    1,
+    6128
+  ],
+  "native_timing_verified": false,
+  "admitted": false
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Record verified L2 stages, Pi login blocker and completed H20032 source/support collection. |
 | 2026-10-30 | Verify MoE supplement selection and focused review; retain original collection and pending L2 linear measurements. |
 | 2026-10-30 | Verify isolated MoE supplement staging and close frozen-payload review; retain the original inventories and sole collector. |
 | 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
@@ -149,13 +150,17 @@ task. Read these first:
 
 ### Status in plain words
 
-- **MoE supplement selection verified (October30):** exact launch keys and the joint ordered-count domain select actual source owners; prior support is not reissued as measured rows. Empty counts cannot prove unseen active accuracy, and symmetric/no-candidate partitions remain explicitly unverified. Final review0/0, current analysis pytest7/7, and only affected held-out dry runs288 planned cells. No core, price or G/E change. Original source02/collector remain active. Removed14 completed derived CSV duplicates (1.035GB); required caches/native raw evidence remain. Report: `test_report_2026-10-30_item2b_moe_selection.md`.
+- **L2 linear packages verified (October30):** clean16d83e79,7730 hashed payload files per role, four original dry runs and44 planned CSV rows. Both Pi invocations exited before tools/GPU; proxy handling is fixed, but current openai OAuth returns invalid_grant. Native timing/count/CV and G/E remain pending. See `test_report_2026-10-30_item2b_l2_linear_stage.md`.
+
+- **Actual H20032 source/coverage complete (October30):**128 requests,917504 total/131072 output tokens,4992 forwards;129924 queries,0 supported,9702 unique missing native partitions. The finite DP4 package does not cover this DP2 demand. Actual selectors and three source-derived stages are verified with six dry runs and13284 planned cells. Original H20064 and sole collector continue. Later position-schedule acceptance remains separate.
+
+- **MoE supplement selection verified (October30):** exact launch keys and the joint ordered-count domain select actual source owners; prior support is not reissued as measured rows. Empty counts cannot prove unseen active accuracy, and symmetric/no-candidate partitions remain explicitly unverified. Final review0/0, current analysis pytest7/7, and only affected held-out dry runs288 planned cells. No core, price or G/E change. Original H20032 source02 is now complete; H20064 and the sole collector continue. Removed14 completed derived CSV duplicates (1.035GB); required caches/native raw evidence remain. Report: `test_report_2026-10-30_item2b_moe_selection.md`.
 
 - **MoE supplement stager verified (October30):** `moe_curve_stage.py` uses existing stage owners for independent P/D and DP2/DP4 packages. Four constructed fixtures pass12 actual dry runs/5,184 planned cells. Frozen-stage review corrections pass two more dry runs, two invalid-output rejections and7,732/7,732 before/after file hashes. Final Standards/Spec have0 findings. This is stage capability only; original source02 inventories and sole collector50581 still run. No new GPU, price or G/E result. See `test_report_2026-10-30_item2b_moe_stage.md`.
 
 - **Source-support capability verified (October 30):** ordinary Spec review and locally completed Standards each report0 findings; the initial Standards service returned only HTTP429 failures. The full CLI passes on explicit constructed fixtures (336 DECODE support queries,288 PREFILL role rejections); this is not canonical acceptance. Original source02 runs remain protected, and one automatic collector (session50581) will inspect both complete128-request inventories once. Report: `test_report_2026-10-30_item2b_source_support.md`. No new G/E result.
 
-- **Source inventory running (October 30):** retained both original source02 processes at clean16d83e79; source01's optional routing-row KeyError is corrected without changing balanced prices. Both P/D roles are observed; complete128-request outputs remain pending. New `moe_curve_coverage.py` directly reproduces336/336 cached-native KERNEL_ONLY held-out support and preserves CUDA_EVENT missing bindings. Its final gap enumeration awaits those inventories. Step-5 does not enable prefill_hot. This inventory describes the observed balanced schedule; position-schedule coverage and routing acceptance remain later checks. No new G/E result.
+- **Source inventory progression (October 30):** H20032 source02 is complete at clean16d83e79 with128 requests and exact token counts. H20064 retains its original process; its complete summary is pending. The original optional routing-row correction leaves balanced prices unchanged. New `moe_curve_coverage.py` directly reproduces336/336 cached-native KERNEL_ONLY held-out support and preserves CUDA_EVENT missing bindings. Its final gap enumeration awaits those inventories. Step-5 does not enable prefill_hot. This inventory describes the observed balanced schedule; position-schedule coverage and routing acceptance remain later checks. No new G/E result.
 
 - **Native numerical evaluation complete (October 30):** KERNEL_ONLY fits seven partitions; 336/336 held-out queries are supported and count errors are zero. FP8/BF16 active maximum duration errors are 8.4460%/12.6176%. CUDA_EVENT retains 144/336 available predictions. A constructed valid-source probe at context6162 fails count-domain admission, so the finite DP4 package is not complete canonical coverage. No price or routing switch. See `test_report_2026-10-30_item2b_native_curves.md`.
 
@@ -320,10 +325,10 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Finite native collection/evaluation, source review, supplement stager, selector and existing fidelity are complete. Commit the verified selector/analysis step, then reuse these results and stop extending tools. Use `moe_curve_selection.py` only on actual completed coverage and `moe_curve_stage.py` for new measured supplements.
-  2. Collect the existing H20032/H20064 source02 inventories through the already started collector50581; do not restart inventories or duplicate the collector. Enumerate the selected topology/role/family/width gaps, exact physical/live source keys and ordered-count directions with the cached models. Step uses standalone_legacy gating; prefill_hot is not reachable. Collect only the required operator cells through the reviewed path. Observed balanced-schedule support is the initial demand check; verify the later position-priced schedule before accepting the routing switch.
-  3. In parallel with original inventory collection, complete the already required L2 linear remeasurement using existing profile commands; stage04 measured MoE only. Establish all required profile quality/support before routing and clean G/E. BF16 active held-out error remains visible, B stays unchanged, and Item5 residual remains open without repeating its completed diagnostics.
-  4. Original G/E w02 are fully collected and E rejects cadence, so cadence stays off. DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning, PREFILL output host time and simulator wall time remain deferred.
+  1. Selector step `b8600b8a` and L2 stage checks are complete. Reuse results; do not repeat fits, fixtures,77/77 or519/519. Preserve the two verified L2 packages while current Pi openai login is restored; neither was submitted.
+  2. H20032 actual source/coverage is complete. Preserve verified P CUDA_EVENT/P KERNEL_ONLY/D KERNEL_ONLY stages and their actual dry-run receipts; collect their native rows through Pi once login is restored. Unavailable non-exact active candidates remain unverified. Preserve original H20064 inventory and sole collector without restart.
+  3. Through Pi, measure required operators; verify source/count identity, samples, CV <=5%, held-out support and later position-priced schedule. Then accept routing and run clean G/E. Keep BF16 active error visible, B unchanged, queue2 and cadence off.
+  4. Original G/E w02 are collected and E rejects cadence. DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning, PREFILL output host time and simulator wall time stay deferred.
 
 ### Sub-task directories (`task_memory/`)
 

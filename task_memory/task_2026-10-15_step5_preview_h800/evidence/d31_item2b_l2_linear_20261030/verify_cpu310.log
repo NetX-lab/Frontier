@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_l2_linear_20261030_01/verify_stage.py", line 91, in <module>
+    results = list(pool.map(dry_run, tasks))
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/concurrent/futures/_base.py", line 621, in result_iterator
+    yield _result_or_cancel(fs.pop())
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/concurrent/futures/_base.py", line 319, in _result_or_cancel
+    return fut.result(timeout)
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/concurrent/futures/_base.py", line 458, in result
+    return self.__get_result()
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/concurrent/futures/_base.py", line 403, in __get_result
+    raise self._exception
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/concurrent/futures/thread.py", line 58, in run
+    result = self.fn(*self.args, **self.kwargs)
+  File "/data/ycfeng/tmp/d31_l2_linear_20261030_01/verify_stage.py", line 78, in dry_run
+    assert result['num_tokens'] == manifest['linear_plan']['num_tokens']
+AssertionError

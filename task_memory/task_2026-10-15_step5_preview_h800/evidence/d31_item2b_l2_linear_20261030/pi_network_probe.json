@@ -1,0 +1,17 @@
+[
+  {
+    "label": "existing env native fetch",
+    "exit_code": 1,
+    "output": "{\"error\":\"fetch failed\",\"cause\":\"UND_ERR_CONNECT_TIMEOUT\"}"
+  },
+  {
+    "label": "same route NODE_USE_ENV_PROXY=1",
+    "exit_code": 0,
+    "output": "{\"status\":403}"
+  },
+  {
+    "label": "proxy initialization source",
+    "exit_code": 1,
+    "output": ""
+  }
+]

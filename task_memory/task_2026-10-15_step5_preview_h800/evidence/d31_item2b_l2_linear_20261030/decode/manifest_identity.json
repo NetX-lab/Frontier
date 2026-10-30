@@ -1,0 +1,22 @@
+{
+  "stage": "/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage",
+  "manifest_sha256": "d67a8c32565168010228e8feacdb2b96deddc45b0b1111197a3a39c2d9bd28df",
+  "files": 7730,
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "tokens": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    24,
+    32,
+    40,
+    48
+  ],
+  "native_timing_verified": false,
+  "admitted": false
+}

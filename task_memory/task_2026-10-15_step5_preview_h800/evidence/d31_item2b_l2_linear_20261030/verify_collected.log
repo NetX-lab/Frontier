@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "dry_runs": 4,
+  "expected_csv_rows_total": 44,
+  "native_timing_verified": false,
+  "admitted": false,
+  "platform_operations": 0
+}

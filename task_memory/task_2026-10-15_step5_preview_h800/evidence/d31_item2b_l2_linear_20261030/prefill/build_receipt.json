@@ -1,0 +1,23 @@
+{
+  "stage": "/data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/stage",
+  "run_id": "item2b_l2_linear_prefill_20261030_01",
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "role": "PREFILL",
+  "tokens": [
+    1,
+    6128
+  ],
+  "files": 7730,
+  "manifest_sha256": "99ee9ea81cb2df535e4c96f440f4cc3d6be8d8da0f54f4e670286b7ad6e54d74",
+  "expected_rows_per_method": 4,
+  "gpus": 1,
+  "preemptible": false,
+  "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01",
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "created_at_utc": "2026-10-30T10:28:10.684682+00:00",
+  "native_timing_verified": false,
+  "platform_operations": 0
+}

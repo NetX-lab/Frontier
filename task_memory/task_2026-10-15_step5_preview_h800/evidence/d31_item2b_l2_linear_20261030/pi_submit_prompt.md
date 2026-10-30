@@ -1,0 +1,33 @@
+Continue the authorized Frontier D31 Item2b L2 linear measurements. You own local GPU submission, exact-job monitoring and artifact collection only. Read /data/ycfeng/stepcode-codex-home/.stepcode/codex/skills/stepmind-gpu-worker/SKILL.md and /data/ycfeng/stepfun-env-handbook/stepmind-python-rjob.md before platform operations. All GPU operations must use local personal i-fengyicheng Python RJobBackend/RJobClient with STEPMIND_BACKEND=rjob. Local brainctl/rlaunch/jlaunch/standalone rjob CLI is prohibited. Never print credentials, environment dumps or secret-bearing API payloads. Begin user-facing updates with boss YC.
+
+The user explicitly authorizes D31 H200 jobs within 64 simultaneous GPUs, all non-preemptible on step_main. Submit exactly these TWO already verified packages, each one isolated H200, replica1, 8 CPUs, mem_gb32 (32000Mi). Total new allocation is 2 GPUs. No prior task GPU job remains active according to completed receipts. Other sessions' jobs are out of scope. Do not operate on any original stage04 or restart local inventory/coverage processes.
+
+Root: /data/ycfeng/tmp/d31_l2_linear_20261030_01
+Verification: root/verification.json, status PASS, four actual dry runs collected, 44 planned CSV rows in total. Tokens, methods, TP/operator plans and every frozen file match. CPU CLI verification uses the existing Python3.10 runtime; unchanged offline_site is for image Python3.12 and was previously checked in the same image. Source remains clean at 16d83e797ec6f8d6c2041f97455a94a1e8f3212e in /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7. Stage packages reuse the reviewed L2 code and repaired offline dependencies. No source, profile table or predictor option change is authorized here.
+
+Package 1:
+- Stage: /data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/stage
+- Run ID: item2b_l2_linear_prefill_20261030_01
+- Output: /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01
+- Ops: /data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/ops
+- PREFILL linear tokens1,6128; two methods cuda_event and record_function; 4 CSV rows per method, 8 total.
+
+Package 2:
+- Stage: /data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage
+- Run ID: item2b_l2_linear_decode_20261030_01
+- Output: /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01
+- Ops: /data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/ops
+- DECODE linear tokens1,2,4,8,16,24,32,40,48; two methods; 18 CSV rows per method, 36 total.
+
+Each stage has 7,730 immutable payload files plus manifest.json and binds the D31.3 position-cyclic image:
+hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee
+Native source preflight verifies the installed image-source receipt and 53 serving pins. Worker methods use the existing run_on_worker.sh. There is no MoE, attention, serving, collective or whole-step command. All selected widths came from complete H20032 actual source inventory; complete H20064 demand coverage remains pending. Do not claim canonical position-schedule coverage or admit prices.
+
+Procedure:
+1. Inspect each manifest and matching verification.json. Confirm source/image, 1H200/step_main/non-preemptible, current-host NFS source mount, commands and unique run ID. One bounded personal/current-workspace duplicate check for both exact run IDs is enough. No broad filesystem/script search or unrelated logs. Reuse the established ops scripts from /data/ycfeng/tmp/step5_item2b_curves_20261029_04/ops/ (duplicate_check.py, launch_once.py, inspect_exact.py) with only this run's exact path/name substitutions where useful. Do not copy submission markers or alter old scripts. Avoid creating another generalized monitoring framework.
+2. Submit each package ONCE from its current local stage using its unchanged submit_with_env.sh. It sources the existing /data/ycfeng/tmp/step5_native_pd_r1/stepmind_env.sh; do not print that file. Record launcher/supervisor PID and Job Create's exact name immediately in each ops/submission.json. Keep the launcher alive while queued and during execution. Do not put a short timeout around launchers or kill them to stop workers. Instantaneous free-capacity zero or query failure does not require a replacement or larger allocation. Continue an existing matching job rather than duplicating it. The two independent packages may run concurrently.
+3. Use /data/ycfeng/tmp/stepmind-env/bin/python for exact-job personal API reads. Record creator=i-fengyicheng, charged group, non-preemptible label, imageID, GPU resource shape, current-machine NFS mount, worker nvidia-smi/runtime and native-source-preflight. Preserve platform NCCL_* values. Read-only inspections use timeout60s and scoped API requests; showmount, if actually needed, timeout15s. No worker package installation is expected or authorized as normal execution.
+4. Monitor each exact job and its two producer commands through terminal status. Write sanitized status_latest.json/status_history.jsonl and selected business progress. Auxiliary checks are non-blocking. Do not kill a healthy job or its independent companion because a harness check fails. No automatic resubmission. Follow the skill's failure RCA for Failed, unexpected Stopped or unexplained SIGTERM, preserving the first traceback and exact initiating evidence. Any genuinely required and authorized stop uses ONLY /data/ycfeng/steptron/playground/users/ycfeng/tools/rjob_stop.sh for this exact task-owned job; no other stop mechanism.
+5. Collect the exact job's completed CSVs, metadata and two worker logs to its ops/artifacts while preserving the original cloud output. Verify local/cloud hashes and record missing artifacts. Large complete traces stay on the personal cloud with exact paths; do not duplicate unnecessary large files. Cloud access is confined to /mnt/codesign-exp/ycfeng, or /mnt/ws-jfs/ycfeng on ssh shai-ycfeng. Never read or write other cloud directories. Record platform/container state, launcher terminal, image/runtime/source identity, observed CSV row counts, preserved native facts and failures in each ops/result.json and ops/summary.md. Write root/ops_summary.json mapping both results.
+
+Do not edit source, frozen packages, predictor options, task docs, or existing inventories. The parent owns numerical count/sample/CV admission, comparisons and commits. A completed command is not numerical PASS. Proceed through terminal collection without asking for approval. On a true auth/submission problem, report it immediately; otherwise keep doing the authorized operations. No further GPU campaign or replacement is authorized by this prompt.

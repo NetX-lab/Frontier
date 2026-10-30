@@ -1,9 +1,10 @@
-# Handoff prompt: Step-5-Preview calibration (D31), continue from 2026-10-29
+# Handoff prompt: Step-5-Preview calibration (D31), continue from 2026-10-30
 
 ## Modification History
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Record completed L2 stage checks and H20032 collection; preserve Pi login blocker and original H20064 collector. |
 | 2026-10-30 | Verify MoE supplement selection and focused review; retain original collection and pending L2 linear measurements. |
 | 2026-10-30 | Verify isolated MoE supplement staging and close frozen-payload review; retain the original inventories and sole collector. |
 | 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
@@ -44,13 +45,15 @@
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — selector verified; actual collection and measurement next (2026-10-30)
+## Current continuation — L2 stages verified; H20032 collection complete; Pi login required (2026-10-30)
 
-`moe_curve_selection.py` and explicit-family/optional-pair analysis are verified. Current analysis pytest7/7, final active-empty DP2/DP4 negative checks pass, review0/0, and affected held-out dry runs cover288 planned cells. Input receipts/failed auxiliary attempts are retained in `evidence/d31_item2b_moe_selection_20261030`; check-progress identifies and stops D2 auxiliary retries. Commit this tests/docs step, then do not repeat fits, fixtures, core77/77 or519/519 checks. No new native/G/E result. Only14 disposable admitted CSV duplicates were removed; original native data/models remain.
+Selector code is committed at b8600b8a; review/checks are complete. Read git HEAD for the latest documentation commit. Reuse77/77/519/519; no core change or new G/E. Two verified L2 packages are at `/data/ycfeng/tmp/d31_l2_linear_20261030_01/{prefill,decode}/stage`, clean16d83e79,7730 payload files per package, four actual dry runs and44 planned rows. Verification.json is PASS, native_timing_verified=false/admitted=false. See test_report_2026-10-30_item2b_l2_linear_stage.md and evidence/d31_item2b_l2_linear_20261030.
 
-Keep original source02 sessions27426/26050, PIDs2247848/2247895, clean16d83e79 and options05. Keep sole collector50581/PID2759170 at `/data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py`; never duplicate or change its hash-bound coverage script. At18:15:57HKT prefixes are4,909/3,338 forwards, not completed requests; full summaries/coverage are pending. Require128 requests,917504 total tokens,131072 output tokens per case. Use actual complete coverage for role/family/width selection; zero/symmetric/non-exact evidence flags remain pending until measured. Constructed entry envelopes are never GPU input.
+Pi01a18c5e-dcbe-7424-aa7c-28e6ca3d74ab ended37033/4085 with exit1 before tools/GPU. NODE_USE_ENV_PROXY=1 fixes native Node fetch on the existing route; current openai OAuth now returns HTTP400 invalid_grant. Current Pi and existing OCX OpenAI entries are expired. Restore existing Pi openai login, then resume this exact session; inspect duplicate/submission receipts before one-time submissions. Both ops/submission.json are absent. Original/resume prompts and sanitized zero-operation receipts are in the L2 scratch root. Stop refresh retries; preserve stages and shared configuration.
 
-Next: collect actual source/support; select necessary actual supplements; new `moe_curve_stage.py` stage, verify/dry run, Pi submission, count/CV/held-out admission, actual position-schedule support, routing and cleanG/E. In parallel, the existing L2 linear remeasurement remains pending because stage04 measured MoE only; reuse existing commands/worker instead of another tooling campaign. Cadence stays off, B unchanged, queue2 retained. Six deferred items remain deferred.
+H20032 source02 is complete:128 requests,917504 total/131072 output tokens,4992 forwards. Original sole collector completed H20032 coverage at10:49:21UTC:129924 queries,0 supported,9702 unique missing native partitions. Actual selectors completed in `/data/ycfeng/tmp/d31_h20032_supplement_20261030_01`; P CUDA_EVENT/P KERNEL_ONLY/D KERNEL_ONLY packages are verified with six actual dry runs and13284 planned cells. Their stages and receipts are under that root; preserve them for the one-time Pi measurements. Constructed_entry fixtures never become GPU inputs. Unavailable non-exact active candidates stay unverified.
+
+Preserve original H20064 session26050/PID2247895 and collector50581/PID2759170 at `/data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py`. Never restart inventories or duplicate/change the collector/hash-bound coverage script. H20064 complete summary/coverage remain pending. Actual native count/CV/held-out support precedes later position schedule, routing and cleanG/E. Keep cadence off, B unchanged, queue2 and six deferred topics parked.
 
 ## Previous continuation — supplement stager verified; return to original input collection (2026-10-30)
 

@@ -1,0 +1,21 @@
+{
+  "recorded_at_utc": "2026-10-30T10:52:04.529618+00:00",
+  "tool_session": 4085,
+  "exit_code": 1,
+  "pi_session": "/data/ycfeng/tmp/d31_l2_linear_20261030_01/pi_sessions/2026-10-30T10-33-09-566Z_01a18c5e-dcbe-7424-aa7c-28e6ca3d74ab.jsonl",
+  "same_session_resumed": true,
+  "process_environment_change": {
+    "NODE_USE_ENV_PROXY": "1"
+  },
+  "shared_configuration_changed": false,
+  "tool_calls": 0,
+  "submission_receipts": 0,
+  "platform_operations": 0,
+  "error": {
+    "timestamp": "2026-10-30T10:42:32.096Z",
+    "error": "OAuth refresh failed for openai: OpenAI OAuth token request failed (400): {\n  \"error\": \"invalid_grant\"\n}"
+  },
+  "network_cause_resolved": true,
+  "remaining_blocker": "Current Pi openai OAuth refresh was rejected with HTTP400 invalid_grant. Existing Pi and OCX OpenAI tokens are expired; no automatic provider/account change is made.",
+  "next_action": "Restore the existing Pi openai login, then resume this session and the exact two frozen packages."
+}

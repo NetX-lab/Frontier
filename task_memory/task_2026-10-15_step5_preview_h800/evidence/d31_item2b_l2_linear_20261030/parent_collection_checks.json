@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "command": "ulimit -v 8388608; timeout 60s /usr/bin/python3 - (inline evidence/document collection audit)",
+  "evidence_hashes": 23,
+  "json_parses": 14,
+  "maintained_documents": 6,
+  "checkpoint_sections": 4,
+  "task_whitespace_exit": 0,
+  "clean_source_checkout": true,
+  "native_rows_admitted": 0,
+  "platform_operations": 0,
+  "fidelity_rerun": false
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-30 | Record verified L2 packages, zero-submission OAuth failure and completed H20032 collection. |
 | 2026-10-30 | Verify MoE supplement selection and focused review; retain original collection and pending L2 linear measurements. |
 | 2026-10-30 | Verify isolated MoE supplement staging and close frozen-payload review; retain the original inventories and sole collector. |
 | 2026-10-30 | Close source-support review and constructed CLI verification; retain original source02 runs with one automatic coverage collector. |
@@ -268,6 +269,15 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Item 2b L2 linear packages verified; Pi login blocks submission — 2026-10-30
+
+- completed — Existing profile owners at clean16d83e79 built PREFILL widths1/6128 and DECODE widths1/2/4/8/16/24/32/40/48 from complete H20032 source02. Each package has7730 hashed payload files,1H200,step_main,non-preemptible. Four original CPU dry runs passed;44 planned CSV rows. Dry runs and core/fidelity tests were not repeated. Both manifest hashes still match.
+- completed / preserved auxiliary failures — Removed Python path and ascending-token assertion failures were already resolved with runtime Python3.10 and collection of original outputs. Original logs and both verifier versions are in evidence/d31_item2b_l2_linear_20261030; native timings remain uncollected.
+- blocked / Pi login — Original37033/Pi01a18c5e-dcbe-7424-aa7c-28e6ca3d74ab exited1 before tools. A public Node fetch test isolated missing proxy handling; process-local NODE_USE_ENV_PROXY=1 resolves connectivity. Same session resumed in4085 and exited1 with HTTP400 invalid_grant, still0 tools/0 platform operations. Current Pi and existing OCX OpenAI entries are expired. Restore current Pi openai login; stop refresh retries. No stage/shared configuration changed.
+- completed / original H20032 collection — Source02 PASS:128 requests,917504 total/131072 output tokens,4992 forwards. Sole collector completed coverage at10:49:21UTC, exit0:129924 queries,0 supported,9702 unique missing native partitions. Actual P CUDA_EVENT/P KERNEL_ONLY/D KERNEL_ONLY selectors completed under /data/ycfeng/tmp/d31_h20032_supplement_20261030_01. Inputs remain unadmitted; three required stages passed six actual dry runs and13284 planned cells using existing owners.
+- in-progress — Original H20064 session26050/PID2247895 and sole collector50581/PID2759170 stay protected. H20064 complete128-request summary/coverage remain pending. No restart, duplicate collector or hash-bound script change.
+- pending — Preserve verified H20032 stages, restore Pi login and collect required measurements, verify count/sample/CV/support, then actual position schedule → routing → cleanG/E. Retain77/77,519/519, cadence-off, B and queue2. See test_report_2026-10-30_item2b_l2_linear_stage.md.
+
 ## Item 2b supplement selection verified — 2026-10-30
 
 - completed — Tests-only selector preserves exact source physical/live/context launches and both empty kinds, validates every input through actual source counts, and uses the existing joint ordered-count domain. Prior support remains planning-only. Analysis accepts explicit collected methods and optional pairs while preserving missing-method and native admission checks.
@@ -275,7 +285,7 @@
 - completed / auxiliary failure resolution — Counterexample scripts first used a nonexistent model attribute and dictionary slicing; equality checks confused tuple/list representations before revealing an actual held-out selection change. The first dry-run receipt writer then parsed a warning as JSON and canceled its uncollected companion. Preserved all errors; read the actual profiler output, recovered the already successful CUDA_EVENT child, and ran only the uncollected RECORD_FUNCTION companion. Final outputs match current inputs. Stop auxiliary retry work; see `check_progress_2026-10-30_item2b_moe_selection.md` (D2 execution drift).
 - completed / storage — Removed14 completed entry-derived admitted CSV duplicates,1,035,041,294bytes, under this step's scratch only. Exact hashes/paths in `evidence/d31_item2b_moe_selection_20261030/derived_csv_cleanup.json`. Native raw evidence, original fitted caches and active inventory inputs remain.
 - in-progress — Original source02 sessions27426/26050, Python2247848/2247895, and sole collector50581/Python2759170 are unchanged. At18:15:57HKT prefixes are4,909/3,338 forwards from clean16d83e79; no complete summaries/coverage receipts. Snapshot and source hashes are retained in the evidence directory. These prefixes are not completed-request counts.
-- pending / next — Commit this verified step; stop extending tools. Preserve original collection → actual required MoE supplement → new stage verify/dry run/Pi → admitted support and actual position schedule → routing and cleanG/E. In parallel, inspect and complete the existing L2 linear remeasurement requirement; finite stage04 only measured MoE. No core/profile/options change, no GPU submission and no new G/E;77/77 and519/519 are reused, B unchanged and cadence off.
+- completed / commit — Selector step committed atb8600b8a; stop extending tools. Preserve original collection → actual required MoE supplement → new stage verify/dry run/Pi → admitted support and actual position schedule → routing and cleanG/E. In parallel, inspect and complete the existing L2 linear remeasurement requirement; finite stage04 only measured MoE. No core/profile/options change, no GPU submission and no new G/E;77/77 and519/519 are reused, B unchanged and cadence off.
 
 ## Item 2b isolated MoE stage capability verified — 2026-10-30
 
