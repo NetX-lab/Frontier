@@ -1,0 +1,21 @@
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_pcsampling.h:146:   * modified or freed until post processing of all the records is done. Once done, it is user’s responsibility to
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:633:   * A process.
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:635:  CUPTI_ACTIVITY_OBJECT_PROCESS  = 1,
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:667:   * A process object requires that we identify the process ID. A
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:668:   * thread object requires that we identify both the process and
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:672:    uint32_t processId;
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:785:   * in MPS (Multi-Process Service) environment.
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:1323:   * Collect unified memory counter for single process on one device
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:1325:  CUPTI_ACTIVITY_UNIFIED_MEMORY_COUNTER_SCOPE_PROCESS_SINGLE_DEVICE = 1,
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:1328:   * Collect unified memory counter for single process across all devices
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:1330:  CUPTI_ACTIVITY_UNIFIED_MEMORY_COUNTER_SCOPE_PROCESS_ALL_DEVICES = 2,
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:1374:   * multiple processors and has to be constantly migrated around
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:1384:   * one of the contending processors for a specific period of time,
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:1385:   * so that the other processor can run at full-speed.
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h:1392:   * to a processor for a specific period of time. One of the contending
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_pmsampling.h:84:    /// The sample interval (set in the struct CUpti_PmSampling_SetConfig_Params) is in terms of nanoseconds.
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_pmsampling.h:131:    /// [in] For the trigger mode `CUPTI_PM_SAMPLING_TRIGGER_MODE_GPU_SYSCLK_INTERVAL`, sampling interval
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_pmsampling.h:133:    /// sampling interval is in nanoseconds.
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_pmsampling.h:149: * \brief Set the configuration for PM sampling like sampling interval, maximum number of samples
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_pmsampling.h:234: * periodically based on trigger type and sampling interval passed in CUpti_PmSampling_SetConfig_Params.
+/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_pmsampling.h:294:    /// \ref CUpti_PmSampling_SetConfig_Params or reduce the sampling interval.

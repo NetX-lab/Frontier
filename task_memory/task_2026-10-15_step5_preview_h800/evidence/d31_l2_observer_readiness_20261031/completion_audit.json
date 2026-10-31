@@ -1,0 +1,26 @@
+{
+  "date": "2026-10-31",
+  "status": "READINESS_DELIVERABLE_COMPLETE",
+  "observer_status": "NOT_READY",
+  "cross_context_coverage": "UNKNOWN",
+  "executable_diagnostic_command": null,
+  "python_version": "3.10.6",
+  "report_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_l2_observer_readiness.md",
+  "report_sha256": "eeb6bf5cdfa0fe343b28f7ebc8ec300af5d66bd29d0d25f0368365f4daae2014",
+  "evidence_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031",
+  "indexed_local_images": 0,
+  "indexed_containerd_images": 0,
+  "cloud_directories_read": 5,
+  "cloud_matching_facilities": 0,
+  "gpu_operations": 0,
+  "large_downloads": 0,
+  "old_artifact_writes": 0,
+  "main_doc_core_writes": 0,
+  "git_stage_or_commit": false,
+  "preserved_errors": [
+    "containerd_namespaces_stderr.txt",
+    "installed_profiler_packages_stderr.txt",
+    "stage_facility_references_stderr.txt",
+    "prior_local_image_readiness01.json"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "nsys": null,
+  "nvprof": null,
+  "ncu": null,
+  "compute-sanitizer": null,
+  "cupti_trace": null,
+  "docker": "/usr/bin/docker",
+  "ctr": "/usr/bin/ctr",
+  "nerdctl": null,
+  "perf": null,
+  "bpftrace": null
+}

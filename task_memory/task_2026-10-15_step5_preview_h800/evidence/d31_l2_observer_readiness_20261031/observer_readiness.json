@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-31",
+  "status": "NOT_READY",
+  "target": {
+    "role": "DECODE",
+    "tp": 1,
+    "num_tokens": 2,
+    "method": "KERNEL_ONLY",
+    "operator": "final_residual"
+  },
+  "existing_facility_identified": false,
+  "cross_process_all_gpu_context_coverage": "UNKNOWN",
+  "microsecond_other_context_overlap_discriminator_ready": false,
+  "local_nsight_profiler_binaries_found": false,
+  "docker_images": 0,
+  "containerd_namespaces": {
+    "moby": 0,
+    "moby_history": 0
+  },
+  "existing_cupti": "Headers/API version26 (CUDA12.8) and libraries found in openmopd-py312; no complete collector identified",
+  "ray_plugin": "Wrapper invokes external nsys; no bundled executable identified; plugin not executed",
+  "stage_collector": "RecordFunctionTracer enters torch.profiler in the producer, exports a Chrome trace and correlates launches to kernel records; no external other-process collector is established",
+  "personal_cloud_check": "Five exact directory metadata reads; no observer/tool-name hits; not an exhaustive search of private storage or nested unrelated jobs",
+  "needed_before_executable_diagnostic": [
+    "Exact existing executable or already-present image and version/digest.",
+    "An existing capture mode proven to include other CUDA processes/contexts on the same GPU, not merely target-process CUDA tracing.",
+    "Kernel/context or process identity, start/end timestamps and complete coverage adequate for the approximately1-3us target intervals, plus dropped-record/coverage evidence.",
+    "Known existing permission and device/driver support for that capture mode; do not change node controls here.",
+    "A compatible existing path that observes the unchanged original KO producer boundaries without silently replacing the original torch.profiler or changing timer/L2 behavior."
+  ],
+  "minimal_next_step": "Obtain one exact already-existing observer path and its version/help/coverage/permission evidence from the main-owned worker or installation index, within a separately authorized read-only scope. Only then can a concrete one-case command be specified and reviewed. If none is available, leave the overlap hypothesis UNKNOWN and keep the L2 measurements withheld. No ordinary retest or fabricated capture command substitutes for this prerequisite.",
+  "executable_gpu_diagnostic_command": null,
+  "no_gpu_submission_or_control": true,
+  "no_large_image_pull_or_download": true,
+  "no_credentials_output": true,
+  "no_generalized_collector_implementation": true,
+  "old_committed_artifacts_mutated": false,
+  "core_or_shared_docs_mutated": false,
+  "git_stage_or_commit": false
+}

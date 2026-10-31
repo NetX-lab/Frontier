@@ -1,0 +1,9 @@
+{
+  "command": "ulimit -Sv 31457280\ntimeout 60s ssh -o BatchMode=yes -o ConnectTimeout=15 shai-ycfeng 'ulimit -Sv 31457280; timeout 60s python3 -' < task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/inspect_personal_cloud_metadata.py > task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/personal_cloud_metadata.json 2> task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/personal_cloud_metadata_stderr.txt",
+  "exit_code": 0,
+  "download_type": "Small directory metadata JSON only",
+  "large_file_download": false,
+  "cloud_file_contents_read": false,
+  "cloud_mutation": false,
+  "credential_output": false
+}

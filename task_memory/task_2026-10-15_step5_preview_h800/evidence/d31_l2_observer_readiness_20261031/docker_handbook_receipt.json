@@ -1,0 +1,6 @@
+{
+  "path": "/data/ycfeng/stepfun-env-handbook/docker.md",
+  "read_before_docker_commands": true,
+  "sha256": "136ad60369c001514900539f6208a91f4261d54fae287358f64e3aa6d2af8397",
+  "docker_commands_used": "Only image index read; no container run/pull/build/tag/push or daemon change"
+}

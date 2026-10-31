@@ -1,0 +1,31 @@
+{
+  "scope": "Only exact personal-cloud directories and at most eight direct observer/tool directories; metadata only, no file contents, no recursion into unrelated job directories, no symlink traversal.",
+  "records": [
+    {
+      "directory": "/mnt/ws-jfs/ycfeng",
+      "entry_count": 15,
+      "observer_name_hits": []
+    },
+    {
+      "directory": "/mnt/ws-jfs/ycfeng/frontier",
+      "entry_count": 10,
+      "observer_name_hits": []
+    },
+    {
+      "directory": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling",
+      "entry_count": 28,
+      "observer_name_hits": []
+    },
+    {
+      "directory": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01",
+      "entry_count": 3,
+      "observer_name_hits": []
+    },
+    {
+      "directory": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01",
+      "entry_count": 3,
+      "observer_name_hits": []
+    }
+  ],
+  "directory_candidates_not_inspected": 0
+}

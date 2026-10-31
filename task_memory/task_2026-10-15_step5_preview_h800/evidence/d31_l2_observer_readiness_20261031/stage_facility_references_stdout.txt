@@ -1,0 +1,11 @@
+frontier/profiling/utils/record_function_tracer.py:40:        # CUPTI can drop the first kernel record immediately after each fresh
+/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/frontier/profiling/utils/record_function_tracer.py:40:        # CUPTI can drop the first kernel record immediately after each fresh
+/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/frontier/profiling/kernel_gap/main.py:26:ended (0 when it overlaps them), from the CUPTI kernel records of a
+/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/frontier/profiling/kernel_gap/main.py:139:        # CUPTI can drop the first kernel record of a fresh session; these
+/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/frontier/profiling/gdn/vllm_wrapper.py:449:        if not all(context > 0 for context in profile_input.context_lens):
+/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/frontier/profiling/linear_op/ROPE_LLAMA3_FIX.md:95:  - `scaling_factor`: Overall context extension factor (e.g., 32.0)
+/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/frontier/profiling/linear_op/ROPE_LLAMA3_FIX.md:172:| `factor` | 32.0 | Overall context extension factor (131k tokens / 8192 original) |
+/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/frontier/profiling/attention/dsa_vllm_runner.py:78:# CUPTI can drop the first kernel of a fresh profiler session; these tiny
+/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/frontier/profiling/moe/README.md:176:**Key insight**: `expert_parallel_size` (EP) is a **distribution parameter**, not a **compute parameter**.
+/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/frontier/profiling/moe/README.md:1032:**Key insight**: Expert Parallelism (EP) determines how experts are distributed across devices, but does NOT change the computation performed by each expert.
+task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_missing_widths_20261031/inspected_source_excerpts.json:471:        "        # CUPTI can drop the first kernel record immediately after each fresh",

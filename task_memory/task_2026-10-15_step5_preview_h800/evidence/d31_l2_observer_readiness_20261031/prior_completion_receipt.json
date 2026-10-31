@@ -1,0 +1,13 @@
+{
+  "report": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_l2_source_variance.md",
+  "checked_bytes": 21017,
+  "checked_sha256": "2dbcae3a603d44dcc16e51ecfe1926081b13f21eff5fdac1d43ba2ee4cdf555c",
+  "matches_existing_attribution_index": true,
+  "check_kind": "Existing report and index only; no raw trace or statistic reanalysis",
+  "authoritative_new_review_index": "Main reports current_reviewed_artifacts.json preserves post-review versions; its 24 mapping members and 41 attribution entries match. This sidecar does not revalidate or edit those committed artifacts.",
+  "main_reported_commits": {
+    "l2_mapping_design_review_and_source_variance": "88a30593",
+    "h20064_and_main_docs": "e8394393"
+  },
+  "old_artifact_writes_by_this_readiness_sidecar": 0
+}

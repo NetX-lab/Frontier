@@ -1,0 +1,9 @@
+{
+  "/usr/local/cuda*": [],
+  "/opt/*nsight*": [],
+  "/opt/nvidia*": [],
+  "/usr/lib/*nsight*": [],
+  "/usr/local/*nsight*": [],
+  "/usr/local/bin/nsys*": [],
+  "/data/ycfeng/*conda*": []
+}

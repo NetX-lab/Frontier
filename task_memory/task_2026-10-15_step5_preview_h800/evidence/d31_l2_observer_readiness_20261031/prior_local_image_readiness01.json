@@ -1,0 +1,17 @@
+{
+  "queried_at_utc": "2026-10-31T05:05:29.661496+00:00",
+  "local_nsys": null,
+  "image_inspect_command": [
+    "docker",
+    "image",
+    "inspect",
+    "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "--format",
+    "{{.Id}}"
+  ],
+  "image_inspect_exit": 1,
+  "image_id": "",
+  "image_inspect_stderr": "Error response from daemon: No such image: hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "gpu_operation": false,
+  "image_pull": false
+}

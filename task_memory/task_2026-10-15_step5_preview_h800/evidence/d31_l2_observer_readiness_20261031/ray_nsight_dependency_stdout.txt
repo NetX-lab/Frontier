@@ -1,0 +1,14 @@
+5:import subprocess
+33:    - List[str]: nsys profile cmd line split into list of str
+35:    nsight_cmd = ["nsys", "profile"]
+61:        Function to validate if nsight_config is a valid nsight profile options
+75:            process = await asyncio.create_subprocess_exec(
+77:                stdout=subprocess.PIPE,
+78:                stderr=subprocess.PIPE,
+83:            # cleanup test.nsys-rep file
+84:            clean_up_cmd = ["rm", f"{nsight_config_copy['o']}.nsys-rep"]
+85:            cleanup_process = await asyncio.create_subprocess_exec(
+87:                stdout=subprocess.PIPE,
+88:                stderr=subprocess.PIPE,
+130:                "nsight profile failed to run with the following "
+148:        logger.info("Running nsight profiler")

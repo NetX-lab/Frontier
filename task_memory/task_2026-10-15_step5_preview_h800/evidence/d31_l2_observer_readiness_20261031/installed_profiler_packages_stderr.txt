@@ -1,0 +1,3 @@
+dpkg-query: no packages found matching *nsight*
+dpkg-query: no packages found matching *cuda-cupti*
+dpkg-query: no packages found matching *nvprof*

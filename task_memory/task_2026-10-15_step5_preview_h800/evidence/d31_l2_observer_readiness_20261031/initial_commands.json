@@ -1,0 +1,113 @@
+{
+  "scan_roots": [
+    {
+      "path": "/opt/nvidia",
+      "exists": false
+    },
+    {
+      "path": "/opt/nvidia/nsight-systems",
+      "exists": false
+    },
+    {
+      "path": "/usr/local/cuda",
+      "exists": false
+    },
+    {
+      "path": "/usr/local/cuda-13.0",
+      "exists": false
+    },
+    {
+      "path": "/usr/local/cuda-12.8",
+      "exists": false
+    },
+    {
+      "path": "/data/ycfeng/envs",
+      "exists": true
+    },
+    {
+      "path": "/data/ycfeng/miniconda3",
+      "exists": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_l2_observer_readiness_20261031_01",
+      "exists": true
+    }
+  ],
+  "commands": {
+    "local_profiler_paths": {
+      "command": [
+        "rg",
+        "--files",
+        "--hidden",
+        "-g",
+        "*nsys*",
+        "-g",
+        "*nsight*",
+        "-g",
+        "*nvprof*",
+        "-g",
+        "*cupti*",
+        "-g",
+        "*CUPTI*",
+        "-g",
+        "*ncu*",
+        "-g",
+        "*cuda-gdb*",
+        "/data/ycfeng/envs",
+        "/data/ycfeng/tmp/d31_l2_observer_readiness_20261031_01"
+      ],
+      "exit_code": 0,
+      "stdout_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/local_profiler_paths_stdout.txt",
+      "stderr_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/local_profiler_paths_stderr.txt",
+      "stdout_bytes": 7775,
+      "stderr_bytes": 0
+    },
+    "local_image_index": {
+      "command": [
+        "docker",
+        "image",
+        "ls",
+        "--no-trunc",
+        "--format",
+        "{{json .}}"
+      ],
+      "exit_code": 0,
+      "stdout_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/local_image_index_stdout.txt",
+      "stderr_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/local_image_index_stderr.txt",
+      "stdout_bytes": 0,
+      "stderr_bytes": 0
+    },
+    "stage_facility_references": {
+      "command": [
+        "rg",
+        "-n",
+        "-i",
+        "--glob",
+        "*.py",
+        "--glob",
+        "*.sh",
+        "--glob",
+        "*.json",
+        "--glob",
+        "Dockerfile*",
+        "--glob",
+        "*.h",
+        "--glob",
+        "*.md",
+        "--max-count",
+        "12",
+        "nsys|nsight|cupti|profile.all.process|system.wide|all.context|gpu.metrics|enable.*kernel.*activity|CUPTI_ACTIVITY_KIND_CONTEXT",
+        "frontier/profiling/utils/record_function_tracer.py",
+        "tests/integration/step5_pd",
+        "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_missing_widths_20261031",
+        "/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/frontier/profiling",
+        "/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage/tests/integration/step5_pd"
+      ],
+      "exit_code": 2,
+      "stdout_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/stage_facility_references_stdout.txt",
+      "stderr_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/stage_facility_references_stderr.txt",
+      "stdout_bytes": 2051,
+      "stderr_bytes": 127
+    }
+  }
+}

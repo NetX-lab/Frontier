@@ -1,0 +1,1 @@
+time="2026-10-31T13:10:48+08:00" level=warning msg="DEPRECATION: The support for cgroup v1 is deprecated since containerd v2.2 and will be removed by no later than May 2029. Upgrade the host to use cgroup v2."

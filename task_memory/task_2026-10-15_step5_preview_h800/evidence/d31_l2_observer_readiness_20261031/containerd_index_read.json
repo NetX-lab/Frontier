@@ -1,0 +1,53 @@
+{
+  "command": [
+    "sudo",
+    "-n",
+    "ctr",
+    "--address",
+    "/run/containerd/containerd.sock",
+    "namespaces",
+    "list",
+    "--quiet"
+  ],
+  "exit_code": 0,
+  "stdout_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/containerd_namespace_index_read_stdout.txt",
+  "stderr_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/containerd_namespace_index_read_stderr.txt",
+  "image_indexes": [
+    {
+      "namespace": "moby",
+      "command": [
+        "sudo",
+        "-n",
+        "ctr",
+        "--address",
+        "/run/containerd/containerd.sock",
+        "--namespace",
+        "moby",
+        "images",
+        "list",
+        "--quiet"
+      ],
+      "exit_code": 0,
+      "image_references": [],
+      "stderr_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/containerd_image_index_00_stderr.txt"
+    },
+    {
+      "namespace": "moby_history",
+      "command": [
+        "sudo",
+        "-n",
+        "ctr",
+        "--address",
+        "/run/containerd/containerd.sock",
+        "--namespace",
+        "moby_history",
+        "images",
+        "list",
+        "--quiet"
+      ],
+      "exit_code": 0,
+      "image_references": [],
+      "stderr_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/containerd_image_index_01_stderr.txt"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "containerd_namespaces": {
+    "command": [
+      "ctr",
+      "--address",
+      "/run/containerd/containerd.sock",
+      "namespaces",
+      "list",
+      "--quiet"
+    ],
+    "exit_code": 1,
+    "stdout_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/containerd_namespaces_stdout.txt",
+    "stderr_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/containerd_namespaces_stderr.txt"
+  },
+  "installed_profiler_packages": {
+    "command": [
+      "dpkg-query",
+      "-W",
+      "-f=${Package}\t${Version}\n",
+      "*nsight*",
+      "*cuda-cupti*",
+      "*nvprof*"
+    ],
+    "exit_code": 1,
+    "stdout_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/installed_profiler_packages_stdout.txt",
+    "stderr_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/installed_profiler_packages_stderr.txt"
+  },
+  "cupti_scope_headers": {
+    "command": [
+      "rg",
+      "-n",
+      "-i",
+      "--max-count",
+      "14",
+      "system.wide|process|nanosecond|all.*context|context.*all|cuptiActivityEnable\\(|cuptiActivityEnableContext\\(|sampling.interval",
+      "/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_activity.h",
+      "/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_pmsampling.h",
+      "/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/nvidia/cuda_cupti/include/cupti_pcsampling.h"
+    ],
+    "exit_code": 0,
+    "stdout_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/cupti_scope_headers_stdout.txt",
+    "stderr_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/cupti_scope_headers_stderr.txt"
+  },
+  "ray_nsight_dependency": {
+    "command": [
+      "rg",
+      "-n",
+      "--max-count",
+      "16",
+      "nsys|which|subprocess|trace|profile",
+      "/data/ycfeng/envs/openmopd-py312/lib/python3.12/site-packages/ray/_private/runtime_env/nsight.py"
+    ],
+    "exit_code": 0,
+    "stdout_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/ray_nsight_dependency_stdout.txt",
+    "stderr_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_l2_observer_readiness_20261031/ray_nsight_dependency_stderr.txt"
+  }
+}
