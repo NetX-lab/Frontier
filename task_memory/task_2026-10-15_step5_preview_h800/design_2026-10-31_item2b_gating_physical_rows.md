@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Record the reviewed physical-gate implementation and pending real candidate/fidelity verification. |
 | 2026-10-31 | Propose a source-backed gate feature correction for independent design review; implementation and numerical admission remain pending. |
 
 ## Problem and evidence
@@ -45,4 +46,4 @@ Source-local support still requires an exact measured feature key within the sel
 
 ## Current disposition
 
-DESIGN_ACCEPTED by independent Codex/Ohm. The review confirms the source-backed feature correction and requires explicit new gate feature identity, both actual query builders, strict original-observation pairing, and distinct candidate-schema validation. The unchanged source-local exact-support implementation needs no edit. No feature, prediction, threshold, native measurement or E2E setting has changed yet. This proposal is within the already-authorized Item 2b operator correction; any materially different design found during review must be resolved before implementation.
+DESIGN_ACCEPTED by independent Codex/Ohm. The reviewed implementation is integrated as `cabcff41` with the shared feature classification, explicit gate cache identity and both runtime query builders. The strict original-observation/candidate-schema evaluation boundary and seeded unchanged-cache reuse are verified by the retained CPU checks. The ordinary code review reports zero actionable findings. Real candidate numerical/support verification and 77/77 default fidelity are running; this design and code milestone does not admit routing or G/E. Missing direct accuracy and closed measurement restrictions remain explicit.

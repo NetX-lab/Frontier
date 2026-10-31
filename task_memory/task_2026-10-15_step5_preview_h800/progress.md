@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete gate code/review, original DECODE saved audits and start six seeded candidates plus default fidelity. |
 | 2026-10-31 | Resume both original qualified fits; archive the reviewed width64 support regression and prepare source-feature design review. |
 | 2026-10-31 | Verify the qualified-model runner, close identity-retention review and complete the first new fit. |
 | 2026-10-31 | Complete independent width64 numerical review; retain ongoing affected support and qualify the new evaluator. |
@@ -299,6 +300,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Physical-gate code integrated; candidate verification started — 2026-10-31
+
+- completed — Candidate `cabcff41` adds shared physical gate features and explicit gate duration/count identity, preserving all native/layer/role/width bindings and physical/live routing/quantization. Ordinary current-session Codex review reports Standards0/Spec0; the earlier independent evaluator review has0 findings. 141 distinct implementation/runtime checks plus19 evaluator checks pass, with1 existing skip. Three initial runtime FileNotFoundError failures are fixed by the recorded existing dependency link; only those three are rerun. Exact hashes, commands and original logs are retained in `evidence/d31_gate_physical_20261031_01/`.
+- completed — Fast-forward integration onto feat/step5-preview preserves every unrelated position_routing/.pi/.cortexkit/attention_census edit. The candidate verification worktree remains pinned and clean atcabcff41. Three delegated agents exitedHTTP429 and were closed; unavailable reviews are not counted as passes. Remaining scope is completed in the current Codex session.
+- completed — Both original qualified DECODE fits end normally: H20032 at12:07:56Z, H20064 at12:09:25Z. Saved-result audits pass without fitting/evaluation/support repeats:756/1176 total rows,738/1145 qualified,738/1135 qualified/supported,max4.543968%/7.347796%,count mismatch0. The original review-only parser rejected integral CSV spelling0.0; a new strict Decimal parser accepts integral values and rejects fractions/non-finite values, with both original failed logs retained. Report: `review_2026-10-31_item2b_qualified_decode_models.md`.
+- in-progress — Sole candidate supervisor2595878/session46821 starts six runs once from their matching completed qualified seed caches. Four PREFILL runs complete with unchanged aggregate results and19 exact unchanged-partition reuses; two DECODE runs continue only new gate fits. State/commands: `/data/ycfeng/tmp/d31_gate_physical_20261031_01/models_state01.json`. No baseline fit restarts.
+- in-progress — One fresh default fidelity session53787 runs at `/data/ycfeng/tmp/d31_gate_physical_fidelity_20261031_01`, comparing the complete retained core359e142a baseline. Required77/77 and519/519 are pending; no clean G/E result is added. Next: candidate numerical/cache review -> affected support with full group transitions -> compatible inputs/actual position-priced coverage -> routing review -> cleanG/E.
 
 ## Gate physical-row design accepted — 2026-10-31
 
