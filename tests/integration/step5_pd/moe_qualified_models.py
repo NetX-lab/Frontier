@@ -61,11 +61,28 @@ def measurement_identity(model):
         raise PairingError('Model measurement identity is invalid') from error
 
 
+def partition_origin(case, key):
+    return case.partition_origins.get(key, case)
+
+
+def original_generations(case):
+    return list({origin.analysis: origin for origin in case.partition_origins.values()}.values()) or [case]
+
+
+def paired_partition(case, key):
+    if key not in case.parts:
+        raise PairingError('Original measurement partition is missing')
+    if key in case.pairing_errors:
+        raise PairingError(case.pairing_errors[key])
+    return case.parts[key]
+
+
 def heldout_binding(case, row):
     key = partition_key(row)
-    if row['method'] != case.method.value or key not in case.parts:
-        raise PairingError('Original measurement partition is missing or different')
-    item = case.inputs.get(row['moe_input_id'])
+    paired_partition(case, key)
+    if row['method'] != case.method.value:
+        raise PairingError('Original measurement method differs')
+    item = partition_origin(case, key).inputs.get(row['moe_input_id'])
     if item is None:
         raise PairingError('Original frozen heldout input is missing')
     if item.gathered_physical_rows != int(row['gathered_physical_rows']):
@@ -85,15 +102,11 @@ def heldout_binding(case, row):
     return item, item.source_frames[lane]
 
 
-def load_case(receipt_path):
-    receipt = read(receipt_path)
-    analysis = Path(receipt['observations']).parent
+def load_generation(analysis, case_name, role, method):
     collection = read(analysis.parent / 'collection.json')
     command = collection['analysis_command']
     assert collection['status'] == 'ANALYSIS_COMPLETE'
-    assert receipt['run_id'] == collection['run_id']
-    assert receipt['status'] == 'EXPORTED_FIELDS_VERIFIED'
-    assert digest(receipt['observations']) == receipt['observation_sha256']
+    assert command[command.index('--role') + 1] == role
     inputs_path = Path(command[command.index('--heldout-inputs') + 1])
     train_path = Path(command[command.index('--train-inputs') + 1])
     inputs = {x.moe_input_id: x for x in read_routing_profile_inputs(inputs_path)}
@@ -102,12 +115,12 @@ def load_case(receipt_path):
     original = read(analysis / 'summary.json')
     parts = {partition_key(p): p for p in original['partitions']}
     assert len(parts) == len(original['partitions'])
-    assert original['measurement_methods'] == [receipt['method']]
+    assert original['measurement_methods'] == [method]
     with (analysis / 'heldout_predictions.csv').open(newline='') as stream:
         observations = list(csv.DictReader(stream))
     assert len(observations) == original['heldout_predictions']
     device, network = DEVICES['H200']
-    dp = 2 if receipt['case'] == 'h200_32' else 4
+    dp = 2 if case_name == 'h200_32' else 4
     replica = ReplicaConfig(model_name=MODEL, device=device, network_device=network,
         attn_tensor_parallel_size=8, attn_dp=dp, moe_tensor_parallel_size=1,
         moe_expert_parallel_size=8 * dp, moe_routing_distribution_type='position_cyclic',
@@ -121,22 +134,70 @@ def load_case(receipt_path):
         seen.add(key)
         assert row['observation_admitted'] in {'True', 'False'}
         assert row['actual_ms'] and row['actual_kernel_count'] and row['observation_cv']
-    return SimpleNamespace(receipt=receipt, receipt_path=Path(receipt_path), analysis=analysis,
+    return SimpleNamespace(analysis=analysis,
         collection=collection, config=config, replica=replica, inputs=inputs, train_ids=train_ids,
-        parts=parts, observations=observations, method=MeasurementType(receipt['method']),
-        role=ClusterType[receipt['role']], counts={k: source_counts(v, replica) for k, v in inputs.items()},
-        original_models={})
+        parts=parts, observations=observations, method=MeasurementType(method),
+        role=ClusterType[role], counts={k: source_counts(v, replica) for k, v in inputs.items()},
+        original_models={}, partition_origins={}, pairing_errors={})
+
+
+def load_case(receipt_path):
+    receipt = read(receipt_path)
+    assert receipt['status'] == 'EXPORTED_FIELDS_VERIFIED'
+    if 'manifest' in receipt:
+        reference = receipt['manifest']
+        assert digest(reference['path']) == reference['sha256']
+        manifest = read(reference['path'])
+        assert all(manifest[name] == receipt[name] for name in ('case', 'role', 'method', 'target'))
+        origins = {}
+        for source in manifest['sources']:
+            for name in ('collection', 'summary', 'observations', 'train_inputs', 'heldout_inputs', 'heldout_predictions'):
+                ref = source[name]
+                assert digest(ref['path']) == ref['sha256']
+            origin = load_generation(Path(source['summary']['path']).parent,
+                receipt['case'], receipt['role'], receipt['method'])
+            assert origin.collection['run_id'] == source['generation']
+            origins[source['name']] = origin
+        first = next(iter(origins.values()))
+        assert all(origin.config == first.config for origin in origins.values())
+        case = SimpleNamespace(**vars(first))
+        case.parts, case.partition_origins, case.original_models, case.pairing_errors = {}, {}, {}, {}
+        expected_rows = 0
+        for entry in manifest['partitions']:
+            origin = origins[entry['source']]
+            method, operator, layer, width = entry['key']
+            key = (operator, layer, int(width), entry['native_binding'])
+            assert method == receipt['method'] and key not in case.partition_origins
+            case.partition_origins[key] = origin
+            part = origin.parts.get(key)
+            if part is not None:
+                case.parts[key] = part
+                if part.get('measurement_identity') != entry['measurement_identity']:
+                    case.pairing_errors[key] = 'Original measurement identity differs from selected manifest origin'
+            expected_rows += entry['heldout_rows']
+        case.observations = [row for origin in origins.values() for row in origin.observations
+            if case.partition_origins.get(partition_key(row)) is origin]
+        assert len(case.observations) == expected_rows
+        case.train_ids = set().union(*(origin.train_ids for origin in origins.values()))
+        assert not case.train_ids & {row['moe_input_id'] for row in case.observations}
+    else:
+        assert digest(receipt['observations']) == receipt['observation_sha256']
+        case = load_generation(Path(receipt['observations']).parent,
+            receipt['case'], receipt['role'], receipt['method'])
+        assert receipt['run_id'] == case.collection['run_id']
+    case.receipt, case.receipt_path = receipt, Path(receipt_path)
+    return case
 
 
 def original_model(case, key):
-    part = case.parts.get(key)
-    if part is None or (part.get('fitted') and not all(
-            part.get(name) for name in ('measurement_identity', 'model_hash'))):
+    part = paired_partition(case, key)
+    if part.get('fitted') and not all(
+            part.get(name) for name in ('measurement_identity', 'model_hash')):
         raise PairingError('Original measurement identity is missing')
     if not part['fitted']:
         return None
     if key not in case.original_models:
-        path = case.analysis / case.method.value / 'cache' / f"{part['operator']}_{part['model_hash']}.pkl"
+        path = partition_origin(case, key).analysis / case.method.value / 'cache' / f"{part['operator']}_{part['model_hash']}.pkl"
         if not path.is_file():
             raise PairingError('Original selected-layer identity carrier is missing')
         with path.open('rb') as stream:
@@ -175,7 +236,7 @@ def heldout_query(case, row, model):
         rank = int(float(row['moe_ep_rank']))
         size = case.replica.total_expert_num // case.replica.moe_expert_parallel_size
         assert size * case.replica.moe_expert_parallel_size == case.replica.total_expert_num
-        counts = tuple(case.counts[item.moe_input_id][index]
+        counts = tuple(partition_origin(case, key).counts[item.moe_input_id][index]
                        for index in range(rank * size, (rank + 1) * size))
         dimensions = model._frontier_moe_curve_support._dimensions
         assert dimensions['hidden_dim'] == case.replica.model_config.embedding_dim
@@ -230,11 +291,13 @@ def fit_case(case, output, training_jobs):
     cache = output / case.method.value / 'cache'
     cache.mkdir(parents=True)
     seeded = []
-    for path in sorted((case.analysis / case.method.value / 'cache').glob('*.pkl')):
-        destination = cache / path.name
-        shutil.copyfile(path, destination)
-        assert destination.stat().st_ino != path.stat().st_ino
-        seeded.append(dict(path=str(path), sha256=digest(path), copy=str(destination)))
+    for origin in original_generations(case):
+        for path in sorted((origin.analysis / case.method.value / 'cache').glob('*.pkl')):
+            destination = cache / path.name
+            assert not destination.exists(), 'Original generation cache filenames overlap'
+            shutil.copyfile(path, destination)
+            assert destination.stat().st_ino != path.stat().st_ino
+            seeded.append(dict(path=str(path), sha256=digest(path), copy=str(destination)))
     (output / 'cache_sources.json').write_text(json.dumps(seeded, indent=2) + '\n')
     manager = ExecutionTimePredictionModelManager({}, MetricsConfig(
         cache_dir=str(cache), output_dir=str(output), write_metrics=False))
@@ -250,8 +313,7 @@ def fit_case(case, output, training_jobs):
             assert key not in parts
             parts[key] = part
             try:
-                if key not in case.parts:
-                    raise PairingError('Original measurement partition is missing')
+                paired_partition(case, key)
                 selected = filter_moe_operator_rows(frame, operator_facts=facts,
                     requested_runtime_path='position_cyclic', source_name=str(target))
                 selected, features = select_moe_operator_features(name, selected, operator_facts=facts)
@@ -298,11 +360,14 @@ def fit_case(case, output, training_jobs):
         writer.writerows(predictions)
     qualified = [r for r in predictions if r['observation_admitted'] == 'True']
     supported = [r for r in qualified if r['domain_membership'] == 'inside']
-    result = dict(status='COMPLETE', run_id=case.receipt['run_id'], case=case.receipt['case'],
+    result = dict(status='COMPLETE', run_id=case.receipt.get('run_id'), case=case.receipt['case'],
         role=case.receipt['role'], method=case.method.value, input_sha256=case.receipt['target_sha256'],
-        original_summary_sha256=digest(case.analysis / 'summary.json'),
-        original_heldout_sha256=digest(case.analysis / 'heldout_predictions.csv'),
-        original_collection_sha256=digest(case.analysis.parent / 'collection.json'),
+        input_receipt=str(case.receipt_path),
+        original_generations=[dict(analysis=str(origin.analysis),
+            summary_sha256=digest(origin.analysis / 'summary.json'),
+            heldout_sha256=digest(origin.analysis / 'heldout_predictions.csv'),
+            collection_sha256=digest(origin.analysis.parent / 'collection.json'))
+            for origin in original_generations(case)],
         partitions=list(parts.values()), heldout_rows=len(predictions), qualified_heldout_rows=len(qualified),
         unpaired_heldout_rows=sum(r['domain_membership'] == 'unpaired' for r in predictions),
         supported_qualified_heldout_rows=len(supported),

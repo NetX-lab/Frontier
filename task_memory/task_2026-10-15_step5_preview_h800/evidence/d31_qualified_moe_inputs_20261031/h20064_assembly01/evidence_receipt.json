@@ -1,0 +1,137 @@
+[
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/prepare_assembly.py",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/prepare_assembly.py",
+    "sha256": "9658a554aeb8319e879d7d85a929d1964c213d30f2200980fe2fce9748b0de05"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/export_assembly.py",
+    "sha256": "a570bf5af2b3af3946ce4a19cfb853459089bfd8ab703aa90acd686fbcd91d76"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/verify_partition_identity.py",
+    "sha256": "0bea9928e9f25ebe63e8a9eb98fc172e0b3b30455da2b6c8813eaa2f3fc81d0f"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.log",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/preparation.log",
+    "sha256": "ba691942e7254cf036093a10d17c81ae735813a6a07ef34c1e8718b1432e9f47"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/quality_failures.json",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/quality_failures.json",
+    "sha256": "ba5090f22ec73c30c0ea1a3c83eaa62f26b8e64fec932d04088d82dc55a11dac"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/manifest.json",
+    "sha256": "c9ef90dba7d3504052e50f9579eabe0cecccc960f3eb088703ff3da6bf7cf074"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.json",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/preparation.json",
+    "sha256": "69a1a58fe33d1aaef8d80b518e81c30e585764e35bb7094bf3bb70d38b09ffad"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.md",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/preparation.md",
+    "sha256": "9c1600c4f24d93486057b5e251d39cfeb6516e377a16fda458c852949b3c768e"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/checkpoint.md",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/checkpoint.md",
+    "sha256": "294e5f161a34c881bdf1b22d748ba8d5e61575f074ff919d9068933a8da53ab7"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preflight_failure01.log",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/preflight_failure01.log",
+    "sha256": "bb93b34c56ebbb317b274c5cb138e3ca31ce1ff357958d49620748b3cc2ed925"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/execution.json",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/execution.json",
+    "sha256": "1360ed0735322bd6e95d77288c9c0432eadf8f4d1034f27ce3dd803e5c98bdcc"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export.log",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/export.log",
+    "sha256": "8bb4279c3fe2c8203faa298a67afa66553aa5550cd0484b183d037af65980b79"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/consumer.log",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/consumer.log",
+    "sha256": "4d43852254024f00ec706925d5c02c4333a7ab920adb802eb0a3fb723d8d0eb4"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.log",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/partition_identity.log",
+    "sha256": "007e298ba51c6a3437415fd627b29285433d7208d5cade73da7bb52c2205b83a"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.json",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/partition_identity.json",
+    "sha256": "007e298ba51c6a3437415fd627b29285433d7208d5cade73da7bb52c2205b83a"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/completion.json",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/completion.json",
+    "sha256": "959c5f4538c711fedf37d77b20bddb74590219e5a60376d2fa8a2d47ae29130c"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/report.md",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/report.md",
+    "sha256": "f7d136a3593471e59f8958cc2b402e392da7501da637e672d280717676c0de6c"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/model_assembly_design_review01.md",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/model_assembly_design_review01.md",
+    "sha256": "2c56275dabd7338cdf1534b57bd6c97d6111f7dd3ac35abc14c7fb57df378aa4"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/model_assembly_implementation_review01.md",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/model_assembly_implementation_review01.md",
+    "sha256": "549e0fffbfad7ae7df812051cc847a93f461ae48e13e340340250b23c8bac7a1"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/assembly_query_reproduction01.json",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/assembly_query_reproduction01.json",
+    "sha256": "f3ecb6ad795c31c9248504bc57cfc9724f0a63590fe25e29e17a8f3064339456"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/assembly_query_reproduction01.log",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/assembly_query_reproduction01.log",
+    "sha256": "fb946d2300567101f31f52cbd77525330d81edd461cebbfb2816a4d8ee865ff0"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/verify_assembly_queries01.py",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/verify_assembly_queries01.py",
+    "sha256": "e3754618a6a66ea59f66985967739010a13075d9db090796b32c2331ba04ed8d"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/fault_tests03.log",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/fault_tests03.log",
+    "sha256": "5842ce9ec3aa53661b679097a283513ad1bbe8679d6c25183608101a1c8b4e7e"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/fault_tests04.log",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/fault_tests04.log",
+    "sha256": "4dc4feabf82044f80644aeaae10b0bc6089eecbf965a127149dd05e2360e8b43"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/fault_tests05.log",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/fault_tests05.log",
+    "sha256": "55b829303684621b98a6c8be020ed53263ce3074d17bec587073f5ad75d5bd55"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.receipt.json",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/moe_kernel_only.csv.receipt.json",
+    "sha256": "5808ad0020eac0ef88fee983d36136a56bd67e6570ce3c2fc0bd47bd2f8fe325"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.consumer.json",
+    "target": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/moe_kernel_only.csv.consumer.json",
+    "sha256": "3c2939362ebeb7c69071d05472998392a532407adad8f7a4ed0d3f3b97de2144"
+  }
+]

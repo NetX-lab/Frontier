@@ -1,0 +1,74 @@
+{
+  "state": "EXPORT_AND_CONSUMER_COMPLETE",
+  "started_at_utc": "2026-10-31T10:53:57.199646+00:00",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "import_paths": {
+    "frontier.execution_time_predictor.moe_dataset_training": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/moe_dataset_training.py",
+    "frontier.execution_time_predictor.step5": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/step5.py",
+    "frontier.moe_routing_runtime": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/moe_routing_runtime.py"
+  },
+  "namespace_paths": [
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier",
+    "/data/ycfeng/Frontier/.worktrees/oversized-module-split/frontier",
+    "__editable__.frontier_simulator-0.1.0.finder.__path_hook__"
+  ],
+  "virtual_memory_limit_kib": 31457280,
+  "steps": [
+    {
+      "command": [
+        "timeout",
+        "1800s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "-u",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py"
+      ],
+      "log": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export.log",
+      "started_at_utc": "2026-10-31T10:54:36.419287+00:00",
+      "state": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 379.4011901211925,
+      "finished_at_utc": "2026-10-31T11:00:55.820827+00:00"
+    },
+    {
+      "command": [
+        "timeout",
+        "1800s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "-u",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/verify_consumer01.py",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz"
+      ],
+      "log": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/consumer.log",
+      "started_at_utc": "2026-10-31T11:00:55.821569+00:00",
+      "state": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 203.1069386349991,
+      "finished_at_utc": "2026-10-31T11:04:18.930237+00:00"
+    },
+    {
+      "command": [
+        "timeout",
+        "60s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "-u",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py"
+      ],
+      "log": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.log",
+      "started_at_utc": "2026-10-31T11:04:18.930757+00:00",
+      "state": "PASS",
+      "exit_code": 0,
+      "elapsed_seconds": 0.09554286580532789,
+      "finished_at_utc": "2026-10-31T11:04:19.030281+00:00"
+    }
+  ],
+  "clean_core_git_status": "clean",
+  "preparation_repeated": false,
+  "preflight_failure": "preflight_failure01.log",
+  "finished_at_utc": "2026-10-31T11:04:19.030809+00:00",
+  "report": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/report.md",
+  "report_completed_at_utc": "2026-10-31T11:05:07.959830+00:00"
+}

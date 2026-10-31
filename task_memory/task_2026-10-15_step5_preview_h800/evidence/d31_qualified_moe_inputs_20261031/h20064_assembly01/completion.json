@@ -1,0 +1,40 @@
+{
+  "state": "COMPLETE",
+  "finished_at_utc": "2026-10-31T11:05:07.959830+00:00",
+  "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz",
+  "target_sha256": "e584e06e00976cb40204e2fe979f29354199a97976192d984ea846bbdab86f14",
+  "compressed_bytes": 1152427928,
+  "physical_frames": 11431,
+  "applicable_observations": 12819,
+  "partitions": 49,
+  "maximum_exported_cv": 0.04990895245047855,
+  "all_step_exit_codes": [
+    0,
+    0,
+    0
+  ],
+  "complete_measurement_identities_match": true,
+  "original_fields_unchanged": true,
+  "heldout_rows_promoted": 0,
+  "mapped_heldout_rows": 1176,
+  "mapped_heldout_quality_rejected": 31,
+  "all_preserved_quality_rejections": {
+    "train": 528,
+    "heldout": 45
+  },
+  "raw_sources_preserved": true,
+  "baseline_caches_present": 49,
+  "native_runs": 0,
+  "model_fits": 0,
+  "model_support_runs": 0,
+  "preparation_repeated": false,
+  "report": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/report.md",
+  "evidence": [
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/execution.json",
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.receipt.json",
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.consumer.json",
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.json",
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json",
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/quality_failures.json"
+  ]
+}

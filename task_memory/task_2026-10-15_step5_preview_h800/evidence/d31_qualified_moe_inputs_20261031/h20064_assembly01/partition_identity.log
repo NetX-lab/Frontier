@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "partitions": 49,
+  "physical_frames": 11431,
+  "applicable_observations": 12819,
+  "complete_measurement_identities_match": true,
+  "manifest": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json",
+  "consumer": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.consumer.json",
+  "models_refitted": false,
+  "model_support_checked": false,
+  "heldout_numerical_evaluation": false
+}

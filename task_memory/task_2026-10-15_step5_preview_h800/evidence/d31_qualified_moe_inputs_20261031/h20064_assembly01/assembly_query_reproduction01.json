@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "counts": {
+    "rows": 1176,
+    "quality_rejected": 31,
+    "reproduced_predictions": 1172,
+    "reproduced_rejections": 4
+  },
+  "generations": {
+    "item2b_h20064_decode_kernel_only_20261030_01": 1008,
+    "item2b_h20064_decode_width64_20261031_01": 168
+  },
+  "selected_partitions": 49,
+  "original_width64_rows_selected": 0,
+  "selected_layer_identities_match": true,
+  "exact_prediction_equality": true,
+  "fitting_performed": false,
+  "entry_sha256": "e967e46ba337fff14b140f68ea8dfde202a961242ea8d23d1f53270dd05442ed",
+  "manifest_sha256": "c9ef90dba7d3504052e50f9579eabe0cecccc960f3eb088703ff3da6bf7cf074",
+  "finished_at_utc": "2026-10-31T11:06:39.196939+00:00"
+}

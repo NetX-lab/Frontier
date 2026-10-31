@@ -1,0 +1,4 @@
+Initial import-path preflight exited 1 before export or execution receipt creation.
+TypeError: expected str, bytes or os.PathLike object, not NoneType
+Cause: Path(frontier.__file__) attempted to treat a namespace package as a file; frontier.__file__ is None.
+Correction: check each imported core module file; retain namespace search paths separately. No input, model or export script changed.

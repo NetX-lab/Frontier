@@ -1,0 +1,106 @@
+{
+  "status": "PREPARED_NOT_EXPORTED",
+  "completed_at_utc": "2026-10-31T10:52:39.081396+00:00",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "preparation_command": [
+    "timeout",
+    "60s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-B",
+    "-u",
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/prepare_assembly.py"
+  ],
+  "preparation_exit_code": 0,
+  "environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031",
+    "virtual_memory_limit_kib": 31457280
+  },
+  "scripts": [
+    {
+      "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py",
+      "sha256": "a570bf5af2b3af3946ce4a19cfb853459089bfd8ab703aa90acd686fbcd91d76",
+      "syntax": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/prepare_assembly.py",
+      "sha256": "9658a554aeb8319e879d7d85a929d1964c213d30f2200980fe2fce9748b0de05",
+      "syntax": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py",
+      "sha256": "0bea9928e9f25ebe63e8a9eb98fc172e0b3b30455da2b6c8813eaa2f3fc81d0f",
+      "syntax": "PASS"
+    }
+  ],
+  "manifest": {
+    "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json",
+    "sha256": "c9ef90dba7d3504052e50f9579eabe0cecccc960f3eb088703ff3da6bf7cf074"
+  },
+  "source_frames": {
+    "original": {
+      "raw_physical_frames": 11520,
+      "candidate_physical_frames": 9360,
+      "retained_physical_frames": 9061,
+      "rejected_physical_frames": 299,
+      "retained_observations": 10164,
+      "quality_rejected_observations": 304,
+      "qualified_observations_removed": 452,
+      "replaced_physical_frames": 2160
+    },
+    "width64": {
+      "raw_physical_frames": 2448,
+      "candidate_physical_frames": 2448,
+      "retained_physical_frames": 2370,
+      "rejected_physical_frames": 78,
+      "retained_observations": 2655,
+      "quality_rejected_observations": 79,
+      "qualified_observations_removed": 122
+    }
+  },
+  "partitions": 49,
+  "retained_frames": 11431,
+  "retained_observations": 12819,
+  "heldout_rows": 1176,
+  "heldout_quality_rejected": 31,
+  "raw_headers_equal": true,
+  "raw_column_count": 98,
+  "complete_measurement_and_cached_layer_identities_checked": 49,
+  "numerical_models_queried": false,
+  "csv_export_executed": false,
+  "consumer_executed": false,
+  "identity_verifier_executed": false,
+  "raw_csv_exists": false,
+  "future_commands_after_parent_review": [
+    [
+      "timeout",
+      "1800s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-B",
+      "-u",
+      "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py"
+    ],
+    [
+      "timeout",
+      "1800s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-B",
+      "-u",
+      "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/verify_consumer01.py",
+      "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz"
+    ],
+    [
+      "timeout",
+      "60s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-B",
+      "-u",
+      "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py"
+    ]
+  ],
+  "limitations": [
+    "No export or new consumer run yet",
+    "Whole-frame selection changes 574 previously qualified observations",
+    "No original model accuracy/support transfers automatically",
+    "No fits, native/platform actions, raw deletion, or main task document edits"
+  ]
+}

@@ -35,7 +35,7 @@ def evaluation(tmp_path, monkeypatch):
             source_frames=[source], to_json=lambda: {})
     case = SimpleNamespace(analysis=tmp_path, method=SimpleNamespace(value='KERNEL_ONLY'),
         replica=SimpleNamespace(attn_dp=1, attn_tensor_parallel_size=8, moe_expert_parallel_size=8),
-        parts={key: part}, original_models={}, inputs=inputs,
+        parts={key: part}, original_models={}, partition_origins={}, pairing_errors={}, inputs=inputs,
         observations=[row, dict(row, moe_input_id='second', observation_admitted='True')])
     path = tmp_path / 'KERNEL_ONLY/cache/moe_gating_linear_original.pkl'
     path.parent.mkdir(parents=True)
@@ -91,6 +91,7 @@ def test_fit_missing_original_partition_writes_all_observations(evaluation, monk
     case.train_ids = {'training'}
     case.receipt = dict(target=str(tmp_path / 'qualified.csv.gz'), target_sha256='hash',
         retained_physical_cells=[['KERNEL_ONLY', 'cell']], run_id='original', case='h200_32', role='PREFILL')
+    case.receipt_path = tmp_path / 'receipt.json'
     frame = runner.pd.DataFrame({'moe_input_id': ['training']})
     monkeypatch.setattr(runner.pd, 'read_csv', lambda *args, **kwargs: frame)
     monkeypatch.setattr(runner, 'cell_keys', lambda frame: [('cell',)])
@@ -113,3 +114,85 @@ def test_fit_missing_original_partition_writes_all_observations(evaluation, monk
     summary = json.loads((output / 'summary.json').read_text())
     assert summary['unpaired_heldout_rows'] == 2
     assert summary['partitions'][0]['fitted'] is False
+
+
+def test_each_partition_uses_its_own_generation(evaluation, tmp_path):
+    case, old_key, old_model, _ = evaluation
+    old_origin = SimpleNamespace(**vars(case))
+    new_row = dict(case.observations[0], gathered_physical_rows='32', moe_input_id='new')
+    new_key = runner.partition_key(new_row)
+    new_identity = {'gating_runtime_context': 'standalone_legacy', 'generation': 'new'}
+    new_model = SimpleNamespace(**vars(old_model))
+    new_model._frontier_model_hash = 'new'
+    new_model._frontier_measurement_identity = json.dumps(new_identity)
+    new_origin = SimpleNamespace(analysis=tmp_path / 'new-generation',
+        inputs={'new': SimpleNamespace(moe_input_id='new', gathered_physical_rows=32,
+            source_frames=[SimpleNamespace(source_lane_id=0, physical_rows=32, live_rows=31,
+                gating_runtime_context='standalone_legacy')], to_json=lambda: {})})
+    cache = new_origin.analysis / 'KERNEL_ONLY/cache/moe_gating_linear_new.pkl'
+    cache.parent.mkdir(parents=True)
+    with cache.open('wb') as stream:
+        pickle.dump(new_model, stream)
+    case.parts = dict(case.parts)
+    case.parts[new_key] = dict(operator='moe_gating_linear', fitted=True, model_hash='new',
+                              measurement_identity=new_identity)
+    case.partition_origins = {old_key: old_origin, new_key: new_origin}
+    case.observations = [case.observations[0], new_row]
+    models = {old_key: old_model, new_key: new_model}
+    rows = runner.evaluate_heldout(case, case.parts, models)
+    assert [row['domain_membership'] for row in rows] == ['inside', 'inside']
+    assert [row['moe_input_id'] for row in rows] == ['first', 'new']
+    models[new_key] = old_model
+    mismatched = runner.evaluate_heldout(case, case.parts, models)
+    assert mismatched[0]['domain_membership'] == 'inside'
+    assert mismatched[1]['domain_membership'] == 'unpaired'
+    assert 'predicted_ms' not in mismatched[1]
+
+
+@pytest.mark.parametrize('fault', ['none', 'missing_partition', 'identity_conflict'])
+def test_manifest_retains_selected_rows_on_pairing_failure(evaluation, monkeypatch, tmp_path, fault):
+    old, old_key, _, _ = evaluation
+    old.config = SimpleNamespace()
+    old.collection = {'run_id': 'old'}
+    old.train_ids = {'training'}
+    new_row = dict(old.observations[0], gathered_physical_rows='64', moe_input_id='new', actual_ms='0.02')
+    new_key = runner.partition_key(new_row)
+    old.observations = [old.observations[0], dict(new_row, actual_ms='999')]
+    new_identity = {'generation': 'new'}
+    new = SimpleNamespace(**vars(old))
+    new.analysis = tmp_path / 'new'
+    new.collection = {'run_id': 'new'}
+    new.parts = {new_key: dict(old.parts[old_key], measurement_identity=new_identity)}
+    new.observations = [new_row]
+    new.inputs = {'new': SimpleNamespace(moe_input_id='new', gathered_physical_rows=64,
+        source_frames=[SimpleNamespace(source_lane_id=0)])}
+    if fault == 'missing_partition':
+        new.parts.clear()
+    elif fault == 'identity_conflict':
+        new.parts[new_key]['measurement_identity'] = {'generation': 'wrong'}
+    manifest = dict(case='h200_64', role='DECODE', method='KERNEL_ONLY', target='combined.csv.gz',
+                    sources=[], partitions=[])
+    for label, origin, key, identity in [('old', old, old_key, old.parts[old_key]['measurement_identity']),
+                                         ('new', new, new_key, new_identity)]:
+        refs = {name: dict(path=str(origin.analysis / (name + '.json')), sha256='hash')
+                for name in ('collection', 'summary', 'observations', 'train_inputs', 'heldout_inputs', 'heldout_predictions')}
+        manifest['sources'].append(dict(name=label, generation=label, **refs))
+        manifest['partitions'].append(dict(source=label, key=['KERNEL_ONLY', *key[:3]],
+            native_binding=key[3], measurement_identity=identity, heldout_rows=1))
+    receipt_path, manifest_path = tmp_path / 'receipt.json', tmp_path / 'manifest.json'
+    receipt = {name: manifest[name] for name in ('case', 'role', 'method', 'target')}
+    receipt.update(status='EXPORTED_FIELDS_VERIFIED', manifest=dict(path=str(manifest_path), sha256='hash'))
+    records = {str(receipt_path): receipt, str(manifest_path): manifest}
+    monkeypatch.setattr(runner, 'read', lambda path: records[str(path)])
+    monkeypatch.setattr(runner, 'digest', lambda path: 'hash')
+    origins = {old.analysis: old, new.analysis: new}
+    monkeypatch.setattr(runner, 'load_generation', lambda analysis, *args: origins[analysis])
+    monkeypatch.setattr(runner, 'heldout_query', lambda *args: dict(predicted_ms=.006, predicted_kernel_count=1.0))
+    case = runner.load_case(receipt_path)
+    rows = runner.evaluate_heldout(case, {}, {old_key: object(), new_key: object()})
+    assert len(rows) == 2
+    assert [row['actual_ms'] for row in rows] == ['0.005', '0.02']
+    assert [row['observation_admitted'] for row in rows] == ['False', 'False']
+    assert [row['observation_cv'] for row in rows] == ['0.06', '0.06']
+    assert rows[0]['domain_membership'] == 'inside'
+    assert rows[1]['domain_membership'] == ('inside' if fault == 'none' else 'unpaired')
