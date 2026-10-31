@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
 | 2026-10-31 | Archive completed L2 attribution and H20064 review; preserve original decode collection. |
 | 2026-10-31 | Complete H20064 follow-up fit/support and apply L2 review; protect both original running decode jobs. |
 | 2026-10-31 | Complete reviewed one-H200 diagnostic: event preparation does not resolve source CV; keep prices and both H20032 retries withheld. |
@@ -278,6 +279,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b post-collection source support continuation verified — 2026-10-31
+
+- completed — `e8394393` archives the H20064 follow-up report/review/evidence and corrected task records after `88a30593` L2 attribution. No core or new accuracy result accompanies either commit.
+- completed — Prepare the sole subsequent CPU support consumer using unchanged `moe_curve_coverage.py`, complete chosen generations and symlinked original model files. Syntax and actual clean-CWD import checks pass under Python3.10.6, `ulimit -v31457280`, `timeout60s`, with no fit/query yet. H20064 P CE selects its whole reviewed follow-up; other families retain original models; held-out rows are not promoted.
+- completed — Preflight catches the missing later task entry in clean16d83e79 and an initial stdin probe CWD mismatch. Preserve both original failures; stop only the first idle CPU consumer, copy the original coverage bytes to task tmp and recheck from the actual subprocess CWD. Original GPU jobs, supervisor and collector remain unchanged.
+- in-progress — Sole consumer session15393/PID2504783 runs `timeout22000s python3 -u -B /data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py`; its internal wait is21600s, each actual support command7200s. Live state remains WAITING_FOR_ORIGINAL_COLLECTOR. It performs zero GPU controls/downloads/fits, retains auxiliary failures as unverified, and writes role-separated results when available. Report/evidence: `test_report_2026-10-31_item2b_decode_support_continuation.md` and `evidence/d31_item2b_decode_support_20261031/`.
+- pending — Original native CV/count/held-out findings and actual support need review before numerical admission. L2/PREFILL gaps, actual position-priced schedule, routing and cleanG/E remain pending. Existing77/77 and519/519 are not repeated.
 
 ## Item 2b completed evidence archived; original decode collection continues — 2026-10-31
 

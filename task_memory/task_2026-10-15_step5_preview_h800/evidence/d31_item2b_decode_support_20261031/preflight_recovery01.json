@@ -1,0 +1,12 @@
+{
+  "old_cpu_continuation_pid": 2480327,
+  "original_support_results": 0,
+  "issue": "16d83e79 clean worktree does not contain the later task coverage entry",
+  "correction": "Copy unchanged current coverage entry to task tmp; retain clean16d83e79 core imports",
+  "old_consumer_terminated_only": true,
+  "original_collector_terminated": false,
+  "gpu_control_operations": 0,
+  "entry_sha256": "af0138d3923ab28a35e3741c694c6a56733a9aad2f20739ca9775d9dec343b49",
+  "corrected_entry": "/data/ycfeng/tmp/d31_decode_support_20261031_01/moe_curve_coverage01.py",
+  "corrected_continuation": "/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py"
+}

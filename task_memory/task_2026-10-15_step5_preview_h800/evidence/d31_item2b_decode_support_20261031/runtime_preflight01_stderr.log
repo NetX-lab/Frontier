@@ -1,0 +1,4 @@
+continue_support02.py actual runtime import PASS
+Traceback (most recent call last):
+  File "<stdin>", line 6, in <module>
+AssertionError

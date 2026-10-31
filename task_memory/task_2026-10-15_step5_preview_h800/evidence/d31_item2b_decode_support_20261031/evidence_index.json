@@ -1,0 +1,56 @@
+{
+  "files": [
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/continue_support01.py",
+      "bytes": 8668,
+      "sha256": "491972155fe2af2e8be2154c77aa7517b4d63ceec7c58027aa8e0fabd374bec5"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/continue_support02.py",
+      "bytes": 8715,
+      "sha256": "e964833f4f472e46bf801650ca857ec65c7c3391ce947e95c76f339b8901845a"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/initial_waiting_state01.json",
+      "bytes": 321,
+      "sha256": "79ef7ec6edd8699669b318b367a818c91269c154451d84c7ec97258483dd895d"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/launch_receipt02.json",
+      "bytes": 890,
+      "sha256": "44de707203bf632fefda9b0768e422a9efe49f9e0eeca673b2ea04c2e8a9c2da"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/moe_curve_coverage01.py",
+      "bytes": 15810,
+      "sha256": "af0138d3923ab28a35e3741c694c6a56733a9aad2f20739ca9775d9dec343b49"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/platform_decode_snapshot02.json",
+      "bytes": 2291,
+      "sha256": "8ac5639b7dccb66585e9bd55dac33826d651c22b4a454c1b7b67adf6c250daa8"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/preflight_recovery01.json",
+      "bytes": 660,
+      "sha256": "edee956e662691ef057c374b467e401aff1ccfe62394e3ad4a0f8fb8119e15ff"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/runtime_preflight01_stderr.log",
+      "bytes": 137,
+      "sha256": "98f6615244e6e4def7137429c0983988190e23057849628f19bc61eba1fef6e0"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/runtime_preflight02.json",
+      "bytes": 780,
+      "sha256": "9a4b9d05638d88b56196555d0f8f20fc853d245090cb3cd0d8ba9d2091ca6228"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/waiting_snapshot01.json",
+      "bytes": 321,
+      "sha256": "c45956e30ab06e675963ad4c9046e60d8357945b45afd893612bae4154d59d1f"
+    }
+  ],
+  "status": "PASS",
+  "scope": "Preflight and live waiting state; support result not yet available"
+}

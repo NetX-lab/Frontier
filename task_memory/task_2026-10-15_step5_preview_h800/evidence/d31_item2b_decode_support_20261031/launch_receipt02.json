@@ -1,0 +1,32 @@
+{
+  "checked_at_utc": "2026-10-31T05:15:24.012574+00:00",
+  "continuation_session": 15393,
+  "continuation_pid": 2504783,
+  "command": [
+    "timeout",
+    "22000s",
+    "python3",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "environment": {
+    "TMPDIR": "/data/ycfeng/tmp",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONNOUSERSITE": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "virtual_memory_limit_kib": 31457280,
+  "python_version": "3.10.6",
+  "original_supervisor_pid": 1352257,
+  "original_collector_pid": 1468449,
+  "original_processes_alive": true,
+  "status": "WAITING_FOR_ORIGINAL_COLLECTOR",
+  "fits_repeated": 0,
+  "gpu_control_operations": 0,
+  "price_publication": false,
+  "routing_switch": false
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
 | 2026-10-31 | Archive completed L2 attribution and H20064 review; preserve original decode collection. |
 | 2026-10-31 | Complete H20064 follow-up fit/support and apply the L2 execution prerequisite; retain the original decode jobs and their sole collector. |
 
@@ -22,6 +23,8 @@ Actual L2 consumption is complete: 101 observed-family candidates, 33 duration/2
 Source timing diagnostic stage02 and its review are complete, with 10 variants, 10 traces, 320 raw event samples and 400 paired operator samples. Event initialization does not consistently improve CV, so no timer repair or diagnostic price is selected. H20032 all-dummy KERNEL_ONLY CV remains 9.485%/11.866%; both prepared retries stay withheld. The two exact trace neighborhoods show no outlier-specific L2, launch or wait difference. `design_2026-10-31_item2b_h20032_source_variance.md` records the limits; that inspection is closed without a new intervention.
 
 Cleanup `986f2929` removed 96 archived duplicates, freeing 854,343,680 allocated bytes. Cleanup `6cede665` removed another 12 archived historical ledger duplicates, freeing 749,256,704 allocated bytes. Neither repeated the prior deletion. All needed inputs, stages, caches and evidence remain protected; do not repeat cleanup actions.
+
+Sole subsequent CPU support consumer: session15393/PID2504783, `/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py`. It waits for original ANALYSIS_COMPLETE receipts, then runs unchanged coverage from clean16d83e79 core with original fitted model symlinks. State: WAITING_FOR_ORIGINAL_COLLECTOR. It is not another collector and does not fit, download, control GPUs or publish. Check its existing state and receipts rather than restarting it. `moe_curve_coverage.py` examines both roles; the result receipt explicitly separates PREFILL/DECODE.
 
 ## Next actions
 

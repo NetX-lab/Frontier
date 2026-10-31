@@ -1,0 +1,48 @@
+{
+  "queried_at_utc": "2026-10-31T05:09:13.410441+00:00",
+  "source": "local personal StepMind Python API",
+  "jobs": [
+    {
+      "job_name": "exp-1031-120144-070196",
+      "run_id": "item2b_h20032_decode_kernel_only_20261030_01",
+      "phase": "Running",
+      "creator": "i-fengyicheng",
+      "launcher_alive": true,
+      "replicas": [
+        {
+          "name": "exp-1031-120144-070196-cfcd2084",
+          "state": "ReplicaState.RUNNING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-070196_current_tail02.log",
+          "tail": [
+            " 56%|\u2588\u2588\u2588\u2588\u2588\u258c    | 6942/12456 [1:01:28<1:01:53,  1.48it/s]USDT:2026-10-31 05:08:45 141:141 SyncActivityProfilerHandler.cpp:52] profiler_start",
+            "USDT:2026-10-31 05:08:45 141:141 SyncActivityProfilerHandler.cpp:59] profiler_stop",
+            "",
+            " 56%|\u2588\u2588\u2588\u2588\u2588\u258c    | 6943/12456 [1:01:29<1:11:36,  1.28it/s]USDT:2026-10-31 05:08:46 141:141 SyncActivityProfilerHandler.cpp:52] profiler_start",
+            "USDT:2026-10-31 05:08:46 141:141 SyncActivityProfilerHandler.cpp:59] profiler_stop"
+          ]
+        }
+      ]
+    },
+    {
+      "job_name": "exp-1031-120144-176857",
+      "run_id": "item2b_h20064_decode_kernel_only_20261030_01",
+      "phase": "Running",
+      "creator": "i-fengyicheng",
+      "launcher_alive": true,
+      "replicas": [
+        {
+          "name": "exp-1031-120144-176857-cfcd2084",
+          "state": "ReplicaState.RUNNING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-176857_current_tail02.log",
+          "tail": [
+            " 65%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 7508/11520 [1:02:25<54:53,  1.22it/s]USDT:2026-10-31 05:08:54 140:140 SyncActivityProfilerHandler.cpp:52] profiler_start",
+            "USDT:2026-10-31 05:08:54 140:140 SyncActivityProfilerHandler.cpp:59] profiler_stop",
+            "",
+            " 65%|\u2588\u2588\u2588\u2588\u2588\u2588\u258c   | 7511/11520 [1:02:28<53:23,  1.25it/s]USDT:2026-10-31 05:08:56 140:140 SyncActivityProfilerHandler.cpp:52] profiler_start",
+            "USDT:2026-10-31 05:08:56 140:140 SyncActivityProfilerHandler.cpp:59] profiler_stop"
+          ]
+        }
+      ]
+    }
+  ]
+}
