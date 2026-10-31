@@ -1,0 +1,110 @@
+{
+  "status": "PASS",
+  "case": "h200_32",
+  "role": "PREFILL",
+  "method": "KERNEL_ONLY",
+  "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz",
+  "target_sha256": "0d4a31a69932f8571db9ca12506bbb064bdd1f53203a921146389c3f44be49ef",
+  "source_receipt_sha256": "03d352747f2c248ea452715757374ac74dde1a02dc92e092d8467de6b43b0be8",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "pandas": "2.3.3",
+  "physical_frames": 33,
+  "applicable_observations": 35,
+  "partitions": [
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "gathered_width": 2,
+      "selected_rows": 1,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.020785109476476164,
+      "measurement_identity_sha256": "e858a014b508948f938aa979c85ee1e353783a7dc8899a206f23b827af052639"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "gathered_width": 2,
+      "selected_rows": 1,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.015203346291277139,
+      "measurement_identity_sha256": "ff68b638b4adc09788fdee56a962d01042f166db5767bca22f3b39d8d7efba56"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "gathered_width": 2,
+      "selected_rows": 1,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.02120248933223825,
+      "measurement_identity_sha256": "71a5f0d50b83a1df11e78d6c8bccfe96a721ea8661d1f65ebaa138d922506cbf"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "gathered_width": 2,
+      "selected_rows": 16,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.012180233873793703,
+      "measurement_identity_sha256": "b9fc0140fb33a8fe0195edc7b60bd7013912fc880c21e94d550a63cdb180b505"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "gathered_width": 2,
+      "selected_rows": 16,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.032656878649209284,
+      "measurement_identity_sha256": "473dec685a4da4daf289221dc493e0fe498e596f35cae0459bf72fbc20f92356"
+    }
+  ],
+  "production_csv_reader": "pandas.read_csv(default arguments)",
+  "complete_physical_contract": true,
+  "heldout_rows_promoted": 0,
+  "models_refitted": false,
+  "original_models_reused": false,
+  "numerical_accuracy_verified": false,
+  "price_publication": false,
+  "canonical_position_schedule_coverage": false,
+  "finished_at_utc": "2026-10-31T10:20:51.054461+00:00"
+}

@@ -1,0 +1,276 @@
+{
+  "status": "COMPLETE_READ_ONLY",
+  "purpose": "PUBLIC_CSV_ADMISSION_PREPARATION",
+  "uses_original_quality_reports": true,
+  "native_reruns": 0,
+  "model_fits": 0,
+  "support_queries": 0,
+  "publishes_csv": false,
+  "results": [
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "observations": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/observations.csv",
+      "observation_sha256": "e09ff21f49985513a4dc3f60844c15b5915d75c9a861cac8507b6ea4359d39eb",
+      "train_inputs": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage/profile_artifacts/moe_inputs_train.json",
+      "physical_cells": 36,
+      "joint_qualified_cells": 34,
+      "joint_rejected_cells": 2,
+      "original_qualified_source_keys": 6,
+      "joint_qualified_source_keys": 5,
+      "source_keys_lost": [
+        [
+          "CUDA_EVENT",
+          "3-87",
+          6129,
+          "moe_input_quantize",
+          1,
+          0,
+          "standalone_legacy"
+        ]
+      ],
+      "qualified_observations_removed_by_frame": {
+        "moe_input_quantize": 1
+      }
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "observations": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/analysis01/observations.csv",
+      "observation_sha256": "a18a855b6d93ce0f2511cd28552e374f26a0ad7fb737669d777ac33a58115db9",
+      "train_inputs": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+      "physical_cells": 36,
+      "joint_qualified_cells": 33,
+      "joint_rejected_cells": 3,
+      "original_qualified_source_keys": 4,
+      "joint_qualified_source_keys": 3,
+      "source_keys_lost": [
+        [
+          "KERNEL_ONLY",
+          "88-90",
+          2,
+          "moe_gating_routing_topk",
+          1,
+          0,
+          "standalone_legacy"
+        ]
+      ],
+      "qualified_observations_removed_by_frame": {
+        "moe_gating_routing_topk": 3,
+        "moe_input_quantize": 1
+      }
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "run_id": "item2b_h20032_decode_kernel_only_20261030_01",
+      "observations": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/observations.csv",
+      "observation_sha256": "3bbb9fe61c10b00be8103521c9d4e71f2394b156b1a487f5cf3251c60ff648b8",
+      "train_inputs": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+      "physical_cells": 12456,
+      "joint_qualified_cells": 12278,
+      "joint_rejected_cells": 178,
+      "original_qualified_source_keys": 402,
+      "joint_qualified_source_keys": 390,
+      "source_keys_lost": [
+        [
+          "KERNEL_ONLY",
+          "3-87",
+          16,
+          "moe_gating_routing_topk",
+          8,
+          4,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "3-87",
+          16,
+          "moe_gating_routing_topk",
+          8,
+          5,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "3-87",
+          16,
+          "moe_input_quantize",
+          8,
+          4,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "3-87",
+          16,
+          "moe_input_quantize",
+          8,
+          5,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "3-87",
+          32,
+          "moe_gating_routing_topk",
+          16,
+          1,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "3-87",
+          32,
+          "moe_input_quantize",
+          16,
+          1,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "3-87",
+          48,
+          "moe_gating_routing_topk",
+          24,
+          2,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "3-87",
+          48,
+          "moe_input_quantize",
+          24,
+          2,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "88-90",
+          16,
+          "moe_gating_routing_topk",
+          8,
+          4,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "88-90",
+          16,
+          "moe_gating_routing_topk",
+          8,
+          7,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "88-90",
+          48,
+          "moe_gating_routing_topk",
+          24,
+          4,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "88-90",
+          48,
+          "moe_gating_routing_topk",
+          24,
+          9,
+          "standalone_legacy"
+        ]
+      ],
+      "qualified_observations_removed_by_frame": {
+        "moe_gating_routing_topk": 178,
+        "moe_input_quantize": 87
+      }
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "run_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+      "observations": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/analysis01/observations.csv",
+      "observation_sha256": "188b38c6bfb3101b49b15664677b41b2f57ae7273fd352d06f64664f25ae89f1",
+      "train_inputs": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_train.json",
+      "physical_cells": 72,
+      "joint_qualified_cells": 66,
+      "joint_rejected_cells": 6,
+      "original_qualified_source_keys": 6,
+      "joint_qualified_source_keys": 5,
+      "source_keys_lost": [
+        [
+          "CUDA_EVENT",
+          "3-87",
+          6131,
+          "moe_input_quantize",
+          1,
+          0,
+          "standalone_legacy"
+        ]
+      ],
+      "qualified_observations_removed_by_frame": {
+        "moe_input_quantize": 1
+      }
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "run_id": "item2b_h20064_prefill_kernel_only_20261030_01",
+      "observations": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/analysis01/observations.csv",
+      "observation_sha256": "d1a8417dfbb2d928220194372f382b4184fe718b9fcc9ac2a4a7b211bd99d98b",
+      "train_inputs": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+      "physical_cells": 72,
+      "joint_qualified_cells": 69,
+      "joint_rejected_cells": 3,
+      "original_qualified_source_keys": 5,
+      "joint_qualified_source_keys": 5,
+      "source_keys_lost": [],
+      "qualified_observations_removed_by_frame": {
+        "moe_gating_routing_topk": 3,
+        "moe_input_quantize": 2
+      }
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "run_id": "item2b_h20064_decode_kernel_only_20261030_01",
+      "observations": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/observations.csv",
+      "observation_sha256": "afb22216a2e6c056fce4e0766e41a2dcc2e4dc1f4df518c9e03bd4d4dd6c53c5",
+      "train_inputs": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+      "physical_cells": 11520,
+      "joint_qualified_cells": 11095,
+      "joint_rejected_cells": 425,
+      "original_qualified_source_keys": 243,
+      "joint_qualified_source_keys": 241,
+      "source_keys_lost": [
+        [
+          "KERNEL_ONLY",
+          "88-90",
+          96,
+          "moe_gating_routing_topk",
+          24,
+          18,
+          "standalone_legacy"
+        ],
+        [
+          "KERNEL_ONLY",
+          "88-90",
+          96,
+          "moe_gating_routing_topk",
+          24,
+          20,
+          "standalone_legacy"
+        ]
+      ],
+      "qualified_observations_removed_by_frame": {
+        "moe_gating_routing_topk": 425,
+        "moe_input_quantize": 137,
+        "moe_gating_linear": 85
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "exported_files": 5,
+  "physical_frames": 12480,
+  "selected_partitions": 89,
+  "applicable_observations": 14306,
+  "compressed_bytes": 1258503630,
+  "heldout_rows_promoted": 0,
+  "models_refitted": false,
+  "original_models_reused": false,
+  "production_consumer_pass": true,
+  "numerical_accuracy_verified": false,
+  "pending_h20064_decode": true,
+  "cloud_archive_pending": true
+}

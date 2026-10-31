@@ -1,0 +1,298 @@
+{
+  "case": "h200_32",
+  "role": "PREFILL",
+  "method": "KERNEL_ONLY",
+  "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+  "status": "EXPORTED_FIELDS_VERIFIED",
+  "raw_source": {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+    "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+    "sha256": "c989b57431b722ba776c33b5d672f7a7523d22ec1a3012912a9c32428c4ec883",
+    "bytes": 18909305,
+    "rows": 36,
+    "expected_rows": 36,
+    "method": "KERNEL_ONLY"
+  },
+  "observations": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/analysis01/observations.csv",
+  "observation_sha256": "a18a855b6d93ce0f2511cd28552e374f26a0ad7fb737669d777ac33a58115db9",
+  "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz",
+  "target_sha256": "0d4a31a69932f8571db9ca12506bbb064bdd1f53203a921146389c3f44be49ef",
+  "compressed_bytes": 3322750,
+  "source_rows": 36,
+  "retained_rows": 33,
+  "rejected_rows": 3,
+  "retained_field_sequence_sha256": "d016d2376ced017c11052bfb0380d5d31847b22f2237506c50cd6d6220f1c9ce",
+  "retained_physical_cells": [
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "source_local",
+      1,
+      null
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      0,
+      0
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      0,
+      1
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      0,
+      2
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      0,
+      3
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      0,
+      4
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      0,
+      5
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      0,
+      6
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      0,
+      7
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      1,
+      8
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      1,
+      9
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      1,
+      10
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      1,
+      11
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      1,
+      12
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      1,
+      13
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      1,
+      14
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "3-87",
+      "dp_gathered",
+      1,
+      15
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      0,
+      0
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      0,
+      1
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      0,
+      2
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      0,
+      3
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      0,
+      4
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      0,
+      5
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      0,
+      6
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      0,
+      7
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      1,
+      8
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      1,
+      9
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      1,
+      10
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      1,
+      11
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      1,
+      12
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      1,
+      13
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      1,
+      14
+    ],
+    [
+      "KERNEL_ONLY",
+      "h200_32_prefill_00001",
+      "88-90",
+      "dp_gathered",
+      1,
+      15
+    ]
+  ],
+  "raw_fields_unchanged": true,
+  "heldout_rows_promoted": 0,
+  "models_refitted": false,
+  "numerical_models_reused": false,
+  "price_publication": false,
+  "canonical_position_schedule_coverage": false,
+  "finished_at_utc": "2026-10-31T10:15:24.996682+00:00"
+}

@@ -1,0 +1,134 @@
+{
+  "status": "PASS",
+  "case": "h200_32",
+  "role": "PREFILL",
+  "method": "CUDA_EVENT",
+  "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz",
+  "target_sha256": "1a85aa403572c87ac04ea00267f49d3565da1e08f1b83acddb95c839f78d854b",
+  "source_receipt_sha256": "66de1f223c3932b77d0754b98db2b2ddd53bd825de15aae566e2a28b64a0c8c2",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "pandas": "2.3.3",
+  "physical_frames": 34,
+  "applicable_observations": 37,
+  "partitions": [
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "gathered_width": 6129,
+      "selected_rows": 1,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.02452843387231836,
+      "measurement_identity_sha256": "b0a3cf694d88904aa4b019401d83e4b847a9be5387c1da4612abff5ef6e04abf"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "gathered_width": 6129,
+      "selected_rows": 1,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.014212136212898982,
+      "measurement_identity_sha256": "60e0ca77dedda668d7dd5f7de8cd48fb8d54dad39714216f86204758e7b9b0a6"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "gathered_width": 6129,
+      "selected_rows": 1,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.005833736249400569,
+      "measurement_identity_sha256": "b48321cabb764ff3c348f5f069ed07eed72a5b0009a5ce17af99d83dc2995b5f"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "gathered_width": 6129,
+      "selected_rows": 16,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.02627550040695536,
+      "measurement_identity_sha256": "1dc194f6de0e3698e088b37b0159ba15dbab34ac922eff2051f12e56d5345023"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "gathered_width": 6129,
+      "selected_rows": 1,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.04562086589058586,
+      "measurement_identity_sha256": "8c2332339a95ea45d5ecaada6f7020a63c0ef5e3bd2a8f5865777b3d97ddf035"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "gathered_width": 6129,
+      "selected_rows": 1,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.011354858143489084,
+      "measurement_identity_sha256": "85d1b0b7b1df0af1aee13d430111aa2764fd83f2eb765a3eaed80089ad3d4091"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "gathered_width": 6129,
+      "selected_rows": 16,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.002713134913038722,
+      "measurement_identity_sha256": "07d9e8b0167699b29f11f94a0245903fa82077b4bb4930497990a33e031428d5"
+    }
+  ],
+  "production_csv_reader": "pandas.read_csv(default arguments)",
+  "complete_physical_contract": true,
+  "heldout_rows_promoted": 0,
+  "models_refitted": false,
+  "original_models_reused": false,
+  "numerical_accuracy_verified": false,
+  "price_publication": false,
+  "canonical_position_schedule_coverage": false,
+  "finished_at_utc": "2026-10-31T10:20:50.201373+00:00"
+}

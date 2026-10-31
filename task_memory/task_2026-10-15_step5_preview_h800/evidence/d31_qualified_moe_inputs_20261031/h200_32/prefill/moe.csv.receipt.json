@@ -1,0 +1,306 @@
+{
+  "case": "h200_32",
+  "role": "PREFILL",
+  "method": "CUDA_EVENT",
+  "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+  "status": "EXPORTED_FIELDS_VERIFIED",
+  "raw_source": {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+    "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_cuda_event_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+    "sha256": "0375cfa3dc14a8900fc114039041104c42d9946dd851a3486cb363ec506a834c",
+    "bytes": 18913611,
+    "rows": 36,
+    "expected_rows": 36,
+    "method": "CUDA_EVENT"
+  },
+  "observations": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/observations.csv",
+  "observation_sha256": "e09ff21f49985513a4dc3f60844c15b5915d75c9a861cac8507b6ea4359d39eb",
+  "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz",
+  "target_sha256": "1a85aa403572c87ac04ea00267f49d3565da1e08f1b83acddb95c839f78d854b",
+  "compressed_bytes": 3425821,
+  "source_rows": 36,
+  "retained_rows": 34,
+  "rejected_rows": 2,
+  "retained_field_sequence_sha256": "a84fdd48a9c618c9c0b1a4111ee0de67ff463a702b6bc027d6e8b01b0e20fd1a",
+  "retained_physical_cells": [
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "source_local",
+      0,
+      null
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      0
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      1
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      2
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      3
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      4
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      5
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      6
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      7
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      8
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      9
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      10
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      11
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      12
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      13
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      14
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      15
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "source_local",
+      0,
+      null
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      0
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      1
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      2
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      3
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      4
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      5
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      6
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      7
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      8
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      9
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      10
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      11
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      12
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      13
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      14
+    ],
+    [
+      "CUDA_EVENT",
+      "h200_32_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      15
+    ]
+  ],
+  "raw_fields_unchanged": true,
+  "heldout_rows_promoted": 0,
+  "models_refitted": false,
+  "numerical_models_reused": false,
+  "price_publication": false,
+  "canonical_position_schedule_coverage": false,
+  "finished_at_utc": "2026-10-31T10:15:23.953766+00:00"
+}

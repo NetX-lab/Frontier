@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Record the sole affected-support consumer and reviewed qualified-input export/production validation. |
 | 2026-10-31 | Submit the verified width64 measurement directly; record sole live launcher and collector. |
 | 2026-10-31 | Close original support and role-input fidelity; replace terminal-process instructions with the width64 continuation. |
 | 2026-10-31 | Record reviewed role-input candidate359e142a,104 passing checks and ongoing fresh fidelity; preserve original H20064 support. |
@@ -25,7 +26,11 @@
 
 H20032:63/63 fits,738 qualified/supported held-outs,max4.470881%,count mismatch0; P116/126,D151026/151452,13 existing source gaps. H20064:49/49 fits,1132 qualified/supported held-outs,max4.047990%,count mismatch0; P372/420,D286516/292404,30 unique missing keys. Independent H20064 support review verifies63/63 selected models and every original query count. Its20 width64 source keys were unmeasured in the selected generation (5810 queries); two width96 BF16 gating-linear keys are CV-rejected (8 queries). One missing grouped vector occurs70 times across ranks0/8/16/24 (16/16/16/22), with four deduplicated keys; rank24 is only the retained representative. All evidence concerns the original balanced schedule, not actual position-priced coverage.
 
-**Next:** collect the single reviewed width64 job `exp-1031-180029-144035`, submitted locally through personal StepMind on October 31 at 10:00:29 UTC. At 10:02:01 UTC it is Running with verified identity, pinned image, current-machine NFS source and NVIDIA H200. The 34/2 inputs, seven-partition replacement and fresh stage/dry runs are complete; do not repeat them. Supervisor PID2734232/session76077, launcher PID2734255 and sole collector PID2741538/session81317 remain active under `/data/ycfeng/tmp/d31_h20064_width64_20261031_01`. Preserve them until natural completion. Then review 2448/144 physical cells, unchanged 20-sample/CV<=5% quality, seven new width64 fits and affected support. Keep original held-outs evaluation-only and retain other42 DECODE partitions. No ordinary retry of source96, PREFILL or L2 CV failures. Compatible qualified inputs -> actual position-priced schedule support -> routing review -> clean G/E. G remains8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
+**Next:** collect the sole width64 job `exp-1031-180029-144035`, now Succeeded with identity PASS at10:25:56UTC and launcher exit0. The original supervisor/launcher ended naturally; collector2741538 continues raw transfer and the seven-partition fit. Sole affected-support consumer2916070 then checks the original2054 input/mode groups and172536 queries while retaining56 other partitions. An unfitted grouped partition remains UNVERIFIED without partial replay. Ohm owns the independent numerical review; no job or collector is restarted.
+
+The five reviewed whole-frame exports are complete and all production consumer checks pass:12480 physical frames,89 selected partitions and14306 applicable observations;1258503630 compressed bytes. All retained CSV fields and original source identity remain unchanged, and no heldout enters training. See `test_report_2026-10-31_item2b_qualified_inputs.md` and `/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/`. H20064 DECODE still awaits the new width64 results. Personal-cloud archival is running; local qualified inputs remain active. After archive/consumer verification, remove only their obsolete original local training CSVs with restoration evidence. Changed source subsets require fresh model evidence; original complete fit/support results cannot be relabeled.
+
+Then collect width64 quality and affected support, assemble compatible inputs, verify actual position-priced schedule support, obtain routing review and run clean G/E. Original source96/PREFILL/L2 gaps remain explicit, with no ordinary retry of closed CV diagnostics. G remains8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
 
 Source:359e142a; verification archive:46cdfaf9. Worktree `/data/ycfeng/Frontier/.worktrees/step5-preview`, branch `feat/step5-preview`. Main task directory remains this directory. Preserve position_routing, `.pi/`, `.cortexkit/` and `attention_census.py` changes.
 
@@ -33,9 +38,10 @@ All original GPU/fit/support processes are terminal. The existing candidate fide
 
 ## Next actions
 
-1. Preserve the sole width64 job and collector recorded above. Inspect the exact existing job before any recovery; never repeat `launch_packages01.py` or blindly restart the collector.
-2. Collect original terminal CSVs with cloud/local hash and2448/144 row agreement, then review the existing collector's seven width64 fits and finite held-outs. Independent numerical reviewer Ohm is assigned; the main session owns affected support and integration.
-3. Qualified compatible inputs -> affected support -> actual position-priced schedule -> routing review -> clean G/E. All source96/PREFILL/L2 limits remain explicit.
+1. Preserve the sole width64 job, collector and affected-support consumer recorded above. Inspect the exact current receipts; never restart the launch or collection commands blindly.
+2. The five reviewed whole-frame exports and production consumer checks are complete. Finish their personal-cloud archive in parallel with collection. Retain local active inputs and all original CV exclusions; H20064 DECODE is not yet exported.
+3. Collect2448/144 raw cells and the seven width64 fits; independent numerical reviewer Ohm verifies finite errors and heldout isolation. Then collect the automatically launched affected-support check, preserving56 original partitions and all query geometry.
+4. Compatible qualified inputs with fresh changed-subset model evidence -> actual position-priced schedule -> routing review -> clean G/E. Keep the source96/PREFILL/L2 limits explicit.
 
 GPU operations run directly in this Codex session through local personal StepMind Python; no Pi login. Keep <=64 non-preemptible H200; cloud access only `/mnt/codesign-exp/ycfeng` (`/mnt/ws-jfs/ycfeng` via ssh shai-ycfeng); stop only exact task-owned jobs with rjob_stop.sh. Temporary files use `/data/ycfeng/tmp`; required pytest/fidelity environments and D31.10 remain unchanged.
 

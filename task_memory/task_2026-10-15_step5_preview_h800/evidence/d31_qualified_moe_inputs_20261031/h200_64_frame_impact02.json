@@ -1,0 +1,12 @@
+{
+  "case": "h200_64",
+  "additional_keys_from_frame_rejection": 3,
+  "original_complete_groups": 2668,
+  "groups_using_additional_missing_keys": 12,
+  "previously_complete_groups_lost": 0,
+  "canonical_position_schedule": false,
+  "native_reruns": 0,
+  "model_fits": 0,
+  "support_queries": 0,
+  "supersedes": "frame_impact01 omitted role from source-key matching"
+}

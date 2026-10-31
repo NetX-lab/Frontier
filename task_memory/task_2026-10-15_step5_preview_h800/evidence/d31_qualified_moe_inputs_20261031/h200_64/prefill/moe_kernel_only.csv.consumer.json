@@ -1,0 +1,134 @@
+{
+  "status": "PASS",
+  "case": "h200_64",
+  "role": "PREFILL",
+  "method": "KERNEL_ONLY",
+  "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz",
+  "target_sha256": "2033f5abb5a4f89e2c6b426d9ef94999c90eaf60633a84587ca822357c332728",
+  "source_receipt_sha256": "cace0b49d27c6f926e3636a3ff1c7b6848f42fd1d9238059a307c9aee64ae0ed",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "pandas": "2.3.3",
+  "physical_frames": 69,
+  "applicable_observations": 76,
+  "partitions": [
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "gathered_width": 4,
+      "selected_rows": 2,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.045715218105761055,
+      "measurement_identity_sha256": "2f131171d822e0e9fb7468ee55e7aa525fa0598361a3e8fb0599eec05892c3af"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "gathered_width": 4,
+      "selected_rows": 2,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.017556445152134097,
+      "measurement_identity_sha256": "fa07f085d3bc01d677397a2446705a742ddd90aa6744ed380eb253354f508d9c"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "gathered_width": 4,
+      "selected_rows": 2,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.01051480841597225,
+      "measurement_identity_sha256": "1ff7899470aaaa305baa2d3e0251b72c11ffe8a05c2192766e75c9cbc1b0c9e2"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "gathered_width": 4,
+      "selected_rows": 32,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.012213355304880054,
+      "measurement_identity_sha256": "e9020475830a25cf87147134351e2265bc1a16c1d2ba373d161f30e17a461d33"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "gathered_width": 4,
+      "selected_rows": 3,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.029475115075605074,
+      "measurement_identity_sha256": "c8c77ec730641393c1c3510b8f404307756e063d6655e95ab9bcfe079da7d20b"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "gathered_width": 4,
+      "selected_rows": 3,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.042257309419412005,
+      "measurement_identity_sha256": "43c15f4de5baa3f31bbcc8cb8e5bded770707a8356edc930550d95aad225191e"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "gathered_width": 4,
+      "selected_rows": 32,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.02747108977662101,
+      "measurement_identity_sha256": "f017cacaec8cee12e49c3a1878f641df9e471eef34ae5e1d2d94d74e282e0e59"
+    }
+  ],
+  "production_csv_reader": "pandas.read_csv(default arguments)",
+  "complete_physical_contract": true,
+  "heldout_rows_promoted": 0,
+  "models_refitted": false,
+  "original_models_reused": false,
+  "numerical_accuracy_verified": false,
+  "price_publication": false,
+  "canonical_position_schedule_coverage": false,
+  "finished_at_utc": "2026-10-31T10:22:23.946199+00:00"
+}

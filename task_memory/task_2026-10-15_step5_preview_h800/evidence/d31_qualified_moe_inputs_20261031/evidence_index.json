@@ -1,0 +1,131 @@
+{
+  "files": [
+    {
+      "path": "check_frame_admission01.py",
+      "bytes": 3451,
+      "sha256": "afebbe4666d11dbdc16708287a922875aeac89752f5e0882c8df4e3e08f7ec4f"
+    },
+    {
+      "path": "check_frame_impact02.py",
+      "bytes": 1803,
+      "sha256": "49e884987fa5c239b8aa55b829c5e5c5b4e6e35013852c4361d7f2706580c8f3"
+    },
+    {
+      "path": "export_qualified_frames01.log",
+      "bytes": 243,
+      "sha256": "360ec95eaf7991579f9ddecf3aabe827284b4ce355bfce7564a31fdf35de0863"
+    },
+    {
+      "path": "export_qualified_frames01.py",
+      "bytes": 5455,
+      "sha256": "c0edc244b38c58d9aa017c17e3742e353c884d849653c6102ae8da7643706e2b"
+    },
+    {
+      "path": "export_state01.json",
+      "bytes": 9060,
+      "sha256": "f1f7f9b4f19411238e9def3c468ae68fb02fd41a4c280414bb84044f0e3fd9df"
+    },
+    {
+      "path": "frame_admission02.json",
+      "bytes": 8430,
+      "sha256": "bc04870288bc6e336bb521e8ed31854491b141a3a59b25cbacb91cf573faf8bb"
+    },
+    {
+      "path": "h200_32/decode/moe_kernel_only.csv.consumer.json",
+      "bytes": 30521,
+      "sha256": "d44757c5d08d394693b57d2dcf9af2f68850c8b4537826062b7cd6fcbc22f765"
+    },
+    {
+      "path": "h200_32/decode/moe_kernel_only.csv.receipt.json.gz",
+      "bytes": 38603,
+      "sha256": "df2eae85ad3c9eea2805626b1f03febc1b0e12a144ff176a9b0912972bd0f009"
+    },
+    {
+      "path": "h200_32/prefill/moe.csv.consumer.json",
+      "bytes": 4205,
+      "sha256": "584b02579efe5794b6084023520446ba38baad047bcc0ade4bde4d565da845a7"
+    },
+    {
+      "path": "h200_32/prefill/moe.csv.receipt.json",
+      "bytes": 5631,
+      "sha256": "66de1f223c3932b77d0754b98db2b2ddd53bd825de15aae566e2a28b64a0c8c2"
+    },
+    {
+      "path": "h200_32/prefill/moe_kernel_only.csv.consumer.json",
+      "bytes": 3471,
+      "sha256": "822fa28242ef4a357a329a1e9910b67771b100f4f306cb368feb894149f67338"
+    },
+    {
+      "path": "h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "bytes": 5585,
+      "sha256": "03d352747f2c248ea452715757374ac74dde1a02dc92e092d8467de6b43b0be8"
+    },
+    {
+      "path": "h200_32_frame_impact02.json",
+      "bytes": 370,
+      "sha256": "5ace3ca51c745cecb317e9bf27e3e7d9e22869fe59925085ebfb27e472b5ab03"
+    },
+    {
+      "path": "h200_64/prefill/moe.csv.consumer.json",
+      "bytes": 4203,
+      "sha256": "4753bc37818a73f2e148899983b4d515fec2dcef7d9bbada5d0917a0f1185b29"
+    },
+    {
+      "path": "h200_64/prefill/moe.csv.receipt.json",
+      "bytes": 9481,
+      "sha256": "9f7d738dcb16c68f01a465e5e8fa07aaf3c4c4fdced70fc8ba2365d074451168"
+    },
+    {
+      "path": "h200_64/prefill/moe_kernel_only.csv.consumer.json",
+      "bytes": 4198,
+      "sha256": "8e0792fd88726afab2b3bfb9d147703f7439733c550da69eba39ce338e0d193e"
+    },
+    {
+      "path": "h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "bytes": 9864,
+      "sha256": "cace0b49d27c6f926e3636a3ff1c7b6848f42fd1d9238059a307c9aee64ae0ed"
+    },
+    {
+      "path": "h200_64_frame_impact02.json",
+      "bytes": 368,
+      "sha256": "3a28f7cc9708ad83a05bae0103b561f8e7afd76343fc8a9b69f36e421f5def4a"
+    },
+    {
+      "path": "verification_summary.json",
+      "bytes": 408,
+      "sha256": "313b442b2de039fe1b3b85aabcdc674b5409835322a5617662bebd662a036bbd"
+    },
+    {
+      "path": "verify_consumer01.py",
+      "bytes": 4816,
+      "sha256": "36bc7f4d14684d506e90a37743ec69ba31e38c8fef70455e9c07691133144215"
+    },
+    {
+      "path": "verify_decode32_consumer01.log",
+      "bytes": 470,
+      "sha256": "d213bfd70d7b34fe7322fca2d7ca5dc13cd4295ceb2946b04239a8f3e1436cc5"
+    },
+    {
+      "path": "verify_prefill32_consumer01.log",
+      "bytes": 513,
+      "sha256": "23a449e635b5862d7c25cee15e7cefb6183207843edd4c34f3869118c7838b55"
+    },
+    {
+      "path": "verify_prefill64_consumer01.log",
+      "bytes": 513,
+      "sha256": "e6d4be4d445c592dd53ccbbf16a1ef4bd5560d59291974ead7d97fedc785d24e"
+    },
+    {
+      "path": "whole_frame_export_review.md",
+      "bytes": 4364,
+      "sha256": "2913c20dba319269c06471c72cf58ed0cd8920c10d5067401146691108e8d9de"
+    },
+    {
+      "path": "whole_frame_review_metrics.json",
+      "bytes": 2092,
+      "sha256": "b35f786a999afcb42cd7a6277722355b6b14fc84ba466fe184f87b5296277a5f"
+    }
+  ],
+  "large_inputs": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01",
+  "core_commit": "359e142a"
+}

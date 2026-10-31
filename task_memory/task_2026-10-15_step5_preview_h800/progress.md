@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Continue original width64 measurement and review; validate whole-frame production inputs and archive in parallel. |
 | 2026-10-31 | Remove eight completed CPU-test fixtures in parallel; preserve all native/current inputs. |
 | 2026-10-31 | Verify the sole width64 Running job and preserve its collector; synchronize current execution records. |
 | 2026-10-31 | Complete original H20064 support and role-input integration; prepare only the evidenced width64 continuation. |
@@ -295,6 +296,21 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Qualified input production verification complete — 2026-10-31
+
+- completed — Original exporter and all five default-pandas/production-consumer checks finish exit0:12480 physical frames,89 selected partitions and14306 applicable operator observations pass. Exact original field parity, cell/source identities and unchanged CV/sample requirements pass; no models were fitted or reused. Compressed inputs total1258503630bytes. Evidence: `evidence/d31_qualified_moe_inputs_20261031/`; report:`test_report_2026-10-31_item2b_qualified_inputs.md`.
+- completed — Sole width64 job `exp-1031-180029-144035` is Succeeded/PASS at10:25:56UTC, native launcher0; supervisor and launcher end naturally. Original collector2741538 is transferring the original CSVs; independent review and affected-support consumer remain pending the seven fits. No GPU action is needed for collection.
+- in-progress — Newton archives the five qualified inputs, then removes only their now-obsolete original local train CSVs after cloud/consumer verification and restoration-index capture. Current qualified inputs and all width64 raw/model files remain protected. Storage is a separate verified step.
+
+## Qualified MoE input export and affected-support continuation — 2026-10-31
+
+- completed — Independent Ohm review accepts `design_2026-10-31_item2b_qualified_moe_inputs.md`. Whole-frame conjunction preserves every CV exclusion and the complete physical-row contract. Additional source-key exclusions affect only already incomplete original balanced-schedule groups; this is not numerical or actual-position support validation.
+- completed — Sole affected-support consumer2916070/session28679 is active. Its existing reviewed script retains56 partitions and replaces only seven width64 partitions, preserving the original2054 groups/172536-query geometry. A missing fitted grouped partition yields explicit UNVERIFIED without replay/refit. Preparation scripts/review are under `/data/ycfeng/tmp/d31_h20064_width64_20261031_01/`.
+- in-progress — Original exporter2970315/session54921 writes the five reviewed gzip inputs under `/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/`; it validates original SHA256, retained cell identities and every field. H20064 DECODE remains pending new width64 evidence. Do not restart the exporter over existing targets.
+- completed — H20032 PREFILL default `pandas.read_csv` and actual production binding/feature/identity/quality paths pass: CUDA_EVENT34frames/7partitions/37observations; KERNEL_ONLY33frames/5partitions/35observations. Command/script and results: `verify_consumer01.py`, `verify_prefill32_consumer01.log`, per-file `.consumer.json`. No fit, old-model reuse or accuracy claim.
+- in-progress — Newton archives completed exported inputs through ssh shai-ycfeng to the corresponding personal cloud directory, preserving active local files. Latest native snapshot10:19:18UTC is Running/PASS; original supervisor, launcher and collector remain alive. No extra GPU submission or core edit.
+- pending — Finish export/consumer/archive evidence, original width64 numerical review and affected support; then compatible inputs, actual position-priced schedule, routing review and clean G/E. Existing77/77 and519/519 are reused. Mainline checkpoint updates stale process/export instructions only; all CV/domain failures and deferred topics remain.
 
 ## Parallel completed-test cleanup — 2026-10-31
 

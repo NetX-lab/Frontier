@@ -1,0 +1,71 @@
+{
+  "checks": [
+    {
+      "case": "h200_32",
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "role": "PREFILL",
+      "complete_applicable_operator_sets": true,
+      "physical_cells": 36,
+      "joint_qualified": 34,
+      "joint_rejected": 2,
+      "additional_keys": 1
+    },
+    {
+      "case": "h200_32",
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "role": "PREFILL",
+      "complete_applicable_operator_sets": true,
+      "physical_cells": 36,
+      "joint_qualified": 33,
+      "joint_rejected": 3,
+      "additional_keys": 1
+    },
+    {
+      "case": "h200_32",
+      "run_id": "item2b_h20032_decode_kernel_only_20261030_01",
+      "role": "DECODE",
+      "complete_applicable_operator_sets": true,
+      "physical_cells": 12456,
+      "joint_qualified": 12278,
+      "joint_rejected": 178,
+      "additional_keys": 12
+    },
+    {
+      "case": "h200_64",
+      "run_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+      "role": "PREFILL",
+      "complete_applicable_operator_sets": true,
+      "physical_cells": 72,
+      "joint_qualified": 66,
+      "joint_rejected": 6,
+      "additional_keys": 1
+    },
+    {
+      "case": "h200_64",
+      "run_id": "item2b_h20064_prefill_kernel_only_20261030_01",
+      "role": "PREFILL",
+      "complete_applicable_operator_sets": true,
+      "physical_cells": 72,
+      "joint_qualified": 69,
+      "joint_rejected": 3,
+      "additional_keys": 0
+    },
+    {
+      "case": "h200_64",
+      "run_id": "item2b_h20064_decode_kernel_only_20261030_01",
+      "role": "DECODE",
+      "complete_applicable_operator_sets": true,
+      "physical_cells": 11520,
+      "joint_qualified": 11095,
+      "joint_rejected": 425,
+      "additional_keys": 2
+    }
+  ],
+  "source_operator_completeness_pass": true,
+  "raw_csvs_read": false,
+  "original_query_streams_reread": false,
+  "fits": false,
+  "exports": false,
+  "support_queries": false,
+  "impact_limit": "Impact02 reviewed as role-aware matching of retained original query records; no independent replay of those streams."
+}

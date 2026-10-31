@@ -1,0 +1,3 @@
+WARNING 18:22:21 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+CONSUMER_PASS h200_64 PREFILL CUDA_EVENT 66 7 69
+CONSUMER_PASS h200_64 PREFILL KERNEL_ONLY 69 7 76
