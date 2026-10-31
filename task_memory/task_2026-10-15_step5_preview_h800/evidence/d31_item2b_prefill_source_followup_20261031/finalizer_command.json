@@ -1,0 +1,19 @@
+{
+  "argv": [
+    "timeout",
+    "60s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/finalize_ready02.py"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "shell": "zsh",
+  "pipefail": true,
+  "address_space_limit_kib": 31457280,
+  "output_log": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/finalize_ready02.log",
+  "exit_code": 0,
+  "builds_repeated": false,
+  "verifications_repeated": false,
+  "originals_reverified": false
+}

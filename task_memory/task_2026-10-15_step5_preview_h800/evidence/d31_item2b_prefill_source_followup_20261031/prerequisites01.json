@@ -1,0 +1,21 @@
+{
+  "started_at_utc": "2026-10-31T04:29:13.836327+00:00",
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+  "platform_operations": 0,
+  "driver_layout": "Unchanged task stager in step5-preview; source/cwd/PYTHONPATH from clean16d83e79, as in build_verify_actual.py",
+  "resolved_lookup_error": "FileNotFoundError: [Errno 2] No such file or directory: '/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/tests/integration/step5_pd/moe_curve_stage.py'",
+  "failed_stage_outputs": 0,
+  "status": "PASS",
+  "source": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "stager_sha256": "9a6b7714c30265acc07ca596962250d354507cb4e859b90e32f8c828a92191e0",
+  "python": "Python 3.10.6",
+  "environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "TMPDIR": "/data/ycfeng/tmp",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "STEP5_POSITION_CYCLIC_IMAGE": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+  }
+}

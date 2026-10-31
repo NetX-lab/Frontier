@@ -1,0 +1,10 @@
+{"label": "h20032_prefill_cuda_event_source_followup_20261031_01", "phase": "build", "pid": 1786185, "status": "RUNNING"}
+{"label": "h20032_prefill_kernel_only_source_followup_20261031_01", "phase": "build", "pid": 1786188, "status": "RUNNING"}
+{"label": "h20064_prefill_cuda_event_source_followup_20261031_01", "phase": "build", "pid": 1786191, "status": "RUNNING"}
+{"label": "h20032_prefill_cuda_event_source_followup_20261031_01", "phase": "verify", "pid": 1789235, "status": "RUNNING"}
+{"label": "h20032_prefill_kernel_only_source_followup_20261031_01", "phase": "verify", "pid": 1789241, "status": "RUNNING"}
+{"label": "h20064_prefill_cuda_event_source_followup_20261031_01", "phase": "verify", "pid": 1789244, "status": "RUNNING"}
+{"label": "h20032_prefill_cuda_event_source_followup_20261031_01", "status": "FAIL", "expected_cells": null, "dry_runs": null, "error": "ValueError: New stage differs from the unchanged original source/method/input contract"}
+{"label": "h20032_prefill_kernel_only_source_followup_20261031_01", "status": "FAIL", "expected_cells": null, "dry_runs": null, "error": "ValueError: New stage differs from the unchanged original source/method/input contract"}
+{"label": "h20064_prefill_cuda_event_source_followup_20261031_01", "status": "FAIL", "expected_cells": null, "dry_runs": null, "error": "ValueError: New stage differs from the unchanged original source/method/input contract"}
+{"status": "FAILED", "packages": 3, "platform_operations": 0}

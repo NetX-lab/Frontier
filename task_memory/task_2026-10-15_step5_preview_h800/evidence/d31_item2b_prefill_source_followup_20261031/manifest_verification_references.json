@@ -1,0 +1,221 @@
+[
+  {
+    "label": "h20032_prefill_cuda_event_source_followup_20261031_01",
+    "run_id": "item2b_h20032_prefill_cuda_event_source_followup_20261031_01",
+    "stage": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/stage",
+    "manifest": {
+      "path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/stage/manifest.json",
+      "sha256": "39270e00375ea4ea114fe6c403607e1d980e6bbc70f202b7dc6a4dbdc01c771f",
+      "payload_files": 7731
+    },
+    "verification": {
+      "path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/verification/h20032_prefill_cuda_event_source_followup_20261031_01/verification.json",
+      "sha256": "fc3ef0879131ccb41be0dedf4d2d49bf5211a812b32e90ff0b6a4e2fc0f4248d",
+      "status": "PASS",
+      "retained_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_prefill_source_followup_20261031/packages/h20032_prefill_cuda_event_source_followup_20261031_01/verification.json"
+    },
+    "original_stage": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage",
+    "source": {
+      "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+    },
+    "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "methods": [
+      "cuda_event"
+    ],
+    "expected_cells": {
+      "train": 36,
+      "heldout": 72
+    },
+    "input_counts": {
+      "train": 1,
+      "heldout": 2
+    },
+    "native_binding_generation": "item2b_h20032_prefill_cuda_event_source_followup_20261031_01",
+    "serving_pin_count": 53,
+    "native_binding_differs_only_in_fresh_generation": true,
+    "source_receipts": [
+      {
+        "name": "native_installed_sources.json",
+        "paths": [
+          "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/native_installed_sources.json",
+          "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/native_installed_sources.json"
+        ],
+        "sha256": [
+          "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09",
+          "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09"
+        ]
+      },
+      {
+        "name": "derivation_manifest.json",
+        "paths": [
+          "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/derivation_manifest.json",
+          "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/derivation_manifest.json"
+        ],
+        "sha256": [
+          "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec",
+          "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec"
+        ]
+      },
+      {
+        "name": "installed_source_sha256.txt",
+        "paths": [
+          "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/installed_source_sha256.txt"
+        ],
+        "sha256": [
+          "22631c8a194b5f4e91442f82234b8d0ae7a5615eebf6013e9879a012576682a4"
+        ]
+      }
+    ],
+    "offline_site_reference": "/data/ycfeng/tmp/d31_item2b_env_20261029/offline_site",
+    "staged_offline_site": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/stage/offline_site",
+    "manifest_unchanged": true,
+    "local_submission_receipt_absent": true
+  },
+  {
+    "label": "h20032_prefill_kernel_only_source_followup_20261031_01",
+    "run_id": "item2b_h20032_prefill_kernel_only_source_followup_20261031_01",
+    "stage": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage",
+    "manifest": {
+      "path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage/manifest.json",
+      "sha256": "6578edf6d0369926c9fdf254cea78816b7133de176c3a9a3cc31fccdb5a155f7",
+      "payload_files": 7731
+    },
+    "verification": {
+      "path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/verification/h20032_prefill_kernel_only_source_followup_20261031_01/verification.json",
+      "sha256": "577b08a7e1af394c5c81761726c0445cf548cbc3ec776b73d102d7a077611b98",
+      "status": "PASS",
+      "retained_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_prefill_source_followup_20261031/packages/h20032_prefill_kernel_only_source_followup_20261031_01/verification.json"
+    },
+    "original_stage": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage",
+    "source": {
+      "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+    },
+    "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "methods": [
+      "record_function"
+    ],
+    "expected_cells": {
+      "train": 36,
+      "heldout": 36
+    },
+    "input_counts": {
+      "train": 1,
+      "heldout": 1
+    },
+    "native_binding_generation": "item2b_h20032_prefill_kernel_only_source_followup_20261031_01",
+    "serving_pin_count": 53,
+    "native_binding_differs_only_in_fresh_generation": true,
+    "source_receipts": [
+      {
+        "name": "native_installed_sources.json",
+        "paths": [
+          "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage/profile_artifacts/native_installed_sources.json",
+          "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/native_installed_sources.json"
+        ],
+        "sha256": [
+          "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09",
+          "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09"
+        ]
+      },
+      {
+        "name": "derivation_manifest.json",
+        "paths": [
+          "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage/profile_artifacts/derivation_manifest.json",
+          "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/derivation_manifest.json"
+        ],
+        "sha256": [
+          "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec",
+          "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec"
+        ]
+      },
+      {
+        "name": "installed_source_sha256.txt",
+        "paths": [
+          "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/installed_source_sha256.txt"
+        ],
+        "sha256": [
+          "22631c8a194b5f4e91442f82234b8d0ae7a5615eebf6013e9879a012576682a4"
+        ]
+      }
+    ],
+    "offline_site_reference": "/data/ycfeng/tmp/d31_item2b_env_20261029/offline_site",
+    "staged_offline_site": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage/offline_site",
+    "manifest_unchanged": true,
+    "local_submission_receipt_absent": true
+  },
+  {
+    "label": "h20064_prefill_cuda_event_source_followup_20261031_01",
+    "run_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+    "stage": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage",
+    "manifest": {
+      "path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/manifest.json",
+      "sha256": "7de891447f4540d518ed3db618a11f7bd63eb6fb0b9a44730377a22a8430cf0a",
+      "payload_files": 7731
+    },
+    "verification": {
+      "path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/verification/h20064_prefill_cuda_event_source_followup_20261031_01/verification.json",
+      "sha256": "e2d00446d9dd514b0e984ce05bf6f941de1f3fde2a1dfea435efb37ec7ecf77b",
+      "status": "PASS",
+      "retained_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_prefill_source_followup_20261031/packages/h20064_prefill_cuda_event_source_followup_20261031_01/verification.json"
+    },
+    "original_stage": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_cuda_event/stage",
+    "source": {
+      "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+    },
+    "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "methods": [
+      "cuda_event"
+    ],
+    "expected_cells": {
+      "train": 72,
+      "heldout": 144
+    },
+    "input_counts": {
+      "train": 1,
+      "heldout": 2
+    },
+    "native_binding_generation": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+    "serving_pin_count": 53,
+    "native_binding_differs_only_in_fresh_generation": true,
+    "source_receipts": [
+      {
+        "name": "native_installed_sources.json",
+        "paths": [
+          "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/native_installed_sources.json",
+          "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/native_installed_sources.json"
+        ],
+        "sha256": [
+          "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09",
+          "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09"
+        ]
+      },
+      {
+        "name": "derivation_manifest.json",
+        "paths": [
+          "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/derivation_manifest.json",
+          "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/derivation_manifest.json"
+        ],
+        "sha256": [
+          "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec",
+          "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec"
+        ]
+      },
+      {
+        "name": "installed_source_sha256.txt",
+        "paths": [
+          "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/installed_source_sha256.txt"
+        ],
+        "sha256": [
+          "22631c8a194b5f4e91442f82234b8d0ae7a5615eebf6013e9879a012576682a4"
+        ]
+      }
+    ],
+    "offline_site_reference": "/data/ycfeng/tmp/d31_item2b_env_20261029/offline_site",
+    "staged_offline_site": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/offline_site",
+    "manifest_unchanged": true,
+    "local_submission_receipt_absent": true
+  }
+]

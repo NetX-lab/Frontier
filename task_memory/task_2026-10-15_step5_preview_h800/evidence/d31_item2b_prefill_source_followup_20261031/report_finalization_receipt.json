@@ -1,0 +1,103 @@
+{
+  "recorded_at_utc": "2026-10-31T04:34:28.121300+00:00",
+  "operation": "REPORT_FINALIZATION_FROM_EXISTING_LOCAL_RECEIPTS",
+  "stages": [
+    {
+      "stage_label": "h20032_prefill_cuda_event_source_followup_20261031_01",
+      "run_id": "item2b_h20032_prefill_cuda_event_source_followup_20261031_01",
+      "stage": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/stage",
+      "original_train_input_id": "h200_32_prefill_00000",
+      "build_exit_code": 0,
+      "verify_exit_code": 0,
+      "verification_status": "PASS",
+      "dry_runs": [
+        {
+          "label": "train_cuda_event",
+          "status": "PASS",
+          "cells": 36
+        },
+        {
+          "label": "heldout_cuda_event",
+          "status": "PASS",
+          "cells": 72
+        }
+      ],
+      "expected_cells": {
+        "train": 36,
+        "heldout": 72
+      },
+      "submission_started": false,
+      "submission_authorized": false,
+      "local_submission_receipt": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/ops/submission.json",
+      "local_submission_receipt_exists": false
+    },
+    {
+      "stage_label": "h20032_prefill_kernel_only_source_followup_20261031_01",
+      "run_id": "item2b_h20032_prefill_kernel_only_source_followup_20261031_01",
+      "stage": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage",
+      "original_train_input_id": "h200_32_prefill_00001",
+      "build_exit_code": 0,
+      "verify_exit_code": 0,
+      "verification_status": "PASS",
+      "dry_runs": [
+        {
+          "label": "train_record_function",
+          "status": "PASS",
+          "cells": 36
+        },
+        {
+          "label": "heldout_record_function",
+          "status": "PASS",
+          "cells": 36
+        }
+      ],
+      "expected_cells": {
+        "train": 36,
+        "heldout": 36
+      },
+      "submission_started": false,
+      "submission_authorized": false,
+      "local_submission_receipt": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/ops/submission.json",
+      "local_submission_receipt_exists": false
+    },
+    {
+      "stage_label": "h20064_prefill_cuda_event_source_followup_20261031_01",
+      "run_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+      "stage": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage",
+      "original_train_input_id": "h200_64_prefill_00000",
+      "build_exit_code": 0,
+      "verify_exit_code": 0,
+      "verification_status": "PASS",
+      "dry_runs": [
+        {
+          "label": "train_cuda_event",
+          "status": "PASS",
+          "cells": 72
+        },
+        {
+          "label": "heldout_cuda_event",
+          "status": "PASS",
+          "cells": 144
+        }
+      ],
+      "expected_cells": {
+        "train": 72,
+        "heldout": 144
+      },
+      "submission_started": false,
+      "submission_authorized": false,
+      "local_submission_receipt": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/ops/submission.json",
+      "local_submission_receipt_exists": false
+    }
+  ],
+  "stage_builds_repeated": 0,
+  "stage_checks_repeated": 0,
+  "dry_runs_repeated": 0,
+  "platform_operations": 0,
+  "submissions_performed": 0,
+  "submission_authorized": false,
+  "admitted": false,
+  "mainline_update_source": "User message in this session on October 31, 2026",
+  "mainline_update": "Retained trace diagnosis establishes event-versus-kernel noise distinction; separate single-1-H200 event-allocation diagnostic is under Codex review before source retries.",
+  "verification_limit": "Existing local receipts and absence of local submission.json only; no platform query or independent trace diagnosis was performed."
+}

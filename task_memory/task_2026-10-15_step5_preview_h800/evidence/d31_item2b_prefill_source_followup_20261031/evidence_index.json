@@ -1,0 +1,225 @@
+{
+  "recorded_at_utc": "2026-10-31T04:34:28.122426+00:00",
+  "purpose": "CPU_SOURCE_FOLLOWUP_STAGE_PREPARATION_ONLY",
+  "files": [
+    {
+      "path": "build_verify_actual_reference.py",
+      "bytes": 4958,
+      "sha256": "09bbf09b2e7e8013e46a96391f1178fea63997f6f2e75b1f9919686a08f7917e"
+    },
+    {
+      "path": "build_verify_source_followup01.py",
+      "bytes": 11921,
+      "sha256": "b6574764351b983aad4686cf2b79d969b3d9b15418badd4ecd5efd83e95e2303"
+    },
+    {
+      "path": "checkpoint.md",
+      "bytes": 3884,
+      "sha256": "6611ad5231757a07e0090fb02ba9fab25c88f18e9425a921e1b825bc2c5f0627"
+    },
+    {
+      "path": "exact_build_verify_dryrun_commands.json",
+      "bytes": 20629,
+      "sha256": "6ad0e5c81f89716f1ab1af9fa35a0260264a5fc436a19d5835eb125f040d6f82"
+    },
+    {
+      "path": "exact_prepared_producer_commands.json",
+      "bytes": 20383,
+      "sha256": "6b8a7cea3ef2b26f9d60cd881a923f301143553ac9cf0fb7e6c04c4df3f966dc"
+    },
+    {
+      "path": "finalize_ready02.log",
+      "bytes": 330,
+      "sha256": "9d8af4a7ba6f81bff3b1f49cf3a958fd3b23f3f910c476cdc04011ed3b07fc43"
+    },
+    {
+      "path": "finalize_ready02.py",
+      "bytes": 5420,
+      "sha256": "10bd527eddb9fb74524525056179808524be3230e2d9ae4bf7460aa28e149dc8"
+    },
+    {
+      "path": "finalizer_command.json",
+      "bytes": 568,
+      "sha256": "ecd9548a1da321c16e93cea6c17826ceca1e1186b145c207a4f0765e2c800ab0"
+    },
+    {
+      "path": "frozen_input_references.json",
+      "bytes": 5491,
+      "sha256": "7daa105e30b28447de7fbb98ba30a7101f934f2736174432c4d28daab0746632"
+    },
+    {
+      "path": "initial_receipts/h20032_prefill_cuda_event_source_followup_20261031_01_commands.json",
+      "bytes": 5602,
+      "sha256": "c19a714e8fafe8f3c2b227e050b64853c7aa6eaa9f6db7ecd985b3bb91c3ea0f"
+    },
+    {
+      "path": "initial_receipts/h20032_prefill_kernel_only_source_followup_20261031_01_commands.json",
+      "bytes": 5566,
+      "sha256": "697f635173f4d60e4eab074b4de0e7f00c9096d7f3f17a9c8842e6f772d7b633"
+    },
+    {
+      "path": "initial_receipts/h20064_prefill_cuda_event_source_followup_20261031_01_commands.json",
+      "bytes": 5602,
+      "sha256": "20be26da4356f7417b871a7699483add48c6e7586b89f8e8f08cd9f1576b5643"
+    },
+    {
+      "path": "logs/h20032_prefill_cuda_event_source_followup_20261031_01_build.log",
+      "bytes": 868,
+      "sha256": "fbd97e23fd0334177cfd875c24b940e6e412d340e59db6fa65b288b48c485feb"
+    },
+    {
+      "path": "logs/h20032_prefill_cuda_event_source_followup_20261031_01_verify.log",
+      "bytes": 604,
+      "sha256": "fdfdd2662b3e20b1f708855ad1e60359a54c7640787cf5baa69c17ee332afa9f"
+    },
+    {
+      "path": "logs/h20032_prefill_kernel_only_source_followup_20261031_01_build.log",
+      "bytes": 869,
+      "sha256": "2d6faf835c15b99d276fdc5849e0f3c0830708279ab66d0262f5c51c24f13b21"
+    },
+    {
+      "path": "logs/h20032_prefill_kernel_only_source_followup_20261031_01_verify.log",
+      "bytes": 605,
+      "sha256": "6290bc534be415e612a1c57cbb7914a31f9ed606d314dc3681174e187763ad5b"
+    },
+    {
+      "path": "logs/h20064_prefill_cuda_event_source_followup_20261031_01_build.log",
+      "bytes": 869,
+      "sha256": "c33d1a7370c2116d93d034c4e7760d4be0342200d1e20e5f1cce758b916c117c"
+    },
+    {
+      "path": "logs/h20064_prefill_cuda_event_source_followup_20261031_01_verify.log",
+      "bytes": 604,
+      "sha256": "c1fe26381c8f032fc0904a4373db1b79a788d066b3abb500af0c11610c4d5076"
+    },
+    {
+      "path": "manifest_verification_references.json",
+      "bytes": 11594,
+      "sha256": "0521122fbb8bc87d275e11d4b0c857a504073a2bb7c4465063babaf5ecfae05d"
+    },
+    {
+      "path": "packages/h20032_prefill_cuda_event_source_followup_20261031_01/heldout_cuda_event.log",
+      "bytes": 2820,
+      "sha256": "f3c9cd640610e9631b1a08de75af1fc1d2ad94dc7f081b8cc96d292b0d3f9bad"
+    },
+    {
+      "path": "packages/h20032_prefill_cuda_event_source_followup_20261031_01/moe_inputs_heldout.json",
+      "bytes": 1466,
+      "sha256": "89d1cdf36780c1a6144a7a22f79d2dfbe7f3ec156fc46ea5e6add6bad06a8f89"
+    },
+    {
+      "path": "packages/h20032_prefill_cuda_event_source_followup_20261031_01/moe_inputs_train.json",
+      "bytes": 798,
+      "sha256": "2396ccb60ea785dd5c211007f374febeadea304b6495936ae7a4e05436320ce2"
+    },
+    {
+      "path": "packages/h20032_prefill_cuda_event_source_followup_20261031_01/submit_with_env.sh",
+      "bytes": 509,
+      "sha256": "eaab6a326bbd6b4302ee5e32b9c33470ac3738e87a8f8831876b31184113919a"
+    },
+    {
+      "path": "packages/h20032_prefill_cuda_event_source_followup_20261031_01/train_cuda_event.log",
+      "bytes": 2052,
+      "sha256": "f99ecdc2a3ec9018f8383764f8430f7c2c8107ef42341a7ed0b205b1ab1cc2fd"
+    },
+    {
+      "path": "packages/h20032_prefill_cuda_event_source_followup_20261031_01/verification.json",
+      "bytes": 3236,
+      "sha256": "fc3ef0879131ccb41be0dedf4d2d49bf5211a812b32e90ff0b6a4e2fc0f4248d"
+    },
+    {
+      "path": "packages/h20032_prefill_kernel_only_source_followup_20261031_01/heldout_record_function.log",
+      "bytes": 1996,
+      "sha256": "913f78b808c8e612e1dec4ed768707f2e628a4a874371f6c9f5c39af5e06673e"
+    },
+    {
+      "path": "packages/h20032_prefill_kernel_only_source_followup_20261031_01/moe_inputs_heldout.json",
+      "bytes": 756,
+      "sha256": "34da1eda762f09fe1e3e8361bd4a541fb6e42152153551c975a56c6c3669e86b"
+    },
+    {
+      "path": "packages/h20032_prefill_kernel_only_source_followup_20261031_01/moe_inputs_train.json",
+      "bytes": 739,
+      "sha256": "82c5232b11c3129eac8e4746d52db7f71fe6b141eecce7c1ac13ef89171e921a"
+    },
+    {
+      "path": "packages/h20032_prefill_kernel_only_source_followup_20261031_01/submit_with_env.sh",
+      "bytes": 510,
+      "sha256": "336a9db9ae34e21bc8756c29284813745f405a6ff38654a42f02cdca990e69a8"
+    },
+    {
+      "path": "packages/h20032_prefill_kernel_only_source_followup_20261031_01/train_record_function.log",
+      "bytes": 1979,
+      "sha256": "de596461a6a5f575882fa90a3dd93506f18ab1e379bc7819c50a1f17c21714f9"
+    },
+    {
+      "path": "packages/h20032_prefill_kernel_only_source_followup_20261031_01/verification.json",
+      "bytes": 3247,
+      "sha256": "577b08a7e1af394c5c81761726c0445cf548cbc3ec776b73d102d7a077611b98"
+    },
+    {
+      "path": "packages/h20064_prefill_cuda_event_source_followup_20261031_01/heldout_cuda_event.log",
+      "bytes": 3717,
+      "sha256": "2a7050bd41bc413dcfcf5f43b25926e8b8b5bf6246c01aa399f85701bd0b748b"
+    },
+    {
+      "path": "packages/h20064_prefill_cuda_event_source_followup_20261031_01/moe_inputs_heldout.json",
+      "bytes": 2250,
+      "sha256": "096816f45a26bc0f1f1dae9d594a1d0d133092281c1dd58a7d7b309c01acf448"
+    },
+    {
+      "path": "packages/h20064_prefill_cuda_event_source_followup_20261031_01/moe_inputs_train.json",
+      "bytes": 1190,
+      "sha256": "1ae4e4ac44650bf41049b7daca9bbf38f1c22723af8875a67373ba4663cf2370"
+    },
+    {
+      "path": "packages/h20064_prefill_cuda_event_source_followup_20261031_01/submit_with_env.sh",
+      "bytes": 509,
+      "sha256": "f5fdefbb7ebf7e97f5023b037e2834a34c4900590f9a556079a53887bce769cf"
+    },
+    {
+      "path": "packages/h20064_prefill_cuda_event_source_followup_20261031_01/train_cuda_event.log",
+      "bytes": 2500,
+      "sha256": "6b7540c396f4ea9ae8df7fdc40258d2c981cb74c76f145e6d425f73eaab6a3e3"
+    },
+    {
+      "path": "packages/h20064_prefill_cuda_event_source_followup_20261031_01/verification.json",
+      "bytes": 3237,
+      "sha256": "e2d00446d9dd514b0e984ce05bf6f941de1f3fde2a1dfea435efb37ec7ecf77b"
+    },
+    {
+      "path": "preparation01.log",
+      "bytes": 1478,
+      "sha256": "58ded199a09bdf680d0402d04471059271c8576f7823faa1d82234ed27762fcc"
+    },
+    {
+      "path": "prerequisites01.json",
+      "bytes": 1118,
+      "sha256": "1e0c7016c8a06f73e3eac3092df74cac0202550c8d3befcdc06c974c35712da0"
+    },
+    {
+      "path": "ready_commands.txt",
+      "bytes": 1086,
+      "sha256": "693c5c0e510c1c4c6958e0236ef4d12a0618b0739021d12b8c0ca239ad36cb7c"
+    },
+    {
+      "path": "ready_packages01.json",
+      "bytes": 18660,
+      "sha256": "cdb8e4bcca820fc7c4067cb75fe60cbd32179ea71ee6d1cfe6ed64d2c4657943"
+    },
+    {
+      "path": "ready_packages02.json",
+      "bytes": 25895,
+      "sha256": "6bee3f59b0f7644962439739a3366a148749eb677c30ffaf9917689a027061f7"
+    },
+    {
+      "path": "report_finalization_receipt.json",
+      "bytes": 4058,
+      "sha256": "d266d14f3729fcb651735fa186e4ae413fbc27eb5e224beb9bbdd01f4c5a2061"
+    }
+  ],
+  "report": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_prefill_source_followup.md",
+  "report_sha256": "95c5ce857112c1610297d64d9719f6598f243384d6596a7d9c442bd220ac527c",
+  "submission_authorized": false,
+  "platform_operations": 0
+}

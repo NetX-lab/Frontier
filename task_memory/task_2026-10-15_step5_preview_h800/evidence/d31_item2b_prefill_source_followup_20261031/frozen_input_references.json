@@ -1,0 +1,82 @@
+[
+  {
+    "label": "h20032_prefill_cuda_event_source_followup_20261031_01",
+    "split": "train",
+    "original_path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage/profile_artifacts/moe_inputs_train.json",
+    "staged_path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_train.json",
+    "retained_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_prefill_source_followup_20261031/packages/h20032_prefill_cuda_event_source_followup_20261031_01/moe_inputs_train.json",
+    "sha256": "2396ccb60ea785dd5c211007f374febeadea304b6495936ae7a4e05436320ce2",
+    "byte_identical": true,
+    "input_ids": [
+      "h200_32_prefill_00000"
+    ],
+    "usage": "training"
+  },
+  {
+    "label": "h20032_prefill_cuda_event_source_followup_20261031_01",
+    "split": "heldout",
+    "original_path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage/profile_artifacts/moe_inputs_heldout.json",
+    "staged_path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_heldout.json",
+    "retained_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_prefill_source_followup_20261031/packages/h20032_prefill_cuda_event_source_followup_20261031_01/moe_inputs_heldout.json",
+    "sha256": "89d1cdf36780c1a6144a7a22f79d2dfbe7f3ec156fc46ea5e6add6bad06a8f89",
+    "byte_identical": true,
+    "input_ids": [
+      "h200_32_prefill_00002_heldout_original",
+      "h200_32_prefill_00002_heldout_source_order"
+    ],
+    "usage": "evaluation_only"
+  },
+  {
+    "label": "h20032_prefill_kernel_only_source_followup_20261031_01",
+    "split": "train",
+    "original_path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+    "staged_path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_train.json",
+    "retained_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_prefill_source_followup_20261031/packages/h20032_prefill_kernel_only_source_followup_20261031_01/moe_inputs_train.json",
+    "sha256": "82c5232b11c3129eac8e4746d52db7f71fe6b141eecce7c1ac13ef89171e921a",
+    "byte_identical": true,
+    "input_ids": [
+      "h200_32_prefill_00001"
+    ],
+    "usage": "training"
+  },
+  {
+    "label": "h20032_prefill_kernel_only_source_followup_20261031_01",
+    "split": "heldout",
+    "original_path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json",
+    "staged_path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_heldout.json",
+    "retained_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_prefill_source_followup_20261031/packages/h20032_prefill_kernel_only_source_followup_20261031_01/moe_inputs_heldout.json",
+    "sha256": "34da1eda762f09fe1e3e8361bd4a541fb6e42152153551c975a56c6c3669e86b",
+    "byte_identical": true,
+    "input_ids": [
+      "h200_32_prefill_00001_heldout_original"
+    ],
+    "usage": "evaluation_only"
+  },
+  {
+    "label": "h20064_prefill_cuda_event_source_followup_20261031_01",
+    "split": "train",
+    "original_path": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_cuda_event/stage/profile_artifacts/moe_inputs_train.json",
+    "staged_path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_train.json",
+    "retained_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_prefill_source_followup_20261031/packages/h20064_prefill_cuda_event_source_followup_20261031_01/moe_inputs_train.json",
+    "sha256": "1ae4e4ac44650bf41049b7daca9bbf38f1c22723af8875a67373ba4663cf2370",
+    "byte_identical": true,
+    "input_ids": [
+      "h200_64_prefill_00000"
+    ],
+    "usage": "training"
+  },
+  {
+    "label": "h20064_prefill_cuda_event_source_followup_20261031_01",
+    "split": "heldout",
+    "original_path": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_cuda_event/stage/profile_artifacts/moe_inputs_heldout.json",
+    "staged_path": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_heldout.json",
+    "retained_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_prefill_source_followup_20261031/packages/h20064_prefill_cuda_event_source_followup_20261031_01/moe_inputs_heldout.json",
+    "sha256": "096816f45a26bc0f1f1dae9d594a1d0d133092281c1dd58a7d7b309c01acf448",
+    "byte_identical": true,
+    "input_ids": [
+      "h200_64_prefill_00004_heldout_original",
+      "h200_64_prefill_00004_heldout_source_order"
+    ],
+    "usage": "evaluation_only"
+  }
+]

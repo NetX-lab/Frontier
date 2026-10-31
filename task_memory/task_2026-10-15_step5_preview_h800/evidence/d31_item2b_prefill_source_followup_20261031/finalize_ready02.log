@@ -1,0 +1,12 @@
+{
+  "status": "STAGES_VERIFIED",
+  "packages": 3,
+  "dry_runs": 6,
+  "train_cells": 144,
+  "heldout_cells": 252,
+  "ready_list": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/ready_packages02.json",
+  "platform_operations": 0,
+  "submission_authorized": false,
+  "native_timing_verified": false,
+  "admitted": false
+}

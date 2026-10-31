@@ -1,0 +1,13 @@
+# Prepared commands only. No command below was executed; submission is not authorized.
+
+# h20032_prefill_cuda_event_source_followup_20261031_01
+cd /data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/stage
+bash /data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_cuda_event_source_followup_20261031_01/stage/submit_with_env.sh
+
+# h20032_prefill_kernel_only_source_followup_20261031_01
+cd /data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage
+bash /data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage/submit_with_env.sh
+
+# h20064_prefill_cuda_event_source_followup_20261031_01
+cd /data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage
+bash /data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/submit_with_env.sh

@@ -1,0 +1,95 @@
+WARNING 12:29:22 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{
+  "profile_method": "cuda_event",
+  "load_distributions": [
+    "balanced"
+  ],
+  "cases_per_parallel_point": 1,
+  "num_tokens": [
+    6129
+  ],
+  "profiled_ep_rank": "first",
+  "models": {
+    "stepfun-ai/Step-5-Preview": {
+      "num_experts": 352,
+      "num_experts_per_tok": 8,
+      "hidden_dim": 4096,
+      "use_fp8": true,
+      "block_shape": [
+        128,
+        128
+      ],
+      "local_experts_by_expert_parallel_size": {
+        "16": 22
+      },
+      "tensor_parallel_sizes": [
+        1
+      ],
+      "routed_layer_groups": [
+        {
+          "moe_layer_ids": "3-87",
+          "moe_routed_precision": "fp8",
+          "moe_activation": "swiglustep"
+        },
+        {
+          "moe_layer_ids": "88-90",
+          "moe_routed_precision": "bf16",
+          "moe_activation": "swiglustep"
+        }
+      ],
+      "profiled_steps": 72,
+      "routing_inputs": [
+        {
+          "moe_input_id": "h200_32_prefill_00002_heldout_original",
+          "source_frames": [
+            {
+              "source_lane_id": 0,
+              "query_lens": [],
+              "context_lens": [],
+              "physical_rows": 1,
+              "gating_runtime_context": "standalone_legacy"
+            },
+            {
+              "source_lane_id": 1,
+              "query_lens": [
+                6128
+              ],
+              "context_lens": [
+                0
+              ],
+              "physical_rows": 6128,
+              "gating_runtime_context": "standalone_legacy"
+            }
+          ],
+          "gathered_physical_rows": 6129,
+          "moe_prediction_coverage": "operator_curves"
+        },
+        {
+          "moe_input_id": "h200_32_prefill_00002_heldout_source_order",
+          "source_frames": [
+            {
+              "source_lane_id": 0,
+              "query_lens": [
+                6128
+              ],
+              "context_lens": [
+                0
+              ],
+              "physical_rows": 6128,
+              "gating_runtime_context": "standalone_legacy"
+            },
+            {
+              "source_lane_id": 1,
+              "query_lens": [],
+              "context_lens": [],
+              "physical_rows": 1,
+              "gating_runtime_context": "standalone_legacy"
+            }
+          ],
+          "gathered_physical_rows": 6129,
+          "moe_prediction_coverage": "operator_curves"
+        }
+      ]
+    }
+  }
+}

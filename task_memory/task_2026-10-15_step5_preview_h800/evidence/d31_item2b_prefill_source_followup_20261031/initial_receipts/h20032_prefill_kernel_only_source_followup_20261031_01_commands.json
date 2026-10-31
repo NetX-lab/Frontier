@@ -1,0 +1,122 @@
+{
+  "label": "h20032_prefill_kernel_only_source_followup_20261031_01",
+  "case": "h200_32",
+  "run_id": "item2b_h20032_prefill_kernel_only_source_followup_20261031_01",
+  "status": "FAIL",
+  "source": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "stager": "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+  "stager_sha256": "9a6b7714c30265acc07ca596962250d354507cb4e859b90e32f8c828a92191e0",
+  "original_stage": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage",
+  "commands": [
+    {
+      "phase": "build",
+      "argv": [
+        "timeout",
+        "240s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+        "build",
+        "--case",
+        "h200_32",
+        "--role",
+        "PREFILL",
+        "--train-inputs",
+        "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+        "--heldout-inputs",
+        "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json",
+        "--methods",
+        "record_function",
+        "--profile-plan",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json",
+        "--image-publication",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication",
+        "--dependency-site",
+        "/data/ycfeng/tmp/d31_item2b_env_20261029/offline_site",
+        "--run-id",
+        "item2b_h20032_prefill_kernel_only_source_followup_20261031_01",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "started_at_utc": "2026-10-31T04:29:14.097401+00:00",
+      "environment": {
+        "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "TMPDIR": "/data/ycfeng/tmp",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "STEP5_POSITION_CYCLIC_IMAGE": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+      },
+      "address_space_limit_kib": 31457280,
+      "log": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/h20032_prefill_kernel_only_source_followup_20261031_01_build.log",
+      "pid": 1786188,
+      "exit_code": 0,
+      "finished_at_utc": "2026-10-31T04:29:19.678330+00:00"
+    },
+    {
+      "phase": "verify",
+      "argv": [
+        "timeout",
+        "300s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py",
+        "verify",
+        "--stage",
+        "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20032_prefill_kernel_only_source_followup_20261031_01/stage",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/verification/h20032_prefill_kernel_only_source_followup_20261031_01"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "started_at_utc": "2026-10-31T04:29:19.678753+00:00",
+      "environment": {
+        "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "TMPDIR": "/data/ycfeng/tmp",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "STEP5_POSITION_CYCLIC_IMAGE": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+      },
+      "address_space_limit_kib": 31457280,
+      "log": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/h20032_prefill_kernel_only_source_followup_20261031_01_verify.log",
+      "pid": 1789241,
+      "exit_code": 0,
+      "finished_at_utc": "2026-10-31T04:29:23.719156+00:00"
+    }
+  ],
+  "platform_operations": 0,
+  "admitted": false,
+  "native_timing_verified": false,
+  "estimated_operator_accuracy_verified": false,
+  "submission_authorized": false,
+  "submission_started": false,
+  "expected_samples": 20,
+  "max_cv": 0.05,
+  "started_at_utc": "2026-10-31T04:29:14.091665+00:00",
+  "inputs": {
+    "train": {
+      "path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+      "sha256": "82c5232b11c3129eac8e4746d52db7f71fe6b141eecce7c1ac13ef89171e921a",
+      "input_ids": [
+        "h200_32_prefill_00001"
+      ],
+      "usage": "training"
+    },
+    "heldout": {
+      "path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json",
+      "sha256": "34da1eda762f09fe1e3e8361bd4a541fb6e42152153551c975a56c6c3669e86b",
+      "input_ids": [
+        "h200_32_prefill_00001_heldout_original"
+      ],
+      "usage": "evaluation_only"
+    }
+  },
+  "error": "ValueError: New stage differs from the unchanged original source/method/input contract",
+  "failed_outputs_preserved": true,
+  "finished_at_utc": "2026-10-31T04:29:23.723482+00:00"
+}
