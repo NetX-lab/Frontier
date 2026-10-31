@@ -67,6 +67,8 @@ Selected evidence is under `evidence/d31_role_inputs_20261031/`; all command log
 
 The first compare invocation omitted `PYTHONPATH` and stopped before comparison with `ModuleNotFoundError: No module named tests`. The corrected existing command completed with exit0; no simulation was repeated or comparator changed. Both Python environments report3.10.6. Main branch fast-forwarded from5f9940a8 to359e142a after the successful comparison.
 
+After comparison, the indexed48 baseline files and48 staging hard links were removed, freeing427,171,840 allocated bytes counted once per inode. All403 pre-existing baseline artifacts, original cloud archive and comparison evidence remain. The retained `restored_baseline_deletion_receipt.json` and deletion index describe exact recovery. The historical baseline READY receipt is no longer its current local state.
+
 ## Acceptance limits
 
 This slice admits no new numerical input and supplies no new H20032/64 E2E reading. Qualified source/L2 support, actual position-priced schedule coverage and routing review still precede fresh clean G/E. D31.5 and D31.10 remain unchanged. No GPU operation occurred.

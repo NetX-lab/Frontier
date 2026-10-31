@@ -1,0 +1,87 @@
+[
+  {
+    "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/support01/coverage_summary.json",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support01/coverage_summary.json",
+    "source_sha256": "f1321afd87b14bef50840275151d2ac57a991bcc61497540fad5cc379498ca86"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/support01/decode_inputs.json",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support01/decode_inputs.json",
+    "source_sha256": "1f61f98dd5a586962e1b939863e8ca939195d99662e95f5088dfe7d685e00dd7"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/support01/missing_queries.jsonl.gz",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support01/missing_queries.jsonl.gz",
+    "source_sha256": "2079873d27855f0a73f938cbd287b73a695f5a6fb00d0b17f2e292af75c9c070"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/support01/prefill_inputs.json",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support01/prefill_inputs.json",
+    "source_sha256": "227048e6e32a5982603ddc8efb96674016b0859b9149016c872d45d36346d371"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/support01/queries.jsonl.gz",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support01/queries.jsonl.gz",
+    "source_sha256": "98171acd55fbe9f2d435699b7280b5f120a4ea21314732c49ccd0d931475066c"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/command_receipt.json",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support01/command_receipt.json",
+    "source_sha256": "719799226a8002e8a08e7ab0555372b1f33ec96c9554f75d6a02069c0a75c228"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/model_sources.json",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support01/model_sources.json",
+    "source_sha256": "dd1c6ec31ce64c5426bdc629d0ce06119d3faa94cd5ad2c37fac3a0a0d5634c9"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_support.py",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support_review01/review_support.py",
+    "source_sha256": "8b518d8b9dbd7a355bc1e35cde80a3937613a172b4aaa6742f47d1ecd010124c"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_missing_classification.py",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support_review01/review_missing_classification.py",
+    "source_sha256": "3e83e54ef35aeaded06c91e5ff31b459e4366d07a50e0102ae60a3b35026c906"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/support_metrics.json",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support_review01/support_metrics.json",
+    "source_sha256": "beaac5ea81b922b31eada757a4950b7258259495238e8f83b5654050a36b20e9"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/support_review_receipt.json",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support_review01/support_review_receipt.json",
+    "source_sha256": "8fb27616b39fbc114f5a74d6ab10b52092c5b5571b999cbac92c10d24326c810"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/support_review.log",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support_review01/support_review.log.gz",
+    "source_sha256": "87d503d30451cad71290677d8031c614674736397f20cc21bb3398fcedce9ac4"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/missing_classification_review.log",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support_review01/missing_classification_review.log.gz",
+    "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/missing_classification_review02.log",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support_review01/missing_classification_review02.log.gz",
+    "source_sha256": "b1616f82e59ce2ce295c68a6075607cda67368ba9ac181e38273129a3250a18f"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/write_review.py",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support_review01/write_review.py",
+    "source_sha256": "6703455a79c6d4ef120cd233afb58b52171a9163ae7dfcf394453d40f84fd517"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/write_review_receipt.json",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support_review01/write_review_receipt.json",
+    "source_sha256": "05948f972d3ea1b9493fe13b9f42ad3e6bf040a461940877637f8ed77bf170db"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_draft.md",
+    "retained": "evidence/d31_item2b_decode_collection_20261031/h20064_support_review01/review_draft.md",
+    "source_sha256": "e172d96b99ad8d6d6b7eb9016deefef073646fcff96d9ab6e1d5534963e70080"
+  }
+]

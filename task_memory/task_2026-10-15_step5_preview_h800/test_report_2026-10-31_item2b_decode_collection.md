@@ -4,11 +4,32 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete original H20064 P/D support and independent missing-key review without repeating fits or queries. |
 | 2026-10-31 | Complete original H20064 finite numerical review; retain domain/CV exclusions and original full support consumer. |
 | 2026-10-31 | Complete original H20032 fitting, numerical review and full P/D support; preserve H20064 original fitting and sole consumer. |
 | 2026-10-31 | Verify complete H20032 collection, raw CV/count admission and independent frozen-input/source-gap review; original fits continue. |
 | 2026-10-31 | Identify small-read cloud latency, preserve lossless hash/compression probes and resume the remaining original files through sole collector04. |
 | 2026-10-31 | Capture the large-file transfer failure and resume the same native CSVs through one collector with compressed, verified continuation. |
+
+## H20064 complete P/D support and independent review
+
+The original consumer completed2026-10-31T09:41:51.180355Z with exit0 and domain statusINSUFFICIENT_EVIDENCE. No original fit, native collection or support query was repeated. Independent review completed09:49:18Z and verifies all63 selected models, entire generations, source identities, original input/count enumeration and held-out training isolation.
+
+| Role | Supported / queries | Missing queries | Unique missing keys |
+| --- | ---: | ---: | ---: |
+| PREFILL | 372 / 420 | 48 | 4 |
+| DECODE | 286516 / 292404 | 5888 | 26 |
+| Total | 286888 / 292824 | 5936 | 30 |
+
+There are3486 input/mode groups, each84 queries: P5 andD3481. Complete groups:2668 (P1,D2667), so aggregate query coverage does not imply complete forwards. This isBALANCED_SCHEDULE_SOURCE_SUPPORT_ONLY; actual position-priced schedule coverage remains false.
+
+D22 source gaps split into20 keys absent from the selected generation (5810 queries) and2 measured/CV-rejected BF16 gating-linear keys at width96/source24/live18,20 (8 queries; CV5.2192529816%,5.6026935827%). D20 are width64/source16/live0,1,15,16, FP8 three operators and BF16 two. None is a source-identity mismatch. P4 are the previously retained width6131 CUDA_EVENT dummy-source1/0 gating keys.
+
+D4 grouped keys are one unseen ordered vector `[0,0,0,0,0,0,0,0,3,3,3]`, FP8/BF16 and source16/live13,14:70 actual queries across ranks0/8/16/24 with16/16/16/22 occurrences. Rank24 is only the deduplicated representative; old rank16 held-out rejects are separate evaluation observations. All70 query identities are retained in the independent metrics. No held-out row was promoted to training. No numerical price or G/E reading is admitted.
+
+The exact original command/environment/source receipts and complete query/input files are retained in `evidence/d31_item2b_decode_collection_20261031/h20064_support01/`; read-only review scripts,logs,final report and metrics in `h20064_support_review01/`. `h20064_support_evidence_receipt.json` binds every source and retained copy. The original command uses clean16d83e79, runtimePython3.10.6, timeout7200s and30GiB virtual limit; independent review uses timeout60s. Initial reviewer classification assumed rank24 described all queries; enumerating actual rank IDs corrected that review-only claim. Native outputs and queries are unchanged. Exact commands are in command_receipt.json, support_review_receipt.json and write_review_receipt.json.
+
+Next measured slice is only the20 unmeasured source keys and missing count vector; retain the2 CV-rejected D keys,4 P keys and L2 restrictions. Role-specific input359e142a passes104 checks and77/77 default fidelity with519 cache names each, separately reported. D31.5 and D31.10 remain unchanged.
 
 ## Current result
 
@@ -56,9 +77,9 @@ timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B 
   --output /data/ycfeng/tmp/d31_decode_result_review_20261031_01/h200_64_numerical01.json
 ```
 
-Main-worktree CWD,Python3.10.6,exit0/PASS. Eight original/result files are retained under `evidence/d31_item2b_decode_collection_20261031/h20064_fit01/` (6224638 bytes), with exact hashes and losslessly compressed logs; shared inspection source is in `h20032_fit01/`. Twelve independent review files are retained under `h20064_review01/`. The phase review is `review_2026-10-31_item2b_h20064_decode_quality.md`; its execution receipt records commands/environment. Complete support review is READY, not executed.
+Main-worktree CWD,Python3.10.6,exit0/PASS. Eight original/result files are retained under `evidence/d31_item2b_decode_collection_20261031/h20064_fit01/` (6224638 bytes), with exact hashes and losslessly compressed logs; shared inspection source is in `h20032_fit01/`. Twelve independent review files are retained under `h20064_review01/`. The phase review is `review_2026-10-31_item2b_h20064_decode_quality.md`; its execution receipt records commands/environment. At this earlier finite phase, support review was READY; it has since completed as recorded above.
 
-The original P/D support query runs from clean `step5-d31-curves-16d83e7` under consumer02 PID2504783 (timeout1866973,worker1866974). Current receipt: `/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/command_receipt.json`. Selected generations remain the whole PREFILL CUDA_EVENT follow-up, original PREFILL KERNEL_ONLY and original DECODE KERNEL_ONLY. Wait for this query; do not refit or start another. The inventory uses the original balanced-priced schedule. Compatible input publication, actual position-priced coverage, dispatch validation, routing switch and new clean G/E remain incomplete. Existing L2/source gaps,queue2,cadenceoff,collectiveB,D31.10 and completed77/77 plus519/519 checks remain unchanged.
+Historical lifecycle snapshot, superseded by the completed result above: the original P/D support query ran from clean `step5-d31-curves-16d83e7` under consumer02 PID2504783 (timeout1866973,worker1866974). Current receipt: `/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/command_receipt.json`. Selected generations remain the whole PREFILL CUDA_EVENT follow-up, original PREFILL KERNEL_ONLY and original DECODE KERNEL_ONLY. Wait for this query; do not refit or start another. The inventory uses the original balanced-priced schedule. Compatible input publication, actual position-priced coverage, dispatch validation, routing switch and new clean G/E remain incomplete. Existing L2/source gaps,queue2,cadenceoff,collectiveB,D31.10 and completed77/77 plus519/519 checks remain unchanged.
 
 ## H20032 full-fit and finite held-out result
 

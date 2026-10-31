@@ -1,0 +1,82 @@
+{
+  "case": "h200_64",
+  "status": "SUPPORT_ANALYSIS_COMPLETE",
+  "started_at_utc": "2026-10-31T09:04:48.340615+00:00",
+  "command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/moe_curve_coverage01.py",
+    "--inventory-dir",
+    "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02",
+    "--analysis-dir",
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/model_index",
+    "--cache-root",
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/model_index",
+    "--output-dir",
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/support01"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+  "entry_sha256": "af0138d3923ab28a35e3741c694c6a56733a9aad2f20739ca9775d9dec343b49",
+  "sources": [
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+      "job_name": "exp-1031-124700-710254",
+      "summary": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/analysis01/summary.json",
+      "sha256": "07f8ad6e0c2f5d1bf2f8634676497511ff0c9cabc69d0cdf647dc5023b33f025"
+    },
+    {
+      "run_id": "item2b_h20064_prefill_kernel_only_20261030_01",
+      "job_name": "exp-1031-120144-000904",
+      "summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/analysis01/summary.json",
+      "sha256": "ee0cd0bca1dafbfb5efa30177f84cddf24e5e65a53e905f352ba7b78fb1e227c"
+    },
+    {
+      "run_id": "item2b_h20064_decode_kernel_only_20261030_01",
+      "job_name": "exp-1031-120144-176857",
+      "summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/summary.json",
+      "sha256": "227d3317cc78cf720d0c5142ba79d80fffa0890c75967a1d0641375f7644c4bd"
+    }
+  ],
+  "price_publication": false,
+  "routing_switch": false,
+  "support_pid": 1866973,
+  "exit_code": 0,
+  "finished_at_utc": "2026-10-31T09:41:51.180355+00:00",
+  "summary": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/support01/coverage_summary.json",
+  "domain_status": "INSUFFICIENT_EVIDENCE",
+  "by_role": {
+    "PREFILL": {
+      "supported": 372,
+      "missing": 48
+    },
+    "DECODE": {
+      "supported": 286516,
+      "missing": 5888
+    }
+  },
+  "missing_unique_by_role": {
+    "PREFILL": 4,
+    "DECODE": 26
+  },
+  "missing_reasons": [
+    {
+      "role": "DECODE",
+      "reason": "MoE expert query is outside the measured ordered-count domain",
+      "count": 4
+    },
+    {
+      "role": "DECODE",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "count": 22
+    },
+    {
+      "role": "PREFILL",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "count": 4
+    }
+  ],
+  "actual_position_priced_schedule_checked": false
+}

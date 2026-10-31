@@ -1,0 +1,28 @@
+{
+  "started_at_utc": "2026-10-31T09:49:18.026627+00:00",
+  "command": [
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-B",
+    "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/write_review.py"
+  ],
+  "runtime_python": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "python_version": "3.10.6",
+  "virtual_memory_limit_kib": 31457280,
+  "outer_timeout_seconds": 60,
+  "input_sha256_before": {
+    "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/numerical_metrics.json": "87e73f415b3881b4e751308a56da54999cfe8f96f7baaa5ba93a5d07295ad0b9",
+    "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/support_metrics.json": "beaac5ea81b922b31eada757a4950b7258259495238e8f83b5654050a36b20e9"
+  },
+  "numerical_review_repeated": false,
+  "support_query_repeated": false,
+  "exit_code": 0,
+  "finished_at_utc": "2026-10-31T09:49:18.092154+00:00",
+  "input_sha256_after": {
+    "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/numerical_metrics.json": "87e73f415b3881b4e751308a56da54999cfe8f96f7baaa5ba93a5d07295ad0b9",
+    "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/support_metrics.json": "beaac5ea81b922b31eada757a4950b7258259495238e8f83b5654050a36b20e9"
+  },
+  "original_review_metrics_unchanged": true,
+  "artifact_consistency_checks": "PASS",
+  "report": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_draft.md",
+  "report_sha256": "e172d96b99ad8d6d6b7eb9016deefef073646fcff96d9ab6e1d5534963e70080"
+}

@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Integrate role-input77/77 fidelity and completed H20064 support; record the remaining measured-input scope. |
+| 2026-10-31 | Record reviewed role-input candidate359e142a,104 passing checks and ongoing fresh fidelity; preserve original H20064 support. |
 | 2026-10-31 | Complete reviewed H20064 finite fit; retain four held-out domain rejections and the original complete P/D support query. |
 | 2026-10-31 | Complete reviewed H20032 full-fit/P-D support results; retain original H20064 fit and sole support consumer. |
 | 2026-10-31 | Close reviewed finite gating diagnostic without source admission; retain original42/63 fit progress and sole consumer. |
@@ -170,7 +172,13 @@ task. Read these first:
 
 ### Status in plain words
 
-**Original decode continuation (October 31, 09:08 UTC):** H20032 full fit and complete P/D support review are committed as5eded54e:63 fitted partitions,738 qualified/supported held-outs,max4.470881%,count error0; P116/126 and D151026/151452, with13 previously recorded source gaps. H20064 original fit completed at09:04:41.992744UTC, exit0:49/49 partitions,training12991/13440 CV-qualified,held-out1136/1176 CV-qualified,1172 supported and1132 supported/qualified. Qualified maximum duration error is4.047990%, with zero count mismatches. Independent finite review finds no defect and verifies three new histograms (12 rows,max2.278083%); four width64/rank16 held-outs remain outside the ordered-count domain. These rejections are not yet established as workload gaps. Collector04 and fitter982724 ended naturally. Sole consumer02 PID2504783 started H20064 P/D support at09:04:48UTC (timeout1866973,worker1866974); preserve that original query. Numerical/source admission, actual position-priced coverage and routing release remain incomplete. Cleanup at09:06UTC removed49 completed H20064 intermediates (6.362621GiB), retaining raw inputs/models and the active consumer. No new clean G/E result is available. This paragraph supersedes older process/queue snapshots below. See `test_report_2026-10-31_item2b_decode_collection.md` and the H20032/H20064 decode-quality reviews.
+**Current verified state (October31, after09:49UTC):** role-specific profiling input binding359e142a is integrated;104 distinct affected checks pass and fresh default fidelity is77/77 identical with519/519 cache-name equality (report commit46cdfaf9). Both original full fits and original P/D support queries are complete; their supervisors, collectors and support consumer ended naturally. Do not restart them.
+
+H20032:63/63 fits,738 qualified/supported held-outs,max4.470881%,count mismatch0; P116/126,D151026/151452,13 existing source gaps. H20064:49/49 fits,1132 qualified/supported held-outs,max4.047990%,count mismatch0; P372/420,D286516/292404,30 unique missing keys. Independent H20064 support review verifies63/63 selected models and every original query count. Its20 width64 source keys were unmeasured in the selected generation (5810 queries); two width96 BF16 gating-linear keys are CV-rejected (8 queries). One missing grouped vector occurs70 times across ranks0/8/16/24 (16/16/16/22), with four deduplicated keys; rank24 is only the retained representative. All evidence concerns the original balanced schedule, not actual position-priced coverage.
+
+**Next:** review the smallest compatible H20064 width64 measured generation for the20 source keys and missing ordered vector. The existing selected-scope receipt check prevents appending a different generation into the same width; the proposal replaces only that partition using existing source/domain selection and retains other widths. See `design_2026-10-31_item2b_h20064_width64.md`. Verify the concrete input selection, then a fresh stage and dry runs before any local personal StepMind submission. Keep original held-outs evaluation-only. No ordinary retry of the two CV-rejected DECODE keys, four PREFILL gaps or L2 failures; closed diagnostics and observer search remain closed. Compatible qualified inputs -> actual position-priced schedule support -> routing review -> clean G/E. G remains8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
+
+The following dated snapshots are historical; use the current state above and Next below.
 
 **Latest verified state (October 31, 07:01 UTC):** H20032 original decode train/held-out CSVs are fully collected: 12,456/648 rows and 6,545,814,544/340,517,670 bytes, with complete cloud/local SHA256 agreement. Raw operator-quality audit passes 14,354/14,532 training and 738/756 held-out observations; all 196 exclusions are gating-linear CV failures. Independent Codex review confirms eight consumed source keys with no qualified training values, representing 426 source-operator uses across 258 balanced-schedule forward groups. The held-out source keys do not test these gaps. Full model prediction and P/D support are still pending. Sole collector04 PID3634682/session62586 continues the original H20032 fit, then the H20064 collection/fit; support consumer02 PID2504783/session15393 is unchanged. All eight original GPU jobs are terminal; no new submission or repeated fit is needed. See `test_report_2026-10-31_item2b_decode_collection.md` and `review_2026-10-31_item2b_h20032_decode_quality.md`.
 
@@ -366,10 +374,10 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Retain the completed H20032 full-fit/P-D support review: P116/126, D151026/151452,13 existing source keys unresolved. Do not repeat fitting, support queries or the finite gating diagnostic.
-  2. Preserve consumer02 PID2504783 and its original H20064 support process1866974 (timeout1866973). Both fits and the collector completed naturally; do not restart them. Finish role-separated P/D support and its independent review, using the ready scripts in `/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01`.
-  3. Resolve only evidenced consumed-shape gaps, admit compatible inputs, and verify the actual position-priced schedule before routing review and clean G/E. Keep the completed gating diagnostic closed and the unchanged L2/source retries withheld.
-  4. Retain 77/77 fidelity, 519/519 cache equality, queue depth2, cadence off and collectiveB. The six deferred topics remain deferred. Cleanup f02c3e53 removed only the63 completed H20032 training intermediates; the training source and models remain protected; the completed held-out raw duplicate has its exact cloud restoration record.
+  1. Complete the independent width64 measurement design/input review; retain other measured partitions and original held-outs.
+  2. If the concrete compatible input plan passes review, build one new DECODE KERNEL_ONLY stage, verify/dry run, and submit through local personal StepMind under D31 resources.
+  3. Review new native quality and affected support. Resolve remaining admitted-input limitations before actual position-priced schedule, routing review and clean G/E. Do not repeat original fits/support, completed77/77 fidelity or closed L2/source diagnosis.
+  4. Continue exact cleanup of completed task-owned files. The48 restored baseline files and48 staging links have been removed after comparison, freeing427171840 allocated bytes; cloud archive and restore index remain.
 
 ### Sub-task directories (`task_memory/`)
 

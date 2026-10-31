@@ -1,0 +1,29 @@
+{
+  "case": "h200_64",
+  "sources": [
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+      "job_name": "exp-1031-124700-710254",
+      "summary": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/analysis01/summary.json",
+      "sha256": "07f8ad6e0c2f5d1bf2f8634676497511ff0c9cabc69d0cdf647dc5023b33f025"
+    },
+    {
+      "run_id": "item2b_h20064_prefill_kernel_only_20261030_01",
+      "job_name": "exp-1031-120144-000904",
+      "summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/analysis01/summary.json",
+      "sha256": "ee0cd0bca1dafbfb5efa30177f84cddf24e5e65a53e905f352ba7b78fb1e227c"
+    },
+    {
+      "run_id": "item2b_h20064_decode_kernel_only_20261030_01",
+      "job_name": "exp-1031-120144-176857",
+      "summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/summary.json",
+      "sha256": "227d3317cc78cf720d0c5142ba79d80fffa0890c75967a1d0641375f7644c4bd"
+    }
+  ],
+  "model_index": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/model_index",
+  "selected_generation_per_family": "H20064 PREFILL CE uses the whole follow-up; all other role/families use their original collection",
+  "heldout_rows_promoted": false,
+  "models_refitted": false,
+  "price_publication": false,
+  "routing_switch": false
+}

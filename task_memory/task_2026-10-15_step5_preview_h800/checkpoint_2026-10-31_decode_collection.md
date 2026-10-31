@@ -4,71 +4,68 @@
 
 | Date | Change |
 | --- | --- |
-| 2026-10-31 | Complete reviewed H20064 finite fitting; move the frontier to its original full P/D support and preserve prior results. |
-| 2026-10-31 | Complete original H20032 full-fit/support review and update the continuation; H20064 original fitting remains active. |
-| 2026-10-31 | Close native gating diagnostic and review without admission; original fitting continues42/63. |
-| 2026-10-31 | Check reviewed finite gating diagnostic preparation while the original decode fit continues. |
-| 2026-10-31 | Close the reviewed H20032 raw-quality slice; retain full-fit/support dependencies and diagnose eight consumed source keys. |
-| 2026-10-31 | Check the resumed mainline after additional cleanup and the original decode transfer failure; preserve completed work. |
+| 2026-10-31 | Check completed role-input fidelity and original H20064 support; move to the exact width64 measurement slice. |
 
-**汇总：** PASS 12｜BLOCKED/FAILED/SKIPPED 2｜TODO 2
+**汇总：** PASS 14｜BLOCKED/FAILED/SKIPPED 2｜TODO 2
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
-| Item5 native device attribution / collective disposition | PASS | Existing reports retain diagnostic evidence; no collective price admitted. |
-| Item4 cadence experiment / acceptance decision | PASS | w02 completed; E rejected cadence, so it stays off. |
-| Item2b A3/D/E/C/L2 source and CPU verification | PASS | Clean16d83e79 capability,77/77 fidelity,519/519 cache equality retained. |
-| PREFILL follow-up candidate analysis | PASS | H20064 source follow-up completed with372/420 observed support. |
-| Remaining L2 and rejected source rows | BLOCKED | Recorded CV failures and no established causal intervention; no ordinary retry. |
-| Original decode native capture | PASS | 06:08:57UTC both Succeeded, launcher0; all eight original packages complete. |
-| H20032 original file and sample-quality review | PASS | Full hashes/rows;14,354/14,532 training and738/756 held-out passes; independent review agrees. |
-| Finite gating diagnostic design and stage | PASS | Independent design review, fixed eight eval tuples, sealed7732-file stage and34-call dry-run complete. |
-| Finite gating native result and domain decision | PASS | All34 traces reconcile; independent review retains exact support because2/8 eval fail CV. |
-| Original H20032 full fit and finite numerical reading | PASS | 63/63 fitted;756/756 supported,738 qualified,max4.470881%,count error0;independent review complete. |
-| H20064 original fit and finite numerical review | PASS | 49/49 fitted;1172 supported,1132 qualified,max4.047990%,count0;four domain rejects retained;independent review no findings. |
-| H20064 complete original-schedule P/D support | TODO | Same consumer2504783 started child1866974 at09:04:48UTC;full role-separated result and review pending. |
-| H20032 original-schedule P/D support and numerical review | PASS | P116/126,D151026/151452;all13 source gaps previously recorded;76 models verified,no new findings. |
-| Compatible input and position-routing release | BLOCKED | Requires qualified consumed-shape coverage and actual position-priced schedule. |
-| Fresh G/E calibration | TODO | No new admitted input generation; retained baseline remains. |
-| Requested parallel cleanup | PASS | After original fit completion,63 new disposable CSVs removed;7,546,957,824 allocated bytes,132 dependencies preserved;prior588 paths excluded; subsequent held-out cleanup frees324.746094MiB;new49-file H20064 cleanup frees6.362621GiB with264 dependencies intact. |
+| Item5 native device attribution / collective disposition | PASS | 既有报告；无新collective价格。 |
+| Item4 cadence experiment / acceptance decision | PASS | w02已完成；cadence保持关闭。 |
+| Item2b A3/D/E/C/L2 source and CPU | PASS | 既有source验证保留。 |
+| PREFILL follow-up candidate analysis | PASS | H20064 P372/420；缺口保留。 |
+| Remaining L2 and rejected source rows | BLOCKED | CV超标；已完成诊断未确定干预，不普通重测。 |
+| Original decode native capture | PASS | 原八个job全部终止并收集。 |
+| H20032 original raw-quality review | PASS | 原完整样本质量及来源核对完成。 |
+| Finite gating diagnostic design/stage | PASS | 原有限stage及dry run完成。 |
+| Finite gating native result/decision | PASS | 原诊断不放宽source域，保持关闭。 |
+| H20032 full fit/finite review | PASS | 63 fits；738合格支持，max4.470881%，count0。 |
+| H20064 full fit/finite review | PASS | 49 fits；1132合格支持，max4.047990%，count0。 |
+| H20064 original-schedule P/D support | PASS | P372/420,D286516/292404；独立review完成，30keys缺失。 |
+| H20032 original-schedule P/D support | PASS | P116/126,D151026/151452；13source gaps。 |
+| Role-specific input integration | PASS | 359e142a，104 checks；77/77和519/519一致，46cdfaf9记录。 |
+| Width64 missing-input measurement | TODO | 20source keys及一个count vector；来源兼容设计与34/2输入选择进入review。 |
+| Compatible input and position-routing release | BLOCKED | P/source96/L2及实际position-priced coverage仍未完成。 |
+| Fresh G/E calibration | TODO | G8/14，E14/14,max5.36% exploratory；无新增结果。 |
+| Requested parallel cleanup | PASS | 比较结束后96路径/48inodes删除；427171840 allocated bytes。 |
 
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** 5eded54e/b0b6c7f3 至原始H20064完整拟合与有限数值review收口｜**当前前沿：** 原consumer的H20064完整P/D support及其最终review。
+**检测窗口：** 5f9940a8至46cdfaf9与本次support归档｜**当前前沿：** width64最小兼容测量设计与输入review。
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1 工具打磨 | CLEAR | 只读取原H20064完成产物并做有限数值review；清理仅处理生命周期新结束的中间CSV。 |
-| D2 细节反复重试 | CLEAR | 原始H20064的49个分区完成，未重新fit/跑GPU；由同一consumer接续support。 |
-| D3 支线问题修补 | CLEAR | 清理由用户明确要求，仅处理已结束拟合的新中间文件。 |
-| D4 可并行任务停滞 | CLEAR | H20064独立数值review、原support和用户要求的中间文件清理并行，未启动重复writer。 |
-| D5 超范围镀金 | CLEAR | 无core、producer或阈值修改，不重复77/77或原始raw-quality审核。 |
-| D6 分析空转 | CLEAR | H20064完整fit/有限review变为PASS；新support已开始，未把4条held-out拒绝提前当成workload缺口。 |
-| D7 路线违背 | CLEAR | 原source contract、CV≤5%、held-out只评估、D31.10和完整support前不切routing均保留。 |
+| D1 工具打磨 | CLEAR | 实际P/D来源冲突修复已提交；完整回归后停止扩展。 |
+| D2 细节反复重试 | CLEAR | 原fit/support均只收结果；新CPU选择两次调用错误在生成输入前修正，未重测或换参数试CV。 |
+| D3 支线问题修补 | CLEAR | 清理由用户要求，精确处理完成的恢复文件。 |
+| D4 可并行任务停滞 | CLEAR | fidelity/support review/cleanup并行；当前width64 review与结果归档并行。 |
+| D5 超范围镀金 | CLEAR | 输入修复无schema/registry/price变化；width64兼容范围须先review。 |
+| D6 分析空转 | CLEAR | 两项TODO已变PASS；下一项直接针对新确定的未测缺口。 |
+| D7 路线违背 | CLEAR | 保留CV<=5%、原heldout隔离、D31.10和routing前置条件。 |
 
-**文档检查：** S5：H20064完成后，原“Next”和活动进程段仍要求保留已结束collector3634682/fitter982724。已改为consumer2504783及support子进程1866974，并明确外层state在子进程结束前可能保留旧状态；历史段保留。S1–S4/S6未发现新缺陷。
+**文档检查：** S5：旧Next/active snapshots仍描述已结束的support与fidelity；本次已更新plan/summary/handoff/progress。S1/S2/S3/S4/S6未发现新缺陷；width64范围由Item2b拥有，缺口及验收明确。
 **归因：** 无。
 
 ## 3. 纠正建议
 
-**分支：** B：当前接续段存在过期状态，先修正文档；已记录范围和验收标准不变。
+**分支：** B：当前接续文字过期，已按实际结果修正，不改变验收标准。
 
 **文档更新（先执行）：**
-1. `summary.md`“Next”和`handoff_prompt.md`活动进程段：删除过期执行指令，指向唯一活动consumer02及其H20064 support子进程（可直接执行，已修正）。
-2. `plan.md`顶部与数值报告：记录H20032完整support、H20064有限数值review已完成，而H20064完整support尚在进行的区别（可直接执行，已更新）。
+1. plan/summary/handoff：以两个原support完成和role-input集成为当前状态，历史process snapshots不再作为执行指令（可直接执行，已完成）。
+2. Item2b width64 design：记录同scope来源身份限制和最小新代次，具体34/2输入由review验证（可直接执行，已完成）。
 
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. 原consumer完成H20064完整P/D support → 核对全部model来源、实际workload缺口和missing reasons；禁止重启或第二次查询。
-2. 独立review读取完成产物 → 明确剩余缺口；并行收口已完成拟合的精确中间文件清理，不删除raw或models。
-3. 合格兼容输入 → actual position-priced schedule支持 → routing review → clean G/E；最终指标仍按10% gate。
+1. width64设计及实际输入review → 原来源兼容、全部目标key、heldout隔离清楚。
+2. review通过后新stage/verify/dry run → 一次1-H200测量 → native质量及有限支持结果；只重建必要width64分区。
+3. 合格兼容inputs → actual position-priced schedule → routing review → cleanG/E；并行及时清理完成的临时大文件。
 
-**暂缓事项：** 无判别证据的L2/source重测及原六个deferred话题，保持plan.md/progress.md现有记录。
+**暂缓事项：** source96/PREFILL/L2无干预证据的重复测量，以及原六项deferred，保留plan.md/progress.md。
 
 ## 4. 最值得关注的 3 点
 
-1. H20064原始49/49拟合和有限review完成：1132条合格支持预测最大误差4.047990%，count误差0；三种新histogram的12条预测全部合格，最大2.278083%。
-2. 四条width64/rank16 held-out拒绝符合ordered-count域；是否被workload使用要等原完整support，不能扩大结论或提升held-out为训练。
-3. 原collector和fitters已结束，只保留consumer2504783及子进程1866974。新G/E仍未运行，已有H20032十三个source缺口及L2限制继续保留。
+1. 输入修复完成并通过77/77；两种GPU规模原始fit/support全部完成，无需重跑。
+2. H20064剩余D20未测source与D2 CV拒绝必须分开；grouped70查询跨4个rank，rank24仅去重代表。
+3. 新width64测量仍不能关闭PREFILL/source96/L2限制；没有新的G/E E2E结果。

@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete original H20064 support and role-input integration; prepare only the evidenced width64 continuation. |
+| 2026-10-31 | Record the reproduced P/D source-input conflict and its reviewed implementation path alongside the original H20064 support. |
 | 2026-10-31 | Complete49-file H20064 intermediate cleanup after original fitting; preserve264 dependencies and the existing support query. |
 | 2026-10-31 | Complete reviewed H20064 original fit and start the same consumer's full P/D support; no original work repeated. |
 | 2026-10-31 | Remove one completed H20032 held-out local duplicate with its cloud recovery record; preserve production training source. |
@@ -291,6 +293,25 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## H20064 original support and role-input integration complete — 2026-10-31
+
+- completed — Original H20064 consumer finished09:41:51.180355Z, exit0; P372/420,D286516/292404,total286888/292824. Independent support review complete09:49:18Z verifies63 selected models and all counts. Source20 are unmeasured in selected generation;source2 are CV-rejected;grouped4 keys span70 queries at ranks0/8/16/24. Final statusINSUFFICIENT_EVIDENCE; actual position-priced coverage false.
+- completed — Fast-forwarded reviewed359e142a;104 distinct affected checks pass; original candidate fidelity produced77/77 and comparison has77/77 identical,519 cache names each,zero failures/missing evidence/provenance differences. First compare lackedPYTHONPATH and failed before reading cases; corrected invocation completed without a simulation rerun. Evidence/report committed46cdfaf9. Four redundant plain evidence logs were removed after gzip byte-equality checks; scratch originals retained.
+- completed — After comparison, exact48 baseline files plus48 staging hardlinks were removed;427171840 allocated bytes freed. Original archive/index,403 pre-existing baseline artifacts and comparison evidence remain. Receipt: `/data/ycfeng/tmp/d31_role_baseline_restore_20261031_01/restored_baseline_deletion_receipt.json`.
+- in-progress — Prepare only the evidenced width64 source/count measurement. A new generation cannot append to the same selected native partition; review a complete minimal width64 replacement while retaining other widths. Ordinary independent design review assigned to Goodall. No GPU, new price or new E2E result yet. Selection planning initially used an invalid network label and then the wrong three-value helper unpack; only task-local caller code was corrected, before any output or measurement. Original models/queries remain unchanged.
+- pending — Reviewed concrete selection -> fresh stage/verify/dry run -> one approved H200 measurement -> finite quality/domain review. RetainPREFILL/source96/L2 failures; then compatible inputs,actual position-priced schedule,routing review,cleanG/E.
+
+## Earlier Item 2b role-specific input binding snapshots — 2026-10-31
+
+- completed — Isolated candidate359e142a implements the reviewed five-file resolver/caller change.104 distinct affected tests pass; initial two failures were incomplete test fixtures and are repaired. Candidate verification preserves both original native source receipts and combined-source rejection. Ordinary Codex/Goodall code review accepts with zero unresolved Standards/Spec findings; the optional raw-override field check also passes.
+- in-progress — Fresh clean77-case fidelity, session27905, is running on fixed359e142a. Existing27b6609f baseline restored48 exact archived files;451 original artifact hashes match,77 cases complete,519 caches present. No baseline simulation repeated.
+- completed — Removed completed pytest fixtures170549248 allocated bytes; parallel recovery cleanup removes45 unused archive/partial files810622976 bytes, preserving the48 restored baseline files and their staging hard links until comparison.
+
+- completed — Reproduced the production input conflict with two unchanged original H20064 KERNEL_ONLY `moe_gating_routing_topk` rows at width4. Each role passes selection independently; their union raises `Step selected scope mixes installed source receipts`. P/D retain different original `native_facts.shared` generations. Diagnostic: `/data/ycfeng/tmp/d31_input_binding_20261031_01/binding_result01.json`; no full extraction, fit, support query or source relabeling.
+- in-progress — `design_2026-10-31_item2b_role_inputs.md` proposes passing the existing cluster role through the canonical profiling-path resolver. Goodall owns the ordinary design review, including CPU/communication trainer callers and training reuse. Implementation waits for that review. Isolated candidate: `/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031`, based on5f9940a8.
+- in-progress — At09:25:15UTC, original H20064 support worker1866974 remains active under timeout1866973 and sole consumer2504783, case receipt `CHECKING_SUPPORT`. Erdos retains the final complete-support review. Both finite fit reviews and H20032 support are complete and are not repeated. No new G/E result or changed admission.
+- completed — Storage check leaves176GiB available. Earlier cleanup is complete; active inputs and retained models stay protected. No new obsolete large artifact was created during this input-binding diagnosis.
 
 ## H20064 completed-fit cleanup — 2026-10-31
 
