@@ -1,0 +1,21 @@
+{
+  "status": "PASS_RETENTION_ONLY",
+  "observed_at_utc": "2026-10-31T20:47:34.875597+00:00",
+  "retained": [
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/cleanup07_receipt01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/cleanup_consumed07_01/cleanup07_receipt01.json",
+      "bytes": 16092,
+      "sha256": "e3564292b4de6fad60b387723c73e472b57789cc2a6884c7a06fd425952b6631"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/check_progress06.md",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/cleanup_consumed07_01/check_progress06.md",
+      "bytes": 3959,
+      "sha256": "fac7381faea39fe201208d17a8602acdef7c4293c606d7043050ced5c4c79389"
+    }
+  ],
+  "original_runtime_unchanged": true,
+  "routing_admission": false,
+  "new_e2e_result": false
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Retain the single cleanup07 delta check after cleanup06; zero obsolete payloads, deletions, reclaimed bytes or uploads. |
 | 2026-10-31 | Verify eight completed metadata-test CSV removals, freeing62636032 allocated bytes. |
 | 2026-10-31 | Retire49 completed H20064 fit intermediates, freeing6831812608 allocated bytes; preserve raw files/models and the active support consumer. |
 | 2026-10-31 | Retire the completed H20032 local held-out duplicate, freeing 340,520,960 allocated bytes; retain training data for production input assembly. |
@@ -13,6 +14,14 @@
 | 2026-10-31 | Correct CPU-consumer lifecycle attribution to the main agent; retain the user's explicit cleanup authorization and all deletion evidence. |
 | 2026-10-31 | Remove 12 additional archived wave/transfer ledger duplicates from one completed fidelity root; record deduplication, recovery, process visibility and preservation checks. |
 | 2026-10-31 | Add the newly active decode-support directory and sole CPU consumer 02 to the protection record; no additional deletion or scan. |
+
+## Recovery-era incremental cleanup07 — November 1, 2026
+
+PASS for this bounded cleanup only. Independent worker Copernicus inspected the immediate recovery root once, using cleanup06's 2026-11-01 04:12:13.796620 HKT timestamp as the baseline. Of 46 entry names, 34 protected entries were excluded before metadata reads; the remaining 12 regular files received only lstat and were unchanged. No recursive scan or symlink traversal occurred. No new unprotected obsolete test payload of at least 64 MiB existed. Actual deletion paths [], deleted files 0, allocated bytes reclaimed 0, uploads 0. Do not repeat the inspection.
+
+The worker used /usr/bin/python3 (3.10.6), ulimit -Sv 31457280 and a 60-second command timeout. The exact scoped command description, metadata observations, exclusions and zero-action checks are retained in evidence/d31_init_recovery_20261101_01/cleanup_consumed07_01/cleanup07_receipt01.json. Expected: inspect only new/changed unprotected task test files, stop at zero candidates, and preserve the original launchers, observers, options, inputs, caches and logs. Actual: all zero-action expectations PASS; both case trees and prior fixtures were excluded. No GPU, OSS, process-control or source action occurred.
+
+Main integration parsed the receipt and verified copied SHA256/size for the receipt and current check-progress06.md, using timeout 45s /usr/bin/python3 under the same memory cap. retention07_receipt01.json records exact source/retained paths and hashes. Verification is filesystem/JSON evidence only; no model, support, simulator or fidelity test was repeated. The self-check keeps the existing actual runtime consumption before compatible inputs, routing review and clean G/E. This cleanup establishes no position coverage, numerical admission or new G/E result.
 
 ## Completed H20064 fit intermediates at 09:06 UTC
 

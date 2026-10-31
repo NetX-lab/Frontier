@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Consume cleanup07 once with exact small evidence retention; actual observers remain unchanged and new G/E is pending. |
 | 2026-11-01 | Consume the conditional masked-source same-pass design review; exact static selection verified, actual runtime release remains pending. |
 | 2026-11-01 | Accept independently reviewed H20032 normal completion; both unchanged automatic observers continue, with no new G/E result. |
 | 2026-11-01 | Accept independently reviewed H20064 normal completion; retain the automatic observer and running H20032 recovery. |
@@ -312,6 +313,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Recovery incremental cleanup07 consumed; original runtimes continue — 2026-11-01
+
+- completed — Independent Copernicus checks only new/changed unprotected recovery-root entries after cleanup06. 46 names, 34 excluded protected entries, 12 unchanged regular-file metadata reads; no recursive scan or symlink traversal. No obsolete payload >=64MiB, deletion paths [], 0 deleted files/allocated bytes freed/uploads. All active case/cache/input/command/log material stays protected. Exact receipt and SHA-verified retention are in evidence/d31_init_recovery_20261101_01/cleanup_consumed07_01/; report updated in place at test_report_2026-10-31_cleanup_followup.md. Cleanup07 is complete and is not repeated.
+- completed — Main integration parses the zero-action receipt and verifies both small retained files. check-progress06 finds no new D1–D7/S1–S6 drift; the next action is still consuming the original two observers. No source, GPU, cloud, model/support or fidelity operation occurred.
+- in-progress — Original H20064/H20032 launchers and observers continue. H20064 has 318 complete cache-load rows matching its full normal call list, but this is not Simulator completion. At 04:42:59 HKT H20032 has 202 rows and both saved states remain RUNNING with no forward or first rejection. The ended read-only monitoring window is separate from the unchanged worker timeouts; no initializer/consumer/observer was restarted.
+- next — Consume actual runtime terminal/rejection evidence once and review the bounded result, then handle only the actual blocker. Existing 19/10 missing keys, physical/whole-frame/CV limits, D31.10, w01_q2 G 8/14 and exploratory E 14/14 remain.
 
 ## Conditional source-event design review consumed; actual runtime blocker first — 2026-11-01
 

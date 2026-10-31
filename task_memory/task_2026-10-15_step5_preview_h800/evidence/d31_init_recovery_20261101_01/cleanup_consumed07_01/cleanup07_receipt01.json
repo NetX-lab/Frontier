@@ -1,0 +1,412 @@
+{
+  "operation": "D31 cleanup07 single-pass incremental obsolete-test-payload inspection",
+  "status": "COMPLETE",
+  "timestamp_utc": "2026-10-31T20:33:47.409244+00:00",
+  "timestamp_hong_kong": "2026-11-01T04:33:47.409244+08:00",
+  "work_root": "/data/ycfeng/tmp/d31_init_recovery_20261101_01",
+  "baseline": {
+    "receipt_path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/cleanup06_receipt01.json",
+    "status": "COMPLETE",
+    "snapshot_timestamp_utc": "2026-10-31T20:12:13.796620+00:00",
+    "snapshot_timestamp_hong_kong": "2026-11-01T04:12:13.796620+08:00",
+    "snapshot_ns": 1793477533796620000,
+    "receipt_mtime_ns": 1793477533792806267,
+    "receipt_ctime_ns": 1793477533792806267,
+    "delta_method": "lstat mtime_ns or ctime_ns strictly greater than the cleanup06 receipt timestamp; name-based exclusions before lstat.",
+    "complete_manifest_available": false,
+    "new_creation_not_inferred_from_timestamps": true
+  },
+  "threshold_bytes": 67108864,
+  "threshold_basis": "Allocated bytes: lstat st_blocks * 512.",
+  "allocation_method": "Per-file lstat st_blocks * 512; no symlinks followed, no directory aggregation, no freed-byte estimate.",
+  "limits": {
+    "interpreter": "/usr/bin/python3",
+    "ulimit_Sv_kib": 31457280,
+    "actual_address_space_soft_limit_bytes": 32212254720,
+    "timeout_seconds": 60,
+    "max_inspection_depth": 1,
+    "recursive_scan": false
+  },
+  "inspected_paths": [
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01",
+      "depth": 1,
+      "directory_enumerations": 1,
+      "entries_seen": 46,
+      "unprotected_entry_lstat_checks": 12,
+      "purpose": "Only direct nonexcluded entry metadata, filtered by cleanup06 timestamps."
+    }
+  ],
+  "name_only_exclusions": [
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/accepted_diff_check01.log",
+      "reason": "Protected or previously covered log/joblib; no metadata or content read.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/capture_normal_result01.py",
+      "reason": "Commands, cache, or protected runtime category; not inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/check_progress03.md",
+      "reason": "Retained task record or evidence.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/check_progress04.md",
+      "reason": "Retained task record or evidence.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/cleanup05_receipt01.json",
+      "reason": "Previously retained cleanup receipt; no metadata or content read.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/cleanup06_receipt01.json",
+      "reason": "Baseline or current receipt; not a cleanup payload.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/doc_diff_check05.log",
+      "reason": "Protected or previously covered log/joblib; no metadata or content read.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32",
+      "reason": "Protected case directory or case evidence; not entered or inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_launcher01.log",
+      "reason": "Protected case directory or case evidence; not entered or inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_runtime01.log",
+      "reason": "Protected case directory or case evidence; not entered or inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64",
+      "reason": "Protected case directory or case evidence; not entered or inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_launcher01.log",
+      "reason": "Protected case directory or case evidence; not entered or inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_runtime01.log",
+      "reason": "Protected case directory or case evidence; not entered or inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py",
+      "reason": "Commands, cache, or protected runtime category; not inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/launched_diff_check01.log",
+      "reason": "Protected or previously covered log/joblib; no metadata or content read.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/observe_recovery01.py",
+      "reason": "Commands, cache, or protected runtime category; not inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/record_terminal01.py",
+      "reason": "Commands, cache, or protected runtime category; not inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/review_normal_complete01.md",
+      "reason": "Retained task record or evidence.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/review_normal_complete_h200_32_01.md",
+      "reason": "Protected case directory or case evidence; not entered or inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/review_source_event_attribution01.md",
+      "reason": "Retained task record or evidence.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/run_recovery_init01.py",
+      "reason": "Commands, cache, or protected runtime category; not inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01",
+      "reason": "Previously covered fixtures or original terminal evidence; not entered.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification01",
+      "reason": "Previously covered fixtures or original terminal evidence; not entered.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification01.log",
+      "reason": "Previously covered fixtures or original terminal evidence; not entered.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification02",
+      "reason": "Previously covered fixtures or original terminal evidence; not entered.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification02.log",
+      "reason": "Previously covered fixtures or original terminal evidence; not entered.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification03",
+      "reason": "Previously covered fixtures or original terminal evidence; not entered.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification03.log",
+      "reason": "Previously covered fixtures or original terminal evidence; not entered.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification04",
+      "reason": "Previously covered fixtures or original terminal evidence; not entered.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification04.log",
+      "reason": "Previously covered fixtures or original terminal evidence; not entered.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery01.py",
+      "reason": "Commands, cache, or protected runtime category; not inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery02.py",
+      "reason": "Commands, cache, or protected runtime category; not inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery03.py",
+      "reason": "Commands, cache, or protected runtime category; not inspected.",
+      "lstat_performed": false,
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery04.py",
+      "reason": "Commands, cache, or protected runtime category; not inspected.",
+      "lstat_performed": false,
+      "descended": false
+    }
+  ],
+  "changed_regular_files": [],
+  "changed_directories_preserved": [],
+  "unchanged_entries_excluded_from_delta": [
+    "check_progress01.md",
+    "check_progress02.md",
+    "design01.md",
+    "design_review01.md",
+    "implementation_preparation01.json",
+    "implementation_review01.md",
+    "launch_commands01.json",
+    "launch_commands02.json",
+    "launch_snapshot01.json",
+    "preparation01.json",
+    "remediation_receipt01.json",
+    "remediation_receipt02.json"
+  ],
+  "unfollowed_symlinks": [],
+  "protected_process_ids": [
+    1614717,
+    1614718,
+    2852301,
+    3609458,
+    2852300,
+    3609447
+  ],
+  "protected_process_basis": "Exact user-specified IDs; no current liveness or state claim.",
+  "large_payloads": [],
+  "new_obsolete_regular_files_at_or_above_threshold": 0,
+  "candidate_payload_contents_read": 0,
+  "deletions": [],
+  "deleted_paths": [],
+  "deleted_files": 0,
+  "allocated_bytes_deleted": 0,
+  "allocated_bytes_freed": 0,
+  "uploads": 0,
+  "uploaded_bytes": 0,
+  "oss_contacts": 0,
+  "ssh_actions": 0,
+  "gpu_or_platform_actions": 0,
+  "process_inspections": 0,
+  "process_control_actions": 0,
+  "observer_result_reads": 0,
+  "git_actions": 0,
+  "source_edits": 0,
+  "main_task_document_writes": 0,
+  "errors": [],
+  "verification": {
+    "expected": "Delete only certifiably new, exclusively task-owned, obsolete unprotected test payloads with at least 64 MiB allocated; otherwise zero deletions, zero freed bytes, zero uploads and stop.",
+    "observed": "0 changed nonprotected regular files; 0 at or above 64 MiB allocated; zero certifiable deletion candidates.",
+    "result": "PASS",
+    "scope_limits": [
+      "Direct recovery-root entries only; all excluded subtrees remain unexamined.",
+      "Timestamps identify changes but cannot alone prove file creation, task exclusivity, or obsolescence.",
+      "No calibration, runtime acceptance, routing admission, or coverage conclusion."
+    ]
+  },
+  "scope_self_check": {
+    "skill_path": "/data/ycfeng/stepcode-codex-home/.stepcode/codex/skills/check-progress/SKILL.md",
+    "evidence_basis": "Latest explicit cleanup07 request, cleanup06 receipt, and this execution trace. Main-task documents and observer outputs were intentionally not inspected.",
+    "mainline": "Read applicable instructions and cleanup06 -> perform one nonrecursive name-filtered delta inspection -> write and parse cleanup07 -> stop.",
+    "window": "This independently assigned cleanup07 session only; no conclusion about the main task.",
+    "subtasks": [
+      {
+        "subtask": "Read applicable instructions and baseline",
+        "status": "PASS"
+      },
+      {
+        "subtask": "Protect named cases, processes, commands, logs, joblib, and fixtures",
+        "status": "PASS"
+      },
+      {
+        "subtask": "Perform one permitted metadata inspection",
+        "status": "PASS"
+      }
+    ],
+    "drift_patterns": [
+      {
+        "pattern": "D1",
+        "verdict": "CLEAR",
+        "evidence": "Explicitly requested cleanup; no permanent tooling or extra test artifacts."
+      },
+      {
+        "pattern": "D2",
+        "verdict": "CLEAR",
+        "evidence": "One focused prerequisite read recovered truncated instruction output; no repeated cleanup attempt."
+      },
+      {
+        "pattern": "D3",
+        "verdict": "CLEAR",
+        "evidence": "No unrelated task, repository content, GPU operation, or observer analysis."
+      },
+      {
+        "pattern": "D4",
+        "verdict": "CLEAR",
+        "evidence": "This worker owns one bounded serial inspection; main-agent observation is explicitly outside scope."
+      },
+      {
+        "pattern": "D5",
+        "verdict": "CLEAR",
+        "evidence": "The sole output is the specifically requested receipt."
+      },
+      {
+        "pattern": "D6",
+        "verdict": "CLEAR",
+        "evidence": "Only one root-directory enumeration; no filesystem exploration after deciding zero eligible deletions."
+      },
+      {
+        "pattern": "D7",
+        "verdict": "CLEAR",
+        "evidence": "Name exclusions precede file metadata checks; no protected subtree or process is inspected."
+      }
+    ],
+    "spec_defects": [
+      {
+        "pattern": "S1",
+        "verdict": "CLEAR",
+        "evidence": "The dependency is instructions/baseline -> one inspection -> receipt; observer consumption is independent."
+      },
+      {
+        "pattern": "S2",
+        "verdict": "CLEAR",
+        "evidence": "No unavailable prerequisite or unowned blocker was observed."
+      },
+      {
+        "pattern": "S3",
+        "verdict": "CLEAR",
+        "evidence": "Zero deletions are explicitly acceptable when no certifiable payload exists."
+      },
+      {
+        "pattern": "S4",
+        "verdict": "CLEAR",
+        "evidence": "Exact root, cutoff, threshold, protections, single output, and stop condition are stated."
+      },
+      {
+        "pattern": "S5",
+        "verdict": "CLEAR",
+        "evidence": "The latest explicit request governs this worker; no main-task document inference is made."
+      },
+      {
+        "pattern": "S6",
+        "verdict": "CLEAR",
+        "evidence": "One independently verifiable receipt; no ticket creation or overlapping main-task work."
+      }
+    ],
+    "correction_branch": "A",
+    "document_updates": [],
+    "next_action": "Parse the newly written receipt, verify zero-action totals, and stop.",
+    "highest_priority_facts": [
+      "No file was proved eligible for deletion; deleted and freed bytes are zero.",
+      "All six specified process IDs and both case trees are protected without process inspection.",
+      "This receipt establishes only the observed single-level cleanup outcome, with no calibration or coverage conclusion."
+    ]
+  },
+  "python": {
+    "executable": "/usr/bin/python3",
+    "version": "3.10.6",
+    "conda_used": false
+  },
+  "execution": {
+    "command": "ulimit -Sv 31457280\ntimeout 60s /usr/bin/python3 - <<'PY'\n[inline one-pass lstat inspection and exclusive receipt writer]\nPY",
+    "started_utc": "2026-10-31T20:33:47.408631+00:00",
+    "inspection_finished_utc": "2026-10-31T20:33:47.409244+00:00"
+  },
+  "changed_paths": [
+    "/data/ycfeng/tmp/d31_init_recovery_20261101_01/cleanup07_receipt01.json"
+  ]
+}
