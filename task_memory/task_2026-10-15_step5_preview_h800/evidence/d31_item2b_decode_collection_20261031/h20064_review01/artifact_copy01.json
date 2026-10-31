@@ -1,0 +1,114 @@
+{
+  "copied_at_utc": "2026-10-31T09:09:39.359543+00:00",
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_draft.md",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/review_draft.md",
+      "source_bytes": 7257,
+      "source_sha256": "ff484190633a14f5baceceecc2e0dfa8481486fa715c545642a096f5e4d6c2f1",
+      "retained_bytes": 7257,
+      "retained_sha256": "ff484190633a14f5baceceecc2e0dfa8481486fa715c545642a096f5e4d6c2f1",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/preparation_metrics.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/preparation_metrics.json",
+      "source_bytes": 163302,
+      "source_sha256": "2fa5b638971002bad2a4cef256ef64ee20790a6abfcdb70d2d76003fdf65727c",
+      "retained_bytes": 163302,
+      "retained_sha256": "2fa5b638971002bad2a4cef256ef64ee20790a6abfcdb70d2d76003fdf65727c",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/numerical_metrics.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/numerical_metrics.json",
+      "source_bytes": 253231,
+      "source_sha256": "87e73f415b3881b4e751308a56da54999cfe8f96f7baaa5ba93a5d07295ad0b9",
+      "retained_bytes": 253231,
+      "retained_sha256": "87e73f415b3881b4e751308a56da54999cfe8f96f7baaa5ba93a5d07295ad0b9",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/numerical_review_receipt.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/numerical_review_receipt.json",
+      "source_bytes": 733,
+      "source_sha256": "868074ba2b32ca24d133272ff7c60239dca5a9ce5f62772a37cebcb7a55d8ea8",
+      "retained_bytes": 733,
+      "retained_sha256": "868074ba2b32ca24d133272ff7c60239dca5a9ce5f62772a37cebcb7a55d8ea8",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_common.py",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/review_common.py",
+      "source_bytes": 6350,
+      "source_sha256": "2644112386ae235ee7c3416447993e184e633aa591ffab235d7de6140fd65df0",
+      "retained_bytes": 6350,
+      "retained_sha256": "2644112386ae235ee7c3416447993e184e633aa591ffab235d7de6140fd65df0",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_frozen.py",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/review_frozen.py",
+      "source_bytes": 4827,
+      "source_sha256": "27226c1e11c74634948e8f74a4525e33045bc18b87e06921f4dd5a25cbc30ec5",
+      "retained_bytes": 4827,
+      "retained_sha256": "27226c1e11c74634948e8f74a4525e33045bc18b87e06921f4dd5a25cbc30ec5",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_numerical.py",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/review_numerical.py",
+      "source_bytes": 18036,
+      "source_sha256": "50347925ce4f20672115dcf960044dae2bfcee9b88eb2efc39b2f048bdafc7f1",
+      "retained_bytes": 18036,
+      "retained_sha256": "50347925ce4f20672115dcf960044dae2bfcee9b88eb2efc39b2f048bdafc7f1",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_claim_scope.py",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/review_claim_scope.py",
+      "source_bytes": 4024,
+      "source_sha256": "08bdbfb4ff068943be9b8cc72018496735e7f1caf270d65cb9eb1dece26ff30c",
+      "retained_bytes": 4024,
+      "retained_sha256": "08bdbfb4ff068943be9b8cc72018496735e7f1caf270d65cb9eb1dece26ff30c",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_support.py",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/review_support.py",
+      "source_bytes": 17199,
+      "source_sha256": "01af383ba6a80445ea5d84dcb7ce26378571697e21d87d7c30eb726bf2a9f89a",
+      "retained_bytes": 17199,
+      "retained_sha256": "01af383ba6a80445ea5d84dcb7ce26378571697e21d87d7c30eb726bf2a9f89a",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/write_review.py",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/write_review.py",
+      "source_bytes": 12243,
+      "source_sha256": "66210415798ff039817c5c2e5bee5d39cda4b63ec6c95e7ed2153030c6d399cf",
+      "retained_bytes": 12243,
+      "retained_sha256": "66210415798ff039817c5c2e5bee5d39cda4b63ec6c95e7ed2153030c6d399cf",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/numerical_review.log",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/numerical_review.log.gz",
+      "source_bytes": 17262,
+      "source_sha256": "558da90c5531e55c80a9658b78925343c528bbd8c8fba2e20b9825dfb8c87b95",
+      "retained_bytes": 2061,
+      "retained_sha256": "a69d9b7110d0d7eb812dc26ffc27dcb20d50c6a0183d86b0ac1498769f485e1a",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/claim_scope_review.log",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_review01/claim_scope_review.log.gz",
+      "source_bytes": 7070,
+      "source_sha256": "a3808b0591bf194d931725a03525e15d3c44e7f0e75d8110dd0487251756877e",
+      "retained_bytes": 926,
+      "retained_sha256": "244f7d4f88b7e36a23ac8475bc0311d7b2847aec6615b13b2d6671c94aa6a018",
+      "byte_identity_after_decompression": true
+    }
+  ],
+  "support_review_status": "READY_NOT_RUN"
+}

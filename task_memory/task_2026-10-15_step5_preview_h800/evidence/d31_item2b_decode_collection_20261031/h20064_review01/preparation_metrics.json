@@ -1,0 +1,8239 @@
+{
+  "generated_at_utc": "2026-10-31T08:52:34.751390+00:00",
+  "state": "PREPARATION_COMPLETE_FINAL_RESULTS_PENDING",
+  "original_run": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01",
+  "train_inputs": 160,
+  "heldout_inputs": 14,
+  "train_width_counts": {
+    "4": 16,
+    "8": 21,
+    "16": 23,
+    "32": 22,
+    "64": 30,
+    "96": 17,
+    "128": 31
+  },
+  "heldout_width_counts": {
+    "4": 2,
+    "8": 2,
+    "16": 2,
+    "32": 2,
+    "64": 2,
+    "96": 2,
+    "128": 2
+  },
+  "overlapping_ids": [],
+  "heldout_same_physical_input_as_train": [],
+  "dp_size": 4,
+  "ep_size": 32,
+  "total_experts": 352,
+  "local_experts": 11,
+  "router_topk": 8,
+  "expected_partitions": 49,
+  "expected_operator_observations_per_input": 84,
+  "expected_train_observations": 13440,
+  "expected_heldout_observations": 1176,
+  "expected_train_physical_rows": 11520,
+  "expected_heldout_physical_rows": 1008,
+  "native_counts_basis": "Direct enumeration of frozen position-cyclic token assignments; no runtime support query",
+  "novelty_qualification": "Frozen training candidates only; admitted cache domains are checked after original fit completion",
+  "heldout_count_vectors": [
+    {
+      "moe_input_id": "h200_64_decode_03480_heldout_original",
+      "width": 4,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_03480_heldout_source_order",
+      "width": 4,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_03371_heldout_original",
+      "width": 8,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_03371_heldout_source_order",
+      "width": 8,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_03336_heldout_original",
+      "width": 16,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_03336_heldout_source_order",
+      "width": 16,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_02961_heldout_original",
+      "width": 32,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_02961_heldout_source_order",
+      "width": 32,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_01294_heldout_original",
+      "width": 64,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            3,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            3,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": false
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": false
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_01294_heldout_source_order",
+      "width": 64,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            3,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            3,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": false
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": false
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_00799_heldout_original",
+      "width": 96,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            0,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": false
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_00799_heldout_source_order",
+      "width": 96,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            0,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": false
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_02133_heldout_original",
+      "width": 128,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            3,
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_decode_02133_heldout_source_order",
+      "width": 128,
+      "ranks": [
+        {
+          "rank": 0,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 1,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 2,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 3,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 4,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 5,
+          "ordered_counts": [
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 6,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 7,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 8,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 9,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 10,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 11,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 12,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 13,
+          "ordered_counts": [
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 14,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 15,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 16,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 17,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 18,
+          "ordered_counts": [
+            3,
+            3,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            3
+          ],
+          "ordered_counts_seen_in_frozen_train": false,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 19,
+          "ordered_counts": [
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            3,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 20,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 21,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 22,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 23,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 24,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 25,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 26,
+          "ordered_counts": [
+            2,
+            2,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 27,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 28,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 29,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 30,
+          "ordered_counts": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        },
+        {
+          "rank": 31,
+          "ordered_counts": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "ordered_counts_seen_in_frozen_train": true,
+          "histogram_seen_in_frozen_train": true
+        }
+      ]
+    }
+  ],
+  "completed_cache_metadata_sample": [
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "width": 4,
+      "admitted_rows": 32,
+      "metadata_rows": 32,
+      "training_ids": 15,
+      "native_role": "decode",
+      "model_sha256": "f6845e7b92ae890a2676284743775a39281f9d4defd37ad2f8a279ce4e371def"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 4,
+      "admitted_rows": 64,
+      "metadata_rows": 64,
+      "training_ids": 16,
+      "native_role": "decode",
+      "model_sha256": "c37f901fc21c505aa4420932111a07f324851606a1de029bbd28d1cf525c0088"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 4,
+      "admitted_rows": 62,
+      "metadata_rows": 62,
+      "training_ids": 16,
+      "native_role": "decode",
+      "model_sha256": "7990c6d685365bc035394f5911a89605c5ef5aa3c4f6f5b33df075ce86cb286e"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 4,
+      "admitted_rows": 512,
+      "metadata_rows": 512,
+      "training_ids": 16,
+      "native_role": "decode",
+      "model_sha256": "c06d8466ffa08f3e59183b5a82cd084136de7e7d556b6eed853a7320c0827150"
+    }
+  ],
+  "raw_native_csvs_read": false,
+  "models_fitted_or_queried": false,
+  "file_evidence": {
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/data/config/models/stepfun-ai__Step-5-Preview.json": "e535c5c9e6385e5c39d55daf346fc0b42dd93496bf5e540ea442168b2524bb63",
+    "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_train.json": "211d6cf9e64b1a8b0f834eef41cb8efa9c3453b3a38267882e3013d465899b69",
+    "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json": "938cdfde9728e3591e13b0dfef722d754daac7f79c70aa9a96c3d7dedfe5ecc4"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "copied_at_utc": "2026-10-31T09:05:37.800021+00:00",
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/collection.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_fit01/collection.json",
+      "source_bytes": 3526,
+      "source_sha256": "62553cc9dec8a0ec8148c37484540c41718d20992bf27d5b7539ec7cf585fee6",
+      "retained_bytes": 3526,
+      "retained_sha256": "62553cc9dec8a0ec8148c37484540c41718d20992bf27d5b7539ec7cf585fee6",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01.log",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_fit01/analysis01.log.gz",
+      "source_bytes": 407675,
+      "source_sha256": "f7225e5e20c78d97ab011d4ec99dece0fd74bb380370c4bb2461fd8cfd628cc1",
+      "retained_bytes": 19761,
+      "retained_sha256": "2b9967f7c27f3839013d9a15852528b48d3e498208321ecd71edfab815eb477b",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/summary.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_fit01/summary.json",
+      "source_bytes": 3226060,
+      "source_sha256": "227d3317cc78cf720d0c5142ba79d80fffa0890c75967a1d0641375f7644c4bd",
+      "retained_bytes": 3226060,
+      "retained_sha256": "227d3317cc78cf720d0c5142ba79d80fffa0890c75967a1d0641375f7644c4bd",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/observations.csv",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_fit01/observations.csv",
+      "source_bytes": 1960661,
+      "source_sha256": "afb22216a2e6c056fce4e0766e41a2dcc2e4dc1f4df518c9e03bd4d4dd6c53c5",
+      "retained_bytes": 1960661,
+      "retained_sha256": "afb22216a2e6c056fce4e0766e41a2dcc2e4dc1f4df518c9e03bd4d4dd6c53c5",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/heldout_predictions.csv",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_fit01/heldout_predictions.csv",
+      "source_bytes": 949904,
+      "source_sha256": "5559662ae9d5118a3889f65969ec01f5a047ad6e8b3ad2b12cde26036e4a2f3b",
+      "retained_bytes": 949904,
+      "retained_sha256": "5559662ae9d5118a3889f65969ec01f5a047ad6e8b3ad2b12cde26036e4a2f3b",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/predictor_config.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_fit01/predictor_config.json",
+      "source_bytes": 3498,
+      "source_sha256": "d575e13ce1f138df46f5dc7dafb420146c8e8e281c6ee29969d93ea57d27304f",
+      "retained_bytes": 3498,
+      "retained_sha256": "d575e13ce1f138df46f5dc7dafb420146c8e8e281c6ee29969d93ea57d27304f",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_result_review_20261031_01/h200_64_numerical01.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_fit01/h200_64_numerical01.json",
+      "source_bytes": 60656,
+      "source_sha256": "26734a8e365a1fcb265b54ddc17a7fb61b2ca6a20615b5fc18bc7210a49b776a",
+      "retained_bytes": 60656,
+      "retained_sha256": "26734a8e365a1fcb265b54ddc17a7fb61b2ca6a20615b5fc18bc7210a49b776a",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_result_review_20261031_01/h200_64_numerical01.log",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20064_fit01/h200_64_numerical01.log.gz",
+      "source_bytes": 1179,
+      "source_sha256": "f77f964b48a4ec112e553a52cb23d42dfeea3e93ec5ca0e1990161ba7ade37ab",
+      "retained_bytes": 572,
+      "retained_sha256": "f621c423310f335f528ee27c4660aeafd0fe5853589a451e5d4c784d6030c43a",
+      "byte_identity_after_decompression": true
+    }
+  ],
+  "inspection_script": "../h20032_fit01/inspect_completed_decode01.py"
+}

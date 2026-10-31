@@ -1,0 +1,21 @@
+{
+  "command": [
+    "timeout",
+    "60s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-B",
+    "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01/review_numerical.py"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "environment_overrides": {
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "TMPDIR": "/data/ycfeng/tmp/d31_h20064_result_independent_review_20261031_01"
+  },
+  "started_at_utc": "2026-10-31T09:05:21.183347+00:00",
+  "exit_code": 0,
+  "finished_at_utc": "2026-10-31T09:05:24.801847+00:00"
+}

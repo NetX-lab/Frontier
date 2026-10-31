@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete reviewed H20064 original fit and start the same consumer's full P/D support; no original work repeated. |
 | 2026-10-31 | Remove one completed H20032 held-out local duplicate with its cloud recovery record; preserve production training source. |
 | 2026-10-31 | Complete original H20032 full-fit/P-D support and independent review; retain original H20064 fitting and all existing admission gaps. |
 | 2026-10-31 | Remove63 verified completed-fit CSV intermediates, preserving original decode models, consumer and H20064 fit. |
@@ -289,6 +290,12 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## H20064 original finite numerical review complete — 2026-10-31
+
+- completed — Original H20064 fit and collector ended naturally at09:04:41.992744UTC, exit0. All49 partitions fit; training12991/13440 and held-out1136/1176 pass CV. Supported1172, supported+qualified1132,max qualified duration error4.0479900915%,count mismatches0. Four width64/rank16 evaluation rows correctly remain outside the ordered-count domain. Three new histograms provide12 supported/qualified observations,max2.2780829076%.
+- completed — Independent Codex/Erdos finite review verifies arithmetic, admitted domains,49 cache metadata/physical inputs and training isolation, with no defect. Eight original/result and12 review files are retained in `evidence/d31_item2b_decode_collection_20261031/{h20064_fit01,h20064_review01}/`. Exact commands and limits: `test_report_2026-10-31_item2b_decode_collection.md` and `review_2026-10-31_item2b_h20064_decode_quality.md`.
+- in-progress — Sole consumer02 PID2504783 started the original complete H20064 P/D query at09:04:48.340615UTC (timeout1866973,worker1866974). Case-local receipt owns current status; the outer waiting snapshot is stale until child completion. Independent support review is ready for the final result. Neither the four held-out rejects nor two source keys with no qualified training are yet classified as workload gaps. No repeated fit/support,new GPU action,price publication,routing switch or clean G/E. Retain77/77 and519/519.
 
 ## Completed H20032 held-out cleanup — 2026-10-31
 

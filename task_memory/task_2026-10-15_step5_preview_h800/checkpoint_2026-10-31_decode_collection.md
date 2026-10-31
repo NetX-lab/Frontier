@@ -4,13 +4,14 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete reviewed H20064 finite fitting; move the frontier to its original full P/D support and preserve prior results. |
 | 2026-10-31 | Complete original H20032 full-fit/support review and update the continuation; H20064 original fitting remains active. |
 | 2026-10-31 | Close native gating diagnostic and review without admission; original fitting continues42/63. |
 | 2026-10-31 | Check reviewed finite gating diagnostic preparation while the original decode fit continues. |
 | 2026-10-31 | Close the reviewed H20032 raw-quality slice; retain full-fit/support dependencies and diagnose eight consumed source keys. |
 | 2026-10-31 | Check the resumed mainline after additional cleanup and the original decode transfer failure; preserve completed work. |
 
-**汇总：** PASS 11｜BLOCKED/FAILED/SKIPPED 2｜TODO 2
+**汇总：** PASS 12｜BLOCKED/FAILED/SKIPPED 2｜TODO 2
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -24,7 +25,8 @@
 | Finite gating diagnostic design and stage | PASS | Independent design review, fixed eight eval tuples, sealed7732-file stage and34-call dry-run complete. |
 | Finite gating native result and domain decision | PASS | All34 traces reconcile; independent review retains exact support because2/8 eval fail CV. |
 | Original H20032 full fit and finite numerical reading | PASS | 63/63 fitted;756/756 supported,738 qualified,max4.470881%,count error0;independent review complete. |
-| Remaining H20064 fit, numerical review and P/D support | TODO | Same collector completed11,520/1,008 row/hash checks; original fit982724 and sole consumer2504783 remain active. |
+| H20064 original fit and finite numerical review | PASS | 49/49 fitted;1172 supported,1132 qualified,max4.047990%,count0;four domain rejects retained;independent review no findings. |
+| H20064 complete original-schedule P/D support | TODO | Same consumer2504783 started child1866974 at09:04:48UTC;full role-separated result and review pending. |
 | H20032 original-schedule P/D support and numerical review | PASS | P116/126,D151026/151452;all13 source gaps previously recorded;76 models verified,no new findings. |
 | Compatible input and position-routing release | BLOCKED | Requires qualified consumed-shape coverage and actual position-priced schedule. |
 | Fresh G/E calibration | TODO | No new admitted input generation; retained baseline remains. |
@@ -33,19 +35,19 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** f02c3e53 完成清理至本次原始H20032 support/review收口｜**当前前沿：** H20064原始拟合、数值review及同一consumer后续support。
+**检测窗口：** 5eded54e/b0b6c7f3 至原始H20064完整拟合与有限数值review收口｜**当前前沿：** 原consumer的H20064完整P/D support及其最终review。
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1 工具打磨 | CLEAR | 只核对原始完成的数值/support产物并归档review；清理sidecar仅检查新完成H20032文件生命周期。 |
-| D2 细节反复重试 | CLEAR | 原始63个分区完成，未重新训练或重跑GPU；H20064由同一collector接续。 |
+| D1 工具打磨 | CLEAR | 只读取原H20064完成产物并做有限数值review；清理仅处理生命周期新结束的中间CSV。 |
+| D2 细节反复重试 | CLEAR | 原始H20064的49个分区完成，未重新fit/跑GPU；由同一consumer接续support。 |
 | D3 支线问题修补 | CLEAR | 清理由用户明确要求，仅处理已结束拟合的新中间文件。 |
-| D4 可并行任务停滞 | CLEAR | 原H20032 consumer/review完成期间H20064 fit继续；有限清理sidecar独立，未启动重复writer。 |
+| D4 可并行任务停滞 | CLEAR | H20064独立数值review、原support和用户要求的中间文件清理并行，未启动重复writer。 |
 | D5 超范围镀金 | CLEAR | 无core、producer或阈值修改，不重复77/77或原始raw-quality审核。 |
-| D6 分析空转 | CLEAR | H20032完整support/review变为PASS，精确保留13个原source缺口；H20064原fit持续推进。 |
+| D6 分析空转 | CLEAR | H20064完整fit/有限review变为PASS；新support已开始，未把4条held-out拒绝提前当成workload缺口。 |
 | D7 路线违背 | CLEAR | 原source contract、CV≤5%、held-out只评估、D31.10和完整support前不切routing均保留。 |
 
-**文档检查：** S5：`summary.md`的当前“Next”和`handoff_prompt.md`的活动进程段仍指向已结束的supervisor1352257/collector1468449及待收取GPU作业，与08:04/08:05完成回执矛盾。已删除过期执行指令；本次进一步记录H20032 support/review完成，只保留原H20064 fit及consumer的下一步；历史段保留。S1–S4/S6未发现新缺陷。
+**文档检查：** S5：H20064完成后，原“Next”和活动进程段仍要求保留已结束collector3634682/fitter982724。已改为consumer2504783及support子进程1866974，并明确外层state在子进程结束前可能保留旧状态；历史段保留。S1–S4/S6未发现新缺陷。
 **归因：** 无。
 
 ## 3. 纠正建议
@@ -53,20 +55,20 @@
 **分支：** B：当前接续段存在过期状态，先修正文档；已记录范围和验收标准不变。
 
 **文档更新（先执行）：**
-1. `summary.md`“Next”和`handoff_prompt.md`活动进程段：删除过期执行指令，指向当前collector04、H20064 fitter及consumer02（可直接执行，已修正）。
-2. `plan.md`顶部与数值报告：记录H20032有限评估和完整support/review已完成、H20064原拟合仍进行的区别（可直接执行，已更新）。
+1. `summary.md`“Next”和`handoff_prompt.md`活动进程段：删除过期执行指令，指向唯一活动consumer02及其H20064 support子进程（可直接执行，已修正）。
+2. `plan.md`顶部与数值报告：记录H20032完整support、H20064有限数值review已完成，而H20064完整support尚在进行的区别（可直接执行，已更新）。
 
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. 保留已完成H20032结果，不再fit/query/review；原H20064 fit完成后核对数值/count/CV及全部选用models → 确定其有限数值准入。
-2. 同一consumer检查H20064完整P/D support，独立review与用户要求的有限清理并行 → 精确剩余缺口及可恢复的清理记录。禁止重跑H20032拟合/support、raw-quality或有限gating诊断。
+1. 原consumer完成H20064完整P/D support → 核对全部model来源、实际workload缺口和missing reasons；禁止重启或第二次查询。
+2. 独立review读取完成产物 → 明确剩余缺口；并行收口已完成拟合的精确中间文件清理，不删除raw或models。
 3. 合格兼容输入 → actual position-priced schedule支持 → routing review → clean G/E；最终指标仍按10% gate。
 
 **暂缓事项：** 无判别证据的L2/source重测及原六个deferred话题，保持plan.md/progress.md现有记录。
 
 ## 4. 最值得关注的 3 点
 
-1. H20032原始63/63拟合完成；738条合格held-out最大误差4.470881%，count误差0，；完整support仍有13个已有source缺口。
-2. 原H20032 support/review完成且没有新增缺陷；原H20064 fitter、collector04和consumer02继续，不得重启。
-3. 清理63个新过期中间CSV，移除7,546,957,824 allocated bytes；原始模型保留；后续清理只移除一个已完成held-out本地副本(324.746094MiB)，云端恢复记录完整，G/E无新正式结果。
+1. H20064原始49/49拟合和有限review完成：1132条合格支持预测最大误差4.047990%，count误差0；三种新histogram的12条预测全部合格，最大2.278083%。
+2. 四条width64/rank16 held-out拒绝符合ordered-count域；是否被workload使用要等原完整support，不能扩大结论或提升held-out为训练。
+3. 原collector和fitters已结束，只保留consumer2504783及子进程1866974。新G/E仍未运行，已有H20032十三个source缺口及L2限制继续保留。
