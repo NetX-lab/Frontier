@@ -1,0 +1,8 @@
+{
+  "at_utc": "2026-10-31T06:27:29.752561+00:00",
+  "terminated_task_checksum_pid": 1972891,
+  "start_ticks": "117268382",
+  "exact_command_verified": true,
+  "gpu_job_controls": 0,
+  "scope": "Abandoned task-owned checksum process only; no RJob or worker control"
+}

@@ -1,0 +1,27 @@
+--- collect_completed02.py
++++ collect_completed04.py
+@@ -1,6 +1,6 @@
+ from pathlib import Path
+ from datetime import datetime, timezone
+-import csv, hashlib, json, os, shutil, subprocess, sys, time
++import csv, hashlib, json, os, shutil, subprocess, sys, time, shlex
+ csv.field_size_limit(sys.maxsize)
+ from steptron.utils.stepmind import get_rjob_client
+ root=Path('/data/ycfeng/tmp/d31_direct_profiling_20261031_01')
+@@ -42,12 +42,13 @@
+    remote=remote_root+'/'+str(rel)
+    assert remote.startswith('/mnt/ws-jfs/ycfeng/')
+    transfer=['rsync','--partial','--append-verify','--compress','--compress-choice=zstd',
+-     '--compress-level=1','--stats','-e','ssh -o BatchMode=yes -o ConnectTimeout=15',
++     '--compress-level=3','--stats','-e','ssh -o BatchMode=yes -o ConnectTimeout=15',
+      'shai-ycfeng:'+remote,str(target)]
+    with (work/('transfer_'+split.split('/')[0]+'.log')).open('a') as log:
+     subprocess.run(transfer,timeout=3600,check=True,stdout=log,stderr=subprocess.STDOUT)
+-   command=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=15','shai-ycfeng','sha256sum',remote]
+-   check=subprocess.run(command,timeout=600,check=True,capture_output=True,text=True)
++   hash_code="import hashlib,sys; h=hashlib.sha256(); f=open(sys.argv[1], 'rb'); [h.update(b) for b in iter(lambda:f.read(8*1024*1024), b'')]; print(h.hexdigest())"
++   command=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=15','shai-ycfeng','python3','-c',shlex.quote(hash_code),shlex.quote(remote)]
++   check=subprocess.run(command,timeout=3600,check=True,capture_output=True,text=True)
+    cloud_hash=check.stdout.split()[0];local_hash=digest(target);assert cloud_hash==local_hash
+    with target.open(newline='') as stream:count=sum(1 for _ in csv.DictReader(stream))
+    expected=package['expected_rows_per_method'] if is_linear else package['expected_cells'][split.split('/')[0]]

@@ -4,9 +4,17 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Identify small-read cloud latency, preserve lossless hash/compression probes and resume the remaining original files through sole collector04. |
 | 2026-10-31 | Capture the large-file transfer failure and resume the same native CSVs through one collector with compressed, verified continuation. |
 
 ## Current result
+
+**Latest execution (06:26UTC onward).** Sole collector04 is PID3634682/session62586. The abandoned checksum's file position was529,629,184bytes after more than3minutes, and its wait channel was `request_wait_answer`. A bounded same-region8MiB comparison returned identical SHA256 in all four cases:32KiB reads took16.558769/15.773120s,8MiB reads1.212947/2.803714s. The collector now computes the complete remote SHA256 with8MiB reads and a3600-second bound. This preserves the algorithm and exact byte coverage. Local full-file hashing and CSV row checks remain unchanged. Actual full-file validation is pending.
+
+An8MiB local zstd probe produced459,979bytes atlevel1 and60,488atlevel3; both decompressed byte-for-byte. Level3 now applies to remaining transfers. This is a compression-ratio observation, not proof of faster full-cloud I/O. H20064's first completed transfer reused594,345,984local bytes and received214,152,059wire bytes for the remainder; its final file size is6,055,587,904bytes. The source was not transformed.
+
+The primary verified exact identities and stopped only CPU collector3255409, its checksum SSH3536426 and idle handoff3553846. Handoff03 never collected or fitted anything. The orphan remote checksum1972891 was still the exact task command; it receivedSIGTERM at06:27:29UTC. No GPU operation occurred. Collector04 follows the original ready-list order: remaining H20032 first, then H20064, reusing the already complete local H20064 training file. Six completed package analyses and supportconsumer2504783 remain unchanged. All original GPU jobs are terminal. The complete patch, probes and control receipts are retained in the matching evidence directory.
+
 
 **Native completion update (06:08:57UTC):** both original decode packages are Succeeded with personal creator and launcher0; all eight original launchers are now complete. Original supervisor1352257 exited normally. Sole collector3255409/session21905 continues the original CSV transfer and subsequent fit; supportconsumer2504783/session15393 remains waiting. No new GPU job is needed for collection.
 

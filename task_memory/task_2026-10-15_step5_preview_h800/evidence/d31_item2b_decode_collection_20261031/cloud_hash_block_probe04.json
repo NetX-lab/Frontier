@@ -1,0 +1,18 @@
+{
+  "hypothesis": "Small reads amplify FUSE request latency; use larger reads without changing SHA256",
+  "source_region_offset": 268435456,
+  "sample_bytes": 8388608,
+  "block_bytes": [
+    32768,
+    8388608,
+    8388608,
+    32768
+  ],
+  "seconds": [
+    16.558768693124875,
+    1.212946951854974,
+    2.8037139009684324,
+    15.773119720164686
+  ],
+  "sha256_all_four": "42bcdd35bf2b275307f17352e7792670d8134da91be5cd65b617bda0c05f5ab1"
+}

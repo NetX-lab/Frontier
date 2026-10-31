@@ -25,19 +25,19 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** e01ef241 后的接续至06:09UTC｜**当前前沿：** original decode capture → collection/fit → numerical/support review。
+**检测窗口：** e01ef241 后的接续至06:34UTC｜**当前前沿：** original decode capture → collection/fit → numerical/support review。
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1 工具打磨 | CLEAR | The four-line transfer change repairs an observed600-second failure; no generic transfer framework or new tests. |
-| D2 细节反复重试 | CLEAR | Same native data reused once after measured size/throughput identifies the deadline mismatch; no profiling retry. |
+| D1 工具打磨 | CLEAR | Transfer and checksum changes address observed file size and measured FUSE read latency; no generic framework or new tests. |
+| D2 细节反复重试 | CLEAR | Same native data retained. The second causal test compares equal-region hashes at two read sizes and confirms a6–13x wall-time difference; no profiling retry. |
 | D3 支线问题修补 | CLEAR | Cleanup is explicitly requested and uses only the existing inventory. |
 | D4 可并行任务停滞 | CLEAR | Cleanup progressed while original jobs ran; held-out capture continues during CPU transfer; both now complete. |
 | D5 超范围镀金 | CLEAR | No core/API/schema/producer change or completed-fidelity rerun. |
 | D6 分析空转 | CLEAR | New terminal and transfer-failure evidence led directly to compressed continuation; completed attribution stays closed. |
 | D7 路线违背 | CLEAR | Original native jobs, thresholds, operator pricing and routing decision remain unchanged. |
 
-**文档检查：** S1–S4、S6未发现新缺陷。S5：原plan/summary/handoff要求保留PID1468449；06:03:41UTC确认其传输失败后，已改为唯一PID3255409。最前方接续条目现已更正，历史回执保持原样。
+**文档检查：** S1–S4、S6未发现新缺陷。S5：原plan/summary/handoff要求保留PID1468449；传输失败及小块读取瓶颈已记录；当前唯一collector为PID3634682，旧进程和未执行的03接续已停止。最前方接续条目现已更正，历史回执保持原样。
 **归因：** 无执行偏离；S5是新失败后的状态更新。
 
 ## 3. 纠正建议

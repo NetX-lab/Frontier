@@ -1,0 +1,10 @@
+{
+  "at_utc": "2026-10-31T06:23:10.993432+00:00",
+  "session": 95306,
+  "waiting_pid": 3553846,
+  "state": "WAITING_FOR_H20064_ANALYSIS_COMPLETE",
+  "current_collector_pid": 3255409,
+  "consumer_pid": 2504783,
+  "stops_only_idle_cpu_collector": true,
+  "native_jobs_complete": true
+}

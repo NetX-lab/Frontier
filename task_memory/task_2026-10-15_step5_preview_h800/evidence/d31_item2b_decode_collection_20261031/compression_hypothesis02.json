@@ -1,0 +1,4 @@
+{
+  "hypothesis": "Each CSV row repeats about 500KB provenance. Zstd level1 may fail to reuse repeats across complete rows; level3 may reduce wire bytes without changing the CSV. Keep existing transfer if measured benefit is less than5x.",
+  "changes_selected": false
+}

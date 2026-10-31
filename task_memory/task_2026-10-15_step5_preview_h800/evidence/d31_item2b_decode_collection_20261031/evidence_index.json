@@ -1,8 +1,28 @@
 [
   {
+    "name": "cloud_hash_block_probe04.json",
+    "bytes": 443,
+    "sha256": "b5d109ae5bd0b32bd5570fb29983e8ff41cbc539a5ad4fa16520223bce780449"
+  },
+  {
     "name": "collect_completed02.py",
     "bytes": 7731,
     "sha256": "916155b530d9dfcf3da741d05d9349f666530fb117c60e6f0c5815d3198ce421"
+  },
+  {
+    "name": "collect_completed04.py",
+    "bytes": 7943,
+    "sha256": "51b0e02e757bee036d46632f3c34f242576fed621e1eebdc5b0d55ad446e14dd"
+  },
+  {
+    "name": "collector_hash04.diff",
+    "bytes": 1874,
+    "sha256": "4e799677ba247885c13b77accc75e51f106a8c29dd826b0c0cd6d07d79da7433"
+  },
+  {
+    "name": "collector_hash_recovery04.json",
+    "bytes": 22825,
+    "sha256": "1e2b87b8a15487ebf4b7d4789248af5c8dd7c03c476ecce4dc0a7fd569c94713"
   },
   {
     "name": "collector_transport02.diff",
@@ -13,6 +33,26 @@
     "name": "collector_transport_recovery02.json",
     "bytes": 22043,
     "sha256": "c32062e32e5bbcdc17fad453a6dcbb5e64ff737c1a79d1ac497ee0a9410119ac"
+  },
+  {
+    "name": "compression_hypothesis02.json",
+    "bytes": 270,
+    "sha256": "bf38d5d80191c78dba85680b5b72dfebc44e4fd7c4db9e98837cc7dffe9c0ce2"
+  },
+  {
+    "name": "compression_probe02.json",
+    "bytes": 686,
+    "sha256": "e6379738a7767900447d7905e891a9f1688ae2b966032c1719d198d512fbd864"
+  },
+  {
+    "name": "orphan_checksum_termination04.json",
+    "bytes": 267,
+    "sha256": "d781894cd2bbb08df3b56a95bd3b2971f16c8963a8df4661407a3b586a87b06f"
+  },
+  {
+    "name": "pending_h20032_handoff03.json",
+    "bytes": 284,
+    "sha256": "98566504d8effe2df39fcce1a4cff8d7da45b6b48ddd30fa59f287b05b274c9c"
   },
   {
     "name": "resume_collector02.py",
