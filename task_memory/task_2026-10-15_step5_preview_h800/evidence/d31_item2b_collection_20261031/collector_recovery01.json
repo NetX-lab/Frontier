@@ -1,0 +1,38 @@
+{
+  "old_collector_pid": 1409039,
+  "reason": "CSV provenance field exceeds Python default131072; preserve native files and resume count check with csv.field_size_limit(sys.maxsize)",
+  "old_state": {
+    "updated_at_utc": "2026-10-31T04:08:56.240409+00:00",
+    "collector_pid": 1409039,
+    "processed": {
+      "item2b_l2_linear_prefill_20261030_01": {
+        "status": "COLLECTION_FAILED_UNVERIFIED",
+        "error": "Error: field larger than field limit (131072)",
+        "job_name": "exp-1031-120144-097581"
+      },
+      "item2b_l2_linear_decode_20261030_01": {
+        "status": "COLLECTION_FAILED_UNVERIFIED",
+        "error": "Error: field larger than field limit (131072)",
+        "job_name": "exp-1031-120143-934159"
+      },
+      "item2b_h20032_prefill_cuda_event_20261030_01": {
+        "status": "COLLECTION_FAILED_UNVERIFIED",
+        "error": "Error: field larger than field limit (131072)",
+        "job_name": "exp-1031-120144-133888"
+      }
+    },
+    "pending": [
+      "item2b_h20032_prefill_kernel_only_20261030_01",
+      "item2b_h20032_decode_kernel_only_20261030_01",
+      "item2b_h20064_prefill_cuda_event_20261030_01",
+      "item2b_h20064_prefill_kernel_only_20261030_01",
+      "item2b_h20064_decode_kernel_only_20261030_01"
+    ],
+    "price_publication": false,
+    "routing_switch": false
+  },
+  "gpu_stop_operations": 0,
+  "resubmissions": 0,
+  "reused_existing_downloads": true,
+  "first_repair_command_failed_before_edit": "/proc/<pid>/task/<pid>/children unavailable; ps confirms no children. Same shell later attempted to raise its8GiB hard ulimit and was rejected. Fresh command sets only soft31GiB limit."
+}

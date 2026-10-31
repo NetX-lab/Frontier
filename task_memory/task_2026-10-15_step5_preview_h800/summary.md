@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Collect six terminal packages, recover the CSV reader and preserve explicit L2/MoE admission gaps. |
 | 2026-10-31 | Verify eight direct RJob submissions and keep launchers plus the single result collector alive. |
 | 2026-10-31 | Replace obsolete Pi blocker with direct Codex execution and complete H20064 stages. |
 | 2026-10-30 | Verify original H20064 source completion and reuse existing L2 shapes; queue actual supplements behind the sole coverage collector. |
@@ -334,7 +335,7 @@ Status as of 2026-10-30:
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
   1. Reuse all eight verified packages; preserve 77/77, 519/519, original inventories and completed coverage. Direct ready list: `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`.
-  2. Keep existing supervisor58068 and collector10029 alive. Inspect existing exact jobs and collect native measurements plus terminal/source/device evidence; all eight packages are already submitted.
+  2. Keep existing supervisor58068/PID1352257 and the recovered sole collector7958/PID1468449 alive. Inspect existing exact jobs and collect native measurements plus terminal/source/device evidence; all eight packages are already submitted. Six are Succeeded and two decode packages remain Running at04:12:10Z. L2 CSVs pass44/44 rows and cloud/local hashes, but94/264 operator observations fail CV. H20032 P CUDA_EVENT has113/126 quality-passing observations and76/84 supported held-out queries. Embedding sample counts and numerical admission are under Codex review; no new G/E result.
   3. Verify count, samples, CV <=5% and held-out support, then publish new inputs and establish actual position-schedule coverage before routing review and clean G/E. Keep finite BF16 error 12.6176%, cadence off, B unchanged and queue2.
 
   4. Original G/E w02 are collected and E rejects cadence. DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning, PREFILL output host time and simulator wall time remain deferred.

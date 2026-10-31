@@ -1,0 +1,44 @@
+{
+  "run_id": "item2b_l2_linear_decode_20261030_01",
+  "job_name": "exp-1031-120143-934159",
+  "started_at_utc": "2026-10-31T04:09:13.088126+00:00",
+  "status": "COLLECTED_COUNTS_AND_HASHES",
+  "source_entry_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+  "admitted": false,
+  "platform_status": {
+    "phase": "Succeeded",
+    "reason": "RJobSucceeded",
+    "message": "RJob succeeded",
+    "taskStatuses": {
+      "default": {
+        "succeeded": 1,
+        "taskStage": "stepmind-task-stage-1"
+      }
+    },
+    "finishTime": "2026-10-31T04:08:24Z",
+    "taskStage": "stepmind-task-stage-1"
+  },
+  "creator": "i-fengyicheng",
+  "files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "sha256": "e9cf5276282522260b6b41acfa594a4f772833d38bd7e2597836ec6d77f37f17",
+      "bytes": 4175632,
+      "rows": 18,
+      "expected_rows": 18,
+      "method": "CUDA_EVENT"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292",
+      "bytes": 4173698,
+      "rows": 18,
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY"
+    }
+  ],
+  "finished_at_utc": "2026-10-31T04:09:14.488894+00:00",
+  "numerical_admission": "PENDING_LEAD_REVIEW"
+}

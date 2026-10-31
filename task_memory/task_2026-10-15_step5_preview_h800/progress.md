@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Collect six terminal packages, recover the CSV reader and preserve explicit L2/MoE admission gaps. |
 | 2026-10-31 | Verify eight direct RJob submissions and keep launchers plus the single result collector alive. |
 | 2026-10-31 | Collect original H20064 stage receipts, remove Pi blocker and prepare direct eight-package execution. |
 | 2026-10-30 | Verify original H20064 source completion and reuse existing L2 shapes; queue actual supplements behind the sole coverage collector. |
@@ -272,6 +273,15 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b native collection and CSV reader recovery — 2026-10-31
+
+- completed — Personal local StepMind snapshot2026-10-31T04:12:10Z confirms six Succeeded packages and two Running decode packages;8/8 creator/image/H200/step_main/non-preemptible/stage-NFS identities pass. No duplicate submission, GPU stop or source change. Completed launchers exited0; remaining launchers and supervisor58068/PID1352257 remain alive.
+- completed — Reproduced the Python CSV128KiB field limit on retained native files and restored collection with csv.field_size_limit(sys.maxsize). Old idle CPU collector10029/PID1409039 was replaced; current sole collector7958/PID1468449 reuses downloads and fits sequentially. Recovery evidence preserves the original errors and the unavailable /proc children file/soft-limit command issue. No raw CSV was edited.
+- completed — Two L2 packages: four cloud/local SHA256 checks pass;44/44 physical CSV rows.264 positive valid operator observations, all sample counts>=20;170 passCV<=0.05,94 fail.132/132 KERNEL_ONLY observations have positive integral kernel counts. CUDA_EVENT kernel counts are not exported by the existing linear timer. Embedding counts40 CUDA_EVENT/21 KERNEL_ONLY need producer-based admission review; no L2 table is admitted.
+- completed — H20032 PREFILL CUDA_EVENT original analysis exits0:108 physical CSV rows,113/126 quality-passing operator observations,76/84 held-out queries inside. Eight rejects require an exact source-local physical/live key;0 non-exact-count and0 estimated active held-out predictions. This is partial evidence, not canonical coverage or a new accuracy result.
+- in-progress — Sole collector continues H20032 PREFILL KERNEL_ONLY analysis. Codex reviewer independently checks L2 sampling/admission; main collects MoE support. Exact retained receipts and commands: test_report_2026-10-31_item2b_collection.md and evidence/d31_item2b_collection_20261031/.
+- pending — Collect six MoE results and terminal evidence, retain quality failures, establish admitted observed-schedule support, then review a new input generation and actual position-priced schedule before routing/cleanG/E. Reuse77/77 fidelity and519/519 cache equality; cadence off, B unchanged, queue2, D31.10 and finite BF16 error12.6176% remain.
 
 ## Item 2b eight packages submitted directly — 2026-10-31
 

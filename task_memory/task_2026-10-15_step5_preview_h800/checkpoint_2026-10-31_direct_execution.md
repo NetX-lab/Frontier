@@ -4,9 +4,10 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | 对照六包终态、CSV reader恢复和首个MoE分析更新前沿。 |
 | 2026-10-31 | 对照原完成回执和八包直接提交修正接续路线。 |
 
-**汇总：** PASS 6｜BLOCKED/FAILED/SKIPPED 1｜TODO 4
+**汇总：** PASS 7｜BLOCKED/FAILED/SKIPPED 1｜TODO 4
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -17,7 +18,8 @@
 | Item 2b E/L2/A3/D/C source、review、CPU | PASS | clean16d83e79；77/77 与519/519保留 |
 | 原 source02、coverage、八个补测 package | PASS | H20064 STAGES_VERIFIED；原六次 dry run PASS |
 | 八个 package 的直接提交与平台身份 | PASS | 八个作业各提交一次；creator/resource/image/NFS与重复检查PASS |
-| 八个 native operator measurements | TODO | 所有作业Starting；单个collector已启动 |
+| 两个 L2 native CSV收取 | PASS |44/44行、四个云盘/本地SHA256一致；准入待review |
+| 八个 native operator measurements | TODO |六包Succeeded、两包Running；MoE分析继续，L2有94个CV失败 |
 | 新输入 generation 与 position schedule/routing | TODO | 依赖实际 measurement admission |
 | E 正式校准 | TODO | w01_q2 14/14、最大5.36%，仍为探索结果 |
 | G 最终10%校准与 Item 5 correction | TODO | w01_q2 8/14；集体统计 B 尚未采纳 |
@@ -25,19 +27,19 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** de959f2b 至本次八包提交｜**当前前沿：** 八个已验证 package 的实际补测
+**检测窗口：** e3f7d5b5 至首个native收取与分析｜**当前前沿：** 原作业收取、算子准入和实际schedule支持
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1 工具打磨 | CLEAR | 只收取已完成回执和准备实际提交；不重复测试或扩充工具 |
-| D2 细节反复重试 | CLEAR | 首次4GiB import失败；明确测试虚拟内存不足假设，24GiB成功 |
+| D1 工具打磨 | CLEAR | CSV reader修复是收取原文件的最小条件；已经恢复，不扩充工具 |
+| D2 细节反复重试 | CLEAR | 在原CSV复现128KiB limit并针对性修复；未重测或重提GPU |
 | D3 支线问题修补 | CLEAR | 本轮工作直接支持 Item2b measured coverage |
-| D4 可并行任务停滞 | CLEAR | 八个独立 package 共同准备，并行提交是下一步 |
+| D4 可并行任务停滞 | CLEAR | 八包已并行执行；L2 review与MoE收取并行推进 |
 | D5 超范围镀金 | CLEAR | 无新增 core、flag 或 fixture |
 | D6 分析空转 | CLEAR | 原 H20064 从等待更新为完成；下一步明确为实际执行 |
 | D7 路线违背 | CLEAR | 最新用户明确取消 Pi；D31.10、资源和云盘约束保留 |
 
-**文档检查：** S5 plan.md immediate continuation、summary.md Next、handoff_prompt.md current continuation 仍要求 Pi 登录、等待已完成 collector，和最新用户指令与原回执冲突。S1–S4、S6 未发现明显缺陷。
+**文档检查：** S5 plan.md、summary.md和handoff_prompt.md仍写Starting/collector10029，和六包终态及恢复collector7958冲突；已直接更新。S1–S4、S6未发现明显缺陷。
 **归因：** 无。
 
 ## 3. 纠正建议
@@ -45,8 +47,8 @@
 **分支：** B：spec/tickets 存在缺陷，先更新文档再继续
 
 **文档更新（先执行）：**
-1. requirements.md：保留已有修改，加入用户当前 Codex 直接执行指令（可直接执行，已完成）。
-2. plan.md、summary.md、progress.md、handoff_prompt.md：替换当前 Pi blocker，记录原 H20064 coverage 与三套 stage 完成及八包列表（可直接执行，已完成）。
+1. plan.md、summary.md、progress.md、handoff_prompt.md：记录六包Succeeded/两包Running、唯一collector7958、L2质量与MoE部分support（可直接执行，已完成）。
+2. test_report_2026-10-31_item2b_collection.md：保留CSV reader原错误、恢复脚本和真实准入限制（可直接执行，已完成）。
 
 **需停止的偏离行为：** 无。
 
@@ -59,6 +61,6 @@
 
 ## 4. 最值得关注的 3 点
 
-1. 当前无需 Pi/OpenAI 登录；八个原 package 已直接提交一次。
-2. 原 H20064 coverage 与三套 stages 已完成，避免重新启动 collector 或构建。
-3. 当前没有新的 native timing admission 或 G/E结果；保留 BF1612.6176%与 active held-out缺口。
+1. 当前无需Pi/OpenAI登录；六包已Succeeded，两包decode继续，禁止重复提交。
+2. L2的94/264 CV失败和embedding40/21计数需要有证据的准入判断。
+3. 首个MoE分析只有76/84 held-out受支持；没有新G/E结果，保留BF1612.6176%与active held-out缺口。

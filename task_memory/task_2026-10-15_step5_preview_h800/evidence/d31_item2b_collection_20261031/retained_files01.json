@@ -1,0 +1,67 @@
+[
+  {
+    "path": "collect_completed01.py",
+    "bytes": 7498,
+    "sha256": "31eafab7aea0c91bde02931ab753c6b9b1d699c99261fca19b719f260ded589a"
+  },
+  {
+    "path": "collection_state01.json",
+    "bytes": 8523,
+    "sha256": "b73caad7ec7d5fc6eb231a8d00f517ad7b05272708fb93600c9207090c57a407"
+  },
+  {
+    "path": "collector_recovery01.json",
+    "bytes": 1656,
+    "sha256": "ced8c71bc07038ac2830951e8b0ea90fdf1c3b02e0d87ab80b5ddb0812d2a823"
+  },
+  {
+    "path": "item2b_h20032_prefill_cuda_event_20261030_01/collection_checkpoint01.json",
+    "bytes": 3464,
+    "sha256": "0afee195b48eeeea03466d703b32d0354393f08e784cb7f2f52bf35114c6db4e"
+  },
+  {
+    "path": "item2b_h20032_prefill_cuda_event_20261030_01/heldout_predictions.csv",
+    "bytes": 68756,
+    "sha256": "77a34f35d00831038a9b3ce37214064532ba3cb02eb5dc5aa871d722d42ef777"
+  },
+  {
+    "path": "item2b_h20032_prefill_cuda_event_20261030_01/observations.csv",
+    "bytes": 19334,
+    "sha256": "e09ff21f49985513a4dc3f60844c15b5915d75c9a861cac8507b6ea4359d39eb"
+  },
+  {
+    "path": "item2b_h20032_prefill_cuda_event_20261030_01/summary.json",
+    "bytes": 456898,
+    "sha256": "04e01cfe3d26926fb0f2068db1ff2762c0a9977ebf538e43fd7c1117a38dca28"
+  },
+  {
+    "path": "item2b_h20032_prefill_kernel_only_20261030_01/collection_checkpoint01.json",
+    "bytes": 3271,
+    "sha256": "bd41c1bb683eb700dd4842cd9e4aa74a2f6b4facbfcd406c3827cdaee5cb82ae"
+  },
+  {
+    "path": "item2b_l2_linear_decode_20261030_01/collection_checkpoint01.json",
+    "bytes": 1900,
+    "sha256": "1efa2264c8c8ebb1834960309a12511562ea0582af51f2e4eed7439a034bd497"
+  },
+  {
+    "path": "item2b_l2_linear_prefill_20261030_01/collection_checkpoint01.json",
+    "bytes": 1899,
+    "sha256": "e2d8cddb2e45d7131655ebc0e85b61af13fa33dd6147e7e94e1fc6363c89512d"
+  },
+  {
+    "path": "l2_quality01.json",
+    "bytes": 175377,
+    "sha256": "e6a950e929095de209dc3dadddadbc695955e7f9340991d63786674da5565a76"
+  },
+  {
+    "path": "platform_snapshot_20261031T041210Z.json",
+    "bytes": 135935,
+    "sha256": "aa3e270bd50e944239c94c6645a19e8590c3204464d817051b170ee4b925e8e8"
+  },
+  {
+    "path": "summarize_l2_quality01.py",
+    "bytes": 3332,
+    "sha256": "fdca556d6b5ab5f1fb18b27b33b8bf0e9287b4592f6829a8f33314928988a3d2"
+  }
+]

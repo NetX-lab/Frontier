@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Collect six terminal packages, recover the CSV reader and preserve explicit L2/MoE admission gaps. |
 | 2026-10-31 | Verify eight direct RJob submissions and keep launchers plus the single result collector alive. |
 | 2026-10-31 | Collect completed original H20064 supplement stages and execute eight verified packages directly in Codex. |
 | 2026-10-30 | Verify original H20064 source completion and reuse existing L2 shapes; queue actual supplements behind the sole coverage collector. |
@@ -196,9 +197,9 @@ The reasons are in `review_2026-10-25_mainline_reset.md`, and the decisions are 
 
 Both original source02 inventories and the sole coverage collector are complete. H20032: 128 requests, 4,992 forwards, 129,924 queries, 0 supported and 9,702 unique missing queries; three verified packages plan 13,284 cells. H20064: 128 requests, 4,512 forwards, 275,640 queries, 101,624 supported and 6,064 unique missing queries. Its original continuation reached STAGES_VERIFIED at 2026-10-30T11:52:41.869689Z: 162 training inputs, 17 held-out inputs, 12,888 planned cells and six passing original dry runs. No inventory, coverage, build or dry run was repeated. Report: `test_report_2026-10-31_item2b_h20064_supplement.md`.
 
-The direct ready list is `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`: two L2, three H20032 MoE and three H20064 MoE packages, total eight 1-H200, step_main, non-preemptible jobs. All eight were submitted once at 2026-10-31T04:01:44Z. Exact platform identity and suffix-aware duplicate checks pass; all are Starting in snapshot04:04:01Z. Keep supervisor58068 and collector10029 alive, inspect the existing per-package ops/submission.json and collect terminal/device/source/CSV evidence. The earlier five-package Pi list remains historical.
+The direct ready list is `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`: two L2, three H20032 MoE and three H20064 MoE packages, total eight 1-H200, step_main, non-preemptible jobs. All eight were submitted once at 2026-10-31T04:01:44Z. Exact platform identity and suffix-aware duplicate checks pass. The 2026-10-31T04:12:10Z snapshot verifies six Succeeded packages and two Running decode packages; all eight identities pass. Keep supervisor58068/PID1352257 and the recovered sole collector7958/PID1468449 alive, inspect the existing per-package ops/submission.json and collect terminal/device/source/CSV evidence. The earlier five-package Pi list remains historical.
 
-Native count, samples, CV <=5%, held-out support and actual position-schedule coverage precede new inputs, routing and clean G/E. Missing non-exact active evidence and finite BF16 active error 12.6176% remain visible. Keep cadence off, collective B unchanged, PREFILL queue2 and deferred topics parked. No new native timing or G/E admission is claimed.
+Native count, samples, CV <=5%, held-out support and actual position-schedule coverage precede new inputs, routing and clean G/E. Missing non-exact active evidence and finite BF16 active error 12.6176% remain visible. Keep cadence off, collective B unchanged, PREFILL queue2 and deferred topics parked. Native L2 CSVs are collected (44/44 rows, matching cloud/local hashes); 170/264 operator observations pass CV and 94 fail. Embedding sample counts40/21 await producer review. H20032 PREFILL CUDA_EVENT analysis has113/126 quality-passing observations and76/84 supported held-out queries, with eight rejected exact source-local keys. No new inputs or G/E admission is claimed.
 
 **Goal.** Frontier simulates Step-5-Preview in PD disaggregation and is compared with the native
 vLLM run on TTFT, TPOT, E2E latency and throughput. The workload is the frozen fixed-length one:
