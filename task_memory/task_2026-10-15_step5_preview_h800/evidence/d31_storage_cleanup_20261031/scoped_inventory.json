@@ -1,0 +1,1267 @@
+[
+  {
+    "name": "d31_agrs_diag",
+    "path": "/data/ycfeng/tmp/d31_agrs_diag",
+    "task_references": 5,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 22,
+    "bytes": 4116819,
+    "allocated_bytes": 4169728,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_agrs_diag/cache_shared"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_agrs_fidelity",
+    "path": "/data/ycfeng/tmp/d31_agrs_fidelity",
+    "task_references": 9,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 1286,
+    "bytes": 69260062,
+    "allocated_bytes": 72032256,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_agrs_fidelity/candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_agrs_fidelity/candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_agrs_fidelity/candidate/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_agrs_fidelity/baseline/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_agrs_fidelity/baseline/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_agrs_fidelity/baseline/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_agrs_fidelity/candidate_memo/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_agrs_fidelity/candidate_memo/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_agrs_fidelity/candidate_memo/cases/pdd_prefix_cache_offline"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_agrs_run",
+    "path": "/data/ycfeng/tmp/d31_agrs_run",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 14,
+    "bytes": 1110936,
+    "allocated_bytes": 1146880,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_agrs_run/prefix8_agrs_h200/cache",
+      "/data/ycfeng/tmp/d31_agrs_run/h200_32_agrs_h200/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_bisect",
+    "path": "/data/ycfeng/tmp/d31_bisect",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 32,
+    "bytes": 48352,
+    "allocated_bytes": 122880,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_census",
+    "path": "/data/ycfeng/tmp/d31_census",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_codex",
+    "path": "/data/ycfeng/tmp/d31_codex",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_comb_run",
+    "path": "/data/ycfeng/tmp/d31_comb_run",
+    "task_references": 2,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 28,
+    "bytes": 2222757,
+    "allocated_bytes": 2289664,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_comb_run/h200_32_comb_h200/cache",
+      "/data/ycfeng/tmp/d31_comb_run/prefix8_comb_h200/cache",
+      "/data/ycfeng/tmp/d31_comb_run/prefix8_wf/cache",
+      "/data/ycfeng/tmp/d31_comb_run/h200_64_comb_h200/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_cvfix",
+    "path": "/data/ycfeng/tmp/d31_cvfix",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 5,
+    "bytes": 9551101,
+    "allocated_bytes": 9560064,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_cvfix_run",
+    "path": "/data/ycfeng/tmp/d31_cvfix_run",
+    "task_references": 5,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 10,
+    "bytes": 732948,
+    "allocated_bytes": 757760,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_cvfix_run/h200_32_comb_h200/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_diag",
+    "path": "/data/ycfeng/tmp/d31_diag",
+    "task_references": 74,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 591,
+    "bytes": 10576938,
+    "allocated_bytes": 11968512,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_diag/step_curve/cache",
+      "/data/ycfeng/tmp/d31_diag/wave_frontier/h64host/cache",
+      "/data/ycfeng/tmp/d31_diag/wave_frontier2/h200_64_q2/cache",
+      "/data/ycfeng/tmp/d31_diag/wave_frontier2/h200_64_wave/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_diag_stamped01",
+    "path": "/data/ycfeng/tmp/d31_diag_stamped01",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_diag_stamped02",
+    "path": "/data/ycfeng/tmp/d31_diag_stamped02",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_diag_stamped03",
+    "path": "/data/ycfeng/tmp/d31_diag_stamped03",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_direct_profiling_20261031_01",
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01",
+    "task_references": 8,
+    "decision": "preserved_explicitly_or_active_operations"
+  },
+  {
+    "name": "d31_e05_run",
+    "path": "/data/ycfeng/tmp/d31_e05_run",
+    "task_references": 10,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 87,
+    "bytes": 5928048,
+    "allocated_bytes": 6139904,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_e05_run/h200_32_m04_base/cache",
+      "/data/ycfeng/tmp/d31_e05_run/h200_32_m04_host/cache",
+      "/data/ycfeng/tmp/d31_e05_run/h200_64_m04_base/cache",
+      "/data/ycfeng/tmp/d31_e05_run/h200_64_m04_host/cache",
+      "/data/ycfeng/tmp/d31_e05_run/h200_32_w01_wave/cache",
+      "/data/ycfeng/tmp/d31_e05_run/h200_64_w01_q2/cache",
+      "/data/ycfeng/tmp/d31_e05_run/h200_32_w01_q2/cache",
+      "/data/ycfeng/tmp/d31_e05_run/h200_64_w01_wave/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_e06_run",
+    "path": "/data/ycfeng/tmp/d31_e06_run",
+    "task_references": 9,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 39,
+    "bytes": 1495345,
+    "allocated_bytes": 1601536,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave/cache",
+      "/data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_e_run",
+    "path": "/data/ycfeng/tmp/d31_e_run",
+    "task_references": 5,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 20,
+    "bytes": 1292243,
+    "allocated_bytes": 1339392,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_e_run/h200_32_run01/cache",
+      "/data/ycfeng/tmp/d31_e_run/prefix8_base/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_e_smoke",
+    "path": "/data/ycfeng/tmp/d31_e_smoke",
+    "task_references": 2,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 12,
+    "bytes": 4846,
+    "allocated_bytes": 49152,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_fidelity_da",
+    "path": "/data/ycfeng/tmp/d31_fidelity_da",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 1017,
+    "bytes": 1401043346,
+    "allocated_bytes": 1403248640,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_da/candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_da/candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_da/candidate/cases/pdd_prefix_cache_offline"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_fidelity_dbc",
+    "path": "/data/ycfeng/tmp/d31_fidelity_dbc",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 1017,
+    "bytes": 1401080665,
+    "allocated_bytes": 1403285504,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_fidelity_dbc/baseline/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dbc/baseline/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dbc/baseline/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_dbc/candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dbc/candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_dbc/candidate/cases/pdd_prefix_cache_offline"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_fidelity_dbc2",
+    "path": "/data/ycfeng/tmp/d31_fidelity_dbc2",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 1017,
+    "bytes": 1400970976,
+    "allocated_bytes": 1403170816,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_fidelity_dbc2/baseline/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dbc2/baseline/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_dbc2/baseline/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dbc2/candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dbc2/candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_dbc2/candidate/cases/pdd_prefix_cache_offline"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_fidelity_dde",
+    "path": "/data/ycfeng/tmp/d31_fidelity_dde",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 1017,
+    "bytes": 1400970145,
+    "allocated_bytes": 1403170816,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdd_prefix_cache_offline"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_fidelity_dfi",
+    "path": "/data/ycfeng/tmp/d31_fidelity_dfi",
+    "task_references": 3,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 1017,
+    "bytes": 1400970517,
+    "allocated_bytes": 1403170816,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_fidelity_dfi/baseline/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dfi/baseline/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_dfi/baseline/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dfi/candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_dfi/candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_dfi/candidate/cases/pdd_prefix_cache_offline"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_fidelity_dmf",
+    "path": "/data/ycfeng/tmp/d31_fidelity_dmf",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_fidelity_kvz",
+    "path": "/data/ycfeng/tmp/d31_fidelity_kvz",
+    "task_references": 2,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 508,
+    "bytes": 700378608,
+    "allocated_bytes": 701472768,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_fidelity_kvz/candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_kvz/candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_kvz/candidate/cases/pdd_prefix_cache_offline"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_fidelity_wave",
+    "path": "/data/ycfeng/tmp/d31_fidelity_wave",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 508,
+    "bytes": 700458005,
+    "allocated_bytes": 701546496,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_fidelity_wave/candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_fidelity_wave/candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_fidelity_wave/candidate/cases/pdd_prefix_cache_offline"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_fidelity_wf",
+    "path": "/data/ycfeng/tmp/d31_fidelity_wf",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_frontier_b",
+    "path": "/data/ycfeng/tmp/d31_frontier_b",
+    "task_references": 8,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 68,
+    "bytes": 541053678,
+    "allocated_bytes": 541216768,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_frontier_b/dummy4/cache",
+      "/data/ycfeng/tmp/d31_frontier_b/prof1/cache",
+      "/data/ycfeng/tmp/d31_frontier_b/prof2/cache",
+      "/data/ycfeng/tmp/d31_frontier_b/w1x64/cache",
+      "/data/ycfeng/tmp/d31_frontier_b/w32x16/cache",
+      "/data/ycfeng/tmp/d31_frontier_b/runner_smoke1/cache",
+      "/data/ycfeng/tmp/d31_frontier_b/full_dummy_h200_32/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_gpu_direct_20261031_01",
+    "path": "/data/ycfeng/tmp/d31_gpu_direct_20261031_01",
+    "task_references": 0,
+    "decision": "preserved_explicitly_or_active_operations"
+  },
+  {
+    "name": "d31_h20032_supplement_20261030_01",
+    "path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01",
+    "task_references": 20,
+    "decision": "preserved_explicitly_or_active_operations"
+  },
+  {
+    "name": "d31_h20064_supplement_20261030_01",
+    "path": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01",
+    "task_references": 6,
+    "decision": "preserved_explicitly_or_active_operations"
+  },
+  {
+    "name": "d31_h200_curves",
+    "path": "/data/ycfeng/tmp/d31_h200_curves",
+    "task_references": 2,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 3,
+    "bytes": 39310,
+    "allocated_bytes": 49152,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_h200_grid",
+    "path": "/data/ycfeng/tmp/d31_h200_grid",
+    "task_references": 2,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 18,
+    "bytes": 360918,
+    "allocated_bytes": 401408,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_head_snapshot",
+    "path": "/data/ycfeng/tmp/d31_head_snapshot",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_head_src",
+    "path": "/data/ycfeng/tmp/d31_head_src",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 1161,
+    "bytes": 18074833,
+    "allocated_bytes": 20606976,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_head_src/frontier/kv_cache",
+      "/data/ycfeng/tmp/d31_head_src/frontier/kv_cache_transfer",
+      "/data/ycfeng/tmp/d31_head_src/frontier/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/attention/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/attention/gdn/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/cc_backend/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/cc_backend/backends/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/config/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/entities/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/execution_time_predictor/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/operators/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/profiling/non_kv_cache_overhead",
+      "/data/ycfeng/tmp/d31_head_src/frontier/profiling/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/profiling/common/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/profiling/cpu_overhead/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/profiling/kernel_gap/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/profiling/moe/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/profiling/other_overhead/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/profiling/step5/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/scheduler/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/scheduler/cluster_scheduler/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/scheduler/global_scheduler/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/scheduler/replica_scheduler/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/scheduler/replica_stage_scheduler/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/scheduler/utils/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/spec_decode/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/types/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/frontier/utils/__pycache__",
+      "/data/ycfeng/tmp/d31_head_src/tests/unit/__pycache__"
+    ],
+    "preserved_binary_files": 28,
+    "preserved_binary_bytes": 289728
+  },
+  {
+    "name": "d31_head_tree",
+    "path": "/data/ycfeng/tmp/d31_head_tree",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_image_80_sm7kw",
+    "path": "/data/ycfeng/tmp/d31_image_80_sm7kw",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_image_99jjuf1a",
+    "path": "/data/ycfeng/tmp/d31_image_99jjuf1a",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_image_f1zpossu",
+    "path": "/data/ycfeng/tmp/d31_image_f1zpossu",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_image_ind4x1ts",
+    "path": "/data/ycfeng/tmp/d31_image_ind4x1ts",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_image_jy4s5tb6",
+    "path": "/data/ycfeng/tmp/d31_image_jy4s5tb6",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_image_kbu464bh",
+    "path": "/data/ycfeng/tmp/d31_image_kbu464bh",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_image_nibnnyzt",
+    "path": "/data/ycfeng/tmp/d31_image_nibnnyzt",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_image_py_g1yv5",
+    "path": "/data/ycfeng/tmp/d31_image_py_g1yv5",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_inventory_20261030",
+    "path": "/data/ycfeng/tmp/d31_inventory_20261030",
+    "task_references": 24,
+    "decision": "preserved_explicitly_or_active_operations"
+  },
+  {
+    "name": "d31_item2b_analysis_20261029",
+    "path": "/data/ycfeng/tmp/d31_item2b_analysis_20261029",
+    "task_references": 8,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 35,
+    "bytes": 5852154,
+    "allocated_bytes": 5926912,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/CUDA_EVENT/cache",
+      "/data/ycfeng/tmp/d31_item2b_analysis_20261029/native01/KERNEL_ONLY/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item2b_c_20261029",
+    "path": "/data/ycfeng/tmp/d31_item2b_c_20261029",
+    "task_references": 3,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 15,
+    "bytes": 7608946,
+    "allocated_bytes": 7651328,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item2b_coverage_20261029",
+    "path": "/data/ycfeng/tmp/d31_item2b_coverage_20261029",
+    "task_references": 7,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 8,
+    "bytes": 56213,
+    "allocated_bytes": 65536,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item2b_curves_20261030",
+    "path": "/data/ycfeng/tmp/d31_item2b_curves_20261030",
+    "task_references": 5,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 55,
+    "bytes": 7367306,
+    "allocated_bytes": 7507968,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item2b_design_20261029",
+    "path": "/data/ycfeng/tmp/d31_item2b_design_20261029",
+    "task_references": 2,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 4,
+    "bytes": 21803,
+    "allocated_bytes": 28672,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item2b_e_20261030",
+    "path": "/data/ycfeng/tmp/d31_item2b_e_20261030",
+    "task_references": 3,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 38,
+    "bytes": 26981578,
+    "allocated_bytes": 27082752,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_item2b_e_20261030/actual_des01/cache",
+      "/data/ycfeng/tmp/d31_item2b_e_20261030/actual_des02/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item2b_e_fidelity_20261030",
+    "path": "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030",
+    "task_references": 19,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 3412,
+    "bytes": 184771716,
+    "allocated_bytes": 192004096,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/baseline/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/baseline/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/baseline/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_producer/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_producer/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_producer/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime02/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime02/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime02/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/boundary_c/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/boundary_c/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/boundary_c/cases/pdd_prefix_cache_offline"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item2b_env_20261029",
+    "path": "/data/ycfeng/tmp/d31_item2b_env_20261029",
+    "task_references": 7,
+    "decision": "preserved_explicitly_or_active_operations"
+  },
+  {
+    "name": "d31_item2b_l2_20261030",
+    "path": "/data/ycfeng/tmp/d31_item2b_l2_20261030",
+    "task_references": 5,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 17,
+    "bytes": 704393,
+    "allocated_bytes": 749568,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_item2b_l2_20261030/fidelity_compare/candidate02",
+      "/data/ycfeng/tmp/d31_item2b_l2_20261030/fidelity_compare/l2_candidate"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item4_20261029",
+    "path": "/data/ycfeng/tmp/d31_item4_20261029",
+    "task_references": 13,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 176,
+    "bytes": 183723956,
+    "allocated_bytes": 184156160,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_item4_20261029/frontier/baseline/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/frontier/baseline_complete/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/frontier/family_comparison/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/actual_des/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_normal_manager_fits_both_current",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_normal_manager_fits_and_bcurrent",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_synthetic_prefill_does_nocurrent",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_normal_manager_fits_both_0/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_normal_manager_fits_both_1/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_normal_manager_fits_both_2/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_normal_manager_fits_and_b0/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_normal_manager_fits_and_b1/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_normal_manager_fits_and_b2/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_normal_manager_fits_and_b3/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_normal_manager_fits_and_b4/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/family_tests1_tmp/test_synthetic_prefill_does_no0/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/actual_des02/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_normal_manager_fits_both_current",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_normal_manager_fits_and_bcurrent",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_synthetic_prefill_does_nocurrent",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_pd_af_prefill_compute_deccurrent",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_normal_manager_fits_both_0/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_normal_manager_fits_both_1/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_normal_manager_fits_both_2/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_normal_manager_fits_and_b0/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_normal_manager_fits_and_b1/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_normal_manager_fits_and_b2/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_normal_manager_fits_and_b3/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_synthetic_prefill_does_no0/cache",
+      "/data/ycfeng/tmp/d31_item4_20261029/family_fix/manager_final_tmp/test_pd_af_prefill_compute_dec0/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item4_family_fidelity",
+    "path": "/data/ycfeng/tmp/d31_item4_family_fidelity",
+    "task_references": 3,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 857,
+    "bytes": 46198826,
+    "allocated_bytes": 48025600,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_item4_family_fidelity/baseline/cases/pdd_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_prefix_cache_offline",
+      "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/coloc_prefix_cache_online",
+      "/data/ycfeng/tmp/d31_item4_family_fidelity/candidate/cases/pdd_prefix_cache_offline"
+    ],
+    "preserved_binary_files": 1,
+    "preserved_binary_bytes": 779
+  },
+  {
+    "name": "d31_item5_20261029",
+    "path": "/data/ycfeng/tmp/d31_item5_20261029",
+    "task_references": 20,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 279,
+    "bytes": 1229223765,
+    "allocated_bytes": 1229897728,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/dp0/gpu-h200-0504.lgcm.sh.istep.fun",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/dp1/gpu-h200-0700.lgcm.sh.istep.fun",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/dp2/gpu-h200-0882.lgcm.sh.istep.fun",
+      "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/dp3/gpu-h200-1161.lgcm.sh.istep.fun"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item5_collective_20261029",
+    "path": "/data/ycfeng/tmp/d31_item5_collective_20261029",
+    "task_references": 5,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 17,
+    "bytes": 1045895,
+    "allocated_bytes": 1077248,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_item5_collective_20261029/__pycache__"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item5_collective_lead04",
+    "path": "/data/ycfeng/tmp/d31_item5_collective_lead04",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_item5_collective_recovery03",
+    "path": "/data/ycfeng/tmp/d31_item5_collective_recovery03",
+    "task_references": 4,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 9,
+    "bytes": 126014,
+    "allocated_bytes": 143360,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item5_collective_recovery04",
+    "path": "/data/ycfeng/tmp/d31_item5_collective_recovery04",
+    "task_references": 5,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 13,
+    "bytes": 172490,
+    "allocated_bytes": 200704,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_item5_collective_recovery04/__pycache__",
+      "/data/ycfeng/tmp/d31_item5_collective_recovery04/templates/__pycache__"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_item5_queue_20261029",
+    "path": "/data/ycfeng/tmp/d31_item5_queue_20261029",
+    "task_references": 11,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 60,
+    "bytes": 169369129,
+    "allocated_bytes": 169533440,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_kvz_structural01",
+    "path": "/data/ycfeng/tmp/d31_kvz_structural01",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 46,
+    "bytes": 293048266,
+    "allocated_bytes": 293150720,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_l2_linear_20261030_01",
+    "path": "/data/ycfeng/tmp/d31_l2_linear_20261030_01",
+    "task_references": 11,
+    "decision": "preserved_explicitly_or_active_operations"
+  },
+  {
+    "name": "d31_lane_memo",
+    "path": "/data/ycfeng/tmp/d31_lane_memo",
+    "task_references": 5,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 34,
+    "bytes": 1586149,
+    "allocated_bytes": 1654784,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_lane_memo/tiny_agrs_h800_timing_cache",
+      "/data/ycfeng/tmp/d31_lane_memo/tiny_base_timing_nocache",
+      "/data/ycfeng/tmp/d31_lane_memo/tiny_base_timing_cache",
+      "/data/ycfeng/tmp/d31_lane_memo/tiny_agrs_h800_timing_nocache"
+    ],
+    "preserved_binary_files": 8,
+    "preserved_binary_bytes": 43876
+  },
+  {
+    "name": "d31_launcher_advisory_aez22swl",
+    "path": "/data/ycfeng/tmp/d31_launcher_advisory_aez22swl",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_advisory_av5j0sho",
+    "path": "/data/ycfeng/tmp/d31_launcher_advisory_av5j0sho",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_advisory_f1y8mtba",
+    "path": "/data/ycfeng/tmp/d31_launcher_advisory_f1y8mtba",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_advisory_k6fusl0c",
+    "path": "/data/ycfeng/tmp/d31_launcher_advisory_k6fusl0c",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_advisory_kyqbb7qo",
+    "path": "/data/ycfeng/tmp/d31_launcher_advisory_kyqbb7qo",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_advisory_p20truok",
+    "path": "/data/ycfeng/tmp/d31_launcher_advisory_p20truok",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_advisory_q88m48vd",
+    "path": "/data/ycfeng/tmp/d31_launcher_advisory_q88m48vd",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_advisory_yhbq_ixf",
+    "path": "/data/ycfeng/tmp/d31_launcher_advisory_yhbq_ixf",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_fail_5_je4pww",
+    "path": "/data/ycfeng/tmp/d31_launcher_fail_5_je4pww",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_fail__zz9duf0",
+    "path": "/data/ycfeng/tmp/d31_launcher_fail__zz9duf0",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_fail_af5pqzx4",
+    "path": "/data/ycfeng/tmp/d31_launcher_fail_af5pqzx4",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_fail_ofghw1bi",
+    "path": "/data/ycfeng/tmp/d31_launcher_fail_ofghw1bi",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_fail_qyesaj4v",
+    "path": "/data/ycfeng/tmp/d31_launcher_fail_qyesaj4v",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_fail_t7nd3h38",
+    "path": "/data/ycfeng/tmp/d31_launcher_fail_t7nd3h38",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_fail_wkon5a0k",
+    "path": "/data/ycfeng/tmp/d31_launcher_fail_wkon5a0k",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_fail_yu61o03j",
+    "path": "/data/ycfeng/tmp/d31_launcher_fail_yu61o03j",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_ok_136z_rpq",
+    "path": "/data/ycfeng/tmp/d31_launcher_ok_136z_rpq",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_ok_99taly5q",
+    "path": "/data/ycfeng/tmp/d31_launcher_ok_99taly5q",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_ok_addc7e8_",
+    "path": "/data/ycfeng/tmp/d31_launcher_ok_addc7e8_",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_ok_biks24b7",
+    "path": "/data/ycfeng/tmp/d31_launcher_ok_biks24b7",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_ok_knl3gfae",
+    "path": "/data/ycfeng/tmp/d31_launcher_ok_knl3gfae",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_ok_pzmk408i",
+    "path": "/data/ycfeng/tmp/d31_launcher_ok_pzmk408i",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_ok_qd1ytxka",
+    "path": "/data/ycfeng/tmp/d31_launcher_ok_qd1ytxka",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_launcher_ok_ri0e119y",
+    "path": "/data/ycfeng/tmp/d31_launcher_ok_ri0e119y",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_merge_check",
+    "path": "/data/ycfeng/tmp/d31_merge_check",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_merge_test01",
+    "path": "/data/ycfeng/tmp/d31_merge_test01",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_merge_test02",
+    "path": "/data/ycfeng/tmp/d31_merge_test02",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_merged04_run",
+    "path": "/data/ycfeng/tmp/d31_merged04_run",
+    "task_references": 3,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 9,
+    "bytes": 735222,
+    "allocated_bytes": 757760,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_merged04_run/h200_64_g01/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_moe_selection_20261030",
+    "path": "/data/ycfeng/tmp/d31_moe_selection_20261030",
+    "task_references": 3,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 88,
+    "bytes": 3234767,
+    "allocated_bytes": 3444736,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method01/output/KERNEL_ONLY/cache",
+      "/data/ycfeng/tmp/d31_moe_selection_20261030/single_method03/output/KERNEL_ONLY/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_moe_stages_20261030",
+    "path": "/data/ycfeng/tmp/d31_moe_stages_20261030",
+    "task_references": 6,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 37357,
+    "bytes": 635771947,
+    "allocated_bytes": 726773760,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_prefill/package/stage/frontier/kv_cache",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_prefill/package/stage/frontier/kv_cache_transfer",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_prefill/package/stage/frontier/profiling/non_kv_cache_overhead",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_decode/package/stage/frontier/kv_cache",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_decode/package/stage/frontier/kv_cache_transfer",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_32_decode/package/stage/frontier/profiling/non_kv_cache_overhead",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_prefill/package/stage/frontier/kv_cache",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_prefill/package/stage/frontier/kv_cache_transfer",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_prefill/package/stage/frontier/profiling/non_kv_cache_overhead",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_decode/package/stage/frontier/kv_cache",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_decode/package/stage/frontier/kv_cache_transfer",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture01/h200_64_decode/package/stage/frontier/profiling/non_kv_cache_overhead",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package/stage/frontier/kv_cache",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package/stage/frontier/kv_cache_transfer",
+      "/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package/stage/frontier/profiling/non_kv_cache_overhead"
+    ],
+    "preserved_binary_files": 1275,
+    "preserved_binary_bytes": 616183275
+  },
+  {
+    "name": "d31_native",
+    "path": "/data/ycfeng/tmp/d31_native",
+    "task_references": 3,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 4,
+    "bytes": 24760,
+    "allocated_bytes": 36864,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_patch",
+    "path": "/data/ycfeng/tmp/d31_patch",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_prof",
+    "path": "/data/ycfeng/tmp/d31_prof",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 9,
+    "bytes": 2043268,
+    "allocated_bytes": 2064384,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_prof/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_pytest",
+    "path": "/data/ycfeng/tmp/d31_pytest",
+    "task_references": 39,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 67,
+    "bytes": 64166725,
+    "allocated_bytes": 64327680,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_pytest/moe_selection_20261030_analysis01/test_shared_fit_excludes_rejeccurrent",
+      "/data/ycfeng/tmp/d31_pytest/moe_selection_20261030_analysis01/test_shared_fit_excludes_rejec0/analysis/cache",
+      "/data/ycfeng/tmp/d31_pytest/moe_selection_final08/test_shared_fit_excludes_rejeccurrent",
+      "/data/ycfeng/tmp/d31_pytest/moe_selection_final08/test_shared_fit_excludes_rejec0/analysis/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_reviews",
+    "path": "/data/ycfeng/tmp/d31_reviews",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_sequence_cpu_ddddj21f",
+    "path": "/data/ycfeng/tmp/d31_sequence_cpu_ddddj21f",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_sequence_cpu_e6b361yq",
+    "path": "/data/ycfeng/tmp/d31_sequence_cpu_e6b361yq",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_sequence_cpu_zd0uip6a",
+    "path": "/data/ycfeng/tmp/d31_sequence_cpu_zd0uip6a",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_storage_20261030",
+    "path": "/data/ycfeng/tmp/d31_storage_20261030",
+    "task_references": 7,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 39,
+    "bytes": 3068107,
+    "allocated_bytes": 3153920,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_sweep02",
+    "path": "/data/ycfeng/tmp/d31_sweep02",
+    "task_references": 6,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 2,
+    "bytes": 8082,
+    "allocated_bytes": 12288,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_sweep_check",
+    "path": "/data/ycfeng/tmp/d31_sweep_check",
+    "task_references": 1,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 2,
+    "bytes": 5668,
+    "allocated_bytes": 12288,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_sweep_h200_32_03",
+    "path": "/data/ycfeng/tmp/d31_sweep_h200_32_03",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_sweep_h200_64",
+    "path": "/data/ycfeng/tmp/d31_sweep_h200_64",
+    "task_references": 5,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 6,
+    "bytes": 13951,
+    "allocated_bytes": 28672,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_sweep_h200_64_02",
+    "path": "/data/ycfeng/tmp/d31_sweep_h200_64_02",
+    "task_references": 3,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 5,
+    "bytes": 10062,
+    "allocated_bytes": 24576,
+    "excluded_directories": [],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_wf",
+    "path": "/data/ycfeng/tmp/d31_wf",
+    "task_references": 8,
+    "decision": "metadata_only_exact_task_reference",
+    "files": 48,
+    "bytes": 10471489,
+    "allocated_bytes": 10592256,
+    "excluded_directories": [
+      "/data/ycfeng/tmp/d31_wf/dummy_32x16_base/cache",
+      "/data/ycfeng/tmp/d31_wf/dummy_32x16_wf/cache",
+      "/data/ycfeng/tmp/d31_wf/h200_32_wf01/cache",
+      "/data/ycfeng/tmp/d31_wf/measured_32x16_wf/cache",
+      "/data/ycfeng/tmp/d31_wf/measured_32x16_base/cache",
+      "/data/ycfeng/tmp/d31_wf/h200_32_wf02/cache"
+    ],
+    "preserved_binary_files": 0,
+    "preserved_binary_bytes": 0
+  },
+  {
+    "name": "d31_wrapper_0nmfuzej",
+    "path": "/data/ycfeng/tmp/d31_wrapper_0nmfuzej",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_wrapper_3o2ujmxy",
+    "path": "/data/ycfeng/tmp/d31_wrapper_3o2ujmxy",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_wrapper_49sleq6m",
+    "path": "/data/ycfeng/tmp/d31_wrapper_49sleq6m",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_wrapper_4x9b4moo",
+    "path": "/data/ycfeng/tmp/d31_wrapper_4x9b4moo",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_wrapper_7h_wnq9u",
+    "path": "/data/ycfeng/tmp/d31_wrapper_7h_wnq9u",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_wrapper_8o1sw01a",
+    "path": "/data/ycfeng/tmp/d31_wrapper_8o1sw01a",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_wrapper_ite01y6f",
+    "path": "/data/ycfeng/tmp/d31_wrapper_ite01y6f",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  },
+  {
+    "name": "d31_wrapper_pn_zq55u",
+    "path": "/data/ycfeng/tmp/d31_wrapper_pn_zq55u",
+    "task_references": 0,
+    "decision": "not_walked_no_exact_task_reference"
+  }
+]

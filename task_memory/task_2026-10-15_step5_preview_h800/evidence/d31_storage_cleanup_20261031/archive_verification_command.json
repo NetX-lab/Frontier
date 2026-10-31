@@ -1,0 +1,9 @@
+[
+  "ssh",
+  "-o",
+  "BatchMode=yes",
+  "-o",
+  "ConnectTimeout=15",
+  "shai-ycfeng",
+  "ulimit -Sv 31457280; timeout 60s python3 -c 'import hashlib,json,sys,tarfile\nfrom pathlib import Path\npayload=json.load(sys.stdin)\narchive=Path(payload['\"'\"'archive'\"'\"'])\nassert str(archive).startswith('\"'\"'/mnt/ws-jfs/ycfeng/step5_archives/'\"'\"')\nexpected=payload['\"'\"'manifest'\"'\"']\ndef digest(stream):\n value=hashlib.sha256()\n for block in iter(lambda:stream.read(4*1024*1024),b'\"'\"''\"'\"'):\n  value.update(block)\n return value.hexdigest()\nwith archive.open('\"'\"'rb'\"'\"') as stream:\n actual=digest(stream)\nassert actual==payload['\"'\"'archive_sha256'\"'\"'], '\"'\"'Archive SHA256 differs'\"'\"'\nseen=set()\nwith tarfile.open(archive,'\"'\"'r|gz'\"'\"') as stream:\n for member in stream:\n  if member.isdir():\n   continue\n  assert member.isfile(), member.name\n  assert member.name in expected and member.name not in seen, member.name\n  entry=expected[member.name]\n  assert member.size==entry['\"'\"'bytes'\"'\"'], member.name\n  with stream.extractfile(member) as source:\n   assert digest(source)==entry['\"'\"'sha256'\"'\"'], member.name\n  seen.add(member.name)\nassert seen==set(expected), '\"'\"'Archive inventory differs'\"'\"'\nprint(json.dumps({'\"'\"'archive'\"'\"':str(archive),'\"'\"'archive_sha256'\"'\"':actual,\n '\"'\"'compressed_bytes'\"'\"':archive.stat().st_size,'\"'\"'verified_members'\"'\"':len(seen),\n '\"'\"'verified_member_bytes'\"'\"':sum(row['\"'\"'bytes'\"'\"'] for row in expected.values()),\n '\"'\"'archive_sha256_matches'\"'\"':True,'\"'\"'all_member_sha256_match'\"'\"':True}))\n'"
+]

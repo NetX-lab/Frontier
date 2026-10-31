@@ -1,0 +1,200 @@
+{
+  "files": [
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/active_references_before.json",
+      "bytes": 81312,
+      "sha256": "1c33bc88b1ac1353a731507bfc7f2dee754d49b832c219d6c496ab57e04f7930"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/active_references_before_archived_delete.json",
+      "bytes": 81471,
+      "sha256": "1067092b8c6dd010f55b68c7a04a27a83eb1af2c5fa81fa4957d840021dd9750"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/active_references_before_obsolete_delete.json",
+      "bytes": 81418,
+      "sha256": "43388e6e1d00f2e9ea1df48101c6c271f5b790d313882af22600a115e4dd9984"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/active_references_root.json",
+      "bytes": 81471,
+      "sha256": "1067092b8c6dd010f55b68c7a04a27a83eb1af2c5fa81fa4957d840021dd9750"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/archive_matches_d31_diag.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/archive_matches_d31_fidelity_da.json",
+      "bytes": 98977,
+      "sha256": "711c9f7ece945225126a7a7e5aa2ff924bbecb825c8a43dcf88888287dba3953"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/archive_matches_d31_fidelity_dbc2.json",
+      "bytes": 99357,
+      "sha256": "d8e83ada6e4cdce10dc85ebfab0caab123519391f6969d4e7555999731fa7691"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/archive_verification_command.json",
+      "bytes": 1650,
+      "sha256": "25f21eb847810753eb6ac99237762a4395cb9fbf874ac305efd88c1d50b94f12"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/archive_verification_receipt.json",
+      "bytes": 492,
+      "sha256": "6af887a66104198db5dc5af8a467551e8b11a60fb9c180c8c89c2b9d3d220887"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/archive_verification_stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/archive_verification_stdout.json",
+      "bytes": 350,
+      "sha256": "735ad38b1e87ac85e14ae7a28de918764b3ab092111199481353a4515d7c6eef"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/archived_deleted_files.jsonl",
+      "bytes": 200056,
+      "sha256": "d5fceaaaf5b91ef36effc77b56622464cc3c7269d15a068d5233147a2d0535c7"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/archived_deletion_plan.json",
+      "bytes": 206189,
+      "sha256": "da9668ee24a5ccd7a8b8aba37d1ff394588baab17f9de3b48ea199dafa420ab3"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/archived_deletion_receipt.json",
+      "bytes": 227090,
+      "sha256": "81b298f8d153e0fd79c86a931f390702c7cc7cf8185393cd207abb8a6f978eb5"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/checkpoint.md",
+      "bytes": 2819,
+      "sha256": "f6c21816a7bfd692a555226d82ddb4d4dbe4293445d3ac6bbd57b424096cddc1"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/delete_archived_duplicates.py",
+      "bytes": 4292,
+      "sha256": "82df34f5243924fe4db0e17a6d83e6d6bcebd3963cc4df80fa8c13482905ec4a"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/delete_obsolete_fidelity.py",
+      "bytes": 3936,
+      "sha256": "460944688f5d61bc3971bd1e1472366a6b48035b14d7acd42493468a92005b01"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/disk_after.json",
+      "bytes": 183,
+      "sha256": "18cb2f51119881995c7619c0da682f69ed63677866410980e2cb807a81fc2797"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/disk_before.json",
+      "bytes": 317,
+      "sha256": "4d4b00be9bc18dce61548033263f75cf229cd0afb67548da8bc3a85581075532"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/final_verification.json",
+      "bytes": 277194,
+      "sha256": "23a338411526b14fd9697649236584dffa630b5b0e05d8b1baf12e045549a19c"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/inspect_processes.py",
+      "bytes": 3399,
+      "sha256": "db3708c97fffee3c8af346a2107fd257ace754284ee019979675b7e530690b20"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/inspect_storage.py",
+      "bytes": 4668,
+      "sha256": "90983dfc9c7e2b6814e1182a9c96aa1863b9800117a0eaeae4591783b9068dd8"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/large_files.json",
+      "bytes": 463946,
+      "sha256": "f91b6304f391194809f838343f17b9e4c87287e9074494457717cc117f8189e1"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/match_archived_files.py",
+      "bytes": 2795,
+      "sha256": "a5bcffa905ef8cee5e452f89b46e92f3ef789ce74467bd5159d9e0aeedc2043e"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/obsolete_deleted_files.jsonl",
+      "bytes": 46226,
+      "sha256": "b0e822920d1815e91aecb595562c1058546d427544dfead91c7179af5c9f9bb5"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/obsolete_deletion_plan.json",
+      "bytes": 43518,
+      "sha256": "dc2154d45e80321a1c11074586fa2b1e07e7fab28ba9574b7ad5cf714b5bd927"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/obsolete_deletion_receipt.json",
+      "bytes": 54296,
+      "sha256": "f7f3cd4d000e95d9ab933c0058c59db03d2139783be2df7a6248e8f99e92ad5c"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/preferred_archive_members.json",
+      "bytes": 1606459,
+      "sha256": "db9c5ac19c10f46f3f033568aa2938b5a2f9e134497e926b296c56823e7155ab"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/process_check_before_archived_delete.log",
+      "bytes": 167,
+      "sha256": "03d103298c227fec74f12010b390a71a9ce12501cd4bd9d54c7162ae04a3f6db"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/process_visibility.json",
+      "bytes": 12464,
+      "sha256": "718a0be01611f086aa1e3adef4e6c87a9844cd2c4566db0dc8b2b5dff4e59760"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/restoration_index.json",
+      "bytes": 206757,
+      "sha256": "b5d4cd0e4e4f36d837b7043bc8f392752f382661f4e0e7588e48d1fba1c31c7e"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/scoped_inventory.json",
+      "bytes": 48052,
+      "sha256": "983f694a408f30ff846c598eb63c75a015dd4e16ea3b800400cf46c649e5d7a7"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/task_references.json",
+      "bytes": 166963,
+      "sha256": "b21b472d1a74a584531950c01a7afc8f0b1d53f025a82938fe876fcb87e145a4"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/unmatched_files_d31_diag.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/unmatched_files_d31_fidelity_da.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/unmatched_files_d31_fidelity_dbc2.json",
+      "bytes": 3,
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/verify_cleanup.py",
+      "bytes": 4390,
+      "sha256": "0b941b874e4f51b37338500b287ed5cc7a9ec36dddfb0d20a7256783133c4e50"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_20261031/verify_existing_archive.py",
+      "bytes": 4204,
+      "sha256": "75fd3f06fcd2d56a62415976d1a1d9fa1b4773ab52c4a21a0a1318b72e446213"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_storage_cleanup.md",
+      "bytes": 9862,
+      "sha256": "f7f6fd646623c2cf66410792e9d90c71bfa66dc5e1f746913c38e2658788765f"
+    }
+  ],
+  "verification": "Final report, receipts, restoration index and evidence bytes recorded; no staging or commit."
+}

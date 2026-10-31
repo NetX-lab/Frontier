@@ -1,0 +1,2419 @@
+{
+  "d31_diag": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/codex_implement_item4_assignment.md",
+      "line": 17,
+      "text": "  - Some shells here make `grep` exit 78 with no output; use `python3 /data/ycfeng/tmp/d31_diag/item4/search.py <dir> <regex...>` (searches `.py` files under a directory) if that happens."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/codex_review_request_dp_wave_tail_design.md",
+      "line": 27,
+      "text": "- Diagnostic evidence: `/data/ycfeng/tmp/d31_diag/wave_frontier/` (`wave_probe.py`,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/design_dp_wave_tail.md",
+      "line": 54,
+      "text": "`/data/ycfeng/tmp/d31_diag/wave_frontier/wave_probe.py` runs Frontier (commit 02bd453a, h200_64"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/design_dp_wave_tail.md",
+      "line": 159,
+      "text": "Evidence for the first formal DP4 request (`/data/ycfeng/tmp/d31_diag/ttft64/prefill_steps_0_4.txt`)"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 286,
+      "text": "- Commits: `88a9c27f` (stage and records), `abdf2fda` (DP4 phase analyzer and regression checks), `d56a049f` (review correction and final evidence). New `tests/integration/step5_pd/native_decode_critical_path.py` accepts the existing compact export from `/data/ycfeng/tmp/d31_diag/critpath/extract.py`; use `--dp-size 4 --tp-size 8 --moe-layers 88`, supply a clock-offset tolerance and inspect all matching/closure fields. All DP peers are included; old `critpath5.py` cannot be used directly for DP4. 24 checks pass; retained DP2 summary and all steps are unchanged. Reviewer P2 (jointly truncated forwards accepted) is closed after requiring the configured MoE layer count and terminal TP logits AllGather. This output is diagnostic only."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 361,
+      "text": "- \u8bca\u65ad\u811a\u672c\uff1a`/data/ycfeng/tmp/d31_diag/`\uff0c\u526f\u672c\u5728 `evidence/d31_diag_scripts_20261029/`\u3002"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1062,
+      "text": "  base code, step E predictor options; `/data/ycfeng/tmp/d31_diag/b1_trace/`, script"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1063,
+      "text": "  `/data/ycfeng/tmp/d31_diag/op_step_breakdown.py`, PREFILL output `prefill_breakdown.txt`)"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1356,
+      "text": "  `/data/ycfeng/tmp/d31_diag/native_decode_gaps_h200_32.json`). The growth phase runs from the"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1384,
+      "text": "  diagnostic run with the stage-batch and EP-wave ledgers on (`/data/ycfeng/tmp/d31_diag/step_curve/curve/`,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1388,
+      "text": "  `/data/ycfeng/tmp/d31_diag/step_curve/analyze_window.py` (EP waves joined to a step by time;"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1457,
+      "text": "  - Analyzer output: `/data/ycfeng/tmp/d31_diag/devtl/timeline.json` and `summary.txt`. Medians"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1473,
+      "text": "    by `/data/ycfeng/tmp/d31_diag/devtl/kernels_joined.py`, and the `routed_expert` and"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1499,
+      "text": "  - Stall events (`/data/ycfeng/tmp/d31_diag/native_stall_events.py`: token gaps over 150 ms of"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1607,
+      "text": "    - Stall regions (`/data/ycfeng/tmp/d31_diag/stall_regions.py`, diagnostic): at the last"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1633,
+      "text": "  - Stall regions (`/data/ycfeng/tmp/d31_diag/stall_regions.py`, diagnostic): one stall event per"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1656,
+      "text": "  - Stall regions (`/data/ycfeng/tmp/d31_diag/stall_regions.py`, diagnostic): the sweep reached"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1693,
+      "text": "- Per-rank check (2026-10-27, `/data/ycfeng/tmp/d31_diag/rank_wait/rank_wait.py` on the device"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1722,
+      "text": "  `test_report_2026-10-26_decode_step_slope.md`; scripts `/data/ycfeng/tmp/d31_diag/critpath/`):"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1745,
+      "text": "  - TP all-reduce input (`/data/ycfeng/tmp/d31_diag/critpath/ar_own_cost.py`, output"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1762,
+      "text": "  - Kernel mapping (`/data/ycfeng/tmp/d31_diag/kmap/`): native `position_cyclic` routing runs 14"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1767,
+      "text": "  - Profiler check (`/data/ycfeng/tmp/d31_diag/l2_flush.txt`): only the attention profiler"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1777,
+      "text": "D31.10; scripts in `/data/ycfeng/tmp/d31_diag/hostgap/`, input the h200_32 device-timeline"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1811,
+      "text": "- Check against unprofiled data (`/data/ycfeng/tmp/d31_diag/native_decode_gaps_h200_32.json`,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2020,
+      "text": "  Estimator rerun on hostprobe03 (`/data/ycfeng/tmp/d31_diag/probe03/recheck/`): exit 0; window"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2067,
+      "text": "`/data/ycfeng/tmp/d31_diag/ttft64/`):"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2100,
+      "text": "- Frontier diagnostic run (`/data/ycfeng/tmp/d31_diag/wave_frontier/wave_probe.py`, Frontier at"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2117,
+      "text": "  (`/data/ycfeng/tmp/d31_diag/wave_frontier/dummy_period.py`, output `dummy_period.txt`). A"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2153,
+      "text": "    - Long samples cluster right after a real step (`/data/ycfeng/tmp/d31_diag/cadence/outliers.py`,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2166,
+      "text": "    `/data/ycfeng/tmp/d31_diag/cadence/est/run_stub.py` until the loader merges; outputs in"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2167,
+      "text": "    `/data/ycfeng/tmp/d31_diag/cadence/est/`):"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2200,
+      "text": "      gave 102 failures (`/data/ycfeng/tmp/d31_diag/item4/focused_r12.log`): 97 test predictor"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2207,
+      "text": "      `/data/ycfeng/tmp/d31_diag/item4/`):"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2226,
+      "text": "  `kv_zeroing_host_time.py` on the DP4 probe (`/data/ycfeng/tmp/d31_diag/item4/kvcheck/`) gives a"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2230,
+      "text": "- Cadence profiles with the merged loader (`/data/ycfeng/tmp/d31_diag/cadence/final/run.sh`, from"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2284,
+      "text": "  `/data/ycfeng/tmp/d31_diag/wave_frontier2/`, scripts copied to"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2311,
+      "text": "  - Frontier DP4 step curve (`/data/ycfeng/tmp/d31_diag/dp4_tpot/curve`: h200_64 `_host`"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2319,
+      "text": "    span at 9\u201316 requests per engine. The older DP2 curve (`/data/ycfeng/tmp/d31_diag/step_curve/`,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-29_item5_kernel_counts.md",
+      "line": 17,
+      "text": "- `O` = `/data/ycfeng/tmp/d31_diag/step_curve`"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 52,
+      "text": "- Frontier step curve: `/data/ycfeng/tmp/d31_diag/step_curve/` (Frontier `1ef82e4d`, merged04"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 63,
+      "text": "  --output /data/ycfeng/tmp/d31_diag/devtl/timeline_categories.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 65,
+      "text": "python3 /data/ycfeng/tmp/d31_diag/devtl/kernels_joined.py <trace.pt.trace.json.gz>"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 67,
+      "text": "python3 /data/ycfeng/tmp/d31_diag/native_stall_events.py <stage>/evidence/replay/client_requests.jsonl"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 74,
+      "text": "`/data/ycfeng/tmp/d31_diag/devtl/timeline_categories.json` and `summary_categories.txt`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 203,
+      "text": "python3 /data/ycfeng/tmp/d31_diag/native_stall_events.py \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 274,
+      "text": "python3 /data/ycfeng/tmp/d31_diag/stall_regions.py $WS/stage/evidence/replay/client_requests.jsonl"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 336,
+      "text": "Scripts (not in Git): `/data/ycfeng/tmp/d31_diag/hostgap/zeroing_split.py`, `critical_path.py`,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 340,
+      "text": "python3 /data/ycfeng/tmp/d31_diag/hostgap/zeroing_split.py \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 372,
+      "text": "(52.6\u201353.6 ms, `/data/ycfeng/tmp/d31_diag/native_decode_gaps_h200_32.json`)."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 389,
+      "text": "python3 /data/ycfeng/tmp/d31_diag/stall_regions.py $WS/stage/evidence/replay/client_requests.jsonl"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 429,
+      "text": "Diagnostic only (D31.10). Scripts, not in Git: `/data/ycfeng/tmp/d31_diag/critpath/`"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 456,
+      "text": "(`/data/ycfeng/tmp/d31_diag/step_curve/analyze_window.txt`, merged04, H200 DP2 curves):"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 495,
+      "text": "`overlap_*` columns (`/data/ycfeng/tmp/d31_diag/critpath/crit5_load_t016.txt`, `load_t016`"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 523,
+      "text": "  `/data/ycfeng/tmp/d31_diag/kmap/profile_shuffle_dec03.txt`, about 8.6 \u00b5s per layer)."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_h200_64_ttft_wave_tail.md",
+      "line": 22,
+      "text": "All scripts are in `/data/ycfeng/tmp/d31_diag/ttft64/` and run with `/usr/bin/python3` (3.10.6),"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_h200_64_ttft_wave_tail.md",
+      "line": 153,
+      "text": "`/data/ycfeng/tmp/d31_diag/wave_frontier/h64host_wave.jsonl`, summary `probe_summary.txt` in the"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_host_probe_runs.md",
+      "line": 37,
+      "text": "  decode had one completion fewer than expected (`/data/ycfeng/tmp/d31_diag/probe03/boundaries.txt`)."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_host_probe_runs.md",
+      "line": 54,
+      "text": "  A one-off check with the old rule (`/data/ycfeng/tmp/d31_diag/probe03/oldrule/`) reproduces"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_host_probe_runs.md",
+      "line": 124,
+      "text": "  (`/data/ycfeng/tmp/d31_diag/probe03/overhead/bench.py`, indicative only), about 0.1 ms for 23"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_host_probe_runs.md",
+      "line": 203,
+      "text": "  device in 360 cases, at DP2 in 5 (`/data/ycfeng/tmp/d31_diag/h64_prev.py`). The device gap still matches"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_host_probe_runs.md",
+      "line": 243,
+      "text": "- Related step5 test files pass (46 passed, `/data/ycfeng/tmp/d31_diag/probe03/pytest_final.txt`;"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_host_probe_runs.md",
+      "line": 248,
+      "text": "  (`/data/ycfeng/tmp/d31_diag/probe03/recheck/`): exit 0; every TP rank of each engine holds"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_join.md",
+      "line": 21,
+      "text": "- `run_probe.sh` in `/data/ycfeng/tmp/d31_diag/wave_frontier2` supplies"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_join.md",
+      "line": 22,
+      "text": "  `/data/ycfeng/tmp/d31_diag/wave_frontier/trace16.csv`; both retained"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_join.md",
+      "line": 38,
+      "text": "python3 -B tests/integration/step5_pd/summarize_wave_probe.py /data/ycfeng/tmp/d31_diag/wave_frontier2/h200_64_q2.jsonl /data/ycfeng/tmp/d31_diag/wave_frontier/trace16.csv /data/ycfeng/tmp/d31_item4_20261029/join/h200_64_q2_summary.txt"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_join.md",
+      "line": 38,
+      "text": "python3 -B tests/integration/step5_pd/summarize_wave_probe.py /data/ycfeng/tmp/d31_diag/wave_frontier2/h200_64_q2.jsonl /data/ycfeng/tmp/d31_diag/wave_frontier/trace16.csv /data/ycfeng/tmp/d31_item4_20261029/join/h200_64_q2_summary.txt"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_join.md",
+      "line": 39,
+      "text": "python3 -B tests/integration/step5_pd/summarize_wave_probe.py /data/ycfeng/tmp/d31_diag/wave_frontier2/h200_64_wave.jsonl /data/ycfeng/tmp/d31_diag/wave_frontier/trace16.csv /data/ycfeng/tmp/d31_item4_20261029/join/h200_64_wave_summary.txt"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_join.md",
+      "line": 39,
+      "text": "python3 -B tests/integration/step5_pd/summarize_wave_probe.py /data/ycfeng/tmp/d31_diag/wave_frontier2/h200_64_wave.jsonl /data/ycfeng/tmp/d31_diag/wave_frontier/trace16.csv /data/ycfeng/tmp/d31_item4_20261029/join/h200_64_wave_summary.txt"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_w01_reruns.md",
+      "line": 51,
+      "text": "  PREFILL stage ends) on the 16-request trace `/data/ycfeng/tmp/d31_diag/wave_frontier/trace16.csv`;"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_w01_reruns.md",
+      "line": 133,
+      "text": "  requests per engine. The older DP2 curve (no host term, `/data/ycfeng/tmp/d31_diag/step_curve/`)"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 68,
+      "text": "The existing DP2 `critpath5.py` uses `peer=(1-dp,tp)`, so it cannot analyze DP4. `tests/integration/step5_pd/native_decode_critical_path.py` now computes the DP-group minimum across every peer at the same TP rank, selects the actual latest TP arrival, counts overlapping intervals only once, and records per-step closure and missing/mixed matches. It reads the existing compact kernel export from `/data/ycfeng/tmp/d31_diag/critpath/extract.py`; no simulator import path uses its result."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 74,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m tests.integration.step5_pd.native_decode_critical_path /data/ycfeng/tmp/d31_diag/critpath/load_t016.json.gz --dp-size 2 --tp-size 8 --max-clock-offset-us 1000 --output /data/ycfeng/tmp/d31_item5_20261029/dp2_critical_path.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 89,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m tests.integration.step5_pd.native_decode_critical_path /data/ycfeng/tmp/d31_diag/critpath/load_t016.json.gz --dp-size 2 --tp-size 8 --max-clock-offset-us 1000 --moe-layers 88 --output /data/ycfeng/tmp/d31_item5_20261029/dp2_critical_path_review01.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 98,
+      "text": "The existing diagnostic run is `/data/ycfeng/tmp/d31_diag/dp4_tpot/curve/metrics/stepfun_ai_step_5_preview/online_serving/curve`. Its stage ledger is 6,272,349 bytes; its EP wave ledger is 3,332,742,070 bytes. A full reduction using `runpy.run_path` of the existing `evidence/d31_diag_scripts_20261029/analyze_window.py` reached the requested 60 s limit (exit 124). System/user transient memory scopes are unavailable on this host (interactive authentication required / no user bus); the commands retained `ulimit -v 31457280` and `timeout 60s`."
+    }
+  ],
+  "d31_pytest": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/codex_implement_item4_assignment.md",
+      "line": 141,
+      "text": "Claude ran the focused suites of action 3 (without the new test files) on the unchanged HEAD `d47f2ea5`: `2 failed, 291 passed, 1 skipped in 569.10s` (log `/data/ycfeng/tmp/d31_pytest/item4_base.log`). The two failures:"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/design_2026-10-29_item2b.md",
+      "line": 512,
+      "text": "required numerical result is 77/77. Tests use unique `/data/ycfeng/tmp/d31_pytest/`"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 360,
+      "text": "- pytest \u4e00\u5f8b\u5e26 `--basetemp /data/ycfeng/tmp/d31_pytest/<x> -p no:cacheprovider -p no:logging`\uff0c\u4e0d\u8981\u7528 `-n`\u3002"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2208,
+      "text": "      - Focused suites (Codex's command, basetemp `/data/ycfeng/tmp/d31_pytest/item4_r1`,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 40,
+      "text": "  -q -p no:cacheprovider --continue-on-collection-errors --basetemp /data/ycfeng/tmp/d31_pytest/agrs3"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profile_plan.md",
+      "line": 76,
+      "text": "3. Unit tests (`/data/ycfeng/tmp/d31_pytest/run_dde.sh`): 9 Step-5 suites."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profile_plan.md",
+      "line": 78,
+      "text": "     (`/data/ycfeng/tmp/d31_pytest/all4_failed.txt`, `torch` is not installed). The sixth was the new DSA"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profiles.md",
+      "line": 161,
+      "text": "| `pytest tests/unit/ -k \"step5 or kernel_gap or graph_policy or cuda_graph or measurement\" --continue-on-collection-errors` (log `/data/ycfeng/tmp/d31_pytest/step5all3.log`) | Every failure also fails without the fix | 143 failed, 2,904 passed, 206 skipped, 15 collection errors | see next row |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profiles.md",
+      "line": 162,
+      "text": "| The 143 failed IDs on a `git archive` export of `431e5bd4` (the commit before the fix; log `/data/ycfeng/tmp/d31_pytest/headbase.log`) | Same IDs fail | 143 failed | PASS: no new failure |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_measured_attention_category.md",
+      "line": 38,
+      "text": "| All Step unit-test files on the candidate (`/data/ycfeng/tmp/d31_pytest/run_all4.sh`; it skips the `canonical_native`, `linear_op_activation` and `native_position_cyclic` files, which need `aiohttp` or GPU packages) | Every failure also fails on the baseline | 133 failed, 2583 passed, 205 skipped (`/data/ycfeng/tmp/d31_pytest/all4.log`) | see triage |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_measured_attention_category.md",
+      "line": 38,
+      "text": "| All Step unit-test files on the candidate (`/data/ycfeng/tmp/d31_pytest/run_all4.sh`; it skips the `canonical_native`, `linear_op_activation` and `native_position_cyclic` files, which need `aiohttp` or GPU packages) | Every failure also fails on the baseline | 133 failed, 2583 passed, 205 skipped (`/data/ycfeng/tmp/d31_pytest/all4.log`) | see triage |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_measured_attention_category.md",
+      "line": 39,
+      "text": "| The 133 failed IDs on the baseline (`/data/ycfeng/tmp/d31_pytest/run_base_failed.sh`) | Same IDs fail | 132 failed, 1 passed (`/data/ycfeng/tmp/d31_pytest/base_failed.log`) | 1 candidate-only failure |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_measured_attention_category.md",
+      "line": 39,
+      "text": "| The 133 failed IDs on the baseline (`/data/ycfeng/tmp/d31_pytest/run_base_failed.sh`) | Same IDs fail | 132 failed, 1 passed (`/data/ycfeng/tmp/d31_pytest/base_failed.log`) | 1 candidate-only failure |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_profiler_mixed_padded_rows.md",
+      "line": 56,
+      "text": "| All Step unit-test files (`/data/ycfeng/tmp/d31_pytest/run_db_all.sh`, same file set as D(a)) | Failed IDs equal the D(a) list `/data/ycfeng/tmp/d31_pytest/all4_failed.txt`, minus the test D(a) renamed | 134 failed, 2594 passed, 205 skipped (`/data/ycfeng/tmp/d31_pytest/db_all.log`); 2 new IDs | see triage |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_profiler_mixed_padded_rows.md",
+      "line": 56,
+      "text": "| All Step unit-test files (`/data/ycfeng/tmp/d31_pytest/run_db_all.sh`, same file set as D(a)) | Failed IDs equal the D(a) list `/data/ycfeng/tmp/d31_pytest/all4_failed.txt`, minus the test D(a) renamed | 134 failed, 2594 passed, 205 skipped (`/data/ycfeng/tmp/d31_pytest/db_all.log`); 2 new IDs | see triage |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_profiler_mixed_padded_rows.md",
+      "line": 56,
+      "text": "| All Step unit-test files (`/data/ycfeng/tmp/d31_pytest/run_db_all.sh`, same file set as D(a)) | Failed IDs equal the D(a) list `/data/ycfeng/tmp/d31_pytest/all4_failed.txt`, minus the test D(a) renamed | 134 failed, 2594 passed, 205 skipped (`/data/ycfeng/tmp/d31_pytest/db_all.log`); 2 new IDs | see triage |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_profiler_mixed_padded_rows.md",
+      "line": 57,
+      "text": "| After the fixes: `test_step5_attention_judgment.py`, `test_step5_boundary_probe.py`, `test_step5_attention_profiling.py`, `test_step5_attention_replay.py` | Only the known `torch`-import failure remains | 289 passed, 1 skipped, 1 failed: `test_native_wiring_owns_exactly_one_graph_and_reuses_it_for_both_traces`, which is in the D(a) list (`/data/ycfeng/tmp/d31_pytest/dbnew4.log`) | PASS |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_host_probe_runs.md",
+      "line": 237,
+      "text": "  --basetemp /data/ycfeng/tmp/d31_pytest/est -p no:cacheprovider -p no:logging        # 14 passed"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_host_probe_runs.md",
+      "line": 240,
+      "text": "  --basetemp /data/ycfeng/tmp/d31_pytest/native -p no:cacheprovider -p no:logging     # 48 passed"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 45,
+      "text": "  -q --basetemp /data/ycfeng/tmp/d31_pytest/kvz_final -p no:cacheprovider -p no:logging"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_c.md",
+      "line": 55,
+      "text": "timeout 300s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B -m pytest   tests/unit/test_step5_measured_public_predictor.py -q   --basetemp /data/ycfeng/tmp/d31_pytest/item2b_c_public04   -p no:cacheprovider -p no:logging"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_analysis.md",
+      "line": 37,
+      "text": "timeout 90s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_step5_moe_curve_analysis.py -q --basetemp /data/ycfeng/tmp/d31_pytest/item2b_analysis02 -p no:cacheprovider -p no:logging"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_runtime.md",
+      "line": 116,
+      "text": "  -q --basetemp /data/ycfeng/tmp/d31_pytest/item2b_curves_regression12 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_runtime.md",
+      "line": 133,
+      "text": "  -q --basetemp /data/ycfeng/tmp/d31_pytest/item2b_curves_public17 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_ep32_constructor.md",
+      "line": 38,
+      "text": "timeout 180s /data/ycfeng/envs/oneshot-opd-py312/bin/python -B /data/ycfeng/tmp/d31_item2b_c_20261029/run_pytest.py tests/unit/test_step5_moe_profiling.py -q -k position_wrapper_constructor --basetemp /data/ycfeng/tmp/d31_pytest/item2b_ep32_constructor_baseline02 -p no:cacheprovider -p no:logging"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_ep32_constructor.md",
+      "line": 40,
+      "text": "timeout 240s /data/ycfeng/envs/oneshot-opd-py312/bin/python -B /data/ycfeng/tmp/d31_item2b_c_20261029/run_pytest.py tests/unit/test_step5_moe_profiling.py tests/unit/test_moe_routing_input_contract.py tests/unit/test_profiling_l2_eviction.py -q --basetemp /data/ycfeng/tmp/d31_pytest/item2b_ep32_constructor_fixed -p no:cacheprovider -p no:logging"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_family_fix.md",
+      "line": 35,
+      "text": "  `timeout 600s <runtime-python> -m pytest tests/unit/test_measurement_family_selector.py tests/unit/test_step5_measured_manager.py tests/unit/test_step5_mrv2_forward.py tests/unit/test_step5_mrv2_inputs.py tests/unit/test_step5_dp_dummy_pacing.py tests/unit/test_step5_measured_cost.py tests/unit/test_step5_measured_public_predictor.py --basetemp /data/ycfeng/tmp/d31_pytest/family_base -p no:cacheprovider -p no:logging -q --tb=short`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_family_fix.md",
+      "line": 37,
+      "text": "  with basetemp `/data/ycfeng/tmp/d31_pytest/family_candidate`; manager and new selector"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_collective.md",
+      "line": 30,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_collective_benchmark_helpers.py tests/unit/test_vllm_forward_collectives.py --basetemp /data/ycfeng/tmp/d31_pytest/item5_collective_focused01 -p no:cacheprovider -p no:logging -q"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 73,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_native_decode_critical_path.py tests/unit/test_native_decode_timeline.py --basetemp /data/ycfeng/tmp/d31_pytest/item5_critical01 -p no:cacheprovider -p no:logging -q"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 88,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_native_decode_critical_path.py tests/unit/test_native_decode_timeline.py --basetemp /data/ycfeng/tmp/d31_pytest/item5_critical02 -p no:cacheprovider -p no:logging -q"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 147,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_native_decode_critical_path.py tests/unit/test_native_decode_timeline.py --basetemp /data/ycfeng/tmp/d31_pytest/item5_critical03 -p no:cacheprovider -p no:logging -q"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_queue_diagnostic.md",
+      "line": 72,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m pytest tests/unit/test_step5_queued_replay_diagnostic.py tests/unit/test_collective_benchmark_helpers.py tests/unit/test_vllm_forward_collectives.py --basetemp /data/ycfeng/tmp/d31_pytest/queued_diag_lead -p no:cacheprovider -p no:logging -q"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_curves_producer.md",
+      "line": 69,
+      "text": "  -q --basetemp /data/ycfeng/tmp/d31_pytest/item2b_curves_05 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_e.md",
+      "line": 36,
+      "text": "  -q --basetemp /data/ycfeng/tmp/d31_pytest/item2b_e06 -p no:cacheprovider -p no:logging"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_e.md",
+      "line": 43,
+      "text": "  --basetemp /data/ycfeng/tmp/d31_pytest/item2b_e07 -p no:cacheprovider -p no:logging"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2.md",
+      "line": 61,
+      "text": "  --basetemp /data/ycfeng/tmp/d31_pytest/item2b_l2_02 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2.md",
+      "line": 67,
+      "text": "  -q --basetemp /data/ycfeng/tmp/d31_pytest/item2b_l2_04 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_selection.md",
+      "line": 51,
+      "text": "  --basetemp /data/ycfeng/tmp/d31_pytest/moe_selection_final08 \\"
+    }
+  ],
+  "d31_direct_profiling_20261031_01": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 59,
+      "text": "The direct ready list is `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`: two L2, three H20032 MoE and three H20064 MoE packages, total eight 1-H200, step_main, non-preemptible jobs. All eight were submitted once at 2026-10-31T04:01:44Z. Exact platform identity and suffix-aware duplicate checks pass. The 2026-10-31T04:12:10Z snapshot verifies six Succeeded packages and two Running decode packages; all eight identities pass. Preserve supervisor tool58068/PID1352257 and recovered sole collector tool7958/PID1468449, inspect live submission_state01.json/collection_state01.json and each ops/submission.json. Do not submit or start a second supervisor/collector. Old idle collector10029/PID1409039 was replaced after its CSV reader hit the128KiB provenance-field limit; only csv.field_size_limit(sys.maxsize) and recovery state changed. No GPU job stopped or was resubmitted. Native files are unchanged. L2 has44/44 CSV rows but94/264 CV failures; embedding counts40/21 are pending review. H20032 P CUDA_EVENT has76/84 supported held-out queries and no estimated active held-out evidence. See test_report_2026-10-31_item2b_collection.md. Collect terminal/device/source/CSV evidence. The earlier five-package Pi list remains historical."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/plan.md",
+      "line": 200,
+      "text": "The direct ready list is `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`: two L2, three H20032 MoE and three H20064 MoE packages, total eight 1-H200, step_main, non-preemptible jobs. All eight were submitted once at 2026-10-31T04:01:44Z. Exact platform identity and suffix-aware duplicate checks pass. The 2026-10-31T04:12:10Z snapshot verifies six Succeeded packages and two Running decode packages; all eight identities pass. Keep supervisor58068/PID1352257 and the recovered sole collector7958/PID1468449 alive, inspect the existing per-package ops/submission.json and collect terminal/device/source/CSV evidence. The earlier five-package Pi list remains historical."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/summary.md",
+      "line": 337,
+      "text": "  1. Reuse all eight verified packages; preserve 77/77, 519/519, original inventories and completed coverage. Direct ready list: `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_collection.md",
+      "line": 34,
+      "text": "timeout 90s /data/ycfeng/tmp/stepmind-env/bin/python -B /data/ycfeng/tmp/d31_direct_profiling_20261031_01/inspect_snapshot01.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_direct_submission.md",
+      "line": 29,
+      "text": "python3 -u -B /data/ycfeng/tmp/d31_direct_profiling_20261031_01/launch_packages01.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_direct_submission.md",
+      "line": 40,
+      "text": "timeout 60s /data/ycfeng/tmp/stepmind-env/bin/python -B /data/ycfeng/tmp/d31_direct_profiling_20261031_01/inspect_snapshot01.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_h20064_supplement.md",
+      "line": 23,
+      "text": "timeout 60s python3 /data/ycfeng/tmp/d31_direct_profiling_20261031_01/prepare_archive01.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_h20064_supplement.md",
+      "line": 28,
+      "text": "The user explicitly replaces Pi with direct current-session execution. `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json` preserves eight existing packages, each1H200/8CPU/32GB/step_main/non-preemptible, total8 GPUs within64 authorization. No platform operation is claimed by this collection. Exact platform duplicate inspection precedes once-only submission."
+    }
+  ],
+  "d31_inventory_20261030": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 69,
+      "text": "Original source02 sessions27426/26050, Python2247848/2247895 remain running from clean16d83e79. Sole collector50581/Python2759170 remains `/data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py`; never duplicate it. At09:18:16UTC prefixes were3,351/2,216 forwards and108/79 seen request IDs, not completed-request counts. Inspect its eventual complete128-request summaries and actual coverage outputs. Then generate only necessary measured train/heldout inputs; build a new stage, verify/dry run and submit through Pi. Verify actual position-schedule support before routing acceptance and clean G/E. Existing fitted models,77/77 and519/519 are retained; cadence off and B unchanged. Do not repeat completed fits, core tests or fixture campaigns."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 73,
+      "text": "Both original source02 runs remain active: sessions27426/26050, Python2247848/2247895, clean16d83e79, existing options05 and source01 caches. Do not restart them. A single automatic collector is running in session50581, script `/data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py`, log `coverage_collection01.log` beside it. It waits for complete original128-request outputs and then invokes each actual coverage CLI once into `h200_{32,64}_coverage01`; check its receipt/output before any new collector action."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 79,
+      "text": "The original source02 runs are active. Do not restart or duplicate them. H20032 session27426/Python2247848 and H20064 session26050/Python2247895 use `/data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh`, clean16d83e79 and options05 host inputs, reusing source01 caches. At15:33HKT they had333/228 forwards. Both P/D roles occur. Complete128-request inventories remain pending in `h200_{32,64}_source02/`, with adjacent logs. Source01's two exit1 KeyErrors are preserved; the recorder now handles the optional routing_token_count argument correctly."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 81,
+      "text": "Tests-only `tests/integration/step5_pd/moe_curve_coverage.py` directly reproduces336/336 KERNEL_ONLY held-out support using nine existing fitted models and real role/family/native selection. Validation script, log and rows: `/data/ycfeng/tmp/d31_inventory_20261030/coverage_validation01/`. Full inventory CLI verification and ordinary review are pending. After source02 completes, enumerate topology/role/family/width/source-local/ordered-count gaps, then supplement only required measured operator cells. `prefill_hot` is not enabled for Step-5. Keep explicit limits: balanced-schedule demand capture is not position-schedule coverage; no price or new G/E result has been accepted."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 350,
+      "text": "- in-progress \u2014 A single collector was started in tool session50581: `/data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py`. It waits for the original runs, verifies128 requests/917504 total tokens/131072 output tokens and then runs the actual support CLI once per case to new `h200_{32,64}_coverage01` directories. Collector log and receipts are under the same root. Do not restart any inventory or duplicate the collector."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 356,
+      "text": "- completed \u2014 Resumed original source02 processes instead of restarting. They use clean `step5-d31-curves-16d83e7` at `16d83e797ec6f8d6c2041f97455a94a1e8f3212e`, the existing options05 H200 host inputs and runtime Python 3.10.6. Exact runner: `/data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh`; arguments are case, generation, cache source. Both processes retain timeout36000s and ulimit-v31457280. Source01 caches are reused; no profile fitting was repeated deliberately."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 359,
+      "text": "- completed \u2014 New tests-only `moe_curve_coverage.py` reuses the real role/family/native-binding selector, registry and ordered-count/exact-source support. Direct cached-native validation loaded nine existing models, reproduced336/336 KERNEL_ONLY held-out queries, and retained CUDA_EVENT missing partitions. It does not predict costs or publish tables. The exact validation script/log/results are `/data/ycfeng/tmp/d31_inventory_20261030/coverage_validation01/`; direct section exited0. Full recorded-input coverage is pending the original inventory outputs."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 27,
+      "text": "Raw source and coverage remain under `/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/` and `h200_32_coverage01/`. Complete summaries and the original collector receipt are retained in `evidence/d31_item2b_h20032_supplement_20261030/{inventory,coverage}/`. Inventory request metrics are diagnostic and do not become formal G/E readings."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 75,
+      "text": "timeout 900s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_selection.py --coverage-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_32_coverage01 --role PREFILL --method CUDA_EVENT --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_cuda_event"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 78,
+      "text": "timeout 900s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_selection.py --coverage-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_32_coverage01 --role PREFILL --method KERNEL_ONLY --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 81,
+      "text": "timeout 900s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_selection.py --coverage-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_32_coverage01 --role DECODE --method KERNEL_ONLY --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20064_source.md",
+      "line": 20,
+      "text": "Original source directory: `/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20064_source.md",
+      "line": 23,
+      "text": "Original cache reused: `/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source01/cache`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20064_source.md",
+      "line": 38,
+      "text": "bash /data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh h200_64 source02 /data/ycfeng/tmp/d31_inventory_20261030/h200_64_source01/cache"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20064_source.md",
+      "line": 38,
+      "text": "bash /data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh h200_64 source02 /data/ycfeng/tmp/d31_inventory_20261030/h200_64_source01/cache"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 25,
+      "text": "bash /data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh h200_32 source02 /data/ycfeng/tmp/d31_inventory_20261030/h200_32_source01/cache"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 25,
+      "text": "bash /data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh h200_32 source02 /data/ycfeng/tmp/d31_inventory_20261030/h200_32_source01/cache"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 26,
+      "text": "bash /data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh h200_64 source02 /data/ycfeng/tmp/d31_inventory_20261030/h200_64_source01/cache"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 26,
+      "text": "bash /data/ycfeng/tmp/d31_inventory_20261030/run_inventory.sh h200_64 source02 /data/ycfeng/tmp/d31_inventory_20261030/h200_64_source01/cache"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 31,
+      "text": "Cached-model validation01 and rejection validation02 were completed before this continuation. Their scripts are `/data/ycfeng/tmp/d31_inventory_20261030/coverage_validation01/validate.py` and `coverage_validation02/validate.py`, executed under the runtime Python/environment above. Their actual scripts, PASS logs and results were read and retained without rerunning. The exact previous shell wrappers are not reconstructed here."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 36,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_coverage.py   --inventory-dir /data/ycfeng/tmp/d31_inventory_20261030/coverage_validation03/constructed_inventory   --analysis-dir /data/ycfeng/tmp/d31_item2b_analysis_20261029/resume02   --cache-root /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01   --output-dir /data/ycfeng/tmp/d31_inventory_20261030/coverage_validation03/output"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 36,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_coverage.py   --inventory-dir /data/ycfeng/tmp/d31_inventory_20261030/coverage_validation03/constructed_inventory   --analysis-dir /data/ycfeng/tmp/d31_item2b_analysis_20261029/resume02   --cache-root /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01   --output-dir /data/ycfeng/tmp/d31_inventory_20261030/coverage_validation03/output"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 68,
+      "text": "timeout 36000s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_inventory_20261030/collect_coverage01.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 73,
+      "text": "The collector is still waiting. Log: `/data/ycfeng/tmp/d31_inventory_20261030/coverage_collection01.log`; final receipt: `coverage_collection01.json` when complete. Do not start another collector. Full inventories then determine necessary operator supplements; actual position-schedule support and clean G/E remain subsequent obligations."
+    }
+  ],
+  "d31_item2b_analysis_20261029": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 94,
+      "text": "`/data/ycfeng/tmp/d31_item2b_analysis_20261029/run_resume02.sh` completed."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 377,
+      "text": "- completed \u2014 Removed a hash-identical duplicate training CSV and the incomplete derived CSV: 650,974,549 bytes. Receipt `/data/ycfeng/tmp/d31_item2b_analysis_20261029/cleanup_20261030_01.json`. The roughly 14.95 GB already free when this continuation began is not credited to this cleanup."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_analysis.md",
+      "line": 65,
+      "text": "exact task cloud path is at /data/ycfeng/tmp/d31_item2b_analysis_20261029/first_train/moe.csv"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_native_curves.md",
+      "line": 132,
+      "text": "under `/data/ycfeng/tmp/d31_item2b_analysis_20261029/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_native_curves.md",
+      "line": 140,
+      "text": "bash /data/ycfeng/tmp/d31_item2b_analysis_20261029/run_resume02.sh > /data/ycfeng/tmp/d31_item2b_analysis_20261029/resume02.log 2>&1"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_native_curves.md",
+      "line": 140,
+      "text": "bash /data/ycfeng/tmp/d31_item2b_analysis_20261029/run_resume02.sh > /data/ycfeng/tmp/d31_item2b_analysis_20261029/resume02.log 2>&1"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 36,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_coverage.py   --inventory-dir /data/ycfeng/tmp/d31_inventory_20261030/coverage_validation03/constructed_inventory   --analysis-dir /data/ycfeng/tmp/d31_item2b_analysis_20261029/resume02   --cache-root /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01   --output-dir /data/ycfeng/tmp/d31_inventory_20261030/coverage_validation03/output"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_source_support.md",
+      "line": 36,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_coverage.py   --inventory-dir /data/ycfeng/tmp/d31_inventory_20261030/coverage_validation03/constructed_inventory   --analysis-dir /data/ycfeng/tmp/d31_item2b_analysis_20261029/resume02   --cache-root /data/ycfeng/tmp/d31_item2b_analysis_20261029/native01   --output-dir /data/ycfeng/tmp/d31_inventory_20261030/coverage_validation03/output"
+    }
+  ],
+  "d31_e06_run": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 217,
+      "text": "`/data/ycfeng/tmp/d31_e06_run/h200_{64,32}_w02_wave.launch.json`, wrapper logs,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 219,
+      "text": "Runner: `/data/ycfeng/tmp/d31_e06_run/run_w02.sh <clean-repo> <case> wave`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 699,
+      "text": "- `in-progress / G`: launched at 14:11:20 UTC with wrapper PID `978135`, output `/data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 700,
+      "text": "- `in-progress / E`: launched at 14:11:20 UTC with wrapper PID `978137`, output `/data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 701,
+      "text": "- Both use `/data/ycfeng/tmp/d31_e06_run/run_w02.sh <clean-repo> <case> wave`, unchanged options05 host-wave files, independent caches, 30 GiB virtual-memory limits and 36,000 s timeouts. Wrapper logs, PID files, launch JSON and `.exit` records stay in that scratch root. Launch receipts and the exact runner are retained in `evidence/d31_item4_w02_20261029/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_w02_reruns.md",
+      "line": 36,
+      "text": "bash /data/ycfeng/tmp/d31_e06_run/run_w02.sh /data/ycfeng/Frontier/.worktrees/step5-d31-family-c6526b3 h200_64 wave"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_w02_reruns.md",
+      "line": 37,
+      "text": "bash /data/ycfeng/tmp/d31_e06_run/run_w02.sh /data/ycfeng/Frontier/.worktrees/step5-d31-family-c6526b3 h200_32 wave"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_w02_reruns.md",
+      "line": 60,
+      "text": "| G | 978135 (exited) | /data/ycfeng/tmp/d31_e06_run/h200_64_w02_wave | Completed; 14/14 at 30%, 13/14 at 10% |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_w02_reruns.md",
+      "line": 61,
+      "text": "| E | 978137 (exited) | /data/ycfeng/tmp/d31_e06_run/h200_32_w02_wave | Completed; cadence accuracy FAIL |"
+    }
+  ],
+  "d31_item4_20261029": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 235,
+      "text": "design/Codex review before a simulator change. Scratch `/data/ycfeng/tmp/d31_item4_20261029/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 724,
+      "text": "- `verified`: lead inspected Curie's 224-line implementation and reran both retained q2/wave CLIs plus `/data/ycfeng/tmp/d31_item4_20261029/join/verify_join.py` with Python 3.10.6. Real joins 16/16 on each; dummy joins 240/240 and 304/304; all 17 prior dummy summary lines unchanged. Three exact synthetic request rows and eight rejection cases pass; invalid CLI exits 2 without partial output."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_dummy_diagnosis.md",
+      "line": 34,
+      "text": "timeout 60s python3 /data/ycfeng/tmp/d31_item4_20261029/native/inspect_ahead.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_dummy_diagnosis.md",
+      "line": 35,
+      "text": "timeout 60s python3 /data/ycfeng/tmp/d31_item4_20261029/native/inspect_segments.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_dummy_diagnosis.md",
+      "line": 36,
+      "text": "timeout 60s python3 /data/ycfeng/tmp/d31_item4_20261029/native/inspect_host_blocks.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_dummy_diagnosis.md",
+      "line": 130,
+      "text": "bash /data/ycfeng/tmp/d31_item4_20261029/frontier/run_components.sh"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_dummy_diagnosis.md",
+      "line": 131,
+      "text": "bash /data/ycfeng/tmp/d31_item4_20261029/frontier/run_family_queries.sh"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_dummy_diagnosis.md",
+      "line": 132,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_item4_20261029/frontier/analyze_components.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_family_fix.md",
+      "line": 39,
+      "text": "- Actual DES: `timeout 300s <runtime-python> -B /data/ycfeng/tmp/d31_item4_20261029/family_fix/dummy_forward_components.py actual_des02`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_family_fix.md",
+      "line": 42,
+      "text": "- Arithmetic: `timeout 60s <runtime-python> /data/ycfeng/tmp/d31_item4_20261029/family_fix/check_actual_des.py`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_join.md",
+      "line": 38,
+      "text": "python3 -B tests/integration/step5_pd/summarize_wave_probe.py /data/ycfeng/tmp/d31_diag/wave_frontier2/h200_64_q2.jsonl /data/ycfeng/tmp/d31_diag/wave_frontier/trace16.csv /data/ycfeng/tmp/d31_item4_20261029/join/h200_64_q2_summary.txt"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_join.md",
+      "line": 39,
+      "text": "python3 -B tests/integration/step5_pd/summarize_wave_probe.py /data/ycfeng/tmp/d31_diag/wave_frontier2/h200_64_wave.jsonl /data/ycfeng/tmp/d31_diag/wave_frontier/trace16.csv /data/ycfeng/tmp/d31_item4_20261029/join/h200_64_wave_summary.txt"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_join.md",
+      "line": 40,
+      "text": "python3 -B /data/ycfeng/tmp/d31_item4_20261029/join/verify_join.py"
+    }
+  ],
+  "d31_item5_queue_20261029": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 244,
+      "text": "/data/ycfeng/tmp/d31_item5_queue_20261029/scratch/artifacts; analysis02 is final."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 742,
+      "text": "- in-progress \u2014 Pi preflight issued showmount without a timeout and stalled. At 13:06:39 UTC the lead verified PID3973598 was a descendant of the exact Pi3967409 and canceled only that read-only query (SIGTERM, then SIGKILL when it stayed alive). The exact query exited and the same Pi session resumed preflight. Pi and GPU launchers were not stopped; no submission had occurred. Receipt: /data/ycfeng/tmp/d31_item5_queue_20261029/showmount_cancellation.json. Continue the existing Pi session; no duplicate dispatch."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_queue_diagnostic.md",
+      "line": 36,
+      "text": "/data/ycfeng/tmp/d31_item5_queue_20261029/prepare_queued.py."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_queue_diagnostic.md",
+      "line": 54,
+      "text": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_queue_20261029/check_analysis.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_queue_diagnostic.md",
+      "line": 63,
+      "text": "observations. Receipt: /data/ycfeng/tmp/d31_item5_queue_20261029/analysis_checks.json."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_queue_diagnostic.md",
+      "line": 100,
+      "text": "PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_queue_20261029/prepare_queued.py /data/ycfeng/Frontier/.worktrees/step5-d31-queue-8134b79"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_queue_diagnostic.md",
+      "line": 101,
+      "text": "PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_queue_20261029/verify_stage.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_queue_diagnostic.md",
+      "line": 143,
+      "text": "`/data/ycfeng/tmp/d31_item5_queue_20261029/scratch/artifacts/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_queue_diagnostic.md",
+      "line": 164,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_queue_20261029/check_analysis.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_queue_diagnostic.md",
+      "line": 165,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python tests/integration/step5_comm/analyze_queued_replay.py --directory /data/ycfeng/tmp/d31_item5_queue_20261029/scratch/artifacts/collectives --output /data/ycfeng/tmp/d31_item5_queue_20261029/analysis02"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_queue_diagnostic.md",
+      "line": 165,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python tests/integration/step5_comm/analyze_queued_replay.py --directory /data/ycfeng/tmp/d31_item5_queue_20261029/scratch/artifacts/collectives --output /data/ycfeng/tmp/d31_item5_queue_20261029/analysis02"
+    }
+  ],
+  "d31_item5_collective_recovery04": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 258,
+      "text": "- New `d31_item5_collective04` at clean checkout `/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9` passes **39/39** CPU checks and inert dry-run. Exact worker-file import replaces ambient `tests.integration`; shared worker, benchmark/timing and shell wrapper are unchanged. Old CLI failure and new success were verified under a regular shadow `tests` package with both Python interpreters. Lead independently verified diff, frozen files and actual CLI/dry-run. Archive `evidence/d31_item5_collective_recovery04/`; scratch `/data/ycfeng/tmp/d31_item5_collective_recovery04/`. Verified source/evidence commit `0db8250a`; CPU Pi settled exit 0."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 771,
+      "text": "- in-progress \u2014 Pi CPU session `d31-dp4-collective-import-1029d`, session `1dbc6a22-4750-428f-8a92-491184f345e5`, owns only new scratch `/data/ycfeng/tmp/d31_item5_collective_recovery04/` and new stage `d31_item5_collective04`. Chosen repair: load the existing source-bound `tests/integration/step5_comm/worker.py` by accurate file path using importlib, as its local-module mechanism already does. Preserve worker/source/schema/timing behavior. Expected check: old real `--help` subprocess fails under a regular shadow `tests` package; fixed subprocess and exact worker origin/local-module loading pass under the same environment. Then existing 38 checks and inert dry-run must pass before a new Pi submission."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_collective.md",
+      "line": 247,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery04/reproduce_stage03_import.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_collective.md",
+      "line": 248,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery04/prepare_recovery.py /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_collective.md",
+      "line": 249,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery04/check_recovery.py"
+    }
+  ],
+  "d31_item5_collective_recovery03": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 274,
+      "text": "- Recovery review: Banach **Proceed**, archived `review_2026-10-29_item5_collective_recovery.md`; reviewer is closed. Pi CPU session `d31-dp4-collective-recovery-1029b` was stopped (exit 130): its node-zero fixture was wrong and induced an incorrect output-root change. Stage02 is rejected and remains unsubmitted. The lead corrected the fixture using real `prepare_output` and restored common-root artifacts. Fresh `d31_item5_collective03` passes 38 CPU checks and dry-run. Scratch `/data/ycfeng/tmp/d31_item5_collective_recovery03`, archive `evidence/d31_item5_collective_recovery03`; outputs `_20261029c`. This is the only new submission candidate; no GPU submission yet. Clean experiment checkout remains `/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9` at `dde68f92`. Old stage `d31_item5_collective01` is frozen and must remain untouched."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_collective.md",
+      "line": 168,
+      "text": "timeout 60s env PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery03/prepare_recovery.py /data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_collective.md",
+      "line": 169,
+      "text": "timeout 60s env PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery03/check_recovery.py > /data/ycfeng/tmp/d31_item5_collective_recovery03/check.log 2>&1"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_collective.md",
+      "line": 169,
+      "text": "timeout 60s env PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_recovery03/check_recovery.py > /data/ycfeng/tmp/d31_item5_collective_recovery03/check.log 2>&1"
+    }
+  ],
+  "d31_item5_20261029": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 282,
+      "text": "- Item 5 stage is built and verified: `/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage`, clean native source `/data/ycfeng/Frontier/.worktrees/step5-d31-native-f111e1c` at `f111e1c3`. 780 s sweep, windows 36/48/60 s, pinned image/source listing, 64 H200 non-preemptible on `step_main`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/plan.md",
+      "line": 552,
+      "text": "      Update 2026-10-29: fresh stage `/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage`"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 811,
+      "text": "- **completed / clocks:** endpoint offsets reach about 5.45 ms on DP3, with the closest wrong-step margin above 42.57 ms; use the measured 6,000 us matching tolerance for this run. All exports pass gzip integrity checks. Source and command receipts: `/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 822,
+      "text": "- completed \u2014 Built fresh `/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage`, job tag `d31h20064devtl1029a`, pinned routing image and routing source listing. The 780 s sweep and three 30-iteration windows (36\u201342, 48\u201354, 60\u201366 s) are configured. `canonical_stage.py verify` reproduces 37 file bindings; StepMind `--dry-run` passes with 8\u00d78 H200, `step_main`, `preemptible=false`. `formal_release.validate` explicitly exempts `device_timeline` from formal inputs, so no `--formal-inputs` is needed. No simulation pricing has changed."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-29_item5_kernel_counts.md",
+      "line": 64,
+      "text": "Native evidence: `/data/ycfeng/tmp/d31_item5_collective_20261029/native_kernel_counts.json`, dp0/tp0, first nine-request step; the retained trace sample is `/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036_dp0.json.gz`, rank entry dp0/tp0, step 0. Only selected sequences/counts were inspected; no critical-path attribution was rerun."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_collective.md",
+      "line": 49,
+      "text": "failure isolation. Logs: `/data/ycfeng/tmp/d31_item5_20261029/pytest_collective_{timeline01,timeline02,torch01,focused01}.log`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 22,
+      "text": "- New workspace: `/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01`; cloud output `/mnt/codesign-exp/ycfeng/frontier/step5_native_pd/d31_h200_64_devtl01_20261029`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 32,
+      "text": "  --run-definition /data/ycfeng/tmp/d31_item5_20261029/run_input.json \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 33,
+      "text": "  --stage-dir /data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 34,
+      "text": "  --workspace /data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 42,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python tests/integration/step5_pd/canonical_stage.py verify --stage-dir /data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 43,
+      "text": "timeout 60s /data/ycfeng/tmp/stepmind-env/bin/python tests/integration/step5_pd/submit_native_pd.py --config /data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage/config.json --launcher-scope /data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage/launcher_scope.py --dry-run"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 43,
+      "text": "timeout 60s /data/ycfeng/tmp/stepmind-env/bin/python tests/integration/step5_pd/submit_native_pd.py --config /data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage/config.json --launcher-scope /data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01/stage/launcher_scope.py --dry-run"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 66,
+      "text": "Pi created exactly one job, `exp-1029-175619-544883`, at 2026-10-29 09:56:19 UTC (17:56:19 Hong Kong). Launcher PID `499188` remains under Pi monitoring. `status_first.json` at 09:56:45 UTC reports `Pending / RJob is queuing`, creator `i-fengyicheng`, 8\u00d78 H200, `preemptible=no`, quota `step_main`, and RDMA limits `mellanox.com/mlnx_rdma=1`, `rdma/mlnx_shared=8`. The observed local NFS source is `100.96.128.195:/data/ycfeng/tmp/d31_item5_20261029/h200_64_devtl01`. This proves submission only."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 74,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m tests.integration.step5_pd.native_decode_critical_path /data/ycfeng/tmp/d31_diag/critpath/load_t016.json.gz --dp-size 2 --tp-size 8 --max-clock-offset-us 1000 --output /data/ycfeng/tmp/d31_item5_20261029/dp2_critical_path.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 89,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m tests.integration.step5_pd.native_decode_critical_path /data/ycfeng/tmp/d31_diag/critpath/load_t016.json.gz --dp-size 2 --tp-size 8 --max-clock-offset-us 1000 --moe-layers 88 --output /data/ycfeng/tmp/d31_item5_20261029/dp2_critical_path_review01.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 100,
+      "text": "The next pass selected one FULL step at the median elapsed step duration for each of 9, 12, 15 and 16 requests, filtered matching time intervals before JSON parsing, then reused the same analyzer. Selection script: `/data/ycfeng/tmp/d31_item5_20261029/frontier_components_sample.py`; retained input steps: `evidence/d31_item5_devtl_20261029/frontier_selected_stage_rows.jsonl`. A presentation correction reads operator phase names from the analyzer's retained wave records because its flattened step operator map no longer contains those names. The final operator sums were asserted equal to that original flat map for all four steps. Final output: `evidence/d31_item5_devtl_20261029/frontier_components_sample.json`; the earlier scratch JSON is superseded."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 127,
+      "text": "exports are under `/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/`. `load_t036` and"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 145,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m tests.integration.step5_pd.native_decode_critical_path /data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036.json.gz --dp-size 4 --tp-size 8 --max-clock-offset-us 6000 --moe-layers 88 --output /data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036_critical02.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_device_timeline.md",
+      "line": 145,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -m tests.integration.step5_pd.native_decode_critical_path /data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036.json.gz --dp-size 4 --tp-size 8 --max-clock-offset-us 6000 --moe-layers 88 --output /data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036_critical02.json"
+    }
+  ],
+  "d31_e05_run": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/handoff_prompt.md",
+      "line": 353,
+      "text": "  - \u8fd0\u884c\u811a\u672c\u53c2\u8003 `/data/ycfeng/tmp/d31_e05_run/run_w01.sh <case> <q2|wave>`\u3002"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1938,
+      "text": "  --output-dir /data/ycfeng/tmp/d31_e05_run/h200_32_m04_base`. The item 3 rerun differs from it"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1981,
+      "text": "  `/data/ycfeng/tmp/d31_e05_run/h200_32_m04_host`. It pairs with `h200_32_m04_base`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2040,
+      "text": "  `/data/ycfeng/tmp/d31_e05_run/h200_64_m04_host`; pairs with `h200_64_m04_base` (started 06:16"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2239,
+      "text": "  `/data/ycfeng/tmp/d31_e05_run/run_w01.sh <case> <q2|wave>`):"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_h200_64_ttft_wave_tail.md",
+      "line": 29,
+      "text": "- Frontier runs: `/data/ycfeng/tmp/d31_e05_run/h200_64_m04_host/` and `.../h200_32_m04_host/`"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_host_probe_runs.md",
+      "line": 218,
+      "text": "  `/data/ycfeng/tmp/d31_e05_run/h200_64_m04_host`; it pairs with `h200_64_m04_base`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_host_probe_runs.md",
+      "line": 264,
+      "text": "  --output-dir /data/ycfeng/tmp/d31_e05_run/<case>_m04_<base|host>"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_w01_reruns.md",
+      "line": 36,
+      "text": "# Reruns (started 2026-10-27 18:57 UTC; script /data/ycfeng/tmp/d31_e05_run/run_w01.sh)"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_w01_reruns.md",
+      "line": 39,
+      "text": "  --output-dir /data/ycfeng/tmp/d31_e05_run/<case>_w01_<q2|wave>"
+    }
+  ],
+  "d31_h20064_supplement_20261030_01": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 305,
+      "text": "- in-progress \u2014 Sole original collector50581/PID2759170 runs coverage child PID2013904. Complete H20064 coverage receipt and summary remain pending; its script hash is unchanged. One CPU continuation, session90070/PID2130621 at `/data/ycfeng/tmp/d31_h20064_supplement_20261030_01`, waits for the original successful receipt, then uses the existing selector and stager only for actual missing P CUDA_EVENT, P KERNEL_ONLY and D KERNEL_ONLY inputs. It verifies the new stages and actual dry runs, with zero platform operations. Its memory/time limits are ulimit-v25165824 and timeout7200s. Inspect existing state, commands and logs before further action; do not duplicate this continuation."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/summary.md",
+      "line": 160,
+      "text": "- **Original H20064 source complete (October 30):** session26050 exited0 with 128 requests, 917,504 total tokens, 131,072 output tokens and 4,512 forwards; 5 PREFILL and 3,481 DECODE unique inputs. Width and graph counts reconcile. Existing L2 stages cover every H20064 local linear width, so no additional L2 package is needed. Original collector2759170 and child2013904 continue H20064 coverage. One CPU continuation90070/PID2130621 at `/data/ycfeng/tmp/d31_h20064_supplement_20261030_01` waits for its success, then selects and verifies actual missing native stages. Report: `test_report_2026-10-30_item2b_h20064_source.md`, with 11 retained file hashes. The current five-package Pi list remains unsubmitted; H20064 stages, native admission and new G/E are pending."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20064_source.md",
+      "line": 56,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_h20064_supplement_20261030_01/check_linear_reuse01.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20064_source.md",
+      "line": 63,
+      "text": "One dependent CPU continuation runs in tool session90070,PID2130621,root `/data/ycfeng/tmp/d31_h20064_supplement_20261030_01`. It waits for the existing successful terminal coverage receipt, then runs the committed selector and existing stager only for recorded missing P CUDA_EVENT/P KERNEL_ONLY/D KERNEL_ONLY families. New stage names and cloud output generations carry item2b_h20064_<label>_20261030_01. Each necessary stage uses1 non-preemptible H200/step_main and the unchanged pinned image/source/native/offline dependencies. This CPU continuation performs no platform call. It stops a failed auxiliary branch with evidence and does not affect the original collector or other sessions."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20064_source.md",
+      "line": 68,
+      "text": "timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_h20064_supplement_20261030_01/run_actual_supplements01.py > /data/ycfeng/tmp/d31_h20064_supplement_20261030_01/run_actual_supplements01.log 2>&1"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20064_source.md",
+      "line": 68,
+      "text": "timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_h20064_supplement_20261030_01/run_actual_supplements01.py > /data/ycfeng/tmp/d31_h20064_supplement_20261030_01/run_actual_supplements01.log 2>&1"
+    }
+  ],
+  "d31_h20032_supplement_20261030_01": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 312,
+      "text": "- completed \u2014 Executed /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prepare_pi_ready01.py once with runtimePython3.10,ulimit-v8388608/timeout60s,exit0. Exact ready list pi_ready_packages01.json and prompt pi_submit_ready01.md contain2 L2+3 MoE packages,total5H200,0 platform operations/0 submissions."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 31,
+      "text": "All stages are under `/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/<label>/stage`. Their existing verification outputs are in `stages/<label>_verify01/verification.json`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 75,
+      "text": "timeout 900s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_selection.py --coverage-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_32_coverage01 --role PREFILL --method CUDA_EVENT --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_cuda_event"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 78,
+      "text": "timeout 900s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_selection.py --coverage-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_32_coverage01 --role PREFILL --method KERNEL_ONLY --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 81,
+      "text": "timeout 900s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_selection.py --coverage-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_32_coverage01 --role DECODE --method KERNEL_ONLY --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 84,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role PREFILL --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_cuda_event/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_cuda_event/heldout_inputs.json --methods cuda_event --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_prefill_cuda_event_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 84,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role PREFILL --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_cuda_event/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_cuda_event/heldout_inputs.json --methods cuda_event --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_prefill_cuda_event_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 84,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role PREFILL --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_cuda_event/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_cuda_event/heldout_inputs.json --methods cuda_event --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_prefill_cuda_event_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 87,
+      "text": "timeout 300s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py verify --stage /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event_verify01"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 87,
+      "text": "timeout 300s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py verify --stage /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event_verify01"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 90,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role PREFILL --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_kernel_only/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_kernel_only/heldout_inputs.json --methods record_function --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_prefill_kernel_only_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 90,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role PREFILL --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_kernel_only/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_kernel_only/heldout_inputs.json --methods record_function --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_prefill_kernel_only_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 90,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role PREFILL --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_kernel_only/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_kernel_only/heldout_inputs.json --methods record_function --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_prefill_kernel_only_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 93,
+      "text": "timeout 300s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py verify --stage /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only_verify01"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 93,
+      "text": "timeout 300s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py verify --stage /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only_verify01"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 96,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role DECODE --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only/heldout_inputs.json --methods record_function --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_decode_kernel_only_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 96,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role DECODE --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only/heldout_inputs.json --methods record_function --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_decode_kernel_only_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 96,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role DECODE --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only/heldout_inputs.json --methods record_function --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_decode_kernel_only_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 99,
+      "text": "timeout 300s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py verify --stage /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only_verify01"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 99,
+      "text": "timeout 300s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py verify --stage /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only_verify01"
+    }
+  ],
+  "d31_h20032_supplement_20261030_01.": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 322,
+      "text": "- completed / original H20032 collection \u2014 Source02 PASS:128 requests,917504 total/131072 output tokens,4992 forwards. Sole collector completed coverage at10:49:21UTC, exit0:129924 queries,0 supported,9702 unique missing native partitions. Actual P CUDA_EVENT/P KERNEL_ONLY/D KERNEL_ONLY selectors completed under /data/ycfeng/tmp/d31_h20032_supplement_20261030_01. Inputs remain unadmitted; three required stages passed six actual dry runs and13284 planned cells using existing owners."
+    }
+  ],
+  "d31_item2b_curves_20261030": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 519,
+      "text": "- evidence: `/data/ycfeng/tmp/d31_item2b_curves_20261030/`; all new measurements"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_runtime.md",
+      "line": 38,
+      "text": "Python3.10.6. Scratch: `/data/ycfeng/tmp/d31_item2b_curves_20261030`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_curves_producer.md",
+      "line": 37,
+      "text": "Scratch: `/data/ycfeng/tmp/d31_item2b_curves_20261030/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_curves_producer.md",
+      "line": 89,
+      "text": "mkdir -p /data/ycfeng/tmp/d31_item2b_curves_20261030/fidelity_compare"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_curves_producer.md",
+      "line": 92,
+      "text": "  --output-root /data/ycfeng/tmp/d31_item2b_curves_20261030/fidelity_compare \\"
+    }
+  ],
+  "d31_item4_family_fidelity": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 710,
+      "text": "- `verified / default numerical fidelity`: fresh 26cc28ea baseline and exact two-file candidate patch produce77/77 identical cases. Both observed cache lists match519/519. Official compare returns1 because --clean-cache was omitted; its cache-clean flag remains UNVERIFIED. Separate listing/source verification and unchanged raw manifests make the scope explicit; no cache deletion or rerun was used to relabel it. Evidence `/data/ycfeng/tmp/d31_item4_family_fidelity/` and `evidence/d31_item4_family_fix_20261029/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_family_fix.md",
+      "line": 43,
+      "text": "- Fidelity, each side: `timeout 3600s <fidelity-python> tests/e2e/refactor_fidelity/run_matrix.py run --repo-root <worktree> --label <baseline|candidate> --output-root /data/ycfeng/tmp/d31_item4_family_fidelity --python-bin <fidelity-python> --jobs 4`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_family_fix.md",
+      "line": 106,
+      "text": "- Fidelity compare command: `/data/ycfeng/envs/frontier-py310/bin/python tests/e2e/refactor_fidelity/run_matrix.py compare --output-root /data/ycfeng/tmp/d31_item4_family_fidelity`."
+    }
+  ],
+  "d31_judge_prefill.json": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 952,
+      "text": "    `stability_pass` flag; the judge output is kept in `/data/ycfeng/tmp/d31_judge_prefill.json`."
+    }
+  ],
+  "d31_e_run": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1004,
+      "text": "  --output-dir /data/ycfeng/tmp/d31_e_run/h200_32_run01` (log `/data/ycfeng/tmp/d31_e_run/h200_32_run01.log`)."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1004,
+      "text": "  --output-dir /data/ycfeng/tmp/d31_e_run/h200_32_run01` (log `/data/ycfeng/tmp/d31_e_run/h200_32_run01.log`)."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1147,
+      "text": "  - The 8-request prefix (`/data/ycfeng/tmp/d31_e_run/prefix8_base`, `7dce66c0`) took 6,566 s"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1184,
+      "text": "  - `prefix8_agrs_h200` (the 8-request prefix trace `/data/ycfeng/tmp/d31_e_run/trace_prefix8.csv`),"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1350,
+      "text": "  spreads from 61.7 ms (p50) to 71.0 ms (p90). Output `/data/ycfeng/tmp/d31_e_run/h200_32_run01/compare.json`."
+    }
+  ],
+  "d31_wf": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1026,
+      "text": "    full run (`/data/ycfeng/tmp/d31_wf/h200_32_wf01`) stopped at the first READ with \"Measured"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1030,
+      "text": "  (base and port, `/data/ycfeng/tmp/d31_wf/measured_32x16_{base,wf}`) both stopped with"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1057,
+      "text": "- Running: full port run `/data/ycfeng/tmp/d31_wf/h200_32_wf02` (log `h200_32_wf02.log`)."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1419,
+      "text": "  `/data/ycfeng/tmp/d31_wf/h200_32_wf02/compare.json`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_workflow_port.md",
+      "line": 32,
+      "text": "| Full unit suite, base vs port | `pytest tests/unit -q --continue-on-collection-errors -rfE`, logs `/data/ycfeng/tmp/d31_wf/unit/{base,cand}.log` | No failure caused by the port | Base 279 failed / 41 errors; port 325 failed / 41 errors. No base failure passes or disappears. The 46 new failures (41 `test_collective_sim_cc_backend.py`, 3 `test_moe_routing_runtime.py`, 2 `test_op_trace_utils.py`) all raise `FileNotFoundError: Unable to locate collective-sim repository root`: the submodule is not initialized in the new worktree (`git submodule status` shows `-3dac53c`). | PASS (environment-only difference) |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_workflow_port.md",
+      "line": 33,
+      "text": "| Dummy smoke matrix | `bash examples/architecture/run_dummy_smoke_matrix.sh`, log `/data/ycfeng/tmp/d31_wf/smoke_matrix.log` | 12 cases, rc 0 | \"Completed 12 profiling-independent dummy smoke case(s)\", rc 0 | PASS |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_workflow_port.md",
+      "line": 35,
+      "text": "| Full 32-GPU run with the port, first attempt | `frontier_workload.py run --case h200_32 ... --output-dir /data/ycfeng/tmp/d31_wf/h200_32_wf01` | Completes | Stopped at the first READ end: \"Measured NIXL READ-to-ready duration changed\" (`KVCacheTransferEndEvent._validate_nixl_read` required end == start + measured READ time). Fixed in `331d646e`. | FAIL \u2192 fixed |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_workflow_port.md",
+      "line": 36,
+      "text": "| Full 32-GPU run with the port, second attempt | same, `--output-dir /data/ycfeng/tmp/d31_wf/h200_32_wf02` | Completes; compared with step E | Running; passed the first READ end. | pending |"
+    }
+  ],
+  "d31_agrs_fidelity": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1137,
+      "text": "    - Output: `/data/ycfeng/tmp/d31_agrs_fidelity`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1209,
+      "text": "    predictor cache file names (`/data/ycfeng/tmp/d31_agrs_fidelity/comparison_memo.json`)."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 51,
+      "text": "Log: `/data/ycfeng/tmp/d31_agrs_fidelity/dummy_smoke.log`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 61,
+      "text": "run_matrix.py run --repo-root /data/ycfeng/Frontier/.worktrees/fidelity-baseline-7dce66c  --label baseline  --output-root /data/ycfeng/tmp/d31_agrs_fidelity --python-bin <runtime python> --jobs 8 --clean-cache"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 62,
+      "text": "run_matrix.py run --repo-root /data/ycfeng/Frontier/.worktrees/fidelity-candidate-0349c1c --label candidate --output-root /data/ycfeng/tmp/d31_agrs_fidelity --python-bin <runtime python> --jobs 8 --clean-cache"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 63,
+      "text": "run_matrix.py compare --output-root /data/ycfeng/tmp/d31_agrs_fidelity"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 68,
+      "text": "  cache file names. Report: `/data/ycfeng/tmp/d31_agrs_fidelity/comparison.json`. **PASS**."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 158,
+      "text": "--label candidate_memo --output-root /data/ycfeng/tmp/d31_agrs_fidelity --jobs 8 --clean-cache`,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 161,
+      "text": "cache file names. Report `/data/ycfeng/tmp/d31_agrs_fidelity/comparison_memo.json`. **PASS**."
+    }
+  ],
+  "d31_agrs_diag": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1151,
+      "text": "  place of H200; `/data/ycfeng/tmp/d31_agrs_diag/`):"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1200,
+      "text": "    of `/data/ycfeng/tmp/d31_agrs_diag/tiny_{base,agrs_h800}` exactly."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 77,
+      "text": "- Trace `/data/ycfeng/tmp/d31_agrs_diag/trace_tiny.csv`: 2 requests, 6,144 prompt tokens and"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 79,
+      "text": "- Commands: `/data/ycfeng/tmp/d31_agrs_diag/tiny_{base,agrs_h800}.command.json`, run by"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 80,
+      "text": "  `/data/ycfeng/tmp/d31_agrs_diag/run_one.py <label> trace_tiny.csv profile` under cProfile."
+    }
+  ],
+  "d31_h200_curves": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1176,
+      "text": "    `/data/ycfeng/tmp/d31_h200_curves/{load.py,load.txt}`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1180,
+      "text": "  Without the flag the command is unchanged (`/data/ycfeng/tmp/d31_h200_curves/cmd_check.py`)."
+    }
+  ],
+  "d31_agrs_run": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1187,
+      "text": "  - Output: `/data/ycfeng/tmp/d31_agrs_run/<label>/`."
+    }
+  ],
+  "d31_lane_memo": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1195,
+      "text": "  - Exactness check (`/data/ycfeng/tmp/d31_lane_memo/check_memo.py`, which re-predicts every"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 127,
+      "text": "Exactness check: `/data/ycfeng/tmp/d31_lane_memo/check_memo.py` wraps the wave function, predicts"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 129,
+      "text": "short traces of section 4 (commands `/data/ycfeng/tmp/d31_lane_memo/tiny_*_check.command.json`)."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 136,
+      "text": "Result equality (`/data/ycfeng/tmp/d31_lane_memo/compare_exact.py`): the cached runs'"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_agrs_collectives.md",
+      "line": 141,
+      "text": "were therefore run side by side without a profiler (`/data/ycfeng/tmp/d31_lane_memo/launch_timing.py`;"
+    }
+  ],
+  "d31_comb_run": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1224,
+      "text": "  `/data/ycfeng/tmp/d31_comb_run/<label>/`:"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1671,
+      "text": "    Note: `/data/ycfeng/tmp/d31_comb_run/...` is an earlier failed run (rc 1) and is not used."
+    }
+  ],
+  "d31_cvfix": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1259,
+      "text": "    (`/data/ycfeng/tmp/d31_cvfix/{unit_step5.log,unit_failed_on_base.log}`), so the fix adds no"
+    }
+  ],
+  "d31_cvfix_run": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1283,
+      "text": "    `/data/ycfeng/tmp/d31_cvfix_run/h200_32_comb_h200/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1520,
+      "text": "  output `/data/ycfeng/tmp/d31_cvfix_run/h200_32_comb_h200/compare.json`):"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1666,
+      "text": "  - Step E (`h200_32_comb_h200`, `/data/ycfeng/tmp/d31_cvfix_run/h200_32_comb_h200/frontier_summary.json`,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 174,
+      "text": "`/data/ycfeng/tmp/d31_cvfix_run/h200_32_comb_h200/compare.json`, gate 30%:"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 214,
+      "text": "  --frontier /data/ycfeng/tmp/d31_cvfix_run/h200_32_comb_h200/frontier_summary.json \\"
+    }
+  ],
+  "d31_merged04_run": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1318,
+      "text": "    output `/data/ycfeng/tmp/d31_merged04_run/h200_64_g01/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 282,
+      "text": "  --frontier /data/ycfeng/tmp/d31_merged04_run/h200_64_g01/frontier_summary.json \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 397,
+      "text": "  --frontier /data/ycfeng/tmp/d31_merged04_run/h200_64_g01/frontier_summary.json \\"
+    }
+  ],
+  "d31_sweep_h200_64": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1323,
+      "text": "    - Against the h200_64 sweep reference (`/data/ycfeng/tmp/d31_sweep_h200_64/compare_G_sweep.json`):"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1612,
+      "text": "    - `workload_metrics.py` passes (`/data/ycfeng/tmp/d31_sweep_h200_64/native_metrics.json`)."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 278,
+      "text": "  --output /data/ycfeng/tmp/d31_sweep_h200_64/native_metrics.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 283,
+      "text": "  --native /data/ycfeng/tmp/d31_sweep_h200_64/native_metrics.json --gate 0.3 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 284,
+      "text": "  --output /data/ycfeng/tmp/d31_sweep_h200_64/compare_G_sweep.json"
+    }
+  ],
+  "d31_sweep_check": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1545,
+      "text": "  (`/data/ycfeng/tmp/d31_sweep_check/h200_32_workload02.json`)."
+    }
+  ],
+  "d31_sweep02": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1580,
+      "text": "    - `workload_metrics.py` passes: `/data/ycfeng/tmp/d31_sweep02/native_metrics.json`. Per-repeat"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1585,
+      "text": "      `/data/ycfeng/tmp/d31_sweep02/compare_E.json`): all 14 rows pass. TTFT mean \u221211.7%, p90"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 210,
+      "text": "  --output /data/ycfeng/tmp/d31_sweep02/native_metrics.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 215,
+      "text": "  --native /data/ycfeng/tmp/d31_sweep02/native_metrics.json --gate 0.3 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 216,
+      "text": "  --output /data/ycfeng/tmp/d31_sweep02/compare_E.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 241,
+      "text": "`/data/ycfeng/tmp/d31_sweep02/compare_E.json`:"
+    }
+  ],
+  "d31_kvz_probe_focus.log": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1859,
+      "text": "  81 passed (log `/data/ycfeng/tmp/d31_kvz_probe_focus.log`)."
+    }
+  ],
+  "d31_kvz_probe_focus_668.log": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 1891,
+      "text": "  162 passed (log `/data/ycfeng/tmp/d31_kvz_probe_focus_668.log`). A direct call of"
+    }
+  ],
+  "d31_fidelity_wave_run.sh": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2186,
+      "text": "  - 77-case fidelity matrix on Codex's code (`/data/ycfeng/tmp/d31_fidelity_wave_run.sh`, output"
+    }
+  ],
+  "d31_fidelity_wave": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2187,
+      "text": "    `/data/ycfeng/tmp/d31_fidelity_wave`, compared with `/data/ycfeng/tmp/d31_fidelity_kvz/candidate`"
+    }
+  ],
+  "d31_fidelity_kvz": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2187,
+      "text": "    `/data/ycfeng/tmp/d31_fidelity_wave`, compared with `/data/ycfeng/tmp/d31_fidelity_kvz/candidate`"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 55,
+      "text": "  --output-root /data/ycfeng/tmp/d31_fidelity_kvz --python-bin /data/ycfeng/envs/frontier-py310/bin/python --jobs 8"
+    }
+  ],
+  "d31_fidelity_wave_recompare.py": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2188,
+      "text": "    by `/data/ycfeng/tmp/d31_fidelity_wave_recompare.py`, result"
+    }
+  ],
+  "d31_fidelity_wave_recompare.json": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2189,
+      "text": "    `/data/ycfeng/tmp/d31_fidelity_wave_recompare.json`): 77/77 ran with rc 0; every metric"
+    }
+  ],
+  "d31_bisect": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2248,
+      "text": "  is older than this round (bisect with the d29 python, `/data/ycfeng/tmp/d31_bisect/run2.sh`,"
+    }
+  ],
+  "d31_frontier_b": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2438,
+      "text": "  wall time 2933 s. Output: `/data/ycfeng/tmp/d31_frontier_b/full_dummy_h200_32/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "line": 2440,
+      "text": "- Short runs (`/data/ycfeng/tmp/d31_frontier_b/`): 1 request \u00d7 64 output tokens in 147 s;"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_frontier_e2e_runner.md",
+      "line": 33,
+      "text": "  --trace /data/ycfeng/tmp/d31_frontier_b/requests_2x4.csv \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_frontier_e2e_runner.md",
+      "line": 34,
+      "text": "  --output-dir /data/ycfeng/tmp/d31_frontier_b/runner_smoke1"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_frontier_e2e_runner.md",
+      "line": 36,
+      "text": "  --output-dir /data/ycfeng/tmp/d31_frontier_b/full_dummy_h200_32"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_frontier_e2e_runner.md",
+      "line": 54,
+      "text": "Output directories are under `/data/ycfeng/tmp/d31_frontier_b/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_frontier_e2e_runner.md",
+      "line": 64,
+      "text": "  (`/data/ycfeng/tmp/d31_frontier_b/compare_check/`): the 13 equal metrics reported +0.0% PASS,"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_workflow_port.md",
+      "line": 40,
+      "text": "Measured runs on the 32 \u00d7 16 short trace (`/data/ycfeng/tmp/d31_frontier_b/requests_32x16.csv`,"
+    }
+  ],
+  "d31_item2b_coverage_20261029": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-29_item2b_coverage.md",
+      "line": 34,
+      "text": "| S8 \u2014 Lead's CPU evidence | `/data/ycfeng/tmp/d31_item2b_coverage_20261029/source_features.json`, timestamp `2026-10-29T14:44:38.999133+00:00`, Python 3.10.6; accompanying `inspect_source_features.py`, read but not executed. The lead's follow-up supplies the inventory limitation and proposed `operator_curves` alternative. |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_design.md",
+      "line": 85,
+      "text": "bash -c 'ulimit -v 31457280; export PYTHONPATH=\"$PWD\" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1; timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_item2b_coverage_20261029/inspect_source_features.py > /data/ycfeng/tmp/d31_item2b_coverage_20261029/source_features.json 2> /data/ycfeng/tmp/d31_item2b_coverage_20261029/source_features.stderr'"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_design.md",
+      "line": 85,
+      "text": "bash -c 'ulimit -v 31457280; export PYTHONPATH=\"$PWD\" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1; timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_item2b_coverage_20261029/inspect_source_features.py > /data/ycfeng/tmp/d31_item2b_coverage_20261029/source_features.json 2> /data/ycfeng/tmp/d31_item2b_coverage_20261029/source_features.stderr'"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_design.md",
+      "line": 85,
+      "text": "bash -c 'ulimit -v 31457280; export PYTHONPATH=\"$PWD\" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1; timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_item2b_coverage_20261029/inspect_source_features.py > /data/ycfeng/tmp/d31_item2b_coverage_20261029/source_features.json 2> /data/ycfeng/tmp/d31_item2b_coverage_20261029/source_features.stderr'"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_design.md",
+      "line": 129,
+      "text": "bash -c 'ulimit -v 31457280; export PYTHONPATH=\"$PWD\" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1; timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_item2b_coverage_20261029/probe_load_domain.py > /data/ycfeng/tmp/d31_item2b_coverage_20261029/load_domain.json 2> /data/ycfeng/tmp/d31_item2b_coverage_20261029/load_domain.stderr'"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_design.md",
+      "line": 129,
+      "text": "bash -c 'ulimit -v 31457280; export PYTHONPATH=\"$PWD\" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1; timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_item2b_coverage_20261029/probe_load_domain.py > /data/ycfeng/tmp/d31_item2b_coverage_20261029/load_domain.json 2> /data/ycfeng/tmp/d31_item2b_coverage_20261029/load_domain.stderr'"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_design.md",
+      "line": 129,
+      "text": "bash -c 'ulimit -v 31457280; export PYTHONPATH=\"$PWD\" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1; timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_item2b_coverage_20261029/probe_load_domain.py > /data/ycfeng/tmp/d31_item2b_coverage_20261029/load_domain.json 2> /data/ycfeng/tmp/d31_item2b_coverage_20261029/load_domain.stderr'"
+    }
+  ],
+  "d31_item5_collective_20261029": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-29_item5_collective_recovery.md",
+      "line": 15,
+      "text": "\u5931\u8d25\u539f\u56e0\u6709\u5177\u4f53\u8c03\u7528\u94fe\uff1a\u65e7 [worker.py:257](/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_comm/worker.py:257) \u5728 collective \u6210\u529f\u540e\u65e0\u6761\u4ef6\u8c03\u7528 `native_probe`\uff1b[step5_dispatch_probe.py:54](/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/step5_dispatch_probe.py:54) \u5728 `position_cyclic` \u4e0b\u8981\u6c42 manifest\u3001input file \u548c IDs\uff0c\u5e76\u62d2\u7edd legacy token vector\u3002\u5df2\u4fdd\u5b58\u7684 [probe_parser_repro.json](/data/ycfeng/tmp/d31_item5_collective_20261029/probe_parser_repro.json) \u8bb0\u5f55 parser exit=2 \u548c\u76f8\u540c\u9519\u8bef\u3002\u590d\u73b0\u6587\u4ef6\u81ea\u8eab\u6807 `FAIL`\uff0c\u56e0\u4e3a\u5b83\u539f\u6765\u671f\u5f85 exit=0\uff1b\u8fd9\u4e0d\u5f71\u54cd\u5b83\u4f5c\u4e3a\u5931\u8d25\u539f\u56e0\u8bc1\u636e\u3002\u539f\u4f5c\u4e1a\u57282026-10-29 11:46:54 UTC Failed\u3001\u56db\u8282\u70b9 collective rc=0 / probe rc=1 \u7684\u72b6\u6001\u89c1 [progress.md:237](/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/progress.md:237)\u3002Pi \u539f\u59cb\u9519\u8bef\u7684\u4e00\u81f4\u6027\u91c7\u7528\u7528\u6237\u786e\u8ba4\uff0c\u672c\u5ba1\u67e5\u672a\u91cd\u65b0\u83b7\u53d6\u5e73\u53f0\u65e5\u5fd7\u3002"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-29_item5_collective_recovery.md",
+      "line": 21,
+      "text": "1. **Identity\uff1a\u4fdd\u7559 installed-image source \u68c0\u67e5\u3002** `worker.verify_sources` \u53ea\u6821\u9a8c\u51c6\u5907\u597d\u7684 repo\u3001benchmark \u4e0e model config\uff1b`runtime_manifest` \u8bb0\u5f55\u7248\u672c\u3001\u8bbe\u5907\u548c\u73af\u5883\uff0c\u4e0d\u80fd\u66ff\u4ee3 installed vLLM source \u68c0\u67e5\u3002\u65e7\u56db\u4efd benchmark config \u5747\u6ca1\u6709 `profile_manifest`\uff1bCLI \u7684\u5b8c\u6574 native binding\u3001\u5168 rank startup policy \u548c `native_identity.json` \u5747\u662f manifest \u6761\u4ef6\u8def\u5f84\uff0c\u4e0d\u80fd\u56e0\u8c03\u7528 standalone CLI \u5c31\u5047\u5b9a\u8fd9\u4e9b\u8bc1\u636e\u81ea\u52a8\u5b58\u5728\uff08[vllm_collective_benchmark.py:767](/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/vllm_collective_benchmark.py:767)\u3001[\u540c\u6587\u4ef6:838](/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/vllm_collective_benchmark.py:838)\uff09\u3002\u76f4\u63a5\u4fdd\u7559\u65e7 sequence \u7684 `inspect_image.py` / \u56db\u8282\u70b9 `image_source_node_*.json`\uff0c\u8fde\u540c pinned image\u3001\u5b9e\u9645 source/config\u3001node/GPU/runtime\u3001routing/NCCL \u73af\u5883\u8bc1\u636e\u5373\u53ef\uff1b\u65e0\u9700\u8865 manifest \u6216\u6062\u590d layer probe\u3002\u751f\u6210\u673a\u5236\u89c1 [prepare_sequence.py:51](/data/ycfeng/tmp/d31_item5_collective_20261029/prepare_sequence.py:51)\u3002\u8fd9\u4e9b\u89c2\u5bdf\u5931\u8d25\u65f6\u4fdd\u7559 `UNVERIFIED` \u5e76\u901a\u77e5\uff1b\u5065\u5eb7\u6d4b\u91cf\u7ee7\u7eed\uff0c\u53d7\u5f71\u54cd\u8bc1\u636e\u4e0d\u5f97\u88ab\u5f53\u4f5c identity PASS\u3002"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-29_item5_collective_recovery.md",
+      "line": 25,
+      "text": "   [worker.run_phase:220](/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_comm/worker.py:220) \u4f1a\u4f20\u64ad\u672c\u8282\u70b9\u53ca\u4efb\u4e00 peer \u7684\u975e\u96f6\u9000\u51fa\uff0c\u4f46 `subprocess.run(command)` \u6ca1\u6709 timeout\uff1b\u4f20\u5165 deadline \u53ea\u7ea6\u675f\u7b49\u5f85 lifecycle records\u3002\u4fdd\u7559\u65e7 [prepare_sequence.py:78](/data/ycfeng/tmp/d31_item5_collective_20261029/prepare_sequence.py:78) \u7684\u5916\u5c42 `timeout 1800`\uff0c\u4ee5\u53ca sequence \u9996\u4e2a\u771f\u5b9e\u6267\u884c\u5931\u8d25\u5373\u9000\u51fa\u7684\u884c\u4e3a\u3002\u4e0d\u8981\u628a `run_phase` \u6216\u6574\u4e2a CLI \u653e\u8fdb advisory \u6355\u83b7\u3002\u6cbf\u7528\u539f [submit_sequence.py:20](/data/ycfeng/Frontier/.worktrees/step5-d31-collective-dde68f9/task_memory/step5_comm/d31_item5_collective01/submit_sequence.py:20) \u7684\u5355\u6b21\u63d0\u4ea4\u4e0e `workers.poll()` \u751f\u547d\u5468\u671f\uff1b\u7531 Pi \u6536 exact-job terminal/container \u8bc1\u636e\u3002\u5b8c\u6210\u65f6\u5e94\u6709\u56db invocation \u00d7 \u56db\u8282\u70b9\u517116\u4efd collective exit \u8bb0\u5f55\uff1b\u7f3a\u5931\u4e0d\u80fd\u63a8\u65ad\u4e3a rc=0\u3002"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-29_item5_kernel_counts.md",
+      "line": 64,
+      "text": "Native evidence: `/data/ycfeng/tmp/d31_item5_collective_20261029/native_kernel_counts.json`, dp0/tp0, first nine-request step; the retained trace sample is `/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036_dp0.json.gz`, rank entry dp0/tp0, step 0. Only selected sequences/counts were inspected; no critical-path attribution was rerun."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item5_collective.md",
+      "line": 319,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item5_collective_20261029/analyze_sequence.py mapping.json analysis.json"
+    }
+  ],
+  "d31_item2b_e_20261030": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-30_item2b_e.md",
+      "line": 94,
+      "text": "The supplied `/data/ycfeng/tmp/d31_item2b_e_20261030/actual_des01.log:34\u201359` records `dummy_forward_components.py` entering `frontier.main`, reaching shared-manager training and `_validate_cached_measurement_identity`, then raising `ValueError: Cached model 'moe_grouped_gemm' measurement identity mismatch`. The lead identifies this as the short DES attempt using the old merged04 cache. The log confirms the originally predicted failure path; it contains no successful post-fix result."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item4_w02_reruns.md",
+      "line": 95,
+      "text": "timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python /data/ycfeng/tmp/d31_item2b_e_20261030/verify_w02.py h200_32"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_e.md",
+      "line": 22,
+      "text": "- Scratch: `/data/ycfeng/tmp/d31_item2b_e_20261030` (`S` below)."
+    }
+  ],
+  "d31_sweep_h200_64_02": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 393,
+      "text": "  --output /data/ycfeng/tmp/d31_sweep_h200_64_02/native_metrics.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 398,
+      "text": "  --native /data/ycfeng/tmp/d31_sweep_h200_64_02/native_metrics.json --gate 0.3 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_decode_step_slope.md",
+      "line": 399,
+      "text": "  --output /data/ycfeng/tmp/d31_sweep_h200_64_02/compare_G.json"
+    }
+  ],
+  "d31_native": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_32_native_workload.md",
+      "line": 38,
+      "text": "  --output /data/ycfeng/tmp/d31_native/h200_32_workload02_metrics.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_64_native_workload.md",
+      "line": 40,
+      "text": "  --output /data/ycfeng/tmp/d31_native/h200_64_workload01_metrics.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_64_native_workload.md",
+      "line": 85,
+      "text": "  --output /data/ycfeng/tmp/d31_native/h200_64_nixl_read_cost.json"
+    }
+  ],
+  "d31_h200_grid": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profile_plan.md",
+      "line": 61,
+      "text": "1. CPU coverage check (`/data/ycfeng/tmp/d31_h200_grid/run.sh`, now"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profile_plan.md",
+      "line": 70,
+      "text": "2. Dry-run package description (`/data/ycfeng/tmp/d31_h200_grid/describe.sh`):"
+    }
+  ],
+  "d31_fidelity_dde_run.sh": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profile_plan.md",
+      "line": 86,
+      "text": "4. Fidelity matrix (`/data/ycfeng/tmp/d31_fidelity_dde_run.sh`, `tests/e2e/refactor_fidelity/run_matrix.py`,"
+    }
+  ],
+  "d31_fidelity_dde": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profile_plan.md",
+      "line": 88,
+      "text": "   `/data/ycfeng/tmp/d31_fidelity_dde/`): **77/77 identical**, no failures. Predictor cache names are"
+    }
+  ],
+  "d31_e_smoke": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profiles.md",
+      "line": 104,
+      "text": "4-request \u00d7 8-output trace (`/data/ycfeng/tmp/d31_e_smoke/trace_4x8.csv`) and the run-01/02 tables."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profiles.md",
+      "line": 125,
+      "text": "Diagnosis: an operator-traced run (`/data/ycfeng/tmp/d31_e_smoke/opdiag01/`,"
+    }
+  ],
+  "d31_fidelity_dmf_run.sh": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profiles.md",
+      "line": 163,
+      "text": "| Fidelity matrix `tests/e2e/refactor_fidelity/run_matrix.py run --label candidate --jobs 8` (script `/data/ycfeng/tmp/d31_fidelity_dmf_run.sh`), candidate `d034202c` against the `e275c83` baseline | 77/77 identical | 77/77 identical; 0 failures on either side | PASS |"
+    }
+  ],
+  "d31_fidelity_dfi": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profiles.md",
+      "line": 166,
+      "text": "`/data/ycfeng/tmp/d31_fidelity_dfi/baseline`. The harness's own `compare` therefore reported"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_workflow_port.md",
+      "line": 34,
+      "text": "| Fidelity, default path unchanged | `/data/ycfeng/tmp/d31_fidelity_wf_run.sh` (`run_matrix.py run --label candidate --jobs 8`), compared with the `e275c83` baseline outputs (`/data/ycfeng/tmp/d31_fidelity_dfi/baseline`, identical to `d034202c` on 77/77) by `/data/ycfeng/tmp/d31_fidelity_wf_recompare2.py` | Only the new config field differs | 77/77 cases ran (rc 0). Every case differs only in `config.json` `/kv_cache_transfer_config/nixl_read_completion: missing in baseline`; no other artifact differs. Output `/data/ycfeng/tmp/d31_fidelity_wf_recompare2.json`. | PASS |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 58,
+      "text": "Comparison against the `e275c83` baseline outputs in `/data/ycfeng/tmp/d31_fidelity_dfi` with"
+    }
+  ],
+  "d31_fidelity_dmf_recompare.py": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profiles.md",
+      "line": 168,
+      "text": "still named the original directory. `/data/ycfeng/tmp/d31_fidelity_dmf_recompare.py` reran the"
+    }
+  ],
+  "d31_fidelity_dmf_recompare.json": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_profiles.md",
+      "line": 171,
+      "text": "`/data/ycfeng/tmp/d31_fidelity_dmf_recompare.json`, 77 identical. Predictor cache names were not"
+    }
+  ],
+  "d31_fidelity_da": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_measured_attention_category.md",
+      "line": 41,
+      "text": "| Fidelity matrix `tests/e2e/refactor_fidelity/run_matrix.py` against baseline `e275c83` | 77/77 identical | 77/77 identical (`/data/ycfeng/tmp/d31_fidelity_da/comparison.json`, log `/data/ycfeng/tmp/d31_fidelity_da.log`) | PASS |"
+    }
+  ],
+  "d31_fidelity_da.log": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_measured_attention_category.md",
+      "line": 41,
+      "text": "| Fidelity matrix `tests/e2e/refactor_fidelity/run_matrix.py` against baseline `e275c83` | 77/77 identical | 77/77 identical (`/data/ycfeng/tmp/d31_fidelity_da/comparison.json`, log `/data/ycfeng/tmp/d31_fidelity_da.log`) | PASS |"
+    }
+  ],
+  "d31_fidelity_dbc2": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_profiler_mixed_padded_rows.md",
+      "line": 58,
+      "text": "| Fidelity matrix `tests/e2e/refactor_fidelity/run_matrix.py` against `e275c83`, both sides run fresh | 77/77 identical | 77/77 identical, 0 failures on either side (`/data/ycfeng/tmp/d31_fidelity_dbc2/comparison.json`, log `/data/ycfeng/tmp/d31_fidelity_dbc2.log`) | PASS |"
+    }
+  ],
+  "d31_fidelity_dbc2.log": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_profiler_mixed_padded_rows.md",
+      "line": 58,
+      "text": "| Fidelity matrix `tests/e2e/refactor_fidelity/run_matrix.py` against `e275c83`, both sides run fresh | 77/77 identical | 77/77 identical, 0 failures on either side (`/data/ycfeng/tmp/d31_fidelity_dbc2/comparison.json`, log `/data/ycfeng/tmp/d31_fidelity_dbc2.log`) | PASS |"
+    }
+  ],
+  "d31_fidelity_dbc": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_profiler_mixed_padded_rows.md",
+      "line": 74,
+      "text": "An earlier fidelity attempt (`/data/ycfeng/tmp/d31_fidelity_dbc`) reused a copy of the D(a)"
+    }
+  ],
+  "d31_fidelity_wf_run.sh": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_workflow_port.md",
+      "line": 34,
+      "text": "| Fidelity, default path unchanged | `/data/ycfeng/tmp/d31_fidelity_wf_run.sh` (`run_matrix.py run --label candidate --jobs 8`), compared with the `e275c83` baseline outputs (`/data/ycfeng/tmp/d31_fidelity_dfi/baseline`, identical to `d034202c` on 77/77) by `/data/ycfeng/tmp/d31_fidelity_wf_recompare2.py` | Only the new config field differs | 77/77 cases ran (rc 0). Every case differs only in `config.json` `/kv_cache_transfer_config/nixl_read_completion: missing in baseline`; no other artifact differs. Output `/data/ycfeng/tmp/d31_fidelity_wf_recompare2.json`. | PASS |"
+    }
+  ],
+  "d31_fidelity_wf_recompare2.py": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_workflow_port.md",
+      "line": 34,
+      "text": "| Fidelity, default path unchanged | `/data/ycfeng/tmp/d31_fidelity_wf_run.sh` (`run_matrix.py run --label candidate --jobs 8`), compared with the `e275c83` baseline outputs (`/data/ycfeng/tmp/d31_fidelity_dfi/baseline`, identical to `d034202c` on 77/77) by `/data/ycfeng/tmp/d31_fidelity_wf_recompare2.py` | Only the new config field differs | 77/77 cases ran (rc 0). Every case differs only in `config.json` `/kv_cache_transfer_config/nixl_read_completion: missing in baseline`; no other artifact differs. Output `/data/ycfeng/tmp/d31_fidelity_wf_recompare2.json`. | PASS |"
+    }
+  ],
+  "d31_fidelity_wf_recompare2.json": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_workflow_port.md",
+      "line": 34,
+      "text": "| Fidelity, default path unchanged | `/data/ycfeng/tmp/d31_fidelity_wf_run.sh` (`run_matrix.py run --label candidate --jobs 8`), compared with the `e275c83` baseline outputs (`/data/ycfeng/tmp/d31_fidelity_dfi/baseline`, identical to `d034202c` on 77/77) by `/data/ycfeng/tmp/d31_fidelity_wf_recompare2.py` | Only the new config field differs | 77/77 cases ran (rc 0). Every case differs only in `config.json` `/kv_cache_transfer_config/nixl_read_completion: missing in baseline`; no other artifact differs. Output `/data/ycfeng/tmp/d31_fidelity_wf_recompare2.json`. | PASS |"
+    }
+  ],
+  "d31_prof": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_workflow_port.md",
+      "line": 51,
+      "text": "(`/data/ycfeng/tmp/d31_prof/`, `prof.out`). Wall time 575 s with the profiler."
+    }
+  ],
+  "d31_kvz_unit_final.log": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 48,
+      "text": "Log: `/data/ycfeng/tmp/d31_kvz_unit_final.log`."
+    }
+  ],
+  "d31_fidelity_kvz_run.sh": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 50,
+      "text": "Fidelity matrix (script `/data/ycfeng/tmp/d31_fidelity_kvz_run.sh`, 8 jobs):"
+    }
+  ],
+  "d31_fidelity_kvz_recompare.py": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 59,
+      "text": "`/data/ycfeng/tmp/d31_fidelity_kvz_recompare.py` (a copy of the earlier recompare script with"
+    }
+  ],
+  "d31_fidelity_kvz_recompare.log": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 60,
+      "text": "the candidate root changed). Output `/data/ycfeng/tmp/d31_fidelity_kvz_recompare.log`:"
+    }
+  ],
+  "d31_kvz_smoke.log": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 65,
+      "text": "W&B disabled; log `/data/ycfeng/tmp/d31_kvz_smoke.log` (\"Completed 12 profiling-independent"
+    }
+  ],
+  "d31_kvz_structural01": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 72,
+      "text": "  --output-root /data/ycfeng/tmp/d31_kvz_structural01"
+    }
+  ],
+  "d31_kvz_structural_validate.py": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 79,
+      "text": "`/data/ycfeng/tmp/d31_kvz_structural_validate.py` reruns `validate` on the same outputs with"
+    }
+  ],
+  "d31_head_src": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-27_kv_block_zeroing_host_time.md",
+      "line": 124,
+      "text": "(`/data/ycfeng/tmp/d31_head_src`), so they predate this change. They belong to the deferred"
+    }
+  ],
+  "d31_item2b_c_20261029": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_c.md",
+      "line": 46,
+      "text": "Scratch: `/data/ycfeng/tmp/d31_item2b_c_20261029`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_ep32_constructor.md",
+      "line": 38,
+      "text": "timeout 180s /data/ycfeng/envs/oneshot-opd-py312/bin/python -B /data/ycfeng/tmp/d31_item2b_c_20261029/run_pytest.py tests/unit/test_step5_moe_profiling.py -q -k position_wrapper_constructor --basetemp /data/ycfeng/tmp/d31_pytest/item2b_ep32_constructor_baseline02 -p no:cacheprovider -p no:logging"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_ep32_constructor.md",
+      "line": 40,
+      "text": "timeout 240s /data/ycfeng/envs/oneshot-opd-py312/bin/python -B /data/ycfeng/tmp/d31_item2b_c_20261029/run_pytest.py tests/unit/test_step5_moe_profiling.py tests/unit/test_moe_routing_input_contract.py tests/unit/test_profiling_l2_eviction.py -q --basetemp /data/ycfeng/tmp/d31_pytest/item2b_ep32_constructor_fixed -p no:cacheprovider -p no:logging"
+    }
+  ],
+  "d31_item2b_e_fidelity_20261030": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_c.md",
+      "line": 58,
+      "text": "timeout 1200s /data/ycfeng/envs/frontier-py310/bin/python -B   tests/e2e/refactor_fidelity/run_matrix.py run   --repo-root /data/ycfeng/Frontier/.worktrees/step5-d31-c-boundary-20261029   --label boundary_c --output-root /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030   --python-bin /data/ycfeng/envs/frontier-py310/bin/python --clean-cache"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_c.md",
+      "line": 60,
+      "text": "mkdir -p /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/compare_boundary_c"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_c.md",
+      "line": 61,
+      "text": "timeout 180s /data/ycfeng/envs/frontier-py310/bin/python -B   tests/e2e/refactor_fidelity/run_matrix.py compare   --output-root /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/compare_boundary_c   --baseline-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime02   --candidate-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/boundary_c"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_c.md",
+      "line": 61,
+      "text": "timeout 180s /data/ycfeng/envs/frontier-py310/bin/python -B   tests/e2e/refactor_fidelity/run_matrix.py compare   --output-root /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/compare_boundary_c   --baseline-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime02   --candidate-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/boundary_c"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_c.md",
+      "line": 61,
+      "text": "timeout 180s /data/ycfeng/envs/frontier-py310/bin/python -B   tests/e2e/refactor_fidelity/run_matrix.py compare   --output-root /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/compare_boundary_c   --baseline-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime02   --candidate-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/boundary_c"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_runtime.md",
+      "line": 141,
+      "text": "`/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_producer`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_runtime.md",
+      "line": 150,
+      "text": "  --label curves_runtime02 --output-root /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_runtime.md",
+      "line": 157,
+      "text": "mkdir -p /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/compare_curves_runtime02"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_runtime.md",
+      "line": 160,
+      "text": "  --output-root /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/compare_curves_runtime02 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_runtime.md",
+      "line": 161,
+      "text": "  --baseline-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_producer \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_curve_runtime.md",
+      "line": 162,
+      "text": "  --candidate-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime02"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_curves_producer.md",
+      "line": 86,
+      "text": "  --label curves_producer --output-root /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_curves_producer.md",
+      "line": 93,
+      "text": "  --baseline-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_curves_producer.md",
+      "line": 94,
+      "text": "  --candidate-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_producer"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_e.md",
+      "line": 83,
+      "text": "  --label candidate02 --output-root /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_e.md",
+      "line": 86,
+      "text": "  --output-root /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2.md",
+      "line": 87,
+      "text": "  --output-root /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2.md",
+      "line": 99,
+      "text": "  --baseline-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/candidate02 \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2.md",
+      "line": 100,
+      "text": "  --candidate-label /data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/l2_candidate"
+    }
+  ],
+  "d31_item2b_design_20261029": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_design.md",
+      "line": 24,
+      "text": "timeout 60s python3 /data/ycfeng/tmp/d31_item2b_design_20261029/inspect_profile_scopes.py > /data/ycfeng/tmp/d31_item2b_design_20261029/profile_scope_inventory.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_design.md",
+      "line": 24,
+      "text": "timeout 60s python3 /data/ycfeng/tmp/d31_item2b_design_20261029/inspect_profile_scopes.py > /data/ycfeng/tmp/d31_item2b_design_20261029/profile_scope_inventory.json"
+    }
+  ],
+  "d31_item2b_env_20261029": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_env.md",
+      "line": 42,
+      "text": "Repair scratch: `/data/ycfeng/tmp/d31_item2b_env_20261029`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_env.md",
+      "line": 58,
+      "text": "/data/ycfeng/toolchain/bin/uv pip install --python /data/ycfeng/envs/oneshot-opd-py312/bin/python --no-deps --only-binary :all: --target /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --index-url http://mirrors.i.basemind.com/pypi/simple/ -r /data/ycfeng/tmp/d31_item2b_env_20261029/requirements.txt"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-29_item2b_env.md",
+      "line": 58,
+      "text": "/data/ycfeng/toolchain/bin/uv pip install --python /data/ycfeng/envs/oneshot-opd-py312/bin/python --no-deps --only-binary :all: --target /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --index-url http://mirrors.i.basemind.com/pypi/simple/ -r /data/ycfeng/tmp/d31_item2b_env_20261029/requirements.txt"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 84,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role PREFILL --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_cuda_event/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_cuda_event/heldout_inputs.json --methods cuda_event --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_prefill_cuda_event_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 90,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role PREFILL --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_kernel_only/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/prefill_kernel_only/heldout_inputs.json --methods record_function --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_prefill_kernel_only_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 96,
+      "text": "timeout 240s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_curve_stage.py build --case h200_32 --role DECODE --train-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only/train_inputs.json --heldout-inputs /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/decode_kernel_only/heldout_inputs.json --methods record_function --profile-plan /data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/profiling/step5/h200_profile_plan.json --image-publication /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication --dependency-site /data/ycfeng/tmp/d31_item2b_env_20261029/offline_site --run-id item2b_h20032_decode_kernel_only_20261030_01 --output-dir /data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_stage.md",
+      "line": 21,
+      "text": "- Worker dependencies: `/data/ycfeng/tmp/d31_item2b_env_20261029/offline_site`, already verified for the image's Python3.12. CPU CLI verification uses the current CPU environment rather than loading those ABI-specific worker packages."
+    }
+  ],
+  "d31_item2b_l2_20261030": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_curves_producer.md",
+      "line": 32,
+      "text": "namespace bootstrap `/data/ycfeng/tmp/d31_item2b_l2_20261030/run_pytest.py`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2.md",
+      "line": 33,
+      "text": "- Scratch: `/data/ycfeng/tmp/d31_item2b_l2_20261030`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2.md",
+      "line": 59,
+      "text": "  /data/ycfeng/tmp/d31_item2b_l2_20261030/run_pytest.py \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2.md",
+      "line": 65,
+      "text": "  /data/ycfeng/tmp/d31_item2b_l2_20261030/run_pytest.py \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2.md",
+      "line": 98,
+      "text": "  --output-root /data/ycfeng/tmp/d31_item2b_l2_20261030/fidelity_compare03 \\"
+    }
+  ],
+  "d31_l2_linear_20261030_01": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_h20032_supplement.md",
+      "line": 106,
+      "text": "The current Pi session remains `/data/ycfeng/tmp/d31_l2_linear_20261030_01/pi_sessions/2026-10-30T10-33-09-566Z_01a18c5e-dcbe-7424-aa7c-28e6ca3d74ab.jsonl`. Its two prior invocations exited1 before tools; NODE_USE_ENV_PROXY=1 fixed connectivity, then current openai OAuth returned HTTP400 invalid_grant. The current login is still expired. This continuation made no refresh attempt, provider/account replacement or shared configuration change."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2_linear_stage.md",
+      "line": 19,
+      "text": "| PREFILL | `/data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/stage` | 1,6128 | 4 | 8 |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2_linear_stage.md",
+      "line": 20,
+      "text": "| DECODE | `/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage` | 1,2,4,8,16,24,32,40,48 | 18 | 36 |"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2_linear_stage.md",
+      "line": 49,
+      "text": "cd /data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/stage"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2_linear_stage.md",
+      "line": 54,
+      "text": "cd /data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/stage"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2_linear_stage.md",
+      "line": 59,
+      "text": "cd /data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2_linear_stage.md",
+      "line": 64,
+      "text": "cd /data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2_linear_stage.md",
+      "line": 76,
+      "text": "  --session /data/ycfeng/tmp/d31_l2_linear_20261030_01/pi_sessions/2026-10-30T10-33-09-566Z_01a18c5e-dcbe-7424-aa7c-28e6ca3d74ab.jsonl \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2_linear_stage.md",
+      "line": 77,
+      "text": "  --session-dir /data/ycfeng/tmp/d31_l2_linear_20261030_01/pi_sessions \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2_linear_stage.md",
+      "line": 78,
+      "text": "  @/data/ycfeng/tmp/d31_l2_linear_20261030_01/pi_resume_proxy01.md \\"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_l2_linear_stage.md",
+      "line": 79,
+      "text": "  > /data/ycfeng/tmp/d31_l2_linear_20261030_01/pi_resume_proxy01.log 2>&1"
+    }
+  ],
+  "d31_moe_selection_20261030": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_selection.md",
+      "line": 22,
+      "text": "- Scratch: `/data/ycfeng/tmp/d31_moe_selection_20261030/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_selection.md",
+      "line": 55,
+      "text": "Focused scripts and exact child commands are retained in the evidence directory: `validate_empty06.py`, `single_method03/verification.json`, `dry_runs_final09.json`, and `collect_final_dry09.py`. The final selector CLI used `--coverage-dir /data/ycfeng/tmp/d31_moe_selection_20261030/constructed_entry02/coverage --role PREFILL --method KERNEL_ONLY --output-dir /data/ycfeng/tmp/d31_moe_selection_20261030/prefill_final08`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_selection.md",
+      "line": 55,
+      "text": "Focused scripts and exact child commands are retained in the evidence directory: `validate_empty06.py`, `single_method03/verification.json`, `dry_runs_final09.json`, and `collect_final_dry09.py`. The final selector CLI used `--coverage-dir /data/ycfeng/tmp/d31_moe_selection_20261030/constructed_entry02/coverage --role PREFILL --method KERNEL_ONLY --output-dir /data/ycfeng/tmp/d31_moe_selection_20261030/prefill_final08`."
+    }
+  ],
+  "d31_moe_stages_20261030": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_stage.md",
+      "line": 26,
+      "text": "/data/ycfeng/tmp/d31_moe_stages_20261030/validate_fixture01.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_stage.md",
+      "line": 27,
+      "text": "/data/ycfeng/tmp/d31_moe_stages_20261030/resume_verify02.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_stage.md",
+      "line": 28,
+      "text": "/data/ycfeng/tmp/d31_moe_stages_20261030/fixture02_result.json"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_stage.md",
+      "line": 35,
+      "text": "timeout 300s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_moe_stages_20261030/validate_review03.py > /data/ycfeng/tmp/d31_moe_stages_20261030/review03.log 2>&1"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_stage.md",
+      "line": 35,
+      "text": "timeout 300s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_moe_stages_20261030/validate_review03.py > /data/ycfeng/tmp/d31_moe_stages_20261030/review03.log 2>&1"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_moe_stage.md",
+      "line": 38,
+      "text": "Its actual commands and times are in `review03/result.json`. New stage: `/data/ycfeng/tmp/d31_moe_stages_20261030/review03/package/stage`; output verification is its sibling under `review03/verification`. Old fixture stages were not modified. Every producer command is the staged `python -B -m frontier.profiling.moe.main ... --dry_run`, retaining typed inputs, requested method, TP1 and the selected EP16/32."
+    }
+  ],
+  "d31_storage_20261030": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_item2b_native_curves.md",
+      "line": 179,
+      "text": "location. Command: `ulimit -v 31457280; timeout 3600s python3 -u /data/ycfeng/tmp/d31_storage_20261030/archive_analysis.py`, exit 0."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_storage_recovery.md",
+      "line": 44,
+      "text": "no credentials are printed. Task scratch: `/data/ycfeng/tmp/d31_storage_20261030/`."
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_storage_recovery.md",
+      "line": 47,
+      "text": "timeout 600s python3 /data/ycfeng/tmp/d31_storage_20261030/remove_fixed.py"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_storage_recovery.md",
+      "line": 49,
+      "text": "timeout 7200s python3 -u /data/ycfeng/tmp/d31_storage_20261030/archive_retained.py > /data/ycfeng/tmp/d31_storage_20261030/archive01.log 2>&1"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_storage_recovery.md",
+      "line": 49,
+      "text": "timeout 7200s python3 -u /data/ycfeng/tmp/d31_storage_20261030/archive_retained.py > /data/ycfeng/tmp/d31_storage_20261030/archive01.log 2>&1"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_storage_recovery.md",
+      "line": 101,
+      "text": "timeout 3600s python3 -u /data/ycfeng/tmp/d31_storage_20261030/archive_analysis.py > /data/ycfeng/tmp/d31_storage_20261030/archive_analysis.log 2>&1"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_storage_recovery.md",
+      "line": 101,
+      "text": "timeout 3600s python3 -u /data/ycfeng/tmp/d31_storage_20261030/archive_analysis.py > /data/ycfeng/tmp/d31_storage_20261030/archive_analysis.log 2>&1"
+    }
+  ],
+  "d31_restore_20261030_01": [
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_storage_recovery.md",
+      "line": 79,
+      "text": "mkdir -p /data/ycfeng/tmp/d31_restore_20261030_01"
+    },
+    {
+      "document": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-30_storage_recovery.md",
+      "line": 80,
+      "text": "ssh shai-ycfeng 'cat /mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_diag.tar.gz' | tar -xz -C /data/ycfeng/tmp/d31_restore_20261030_01 d31_diag/dp4_tpot/curve/metrics/stepfun_ai_step_5_preview/online_serving/curve/frontier_ep_wave_lane_ledger.jsonl"
+    }
+  ]
+}
