@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Collect original H20064 stage receipts, remove Pi blocker and prepare direct eight-package execution. |
 | 2026-10-30 | Verify original H20064 source completion and reuse existing L2 shapes; queue actual supplements behind the sole coverage collector. |
 | 2026-10-30 | Archive actual H20032 source-derived stage evidence and the exact five-package Pi submission list; retain original H20064 collection. |
 | 2026-10-30 | Record verified L2 packages, zero-submission OAuth failure and completed H20032 collection. |
@@ -270,6 +271,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b H20064 supplements collected; direct Codex execution — 2026-10-31
+
+- completed — User explicitly removes Pi dependency. Current Codex session uses local personal StepMind Python RJobBackend for submission, inspection and collection. No Pi login or provider configuration is needed. Existing requirements edits are preserved.
+- completed — Original H20064 coverage completed at 2026-10-30T11:52:17.022508Z: 275,640 queries, 101,624 supported, 6,064 unique missing queries. Original CPU continuation reached STAGES_VERIFIED at 11:52:41.869689Z. Three source-derived packages pass six original dry runs: 162 training inputs, 17 held-out inputs, 12,888 planned cells. Collected existing receipts and checked selected/frozen input equality and manifest hashes; no selection/build/dry run or core/fidelity rerun. Evidence: evidence/d31_item2b_h20064_supplement_20261031.
+- completed — Direct ready list contains two L2, three H20032 and three H20064 packages, total eight non-preemptible H200 GPUs on step_main. All local submission receipts absent; platform duplicate check is the next action. Earlier Pi lists and failures remain historical.
+- observed auxiliary failure — First local Python API import under ulimit-v4194304 failed with cannot allocate memory for thread-local data (exit127). Hypothesis: the 4GiB virtual-address limit is below this installed runtime's import requirement. Repeated the import with ulimit-v25165824 and OMP/OPENBLAS/MKL threads1; Python3.10.6/brainpp2.8.6 import passed, exit0. No environment rebuild or GPU operation occurred.
+- pending — Submit once, collect measurements, verify count/sample/CV <=5% and held-out support, then new input generation, actual position schedule, routing review and clean G/E. Keep finite BF16 active error12.6176% visible, cadence off, B unchanged, queue2 and 77/77/519/519. H20064 P CUDA_EVENT/D KERNEL_ONLY still lack non-exact active held-outs.
 
 ## Item 2b original H20064 source complete; actual supplements await sole coverage — 2026-10-30
 

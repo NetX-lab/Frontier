@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Record the resume request: GPU work runs directly without Pi; Codex review at key decisions. |
 | 2026-10-30 | Authorize removal of unused task files and SSH archival of needed large artifacts to personal OSS. |
 | 2026-10-29 | Record the continuation request, ordered Item 5/4/2b work and explicit 64-GPU authorization. |
 | 2026-10-29 | Record the save-and-handoff request; the next session continues from `handoff_prompt.md`. |
@@ -102,6 +103,16 @@
 | 2026-10-16 | Recorded the parallel two-step request: native Grok G1 implementation checkpoint plus a primary multi-GPU NCCL/P2P diagnostic. |
 | 2026-10-16 | Recorded the user's `/grok-implement` command for checkpoint 04A and option a for the queued eight-GPU job. |
 
+
+## [Original Request] Resume without Pi — 2026-10-31
+
+Additional explicit instruction in the current Codex session:
+
+> 你为何需要使用 Pi 的 OpenAI 登录？在codex情况下，当前的执行无需依赖pi，在当前session执行即可（包括rjob的处理）
+
+> resume当前task，继续按照spec和tickets执行。（无需使用pi；关键节点和决策调用codex-review）
+
+The session resumes D31 from the recorded plan and tickets. GPU submission, monitoring and artifact collection run directly from this host through the StepMind Python `RJobBackend` with personal `i-fengyicheng` credentials. This explicit decision replaces the earlier rule that StepMind, RJob and OSS operations go through Pi; the Pi login blocker no longer applies. Key nodes and decisions (numerical admission, routing switch, G/E acceptance) go through `codex-review`. The other constraints still apply: at most 64 non-preemptible `step_main` H200 GPUs, cloud access limited to `/mnt/codesign-exp/ycfeng`, stops only through `rjob_stop.sh` for exact task-owned jobs, and D31.10.
 
 ## [Original Request] Reclaim local disk space — 2026-10-30
 

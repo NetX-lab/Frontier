@@ -1,0 +1,30 @@
+WARNING 19:52:19 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{"gathered_physical_rows": 6131, "training_inputs": 1, "heldout_inputs": 2, "required_count_vectors": 3}
+{
+  "status": "INSUFFICIENT_EVIDENCE",
+  "planning_status": "PASS",
+  "active_heldout_candidates_ready": false,
+  "purpose": "PLANNED_OPERATOR_SUPPLEMENT_ONLY",
+  "case": "h200_64",
+  "role": "PREFILL",
+  "method": "CUDA_EVENT",
+  "queries": 288,
+  "input_count": 5,
+  "training_inputs": 1,
+  "heldout_inputs": 2,
+  "expected_cells": {
+    "train": 72,
+    "heldout": 144
+  },
+  "heldout_pairs": [
+    [
+      "h200_64_prefill_00004_heldout_original",
+      "h200_64_prefill_00004_heldout_source_order"
+    ]
+  ],
+  "support_uses_previous_admitted_models": true,
+  "new_observations_admitted": false,
+  "canonical_position_schedule_coverage": false,
+  "price_publication": false,
+  "next_action": "Measure selected inputs; recheck support using only admitted observations"
+}

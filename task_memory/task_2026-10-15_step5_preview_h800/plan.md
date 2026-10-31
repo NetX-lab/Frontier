@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Collect completed original H20064 supplement stages and execute eight verified packages directly in Codex. |
 | 2026-10-30 | Verify original H20064 source completion and reuse existing L2 shapes; queue actual supplements behind the sole coverage collector. |
 | 2026-10-30 | Archive actual H20032 source-derived stage evidence and the exact five-package Pi submission list; retain original H20064 collection. |
 | 2026-10-30 | Record verified L2 stages, zero-submission OAuth blocker and completed H20032 source/coverage collection. |
@@ -190,15 +191,13 @@ This section replaces every plan section below it. The older sections are kept o
 The reasons are in `review_2026-10-25_mainline_reset.md`, and the decisions are D31 in
 `requirements.md`.
 
-**Immediate continuation (2026-10-30).** Source and CPU changes at clean `16d83e79`, selector `b8600b8a`, and their ordinary reviews are complete. Reuse the passing 77/77 fidelity and 519/519 cache equality results. L2 stage verification is committed at `a909f747`; actual H20032 supplement evidence is committed at `6fdb02ed`.
+**Immediate continuation (2026-10-31).** The current Codex session executes GPU operations directly through the local StepMind Python `RJobBackend` as `i-fengyicheng`; the user explicitly superseded the Pi requirement. Preserve the existing verified packages and original measurements. Source/CPU `16d83e79`, selector `b8600b8a`, 77/77 fidelity and 519/519 cache equality remain complete.
 
-H20032 source02 and its coverage are complete: 128 requests, 917,504 total tokens, 131,072 output tokens and 4,992 forwards. The 129,924 queries have 0 supported queries and 9,702 unique missing native partitions. Three necessary MoE stages passed six original dry runs, with 348 training inputs, 21 held-out inputs and 13,284 planned cells. See `test_report_2026-10-30_item2b_h20032_supplement.md` and `evidence/d31_item2b_h20032_supplement_20261030`.
+Both original source02 inventories and the sole coverage collector are complete. H20032: 128 requests, 4,992 forwards, 129,924 queries, 0 supported and 9,702 unique missing queries; three verified packages plan 13,284 cells. H20064: 128 requests, 4,512 forwards, 275,640 queries, 101,624 supported and 6,064 unique missing queries. Its original continuation reached STAGES_VERIFIED at 2026-10-30T11:52:41.869689Z: 162 training inputs, 17 held-out inputs, 12,888 planned cells and six passing original dry runs. No inventory, coverage, build or dry run was repeated. Report: `test_report_2026-10-31_item2b_h20064_supplement.md`.
 
-The exact ready list and prompt are `/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/{pi_ready_packages01.json,pi_submit_ready01.md}`: two verified L2 packages and three verified H20032 MoE packages, total five non-preemptible H200 GPUs. None was submitted. Current Pi openai login remains expired after the existing HTTP400 invalid_grant. Restore that login, then resume the original Pi session `01a18c5e-dcbe-7424-aa7c-28e6ca3d74ab` with the prepared prompt and duplicate checks. Do not retry refresh, replace providers or repeat completed stage verification.
+The direct ready list is `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`: two L2, three H20032 MoE and three H20064 MoE packages, total eight 1-H200, step_main, non-preemptible jobs. All submission receipts are absent at preparation. Check exact platform duplicates, submit each existing package once from its frozen stage, keep local launchers alive and collect terminal/device/source/CSV evidence. The earlier five-package Pi list remains historical.
 
-Original H20064 session26050 completed with exit0, 128 requests and 4,512 forwards. The existing L2 plans cover all its local linear widths, so no additional L2 stage is needed. See `test_report_2026-10-30_item2b_h20064_source.md` and `evidence/d31_item2b_h20064_source_20261030`. Preserve original collector50581/PID2759170 and its coverage child PID2013904. One CPU continuation, session90070/PID2130621 at `/data/ycfeng/tmp/d31_h20064_supplement_20261030_01`, waits for successful original coverage before selecting and verifying actual missing native stages. Inspect its current state and receipts; never duplicate it or restart either inventory. Add H20064 packages to the GPU list only after their actual stage verification passes.
-
-Native count, samples, CV <=5%, held-out support and actual position-schedule coverage precede new inputs, routing and clean G/E. Missing non-exact active evidence and the finite BF16 active error of 12.6176% remain visible. Keep cadence off, collective B unchanged, PREFILL queue2 and the six deferred topics parked.
+Native count, samples, CV <=5%, held-out support and actual position-schedule coverage precede new inputs, routing and clean G/E. Missing non-exact active evidence and finite BF16 active error 12.6176% remain visible. Keep cadence off, collective B unchanged, PREFILL queue2 and deferred topics parked. No new native timing or G/E admission is claimed.
 
 **Goal.** Frontier simulates Step-5-Preview in PD disaggregation and is compared with the native
 vLLM run on TTFT, TPOT, E2E latency and throughput. The workload is the frozen fixed-length one:

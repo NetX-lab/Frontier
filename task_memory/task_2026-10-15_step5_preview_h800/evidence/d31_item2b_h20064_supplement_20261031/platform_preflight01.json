@@ -1,0 +1,15 @@
+{
+  "queried_at_utc": "2026-10-31T04:00:37.397076+00:00",
+  "host": "kun-workspace-vgen2",
+  "creator_filter": "i-fengyicheng",
+  "pages": 1,
+  "examined_jobs": 284,
+  "duplicate_packages": [],
+  "existing_local_submissions": [],
+  "active_personal_h200_gpus": 0,
+  "active_task_h200_gpus": 0,
+  "requested_gpus": 8,
+  "authorized_gpus": 64,
+  "jobs": [],
+  "status": "PASS"
+}

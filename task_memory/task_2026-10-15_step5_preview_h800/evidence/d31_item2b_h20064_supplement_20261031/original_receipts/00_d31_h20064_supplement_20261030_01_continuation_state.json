@@ -1,0 +1,21 @@
+{
+  "case": "h200_64",
+  "started_at_utc": "2026-10-30T11:27:16.747921+00:00",
+  "purpose": "ORIGINAL_COVERAGE_THEN_ACTUAL_SUPPLEMENT_SELECTION_AND_STAGE",
+  "collector_original_pid": 2759170,
+  "source_original_pid": 2247895,
+  "source_restarted": false,
+  "coverage_repeated": false,
+  "platform_operations": 0,
+  "source": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "state": "STAGES_VERIFIED",
+  "coverage_receipt": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_coverage01_receipt.json",
+  "queries": 275640,
+  "supported_queries": 101624,
+  "missing_unique_queries": 6064,
+  "coverage_completed_at_utc": "2026-10-30T11:52:17.022508+00:00",
+  "finished_at_utc": "2026-10-30T11:52:41.869689+00:00",
+  "verified_stages": 3,
+  "native_timing_verified": false,
+  "admitted": false
+}

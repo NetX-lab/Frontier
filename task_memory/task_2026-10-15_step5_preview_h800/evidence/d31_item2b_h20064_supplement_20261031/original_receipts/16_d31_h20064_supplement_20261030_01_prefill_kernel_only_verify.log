@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "stage": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_kernel_only/stage",
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "source_files": 7731,
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "dry_run_dependency_source": "Current CPU Python environment; staged offline_site is for the Python3.12 worker",
+  "platform_operations": 0,
+  "native_timing_verified": false,
+  "admitted": false
+}

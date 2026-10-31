@@ -1,0 +1,57 @@
+## 1. 规划完成情况
+
+**汇总：** PASS 5｜BLOCKED/FAILED/SKIPPED 1｜TODO 4
+
+| 子任务 | 状态 | 简要依据 |
+| --- | --- | --- |
+| D31 A–D、F 基础运行与输入 | PASS | plan.md 当前主线保留已有执行结果 |
+| Item 3 host correction | PASS | 原 DP4 host profile 与实现完成 |
+| Item 4 queue2 | PASS | w01_q2 已采纳 |
+| Item 4 cadence acceptance | FAILED | E w02 超出允许区间；默认关闭 |
+| Item 2b E/L2/A3/D/C source、review、CPU | PASS | clean16d83e79；77/77 与519/519保留 |
+| 原 source02、coverage、八个补测 package | PASS | H20064 STAGES_VERIFIED；原六次 dry run PASS |
+| 八个 native operator measurements | TODO | 本轮个人 API duplicate check PASS；尚未提交 |
+| 新输入 generation 与 position schedule/routing | TODO | 依赖实际 measurement admission |
+| E 正式校准 | TODO | w01_q2 14/14、最大5.36%，仍为探索结果 |
+| G 最终10%校准与 Item 5 correction | TODO | w01_q2 8/14；集体统计 B 尚未采纳 |
+
+## 2. 偏离检测
+
+**结论：** 未偏移，正常推进。
+**检测窗口：** 13873ee9 至今｜**当前前沿：** 八个已验证 package 的实际补测
+
+| 模式 | 判定 | 依据 |
+| --- | --- | --- |
+| D1 工具打磨 | CLEAR | 只收取已完成回执和准备实际提交；不重复测试或扩充工具 |
+| D2 细节反复重试 | CLEAR | 首次4GiB import失败；明确测试虚拟内存不足假设，24GiB成功 |
+| D3 支线问题修补 | CLEAR | 本轮工作直接支持 Item2b measured coverage |
+| D4 可并行任务停滞 | CLEAR | 八个独立 package 共同准备，并行提交是下一步 |
+| D5 超范围镀金 | CLEAR | 无新增 core、flag 或 fixture |
+| D6 分析空转 | CLEAR | 原 H20064 从等待更新为完成；下一步明确为实际执行 |
+| D7 路线违背 | CLEAR | 最新用户明确取消 Pi；D31.10、资源和云盘约束保留 |
+
+**文档检查：** S5 plan.md immediate continuation、summary.md Next、handoff_prompt.md current continuation 仍要求 Pi 登录、等待已完成 collector，和最新用户指令与原回执冲突。S1–S4、S6 未发现明显缺陷。
+**归因：** 无。
+
+## 3. 纠正建议
+
+**分支：** B：spec/tickets 存在缺陷，先更新文档再继续
+
+**文档更新（先执行）：**
+1. requirements.md：保留已有修改，加入用户当前 Codex 直接执行指令（可直接执行，已完成）。
+2. plan.md、summary.md、progress.md、handoff_prompt.md：替换当前 Pi blocker，记录原 H20064 coverage 与三套 stage 完成及八包列表（可直接执行，已完成）。
+
+**需停止的偏离行为：** 无。
+
+**接下去的路线：**
+1. 八个补测 package：本机个人 Python API duplicate/resource 检查后，各 stage 提交一次 → 完成标志：native CSV/sample/device/source 与平台/container/launcher终态。
+2. 并行：两套 L2 ‖ 三套 H20032 MoE ‖ 三套 H20064 MoE；总8张不可抢占 H200。
+3. admission→新输入→实际 position schedule/routing review→clean G/E；完成标志沿用 plan.md 与 D31 的 gate，不能把 dry run 当作 native 精度证据。
+
+**暂缓事项：** 原六项 deferred → plan.md 暂缓记录。
+
+## 4. 最值得关注的 3 点
+
+1. 当前无需 Pi/OpenAI 登录；直接提交的授权已明确。
+2. 原 H20064 coverage 与三套 stages 已完成，避免重新启动 collector 或构建。
+3. 当前没有新的 native timing admission 或 G/E结果；保留 BF1612.6176%与 active held-out缺口。

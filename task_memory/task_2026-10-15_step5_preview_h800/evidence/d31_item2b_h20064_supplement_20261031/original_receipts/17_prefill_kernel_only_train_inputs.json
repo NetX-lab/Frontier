@@ -1,0 +1,42 @@
+{
+  "schema_version": "moe.position_cyclic.inputs.v1",
+  "routing_runtime_path": "position_cyclic",
+  "purpose": "PLANNED_OPERATOR_SUPPLEMENT_ONLY",
+  "inputs": [
+    {
+      "moe_input_id": "h200_64_prefill_00001",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [],
+          "context_lens": [],
+          "physical_rows": 1,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [],
+          "context_lens": [],
+          "physical_rows": 1,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [],
+          "context_lens": [],
+          "physical_rows": 1,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [],
+          "context_lens": [],
+          "physical_rows": 1,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 4,
+      "moe_prediction_coverage": "operator_curves"
+    }
+  ]
+}

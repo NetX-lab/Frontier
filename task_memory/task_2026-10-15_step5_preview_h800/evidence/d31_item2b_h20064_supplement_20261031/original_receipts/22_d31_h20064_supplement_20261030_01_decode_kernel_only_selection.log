@@ -1,0 +1,60 @@
+WARNING 19:52:19 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{"gathered_physical_rows": 4, "training_inputs": 16, "heldout_inputs": 2, "required_count_vectors": 37}
+{"gathered_physical_rows": 8, "training_inputs": 21, "heldout_inputs": 2, "required_count_vectors": 54}
+{"gathered_physical_rows": 16, "training_inputs": 23, "heldout_inputs": 2, "required_count_vectors": 64}
+{"gathered_physical_rows": 32, "training_inputs": 22, "heldout_inputs": 2, "required_count_vectors": 95}
+{"gathered_physical_rows": 64, "training_inputs": 30, "heldout_inputs": 2, "required_count_vectors": 152}
+{"gathered_physical_rows": 96, "training_inputs": 17, "heldout_inputs": 2, "required_count_vectors": 111}
+{"gathered_physical_rows": 128, "training_inputs": 31, "heldout_inputs": 2, "required_count_vectors": 189}
+{
+  "status": "INSUFFICIENT_EVIDENCE",
+  "planning_status": "PASS",
+  "active_heldout_candidates_ready": false,
+  "purpose": "PLANNED_OPERATOR_SUPPLEMENT_ONLY",
+  "case": "h200_64",
+  "role": "DECODE",
+  "method": "KERNEL_ONLY",
+  "queries": 275280,
+  "input_count": 3481,
+  "training_inputs": 160,
+  "heldout_inputs": 14,
+  "expected_cells": {
+    "train": 11520,
+    "heldout": 1008
+  },
+  "heldout_pairs": [
+    [
+      "h200_64_decode_03480_heldout_original",
+      "h200_64_decode_03480_heldout_source_order"
+    ],
+    [
+      "h200_64_decode_03371_heldout_original",
+      "h200_64_decode_03371_heldout_source_order"
+    ],
+    [
+      "h200_64_decode_03336_heldout_original",
+      "h200_64_decode_03336_heldout_source_order"
+    ],
+    [
+      "h200_64_decode_02961_heldout_original",
+      "h200_64_decode_02961_heldout_source_order"
+    ],
+    [
+      "h200_64_decode_01294_heldout_original",
+      "h200_64_decode_01294_heldout_source_order"
+    ],
+    [
+      "h200_64_decode_00799_heldout_original",
+      "h200_64_decode_00799_heldout_source_order"
+    ],
+    [
+      "h200_64_decode_02133_heldout_original",
+      "h200_64_decode_02133_heldout_source_order"
+    ]
+  ],
+  "support_uses_previous_admitted_models": true,
+  "new_observations_admitted": false,
+  "canonical_position_schedule_coverage": false,
+  "price_publication": false,
+  "next_action": "Measure selected inputs; recheck support using only admitted observations"
+}
