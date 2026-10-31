@@ -1,0 +1,11 @@
+{
+  "verified_at_utc": "2026-10-31T09:13:10.659414+00:00",
+  "status": "PASS",
+  "artifact_hashes_verified": 12,
+  "exact_deleted_paths": 49,
+  "allocated_bytes": 6831812608,
+  "protected_metadata_rechecked": 264,
+  "cleanup_repeated": false,
+  "integration_check_correction": "Initial parent check assumed an event field; actual journal uses one unlinked_at_utc row per deleted path. Corrected only the check, without altering or repeating deletion.",
+  "authority_clarification": "The user authorized task-owned cleanup generally. The main agent selected this exact H20064 slice and sent the completion notice. The retained manifest authority sentence and preparation field expected_final_partitions_from_user attribute these parent decisions imprecisely; they confer no authority. The observed final summary independently verifies 49 partitions."
+}

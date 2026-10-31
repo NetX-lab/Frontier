@@ -30,7 +30,7 @@
 | H20032 original-schedule P/D support and numerical review | PASS | P116/126,D151026/151452;all13 source gaps previously recorded;76 models verified,no new findings. |
 | Compatible input and position-routing release | BLOCKED | Requires qualified consumed-shape coverage and actual position-priced schedule. |
 | Fresh G/E calibration | TODO | No new admitted input generation; retained baseline remains. |
-| Requested parallel cleanup | PASS | After original fit completion,63 new disposable CSVs removed;7,546,957,824 allocated bytes,132 dependencies preserved;prior588 paths excluded; subsequent one-file held-out cleanup frees324.746094MiB with cloud recovery and334 dependencies intact. |
+| Requested parallel cleanup | PASS | After original fit completion,63 new disposable CSVs removed;7,546,957,824 allocated bytes,132 dependencies preserved;prior588 paths excluded; subsequent held-out cleanup frees324.746094MiB;new49-file H20064 cleanup frees6.362621GiB with264 dependencies intact. |
 
 ## 2. 偏离检测
 

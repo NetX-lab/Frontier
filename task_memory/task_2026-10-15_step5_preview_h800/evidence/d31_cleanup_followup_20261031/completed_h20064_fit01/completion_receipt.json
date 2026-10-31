@@ -1,0 +1,83 @@
+{
+  "run_id": "item2b_h20064_decode_kernel_only_20261030_01",
+  "job_name": "exp-1031-120144-176857",
+  "started_at_utc": "2026-10-31T08:04:20.773323+00:00",
+  "status": "ANALYSIS_COMPLETE",
+  "source_entry_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+  "admitted": false,
+  "platform_status": {
+    "phase": "Succeeded",
+    "reason": "RJobSucceeded",
+    "message": "RJob succeeded",
+    "taskStatuses": {
+      "default": {
+        "succeeded": 1,
+        "taskStage": "stepmind-task-stage-1"
+      }
+    },
+    "finishTime": "2026-10-31T05:53:14Z",
+    "taskStage": "stepmind-task-stage-1"
+  },
+  "creator": "i-fengyicheng",
+  "files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "bd5d723121988ee39742366eab24008e2d9ebfc661ca85016d7494bd570df2e1",
+      "bytes": 6055587904,
+      "rows": 11520,
+      "expected_rows": 11520,
+      "method": "KERNEL_ONLY"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "8e66c586073a4ef2088cddc6dfa273788a8f9eaae997a3cfda3b9a04d1be4565",
+      "bytes": 529908004,
+      "rows": 1008,
+      "expected_rows": 1008,
+      "method": "KERNEL_ONLY"
+    }
+  ],
+  "finished_at_utc": "2026-10-31T08:05:27.125550+00:00",
+  "analysis_command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/moe_curve_analysis01.py",
+    "--artifacts-root",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/artifacts",
+    "--train-inputs",
+    "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+    "--heldout-inputs",
+    "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json",
+    "--predictor-options",
+    "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json",
+    "--output-dir",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01",
+    "--device",
+    "h200",
+    "--attention-tp",
+    "8",
+    "--dp-size",
+    "4",
+    "--role",
+    "DECODE",
+    "--expected-samples",
+    "20",
+    "--max-cv",
+    "0.05",
+    "--training-jobs",
+    "4",
+    "--methods",
+    "KERNEL_ONLY"
+  ],
+  "analysis_cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+  "analysis_started_at_utc": "2026-10-31T08:05:27.126434+00:00",
+  "analysis_pid": 982722,
+  "analysis_exit_code": 0,
+  "analysis_finished_at_utc": "2026-10-31T09:04:41.992744+00:00",
+  "analysis_summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/summary.json"
+}

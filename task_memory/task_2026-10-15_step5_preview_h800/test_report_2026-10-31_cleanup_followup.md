@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Retire49 completed H20064 fit intermediates, freeing6831812608 allocated bytes; preserve raw files/models and the active support consumer. |
 | 2026-10-31 | Retire the completed H20032 local held-out duplicate, freeing 340,520,960 allocated bytes; retain training data for production input assembly. |
 | 2026-10-31 | Remove63 completed H20032 fit intermediates, reclaiming7,546,957,824 allocated bytes; retain all raw inputs/models and original H20064/support processes. |
 | 2026-10-31 | Archive eight historical traces and delete twelve obsolete test files; verify853,168,128 allocated bytes reclaimed. |
@@ -11,6 +12,16 @@
 | 2026-10-31 | Correct CPU-consumer lifecycle attribution to the main agent; retain the user's explicit cleanup authorization and all deletion evidence. |
 | 2026-10-31 | Remove 12 additional archived wave/transfer ledger duplicates from one completed fidelity root; record deduplication, recovery, process visibility and preservation checks. |
 | 2026-10-31 | Add the newly active decode-support directory and sole CPU consumer 02 to the protection record; no additional deletion or scan. |
+
+## Completed H20064 fit intermediates at 09:06 UTC
+
+**PASS:49 completed `admitted_*.csv` intermediates removed**, totaling6,831,812,608 allocated bytes (6.362621GiB), after original49/49 fitting ended at09:04:41.992744UTC. Only the immediate `analysis01/KERNEL_ONLY` files in the original H20064 decode result directory were selected. The652 previously removed paths are excluded; no cleanup was repeated.
+
+Worker Raman completed deletion at09:06:23.714424UTC. Both original raw CSVs,98 duration/count PKLs,196 cache entries,49 exact consumer model links and264 protected files remain unchanged. Main integration verifies retained evidence hashes,49 journal paths and allocation totals, all49 absences and264 protected metadata records. The initial parent checker expected an `event` field; this journal instead records `unlinked_at_utc` on each row. Only the checker was corrected. No deletion or underlying result was repeated or changed.
+
+The user authorized task-owned cleanup; the main agent selected the exact slice and sent its completion notice. The retained manifest authority sentence and `expected_final_partitions_from_user` field attribute those parent decisions imprecisely. `parent_integration.json` records this correction; raw deletion evidence is preserved. The completed original summary independently establishes49 partitions.
+
+Full commands, environment, exact manifest, source-use evidence, preservation checks and one-time deletion journal are in `evidence/d31_cleanup_followup_20261031/completed_h20064_fit01/`, including its English `test_report_2026-10-31_completed_h20064_fit01.md`. The executed command was `timeout 60s python3 -B /data/ycfeng/tmp/d31_cleanup_completed_h20064_fit01/complete_cleanup.py` with `ulimit -Sv 31457280`, system Python3.10.6 and main-worktree CWD; exit0/PASS. Do not rerun it. No raw hashing, fit, support query, cloud operation or process control occurred. Original support consumer2504783 and its child continue. This finite cleanup is complete; numerical/support admission remains separate.
 
 ## Completed H20032 held-out duplicate at 08:49 UTC
 

@@ -1,0 +1,133 @@
+{
+  "status": "PASS",
+  "started_at_utc": "2026-10-31T09:06:21.210278+00:00",
+  "finished_at_utc": "2026-10-31T09:06:23.714424+00:00",
+  "deleted_files": 49,
+  "removed_allocated_bytes": 6831812608,
+  "removed_logical_bytes": 6831716579,
+  "deleted_paths": [
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_01_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_02_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_03_moe_input_quantize.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_04_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_05_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_06_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_07_moe_input_quantize.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_08_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_09_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_10_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_11_moe_input_quantize.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_12_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_13_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_14_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_15_moe_input_quantize.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_16_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_17_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_18_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_19_moe_input_quantize.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_20_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_21_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_22_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_23_moe_input_quantize.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_24_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_25_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_26_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_27_moe_input_quantize.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_28_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_29_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_30_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_31_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_32_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_33_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_34_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_35_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_36_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_37_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_38_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_39_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_40_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_41_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_42_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_43_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_44_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_45_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_46_moe_grouped_gemm.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_47_moe_gating_linear.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_48_moe_gating_routing_topk.csv",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/admitted_49_moe_grouped_gemm.csv"
+  ],
+  "protected_files_verified": 264,
+  "raw_files_retained": 2,
+  "retained_model_files": 98,
+  "retained_cache_files": 196,
+  "exact_consumer_links_verified": 49,
+  "original_inputs_retained": true,
+  "analysis_outputs_retained": true,
+  "completion_receipt_unchanged": true,
+  "source_inspection_passed": true,
+  "processes_before": [
+    {
+      "pid": 982724,
+      "exists": false
+    },
+    {
+      "pid": 982722,
+      "exists": false
+    },
+    {
+      "pid": 3634682,
+      "exists": false
+    },
+    {
+      "pid": 2504783,
+      "exists": true,
+      "cmdline": "python3 -u -B /data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py ",
+      "start_ticks": "388801435"
+    },
+    {
+      "pid": 1866973,
+      "exists": true,
+      "cmdline": "timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_decode_support_20261031_01/moe_curve_coverage01.py --inventory-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02 --analysis-dir /data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/model_index --cache-root /data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/model_index --output-dir /data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/support01 ",
+      "start_ticks": "390182629"
+    }
+  ],
+  "processes_after": [
+    {
+      "pid": 982724,
+      "exists": false
+    },
+    {
+      "pid": 982722,
+      "exists": false
+    },
+    {
+      "pid": 3634682,
+      "exists": false
+    },
+    {
+      "pid": 2504783,
+      "exists": true,
+      "cmdline": "python3 -u -B /data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py ",
+      "start_ticks": "388801435"
+    },
+    {
+      "pid": 1866973,
+      "exists": true,
+      "cmdline": "timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_decode_support_20261031_01/moe_curve_coverage01.py --inventory-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02 --analysis-dir /data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/model_index --cache-root /data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/model_index --output-dir /data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/support01 ",
+      "start_ticks": "390182629"
+    }
+  ],
+  "process_control_operations": 0,
+  "gpu_operations": 0,
+  "cloud_operations": 0,
+  "raw_hash_runs": 0,
+  "fit_runs": 0,
+  "support_query_runs": 0,
+  "previous_deletions_replayed": 0,
+  "prior_deleted_path_count": 652,
+  "candidate_manifest": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/completed_h20064_fit01/candidate_manifest.json",
+  "accounting": "Sum of pre-unlink st_blocks * 512 for the exact49 single-link regular files; no host-wide free-space delta claim.",
+  "collector_note": "Original collector3634682 was already absent on the first completion-notice check; this cleanup issued no process-control operation.",
+  "main_documents_modified": false,
+  "git_stage_or_commit": false
+}

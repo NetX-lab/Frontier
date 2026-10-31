@@ -1,0 +1,91 @@
+{
+  "observed_at_utc": "2026-10-31T08:57:42.359265+00:00",
+  "sources": [
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/moe_curve_analysis01.py",
+      "stat": {
+        "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/moe_curve_analysis01.py",
+        "device": 64784,
+        "inode": 201792204,
+        "size": 21636,
+        "allocated_bytes": 24576,
+        "mtime_ns": 1793353840110909725,
+        "ctime_ns": 1793427973316802013,
+        "mode": 33204,
+        "links": 1
+      },
+      "sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+      "purpose": "The analysis writes each admitted CSV for training, then records the corresponding fitted model hash and final output summaries.",
+      "excerpts": [
+        {
+          "start_line": 158,
+          "end_line": 185,
+          "text": "            if identities[\"train\"] != identities[\"heldout\"]:\n                raise ValueError(\"Held-out source/runtime identity differs from training\")\n            admitted = selected[\"train\"].loc[[q[\"admitted\"] for q in qualities[\"train\"]]].copy()\n            partition = dict(method=method.value, operator=operator, **facts[\"row_metadata\"],\n                train_rows=len(selected[\"train\"]), admitted_train_rows=len(admitted),\n                heldout_rows=len(selected[\"heldout\"]), fitted=False)\n            partitions.append(partition)\n            model = None\n            try:\n                if admitted.empty:\n                    raise ValueError(\"No training observations pass sample/CV admission\")\n                validate_moe_curve_feature_counts(admitted, facts)\n                admitted_path = output / f\"admitted_{len(partitions):02d}_{operator}.csv\"\n                admitted.to_csv(admitted_path, index=False)\n                context = dict(cluster_type=str(role), device=replica.device,\n                    model_name=replica.model_name, model_arch=replica.model_config.get_model_arch(),\n                    model_architecture_profile=\"step5\", input_file=str(admitted_path),\n                    operator_facts=facts, step5_generic_compute=replica.model_config)\n                model = manager._train_single_model(name, admitted, features,\n                    f\"time_stats.{operator}.median\", config, training_context=context,\n                    layer_contract=facts[\"layer_contract\"])\n                partition.update(fitted=True, model_hash=model._frontier_model_hash,\n                    measurement_identity=json.loads(model._frontier_measurement_identity),\n                    training_input_ids=sorted(admitted.moe_input_id.unique()))\n            except ValueError as exc:\n                partition[\"error\"] = str(exc)\n            for (_, row), quality in zip(selected[\"heldout\"].iterrows(), qualities[\"heldout\"]):\n                result = dict(method=method.value, operator=operator,"
+        },
+        {
+          "start_line": 310,
+          "end_line": 338,
+          "text": "        raise ValueError(f\"{len(mismatches)} paired-method kernel-count conflicts; no models fitted\")\n    for method, frames in families.items():\n        directory = args.output_dir / method.value\n        directory.mkdir()\n        obs, pred, parts = analyze_family(frames, replica, method, config, directory,\n            expected_samples=args.expected_samples, max_cv=args.max_cv, role=ClusterType[args.role])\n        observations.extend(obs); predictions.extend(pred); partitions.extend(parts)\n        pd.DataFrame(observations).to_csv(args.output_dir / \"observations.csv\", index=False)\n        pd.DataFrame(predictions).to_csv(args.output_dir / \"heldout_predictions.csv\", index=False)\n    pair_rows = compare_heldout_pairs(predictions, args.heldout_pair)\n    pd.DataFrame(pair_rows).to_csv(args.output_dir / \"heldout_pairs.csv\", index=False)\n    count_mismatches = len(mismatches) if paired_methods else None\n    report = dict(input_csv_sha256=hashes, physical_csv_rows=sum(len(v) for v in inputs.values())\n        *len(resolve_routed_layer_groups(replica.model_config))*(args.dp_size+replica.moe_expert_parallel_size)*len(methods),\n        observations=len(observations), admitted_observations=sum(r[\"admitted\"] for r in observations),\n        measurement_methods=[method.value for method in methods],\n        paired_count_check=\"COMPLETE\" if paired_methods else \"NOT_APPLICABLE_SINGLE_METHOD\",\n        paired_count_mismatches=count_mismatches, partitions=partitions,\n        heldout_predictions=len(predictions), heldout_inside=sum(r[\"domain_membership\"] == \"inside\" for r in predictions),\n        heldout_pair_rows=len(pair_rows),\n        heldout_pair_check=\"COMPLETE\" if args.heldout_pair else \"NOT_COLLECTED\",\n        heldout_nonexact_count_predictions=sum(row.get(\"exact_ordered_counts\") is False for row in predictions),\n        heldout_estimated_active_predictions=sum(row.get(\"launch_kind\") == \"active\"\n            and row.get(\"exact_feature_lookup\") is False for row in predictions),\n        canonical_coverage=False, price_publication=False)\n    (args.output_dir / \"summary.json\").write_text(json.dumps(report, indent=2, allow_nan=False))\n    print(json.dumps({k: v for k, v in report.items() if k != \"partitions\"}, indent=2))\n\n"
+        }
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py",
+      "stat": {
+        "path": "/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py",
+        "device": 64784,
+        "inode": 680989892,
+        "size": 8715,
+        "allocated_bytes": 12288,
+        "mtime_ns": 1793423627636372663,
+        "ctime_ns": 1793423627636372663,
+        "mode": 33204,
+        "links": 1
+      },
+      "sha256": "e964833f4f472e46bf801650ca857ec65c7c3391ce947e95c76f339b8901845a",
+      "purpose": "The sole continuation waits for ANALYSIS_COMPLETE/exit0 and references original PKL models through model-index symlinks.",
+      "excerpts": [
+        {
+          "start_line": 43,
+          "end_line": 62,
+          "text": "def inspect(case):\n    receipts = []\n    for run in model_inputs(case):\n        path = run / 'collection.json'\n        if not path.exists():\n            return None, None\n        # The original collector writes this receipt while its fit is in progress.\n        try:\n            record = json.loads(path.read_text())\n        except json.JSONDecodeError:\n            return None, None\n        status = record['status']\n        if status == 'ANALYSIS_COMPLETE':\n            assert record['analysis_exit_code'] == 0\n            assert record['platform_status']['phase'] == 'Succeeded'\n            assert record['creator'] == 'i-fengyicheng'\n            receipts.append(record)\n        elif status.endswith('UNVERIFIED') or 'FAILED' in status:\n            return None, {'case': case, 'status': 'ORIGINAL_ANALYSIS_UNVERIFIED',\n                          'receipt': str(path), 'original_status': status}"
+        },
+        {
+          "start_line": 68,
+          "end_line": 105,
+          "text": "def coverage(case, receipts):\n    work = ROOT / case\n    work.mkdir(exist_ok=False)\n    index = work / 'model_index'\n    index.mkdir()\n    partitions = []\n    sources = []\n    links = {}\n    for run, receipt in zip(model_inputs(case), receipts):\n        analysis = run / 'analysis01'\n        summary_path = analysis / 'summary.json'\n        summary = json.loads(summary_path.read_text())\n        sources.append({'run_id': receipt['run_id'], 'job_name': receipt['job_name'],\n                        'summary': str(summary_path), 'sha256': digest(summary_path)})\n        for part in summary['partitions']:\n            if not part['fitted']:\n                continue\n            original = analysis / part['method'] / 'cache' / f'{part[\"operator\"]}_{part[\"model_hash\"]}.pkl'\n            destination = index / part['method'] / 'cache' / original.name\n            destination.parent.mkdir(parents=True, exist_ok=True)\n            if destination in links:\n                assert digest(original) == links[destination]\n            else:\n                links[destination] = digest(original)\n                destination.symlink_to(original)\n                partitions.append(part)\n    # This index references complete fitted models. It neither refits nor publishes CSVs.\n    (index / 'summary.json').write_text(json.dumps({'partitions': partitions}, indent=2) + '\\n')\n    provenance = {'case': case, 'sources': sources, 'model_index': str(index),\n                  'selected_generation_per_family': 'H20064 PREFILL CE uses the whole follow-up; all other role/families use their original collection',\n                  'heldout_rows_promoted': False, 'models_refitted': False,\n                  'price_publication': False, 'routing_switch': False}\n    (work / 'model_sources.json').write_text(json.dumps(provenance, indent=2) + '\\n')\n    command = ['timeout', '7200s', PYTHON, '-u', '-B', str(ENTRY),\n               '--inventory-dir', str(Path('/data/ycfeng/tmp/d31_inventory_20261030') / f'{case}_source02'),\n               '--analysis-dir', str(index), '--cache-root', str(index),\n               '--output-dir', str(work / 'support01')]\n    env = os.environ.copy()"
+        }
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_decode_support_20261031_01/moe_curve_coverage01.py",
+      "stat": {
+        "path": "/data/ycfeng/tmp/d31_decode_support_20261031_01/moe_curve_coverage01.py",
+        "device": 64784,
+        "inode": 680989893,
+        "size": 15810,
+        "allocated_bytes": 16384,
+        "mtime_ns": 1793423627636372663,
+        "ctime_ns": 1793423627636372663,
+        "mode": 33204,
+        "links": 1
+      },
+      "sha256": "af0138d3923ab28a35e3741c694c6a56733a9aad2f20739ca9775d9dec343b49",
+      "purpose": "Coverage prohibits training and loads the PKL named by each completed partition, without reopening admitted CSVs.",
+      "excerpts": [
+        {
+          "start_line": 35,
+          "end_line": 55,
+          "text": "class CurveCoveragePredictor(SklearnMoEExecutionTimePredictor):\n    \"\"\"Reuse runtime selection without initializing prices or training models.\"\"\"\n\n    def __init__(self, replica, role, config, manager):\n        self._replica_config = replica\n        self._model_config = replica.model_config\n        self._cluster_type = role\n        self._model_manager = manager\n        self._config = config\n        self.requires_forward_start_agreement = True\n        path = resolve_measurement_input_paths(config, self._event_measurement_type_for_replica(),\n            device=replica.device, model=MODEL, network_device=replica.network_device)\n        self._two_stream_eager_pricing = uses_two_stream_eager_pricing(\n            config, path.cpu_overhead, sys_arch=global_vars.get_sys_arch(), replica_config=replica)\n\n    def _get_grid_search_params(self):\n        raise AssertionError(\"Coverage inspection must not train models\")\n\n    def _get_estimator(self):\n        raise AssertionError(\"Coverage inspection must not train models\")\n"
+        },
+        {
+          "start_line": 66,
+          "end_line": 89,
+          "text": "def load_models(analysis, cache_root, manager):\n    \"\"\"Register only the already admitted fitted models, retaining native identity.\"\"\"\n    receipts = []\n    for part in analysis[\"partitions\"]:\n        if not part[\"fitted\"]:\n            continue\n        method = MeasurementType(part[\"method\"])\n        path = cache_root / method.value / \"cache\" / f'{part[\"operator\"]}_{part[\"model_hash\"]}.pkl'\n        with path.open(\"rb\") as stream:\n            model = pickle.load(stream)\n        measured = PredictionModelRegistry._measurement_identity(model)\n        binding = PredictionModelRegistry._native_measurement_binding(measured)\n        selected = binding[\"selected_native_metadata\"]\n        if (model._frontier_model_hash != part[\"model_hash\"]\n                or measured[\"measurement_type\"] != method.value\n                or selected[\"gathered_physical_rows\"] != part[\"gathered_physical_rows\"]\n                or selected[\"moe_layer_ids\"] != part[\"moe_layer_ids\"]\n                or selected[\"moe_prediction_coverage\"] != \"operator_curves\"):\n            raise ValueError(\"Cached model differs from its completed admission partition\")\n        manager._active_measurement_type = method\n        manager._store_model_precision(part[\"operator\"], measured[\"operator_precision\"], model)\n        receipts.append(dict(path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest(),\n            model_hash=model._frontier_model_hash, method=method.value, operator=part[\"operator\"],\n            selected_native_metadata=selected, layer_identity=model._frontier_layer_cache_identity))"
+        }
+      ]
+    }
+  ],
+  "consumer_reopens_admitted_csv": false,
+  "analysis_or_support_executed": false
+}

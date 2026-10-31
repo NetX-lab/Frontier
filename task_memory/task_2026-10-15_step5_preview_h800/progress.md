@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete49-file H20064 intermediate cleanup after original fitting; preserve264 dependencies and the existing support query. |
 | 2026-10-31 | Complete reviewed H20064 original fit and start the same consumer's full P/D support; no original work repeated. |
 | 2026-10-31 | Remove one completed H20032 held-out local duplicate with its cloud recovery record; preserve production training source. |
 | 2026-10-31 | Complete original H20032 full-fit/P-D support and independent review; retain original H20064 fitting and all existing admission gaps. |
@@ -290,6 +291,12 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## H20064 completed-fit cleanup — 2026-10-31
+
+- completed — Raman removes49 exact admitted CSVs at09:06:21–09:06:23UTC, freeing6831812608 allocated bytes (6.362621GiB). Both raw CSVs,98 model PKLs,196 cache entries,49 consumer links and264 protected files remain. Main integration verifies evidence hashes,49 journal paths/allocation totals and264 metadata records. Prior652 deletions excluded; no raw hash,fit,support,cloud action or process control repeated. Exact scope/commands: `test_report_2026-10-31_cleanup_followup.md`, evidence `completed_h20064_fit01/`.
+- completed — Integration clarifies parent-owned slice selection/completion notice under the user's general cleanup authorization, correcting imprecise attribution in retained preparation metadata. It also fixes only the parent journal checker to use the actual `unlinked_at_utc` schema. Raw deletion evidence remains unchanged.
+- in-progress — Original H20064 support1866974 continues under consumer2504783. Finite numerical review is committed as91b26072; no new clean G/E result or input publication.
 
 ## H20064 original finite numerical review complete — 2026-10-31
 
