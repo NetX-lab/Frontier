@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "completed_at_utc": "2026-10-31T05:01:29.424987+00:00",
+  "host": "kun-workspace-vgen2",
+  "python_executable": "/usr/bin/python3",
+  "python_version": "3.10.6",
+  "deleted_files": 12,
+  "logical_bytes": 749224204,
+  "allocated_bytes": 749256704,
+  "all_deleted_paths_absent": true,
+  "all_archive_member_bindings_match": true,
+  "protected_paths_verified": 259,
+  "original_launchers_verified": [
+    {
+      "pid": 1352257,
+      "start_ticks": 388363783
+    },
+    {
+      "pid": 1468449,
+      "start_ticks": 388408597
+    }
+  ],
+  "prior_deleted_paths_excluded": 384,
+  "prior_cleanup_repeated": false,
+  "recursive_temp_or_disk_scan": false,
+  "new_archive_or_upload": false,
+  "changed_durable_paths": [
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_current_20261031/archive_check.json",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_current_20261031/cleanup_current.py",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_current_20261031/deleted_files.jsonl",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_current_20261031/deletion_receipt.json",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_current_20261031/process_snapshot.json",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_current_20261031/restoration_index.json",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_current_20261031/validation.json",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_storage_cleanup_current.md"
+  ],
+  "removed_scratch_paths": [
+    "/data/ycfeng/tmp/d31_fidelity_dfi/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_dfi/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_dfi/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_dfi/candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_dfi/candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_dfi/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_kvz/candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_kvz/candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_kvz/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_wave/candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_wave/candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_wave/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl"
+  ],
+  "report_sha256": "3dfb84adf24f4cb0cb71325798fae194011335ae9c5cd5922b320dd309b34aa8",
+  "limits": "No full active-tree hashing, extraction test, platform inspection or future-use claim."
+}

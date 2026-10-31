@@ -1,0 +1,32 @@
+{
+  "all_deleted_paths_absent": true,
+  "allocated_bytes": 749256704,
+  "available_bytes_after": 182501203968,
+  "deleted_files": [
+    "/data/ycfeng/tmp/d31_fidelity_dfi/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_dfi/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_kvz/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_wave/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_dfi/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_dfi/candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_kvz/candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_wave/candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_dfi/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_dfi/candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_kvz/candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+    "/data/ycfeng/tmp/d31_fidelity_wave/candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl"
+  ],
+  "launchers_after": [
+    {
+      "pid": 1352257,
+      "start_ticks": 388363783
+    },
+    {
+      "pid": 1468449,
+      "start_ticks": 388408597
+    }
+  ],
+  "logical_bytes": 749224204,
+  "protected_paths_verified": 259,
+  "timestamp_utc": "2026-10-31T05:00:08.116364+00:00"
+}

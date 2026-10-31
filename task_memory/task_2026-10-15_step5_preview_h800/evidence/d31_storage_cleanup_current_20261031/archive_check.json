@@ -1,0 +1,20 @@
+{
+  "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+  "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+  "compressed_bytes": 63899798,
+  "inode": 19153935,
+  "mtime_ns": 1793336033229466814,
+  "timestamp_utc": "2026-10-31T05:00:03.111970+00:00",
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "shai-ycfeng",
+    "ulimit -Sv 31457280\ntimeout 60s python3 -c 'import hashlib,json,os,stat\nfrom pathlib import Path\np=Path(\"/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz\")\na=p.stat()\nassert stat.S_ISREG(a.st_mode)\nh=hashlib.sha256()\nwith p.open(\"rb\") as f:\n    for block in iter(lambda:f.read(4*1024*1024),b\"\"):\n        h.update(block)\nb=p.stat()\nassert (a.st_ino,a.st_size,a.st_mtime_ns,a.st_ctime_ns)==(b.st_ino,b.st_size,b.st_mtime_ns,b.st_ctime_ns)\nprint(json.dumps({\"archive\":str(p),\"archive_sha256\":h.hexdigest(),\"compressed_bytes\":a.st_size,\"inode\":a.st_ino,\"mtime_ns\":a.st_mtime_ns}))\n'"
+  ],
+  "exit_code": 0,
+  "stderr": "",
+  "complete_member_verification": "Reused unchanged-archive proof from the prior 1065-member receipt; no new archive or upload."
+}
