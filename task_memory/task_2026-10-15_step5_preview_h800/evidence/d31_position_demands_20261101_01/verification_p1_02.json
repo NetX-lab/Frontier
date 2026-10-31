@@ -1,0 +1,215 @@
+{
+  "status": "PASS",
+  "verified_at_utc": "2026-10-31T16:31:03.224968+00:00",
+  "purpose": "BOUNDED_OBSERVER_P1_FAULT_INJECTION",
+  "entry": "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py",
+  "entry_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "verification_script": "/data/ycfeng/tmp/d31_position_demands_20261101_01/verify_observer_p1_02.py",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "checks": [
+    {
+      "name": "load_success",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 0
+    },
+    {
+      "name": "load_original_exception",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 0
+    },
+    {
+      "name": "load_return_with_write_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "load_return_with_flush_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "load_return_with_save_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "position_success",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 0
+    },
+    {
+      "name": "position_original_exception",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 0
+    },
+    {
+      "name": "position_return_with_write_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "position_original_exception_with_write_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "position_return_with_flush_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "position_original_exception_with_flush_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "position_return_with_save_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "position_original_exception_with_save_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 2
+    },
+    {
+      "name": "position_return_with_context_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "position_original_exception_with_context_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "operator_success",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 0
+    },
+    {
+      "name": "operator_original_exception",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 0
+    },
+    {
+      "name": "operator_return_with_write_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "operator_original_exception_with_write_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "operator_original_exception_with_flush_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "operator_original_exception_with_save_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "operator_return_with_context_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 2
+    },
+    {
+      "name": "operator_original_exception_with_context_failure",
+      "status": "PASS",
+      "original_delegations": 1,
+      "recording_failures": 1
+    },
+    {
+      "name": "nested_original_operator_rejection_not_overwritten",
+      "status": "PASS"
+    },
+    {
+      "name": "late_stream_close_failure_invalidates_coverage",
+      "status": "PASS"
+    },
+    {
+      "name": "refuse_fit_production_signature",
+      "parameters": [
+        "self",
+        "execution_time_predictor_config"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "record_load_production_signature",
+      "parameters": [
+        "self",
+        "model_name",
+        "df",
+        "feature_cols",
+        "target_col",
+        "execution_time_predictor_config",
+        "training_context",
+        "persist_exact_lookup",
+        "layer_contract"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "record_position_production_signature",
+      "parameters": [
+        "self",
+        "batch",
+        "lane",
+        "layer_id",
+        "include_attention",
+        "include_stage_owned",
+        "pipeline_stage"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "record_operator_production_signature",
+      "parameters": [
+        "self",
+        "model_name",
+        "features",
+        "context",
+        "native_binding",
+        "gathered_width",
+        "ordered_counts",
+        "all_dummy"
+      ],
+      "status": "PASS"
+    },
+    {
+      "name": "observer_and_consumer_syntax",
+      "status": "PASS"
+    }
+  ],
+  "passed": 30,
+  "simulator_executed": false,
+  "fits_executed": false,
+  "limit": "Constructed wrapper faults; not actual position coverage or initialization evidence"
+}

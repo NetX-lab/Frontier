@@ -1,0 +1,24 @@
+{
+  "status": "RUNNING",
+  "pid": 119660,
+  "started_at_utc": "2026-10-31T16:32:35.862048+00:00",
+  "purpose": "SOLE_ORIGINAL_INITIALIZER_CONSUMER",
+  "original_fits_restarted": false,
+  "entry": "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py",
+  "entry_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "consumer_sha256": "814202ec54146448a8c5cdcdacfc17a6e3451cf8aaef28433eaf393a33a23063",
+  "cases": {
+    "h200_32": {
+      "status": "WAITING_FOR_ORIGINAL",
+      "original_pid": 3691163,
+      "original_result": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/state01.json",
+      "last_original_wait_at_utc": "2026-10-31T16:34:35.981914+00:00"
+    },
+    "h200_64": {
+      "status": "WAITING_FOR_ORIGINAL",
+      "original_pid": 3691192,
+      "original_result": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/state01.json",
+      "last_original_wait_at_utc": "2026-10-31T16:34:35.985893+00:00"
+    }
+  }
+}

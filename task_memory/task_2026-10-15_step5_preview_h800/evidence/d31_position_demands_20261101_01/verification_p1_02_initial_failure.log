@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/verify_observer_p1_02.py", line 148, in <module>
+    check(kind + '_return_with_' + fault + '_failure', kind, stream_fault=fault)
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/verify_observer_p1_02.py", line 125, in check
+    assert observer.state['recording_failures'], name
+AssertionError: operator_return_with_flush_failure

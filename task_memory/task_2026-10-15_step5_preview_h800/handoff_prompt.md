@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Preserve original cache generation and sole reviewed Simulator consumer; close both observer P1 findings. |
 | 2026-10-31 | Replace completed support lifecycles with sole active exact-config normal initialization. |
 | 2026-10-31 | Verify lowercase role input paths and first new cache keys; retain all models/support and zero-byte cleanup receipt. |
 | 2026-10-31 | Close all six candidate fits/reviews; record exact-path failure and two active support consumers. |
@@ -108,7 +109,21 @@ The sections below preserve prior records only; their process-preservation and n
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — eight verified packages, direct Codex execution (2026-10-31)
+## Current continuation — reviewed actual Simulator observation (2026-11-01)
+
+Main worktree remains `/data/ycfeng/Frontier/.worktrees/step5-preview`, branch `feat/step5-preview`; candidate source stays clean at `cabcff41` in `step5-d31-gating-physical-20261031`. Both original `normal_init02` manager/cache-generation processes remain active: H20032 PID3691163/session35284 and H20064 PID3691192/session29428. Their exact options02, normal manager and new caches are unchanged. Do not restart them, six completed model fits, either support02, or77/77 fidelity.
+
+The actual Simulator observation design and implementation are independently accepted. Both P1 findings are closed, with 30 direct exception-injection/signature/syntax checks passing: original calls delegate once and retain their return/error; recording failures invalidate observation and coverage; position binding errors retain actual role/layer/EP/ordered counts before context restoration and do not invent operator queries. Durable report/evidence: `test_report_2026-11-01_item2b_position_demands.md` and `evidence/d31_position_demands_20261101_01/`.
+
+The sole consumer is already running as PID119660/tool3324, script `/data/ycfeng/tmp/d31_position_demands_20261101_01/consume_normal_init01.py`, log `consumer01.log`, live state `consumer01/state01.json`. It started at2026-10-31T16:32:35Z and binds observer SHA256 `fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1`. It waits for the original PIDs, then runs exactly one `runtime01` observation per COMPLETE manager result, keeping the same exact cache. Do not edit the observer after consumer start or launch another consumer/runtime. Monitor its terminal outputs. A cache miss stops at estimator creation; no refitting or relabeling is allowed by this diagnostic. Initialization failure leaves forward/pricing/coverage unverified; a runtime rejection retains only its successful prefix and first actual rejected context.
+
+Completed evidence stays unchanged: candidate2205/2219 qualified/supported,max7.347796%,count mismatch0; fidelity77/77 and519/519 cache names identical. Balanced support is150925/151578 and289871/292824, with all19/10 missing keys and whole-frame exclusions retained. No new G/E: G remainsw01_q2,8/14 at10%; E14/14,max5.36%,exploratory. Queue2 admitted,cadenceoff,collectiveB unchanged,D31.10 mandatory.
+
+Next: consume original manager terminal results -> inspect actual Simulator initialization/position demands -> preserve or resolve only supported input gaps -> actual complete position coverage -> routing review -> clean G/E. PREFILL/source96/L2 limits and closed CV diagnostics remain explicit. New parallel cleanup is complete with no safe candidate,0 deleted/0 allocated bytes freed; receipt `/data/ycfeng/tmp/d31_cleanup_20261101_02/cleanup_receipt.json`. Do not rescan prior sparse logs or protected caches.
+
+GPU operations run directly in this Codex session through local personal StepMind `RJobBackend`, with no Pi login. At most64 non-preemptible step_main H200; stop only exact task-owned jobs via `rjob_stop.sh`; cloud access only personal ycfeng directories. Preserve unrelated position_routing/.pi/.cortexkit/attention_census.py edits. Runtime Python is `/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python`; large commands use30GiB virtual-memory limits and timeout, scratch stays `/data/ycfeng/tmp`.
+
+## Historical continuation — eight verified packages, direct Codex execution (2026-10-31)
 
 **Immediate continuation (2026-10-31).** The current Codex session executes GPU operations directly through the local StepMind Python `RJobBackend` as `i-fengyicheng`; the user explicitly superseded the Pi requirement. Preserve the existing verified packages and original measurements. Source/CPU `16d83e79`, selector `b8600b8a`, 77/77 fidelity and 519/519 cache equality remain complete.
 

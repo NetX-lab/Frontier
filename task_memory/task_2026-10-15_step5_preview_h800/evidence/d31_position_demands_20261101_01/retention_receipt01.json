@@ -1,0 +1,92 @@
+{
+  "status": "PASS",
+  "retained_at_utc": "2026-10-31T16:34:53.089241+00:00",
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/observe_runtime01.py",
+      "sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+      "bytes": 17198
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01_before_p1_fix.py",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/observe_runtime01_before_p1_fix.py",
+      "sha256": "6677e7c42f2e4aea7c2b60cafa791115987b88cd607312715e3f1fcc690ca563",
+      "bytes": 14240
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/consume_normal_init01.py",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/consume_normal_init01.py",
+      "sha256": "814202ec54146448a8c5cdcdacfc17a6e3451cf8aaef28433eaf393a33a23063",
+      "bytes": 5038
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/verify_observer_p1_02.py",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/verify_observer_p1_02.py",
+      "sha256": "8a1e981bef6bd3efa26f85deb99c1406b19ceb2e3a13b29df8446dd344f2788b",
+      "bytes": 11386
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/verification_p1_02.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/verification_p1_02.json",
+      "sha256": "29f23935af3186c30353d342ab3c1cb7d9d44881cb97d169c560d1bfdd13bb9c",
+      "bytes": 5535
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/verification_p1_02.log",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/verification_p1_02.log",
+      "sha256": "471482ec6e44694c1afa5375e4ce488794e8c2a1ea6ed38331e4f0f07959a3a5",
+      "bytes": 117
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/verification_p1_02_initial_failure.log",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/verification_p1_02_initial_failure.log",
+      "sha256": "e3a4b15e562457a057d95732ac5c47b4f095e9ca2645b2bf05b13f29bc26af3e",
+      "bytes": 432
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/entry_verification01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/entry_verification01.json",
+      "sha256": "269742701b69a387d054aff6ed18e5d13eb0cc0884af6f54e06b76809cdee802",
+      "bytes": 1617
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/command_preparation01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/command_preparation01.json",
+      "sha256": "6a62ee4c7e06d114b992acd043817465f6b9ac77b183fe59577f71aa11e647e5",
+      "bytes": 2475
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/design_review01.md",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/design_review01.md",
+      "sha256": "53fe00aa9954b0a83bb843d31abdcf01f3ace000d41c853aa2453058714ad226",
+      "bytes": 3444
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/implementation_review01.md",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/implementation_review01.md",
+      "sha256": "3184efb6027a275a9ef84f5918f0b8222aa074d32ca3779df5ef6f01a730abec",
+      "bytes": 3186
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/implementation_review02.md",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/implementation_review02.md",
+      "sha256": "e0098c149a08424ebc3b8de9e62a6a6cbb9e460dfa7826f8096a1dc440c7a778",
+      "bytes": 2017
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/state01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/h200_32_normal_init02_running_snapshot.json",
+      "sha256": "5427ca8922695d4f8f9f9f6d7f2a06f33768f13ae7f9184d86e8a2c6f05936aa",
+      "limitation": "Running snapshot only; live source owns terminal status"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/state01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/h200_64_normal_init02_running_snapshot.json",
+      "sha256": "81539d9e25c772ea999ce174eff1bbab351acfc54cfec4bd854d18e952cb7fed",
+      "limitation": "Running snapshot only; live source owns terminal status"
+    }
+  ],
+  "live_consumer": "/data/ycfeng/tmp/d31_position_demands_20261101_01/consumer01/state01.json",
+  "limit": "Static observer verification and live initializer snapshots; no Simulator or pricing coverage result yet"
+}

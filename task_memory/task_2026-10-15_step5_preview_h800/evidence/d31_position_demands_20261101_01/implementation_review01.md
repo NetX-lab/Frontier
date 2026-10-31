@@ -1,0 +1,15 @@
+# IMPLEMENTATION_BLOCKED
+
+Date: 2026-11-01. Independent static review of `/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py` (236 lines), against the accepted observation design. Two blocking findings; no framework or additional test campaign is requested.
+
+1. **P1 — Recording failures can replace the original return or exception.** Entry lines 95–102 and 164–175 perform unprotected recording after a successful original call. Lines 158–162 write, flush and save while handling an original operator exception, before the bare re-raise. A recording exception at these statements escapes instead of the original result/error; the outer handler at lines 213–217 then reports the recorder's error as the run failure. Source bookkeeping at lines 106–135 can also stop execution before delegation. This violates the requested transparent recorder contract.
+
+   **Minimum correction:** isolate recorder bookkeeping and writes locally from the original calls. Delegate each original call exactly once, return its unchanged value, and re-raise its original exception even when recording fails. Keep recording failures distinct from `first_rejection`; mark affected evidence unverified and prevent a coverage claim if required observation evidence was not retained. No prediction fallback or new logging framework is needed.
+
+2. **P1 — A strict position binding rejection loses its active lane context.** Entry lines 136–143 delegate the position call and then clear `current` without recording its exception. Production `frontier/execution_time_predictor/step5_moe_curves.py:137–148` can reject DP rows, graph mode or the unique native binding before reaching `_predict_step5_ffn_operator`. Consequently, entry lines 157–163 never execute, `first_rejection` remains `None`, and the active layer, EP rank and ordered counts exist only in the cleared `current`. The outer handler retains a generic original error/traceback; the forward/input files retain source geometry, but neither retains that rejected lane context.
+
+   **Minimum correction:** catch the original position-call exception before restoring `current`. If no operator rejection is already recorded, retain its actual position context and original type/message as a position/binding rejection, then bare re-raise. Do not invent an operator query for a failure before operator selection. Use the protected recording required by finding 1.
+
+No additional blocker was found in the completed-initializer prerequisite, unchanged cache/path checks, estimator-creation refusal, or request count/unique-ID/per-row trace-token checks. The inspected shared-manager fit path reaches estimator creation before fitting. Current success flow requires normal runtime return and completed-request verification before setting coverage; initialization/query failure does not enter that success branch. Admission/publication remain false.
+
+The supplied signature/syntax and command-preparation PASS artifacts were read. No observer, cache consumer, GPU, support, fidelity or model execution was run; repository files were not modified. This report is the only new file. Runtime coverage remains unverified.

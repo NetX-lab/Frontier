@@ -1,0 +1,222 @@
+{
+  "status": "COMPLETE_NO_SAFE_CANDIDATE_IN_BOUNDED_SCOPE",
+  "inspection_started_at_local": "2026-11-01T00:26:59.582394+08:00",
+  "receipt_created_at_utc": "2026-10-31T16:29:40.754329+00:00",
+  "authority": "Current explicit user request: bounded parallel D31 cleanup only; remove only new obsolete large files after the prior receipt. Protect original normal_init02, both specified PIDs, and position-demands artifacts. No repository changes or GPU operations.",
+  "previous_receipt": "/data/ycfeng/tmp/d31_cleanup_20261101_01/cleanup_receipt.json",
+  "previous_receipt_files_read_before_candidate_selection": [
+    "/data/ycfeng/tmp/d31_cleanup_20261101_01/check_progress_receipt.md",
+    "/data/ycfeng/tmp/d31_cleanup_20261101_01/cleanup_receipt.json",
+    "/data/ycfeng/tmp/d31_cleanup_20261101_01/inspection_receipt.json"
+  ],
+  "cutoff_utc": "2026-10-31T16:07:34.706893+00:00",
+  "cutoff_local": "2026-11-01T00:07:34.706893+08:00",
+  "selection": {
+    "allocation_formula": "st_blocks * 512",
+    "strict_threshold_allocated_bytes": 67108864,
+    "threshold_source": "Inherited from the previous cleanup receipt.",
+    "metadata_prefilter": "Unprotected immediate entries only, with mtime_ns or ctime_ns later than the previous receipt. Neither timestamp alone proves creation, completion, ownership, or obsolescence.",
+    "required_evidence_for_deletion": [
+      "Exact current D31 task ownership and creation after the cutoff",
+      "Explicit completed pytest/joblib execution with exact completion evidence",
+      "Obsolete temporary derived payload, with no current or future use identified",
+      "Allocated bytes above the inherited large-file threshold",
+      "Retained logs identifying the completed execution",
+      "Outside every protected path and earlier cleaned or sparse-log exclusion"
+    ],
+    "safe_candidates": [],
+    "candidate_path_status_allocated_bytes_deletion_reason_records": [],
+    "stop_reason": "Zero post-receipt candidate entries in the known task roots; stop after the bounded discovery pass. No expanded or repeated scan."
+  },
+  "inspection": [
+    {
+      "path": "/data/ycfeng/tmp",
+      "entry_limit": 4096,
+      "entries_seen": 4096,
+      "metadata_checked": 0,
+      "post_receipt_entries": 0,
+      "excluded_before_stat": 0,
+      "truncated": true,
+      "status": "BOUNDED_NAME_DISCOVERY_INCOMPLETE",
+      "allocated_bytes": null,
+      "allocation_measurement": "No recursive allocation measurement; immediate metadata only. No payload was selected.",
+      "subtrees_opened": 0,
+      "deleted": false,
+      "deletion_reason": null,
+      "retention_reason": "No newly produced task-owned obsolete large payload with explicit completion and retained logs was identified in this bounded inspection."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest",
+      "entry_limit": 256,
+      "entries_seen": 57,
+      "metadata_checked": 57,
+      "post_receipt_entries": 0,
+      "excluded_before_stat": 0,
+      "truncated": false,
+      "status": "NO_POST_RECEIPT_IMMEDIATE_ENTRY",
+      "allocated_bytes": null,
+      "allocation_measurement": "No recursive allocation measurement; immediate metadata only. No payload was selected.",
+      "subtrees_opened": 0,
+      "deleted": false,
+      "deletion_reason": null,
+      "retention_reason": "No newly produced task-owned obsolete large payload with explicit completion and retained logs was identified in this bounded inspection."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_input_integration_20261031_01",
+      "entry_limit": 128,
+      "entries_seen": 6,
+      "metadata_checked": 4,
+      "post_receipt_entries": 0,
+      "excluded_before_stat": 0,
+      "truncated": false,
+      "status": "NO_POST_RECEIPT_UNPROTECTED_IMMEDIATE_ENTRY",
+      "allocated_bytes": null,
+      "allocation_measurement": "No recursive allocation measurement; immediate metadata only. No payload was selected.",
+      "subtrees_opened": 0,
+      "deleted": false,
+      "deletion_reason": null,
+      "retention_reason": "No newly produced task-owned obsolete large payload with explicit completion and retained logs was identified in this bounded inspection."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32",
+      "entry_limit": 128,
+      "entries_seen": 14,
+      "metadata_checked": 6,
+      "post_receipt_entries": 0,
+      "excluded_before_stat": 8,
+      "truncated": false,
+      "status": "NO_POST_RECEIPT_UNPROTECTED_IMMEDIATE_ENTRY",
+      "allocated_bytes": null,
+      "allocation_measurement": "No recursive allocation measurement; immediate metadata only. No payload was selected.",
+      "subtrees_opened": 0,
+      "deleted": false,
+      "deletion_reason": null,
+      "retention_reason": "No newly produced task-owned obsolete large payload with explicit completion and retained logs was identified in this bounded inspection."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64",
+      "entry_limit": 128,
+      "entries_seen": 14,
+      "metadata_checked": 6,
+      "post_receipt_entries": 0,
+      "excluded_before_stat": 8,
+      "truncated": false,
+      "status": "NO_POST_RECEIPT_UNPROTECTED_IMMEDIATE_ENTRY",
+      "allocated_bytes": null,
+      "allocation_measurement": "No recursive allocation measurement; immediate metadata only. No payload was selected.",
+      "subtrees_opened": 0,
+      "deleted": false,
+      "deletion_reason": null,
+      "retention_reason": "No newly produced task-owned obsolete large payload with explicit completion and retained logs was identified in this bounded inspection."
+    }
+  ],
+  "protection": {
+    "pids": [
+      3691163,
+      3691192
+    ],
+    "pid_protection": "Unconditional per current user instruction. No /proc reads, signals, control, or GPU inspections in this pass.",
+    "paths": [
+      "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02",
+      "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02",
+      "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02.log",
+      "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02.log",
+      "/data/ycfeng/tmp/d31_position_demands_20261101_01",
+      "/data/ycfeng/tmp/d31_gate_physical_20261031_01"
+    ],
+    "normal_init02_protection": "All descendants, including inputs/cache/joblib/logs, and both adjacent normal_init02.log files excluded before stat or traversal.",
+    "other_integration_exclusions_before_stat": [
+      "normal_init*",
+      "inputs*",
+      "predictor_options*"
+    ],
+    "additional_protection": [
+      "All models",
+      "Native raw ground truth",
+      "support",
+      "evidence",
+      "fidelity",
+      "Other sessions",
+      "Worktrees and repository files",
+      ".pi",
+      ".cortexkit",
+      "position_routing"
+    ],
+    "protected_payload_stat_or_read_operations": 0
+  },
+  "reused_exclusions": {
+    "previous_sparse_zero_allocation_paths_source": "/data/ycfeng/tmp/d31_cleanup_20261101_01/cleanup_receipt.json:reused_exclusions.previous_sparse_zero_allocation_paths",
+    "previous_sparse_zero_allocation_path_count": 12,
+    "previous_sparse_paths_stat_or_read_this_pass": 0,
+    "already_cleaned_pytest_roots": [
+      "/data/ycfeng/tmp/d31_pytest/gating_physical01",
+      "/data/ycfeng/tmp/d31_pytest/gating_physical_runtime01",
+      "/data/ycfeng/tmp/d31_pytest/gating_physical_regression01",
+      "/data/ycfeng/tmp/d31_pytest/gating_physical_runtime02"
+    ],
+    "already_cleaned_roots_stat_or_read_this_pass": 0,
+    "historical_subtrees_opened": 0,
+    "historical_closed_cleanup_paths_rechecked": 0
+  },
+  "result": {
+    "released_allocated_bytes": 0,
+    "deleted_paths": [],
+    "deleted_files": 0,
+    "deleted_directories": 0,
+    "uploaded_files": 0,
+    "ssh_commands": 0,
+    "rm_or_unlink_commands": 0,
+    "gpu_commands": 0,
+    "process_inspection_or_control_commands": 0,
+    "repository_file_reads": 0,
+    "repository_or_task_record_writes": 0,
+    "git_or_worktree_commands": 0,
+    "new_test_runs": 0,
+    "new_large_test_files": 0
+  },
+  "cloud_storage": {
+    "permitted_transport_and_scope": "ssh shai-ycfeng; /mnt/ws-jfs/ycfeng only",
+    "inspected": false,
+    "reason": "No exact post-receipt cloud candidate with task ownership and completion evidence was identified; no SSH scan or upload was required."
+  },
+  "verification_limits": [
+    "Temporary-root discovery was capped at 4096 immediate entry names and reached that cap; no D31 entry appeared within that window and no metadata or contents of other-session files were read.",
+    "Known D31 roots were inspected once at immediate-entry level only. Parent timestamps cannot prove that historical descendants are unchanged.",
+    "No new candidate means no completed pytest/joblib logs or payload needed further inspection. Existing payloads and logs were retained.",
+    "No recursive disk usage, global file/process scan, cloud scan, or statement that the entire disk has no large obsolete files.",
+    "Allocated bytes for unselected directory trees are null (not measured), not zero; released allocated bytes are exactly zero because no deletion occurred."
+  ],
+  "command_constraints": {
+    "wrapper": "ulimit -Sv 31457280; timeout 60s python3 -B with a literal quoted heredoc (initial prior-receipt read used python3 without -B)",
+    "maximum_command_timeout_seconds": 60,
+    "ulimit_virtual_memory_kib": 31457280,
+    "address_space_limit_bytes": 32212254720,
+    "python_executable": "/usr/bin/python3",
+    "python_version": "3.10.6",
+    "hostname": "kun-workspace-vgen2",
+    "cwd": "/data/ycfeng/tmp",
+    "permitted_write_root": "/data/ycfeng/tmp/d31_cleanup_20261101_02",
+    "command_history": [
+      "Read the three bounded regular receipt files in d31_cleanup_20261101_01 before any candidate inspection.",
+      "Read the check-progress skill and perform one bounded os.scandir metadata selection per recorded root; exclude protected and previously cleaned entries before stat.",
+      "Create new small receipt files with exclusive creation; parse and verify only these receipt files; do not repeat candidate discovery."
+    ]
+  },
+  "check_progress": {
+    "skill": "/data/ycfeng/stepcode-codex-home/.stepcode/codex/skills/check-progress/SKILL.md",
+    "receipt": "/data/ycfeng/tmp/d31_cleanup_20261101_02/check_progress_receipt.md",
+    "branch": "A",
+    "correction_applied": "Stop candidate inspection after the zero-candidate milestone. Finish receipt verification and return immediately; leave observer repair and all normal-init work with the main thread."
+  },
+  "receipt_verification": {
+    "checks": [
+      "JSON parses",
+      "Zero safe candidates",
+      "Zero deletions and released bytes",
+      "Protected paths and PIDs recorded",
+      "No SSH/GPU/repository changes",
+      "Bounded-discovery limitation stated"
+    ],
+    "status": "PASS"
+  }
+}

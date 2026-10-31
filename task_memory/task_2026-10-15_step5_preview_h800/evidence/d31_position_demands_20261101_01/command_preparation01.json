@@ -1,0 +1,68 @@
+{
+  "status": "PASS",
+  "purpose": "COMMAND_SCOPE_CHECK_ONLY",
+  "records": [
+    {
+      "case": "h200_32",
+      "normal_state_at_inspection": "RUNNING",
+      "command_differences": [
+        {
+          "index": 116,
+          "flag": "--log_level",
+          "preflight": "warning",
+          "normal": "info"
+        },
+        {
+          "index": 118,
+          "flag": "--metrics_config_output_dir",
+          "preflight": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/init_preflight02/metrics",
+          "normal": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/metrics"
+        },
+        {
+          "index": 120,
+          "flag": "--metrics_config_cache_dir",
+          "preflight": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/init_preflight02/cache",
+          "normal": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache"
+        }
+      ],
+      "added_arguments": [
+        "--random_forrest_execution_time_predictor_config_num_training_job_threads",
+        "4"
+      ],
+      "cache": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache",
+      "real_simulator_next": true,
+      "checked_at_utc": "2026-10-31T16:08:09.906611+00:00"
+    },
+    {
+      "case": "h200_64",
+      "normal_state_at_inspection": "RUNNING",
+      "command_differences": [
+        {
+          "index": 116,
+          "flag": "--log_level",
+          "preflight": "warning",
+          "normal": "info"
+        },
+        {
+          "index": 118,
+          "flag": "--metrics_config_output_dir",
+          "preflight": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/init_preflight02/metrics",
+          "normal": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/metrics"
+        },
+        {
+          "index": 120,
+          "flag": "--metrics_config_cache_dir",
+          "preflight": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/init_preflight02/cache",
+          "normal": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/cache"
+        }
+      ],
+      "added_arguments": [
+        "--random_forrest_execution_time_predictor_config_num_training_job_threads",
+        "4"
+      ],
+      "cache": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/cache",
+      "real_simulator_next": true,
+      "checked_at_utc": "2026-10-31T16:08:09.906914+00:00"
+    }
+  ]
+}

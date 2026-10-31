@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Resolve both observer P1 findings; retain 30 direct checks and the sole original-initializer consumer. |
 | 2026-10-31 | Close candidate support with all source-key exclusions and start exact-config cache generation. |
 | 2026-10-31 | Verify actual role input paths and first new cache requests; complete bounded parallel cleanup without deletion. |
 | 2026-10-31 | Close six candidate numerical/state reviews and launch corrected exact-path support consumers. |
@@ -304,6 +305,15 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Actual Simulator observer verified; sole consumer started — 2026-11-01
+
+- completed — Accepted design `design_2026-11-01_item2b_position_demands.md` separates exact manager/cache completion from actual Simulator initialization and complete position coverage. Original command/trace checks and four production signatures were retained; no completed support/model/fidelity work was repeated.
+- completed — Independent implementation review01 found two P1 defects: unprotected recording could replace original values/errors, and an early position-binding rejection lost its lane context. The scoped task-local fix guards recorder writes/source bookkeeping/exports/closes/save, delegates originals once, preserves original returns and bare re-raises, and retains a position rejection before restoring context without inventing a selected operator. Review02 is IMPLEMENTATION_ACCEPTED with no remaining finding.
+- completed — Exact-wrapper fault injection and production signature/syntax checks pass 30/30 with runtime Python 3.10.6,30GiB memory cap,timeout60s and thread limits. The initial verifier incorrectly expected a success-path operator flush; the retained failure is a constructed test-seam error, corrected by testing only actually reached flush/save sites. Observer behavior did not change for that verification correction. No Simulator/model execution is claimed by these checks. Report/evidence: `test_report_2026-11-01_item2b_position_demands.md`, `evidence/d31_position_demands_20261101_01/`.
+- in-progress — Sole consumer `consume_normal_init01.py` started2026-10-31T16:32:35Z as Python119660/tool3324,timeout14400s. Live state/log are `/data/ycfeng/tmp/d31_position_demands_20261101_01/consumer01/state01.json` and `consumer01.log`. It waits for original PID3691163/3691192, then starts one reviewed `runtime01` observation per successful exact cache. Both original fits still progress. No replacement initializer, cache relabeling, hash override or duplicate consumer starts.
+- completed — Parallel new-file cleanup finds0 safe candidates, deletes0 files and frees0 allocated bytes. Receipt `/data/ycfeng/tmp/d31_cleanup_20261101_02/cleanup_receipt.json` records its bounded scope and incomplete root-name discovery; this is not a whole-disk scan. Original caches/inputs, observation scratch, all previous sparse exclusions and unrelated files remain protected.
+- next — Read original initialization and sole-consumer terminal results -> inspect actual Simulator/position rejection or128-request coverage -> compatible inputs/routing review -> clean G/E. A strict initialization rejection yields zero forward/pricing evidence; an observed prefix leaves later demands unknown. All19/10 balanced missing keys,CV exclusions,PREFILL/source96/L2 limits,D31.10 and currentG/E outcomes remain.
 
 ## Candidate support complete; exact-config initialization active — 2026-10-31
 

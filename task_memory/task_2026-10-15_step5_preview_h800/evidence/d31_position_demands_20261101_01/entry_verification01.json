@@ -1,0 +1,62 @@
+{
+  "status": "PASS",
+  "purpose": "PRODUCTION_SIGNATURE_AND_SYNTAX_CHECK",
+  "entry": "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "checks": [
+    {
+      "wrapper": "refuse_fit",
+      "production_method": "ExecutionTimePredictionModelManager._create_estimator_and_params",
+      "parameters": [
+        "self",
+        "execution_time_predictor_config"
+      ],
+      "status": "PASS"
+    },
+    {
+      "wrapper": "record_load",
+      "production_method": "PredictionFamilyTrainers._fit_single_model",
+      "parameters": [
+        "self",
+        "model_name",
+        "df",
+        "feature_cols",
+        "target_col",
+        "execution_time_predictor_config",
+        "training_context",
+        "persist_exact_lookup",
+        "layer_contract"
+      ],
+      "status": "PASS"
+    },
+    {
+      "wrapper": "record_position",
+      "production_method": "SklearnMoEExecutionTimePredictor._predict_step5_position_execution",
+      "parameters": [
+        "self",
+        "batch",
+        "lane",
+        "layer_id",
+        "include_attention",
+        "include_stage_owned",
+        "pipeline_stage"
+      ],
+      "status": "PASS"
+    },
+    {
+      "wrapper": "record_operator",
+      "production_method": "SklearnMoEExecutionTimePredictor._predict_step5_ffn_operator",
+      "parameters": [
+        "self",
+        "model_name",
+        "features",
+        "context",
+        "native_binding",
+        "gathered_width",
+        "ordered_counts",
+        "all_dummy"
+      ],
+      "status": "PASS"
+    }
+  ]
+}
