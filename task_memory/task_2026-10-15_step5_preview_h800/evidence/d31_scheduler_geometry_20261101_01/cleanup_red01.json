@@ -1,0 +1,135 @@
+{
+  "scope": {
+    "authorized_roots": [
+      "/data/ycfeng/tmp/d31_pytest/scheduler_geometry_red01"
+    ],
+    "selected_paths": [
+      "/data/ycfeng/tmp/d31_pytest/scheduler_geometry_red01"
+    ],
+    "authorization": "Explicit user standing authorization for completed D31 disposable CPU fixtures/cache.",
+    "deletion_command": [
+      "/usr/bin/rm",
+      "-rf",
+      "--",
+      "/data/ycfeng/tmp/d31_pytest/scheduler_geometry_red01"
+    ],
+    "receipt_path": "/data/ycfeng/tmp/d31_scheduler_geometry_20261101_01/cleanup_red01.json",
+    "additional_writes": [],
+    "cloud_or_gpu_access": false
+  },
+  "time_started": "2026-11-01T05:37:13.156956+08:00",
+  "environment": {
+    "host": "kun-workspace-vgen2",
+    "effective_uid": 0,
+    "python": "3.10.6",
+    "command_prefix": [
+      "sudo",
+      "-n",
+      "systemd-run",
+      "--scope",
+      "--quiet",
+      "-p",
+      "MemoryMax=30G",
+      "timeout",
+      "60s",
+      "/usr/bin/python3",
+      "-u",
+      "-"
+    ],
+    "timeout_seconds": 60,
+    "memory_max_bytes": 32212254720,
+    "scope_unit": "run-rc4b9482fb1a94daf97a047130a5e708b.scope",
+    "memory_max_verified_bytes": 32212254720
+  },
+  "evidence": {
+    "retained_failure_log": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/regression_red01.log",
+    "original_failure_log": "/data/ycfeng/tmp/d31_scheduler_geometry_20261101_01/regression_red01.log",
+    "logs_byte_equal": true,
+    "log_bytes": 692314,
+    "summary": {
+      "line": 3999,
+      "text": "1 failed, 1 passed in 69.84s (0:01:09)",
+      "failed": 1,
+      "passed": 1
+    },
+    "dp4_failed_test": {
+      "line": 3998,
+      "text": "FAILED tests/unit/test_step5_moe_curves_runtime.py::test_actual_shared_pd_constructors_and_both_results_use_unseen_curves[4]"
+    },
+    "physical_point_value_error": {
+      "line": 30,
+      "text": "E           ValueError: source-based physical_point routing requires PP1/TP8/DP2/MoE-TP1/EP16 without MTP"
+    },
+    "retained_test_source_diff": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/review_diff01.patch",
+    "parent_consumed_actual_exit_code": 1,
+    "parent_exit_code_source": "User supplied pytest/tool83214 result.",
+    "verification": "PASS"
+  },
+  "allocated_bytes": 156348416,
+  "active_reader_check": {
+    "started_at": "2026-11-01T05:37:13.198082+08:00",
+    "method": "Inspect /proc/<pid>/cwd and /proc/<pid>/fd/* symlink targets for exact-root or descendant matches, including deleted targets.",
+    "processes_scanned": 403,
+    "cwd_links_checked": 401,
+    "fd_directories_scanned": 403,
+    "fd_links_checked": 15506,
+    "vanished_or_absent_proc_entries": 2,
+    "errors": [],
+    "matches": [],
+    "finished_at": "2026-11-01T05:37:13.399171+08:00",
+    "complete_without_permission_or_other_errors": true,
+    "inactive": true,
+    "limitation": "Local process snapshot; checks file descriptors and cwd, not future opens or mappings whose descriptors were closed."
+  },
+  "outcome": "deleted",
+  "allocation": {
+    "method": "Sum lstat.st_blocks * 512 once per (st_dev, st_ino); include directory blocks; do not follow symlinks or read fixture content.",
+    "apparent_bytes_for_comparison_only": 155561415,
+    "unique_inode_count": 540,
+    "entry_counts": {
+      "directories": 23,
+      "regular_files": 516,
+      "symlinks": 1,
+      "other": 0
+    },
+    "hardlinked_regular_files": 0,
+    "measured_at": "2026-11-01T05:37:13.198059+08:00"
+  },
+  "deletion_started_at": "2026-11-01T05:37:13.399361+08:00",
+  "deletion_return_code": 0,
+  "deletion_stderr": "",
+  "root_absent_after_deletion": true,
+  "allocated_bytes_removed": 156348416,
+  "time_finished": "2026-11-01T05:37:13.425535+08:00",
+  "elapsed_seconds": 0.269,
+  "scope_checkpoint": {
+    "skill": "/data/ycfeng/stepcode-codex-home/.stepcode/codex/skills/check-progress/SKILL.md",
+    "requirements_source": "Latest explicit cleanup-sidecar user request.",
+    "scope": "This exact-root cleanup sidecar only; parent scheduler validation is independent.",
+    "steps": {
+      "retained_failure_log": "PASS",
+      "allocated_bytes": "PASS",
+      "reader_check": "PASS",
+      "exact_root_deletion": "PASS"
+    },
+    "drift_patterns": {
+      "D1": "CLEAR",
+      "D2": "CLEAR",
+      "D3": "CLEAR",
+      "D4": "CLEAR",
+      "D5": "CLEAR",
+      "D6": "CLEAR",
+      "D7": "CLEAR"
+    },
+    "spec_defects": {
+      "S1": "CLEAR",
+      "S2": "CLEAR",
+      "S3": "CLEAR",
+      "S4": "CLEAR",
+      "S5": "CLEAR",
+      "S6": "CLEAR"
+    },
+    "route_branch": "A",
+    "route": "Write the sole requested receipt, verify it and exact-root absence, then return the succinct result."
+  }
+}

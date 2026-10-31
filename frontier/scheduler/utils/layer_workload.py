@@ -8,7 +8,7 @@ from frontier.moe_ep_workload import (
     resolve_routing_details,
 )
 from frontier.types import ClusterType
-from frontier.moe_routing_policy import build_wave_routing_source, resolve_routing_count_policy, validate_position_routing_scope
+from frontier.moe_routing_policy import build_wave_routing_source, resolve_routing_count_policy, validate_position_routing_geometry
 
 
 def materialize_layer_workload(
@@ -58,7 +58,7 @@ def materialize_layer_workload(
     policy = resolve_routing_count_policy(policy_id)
     routing_source = None
     if policy.requires_source:
-        validate_position_routing_scope(replica_config, scheduler._cluster_type)
+        validate_position_routing_geometry(replica_config, scheduler._cluster_type)
         if source_batches is None:
             raise ValueError("source-based layer materialization requires explicit source_batches")
         if len(source_batches) != replica_config.attn_dp:

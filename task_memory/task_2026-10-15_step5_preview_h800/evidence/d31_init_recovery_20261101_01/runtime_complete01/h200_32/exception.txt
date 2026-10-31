@@ -1,0 +1,27 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/execution_time_predictor_registry.py", line 78, in get
+    return predictor_class(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/random_forrest_execution_time_predictor.py", line 100, in __new__
+    return _RandomForrestExecutionTimePredictor(**kwargs)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/random_forrest_execution_time_predictor.py", line 62, in __init__
+    super().__init__(*args, **kwargs)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py", line 97, in __init__
+    super().__init__(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 651, in __init__
+    self._initialize_step5_moe_coverage()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/step5_moe_curves.py", line 64, in _initialize_step5_moe_coverage
+    self._validate_step5_curve_source_models(family, group, binding)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/step5_moe_curves.py", line 85, in _validate_step5_curve_source_models
+    raise ValueError(f"Step curve binding lacks paired source operator {op.name}")
+ValueError: Step curve binding lacks paired source operator moe_gating_linear
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py", line 240, in main
+    simulator = Simulator(config)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/simulator.py", line 167, in __init__
+    self._predictors[cluster_type] = ExecutionTimePredictorRegistry.get(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/execution_time_predictor_registry.py", line 91, in get
+    raise ValueError(
+ValueError: Failed to create predictor of type 'random_forrest': Step curve binding lacks paired source operator moe_gating_linear

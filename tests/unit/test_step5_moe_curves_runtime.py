@@ -10,6 +10,8 @@ import pandas as pd
 import pytest
 
 from frontier.config import global_vars, ReplicaConfig, ClusterConfig, MetricsConfig, VllmV1SchedulerConfig
+from frontier.entities import Batch, Request
+from frontier.entities.batch import DummyForwardBatch
 from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.execution_time_predictor.random_forrest_execution_time_predictor import RandomForrestExecutionTimePredictor
@@ -20,6 +22,10 @@ from frontier.moe_routing_policy import SourceLaneRouting, WaveRoutingSource, To
 from frontier.profiling.moe.inputs import MoERoutingProfileInput, MoESourceFrame
 from frontier.profiling.collectives.vllm_forward_collectives import step5_dispatch_row, bytes_per_row
 from frontier.operators.families import get_comm_operator
+from frontier.scheduler.utils.batch_builders import build_virtual_global_batch
+from frontier.scheduler.utils.ep_wave_inputs import dp_forward_shape, prepare_ep_wave_inputs
+from frontier.scheduler.utils.forward_start_agreement import bind_forward_start
+from frontier.scheduler.utils.layer_workload import materialize_layer_workload
 from frontier.types import ClusterType, MeasurementType
 from tests.unit.test_moe_prediction_coverage import curve_rows
 from tests.unit.test_step5_measured_ffn import _config, _tables, _metadata
@@ -170,12 +176,41 @@ def _batch(lane):
         dp_forward_shape=SimpleNamespace(num_tokens_across_dp=(8,)*len(lane.routing_source.source_lanes), cuda_graph=True))
 
 
+def _scheduled_lane(predictor, replica, role, positions, *, layer=3, rank=0):
+    source_batches = {lane: DummyForwardBatch(0, 0, 1) for lane in range(replica.attn_dp)}
+    if positions:
+        prefill_tokens = 7168 if role is ClusterType.PREFILL else 6144
+        requests = [Request(0, prefill_tokens, 1024, num_processed_tokens=context)
+                    for context in positions]
+        source_batches[0] = Batch(0, requests, [1] * len(positions), is_moe=True,
+            num_context_tokens=list(positions),
+            request_is_decoding=[role is ClusterType.DECODE] * len(positions))
+    bind_forward_start(list(source_batches.values()), group_id=1, request_capacity=8)
+    wave = prepare_ep_wave_inputs(source_batches=source_batches, batch=source_batches[0],
+        step_id_getter=lambda batch: batch.forward_start_descriptor.group_id,
+        aggregate_batch_builder=build_virtual_global_batch, cluster_type=role)
+    scheduler = SimpleNamespace(_config=SimpleNamespace(replica_config=replica),
+        _cluster_type=role, _predictor=predictor)
+    workload = materialize_layer_workload(scheduler=scheduler, batch=wave.aggregate_batch,
+        target_replica_id=0, global_layer_id=layer, source_batches=source_batches)
+    assert workload.routing_token_count == replica.attn_dp * 8
+    assert workload.live_routing_token_count == len(positions)
+    assert workload.padding_row_count == replica.attn_dp * 8 - len(positions)
+    assert sum(workload.global_per_expert_tokens.values()) == len(positions) * replica.router_topk
+    source = workload.routing_source
+    assert tuple(lane.physical_rows for lane in source.source_lanes) == (8,) * replica.attn_dp
+    assert source.source_lanes[0].intervals == tuple(TokenInterval(context, 1) for context in positions)
+    assert all(not lane.intervals and lane.live_rows == 0 for lane in source.source_lanes[1:])
+    batch = wave.sample_batch
+    batch.dp_forward_shape = dp_forward_shape(wave, replica.attn_dp)
+    return workload.lane(rank), batch
+
+
 def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtime):
     predictors, replica, manager, backend = runtime
-    lane = _lane(_source(replica.attn_dp, (6160, 6160, 6161, 6161)))
-    batch = _batch(lane)
     for role, predictor in predictors.items():
         assert isinstance(predictor, SklearnMoEExecutionTimePredictor)
+        lane, batch = _scheduled_lane(predictor, replica, role, (6160, 6160, 6161, 6161))
         for method in (MeasurementType.KERNEL_ONLY, MeasurementType.CUDA_EVENT):
             if not predictor._should_enable_compute_measurement_family(method):
                 continue
@@ -268,13 +303,13 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
                         predictor._step5_curve_operator_times(physical_batch, unsupported)
                     assert calls == [('moe_gating_linear', {'num_tokens': 7})]
         for positions, rank in (((), 0), ((6160,)*4, replica.moe_expert_parallel_size-1)):
-            empty = _lane(_source(replica.attn_dp, positions), rank=rank)
-            result = predictor.predict_moe_layer_time(_batch(empty), 3, role, lane_workload=empty)
+            empty, empty_batch = _scheduled_lane(predictor, replica, role, positions, rank=rank)
+            result = predictor.predict_moe_layer_time(empty_batch, 3, role, lane_workload=empty)
             expected = 1 if positions else 2
             assert result._step5_ffn_operator_costs['moe_grouped_gemm']['kernel_count'] == expected
             assert result._step5_ffn_operator_costs['moe_grouped_gemm']['duration_ms'] == (.05 if positions else .09)
             with predictor._counting_kernels() as counts:
-                predictor.predict_moe_layer_time(_batch(empty), 3, role, lane_workload=empty)
+                predictor.predict_moe_layer_time(empty_batch, 3, role, lane_workload=empty)
             assert counts.operators['moe_grouped_gemm'] == expected
             assert result._step5_ffn_operator_costs['moe_grouped_gemm']['exact_lookup']
         for positions, rank, error in (((6160,)*3, 0, 'exact physical/live'),

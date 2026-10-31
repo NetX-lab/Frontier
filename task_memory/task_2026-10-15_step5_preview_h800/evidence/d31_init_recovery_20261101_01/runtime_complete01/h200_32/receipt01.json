@@ -1,0 +1,109 @@
+{
+  "status": "PASS_TERMINAL_CAPTURE_ONLY",
+  "recorded_at_utc": "2026-10-31T21:35:37.739140+00:00",
+  "case": "h200_32",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "runtime_exit_code": 1,
+  "tool_session": 58151,
+  "actual_tool_exit_consumed": true,
+  "observer_finished_at_utc": "2026-10-31T21:31:36.395074+00:00",
+  "launcher_finished_at_utc": "2026-10-31T21:31:36.826238+00:00",
+  "simulator_initialization_complete": false,
+  "cache_load_calls": 382,
+  "model_fitting_executed": false,
+  "successful_operator_calls": 0,
+  "unique_successful_operator_queries": 0,
+  "successful_position_calls": 0,
+  "observed_forward_groups": 0,
+  "first_rejection_record": null,
+  "error": "Failed to create predictor of type 'random_forrest': Step curve binding lacks paired source operator moe_gating_linear",
+  "exception_type": "ValueError",
+  "rejection_phase": "PREDICTOR_CONSTRUCTOR_PAIRED_SOURCE_MODEL_BINDING",
+  "canonical_position_schedule_coverage": false,
+  "routing_admission": false,
+  "price_publication": false,
+  "new_GE_results": false,
+  "process_exists": {
+    "1614718": false,
+    "3609447": false,
+    "3609458": false
+  },
+  "normal_result_repeated": false,
+  "observer_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/recovery01/state01.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/launcher_state01.json",
+      "size_bytes": 1696,
+      "sha256": "0f8c5c4d7007edf6a93619baa3d3cabf89343bb252f4a7ffa907014b9d4b96d2"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/recovery01/observer_binding01.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/observer_binding01.json",
+      "size_bytes": 523,
+      "sha256": "e9884578a7888b6dbfea5ac1403af6006226bb37429f3e059402c227d7012517"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_runtime01.log",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/runtime01.log",
+      "size_bytes": 8308,
+      "sha256": "cca242391f3225c35a1ec7d02de337a5326fe17023736c8ce404b14ea493444c"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_launcher01.log",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/launcher01.log",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/command.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/command.json",
+      "size_bytes": 6537,
+      "sha256": "e700a95e6e9c5febe2dcbbad50eeb90c6c389414f377c6d8132139c166cc9f0f"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/state01.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/state01.json",
+      "size_bytes": 2272,
+      "sha256": "6ffed443d1c49d3343d2d51853b20998106cc32b94bbb6645f5d8dc6795b510e"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/cache_loads.jsonl",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/cache_loads.jsonl",
+      "size_bytes": 92175,
+      "sha256": "db9a04781096c8ff4119159ec6064c88f5a5572c4b1a93fc19671475f67a9bad"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/source_forwards.jsonl.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/source_forwards.jsonl.gz",
+      "size_bytes": 47,
+      "sha256": "376442fe8a063b4f57d25e5c806a50eec6cfcb29d621c7ef85d75eca702a011b"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/operator_queries.jsonl.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/operator_queries.jsonl.gz",
+      "size_bytes": 48,
+      "sha256": "ee56dd687222e0cd1012bc8c45ad223ccee2217003d3b90f3cdac87d7f3f450f"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/exception.txt",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/exception.txt",
+      "size_bytes": 2434,
+      "sha256": "e967e4176c2dfe9f23f5c83357e7cb90ebac8701c86dd1e836e769df818d54dd"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/prefill_inputs.json.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/prefill_inputs.json.gz",
+      "size_bytes": 131,
+      "sha256": "9e4b02a2d25155f0b3bd1d264ad9b4fc09623d1674339dcedeb4849bc007a9e0"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/decode_inputs.json.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_32/decode_inputs.json.gz",
+      "size_bytes": 130,
+      "sha256": "21a759e53316eb6c05f0cc9ab5343bd13c80b269ea6fa489644b0526061da186"
+    }
+  ],
+  "total_retained_bytes": 114301,
+  "limits": "Constructor rejected before runtime/operator/source calls. Later source/family/feature-domain queries are unexecuted; normal manager completion remains accepted."
+}

@@ -101,17 +101,18 @@ def test_one_source_tensor_interface_preserves_masks_and_request_intervals():
     assert str(positions.dtype) == "torch.int64" and str(mask.dtype) == "torch.bool"
 
 
-def test_actual_predictor_constructor_and_whole_source_cache(monkeypatch):
+@pytest.mark.parametrize("dp", [2, 4])
+def test_actual_predictor_constructor_and_whole_source_cache(monkeypatch, dp):
     from frontier.config import BaseModelConfig, global_vars
     from frontier.execution_time_predictor.sklearn_disaggregation_execution_time_predictor import SklearnDisaggregationExecutionTimePredictor
     from tests.unit.predictor_cache_fixtures import predictor_fixture_config
     monkeypatch.setattr(global_vars, "SYS_ARCH", "pd-disaggregation")
-    kwargs = predictor_fixture_config(model_config=BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview"), total_experts=352, ep_size=16, router_topk=8)
+    kwargs = predictor_fixture_config(model_config=BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview"), total_experts=352, ep_size=dp * 8, router_topk=8)
     config = kwargs["replica_config"]
     from frontier.config import BaseDeviceSKUConfig
     config.device, config.device_config = "h800", BaseDeviceSKUConfig.create_from_type_string("h800")
     config.attention_backend, config.kv_cache_dtype = "STEP5_DSA", "auto"
-    config.attn_tensor_parallel_size, config.attn_dp = 8, 2
+    config.attn_tensor_parallel_size, config.attn_dp = 8, dp
     config.moe_routing_distribution_type = "position_cyclic"
     kwargs["cluster_type"] = ClusterType.DECODE
     from frontier.config import ClusterConfig
@@ -123,6 +124,10 @@ def test_actual_predictor_constructor_and_whole_source_cache(monkeypatch):
             pytest.fail("Dummy constructor must not train")
         def _get_grid_search_params(self):
             return {}
+    if dp == 4:
+        with pytest.raises(ValueError, match="source-based physical_point routing requires"):
+            SourcePredictor(**kwargs)
+        return
     predictor = SourcePredictor(**kwargs)
     assert predictor._global_routing_allocations == {}
     assert predictor._decode_routing_details == {0: {}}

@@ -1,0 +1,57 @@
+{
+  "status": "PASS_STATIC_PREFLIGHT_ONLY",
+  "recorded_at_utc": "2026-10-31T21:45:52.888996+00:00",
+  "script": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/observe_scheduler01.py",
+  "script_sha256": "e1dbe936a90ad297545f1ffb4509f467d136aace989f5480ae76d5606606153c",
+  "shell_script": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/run_runtime01.sh",
+  "shell_sha256": "d90d041135b708cbbfbfdb86c10ba521dce692eb4dcf8a47c4aae2535ec9ec05",
+  "candidate_commit": "77b1cbac0cfe79094c872e7f8d95d3598f381305",
+  "candidate_clean": true,
+  "reviewed_source_checks": {
+    "frontier/scheduler/utils/layer_workload.py": {
+      "expected": "d910cfdcab76c5efb5dee8e4c97fd12e125ccf545f094611f97b64f7b8617b22",
+      "main": "d910cfdcab76c5efb5dee8e4c97fd12e125ccf545f094611f97b64f7b8617b22",
+      "candidate": "d910cfdcab76c5efb5dee8e4c97fd12e125ccf545f094611f97b64f7b8617b22"
+    },
+    "tests/unit/test_step5_moe_curves_runtime.py": {
+      "expected": "a7816b10cc21f48e84faf3b6316bc018749d00e3326a77ca94536a0d83f85d1a",
+      "main": "a7816b10cc21f48e84faf3b6316bc018749d00e3326a77ca94536a0d83f85d1a",
+      "candidate": "a7816b10cc21f48e84faf3b6316bc018749d00e3326a77ca94536a0d83f85d1a"
+    },
+    "tests/unit/test_moe_position_routing.py": {
+      "expected": "38d062b2f1d2100851e6970bae5aa83e88bc8aafd7032b9c27a24e84f953af2b",
+      "main": "38d062b2f1d2100851e6970bae5aa83e88bc8aafd7032b9c27a24e84f953af2b",
+      "candidate": "38d062b2f1d2100851e6970bae5aa83e88bc8aafd7032b9c27a24e84f953af2b"
+    }
+  },
+  "observer_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "normal_result": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/state01.json",
+  "normal_result_sha256": "ee279b8657f2b9be142d90cbb82a24b77839dbf32bc7285b520c39f29524a6eb",
+  "cache": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/cache",
+  "runtime_started": false,
+  "prerequisite": "Consume fresh 77/77 fidelity and commit the identical reviewed patch on feat/step5-preview",
+  "current_cache_pickle_files": 183,
+  "normal_registered_model_files": 163,
+  "additional_cache_names": [
+    "input_layernorm_59c7ef36_predictions.pkl",
+    "input_layernorm_682a6114_predictions.pkl",
+    "input_layernorm_8ade05cd_predictions.pkl",
+    "input_layernorm_fc32e5dc_predictions.pkl",
+    "post_attention_layernorm_2d8ae21e_predictions.pkl",
+    "post_attention_layernorm_82596499_predictions.pkl",
+    "post_attention_layernorm_913d64de_predictions.pkl",
+    "post_attention_layernorm_c740ec14_predictions.pkl",
+    "share_expert_act_332a2ccb_predictions.pkl",
+    "share_expert_act_3d4d8fcd_predictions.pkl",
+    "share_expert_act_95dfd35d_predictions.pkl",
+    "share_expert_act_ba97548b_predictions.pkl",
+    "share_expert_down_proj_37a0531d_predictions.pkl",
+    "share_expert_down_proj_8b762d5e_predictions.pkl",
+    "share_expert_down_proj_a3281c3c_predictions.pkl",
+    "share_expert_down_proj_a34ad868_predictions.pkl",
+    "share_expert_up_proj_33d1dfc2_predictions.pkl",
+    "share_expert_up_proj_6dcf4433_predictions.pkl",
+    "share_expert_up_proj_836e16cc_predictions.pkl",
+    "share_expert_up_proj_ec10bf96_predictions.pkl"
+  ]
+}

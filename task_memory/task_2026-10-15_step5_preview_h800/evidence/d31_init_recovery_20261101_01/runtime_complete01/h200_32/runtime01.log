@@ -1,0 +1,87 @@
+WARNING 04:04:34 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+WARNING 04:04:34 cluster_config.py:1586] Both disaggregated and monolithic configuration fields are set. The 'num_replicas' field (for monolithic mode) was provided but will be ignored in disaggregated mode. Please use cluster-specific replica counts like 'prefill_cluster_num_replicas'.
+Total world size: 32
+
+======================================================================
+CLUSTER CONFIGURATION SUMMARY
+======================================================================
+Simulation mode:  online
+System architecture:  pd-disaggregation
+======================================================================
+Total Clusters: 2
+Total World Size: 32
+Prefill server count: 2
+Decode server count: 2
+
+Cluster Type: PREFILL
+   Cluster World Size: 16
+   Num Replicas (Instances): 1
+   Replica World Size: 16
+   Configuration: PP1 × (Attn_TP8 x Attn_DP2) | (MoE_TP1 x MoE_EP16)
+   Total Expert Num: 352
+   Local Expert Num: 22
+--------------------------------------------------
+Cluster Type: DECODE
+   Cluster World Size: 16
+   Num Replicas (Instances): 1
+   Replica World Size: 16
+   Configuration: PP1 × (Attn_TP8 x Attn_DP2) | (MoE_TP1 x MoE_EP16)
+   Total Expert Num: 352
+   Local Expert Num: 22
+--------------------------------------------------
+======================================================================
+
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('all_reduce', 'tp', 8): bytes=(524288, 532480), us=(20.822400227189064, 18.716800212860107)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 2, 4288, False, False): bytes=(1097728, 2195456), us=(255.86880445480347, 184.9120020866394)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 2, 4288, True, False): bytes=(1097728, 2195456), us=(266.0096049308777, 178.8703978061676)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, False, False): bytes=(1056768, 2113536), us=(234.060800075531, 156.80960416793823)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, False, False): bytes=(67633152, 67641408), us=(3165.2384757995605, 3156.707191467285)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, False, True): bytes=(3170304, 4235328), us=(209.26079750061035, 208.23359489440918)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, True, False): bytes=(8256, 16512), us=(64.11199867725372, 62.300801277160645)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, True, False): bytes=(16512, 33024), us=(62.300801277160645, 61.92000210285187)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, True, False): bytes=(1056768, 2113536), us=(246.22399806976318, 144.5568025112152)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 2, 8192, False, False): bytes=(524288, 1048576), us=(58.51839780807495, 55.731201171875)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 2, 8192, True, False): bytes=(16384, 32768), us=(34.79999899864197, 34.79359894990921)
+WARNING 05:31:32 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 2, 8192, True, False): bytes=(524288, 1048576), us=(69.59680020809174, 67.90879964828491)
+WARNING 05:31:33 quantization_manager.py:814] Profiling metadata mismatch for op=attn_pre_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv
+WARNING 05:31:33 quantization_manager.py:814] Profiling metadata mismatch for op=attn_post_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv
+WARNING 05:31:34 quantization_manager.py:814] Profiling metadata mismatch for op=moe_gating_linear (precision mismatch (FP32 -> BF16)). Using approximation factor=0.500. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/inputs02/prefill/moe.csv.gz
+WARNING 05:31:34 quantization_manager.py:814] Profiling metadata mismatch for op=moe_gating_routing_topk (precision mismatch (FP32 -> BF16)). Using approximation factor=0.500. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/inputs02/prefill/moe.csv.gz
+WARNING 05:31:35 quantization_manager.py:814] Profiling metadata mismatch for op=moe_input_quantize (precision mismatch (FP8 -> BF16)). Using approximation factor=2.000. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/inputs02/prefill/moe.csv.gz
+WARNING 05:31:35 quantization_manager.py:814] Profiling metadata mismatch for op=moe_grouped_gemm (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/inputs02/prefill/moe.csv.gz
+Traceback (most recent call last):
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/execution_time_predictor_registry.py", line 78, in get
+    return predictor_class(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/random_forrest_execution_time_predictor.py", line 100, in __new__
+    return _RandomForrestExecutionTimePredictor(**kwargs)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/random_forrest_execution_time_predictor.py", line 62, in __init__
+    super().__init__(*args, **kwargs)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py", line 97, in __init__
+    super().__init__(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 651, in __init__
+    self._initialize_step5_moe_coverage()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/step5_moe_curves.py", line 64, in _initialize_step5_moe_coverage
+    self._validate_step5_curve_source_models(family, group, binding)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/step5_moe_curves.py", line 85, in _validate_step5_curve_source_models
+    raise ValueError(f"Step curve binding lacks paired source operator {op.name}")
+ValueError: Step curve binding lacks paired source operator moe_gating_linear
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py", line 240, in main
+    simulator = Simulator(config)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/simulator.py", line 167, in __init__
+    self._predictors[cluster_type] = ExecutionTimePredictorRegistry.get(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/execution_time_predictor_registry.py", line 91, in get
+    raise ValueError(
+ValueError: Failed to create predictor of type 'random_forrest': Step curve binding lacks paired source operator moe_gating_linear
+{
+  "case": "h200_32",
+  "status": "FAILED",
+  "simulator_initialization_complete": false,
+  "runtime_complete": false,
+  "position_prices_executed": false,
+  "successful_operator_calls": 0,
+  "error": "Failed to create predictor of type 'random_forrest': Step curve binding lacks paired source operator moe_gating_linear"
+}

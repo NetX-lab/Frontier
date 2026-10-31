@@ -1,0 +1,138 @@
+WARNING 03:25:43 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+WARNING 03:25:43 cluster_config.py:1586] Both disaggregated and monolithic configuration fields are set. The 'num_replicas' field (for monolithic mode) was provided but will be ignored in disaggregated mode. Please use cluster-specific replica counts like 'prefill_cluster_num_replicas'.
+Total world size: 64
+
+======================================================================
+CLUSTER CONFIGURATION SUMMARY
+======================================================================
+Simulation mode:  online
+System architecture:  pd-disaggregation
+======================================================================
+Total Clusters: 2
+Total World Size: 64
+Prefill server count: 4
+Decode server count: 4
+
+Cluster Type: PREFILL
+   Cluster World Size: 32
+   Num Replicas (Instances): 1
+   Replica World Size: 32
+   Configuration: PP1 × (Attn_TP8 x Attn_DP4) | (MoE_TP1 x MoE_EP32)
+   Total Expert Num: 352
+   Local Expert Num: 11
+--------------------------------------------------
+Cluster Type: DECODE
+   Cluster World Size: 32
+   Num Replicas (Instances): 1
+   Replica World Size: 32
+   Configuration: PP1 × (Attn_TP8 x Attn_DP4) | (MoE_TP1 x MoE_EP32)
+   Total Expert Num: 352
+   Local Expert Num: 11
+--------------------------------------------------
+======================================================================
+
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_reduce', 'tp', 8): bytes=(8192, 16384), us=(8.41280035674572, 8.393599838018417)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_reduce', 'tp', 8): bytes=(524288, 532480), us=(21.377599984407425, 19.26400065422058)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(274432, 278720), us=(211.98400259017944, 211.25439405441284)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(548864, 1097728), us=(300.8479952812195, 273.4048008918762)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(35127296, 35131584), us=(3925.3408432006836, 3894.576072692871)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(3018752, 3297472), us=(383.26079845428467, 333.3184003829956)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(6590656, 8794688), us=(543.9648151397705, 533.5968017578125)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(26349760, 26358336), us=(1679.3472290039062, 1055.507230758667)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(52699520, 61477056), us=(3843.1520462036133, 3551.625442504883)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(70263168, 79040704), us=(5101.043128967285, 4642.576026916504)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, True, False): bytes=(548864, 1097728), us=(311.81761026382446, 282.2272062301636)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, False): bytes=(536640, 1056768), us=(264.1824007034302, 228.33600044250488)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(3706944, 4243584), us=(455.35361766815186, 452.7935981750488)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(4243584, 4251840), us=(452.7935981750488, 357.41440057754517)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(12689472, 16933056), us=(816.3968086242676, 704.9792051315308)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(50733120, 50749632), us=(2959.4847679138184, 1613.5680198669434)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(101466240, 118366272), us=(6852.016067504883, 6205.79833984375)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(135282816, 152182848), us=(9055.38215637207, 8539.158630371094)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, True, False): bytes=(528384, 1056768), us=(272.11519479751587, 239.04640674591064)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, False): bytes=(524288, 1048576), us=(125.30879974365234, 75.07199943065643)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(3670016, 4202496), us=(382.28479623794556, 275.0719904899597)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(5242880, 6291456), us=(421.22881412506104, 399.40160512924194)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(7340032, 8396800), us=(626.1119842529297, 361.00159883499146)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(29360128, 33562624), us=(1121.2255954742432, 933.568000793457)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(50331648, 50348032), us=(1358.3263874053955, 1296.1568355560303)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(117440512, 134225920), us=(3028.480052947998, 2997.8495597839355)
+WARNING 04:29:58 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, True, False): bytes=(524288, 1048576), us=(143.2479977607727, 85.0847989320755)
+WARNING 04:30:00 quantization_manager.py:814] Profiling metadata mismatch for op=attn_pre_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv
+WARNING 04:30:00 quantization_manager.py:814] Profiling metadata mismatch for op=attn_post_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv
+WARNING 04:30:01 quantization_manager.py:814] Profiling metadata mismatch for op=moe_gating_linear (precision mismatch (FP32 -> BF16)). Using approximation factor=0.500. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/prefill/moe.csv.gz
+WARNING 04:30:01 quantization_manager.py:814] Profiling metadata mismatch for op=moe_gating_routing_topk (precision mismatch (FP32 -> BF16)). Using approximation factor=0.500. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/prefill/moe.csv.gz
+WARNING 04:30:02 quantization_manager.py:814] Profiling metadata mismatch for op=moe_input_quantize (precision mismatch (FP8 -> BF16)). Using approximation factor=2.000. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/prefill/moe.csv.gz
+WARNING 04:30:03 quantization_manager.py:814] Profiling metadata mismatch for op=moe_grouped_gemm (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/prefill/moe.csv.gz
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_reduce', 'tp', 8): bytes=(8192, 16384), us=(8.41280035674572, 8.393599838018417)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_reduce', 'tp', 8): bytes=(524288, 532480), us=(21.377599984407425, 19.26400065422058)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(274432, 278720), us=(211.98400259017944, 211.25439405441284)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(548864, 1097728), us=(300.8479952812195, 273.4048008918762)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, False): bytes=(35127296, 35131584), us=(3925.3408432006836, 3894.576072692871)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(3018752, 3297472), us=(383.26079845428467, 333.3184003829956)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(6590656, 8794688), us=(543.9648151397705, 533.5968017578125)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(26349760, 26358336), us=(1679.3472290039062, 1055.507230758667)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(52699520, 61477056), us=(3843.1520462036133, 3551.625442504883)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, False, True): bytes=(70263168, 79040704), us=(5101.043128967285, 4642.576026916504)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 4288, True, False): bytes=(548864, 1097728), us=(311.81761026382446, 282.2272062301636)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, False): bytes=(536640, 1056768), us=(264.1824007034302, 228.33600044250488)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(3706944, 4243584), us=(455.35361766815186, 452.7935981750488)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(4243584, 4251840), us=(452.7935981750488, 357.41440057754517)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(12689472, 16933056), us=(816.3968086242676, 704.9792051315308)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(50733120, 50749632), us=(2959.4847679138184, 1613.5680198669434)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(101466240, 118366272), us=(6852.016067504883, 6205.79833984375)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, False, True): bytes=(135282816, 152182848), us=(9055.38215637207, 8539.158630371094)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('all_gatherv', 'dp', 4, 8256, True, False): bytes=(528384, 1056768), us=(272.11519479751587, 239.04640674591064)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, False): bytes=(524288, 1048576), us=(125.30879974365234, 75.07199943065643)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(3670016, 4202496), us=(382.28479623794556, 275.0719904899597)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(5242880, 6291456), us=(421.22881412506104, 399.40160512924194)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(7340032, 8396800), us=(626.1119842529297, 361.00159883499146)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(29360128, 33562624), us=(1121.2255954742432, 933.568000793457)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(50331648, 50348032), us=(1358.3263874053955, 1296.1568355560303)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, False, True): bytes=(117440512, 134225920), us=(3028.480052947998, 2997.8495597839355)
+WARNING 04:30:04 measured_cc_backend.py:217] Non-monotone measured collective ('reduce_scatterv', 'dp', 4, 8192, True, False): bytes=(524288, 1048576), us=(143.2479977607727, 85.0847989320755)
+WARNING 04:30:05 quantization_manager.py:814] Profiling metadata mismatch for op=attn_pre_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv
+WARNING 04:30:05 quantization_manager.py:814] Profiling metadata mismatch for op=attn_post_proj (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv
+WARNING 04:31:57 quantization_manager.py:814] Profiling metadata mismatch for op=moe_gating_linear (precision mismatch (FP32 -> BF16)). Using approximation factor=0.500. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/decode/moe_kernel_only.csv.gz
+WARNING 04:32:53 quantization_manager.py:814] Profiling metadata mismatch for op=moe_gating_routing_topk (precision mismatch (FP32 -> BF16)). Using approximation factor=0.500. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/decode/moe_kernel_only.csv.gz
+WARNING 04:33:48 quantization_manager.py:814] Profiling metadata mismatch for op=moe_input_quantize (precision mismatch (FP8 -> BF16)). Using approximation factor=2.000. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/decode/moe_kernel_only.csv.gz
+WARNING 04:56:01 quantization_manager.py:814] Profiling metadata mismatch for op=moe_grouped_gemm (precision mismatch (BF16 -> FP8)). Using approximation factor=0.500. File=/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/decode/moe_kernel_only.csv.gz
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py", line 244, in main
+    simulator.run()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/simulator.py", line 428, in run
+    self._run_sequential()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/simulator.py", line 633, in _run_sequential
+    new_events = event.handle_event(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/events/prefill_sync_event.py", line 55, in handle_event
+    return cluster_scheduler.on_prefill_sync(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 1228, in on_prefill_sync
+    return enter_prefill_sync(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/utils/sync_entry.py", line 181, in enter_prefill_sync
+    return enter_layer_sync(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/utils/sync_entry.py", line 154, in enter_layer_sync
+    return ready(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 1095, in _on_prefill_ep_wave_ready
+    return schedule_layer_wave(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/utils/ep_wave_schedule.py", line 101, in schedule_layer_wave
+    plan = scheduler._prepare_moe_ep_wave_plan(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 1073, in _prepare_moe_ep_wave_plan
+    return prepare_moe_wave_from_inputs(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/utils/ep_wave.py", line 113, in prepare_moe_wave_from_inputs
+    layer_workload = materialize_workload(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 910, in _materialize_layer_ep_workload_for_batch
+    return materialize_layer_workload(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/utils/layer_workload.py", line 61, in materialize_layer_workload
+    validate_position_routing_scope(replica_config, scheduler._cluster_type)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/moe_routing_policy.py", line 215, in validate_position_routing_scope
+    raise ValueError("source-based physical_point routing requires PP1/TP8/DP2/MoE-TP1/EP16 without MTP")
+ValueError: source-based physical_point routing requires PP1/TP8/DP2/MoE-TP1/EP16 without MTP
+{
+  "case": "h200_64",
+  "status": "FAILED",
+  "simulator_initialization_complete": true,
+  "runtime_complete": false,
+  "position_prices_executed": false,
+  "successful_operator_calls": 84,
+  "error": "source-based physical_point routing requires PP1/TP8/DP2/MoE-TP1/EP16 without MTP"
+}

@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Consume scheduler clean fidelity and H20032 source diagnosis; retain completed cleanup and advance runtime. |
+| 2026-11-01 | Record terminal DP4 scheduler rejection, preserve H20032 original runtime, and start the actual scheduler regression. |
 | 2026-11-01 | Consume cleanup07 once with exact small evidence retention; actual observers remain unchanged and new G/E is pending. |
 | 2026-11-01 | Consume the conditional masked-source same-pass design review; exact static selection verified, actual runtime release remains pending. |
 | 2026-11-01 | Accept independently reviewed H20032 normal completion; both unchanged automatic observers continue, with no new G/E result. |
@@ -313,6 +315,28 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Scheduler correction verified; fresh fidelity consumed — 2026-11-01
+
+- completed — Fresh clean77b1cbac versus savedcabcff41 comparison is77/77 identical;519/519 cache names match. Complete comparison and clean-cache flags are true; all mismatch/failure/missing/definition/provenance/cache findings are empty. Actual tool56031 exit0 is already consumed. Five small fidelity artifacts are retained in evidence/d31_scheduler_geometry_20261101_01/fidelity_complete01/; no baseline, candidate or regression was rerun.
+- completed — Ordinary design Feynman ACCEPTED, Standards Beauvoir PASS, Spec Feynman PASS; zero actionable findings after timestamp clarification. The three reviewed files are unchanged. Red1failed/1passed reproduced DP4; green79passed/1existing skip verifies the correction.
+- completed — H20032 saved-metadata diagnosis identifies PREFILL/KERNEL_ONLY/88-90/width2 paired FP32 gating absence caused by two whole-frame CV exclusions (12.3261%/9.0872%). Retained diagnosis and metadata are in the scheduler evidence folder. The original terminal has no locals; exact partition is a static inference, not runtime capture. No model fitting, prediction or new profiling occurred.
+- completed — Red and green disposable fixtures were removed after their logs were retained:156348416+303767552=460115968 allocated bytes. Active caches and inputs are retained. No repeat cleanup scan.
+- next — Scoped source/records commit -> sole corrected H20064 runtime, in parallel with H20032 compatible-input design. Existing observer/cache are reused. Complete actual input/position coverage precedes routing review and cleanG/E; currentG8/14 andE14/14exploratory remain unchanged.
+
+## Scheduler affected checks pass; H20032 paired-source constructor rejection captured — 2026-11-01
+
+- completed — Actual scheduler regression on original core fails only DP4 with the observed ValueError, while DP2 passes (69.84s). After accepted design, layer_workload.py uses the existing geometry validator. Five affected groups pass79checks/1existing skip in115.48s with required runtime Python,memory/timeout/env/pytest flags. Actual P/D sources, graph width/live/count conservation, downstream operators and actual dummy predictor DP4 rejection are verified. Evidence: d31_scheduler_geometry_20261101_01/{regression_red01.log,regression_green01.log,commands01.json}.
+- completed — H20032 original observer ends05:31:36HKT with actual tool58151 exit1 before Simulator constructor completes. It loads382models/calls without fitting and makes0operator/source/position calls. Its first actual exception is Step curve binding lacks paired source operator moe_gating_linear from the constructor source-model guard. Complete12-file/114301-byte packet is captured once under runtime_complete01/h200_32/; all original PIDs absent. Both accepted normal results remain; this is a different reached blocker from H20064 scheduler geometry and grants no coverage/admission.
+- in-progress — Ordinary Standards/Spec reviews are running on the fixed40c7d6a5 scoped diff while a new candidate worktree is prepared; fresh77-case fidelity will use the savedcabcff41 output, without baseline rerun. The reviewer remains read-only. Parallel cleanup owns only the completed scheduler_geometry_red01 temporary fixtures and preserves retained logs/productioncache.
+- next — Close ordinary review -> clean candidate fidelity -> verified scoped code commit -> corrected H20064 new runtime output with existing complete cache. In parallel diagnose the exact H20032 paired-source binding from existing source/model metadata without running normal initialization. Then reached compatible-input gaps -> complete position coverage -> routing review -> cleanG/E. Both original runtimes stay closed; no masked-source diagnostic release or new G/E.
+
+## Actual DP4 scheduler rejection consumed; geometry correction in progress — 2026-11-01
+
+- completed — Original H20064 runtime/tool63789 ends with actual exit1 (observer marker05:16:43HKT,launcher finish05:16:45HKT), after Simulator initialization,318 matching cache loads and84 successful CUDA_EVENT calls/34 unique queries. No fitting/source forward/position call. ValueError is in the first PREFILL MoE scheduler scope validation; first_rejection=null is only a position-observer boundary. The complete12-file/110395-byte terminal packet was already captured once; no repeated capture or normal review.
+- in-progress — Feynman independently reviews terminal interpretation and design_2026-11-01_item2b_scheduler_geometry.md. Smallest correction uses the existing geometry validator in layer_workload.py; role/family coverage stays in the actual predictor. Core remains unchanged while the existing P/D runtime regression now builds actual Batch/DummyForwardBatch inputs and passes through the scheduler materializer. Original-core reproduction log: /data/ycfeng/tmp/d31_scheduler_geometry_20261101_01/regression_red01.log; runtime Python3.10.6,30GiB,timeout600s,one BLAS/OMP thread,required pytest flags.
+- in-progress — Original H20032 runtime remains RUNNING at2026-10-31T21:29:49.479753+00:00, with360 saved cache loads and no completed initialization/forward/operator/position evidence. Preserve launcher1614718/tool58151 and observer3609458; existing timeout06:04:32HKT. Exact prefix snapshot: evidence/d31_scheduler_geometry_20261101_01/h20032_running01.json.
+- next — Consume design review -> old-core regression -> scoped validator correction -> affected regressions/ordinary review/new clean77/77 fidelity -> separate verified commit -> new corrected H20064 runtime generation using existing complete cache -> reached compatible-input gaps/complete position coverage/routing review/cleanG/E. Closed model/support/normal work stays closed; conditional masked-source diagnostic remains unreleased. Queue2,cadenceoff,B unchanged,G8/14,E14/14 exploratory and D31.10 remain.
 
 ## Recovery incremental cleanup07 consumed; original runtimes continue — 2026-11-01
 

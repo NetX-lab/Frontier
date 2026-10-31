@@ -1,0 +1,45 @@
+{
+  "recorded_at_utc": "2026-10-31T22:14:00.130413+00:00",
+  "status": "PASS",
+  "candidate_commit": "77b1cbac0cfe79094c872e7f8d95d3598f381305",
+  "baseline_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "cases_identical": 77,
+  "source_dirty": false,
+  "tool_session": 56031,
+  "tool_exit_code": 0,
+  "exit_evidence": "Consumed actual tool result retained in preceding session handoff; comparator log and JSON verified here.",
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_fidelity_20261101_01/comparison.json",
+      "artifact": "comparison.json",
+      "bytes": 3770,
+      "sha256": "4c5dfca30fbbc43fced13d325a7e69d102e9c7d8cf7497d9890530e95f8b3742"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_fidelity_20261101_01/candidate01/manifest.json",
+      "artifact": "candidate_manifest.json",
+      "bytes": 25946,
+      "sha256": "c1d09430187d4c94f85f11dd6ea9114d25fe1943afe01b7be41d17dc0d05e46b"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_fidelity_20261101_01/candidate01/results.jsonl",
+      "artifact": "candidate_results.jsonl",
+      "bytes": 117465,
+      "sha256": "bced52a04874ed268a432dd502485eb6eb3f8635b031e0d2e25449f533979518"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_fidelity_20261031_01/candidate01/manifest.json",
+      "artifact": "baseline_manifest.json",
+      "bytes": 25934,
+      "sha256": "bf514c06e3e98e7e4e7dc57b2626f2151add39ec3919a18421a4b8ca619d1fe5"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_20261101_01/fidelity01.log",
+      "artifact": "fidelity01.log",
+      "bytes": 5544,
+      "sha256": "4d0cdd588020ebb9a366b003913956f5701ad48b94685c9ecc886cc2ed671bbc"
+    }
+  ],
+  "cache_file_count_baseline": 519,
+  "cache_file_count_candidate": 519
+}

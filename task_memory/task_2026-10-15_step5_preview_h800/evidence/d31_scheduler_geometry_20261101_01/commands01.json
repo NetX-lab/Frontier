@@ -1,0 +1,56 @@
+{
+  "recorded_at_utc": "2026-10-31T21:33:10.776745+00:00",
+  "base_commit": "40c7d6a5e454066cccc2e9d42a6b146276529241",
+  "diff_command": [
+    "git",
+    "diff",
+    "40c7d6a5e454066cccc2e9d42a6b146276529241",
+    "--",
+    "frontier/scheduler/utils/layer_workload.py",
+    "tests/unit/test_step5_moe_curves_runtime.py",
+    "tests/unit/test_moe_position_routing.py"
+  ],
+  "commits_since_base": [],
+  "core_changed_files": [
+    "frontier/scheduler/utils/layer_workload.py"
+  ],
+  "test_changed_files": [
+    "tests/unit/test_step5_moe_curves_runtime.py",
+    "tests/unit/test_moe_position_routing.py"
+  ],
+  "snapshot_sha256": {
+    "frontier/scheduler/utils/layer_workload.py": "d910cfdcab76c5efb5dee8e4c97fd12e125ccf545f094611f97b64f7b8617b22",
+    "tests/unit/test_step5_moe_curves_runtime.py": "a7816b10cc21f48e84faf3b6316bc018749d00e3326a77ca94536a0d83f85d1a",
+    "tests/unit/test_moe_position_routing.py": "38d062b2f1d2100851e6970bae5aa83e88bc8aafd7032b9c27a24e84f953af2b"
+  },
+  "python_executable": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "python_version": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "red_command": "timeout 600s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B -m pytest tests/unit/test_step5_moe_curves_runtime.py -q --basetemp /data/ycfeng/tmp/d31_pytest/scheduler_geometry_red01 -p no:cacheprovider -p no:logging",
+  "red_exit": 1,
+  "red_result": "1 failed,1 passed;69.84s;DP4 exact scheduler physical_point ValueError,DP2 PASS",
+  "green_command": "timeout 900s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B -m pytest tests/unit/test_step5_moe_curves_runtime.py tests/unit/test_moe_position_routing.py tests/unit/test_moe_prediction_coverage.py tests/unit/test_moe_operator_curves.py tests/unit/test_moe_ep_workload_materializer.py -q --basetemp /data/ycfeng/tmp/d31_pytest/scheduler_geometry_green01 -p no:cacheprovider -p no:logging",
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "virtual_memory_kib": 31457280,
+  "environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "WANDB_DISABLED": "true",
+    "VIDUR_DISABLE_WANDB": "1",
+    "TMPDIR": "/data/ycfeng/tmp"
+  },
+  "green_exit": 0,
+  "green_result": "79 passed,1 skipped;115.48s",
+  "green_failure_set": [],
+  "fidelity_status": "PENDING",
+  "ordinary_review": {
+    "Standards": "PASS;0 findings",
+    "Spec": "PASS;0 findings"
+  },
+  "prechange_modified_regression_failure_set": [
+    "expected DP4 scheduler scope reproduction in the changed actual regression"
+  ]
+}

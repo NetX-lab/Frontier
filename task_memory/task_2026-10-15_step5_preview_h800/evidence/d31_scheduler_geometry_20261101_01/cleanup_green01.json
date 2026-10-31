@@ -1,0 +1,128 @@
+{
+  "scope": {
+    "authorized_roots": [
+      "/data/ycfeng/tmp/d31_pytest/scheduler_geometry_green01"
+    ],
+    "selected_paths": [
+      "/data/ycfeng/tmp/d31_pytest/scheduler_geometry_green01"
+    ],
+    "authorization": "Explicit user standing authorization for this final obsolete D31 CPU-fixture/cache slice.",
+    "deletion_command": [
+      "/usr/bin/rm",
+      "-rf",
+      "--",
+      "/data/ycfeng/tmp/d31_pytest/scheduler_geometry_green01"
+    ],
+    "receipt_path": "/data/ycfeng/tmp/d31_scheduler_geometry_20261101_01/cleanup_green01.json",
+    "additional_writes": [],
+    "cloud_or_gpu_access": false
+  },
+  "time_started": "2026-11-01T05:40:07.965091+08:00",
+  "environment": {
+    "host": "kun-workspace-vgen2",
+    "effective_uid": 0,
+    "python": "3.10.6",
+    "command_prefix": [
+      "sudo",
+      "-n",
+      "systemd-run",
+      "--scope",
+      "--quiet",
+      "-p",
+      "MemoryMax=30G",
+      "timeout",
+      "60s",
+      "/usr/bin/python3",
+      "-u",
+      "-"
+    ],
+    "timeout_seconds": 60,
+    "memory_max_bytes": 32212254720,
+    "scope_unit": "run-r01264aa37e47441b9fee43c7e0904346.scope",
+    "memory_max_verified_bytes": 32212254720
+  },
+  "evidence": {
+    "retained_log": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/regression_green01.log",
+    "original_log": "/data/ycfeng/tmp/d31_scheduler_geometry_20261101_01/regression_green01.log",
+    "logs_byte_equal": true,
+    "log_bytes": 202,
+    "summary": {
+      "line": 3,
+      "text": "79 passed, 1 skipped in 115.48s (0:01:55)",
+      "passed": 79,
+      "skipped": 1,
+      "failed": 0,
+      "duration_seconds": 115.48
+    },
+    "parent_consumed_actual_exit_code": 0,
+    "parent_exit_code_source": "User supplied tool27869 result.",
+    "skip_classification_source": "User states the single skip already existed.",
+    "verification": "PASS"
+  },
+  "allocated_bytes": 303767552,
+  "active_reader_check": {
+    "started_at": "2026-11-01T05:40:07.977842+08:00",
+    "method": "Inspect /proc/<pid>/cwd and /proc/<pid>/fd/* symlink targets only for exact selected-root or descendant matches, including deleted targets.",
+    "processes_scanned": 478,
+    "cwd_links_checked": 478,
+    "fd_directories_scanned": 478,
+    "fd_links_checked": 16021,
+    "vanished_or_absent_proc_entries": 0,
+    "errors": [],
+    "matches": [],
+    "finished_at": "2026-11-01T05:40:08.046461+08:00",
+    "complete_without_permission_or_other_errors": true,
+    "inactive": true,
+    "limitation": "Local snapshot of file descriptors and cwd; does not predict future opens or inspect mappings whose descriptors were closed."
+  },
+  "outcome": "deleted",
+  "allocation": {
+    "method": "Sum lstat.st_blocks * 512 once per (st_dev, st_ino); include directory blocks; do not follow symlinks or read fixture content.",
+    "apparent_bytes_for_comparison_only": 302745990,
+    "unique_inode_count": 741,
+    "entry_counts": {
+      "directories": 61,
+      "regular_files": 670,
+      "symlinks": 10,
+      "other": 0
+    },
+    "hardlinked_regular_files": 0,
+    "measured_at": "2026-11-01T05:40:07.977816+08:00"
+  },
+  "deletion_started_at": "2026-11-01T05:40:08.046629+08:00",
+  "deletion_return_code": 0,
+  "deletion_stderr": "",
+  "root_absent_after_deletion": true,
+  "allocated_bytes_removed": 303767552,
+  "time_finished": "2026-11-01T05:40:08.091472+08:00",
+  "elapsed_seconds": 0.126,
+  "scope_checkpoint": {
+    "requirements_source": "Latest explicit final-cleanup-slice user request.",
+    "scope": "Only this selected-root cleanup; scheduler validation is already consumed by the parent.",
+    "steps": {
+      "retained_log": "PASS",
+      "allocated_bytes": "PASS",
+      "reader_check": "PASS",
+      "exact_root_deletion": "PASS"
+    },
+    "drift_patterns": {
+      "D1": "CLEAR",
+      "D2": "CLEAR",
+      "D3": "CLEAR",
+      "D4": "CLEAR",
+      "D5": "CLEAR",
+      "D6": "CLEAR",
+      "D7": "CLEAR"
+    },
+    "spec_defects": {
+      "S1": "CLEAR",
+      "S2": "CLEAR",
+      "S3": "CLEAR",
+      "S4": "CLEAR",
+      "S5": "CLEAR",
+      "S6": "CLEAR"
+    },
+    "route_branch": "A",
+    "route": "Verify the sole requested receipt and selected-root absence, then return; this is the final cleanup slice."
+  }
+}

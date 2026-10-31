@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py", line 244, in main
+    simulator.run()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/simulator.py", line 428, in run
+    self._run_sequential()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/simulator.py", line 633, in _run_sequential
+    new_events = event.handle_event(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/events/prefill_sync_event.py", line 55, in handle_event
+    return cluster_scheduler.on_prefill_sync(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 1228, in on_prefill_sync
+    return enter_prefill_sync(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/utils/sync_entry.py", line 181, in enter_prefill_sync
+    return enter_layer_sync(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/utils/sync_entry.py", line 154, in enter_layer_sync
+    return ready(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 1095, in _on_prefill_ep_wave_ready
+    return schedule_layer_wave(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/utils/ep_wave_schedule.py", line 101, in schedule_layer_wave
+    plan = scheduler._prepare_moe_ep_wave_plan(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 1073, in _prepare_moe_ep_wave_plan
+    return prepare_moe_wave_from_inputs(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/utils/ep_wave.py", line 113, in prepare_moe_wave_from_inputs
+    layer_workload = materialize_workload(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 910, in _materialize_layer_ep_workload_for_batch
+    return materialize_layer_workload(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/scheduler/utils/layer_workload.py", line 61, in materialize_layer_workload
+    validate_position_routing_scope(replica_config, scheduler._cluster_type)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/moe_routing_policy.py", line 215, in validate_position_routing_scope
+    raise ValueError("source-based physical_point routing requires PP1/TP8/DP2/MoE-TP1/EP16 without MTP")
+ValueError: source-based physical_point routing requires PP1/TP8/DP2/MoE-TP1/EP16 without MTP

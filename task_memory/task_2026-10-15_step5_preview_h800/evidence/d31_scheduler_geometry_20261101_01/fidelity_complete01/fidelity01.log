@@ -1,0 +1,97 @@
+label=candidate01 repo_root=/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101 cases=77
+source 77b1cbac0cfe dirty=False harness 77b1cbac0cfe
+groups: {"colocation_features": 8, "colocation_offline_dense": 14, "colocation_offline_moe": 11, "colocation_online": 6, "dp_placement": 7, "pd_af_disaggregation": 10, "pd_disaggregation": 15, "trained_predictor": 6}
+  [  ok] trained_dense_csv_smoke rc=0 32.9s artifacts=5
+  [  ok] trained_moe_csv_smoke rc=0 43.1s artifacts=6
+  [  ok] trained_coloc_dense_h800 rc=0 37.1s artifacts=5
+  [  ok] trained_coloc_dense_h800_cuda_graph rc=0 39.7s artifacts=5
+  [  ok] trained_coloc_moe_phi_h800 rc=0 55.3s artifacts=6
+  [  ok] trained_coloc_moe_qwen3_h800 rc=0 60.3s artifacts=6
+  [  ok] dp_moe_pdd_online_lanes2_trained rc=0 81.1s artifacts=7
+  [  ok] coloc_dense_offline_small rc=0 2.5s artifacts=5
+  [  ok] coloc_dense_offline_default rc=0 3.4s artifacts=5
+  [  ok] coloc_dense_offline_long_prefill rc=0 2.7s artifacts=5
+  [  ok] coloc_dense_offline_no_chunked_prefill rc=0 3.8s artifacts=5
+  [  ok] coloc_dense_offline_pp2 rc=0 2.8s artifacts=5
+  [  ok] coloc_dense_offline_pp4 rc=0 3.6s artifacts=5
+  [  ok] coloc_dense_offline_tp1 rc=0 2.7s artifacts=5
+  [  ok] coloc_dense_offline_two_replicas rc=0 2.8s artifacts=5
+  [  ok] coloc_dense_offline_many_requests rc=0 2.9s artifacts=5
+  [  ok] coloc_dense_offline_attn_dp2 rc=0 3.1s artifacts=5
+  [  ok] coloc_dense_offline_cuda_graph_piecewise rc=0 2.7s artifacts=5
+  [  ok] coloc_dense_offline_sarathi rc=0 2.6s artifacts=5
+  [  ok] coloc_dense_offline_sglang rc=0 2.6s artifacts=5
+  [  ok] coloc_dense_offline_dummy_time_quarter rc=0 2.7s artifacts=5
+  [  ok] coloc_moe_offline_default rc=0 8.9s artifacts=6
+  [  ok] coloc_moe_offline_ep1 rc=0 8.0s artifacts=6
+  [  ok] coloc_moe_offline_moe_tp1 rc=0 8.7s artifacts=6
+  [  ok] coloc_moe_offline_routing_random rc=0 9.3s artifacts=6
+  [  ok] coloc_moe_offline_routing_skewed rc=0 9.3s artifacts=6
+  [  ok] coloc_moe_offline_routing_zipf rc=0 9.6s artifacts=6
+  [  ok] coloc_moe_offline_topk4 rc=0 9.3s artifacts=6
+  [  ok] coloc_moe_offline_long_prefill rc=0 4.6s artifacts=6
+  [  ok] coloc_moe_offline_many_requests rc=0 4.6s artifacts=6
+  [  ok] coloc_moe_offline_cuda_graph_none rc=0 8.3s artifacts=6
+  [  ok] coloc_moe_offline_ep4 rc=0 10.4s artifacts=6
+  [  ok] coloc_dense_online_qps0p5 rc=0 3.2s artifacts=5
+  [  ok] coloc_moe_online_qps0p5 rc=0 9.3s artifacts=6
+  [  ok] coloc_dense_online_qps2p0 rc=0 3.1s artifacts=5
+  [  ok] coloc_moe_online_qps2p0 rc=0 6.7s artifacts=6
+  [  ok] coloc_dense_online_qps8p0 rc=0 3.1s artifacts=5
+  [  ok] coloc_moe_online_qps8p0 rc=0 5.9s artifacts=6
+  [  ok] coloc_thinking_offline rc=0 2.4s artifacts=5
+  [  ok] coloc_thinking_online rc=0 2.4s artifacts=5
+  [  ok] coloc_spec_dec_offline rc=0 5.8s artifacts=6
+  [  ok] coloc_spec_dec_online rc=0 6.8s artifacts=6
+  [  ok] coloc_prefix_cache_offline rc=0 2.7s artifacts=6
+  [  ok] coloc_prefix_cache_online rc=0 3.0s artifacts=6
+  [  ok] coloc_spec_dec_offline_ntokens4 rc=0 4.5s artifacts=6
+  [  ok] coloc_mtp_offline_pp2 rc=0 5.7s artifacts=6
+  [  ok] pdd_dense_offline_default rc=0 3.6s artifacts=6
+  [  ok] pdd_dense_offline_two_prefill_replicas rc=0 3.7s artifacts=6
+  [  ok] pdd_dense_offline_two_decode_replicas rc=0 3.6s artifacts=6
+  [  ok] pdd_dense_offline_tp2 rc=0 3.7s artifacts=6
+  [  ok] pdd_dense_offline_no_chunked_prefill rc=0 3.5s artifacts=6
+  [  ok] pdd_moe_offline_default rc=0 8.8s artifacts=7
+  [  ok] pdd_moe_offline_ep1 rc=0 7.4s artifacts=7
+  [  ok] pdd_moe_offline_routing_skewed rc=0 8.8s artifacts=7
+  [  ok] pdd_thinking_offline rc=0 2.5s artifacts=6
+  [  ok] pdd_spec_dec_offline rc=0 5.7s artifacts=7
+  [  ok] pdd_prefix_cache_offline rc=0 3.0s artifacts=7
+  [  ok] pdd_dense_online_qps2 rc=0 5.4s artifacts=6
+  [  ok] pdd_moe_online_qps2 rc=0 12.7s artifacts=7
+  [  ok] pdd_dense_online_qps8 rc=0 3.8s artifacts=6
+  [  ok] pdd_dense_offline_astra_sim_analytical rc=0 3.8s artifacts=6
+  [  ok] pdaf_dense_offline_default rc=0 7.2s artifacts=6
+  [  ok] pdaf_moe_offline_default rc=0 9.8s artifacts=7
+  [  ok] pdaf_moe_offline_ep2 rc=0 72.1s artifacts=7
+  [  ok] pdaf_moe_offline_ep2_many rc=0 70.7s artifacts=7
+  [  ok] pdaf_dense_offline_cuda_graph rc=0 7.2s artifacts=6
+  [  ok] pdaf_moe_offline_cuda_graph rc=0 9.7s artifacts=7
+  [  ok] pdaf_dense_online_default rc=0 8.3s artifacts=6
+  [  ok] pdaf_moe_online_default rc=0 12.7s artifacts=7
+  [  ok] pdaf_moe_online_ep2 rc=0 75.0s artifacts=7
+  [  ok] pdaf_moe_online_cuda_graph rc=0 12.4s artifacts=7
+  [  ok] dp_dense_online_lanes2 rc=0 3.1s artifacts=5
+  [  ok] dp_dense_online_lanes4 rc=0 3.4s artifacts=5
+  [  ok] dp_dense_offline_lanes2_replicas2 rc=0 3.3s artifacts=5
+  [  ok] dp_dense_online_lanes2_replicas2 rc=0 3.2s artifacts=5
+  [  ok] dp_moe_coloc_online_lanes2 rc=0 15.0s artifacts=6
+  [  ok] dp_moe_pdd_online_lanes2 rc=0 15.3s artifacts=7
+
+77/77 cases produced artifacts
+results: /data/ycfeng/tmp/d31_scheduler_geometry_fidelity_20261101_01/candidate01/results.jsonl
+baseline /data/ycfeng/tmp/d31_gate_physical_fidelity_20261031_01/candidate01 @ cabcff41ad79
+candidate candidate01 @ 77b1cbac0cfe
+cases compared: 77 of 77 in the case table
+identical: 77
+mismatched: 0
+baseline failures: 0
+candidate-only failures: 0
+cases missing from one side: 0
+cases with missing evidence: 0
+cases with differing definitions: 0
+cases not compared: 0
+predictor cache file names differ: 0 baseline-only, 0 candidate-only
+
+report: /data/ycfeng/tmp/d31_scheduler_geometry_fidelity_20261101_01/comparison.json

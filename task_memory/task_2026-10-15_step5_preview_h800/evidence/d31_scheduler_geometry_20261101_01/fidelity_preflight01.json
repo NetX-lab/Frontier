@@ -1,0 +1,16 @@
+{
+  "status": "PREFLIGHT_PASS_FIDELITY_PENDING",
+  "recorded_at_utc": "2026-10-31T21:39:36.635352+00:00",
+  "candidate_repo": "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101",
+  "candidate_commit": "77b1cbac0cfe79094c872e7f8d95d3598f381305",
+  "baseline_repo": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+  "baseline_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "baseline_label": "/data/ycfeng/tmp/d31_gate_physical_fidelity_20261031_01/candidate01",
+  "baseline_manifest_sha256": "bf514c06e3e98e7e4e7dc57b2626f2151add39ec3919a18421a4b8ca619d1fe5",
+  "output_root": "/data/ycfeng/tmp/d31_scheduler_geometry_fidelity_20261101_01",
+  "candidate_clean": true,
+  "baseline_rerun": false,
+  "intervening_simulator_harness_data_example_diff_empty": true,
+  "script": "/data/ycfeng/tmp/d31_scheduler_geometry_20261101_01/run_fidelity01.sh",
+  "script_sha256": "5523c22336a07569bd2396ddb787944b33596da1f6e18ccd3dd95e4ca3f9c1cd"
+}

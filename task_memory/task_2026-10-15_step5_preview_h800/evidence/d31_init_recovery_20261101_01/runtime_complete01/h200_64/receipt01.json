@@ -1,0 +1,105 @@
+{
+  "status": "PASS_TERMINAL_CAPTURE_ONLY",
+  "recorded_at_utc": "2026-10-31T21:18:59.013776+00:00",
+  "case": "h200_64",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "runtime_exit_code": 1,
+  "tool_session": 63789,
+  "actual_tool_exit_consumed": true,
+  "runtime_finished_at_utc": "2026-10-31T21:16:43.652620+00:00",
+  "launcher_finished_at_utc": "2026-10-31T21:16:45.283945+00:00",
+  "simulator_initialization_complete": true,
+  "cache_load_calls": 318,
+  "cache_calls_match_normal": true,
+  "model_fitting_executed": false,
+  "successful_operator_calls": 84,
+  "unique_successful_operator_queries": 34,
+  "successful_position_calls": 0,
+  "observed_forward_groups": 0,
+  "first_rejection_record": null,
+  "error": "source-based physical_point routing requires PP1/TP8/DP2/MoE-TP1/EP16 without MTP",
+  "exception_type": "ValueError",
+  "rejection_phase": "SCHEDULER_PREFILL_SOURCE_ROUTING_SCOPE",
+  "canonical_position_schedule_coverage": false,
+  "routing_admission": false,
+  "price_publication": false,
+  "new_GE_results": false,
+  "source_forwards_empty": true,
+  "observer_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "normal_result_repeated": false,
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/recovery01/state01.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/launcher_state01.json",
+      "size_bytes": 1658,
+      "sha256": "60635104c959fa384eef477febfe236279e865fc0aa1c47b24654e929e83ac3f"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/recovery01/observer_binding01.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/observer_binding01.json",
+      "size_bytes": 523,
+      "sha256": "cd2c9f0d343d317e8e51d51289a962c6bd19ac5a5d44ff8ec9e381e54750ffb4"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_runtime01.log",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/runtime01.log",
+      "size_bytes": 18385,
+      "sha256": "2bbfaa2735f749a92add4376930027f6da8211676e36474fa77cb27cdf849d68"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_launcher01.log",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/launcher01.log",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/command.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/command.json",
+      "size_bytes": 6537,
+      "sha256": "7815eefb11e7e02eaa28cfd3d4667fbba08d1422b52922a0b27b685e78c6bcf7"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/state01.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/state01.json",
+      "size_bytes": 2260,
+      "sha256": "63f71a85028177f0f37048a216d55d2541e357afb26b014a213a47995de8e61b"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/cache_loads.jsonl",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/cache_loads.jsonl",
+      "size_bytes": 76991,
+      "sha256": "3302a039cfd12f1c06eab5665252d6c2b8e9477cf7a016a93158387c3fdebdd4"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/source_forwards.jsonl.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/source_forwards.jsonl.gz",
+      "size_bytes": 47,
+      "sha256": "32ab40b592f183a9f03ac2cac5584059accb2054279e35140bbf0f078c11ced2"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/operator_queries.jsonl.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/operator_queries.jsonl.gz",
+      "size_bytes": 874,
+      "sha256": "46ef45c63c053ad2a5bd511b72db2680e49da14761cbb77a2e41522516da05a9"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/exception.txt",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/exception.txt",
+      "size_bytes": 2859,
+      "sha256": "fcc9bfcacf1745894940847d0ab120957af89395087a0182c0515657abb91f9a"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/prefill_inputs.json.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/prefill_inputs.json.gz",
+      "size_bytes": 131,
+      "sha256": "7c77e043b2dce2a3e2cd7404b0e75319946a6810cc64cf1c5258f802a88091b3"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/decode_inputs.json.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/runtime_complete01/h200_64/decode_inputs.json.gz",
+      "size_bytes": 130,
+      "sha256": "a252006406392049da2634c919773e100052ec891a24fd02e10e4dcb31417992"
+    }
+  ],
+  "limits": "84 completed CUDA_EVENT calls precede the first MoE source wave; they are not position coverage or an E2E result."
+}
