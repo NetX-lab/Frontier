@@ -300,6 +300,11 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Four PREFILL qualified models independently reviewed — 2026-10-31
+
+- completed — Codex/Dirac verifies378 original evaluation rows,42 quality rejections and all334 saved numerical predictions without rerunning fitting/evaluation. Qualified/supported329/336, kernel-count mismatches0, max relative error7.150439%.40 rejected and4 unavailable outcomes remain; H20032 KERNEL_ONLY has5/7 available partitions. Twenty-two new model keys and4 exact reuses preserve full original measurement/layer identity and immutable original caches.
+- limitation — Both KERNEL_ONLY grouped-GEMM heldouts are all-dummy (96rows total); active PREFILL GEMM accuracy is not established by them. Both DECODE fits continue with their original supervisors. Evidence: `evidence/d31_qualified_moe_inputs_20261031/prefill_review01/`; report: `test_report_2026-10-31_item2b_qualified_models.md`.
+
 ## Sixth qualified input archive and inactive raw cleanup complete — 2026-10-31
 
 - completed — Hooke archives41 files/1169520697bytes including the new H20064 gzip and all source recovery dependencies, with matching full remote SHA256. Four original raw cloud copies are verified without reupload. The475269-byte restoration index is archived before deletion; exact paths and hashes are retained in storage02 evidence.

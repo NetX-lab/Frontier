@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete independent review of all four PREFILL qualified-model results and retain numerical and coverage limitations. |
 | 2026-10-31 | Verify original query reconstruction, explicit unpaired outcomes and the first actual qualified-input fit. |
 
 ## Scope
@@ -56,3 +57,18 @@ Exact additional commands are in `h20064_assembly01/execution.json`: once each, 
 The new regression command is the same exact pytest invocation above with `--basetemp /data/ycfeng/tmp/d31_pytest/qualified_models05`. Original assembly query proof: `timeout 180s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/verify_assembly_queries01.py`, using the same clean core/import environment. Both pass. Selected evidence is retained under `evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/`. One actual49-partition qualified-input fit is next; no claim of new H20064 model accuracy is made yet.
 
 The source/docs whitespace check passes. Byte-exact archived first-fit CSV/log evidence contains original CRLF and logger carriage returns, which the all-path whitespace check flags; those raw bytes are retained with their hashes rather than edited. This does not affect the passing Python/tests or numerical comparisons.
+
+## Independent four-PREFILL numerical review
+
+Independent Codex/Dirac returns PASS for the saved finite numerical results, with zero consistency issues. The review checks all378 original heldout rows and preserves their order, identity, actual duration/count and original quality fields. There are42 quality-rejected rows,334 saved predictions,329 quality-qualified predictions,40 rejected outcomes and4 unavailable outcomes. All334 predicted kernel counts match; no unpaired row or heldout training promotion occurs. Twenty-six models are available across28 original partitions:22 changed keys and4 exact reuses; original caches remain unchanged.
+
+| Case / method | All heldout | Qualified / supported qualified | Worst actual ms | Worst predicted ms | Absolute error ms | Relative error |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+|h200_32/prefill/CUDA_EVENT|84|75/74|0.0469760000705719|0.04500799998641014|0.0019680000841617584|4.189373%|
+|h200_32/prefill/KERNEL_ONLY|42|39/37|0.0108625|0.01102715625|0.000164656249999999|1.515823%|
+|h200_64/prefill/CUDA_EVENT|168|141/137|0.04520000144839287|0.04843199998140335|0.003231998533010483|7.150439%|
+|h200_64/prefill/KERNEL_ONLY|84|81/81|0.014928499999999999|0.014464333333333334|0.0004641666666666648|3.109265%|
+
+The two KERNEL_ONLY grouped-GEMM heldout sets contain only all-dummy observations (32+64 rows), so they establish no active grouped-GEMM accuracy. H20032 KERNEL_ONLY has only5 fitted partitions: both BF16 gating partitions lack jointly qualified training data. All four unavailable original observations, including two quality-qualified ones, remain. EVENT retains ten/thirty rejected outcomes at32/64 GPUs respectively; low errors on supported rows do not remove them.
+
+The audit uses Decimal arithmetic from saved CSV fields with relative1e-12/absolute1e-15 comparison tolerance, input SHA256, complete measurement/selected-layer identity and cached-model metadata. It performs no fit, evaluation rerun, support query or raw CSV rescan. The original quality verdicts are reused, not reaudited. Exact command, runtime Python3.10.6, limits, checked keys and scope are retained in `evidence/d31_qualified_moe_inputs_20261031/prefill_review01/`. No new DECODE numerical or E2E result is implied. Both original DECODE qualified fits remain running; no completed fit was repeated.

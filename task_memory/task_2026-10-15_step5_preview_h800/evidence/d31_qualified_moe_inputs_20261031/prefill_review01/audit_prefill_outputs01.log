@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "totals": {
+    "heldout_rows": 378,
+    "qualified_heldout_rows": 336,
+    "quality_rejected_rows": 42,
+    "predicted_rows": 334,
+    "supported_qualified_heldout_rows": 329,
+    "count_mismatches": 0,
+    "all_predicted_count_mismatches": 0,
+    "fitted_partitions": 26,
+    "inventory_partitions": 28,
+    "new_model_keys": 22,
+    "exact_reused_keys": 4,
+    "unpaired_heldout_rows": 0
+  },
+  "issues": []
+}
