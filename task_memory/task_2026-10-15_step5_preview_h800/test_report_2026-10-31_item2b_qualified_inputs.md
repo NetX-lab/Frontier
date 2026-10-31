@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify all ten cloud artifacts and remove five obsolete local raw CSVs, freeing6.202GiB. |
 | 2026-10-31 | Complete five whole-frame exports; verify all five production consumers and continue personal-cloud archival. |
 
 ## Scope and expected behavior
@@ -50,6 +51,12 @@ Selected scripts, original result summaries and independent review are retained 
 
 ## Storage and remaining work
 
-The five completed exports are being archived through `ssh shai-ycfeng` under `/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01`, equivalent to the same suffix under `/mnt/codesign-exp/ycfeng`. Archive acceptance requires a remote SHA256 matching each local export receipt; local active inputs remain. The archive receipt is not yet complete.
+The five exported gzip files and five original export receipts are archived through `ssh shai-ycfeng` under `/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01`, equivalent to the same suffix under `/mnt/codesign-exp/ycfeng`. All10 remote SHA256 values match the intended local files; total1259975257bytes includes receipts. Every local qualified input remains active.
+
+At10:31:37–10:31:38UTC the storage worker removes exactly five obsolete original local training CSVs after production/archival verification. It retains original full cloud/local hash evidence, the current exporter raw hashes, fresh remote original-file metadata and an exact restoration index. Original raw cloud copies are not uploaded again or deleted. Released logical bytes6659314009; released allocated bytes6659325952 (6.201981GiB).25 protected files pass the worker's checks. Parent independently verifies exact deleted paths, allocation sums, export/consumer/remote-hash consistency and active input presence, without repeating large-file hashing.
+
+Two operational failures are preserved. Initial creation of the new personal archive directory returned PermissionError; the worker created only that exact new directory through the available privileged path. The large gzip upload completed, but the subsequent remote `timeout 300s sha256sum` returned124. The existing transferred file was retained and only its verification continued; already verified files were not reuploaded. The resumed check passed. These failures did not alter GPU work, exported bytes or admission.
+
+Scripts and exact command/exit logs: `storage_archive01/archive.py`, `cleanup_raw.py`, `commands.jsonl`. Results: `cloud_archive01.json`, `raw_deletion01.json`, `raw_restoration_index01.json`, `validation01.json`, `parent_check01.json`; persistent selected copies are in `evidence/d31_qualified_moe_inputs_20261031/storage01/`. Main's first update called124 a transfer timeout; the command record identifies it more precisely as the post-upload remote hash timeout.
 
 The sole H20064 width64 job, original collector and affected-support consumer continue separately. Numerical review, residual source96/PREFILL/L2 gaps, complete compatible inputs, actual position-priced schedule support, routing review and clean G/E remain pending. No core change requires repeating the completed77/77 fidelity and519/519 cache-name comparison. D31.10 is unchanged; this step produces operator input evidence, not E2E accuracy.

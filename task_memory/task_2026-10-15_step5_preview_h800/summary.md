@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete verified qualified-input cloud archival and obsolete-raw cleanup. |
 | 2026-10-31 | Record the sole affected-support consumer and reviewed qualified-input export/production validation. |
 | 2026-10-31 | Submit the verified width64 measurement directly; record sole live launcher and collector. |
 | 2026-10-31 | Integrate role-input77/77 fidelity and completed H20064 support; record the remaining measured-input scope. |
@@ -180,7 +181,7 @@ H20032:63/63 fits,738 qualified/supported held-outs,max4.470881%,count mismatch0
 
 **Next:** collect the sole width64 job `exp-1031-180029-144035`, now Succeeded with identity PASS at10:25:56UTC and launcher exit0. The original supervisor/launcher ended naturally; collector2741538 continues raw transfer and the seven-partition fit. Sole affected-support consumer2916070 then checks the original2054 input/mode groups and172536 queries while retaining56 other partitions. An unfitted grouped partition remains UNVERIFIED without partial replay. Ohm owns the independent numerical review; no job or collector is restarted.
 
-The five reviewed whole-frame exports are complete and all production consumer checks pass:12480 physical frames,89 selected partitions and14306 applicable observations;1258503630 compressed bytes. All retained CSV fields and original source identity remain unchanged, and no heldout enters training. See `test_report_2026-10-31_item2b_qualified_inputs.md` and `/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/`. H20064 DECODE still awaits the new width64 results. Personal-cloud archival is running; local qualified inputs remain active. After archive/consumer verification, remove only their obsolete original local training CSVs with restoration evidence. Changed source subsets require fresh model evidence; original complete fit/support results cannot be relabeled.
+The five reviewed whole-frame exports are complete and all production consumer checks pass:12480 physical frames,89 selected partitions and14306 applicable observations;1258503630 compressed bytes. All retained CSV fields and original source identity remain unchanged, and no heldout enters training. See `test_report_2026-10-31_item2b_qualified_inputs.md` and `/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/`. H20064 DECODE still awaits the new width64 results. Personal-cloud archival is complete:10 files/1259975257bytes pass remote SHA256. Five obsolete original local training CSVs are removed, freeing6659325952 allocated bytes; exact original-cloud restoration paths remain in the storage01 evidence. Local qualified inputs remain active. Changed source subsets require fresh model evidence; original complete fit/support results cannot be relabeled.
 
 Then collect width64 quality and affected support, assemble compatible inputs, verify actual position-priced schedule support, obtain routing review and run clean G/E. Original source96/PREFILL/L2 gaps remain explicit, with no ordinary retry of closed CV diagnostics. G remains8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
 

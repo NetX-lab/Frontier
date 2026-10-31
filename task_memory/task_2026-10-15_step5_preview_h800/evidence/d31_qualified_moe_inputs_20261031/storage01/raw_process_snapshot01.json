@@ -1,0 +1,16 @@
+{
+  "timestamp_utc": "2026-10-31T10:31:37.180674+00:00",
+  "inspector_uid": 0,
+  "processes_seen": 473,
+  "references": [],
+  "denied": [],
+  "launchers": [
+    {
+      "not_inspected": true
+    },
+    {
+      "not_inspected": true
+    }
+  ],
+  "limits": "Local point-in-time paths only; no environments, credentials or platform controls."
+}

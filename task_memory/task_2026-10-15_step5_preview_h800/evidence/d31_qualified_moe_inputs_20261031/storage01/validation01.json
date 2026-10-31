@@ -1,0 +1,394 @@
+{
+  "status": "PASS",
+  "checked_at_utc": "2026-10-31T10:32:22.236598+00:00",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "executable": "/usr/bin/python3",
+  "gzip_count": 5,
+  "receipt_count": 5,
+  "total_file_count": 10,
+  "gzip_bytes": 1258503630,
+  "receipt_bytes": 1471627,
+  "total_bytes": 1259975257,
+  "local_sha256_checks": [
+    {
+      "relative_path": "h200_32/prefill/moe.csv.gz",
+      "bytes": 3425821,
+      "sha256": "1a85aa403572c87ac04ea00267f49d3565da1e08f1b83acddb95c839f78d854b",
+      "local_identity_preserved": true,
+      "command": [
+        "timeout",
+        "180s",
+        "sha256sum",
+        "--",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz"
+      ],
+      "result": "PASS"
+    },
+    {
+      "relative_path": "h200_32/prefill/moe.csv.receipt.json",
+      "bytes": 5631,
+      "sha256": "66de1f223c3932b77d0754b98db2b2ddd53bd825de15aae566e2a28b64a0c8c2",
+      "local_identity_preserved": true,
+      "command": [
+        "timeout",
+        "180s",
+        "sha256sum",
+        "--",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json"
+      ],
+      "result": "PASS"
+    },
+    {
+      "relative_path": "h200_32/prefill/moe_kernel_only.csv.gz",
+      "bytes": 3322750,
+      "sha256": "0d4a31a69932f8571db9ca12506bbb064bdd1f53203a921146389c3f44be49ef",
+      "local_identity_preserved": true,
+      "command": [
+        "timeout",
+        "180s",
+        "sha256sum",
+        "--",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz"
+      ],
+      "result": "PASS"
+    },
+    {
+      "relative_path": "h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "bytes": 5585,
+      "sha256": "03d352747f2c248ea452715757374ac74dde1a02dc92e092d8467de6b43b0be8",
+      "local_identity_preserved": true,
+      "command": [
+        "timeout",
+        "180s",
+        "sha256sum",
+        "--",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json"
+      ],
+      "result": "PASS"
+    },
+    {
+      "relative_path": "h200_32/decode/moe_kernel_only.csv.gz",
+      "bytes": 1238154887,
+      "sha256": "713ba80834c42446cd7f3bbdec6a46ce73b18b12d59f0f876e18c8186511e940",
+      "local_identity_preserved": true,
+      "command": [
+        "timeout",
+        "180s",
+        "sha256sum",
+        "--",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz"
+      ],
+      "result": "PASS"
+    },
+    {
+      "relative_path": "h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "bytes": 1441066,
+      "sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+      "local_identity_preserved": true,
+      "command": [
+        "timeout",
+        "180s",
+        "sha256sum",
+        "--",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json"
+      ],
+      "result": "PASS"
+    },
+    {
+      "relative_path": "h200_64/prefill/moe.csv.gz",
+      "bytes": 6652555,
+      "sha256": "cfb929501b1f97765b9090f3677047222c939a950809c26e2c93d4f70c203152",
+      "local_identity_preserved": true,
+      "command": [
+        "timeout",
+        "180s",
+        "sha256sum",
+        "--",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz"
+      ],
+      "result": "PASS"
+    },
+    {
+      "relative_path": "h200_64/prefill/moe.csv.receipt.json",
+      "bytes": 9481,
+      "sha256": "9f7d738dcb16c68f01a465e5e8fa07aaf3c4c4fdced70fc8ba2365d074451168",
+      "local_identity_preserved": true,
+      "command": [
+        "timeout",
+        "180s",
+        "sha256sum",
+        "--",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json"
+      ],
+      "result": "PASS"
+    },
+    {
+      "relative_path": "h200_64/prefill/moe_kernel_only.csv.gz",
+      "bytes": 6947617,
+      "sha256": "2033f5abb5a4f89e2c6b426d9ef94999c90eaf60633a84587ca822357c332728",
+      "local_identity_preserved": true,
+      "command": [
+        "timeout",
+        "180s",
+        "sha256sum",
+        "--",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz"
+      ],
+      "result": "PASS"
+    },
+    {
+      "relative_path": "h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "bytes": 9864,
+      "sha256": "cace0b49d27c6f926e3636a3ff1c7b6848f42fd1d9238059a307c9aee64ae0ed",
+      "local_identity_preserved": true,
+      "command": [
+        "timeout",
+        "180s",
+        "sha256sum",
+        "--",
+        "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json"
+      ],
+      "result": "PASS"
+    }
+  ],
+  "remote_inventory": {
+    "h200_32/decode/moe_kernel_only.csv.gz": 1238154887,
+    "h200_32/decode/moe_kernel_only.csv.receipt.json": 1441066,
+    "h200_32/prefill/moe.csv.gz": 3425821,
+    "h200_32/prefill/moe.csv.receipt.json": 5631,
+    "h200_32/prefill/moe_kernel_only.csv.gz": 3322750,
+    "h200_32/prefill/moe_kernel_only.csv.receipt.json": 5585,
+    "h200_64/prefill/moe.csv.gz": 6652555,
+    "h200_64/prefill/moe.csv.receipt.json": 9481,
+    "h200_64/prefill/moe_kernel_only.csv.gz": 6947617,
+    "h200_64/prefill/moe_kernel_only.csv.receipt.json": 9864
+  },
+  "remote_inventory_command": [
+    "timeout",
+    "80s",
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=15",
+    "shai-ycfeng",
+    "bash -c 'set -eu\nulimit -Sv 31457280\ntimeout 60s python3 -c '\"'\"'import json,pathlib,sys; root=pathlib.Path(sys.argv[1]); assert root.is_relative_to(pathlib.Path(\"/mnt/ws-jfs/ycfeng\")); assert root.resolve()==root; files=list(root.rglob(\"*\")); assert not any(p.is_symlink() for p in files); print(json.dumps({str(p.relative_to(root)):p.stat().st_size for p in files if p.is_file()}))'\"'\"' /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01'"
+  ],
+  "remote_sha256_verification_count": 10,
+  "successful_upload_commands": 10,
+  "duplicate_uploads": 0,
+  "local_inputs_preserved": true,
+  "initial_test_cleanup": {
+    "status": "NO_CLEANUP_NEEDED",
+    "checked_at_utc": "2026-10-31T10:21:50.765103+00:00",
+    "scope": "Task records and the latest completed cleanup receipt only; no filesystem-wide candidate scan.",
+    "reason": "All explicitly identified obsolete test files in the inspected records were already handled. No newly identified obsolete test files with established ownership and inactive consumption.",
+    "new_candidates": [],
+    "deleted_file_count": 0,
+    "released_logical_bytes": 0,
+    "released_allocated_bytes": 0,
+    "prior_cleanup_repeated": false,
+    "protected": [
+      "all five active qualified gzip inputs and receipts",
+      "raw sources",
+      "models",
+      "width64 job and collector",
+      "other sessions and worktrees"
+    ],
+    "references": [
+      {
+        "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/requirements.md",
+        "sha256": "36e42b54a403842fb935d981aea26bf3b5d042f9e8c7ebf801fd7b09fbe206e4"
+      },
+      {
+        "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_storage_cleanup_current.md",
+        "sha256": "3dfb84adf24f4cb0cb71325798fae194011335ae9c5cd5922b320dd309b34aa8"
+      },
+      {
+        "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_cleanup_followup.md",
+        "sha256": "2e09334b89407ef8f5def23b0a567011b47b0df6611d11c2402a2d4635ec28fd"
+      },
+      {
+        "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h20064_width64_20261031/cleanup01/receipt.json",
+        "sha256": "e8c2ca79d5d093e9f90dd3628d4b28402eedc14d2f93f9dd0d24715f51487fe4"
+      }
+    ]
+  },
+  "cleanup": {
+    "status": "PASS",
+    "started_at_utc": "2026-10-31T10:31:37.269794+00:00",
+    "deleted": [
+      {
+        "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+        "command": [
+          "/bin/rm",
+          "--",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv"
+        ],
+        "deleted_at_utc": "2026-10-31T10:31:37.303130+00:00",
+        "identity": {
+          "device": 64784,
+          "inode": 1007588797,
+          "mode": 33188,
+          "links": 1,
+          "logical_bytes": 18913611,
+          "allocated_bytes": 18915328,
+          "mtime_ns": 1793419735948045978,
+          "ctime_ns": 1793419735948045978
+        },
+        "sha256": "0375cfa3dc14a8900fc114039041104c42d9946dd851a3486cb363ec506a834c",
+        "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_cuda_event_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv"
+      },
+      {
+        "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+        "command": [
+          "/bin/rm",
+          "--",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+        ],
+        "deleted_at_utc": "2026-10-31T10:31:37.322677+00:00",
+        "identity": {
+          "device": 64784,
+          "inode": 67889221,
+          "mode": 33188,
+          "links": 1,
+          "logical_bytes": 18909305,
+          "allocated_bytes": 18911232,
+          "mtime_ns": 1793419922996021001,
+          "ctime_ns": 1793419922996021001
+        },
+        "sha256": "c989b57431b722ba776c33b5d672f7a7523d22ec1a3012912a9c32428c4ec883",
+        "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+      },
+      {
+        "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+        "command": [
+          "/bin/rm",
+          "--",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+        ],
+        "deleted_at_utc": "2026-10-31T10:31:37.953675+00:00",
+        "identity": {
+          "device": 64784,
+          "inode": 1885778859,
+          "mode": 33188,
+          "links": 1,
+          "logical_bytes": 6545814544,
+          "allocated_bytes": 6545817600,
+          "mtime_ns": 1793429039116782809,
+          "ctime_ns": 1793429039276782806
+        },
+        "sha256": "124e20f0f59e0124ef30e1cc6e6578b35bea1e8db43a9432627be1cd2f4ceab6",
+        "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+      },
+      {
+        "path": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+        "command": [
+          "/bin/rm",
+          "--",
+          "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv"
+        ],
+        "deleted_at_utc": "2026-10-31T10:31:38.019956+00:00",
+        "identity": {
+          "device": 64784,
+          "inode": 739313985,
+          "mode": 33188,
+          "links": 1,
+          "logical_bytes": 37843390,
+          "allocated_bytes": 37847040,
+          "mtime_ns": 1793422303420114814,
+          "ctime_ns": 1793422303420114814
+        },
+        "sha256": "95f0db8fc9265d16263654c4319b64fecedd23934deb974501d0e754fc2e4acd",
+        "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv"
+      },
+      {
+        "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+        "command": [
+          "/bin/rm",
+          "--",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+        ],
+        "deleted_at_utc": "2026-10-31T10:31:38.048257+00:00",
+        "identity": {
+          "device": 64784,
+          "inode": 1142922893,
+          "mode": 33188,
+          "links": 1,
+          "logical_bytes": 37833159,
+          "allocated_bytes": 37834752,
+          "mtime_ns": 1793420233024005697,
+          "ctime_ns": 1793420233024005697
+        },
+        "sha256": "0ac2c202fa14bcdb4511375674b3067a415b6145c964a392a5a126639797bfe2",
+        "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+      }
+    ],
+    "retained": [],
+    "restoration_index": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/raw_restoration_index01.json",
+    "process_command": [
+      "timeout",
+      "60s",
+      "sudo",
+      "-n",
+      "/usr/bin/python3",
+      "-B",
+      "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/cleanup_raw.py",
+      "inspect"
+    ],
+    "process_snapshot": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/raw_process_snapshot01.json",
+    "released_logical_bytes": 6659314009,
+    "released_allocated_bytes": 6659325952,
+    "finished_at_utc": "2026-10-31T10:31:38.105160+00:00",
+    "deleted_file_count": 5,
+    "retained_file_count": 0,
+    "protected_files_verified": 25,
+    "original_raw_reuploaded": false,
+    "prior_cleanup_repeated": false,
+    "directories_deleted": 0,
+    "process_control": false,
+    "gpu_operations": false
+  },
+  "previous_failures": [
+    {
+      "started_at_utc": "2026-10-31T10:21:49.598011+00:00",
+      "finished_at_utc": "2026-10-31T10:21:52.279101+00:00",
+      "argv": [
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=15",
+        "-o",
+        "ServerAliveInterval=30",
+        "-o",
+        "ServerAliveCountMax=3",
+        "shai-ycfeng",
+        "bash -c 'set -eu\nulimit -Sv 31457280\npython3 -c '\"'\"'import pathlib,sys; p=pathlib.Path(sys.argv[1]); assert p.is_relative_to(pathlib.Path(\"/mnt/ws-jfs/ycfeng\")); assert p.parent.resolve()==p.parent; p.mkdir()'\"'\"' /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01'"
+      ],
+      "returncode": 1,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/usr/lib/python3.12/pathlib.py\", line 1313, in mkdir\n    os.mkdir(self, mode)\nPermissionError: [Errno 13] Permission denied: '/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01'\n"
+    },
+    {
+      "started_at_utc": "2026-10-31T10:24:59.905457+00:00",
+      "finished_at_utc": "2026-10-31T10:30:00.967049+00:00",
+      "argv": [
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=15",
+        "-o",
+        "ServerAliveInterval=30",
+        "-o",
+        "ServerAliveCountMax=3",
+        "shai-ycfeng",
+        "bash -c 'set -eu\nulimit -Sv 31457280\ntest ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz\ntimeout 300s sha256sum -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz'"
+      ],
+      "returncode": 124,
+      "stdout": "1238154887\n",
+      "stderr": ""
+    }
+  ]
+}

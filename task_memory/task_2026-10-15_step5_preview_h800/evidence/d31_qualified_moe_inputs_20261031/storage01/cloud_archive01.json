@@ -1,0 +1,354 @@
+{
+  "status": "COMPLETE",
+  "started_at_utc": "2026-10-31T10:22:48.044700+00:00",
+  "local_root": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01",
+  "ssh_host": "shai-ycfeng",
+  "remote_root": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01",
+  "cloud_root": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01",
+  "expected_gzip_files": [
+    "h200_32/prefill/moe.csv.gz",
+    "h200_32/prefill/moe_kernel_only.csv.gz",
+    "h200_32/decode/moe_kernel_only.csv.gz",
+    "h200_64/prefill/moe.csv.gz",
+    "h200_64/prefill/moe_kernel_only.csv.gz"
+  ],
+  "expected_total_file_count": 10,
+  "files": [
+    {
+      "relative_path": "h200_32/prefill/moe.csv.gz",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz",
+      "kind": "gzip",
+      "bytes": 3425821,
+      "sha256": "1a85aa403572c87ac04ea00267f49d3565da1e08f1b83acddb95c839f78d854b",
+      "expected_sha256": "1a85aa403572c87ac04ea00267f49d3565da1e08f1b83acddb95c839f78d854b",
+      "expected_sha256_source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T10:23:03.883026+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz\ntimeout 300s sha256sum -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 336715282,
+        "bytes": 3425821,
+        "mtime_ns": 1793441723604286190,
+        "ctime_ns": 1793441723604286190
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 336715282,
+        "bytes": 3425821,
+        "mtime_ns": 1793441723604286190,
+        "ctime_ns": 1793441723604286190
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "h200_32/prefill/moe.csv.receipt.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json",
+      "kind": "receipt",
+      "bytes": 5631,
+      "sha256": "66de1f223c3932b77d0754b98db2b2ddd53bd825de15aae566e2a28b64a0c8c2",
+      "expected_sha256": "66de1f223c3932b77d0754b98db2b2ddd53bd825de15aae566e2a28b64a0c8c2",
+      "expected_sha256_source": "local receipt bytes",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T10:23:10.110140+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json\ntimeout 300s sha256sum -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 336715283,
+        "bytes": 5631,
+        "mtime_ns": 1793441723952286266,
+        "ctime_ns": 1793441723952286266
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 336715283,
+        "bytes": 5631,
+        "mtime_ns": 1793441723952286266,
+        "ctime_ns": 1793441723952286266
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "h200_32/prefill/moe_kernel_only.csv.gz",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz",
+      "kind": "gzip",
+      "bytes": 3322750,
+      "sha256": "0d4a31a69932f8571db9ca12506bbb064bdd1f53203a921146389c3f44be49ef",
+      "expected_sha256": "0d4a31a69932f8571db9ca12506bbb064bdd1f53203a921146389c3f44be49ef",
+      "expected_sha256_source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T10:23:20.145233+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz\ntimeout 300s sha256sum -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 336715284,
+        "bytes": 3322750,
+        "mtime_ns": 1793441724664286422,
+        "ctime_ns": 1793441724664286422
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 336715284,
+        "bytes": 3322750,
+        "mtime_ns": 1793441724664286422,
+        "ctime_ns": 1793441724664286422
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "kind": "receipt",
+      "bytes": 5585,
+      "sha256": "03d352747f2c248ea452715757374ac74dde1a02dc92e092d8467de6b43b0be8",
+      "expected_sha256": "03d352747f2c248ea452715757374ac74dde1a02dc92e092d8467de6b43b0be8",
+      "expected_sha256_source": "local receipt bytes",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T10:23:27.675973+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json\ntimeout 300s sha256sum -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 336715285,
+        "bytes": 5585,
+        "mtime_ns": 1793441724992286493,
+        "ctime_ns": 1793441724992286493
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 336715285,
+        "bytes": 5585,
+        "mtime_ns": 1793441724992286493,
+        "ctime_ns": 1793441724992286493
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "h200_32/decode/moe_kernel_only.csv.gz",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz",
+      "kind": "gzip",
+      "bytes": 1238154887,
+      "sha256": "713ba80834c42446cd7f3bbdec6a46ce73b18b12d59f0f876e18c8186511e940",
+      "expected_sha256": "713ba80834c42446cd7f3bbdec6a46ce73b18b12d59f0f876e18c8186511e940",
+      "expected_sha256_source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T10:30:46.184282+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 469630161,
+        "bytes": 1238154887,
+        "mtime_ns": 1793441990408298621,
+        "ctime_ns": 1793441990408298621
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 469630161,
+        "bytes": 1238154887,
+        "mtime_ns": 1793441990408298621,
+        "ctime_ns": 1793441990408298621
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "kind": "receipt",
+      "bytes": 1441066,
+      "sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+      "expected_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+      "expected_sha256_source": "local receipt bytes",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T10:30:54.094109+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940252,
+        "bytes": 1441066,
+        "mtime_ns": 1793442113484286744,
+        "ctime_ns": 1793442113484286744
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940252,
+        "bytes": 1441066,
+        "mtime_ns": 1793442113484286744,
+        "ctime_ns": 1793442113484286744
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "h200_64/prefill/moe.csv.gz",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz",
+      "kind": "gzip",
+      "bytes": 6652555,
+      "sha256": "cfb929501b1f97765b9090f3677047222c939a950809c26e2c93d4f70c203152",
+      "expected_sha256": "cfb929501b1f97765b9090f3677047222c939a950809c26e2c93d4f70c203152",
+      "expected_sha256_source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T10:31:01.413713+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1477481965,
+        "bytes": 6652555,
+        "mtime_ns": 1793442114900286692,
+        "ctime_ns": 1793442114900286692
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1477481965,
+        "bytes": 6652555,
+        "mtime_ns": 1793442114900286692,
+        "ctime_ns": 1793442114900286692
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "h200_64/prefill/moe.csv.receipt.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json",
+      "kind": "receipt",
+      "bytes": 9481,
+      "sha256": "9f7d738dcb16c68f01a465e5e8fa07aaf3c4c4fdced70fc8ba2365d074451168",
+      "expected_sha256": "9f7d738dcb16c68f01a465e5e8fa07aaf3c4c4fdced70fc8ba2365d074451168",
+      "expected_sha256_source": "local receipt bytes",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T10:31:09.134741+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1477481966,
+        "bytes": 9481,
+        "mtime_ns": 1793442115568286667,
+        "ctime_ns": 1793442115568286667
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1477481966,
+        "bytes": 9481,
+        "mtime_ns": 1793442115568286667,
+        "ctime_ns": 1793442115568286667
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "h200_64/prefill/moe_kernel_only.csv.gz",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz",
+      "kind": "gzip",
+      "bytes": 6947617,
+      "sha256": "2033f5abb5a4f89e2c6b426d9ef94999c90eaf60633a84587ca822357c332728",
+      "expected_sha256": "2033f5abb5a4f89e2c6b426d9ef94999c90eaf60633a84587ca822357c332728",
+      "expected_sha256_source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T10:31:17.381374+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1477481967,
+        "bytes": 6947617,
+        "mtime_ns": 1793442117024286546,
+        "ctime_ns": 1793442117024286546
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1477481967,
+        "bytes": 6947617,
+        "mtime_ns": 1793442117024286546,
+        "ctime_ns": 1793442117024286546
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "kind": "receipt",
+      "bytes": 9864,
+      "sha256": "cace0b49d27c6f926e3636a3ff1c7b6848f42fd1d9238059a307c9aee64ae0ed",
+      "expected_sha256": "cace0b49d27c6f926e3636a3ff1c7b6848f42fd1d9238059a307c9aee64ae0ed",
+      "expected_sha256_source": "local receipt bytes",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T10:31:26.302786+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1477481968,
+        "bytes": 9864,
+        "mtime_ns": 1793442117716286485,
+        "ctime_ns": 1793442117716286485
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1477481968,
+        "bytes": 9864,
+        "mtime_ns": 1793442117716286485,
+        "ctime_ns": 1793442117716286485
+      },
+      "local_preserved": true
+    }
+  ],
+  "completed": [
+    "h200_32/prefill/moe.csv.gz",
+    "h200_32/prefill/moe_kernel_only.csv.gz",
+    "h200_32/decode/moe_kernel_only.csv.gz",
+    "h200_64/prefill/moe.csv.gz",
+    "h200_64/prefill/moe_kernel_only.csv.gz"
+  ],
+  "local_inputs_preserved": true,
+  "exporter_pid": 2970315,
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "executable": "/usr/bin/python3",
+  "destination_initialized": true,
+  "destination_created_at_utc": "2026-10-31T10:22:51.408576+00:00",
+  "verified_file_count": 10,
+  "verified_gzip_count": 5,
+  "verified_receipt_count": 5,
+  "verified_bytes": 1259975257,
+  "uploaded_file_count": 10,
+  "uploaded_bytes": 1259975257,
+  "updated_at_utc": "2026-10-31T10:32:00.990961+00:00",
+  "cleanup": {
+    "status": "PASS",
+    "deleted_file_count": 5,
+    "retained_file_count": 0,
+    "released_logical_bytes": 6659314009,
+    "released_allocated_bytes": 6659325952,
+    "protected_files_verified": 25,
+    "finished_at_utc": "2026-10-31T10:31:38.105160+00:00",
+    "receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/raw_deletion01.json",
+    "restoration_index": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/raw_restoration_index01.json",
+    "initial_test_cleanup": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/cleanup01.json",
+    "raw_sources_reuploaded": false
+  },
+  "export_status": "COMPLETE",
+  "export_completed_count": 5,
+  "finished_at_utc": "2026-10-31T10:31:26.320685+00:00"
+}

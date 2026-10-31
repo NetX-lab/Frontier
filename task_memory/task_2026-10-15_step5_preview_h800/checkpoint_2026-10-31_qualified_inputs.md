@@ -6,7 +6,7 @@
 | --- | --- |
 | 2026-10-31 | 对照实际 width64 作业、qualified-input 导出和并行归档更新下一步。 |
 
-**汇总：** PASS 8｜BLOCKED/FAILED/SKIPPED 1｜TODO 4
+**汇总：** PASS 9｜BLOCKED/FAILED/SKIPPED 1｜TODO 3
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -20,14 +20,14 @@
 | width64 设计、stage 与唯一提交 | PASS | 05027511；10:25:56UTC Succeeded/PASS、launcher0 |
 | width64 新数值与受影响 support | TODO | 原 collector 和唯一 consumer 正在等待 |
 | qualified-input 导出与生产消费者验证 | PASS | 五份全部通过；12480frames/14306observations |
-| 用户要求的并行归档/清理 | TODO | 前轮59.73MiB已释放；本轮新输入归档进行中 |
+| 用户要求的并行归档/清理 | PASS | 十个云端文件哈希一致；本轮原raw清理释放6.202GiB |
 | compatible inputs、实际 position schedule 和 routing review | TODO | 依赖完整可用输入，原 source96/PREFILL/L2 缺口保留 |
 | clean E/G 最终精度 | TODO | G8/14；E14/14、最大5.36%，仍为探索结果 |
 
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** 05027511 唯一提交至本次生产输入验证｜**当前前沿：** width64 结果收取与 qualified-input 导出；归档并行
+**检测窗口：** 05027511 唯一提交至本次生产输入验证｜**当前前沿：** width64 数值/support与qualified模型评估设计；原归档已完成
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
@@ -36,7 +36,7 @@
 | D3 支线问题修补 | CLEAR | 归档/清理由用户明确要求，原六项仍暂缓 |
 | D4 可并行任务停滞 | CLEAR | native、独立 review、导出和云归档同时进行 |
 | D5 超范围镀金 | CLEAR | 无新 core flag/schema，无重做已通过 fidelity |
-| D6 分析空转 | CLEAR | 五份生产输入验证完成；归档和原width64收取继续 |
+| D6 分析空转 | CLEAR | 五份生产输入、归档和清理完成；原width64拟合继续 |
 | D7 路线违背 | CLEAR | 本机 personal StepMind，D31.5/D31.10 及资源约束保持 |
 
 **文档检查：** S5：plan/summary/handoff 尚未记录已运行的 affected-support consumer 和 qualified-input 导出；已补充。S1–S4、S6 未发现有证据支持的缺陷。
@@ -52,7 +52,7 @@
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. qualified inputs：收完五份导出并验证原字段、CV、完整 production contract → 完成标志：逐文件 consumer PASS 和云端 SHA256 回执；不得借用旧 source 模型精度结论。
+1. qualified inputs导出/消费者/云归档已完成；下一步核查既有heldout实际值和冻结输入能否覆盖新模型评估，再按原trainer拟合受影响输入。完成标志：保留所有原评估行、真实新模型误差和明确缺口，不借用旧source模型精度结论。
 2. 并行：唯一 native/collector/数值 review ‖ 导出/归档 → 完成标志：2448/144原始行、七个分区的真实质量/有限误差，以及172536条受影响查询的完整状态。
 3. 根据实际未覆盖输入完成兼容输入与实际 position schedule，再进行 routing review 和 clean G/E；最终以 D31 四指标10%要求判定。
 

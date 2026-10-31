@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "verified_exports": 5,
+  "verified_remote_files": 10,
+  "obsolete_raw_paths_absent": 5,
+  "released_allocated_bytes": 6659325952,
+  "released_logical_bytes": 6659314009,
+  "active_qualified_inputs_preserved": true,
+  "large_payload_rehashed": false,
+  "relied_on": "Original full cloud/local collection hashes, current exporter raw hashes, five completed production consumer receipts, fresh cloud archive hashes and exact deletion records.",
+  "inputs": {
+    "cloud_archive01.json": "acb6de8394ef946f44558b32a806eaba81b4c40843682f1daeabc654acb6c830",
+    "export_state01.json": "f1f7f9b4f19411238e9def3c468ae68fb02fd41a4c280414bb84044f0e3fd9df",
+    "storage_archive01/raw_deletion01.json": "2ecddecb7f92baef881e4b9d06b958ab912b4e1003293030be39795a396abc1f",
+    "storage_archive01/raw_restoration_index01.json": "dd8a8dce8053c2fe83e9ec0463cb1c080806d8b27cb583d1ec93a6cd151c2289"
+  }
+}

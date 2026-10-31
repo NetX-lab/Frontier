@@ -1,0 +1,135 @@
+{
+  "status": "PASS",
+  "started_at_utc": "2026-10-31T10:31:37.269794+00:00",
+  "deleted": [
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv"
+      ],
+      "deleted_at_utc": "2026-10-31T10:31:37.303130+00:00",
+      "identity": {
+        "device": 64784,
+        "inode": 1007588797,
+        "mode": 33188,
+        "links": 1,
+        "logical_bytes": 18913611,
+        "allocated_bytes": 18915328,
+        "mtime_ns": 1793419735948045978,
+        "ctime_ns": 1793419735948045978
+      },
+      "sha256": "0375cfa3dc14a8900fc114039041104c42d9946dd851a3486cb363ec506a834c",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_cuda_event_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+      ],
+      "deleted_at_utc": "2026-10-31T10:31:37.322677+00:00",
+      "identity": {
+        "device": 64784,
+        "inode": 67889221,
+        "mode": 33188,
+        "links": 1,
+        "logical_bytes": 18909305,
+        "allocated_bytes": 18911232,
+        "mtime_ns": 1793419922996021001,
+        "ctime_ns": 1793419922996021001
+      },
+      "sha256": "c989b57431b722ba776c33b5d672f7a7523d22ec1a3012912a9c32428c4ec883",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+      ],
+      "deleted_at_utc": "2026-10-31T10:31:37.953675+00:00",
+      "identity": {
+        "device": 64784,
+        "inode": 1885778859,
+        "mode": 33188,
+        "links": 1,
+        "logical_bytes": 6545814544,
+        "allocated_bytes": 6545817600,
+        "mtime_ns": 1793429039116782809,
+        "ctime_ns": 1793429039276782806
+      },
+      "sha256": "124e20f0f59e0124ef30e1cc6e6578b35bea1e8db43a9432627be1cd2f4ceab6",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv"
+      ],
+      "deleted_at_utc": "2026-10-31T10:31:38.019956+00:00",
+      "identity": {
+        "device": 64784,
+        "inode": 739313985,
+        "mode": 33188,
+        "links": 1,
+        "logical_bytes": 37843390,
+        "allocated_bytes": 37847040,
+        "mtime_ns": 1793422303420114814,
+        "ctime_ns": 1793422303420114814
+      },
+      "sha256": "95f0db8fc9265d16263654c4319b64fecedd23934deb974501d0e754fc2e4acd",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+      ],
+      "deleted_at_utc": "2026-10-31T10:31:38.048257+00:00",
+      "identity": {
+        "device": 64784,
+        "inode": 1142922893,
+        "mode": 33188,
+        "links": 1,
+        "logical_bytes": 37833159,
+        "allocated_bytes": 37834752,
+        "mtime_ns": 1793420233024005697,
+        "ctime_ns": 1793420233024005697
+      },
+      "sha256": "0ac2c202fa14bcdb4511375674b3067a415b6145c964a392a5a126639797bfe2",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+    }
+  ],
+  "retained": [],
+  "restoration_index": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/raw_restoration_index01.json",
+  "process_command": [
+    "timeout",
+    "60s",
+    "sudo",
+    "-n",
+    "/usr/bin/python3",
+    "-B",
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/cleanup_raw.py",
+    "inspect"
+  ],
+  "process_snapshot": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/raw_process_snapshot01.json",
+  "released_logical_bytes": 6659314009,
+  "released_allocated_bytes": 6659325952,
+  "finished_at_utc": "2026-10-31T10:31:38.105160+00:00",
+  "deleted_file_count": 5,
+  "retained_file_count": 0,
+  "protected_files_verified": 25,
+  "original_raw_reuploaded": false,
+  "prior_cleanup_repeated": false,
+  "directories_deleted": 0,
+  "process_control": false,
+  "gpu_operations": false
+}

@@ -1,0 +1,43 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/archive.py", line 234, in <module>
+    main()
+  File "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/archive.py", line 174, in main
+    remote('python3 -c ' + shlex.quote(initialize) + ' ' + shlex.quote(REMOTE))
+  File "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/archive.py", line 66, in remote
+    return run(SSH + ['bash -c ' + shlex.quote(script)], stdin=stdin, seconds=seconds)
+  File "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/archive.py", line 60, in run
+    raise RuntimeError(f'Command failed ({result.returncode}); see commands.jsonl')
+RuntimeError: Command failed (1); see commands.jsonl
+UPLOADING h200_32/prefill/moe.csv.gz 3425821
+VERIFIED h200_32/prefill/moe.csv.gz 3425821 1a85aa403572c87ac04ea00267f49d3565da1e08f1b83acddb95c839f78d854b
+UPLOADING h200_32/prefill/moe.csv.receipt.json 5631
+VERIFIED h200_32/prefill/moe.csv.receipt.json 5631 66de1f223c3932b77d0754b98db2b2ddd53bd825de15aae566e2a28b64a0c8c2
+UPLOADING h200_32/prefill/moe_kernel_only.csv.gz 3322750
+VERIFIED h200_32/prefill/moe_kernel_only.csv.gz 3322750 0d4a31a69932f8571db9ca12506bbb064bdd1f53203a921146389c3f44be49ef
+UPLOADING h200_32/prefill/moe_kernel_only.csv.receipt.json 5585
+VERIFIED h200_32/prefill/moe_kernel_only.csv.receipt.json 5585 03d352747f2c248ea452715757374ac74dde1a02dc92e092d8467de6b43b0be8
+UPLOADING h200_32/decode/moe_kernel_only.csv.gz 1238154887
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/archive.py", line 235, in <module>
+    state['error'] = f'{type(error).__name__}: {error}'
+  File "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/archive.py", line 204, in main
+    receipt_path = target.with_suffix('.receipt.json')
+  File "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/archive.py", line 137, in archive_file
+    verify_command = (
+  File "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/archive.py", line 66, in remote
+    return run(SSH + ['bash -c ' + shlex.quote(script)], stdin=stdin, seconds=seconds)
+  File "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive01/archive.py", line 60, in run
+    raise RuntimeError(f'Command failed ({result.returncode}); see commands.jsonl')
+RuntimeError: Command failed (124); see commands.jsonl
+VERIFIED h200_32/decode/moe_kernel_only.csv.gz 1238154887 713ba80834c42446cd7f3bbdec6a46ce73b18b12d59f0f876e18c8186511e940
+UPLOADING h200_32/decode/moe_kernel_only.csv.receipt.json 1441066
+VERIFIED h200_32/decode/moe_kernel_only.csv.receipt.json 1441066 d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f
+UPLOADING h200_64/prefill/moe.csv.gz 6652555
+VERIFIED h200_64/prefill/moe.csv.gz 6652555 cfb929501b1f97765b9090f3677047222c939a950809c26e2c93d4f70c203152
+UPLOADING h200_64/prefill/moe.csv.receipt.json 9481
+VERIFIED h200_64/prefill/moe.csv.receipt.json 9481 9f7d738dcb16c68f01a465e5e8fa07aaf3c4c4fdced70fc8ba2365d074451168
+UPLOADING h200_64/prefill/moe_kernel_only.csv.gz 6947617
+VERIFIED h200_64/prefill/moe_kernel_only.csv.gz 6947617 2033f5abb5a4f89e2c6b426d9ef94999c90eaf60633a84587ca822357c332728
+UPLOADING h200_64/prefill/moe_kernel_only.csv.receipt.json 9864
+VERIFIED h200_64/prefill/moe_kernel_only.csv.receipt.json 9864 cace0b49d27c6f926e3636a3ff1c7b6848f42fd1d9238059a307c9aee64ae0ed
+{"status": "COMPLETE", "verified_file_count": 10, "verified_bytes": 1259975257, "uploaded_file_count": 10, "uploaded_bytes": 1259975257, "verified_gzip_count": 5, "verified_receipt_count": 5}

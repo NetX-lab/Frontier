@@ -1,0 +1,909 @@
+{
+  "status": "PREPARED",
+  "prepared_at_utc": "2026-10-31T10:29:00.267464+00:00",
+  "files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 1007588797,
+        "mode": 33188,
+        "links": 1,
+        "logical_bytes": 18913611,
+        "allocated_bytes": 18915328,
+        "mtime_ns": 1793419735948045978,
+        "ctime_ns": 1793419735948045978
+      },
+      "sha256": "0375cfa3dc14a8900fc114039041104c42d9946dd851a3486cb363ec506a834c",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_cuda_event_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_cuda_event_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz",
+      "target_sha256": "1a85aa403572c87ac04ea00267f49d3565da1e08f1b83acddb95c839f78d854b",
+      "original_collection_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/collection.json",
+      "original_collection": {
+        "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+        "job_name": "exp-1031-120144-133888",
+        "started_at_utc": "2026-10-31T04:09:14.498386+00:00",
+        "status": "ANALYSIS_COMPLETE",
+        "source_entry_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+        "admitted": false,
+        "platform_status": {
+          "phase": "Succeeded",
+          "reason": "RJobSucceeded",
+          "message": "RJob succeeded",
+          "taskStatuses": {
+            "default": {
+              "succeeded": 1,
+              "taskStage": "stepmind-task-stage-1"
+            }
+          },
+          "finishTime": "2026-10-31T04:08:46Z",
+          "taskStage": "stepmind-task-stage-1"
+        },
+        "creator": "i-fengyicheng",
+        "files": [
+          {
+            "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+            "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_cuda_event_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+            "sha256": "0375cfa3dc14a8900fc114039041104c42d9946dd851a3486cb363ec506a834c",
+            "bytes": 18913611,
+            "rows": 36,
+            "expected_rows": 36,
+            "method": "CUDA_EVENT"
+          },
+          {
+            "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+            "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_cuda_event_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+            "sha256": "90a7a37cf341d5ee11ffeddd9aad94d38e0fe6a40bfad084186109e2a93eef0f",
+            "bytes": 37827579,
+            "rows": 72,
+            "expected_rows": 72,
+            "method": "CUDA_EVENT"
+          }
+        ],
+        "finished_at_utc": "2026-10-31T04:09:17.223821+00:00",
+        "analysis_command": [
+          "timeout",
+          "7200s",
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-u",
+          "-B",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/moe_curve_analysis01.py",
+          "--artifacts-root",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/artifacts",
+          "--train-inputs",
+          "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage/profile_artifacts/moe_inputs_train.json",
+          "--heldout-inputs",
+          "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage/profile_artifacts/moe_inputs_heldout.json",
+          "--predictor-options",
+          "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_32_host.json",
+          "--output-dir",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01",
+          "--device",
+          "h200",
+          "--attention-tp",
+          "8",
+          "--dp-size",
+          "2",
+          "--role",
+          "PREFILL",
+          "--expected-samples",
+          "20",
+          "--max-cv",
+          "0.05",
+          "--training-jobs",
+          "4",
+          "--methods",
+          "CUDA_EVENT"
+        ],
+        "analysis_cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+        "analysis_started_at_utc": "2026-10-31T04:09:17.224777+00:00",
+        "analysis_pid": 1470875,
+        "analysis_exit_code": 0,
+        "analysis_finished_at_utc": "2026-10-31T04:11:32.170694+00:00",
+        "analysis_summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/summary.json"
+      },
+      "original_collection_sha256": "0afee195b48eeeea03466d703b32d0354393f08e784cb7f2f52bf35114c6db4e",
+      "original_cloud_full_hash_evidence": {
+        "collector": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/collect_completed01.py",
+        "collector_sha256": "31eafab7aea0c91bde02931ab753c6b9b1d699c99261fca19b719f260ded589a",
+        "equality_check": "assert cloud_hash==local_hash",
+        "full_file": true,
+        "collected_sha256": "0375cfa3dc14a8900fc114039041104c42d9946dd851a3486cb363ec506a834c",
+        "collected_at_utc": "2026-10-31T04:09:17.223821+00:00"
+      },
+      "exporter_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json",
+      "exporter_receipt_sha256": "66de1f223c3932b77d0754b98db2b2ddd53bd825de15aae566e2a28b64a0c8c2",
+      "exporter_raw_hash_checked": true,
+      "exporter_finished_at_utc": "2026-10-31T10:15:23.953766+00:00",
+      "consumer_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.consumer.json",
+      "consumer_sha256": "584b02579efe5794b6084023520446ba38baad047bcc0ade4bde4d565da845a7",
+      "consumer_pass_at_utc": "2026-10-31T10:20:50.201373+00:00",
+      "remote_metadata": {
+        "bytes": 18913611,
+        "device": 36,
+        "inode": 19252381,
+        "mode": 33188,
+        "mtime_ns": 1793419643351727162,
+        "ctime_ns": 1793419643374119883
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 67889221,
+        "mode": 33188,
+        "links": 1,
+        "logical_bytes": 18909305,
+        "allocated_bytes": 18911232,
+        "mtime_ns": 1793419922996021001,
+        "ctime_ns": 1793419922996021001
+      },
+      "sha256": "c989b57431b722ba776c33b5d672f7a7523d22ec1a3012912a9c32428c4ec883",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz",
+      "target_sha256": "0d4a31a69932f8571db9ca12506bbb064bdd1f53203a921146389c3f44be49ef",
+      "original_collection_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/collection.json",
+      "original_collection": {
+        "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+        "job_name": "exp-1031-120143-860024",
+        "started_at_utc": "2026-10-31T04:12:02.222364+00:00",
+        "status": "ANALYSIS_COMPLETE",
+        "source_entry_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+        "admitted": false,
+        "platform_status": {
+          "phase": "Succeeded",
+          "reason": "RJobSucceeded",
+          "message": "RJob succeeded",
+          "taskStatuses": {
+            "default": {
+              "succeeded": 1,
+              "taskStage": "stepmind-task-stage-1"
+            }
+          },
+          "finishTime": "2026-10-31T04:09:12Z",
+          "taskStage": "stepmind-task-stage-1"
+        },
+        "creator": "i-fengyicheng",
+        "files": [
+          {
+            "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "sha256": "c989b57431b722ba776c33b5d672f7a7523d22ec1a3012912a9c32428c4ec883",
+            "bytes": 18909305,
+            "rows": 36,
+            "expected_rows": 36,
+            "method": "KERNEL_ONLY"
+          },
+          {
+            "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "sha256": "f9b8b19994d50def8491b7b56651017191fd958daf6e82a0020ba6596557fcab",
+            "bytes": 18910615,
+            "rows": 36,
+            "expected_rows": 36,
+            "method": "KERNEL_ONLY"
+          }
+        ],
+        "finished_at_utc": "2026-10-31T04:12:04.564571+00:00",
+        "analysis_command": [
+          "timeout",
+          "7200s",
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-u",
+          "-B",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/moe_curve_analysis01.py",
+          "--artifacts-root",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/artifacts",
+          "--train-inputs",
+          "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+          "--heldout-inputs",
+          "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json",
+          "--predictor-options",
+          "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_32_host.json",
+          "--output-dir",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/analysis01",
+          "--device",
+          "h200",
+          "--attention-tp",
+          "8",
+          "--dp-size",
+          "2",
+          "--role",
+          "PREFILL",
+          "--expected-samples",
+          "20",
+          "--max-cv",
+          "0.05",
+          "--training-jobs",
+          "4",
+          "--methods",
+          "KERNEL_ONLY"
+        ],
+        "analysis_cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+        "analysis_started_at_utc": "2026-10-31T04:12:04.567257+00:00",
+        "analysis_pid": 1514566,
+        "analysis_exit_code": 0,
+        "analysis_finished_at_utc": "2026-10-31T04:14:48.225885+00:00",
+        "analysis_summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/analysis01/summary.json"
+      },
+      "original_collection_sha256": "1a4980de237fab74ee58c3fe57e5147f6ec555b065cec6d0e02a8250e812c897",
+      "original_cloud_full_hash_evidence": {
+        "collector": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/collect_completed01.py",
+        "collector_sha256": "31eafab7aea0c91bde02931ab753c6b9b1d699c99261fca19b719f260ded589a",
+        "equality_check": "assert cloud_hash==local_hash",
+        "full_file": true,
+        "collected_sha256": "c989b57431b722ba776c33b5d672f7a7523d22ec1a3012912a9c32428c4ec883",
+        "collected_at_utc": "2026-10-31T04:12:04.564571+00:00"
+      },
+      "exporter_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "exporter_receipt_sha256": "03d352747f2c248ea452715757374ac74dde1a02dc92e092d8467de6b43b0be8",
+      "exporter_raw_hash_checked": true,
+      "exporter_finished_at_utc": "2026-10-31T10:15:24.996682+00:00",
+      "consumer_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.consumer.json",
+      "consumer_sha256": "822fa28242ef4a357a329a1e9910b67771b100f4f306cb368feb894149f67338",
+      "consumer_pass_at_utc": "2026-10-31T10:20:51.054461+00:00",
+      "remote_metadata": {
+        "bytes": 18909305,
+        "device": 36,
+        "inode": 19254424,
+        "mode": 33188,
+        "mtime_ns": 1793419689989272040,
+        "ctime_ns": 1793419690101643859
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 1885778859,
+        "mode": 33188,
+        "links": 1,
+        "logical_bytes": 6545814544,
+        "allocated_bytes": 6545817600,
+        "mtime_ns": 1793429039116782809,
+        "ctime_ns": 1793429039276782806
+      },
+      "sha256": "124e20f0f59e0124ef30e1cc6e6578b35bea1e8db43a9432627be1cd2f4ceab6",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz",
+      "target_sha256": "713ba80834c42446cd7f3bbdec6a46ce73b18b12d59f0f876e18c8186511e940",
+      "original_collection_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/collection.json",
+      "original_collection": {
+        "run_id": "item2b_h20032_decode_kernel_only_20261030_01",
+        "job_name": "exp-1031-120144-070196",
+        "started_at_utc": "2026-10-31T06:26:13.321394+00:00",
+        "status": "ANALYSIS_COMPLETE",
+        "source_entry_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+        "admitted": false,
+        "platform_status": {
+          "phase": "Succeeded",
+          "reason": "RJobSucceeded",
+          "message": "RJob succeeded",
+          "taskStatuses": {
+            "default": {
+              "succeeded": 1,
+              "taskStage": "stepmind-task-stage-1"
+            }
+          },
+          "finishTime": "2026-10-31T06:07:59Z",
+          "taskStage": "stepmind-task-stage-1"
+        },
+        "creator": "i-fengyicheng",
+        "files": [
+          {
+            "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "sha256": "124e20f0f59e0124ef30e1cc6e6578b35bea1e8db43a9432627be1cd2f4ceab6",
+            "bytes": 6545814544,
+            "rows": 12456,
+            "expected_rows": 12456,
+            "method": "KERNEL_ONLY"
+          },
+          {
+            "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "sha256": "ab587f81473b6f92cd5d524ae8c8b1dce8c7439a872293add344864fe4db32bb",
+            "bytes": 340517670,
+            "rows": 648,
+            "expected_rows": 648,
+            "method": "KERNEL_ONLY"
+          }
+        ],
+        "finished_at_utc": "2026-10-31T06:48:33.232730+00:00",
+        "analysis_command": [
+          "timeout",
+          "7200s",
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-u",
+          "-B",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/moe_curve_analysis01.py",
+          "--artifacts-root",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts",
+          "--train-inputs",
+          "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+          "--heldout-inputs",
+          "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json",
+          "--predictor-options",
+          "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_32_host.json",
+          "--output-dir",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01",
+          "--device",
+          "h200",
+          "--attention-tp",
+          "8",
+          "--dp-size",
+          "2",
+          "--role",
+          "DECODE",
+          "--expected-samples",
+          "20",
+          "--max-cv",
+          "0.05",
+          "--training-jobs",
+          "4",
+          "--methods",
+          "KERNEL_ONLY"
+        ],
+        "analysis_cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+        "analysis_started_at_utc": "2026-10-31T06:48:33.233626+00:00",
+        "analysis_pid": 3996962,
+        "analysis_exit_code": 0,
+        "analysis_finished_at_utc": "2026-10-31T08:04:20.771281+00:00",
+        "analysis_summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/summary.json"
+      },
+      "original_collection_sha256": "34919979ac7fed4c17263f4b990d5596fbf4246d43fa3b8e8fae79c766e5fb7c",
+      "original_cloud_full_hash_evidence": {
+        "collector": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/collect_completed04.py",
+        "collector_sha256": "51b0e02e757bee036d46632f3c34f242576fed621e1eebdc5b0d55ad446e14dd",
+        "equality_check": "assert cloud_hash==local_hash",
+        "full_file": true,
+        "collected_sha256": "124e20f0f59e0124ef30e1cc6e6578b35bea1e8db43a9432627be1cd2f4ceab6",
+        "collected_at_utc": "2026-10-31T06:48:33.232730+00:00"
+      },
+      "exporter_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "exporter_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+      "exporter_raw_hash_checked": true,
+      "exporter_finished_at_utc": "2026-10-31T10:21:53.440916+00:00",
+      "consumer_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.consumer.json",
+      "consumer_sha256": "d44757c5d08d394693b57d2dcf9af2f68850c8b4537826062b7cd6fcbc22f765",
+      "consumer_pass_at_utc": "2026-10-31T10:26:32.871959+00:00",
+      "remote_metadata": {
+        "bytes": 6545814544,
+        "device": 36,
+        "inode": 19289814,
+        "mode": 33188,
+        "mtime_ns": 1793426314103628589,
+        "ctime_ns": 1793426314147240863
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 739313985,
+        "mode": 33188,
+        "links": 1,
+        "logical_bytes": 37843390,
+        "allocated_bytes": 37847040,
+        "mtime_ns": 1793422303420114814,
+        "ctime_ns": 1793422303420114814
+      },
+      "sha256": "95f0db8fc9265d16263654c4319b64fecedd23934deb974501d0e754fc2e4acd",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz",
+      "target_sha256": "cfb929501b1f97765b9090f3677047222c939a950809c26e2c93d4f70c203152",
+      "original_collection_path": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/collection.json",
+      "original_collection": {
+        "run_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+        "job_name": "exp-1031-124700-710254",
+        "started_at_utc": "2026-10-31T04:51:37.170352+00:00",
+        "status": "ANALYSIS_COMPLETE",
+        "source_entry_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+        "admitted": false,
+        "platform_status": {
+          "phase": "Succeeded",
+          "reason": "RJobSucceeded",
+          "message": "RJob succeeded",
+          "taskStatuses": {
+            "default": {
+              "succeeded": 1,
+              "taskStage": "stepmind-task-stage-1"
+            }
+          },
+          "finishTime": "2026-10-31T04:51:20Z",
+          "taskStage": "stepmind-task-stage-1"
+        },
+        "creator": "i-fengyicheng",
+        "files": [
+          {
+            "path": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+            "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+            "sha256": "95f0db8fc9265d16263654c4319b64fecedd23934deb974501d0e754fc2e4acd",
+            "bytes": 37843390,
+            "rows": 72,
+            "expected_rows": 72,
+            "method": "CUDA_EVENT"
+          },
+          {
+            "path": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+            "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+            "sha256": "9250e3181bafa273512d8e2d55aae21505eae704b4c281451bc96cb6cd4a9acd",
+            "bytes": 75689870,
+            "rows": 144,
+            "expected_rows": 144,
+            "method": "CUDA_EVENT"
+          }
+        ],
+        "finished_at_utc": "2026-10-31T04:52:04.322067+00:00",
+        "analysis_command": [
+          "timeout",
+          "7200s",
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-u",
+          "-B",
+          "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/moe_curve_analysis01.py",
+          "--artifacts-root",
+          "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts",
+          "--train-inputs",
+          "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_train.json",
+          "--heldout-inputs",
+          "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_heldout.json",
+          "--predictor-options",
+          "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json",
+          "--output-dir",
+          "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/analysis01",
+          "--device",
+          "h200",
+          "--attention-tp",
+          "8",
+          "--dp-size",
+          "4",
+          "--role",
+          "PREFILL",
+          "--expected-samples",
+          "20",
+          "--max-cv",
+          "0.05",
+          "--training-jobs",
+          "4",
+          "--methods",
+          "CUDA_EVENT"
+        ],
+        "analysis_cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+        "analysis_started_at_utc": "2026-10-31T04:52:04.324970+00:00",
+        "analysis_pid": 2149825,
+        "analysis_exit_code": 0,
+        "analysis_finished_at_utc": "2026-10-31T04:54:22.370572+00:00",
+        "analysis_summary": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/analysis01/summary.json"
+      },
+      "original_collection_sha256": "3adcdb13be53f63f1e4d4f3a4fe52613413b5fab284b1897719ccf0c4769d538",
+      "original_cloud_full_hash_evidence": {
+        "collector": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/collect_completed01.py",
+        "collector_sha256": "50f5ecbc81496347ce91477deab87c496006f57c5039d79fcc8c5df7fbfed5c8",
+        "equality_check": "assert cloud_hash==local_hash",
+        "full_file": true,
+        "collected_sha256": "95f0db8fc9265d16263654c4319b64fecedd23934deb974501d0e754fc2e4acd",
+        "collected_at_utc": "2026-10-31T04:52:04.322067+00:00"
+      },
+      "exporter_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json",
+      "exporter_receipt_sha256": "9f7d738dcb16c68f01a465e5e8fa07aaf3c4c4fdced70fc8ba2365d074451168",
+      "exporter_raw_hash_checked": true,
+      "exporter_finished_at_utc": "2026-10-31T10:21:55.572280+00:00",
+      "consumer_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.consumer.json",
+      "consumer_sha256": "4753bc37818a73f2e148899983b4d515fec2dcef7d9bbada5d0917a0f1185b29",
+      "consumer_pass_at_utc": "2026-10-31T10:22:22.747116+00:00",
+      "remote_metadata": {
+        "bytes": 37843390,
+        "device": 36,
+        "inode": 19269651,
+        "mode": 33188,
+        "mtime_ns": 1793422153673600534,
+        "ctime_ns": 1793422153734748306
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 1142922893,
+        "mode": 33188,
+        "links": 1,
+        "logical_bytes": 37833159,
+        "allocated_bytes": 37834752,
+        "mtime_ns": 1793420233024005697,
+        "ctime_ns": 1793420233024005697
+      },
+      "sha256": "0ac2c202fa14bcdb4511375674b3067a415b6145c964a392a5a126639797bfe2",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz",
+      "target_sha256": "2033f5abb5a4f89e2c6b426d9ef94999c90eaf60633a84587ca822357c332728",
+      "original_collection_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/collection.json",
+      "original_collection": {
+        "run_id": "item2b_h20064_prefill_kernel_only_20261030_01",
+        "job_name": "exp-1031-120144-000904",
+        "started_at_utc": "2026-10-31T04:17:11.944596+00:00",
+        "status": "ANALYSIS_COMPLETE",
+        "source_entry_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+        "admitted": false,
+        "platform_status": {
+          "phase": "Succeeded",
+          "reason": "RJobSucceeded",
+          "message": "RJob succeeded",
+          "taskStatuses": {
+            "default": {
+              "succeeded": 1,
+              "taskStage": "stepmind-task-stage-1"
+            }
+          },
+          "finishTime": "2026-10-31T04:09:44Z",
+          "taskStage": "stepmind-task-stage-1"
+        },
+        "creator": "i-fengyicheng",
+        "files": [
+          {
+            "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "sha256": "0ac2c202fa14bcdb4511375674b3067a415b6145c964a392a5a126639797bfe2",
+            "bytes": 37833159,
+            "rows": 72,
+            "expected_rows": 72,
+            "method": "KERNEL_ONLY"
+          },
+          {
+            "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "sha256": "8769b0fd46fecada2546faa0e1715197357a2dc587c1a5b71eb5d102d82f3a46",
+            "bytes": 37835499,
+            "rows": 72,
+            "expected_rows": 72,
+            "method": "KERNEL_ONLY"
+          }
+        ],
+        "finished_at_utc": "2026-10-31T04:17:15.537845+00:00",
+        "analysis_command": [
+          "timeout",
+          "7200s",
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-u",
+          "-B",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/moe_curve_analysis01.py",
+          "--artifacts-root",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts",
+          "--train-inputs",
+          "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+          "--heldout-inputs",
+          "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json",
+          "--predictor-options",
+          "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json",
+          "--output-dir",
+          "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/analysis01",
+          "--device",
+          "h200",
+          "--attention-tp",
+          "8",
+          "--dp-size",
+          "4",
+          "--role",
+          "PREFILL",
+          "--expected-samples",
+          "20",
+          "--max-cv",
+          "0.05",
+          "--training-jobs",
+          "4",
+          "--methods",
+          "KERNEL_ONLY"
+        ],
+        "analysis_cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+        "analysis_started_at_utc": "2026-10-31T04:17:15.542777+00:00",
+        "analysis_pid": 1596897,
+        "analysis_exit_code": 0,
+        "analysis_finished_at_utc": "2026-10-31T04:21:06.106845+00:00",
+        "analysis_summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/analysis01/summary.json"
+      },
+      "original_collection_sha256": "34e68f40cc8d679473fe38502ec0d6219f5019029c058dd477abadc1d0a2f64a",
+      "original_cloud_full_hash_evidence": {
+        "collector": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/collect_completed01.py",
+        "collector_sha256": "31eafab7aea0c91bde02931ab753c6b9b1d699c99261fca19b719f260ded589a",
+        "equality_check": "assert cloud_hash==local_hash",
+        "full_file": true,
+        "collected_sha256": "0ac2c202fa14bcdb4511375674b3067a415b6145c964a392a5a126639797bfe2",
+        "collected_at_utc": "2026-10-31T04:17:15.537845+00:00"
+      },
+      "exporter_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "exporter_receipt_sha256": "cace0b49d27c6f926e3636a3ff1c7b6848f42fd1d9238059a307c9aee64ae0ed",
+      "exporter_raw_hash_checked": true,
+      "exporter_finished_at_utc": "2026-10-31T10:21:57.718464+00:00",
+      "consumer_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.consumer.json",
+      "consumer_sha256": "8e0792fd88726afab2b3bfb9d147703f7439733c550da69eba39ce338e0d193e",
+      "consumer_pass_at_utc": "2026-10-31T10:22:23.946199+00:00",
+      "remote_metadata": {
+        "bytes": 37833159,
+        "device": 36,
+        "inode": 19254509,
+        "mode": 33188,
+        "mtime_ns": 1793419707812954653,
+        "ctime_ns": 1793419707843741794
+      }
+    }
+  ],
+  "protected": {
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.gz": {
+      "device": 64784,
+      "inode": 336715282,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 3425821,
+      "allocated_bytes": 3428352,
+      "mtime_ns": 1793441723604286190,
+      "ctime_ns": 1793441723604286190
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json": {
+      "device": 64784,
+      "inode": 336715283,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 5631,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1793441723952286266,
+      "ctime_ns": 1793441723952286266
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.consumer.json": {
+      "device": 64784,
+      "inode": 336715811,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 4205,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1793442050196291793,
+      "ctime_ns": 1793442050196291793
+    },
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/observations.csv": {
+      "device": 64784,
+      "inode": 1595760102,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 19334,
+      "allocated_bytes": 20480,
+      "mtime_ns": 1793419891204024214,
+      "ctime_ns": 1793419891204024214
+    },
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/collection.json": {
+      "device": 64784,
+      "inode": 537434791,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 3464,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1793419892168024103,
+      "ctime_ns": 1793419892168024103
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.gz": {
+      "device": 64784,
+      "inode": 336715284,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 3322750,
+      "allocated_bytes": 3325952,
+      "mtime_ns": 1793441724664286422,
+      "ctime_ns": 1793441724664286422
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json": {
+      "device": 64784,
+      "inode": 336715285,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 5585,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1793441724992286493,
+      "ctime_ns": 1793441724992286493
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.consumer.json": {
+      "device": 64784,
+      "inode": 336715812,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 3471,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1793442051052291735,
+      "ctime_ns": 1793442051052291735
+    },
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/analysis01/observations.csv": {
+      "device": 64784,
+      "inode": 606598126,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 12172,
+      "allocated_bytes": 12288,
+      "mtime_ns": 1793420087288009716,
+      "ctime_ns": 1793420087288009716
+    },
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/collection.json": {
+      "device": 64784,
+      "inode": 1746407982,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 3525,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1793420088224009680,
+      "ctime_ns": 1793420088224009680
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.gz": {
+      "device": 64784,
+      "inode": 469630161,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 1238154887,
+      "allocated_bytes": 1238155264,
+      "mtime_ns": 1793441990408298621,
+      "ctime_ns": 1793441990408298621
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json": {
+      "device": 64784,
+      "inode": 402940252,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 1441066,
+      "allocated_bytes": 1441792,
+      "mtime_ns": 1793442113484286744,
+      "ctime_ns": 1793442113484286744
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.consumer.json": {
+      "device": 64784,
+      "inode": 402940255,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 30521,
+      "allocated_bytes": 32768,
+      "mtime_ns": 1793442392868286049,
+      "ctime_ns": 1793442392868286049
+    },
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/observations.csv": {
+      "device": 64784,
+      "inode": 2131652435,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 2038214,
+      "allocated_bytes": 2039808,
+      "mtime_ns": 1793433859738266216,
+      "ctime_ns": 1793433859738266216
+    },
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/collection.json": {
+      "device": 64784,
+      "inode": 1409851261,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 3525,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1793433860766266296,
+      "ctime_ns": 1793433860766266296
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz": {
+      "device": 64784,
+      "inode": 1477481965,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 6652555,
+      "allocated_bytes": 6656000,
+      "mtime_ns": 1793442114900286692,
+      "ctime_ns": 1793442114900286692
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json": {
+      "device": 64784,
+      "inode": 1477481966,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 9481,
+      "allocated_bytes": 12288,
+      "mtime_ns": 1793442115568286667,
+      "ctime_ns": 1793442115568286667
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.consumer.json": {
+      "device": 64784,
+      "inode": 1477481969,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 4203,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1793442142744285103,
+      "ctime_ns": 1793442142744285103
+    },
+    "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/analysis01/observations.csv": {
+      "device": 64784,
+      "inode": 1288119777,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 38680,
+      "allocated_bytes": 40960,
+      "mtime_ns": 1793422461412126764,
+      "ctime_ns": 1793422461412126764
+    },
+    "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/collection.json": {
+      "device": 64784,
+      "inode": 269073622,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 3754,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1793422462368126785,
+      "ctime_ns": 1793422462368126785
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz": {
+      "device": 64784,
+      "inode": 1477481967,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 6947617,
+      "allocated_bytes": 6950912,
+      "mtime_ns": 1793442117024286546,
+      "ctime_ns": 1793442117024286546
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json": {
+      "device": 64784,
+      "inode": 1477481968,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 9864,
+      "allocated_bytes": 12288,
+      "mtime_ns": 1793442117716286485,
+      "ctime_ns": 1793442117716286485
+    },
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.consumer.json": {
+      "device": 64784,
+      "inode": 1477481970,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 4198,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1793442143944285032,
+      "ctime_ns": 1793442143944285032
+    },
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/analysis01/observations.csv": {
+      "device": 64784,
+      "inode": 1682936871,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 24211,
+      "allocated_bytes": 24576,
+      "mtime_ns": 1793420465184007495,
+      "ctime_ns": 1793420465184007495
+    },
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/collection.json": {
+      "device": 64784,
+      "inode": 680782708,
+      "mode": 33204,
+      "links": 1,
+      "logical_bytes": 3525,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1793420466104007515,
+      "ctime_ns": 1793420466104007515
+    }
+  },
+  "remote_metadata_command": [
+    "timeout",
+    "80s",
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=15",
+    "shai-ycfeng",
+    "bash -c 'set -eu\nulimit -Sv 31457280\ntimeout 60s python3 -c '\"'\"'import json,pathlib,stat,sys\npaths=json.loads(sys.argv[1]); result={}\nfor name in paths:\n p=pathlib.Path(name)\n assert p.is_relative_to(pathlib.Path('\"'\"'\"'\"'\"'\"'\"'\"'/mnt/ws-jfs/ycfeng'\"'\"'\"'\"'\"'\"'\"'\"')) and p.resolve()==p\n s=p.stat(); assert stat.S_ISREG(s.st_mode)\n result[name]=dict(bytes=s.st_size,device=s.st_dev,inode=s.st_ino,mode=s.st_mode,mtime_ns=s.st_mtime_ns,ctime_ns=s.st_ctime_ns)\nprint(json.dumps(result))'\"'\"' '\"'\"'[\"/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_cuda_event_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv\", \"/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\", \"/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\", \"/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv\", \"/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\"]'\"'\"''"
+  ],
+  "remote_metadata_checked_at_utc": "2026-10-31T10:29:00.267501+00:00",
+  "original_raw_reuploaded": false,
+  "authority": "Latest explicit user instruction permits exactly the five completed raw_source.path files after all specified replacement, archive, recovery and inactivity conditions.",
+  "restore": "Download each original remote_path to a NEW scratch path, then check its exact bytes and SHA256 before use; never overwrite an active input.",
+  "exporter_source_evidence": {
+    "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/export_qualified_frames01.py",
+    "sha256": "c0edc244b38c58d9aa017c17e3742e353c884d849653c6102ae8da7643706e2b",
+    "raw_hash_check": "assert source_hash.hexdigest() == source[\"sha256\"]",
+    "scope": "The exporter computed the complete raw SHA256, verified it against the original collection receipt, then emitted each completed record. Every current raw mtime/ctime predates this completed check."
+  }
+}

@@ -297,6 +297,13 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Qualified input cloud archival and raw cleanup complete — 2026-10-31
+
+- completed — Newton verifies five gzip inputs and five export receipts remotely:10files/1259975257bytes with matching SHA256. Exact personal-cloud root is `/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01`. Local active qualified inputs remain.
+- completed — Five obsolete local raw training CSVs are removed at10:31:37–10:31:38UTC, freeing6659325952 allocated bytes (6.201981GiB). Full original cloud copies and exact restoration index remain; original raw files are not uploaded again. Parent verifies all deleted paths, size sums, five consumers and five remote input hashes from the completed receipts. No active model, width64 raw input, unrelated session or worktree is removed.
+- resolved — Initial new-directory creation lacked permission; only that exact new personal directory was created through the available privileged path. The later124 came from post-upload remote `timeout300s sha256sum`, not an incomplete upload. Recovery verified the existing file without reuploading previously completed objects. Original command failures remain in storage01 evidence.
+- in-progress — Original width64 collection has verified2448/144rows and raw hashes; sole analyzer3180018 fits seven new partitions, followed by original consumer2916070 and Ohm review. Fresh qualified-model/heldout reconstruction design is under separate independent review; original fits, CV failures and E2E readings remain unchanged.
+
 ## Qualified input production verification complete — 2026-10-31
 
 - completed — Original exporter and all five default-pandas/production-consumer checks finish exit0:12480 physical frames,89 selected partitions and14306 applicable operator observations pass. Exact original field parity, cell/source identities and unchanged CV/sample requirements pass; no models were fitted or reused. Compressed inputs total1258503630bytes. Evidence: `evidence/d31_qualified_moe_inputs_20261031/`; report:`test_report_2026-10-31_item2b_qualified_inputs.md`.
