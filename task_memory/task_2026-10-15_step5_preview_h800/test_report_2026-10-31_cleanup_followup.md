@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify eight completed metadata-test CSV removals, freeing62636032 allocated bytes. |
 | 2026-10-31 | Retire49 completed H20064 fit intermediates, freeing6831812608 allocated bytes; preserve raw files/models and the active support consumer. |
 | 2026-10-31 | Retire the completed H20032 local held-out duplicate, freeing 340,520,960 allocated bytes; retain training data for production input assembly. |
 | 2026-10-31 | Remove63 completed H20032 fit intermediates, reclaiming7,546,957,824 allocated bytes; retain all raw inputs/models and original H20064/support processes. |
@@ -165,3 +166,7 @@ Independent worker Einstein completed the explicitly requested parallel cleanup.
 The8 traces are preserved at `/mnt/codesign-exp/ycfeng/step5_archives/d31_cleanup_20261031_151432_900566/historical_test_traces.tar.gz` (SSH `/mnt/ws-jfs/ycfeng/...`). Compressed bytes52,448,729; SHA256 `c677e33463a020c4e82df90876f30f83ce85677054db62b53edbfdf92aa9cf48`. Remote compressed hash and all8 member sizes/hashes match. Exact restoration members remain in `evidence/d31_cleanup_followup_20261031/historical_tests01/candidate_manifest.json`. Archive extraction was not tested. The transient local upload archive was removed and excluded from the reclaimed total.
 
 Commands use `/usr/bin/python3`3.10.6, `ulimit -v2097152` and `timeout60s` with `/data/ycfeng/tmp/d31_cleanup_20261031_151432_900566/cleanup.py {prepare,pack,upload,verify_archive,delete}` and `finish.py`; exact structured commands and receipts are retained in that tmp directory and selected durable evidence. `inspect_processes.py` used root-readable local process inspection:258 processes,0 denied fields,0 candidate references. This is point-in-time local evidence, not remote inactivity proof. An initial read-only journal-schema assertion was resolved by joining `selection_index` to its existing selection; it caused no mutation. No repository code, GPU operation, repeat cleanup or additional test run occurred. PASS; do not repeat the mutation commands.
+
+## Width64-era parallel cleanup of completed metadata tests
+
+Euclid executed `timeout 60s /usr/bin/python3 -B /data/ycfeng/tmp/d31_cleanup_width64_20261031_01/cleanup.py remove` under `ulimit -Sv 31457280`, Python3.10.6. At10:02:53–10:02:54UTC it removed only eight deterministic CSV fixtures from four completed14/14 metadata tests. Expected: no live references, eight absent paths, preserved test log/source/fixture inputs. Actual:8/8 absent, four retained hashes unchanged,62636032 allocated bytes reclaimed. PASS. No raw native evidence or active model/input was removed; no cloud, platform or Git operation occurred. Main agent independently verifies absence, totals and retained hashes. Receipt and exact commands: `evidence/d31_h20064_width64_20261031/cleanup01/`. Shared filesystem free-space movements are not attributed to this cleanup.

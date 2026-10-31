@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Remove eight completed CPU-test fixtures in parallel; preserve all native/current inputs. |
 | 2026-10-31 | Verify the sole width64 Running job and preserve its collector; synchronize current execution records. |
 | 2026-10-31 | Complete original H20064 support and role-input integration; prepare only the evidenced width64 continuation. |
 | 2026-10-31 | Record the reproduced P/D source-input conflict and its reviewed implementation path alongside the original H20064 support. |
@@ -294,6 +295,10 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Parallel completed-test cleanup — 2026-10-31
+
+- completed — Euclid removes eight disposable metadata-test CSVs at10:02:53–10:02:54UTC, freeing62636032 allocated bytes (59.734375MiB). Main agent verifies all eight paths absent, allocation sum and four preserved hashes. No native measurements, selected models, active width64 input, baseline or other-session files removed. Exact deletion commands and process-reference checks: `evidence/d31_h20064_width64_20261031/cleanup01/receipt.json`. This cleanup is complete; calibration continues with the original live job.
 
 ## H20064 width64 single native submission — 2026-10-31
 

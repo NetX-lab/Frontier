@@ -1,0 +1,373 @@
+{
+  "status": "PASS",
+  "prepared_at_utc": "2026-10-31T10:02:53.891770+00:00",
+  "scope": "Eight regular CSV files in four completed D31 pytest cases; no directory removal.",
+  "command": "ulimit -Sv 31457280; timeout 60s /usr/bin/python3 -B /data/ycfeng/tmp/d31_cleanup_width64_20261031_01/cleanup.py remove",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "completion_evidence": "/data/ycfeng/tmp/d31_gating_live_domain_20261031_01/metadata_tests01.log",
+  "report": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_gating_live_domain.md",
+  "ownership_source": "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/unit/test_moe_profiling_output_metadata.py:175-212",
+  "prior_receipts": [
+    {
+      "path": "/data/ycfeng/tmp/d31_role_baseline_restore_20261031_01/restored_baseline_deletion_receipt.json",
+      "sha256": "0cc8425315885ac663577fcdd10e796cec0c849983fcd85a2d5cbd82b061bb48"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_input_binding_20261031_01/pytest_cleanup01.json",
+      "sha256": "1e8f0a9fbb376cd4076772b327ac4df17b12fb287af9401f170bab1b4f689527"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_cleanup_20261031_151432_900566/deletion_receipt.json",
+      "sha256": "05c7c5c7b72abf0d6d8368482d9c5ac87537fdc45942169ee47f11dbbda0b451"
+    }
+  ],
+  "process_snapshot": {
+    "timestamp_utc": "2026-10-31T10:02:53.711838+00:00",
+    "inspector_uid": 0,
+    "processes_seen": 455,
+    "references": [],
+    "denied": [],
+    "environments_read": false,
+    "process_control": false
+  },
+  "process_snapshot_age_seconds": 0.092582,
+  "inspected_roots": [
+    "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01",
+    "/data/ycfeng/tmp/d31_pytest/role_inputs02",
+    "/data/ycfeng/tmp/d31_pytest/moe_selection_20261030_analysis01",
+    "/data/ycfeng/tmp/d31_pytest/moe_selection_final08"
+  ],
+  "excluded": [
+    "Active width64 root",
+    "Original profiling sources and selected fit caches",
+    "Git worktrees and other-session files",
+    "All preexisting baselines",
+    "Prior deleted paths",
+    "Historical test logs",
+    "Smaller fixtures"
+  ],
+  "files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini0/linear_op.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 135694667,
+        "mode": 33204,
+        "links": 1,
+        "logical_bytes": 1357354,
+        "allocated_bytes": 1359872,
+        "mtime_ns": 1793431757605574838,
+        "ctime_ns": 1793431757605574838
+      },
+      "sha256": "950af50635b327b813a42c1fb4cf0be6cf6095854697239edae61cbd82c0be1c",
+      "reason": "Disposable CPU-generated fixture from completed 14/14 metadata tests. MoE fixtures intentionally omit or invalidate routing input.",
+      "remote_verification": null,
+      "restoration_index": null,
+      "archive_disposition": "Not applicable: no native measurements or retained evidence; deterministic test fixture only."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini0/moe.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 135694668,
+        "mode": 33204,
+        "links": 1,
+        "logical_bytes": 14297017,
+        "allocated_bytes": 14299136,
+        "mtime_ns": 1793431760525576794,
+        "ctime_ns": 1793431760525576794
+      },
+      "sha256": "4ea869ce46294bea20eeb9846812354215b2d34b707021d7865f897e5681eaac",
+      "reason": "Disposable CPU-generated fixture from completed 14/14 metadata tests. MoE fixtures intentionally omit or invalidate routing input.",
+      "remote_verification": null,
+      "restoration_index": null,
+      "archive_disposition": "Not applicable: no native measurements or retained evidence; deterministic test fixture only."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini1/linear_op.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 336035445,
+        "mode": 33204,
+        "links": 1,
+        "logical_bytes": 1357354,
+        "allocated_bytes": 1359872,
+        "mtime_ns": 1793431761273577301,
+        "ctime_ns": 1793431761273577301
+      },
+      "sha256": "950af50635b327b813a42c1fb4cf0be6cf6095854697239edae61cbd82c0be1c",
+      "reason": "Disposable CPU-generated fixture from completed 14/14 metadata tests. MoE fixtures intentionally omit or invalidate routing input.",
+      "remote_verification": null,
+      "restoration_index": null,
+      "archive_disposition": "Not applicable: no native measurements or retained evidence; deterministic test fixture only."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini1/moe.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 336035446,
+        "mode": 33204,
+        "links": 1,
+        "logical_bytes": 14297017,
+        "allocated_bytes": 14299136,
+        "mtime_ns": 1793431764053579155,
+        "ctime_ns": 1793431764053579155
+      },
+      "sha256": "4ea869ce46294bea20eeb9846812354215b2d34b707021d7865f897e5681eaac",
+      "reason": "Disposable CPU-generated fixture from completed 14/14 metadata tests. MoE fixtures intentionally omit or invalidate routing input.",
+      "remote_verification": null,
+      "restoration_index": null,
+      "archive_disposition": "Not applicable: no native measurements or retained evidence; deterministic test fixture only."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini2/linear_op.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 537540303,
+        "mode": 33204,
+        "links": 1,
+        "logical_bytes": 1357354,
+        "allocated_bytes": 1359872,
+        "mtime_ns": 1793431765037579797,
+        "ctime_ns": 1793431765037579797
+      },
+      "sha256": "950af50635b327b813a42c1fb4cf0be6cf6095854697239edae61cbd82c0be1c",
+      "reason": "Disposable CPU-generated fixture from completed 14/14 metadata tests. MoE fixtures intentionally omit or invalidate routing input.",
+      "remote_verification": null,
+      "restoration_index": null,
+      "archive_disposition": "Not applicable: no native measurements or retained evidence; deterministic test fixture only."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini2/moe.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 537540304,
+        "mode": 33204,
+        "links": 1,
+        "logical_bytes": 14297787,
+        "allocated_bytes": 14299136,
+        "mtime_ns": 1793431767761581589,
+        "ctime_ns": 1793431767761581589
+      },
+      "sha256": "5f94844c37c88ce58f5bf10bab176f6cd103770e4525033c1242446d976a6ede",
+      "reason": "Disposable CPU-generated fixture from completed 14/14 metadata tests. MoE fixtures intentionally omit or invalidate routing input.",
+      "remote_verification": null,
+      "restoration_index": null,
+      "archive_disposition": "Not applicable: no native measurements or retained evidence; deterministic test fixture only."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini3/linear_op.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 738657421,
+        "mode": 33204,
+        "links": 1,
+        "logical_bytes": 1357354,
+        "allocated_bytes": 1359872,
+        "mtime_ns": 1793431768521582100,
+        "ctime_ns": 1793431768521582100
+      },
+      "sha256": "950af50635b327b813a42c1fb4cf0be6cf6095854697239edae61cbd82c0be1c",
+      "reason": "Disposable CPU-generated fixture from completed 14/14 metadata tests. MoE fixtures intentionally omit or invalidate routing input.",
+      "remote_verification": null,
+      "restoration_index": null,
+      "archive_disposition": "Not applicable: no native measurements or retained evidence; deterministic test fixture only."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini3/moe.csv",
+      "identity": {
+        "device": 64784,
+        "inode": 738657422,
+        "mode": 33204,
+        "links": 1,
+        "logical_bytes": 14297787,
+        "allocated_bytes": 14299136,
+        "mtime_ns": 1793431771429584038,
+        "ctime_ns": 1793431771429584038
+      },
+      "sha256": "5f94844c37c88ce58f5bf10bab176f6cd103770e4525033c1242446d976a6ede",
+      "reason": "Disposable CPU-generated fixture from completed 14/14 metadata tests. MoE fixtures intentionally omit or invalidate routing input.",
+      "remote_verification": null,
+      "restoration_index": null,
+      "archive_disposition": "Not applicable: no native measurements or retained evidence; deterministic test fixture only."
+    }
+  ],
+  "deleted": [
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini0/linear_op.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini0/linear_op.csv"
+      ],
+      "unlinked_at_utc": "2026-10-31T10:02:53.944992+00:00"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini0/moe.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini0/moe.csv"
+      ],
+      "unlinked_at_utc": "2026-10-31T10:02:54.010845+00:00"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini1/linear_op.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini1/linear_op.csv"
+      ],
+      "unlinked_at_utc": "2026-10-31T10:02:54.034806+00:00"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini1/moe.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini1/moe.csv"
+      ],
+      "unlinked_at_utc": "2026-10-31T10:02:54.074894+00:00"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini2/linear_op.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini2/linear_op.csv"
+      ],
+      "unlinked_at_utc": "2026-10-31T10:02:54.087652+00:00"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini2/moe.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini2/moe.csv"
+      ],
+      "unlinked_at_utc": "2026-10-31T10:02:54.101730+00:00"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini3/linear_op.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini3/linear_op.csv"
+      ],
+      "unlinked_at_utc": "2026-10-31T10:02:54.115734+00:00"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini3/moe.csv",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_automatic_position_traini3/moe.csv"
+      ],
+      "unlinked_at_utc": "2026-10-31T10:02:54.147220+00:00"
+    }
+  ],
+  "preserved_before": {
+    "/data/ycfeng/tmp/d31_gating_live_domain_20261031_01/metadata_tests01.log": {
+      "identity": {
+        "device": 64784,
+        "inode": 135694665,
+        "mode": 33204,
+        "links": 1,
+        "logical_bytes": 100,
+        "allocated_bytes": 4096,
+        "mtime_ns": 1793431772481584718,
+        "ctime_ns": 1793431772481584718
+      },
+      "sha256": "caab98be62bfbabf8cbacb4090025b5c5bb96b158d4728efcdf4312658391e98"
+    },
+    "/data/ycfeng/tmp/d31_pytest/gating_metadata_20261031_01/test_explicit_source_input_par0/moe_inputs.json": {
+      "identity": {
+        "device": 64784,
+        "inode": 67280904,
+        "mode": 33204,
+        "links": 1,
+        "logical_bytes": 790,
+        "allocated_bytes": 4096,
+        "mtime_ns": 1793431756005573785,
+        "ctime_ns": 1793431756005573785
+      },
+      "sha256": "88c6a59a875ba6d8399ffc7047c75f3d27d602214f63baa6ecb11110fa2f3c4a"
+    },
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/unit/test_moe_profiling_output_metadata.py": {
+      "identity": {
+        "device": 64784,
+        "inode": 1083114251,
+        "mode": 33152,
+        "links": 1,
+        "logical_bytes": 11469,
+        "allocated_bytes": 12288,
+        "mtime_ns": 1792734196072315062,
+        "ctime_ns": 1792734196072315062
+      },
+      "sha256": "4389c509836fc2b34922971797c6cca9d6b2319e1bd6b1f24ad0ac82350047cc"
+    },
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_measured_compute_fixture.py": {
+      "identity": {
+        "device": 64784,
+        "inode": 893919839,
+        "mode": 33152,
+        "links": 1,
+        "logical_bytes": 28701,
+        "allocated_bytes": 32768,
+        "mtime_ns": 1793298266321055176,
+        "ctime_ns": 1793298266321055176
+      },
+      "sha256": "f0970e611af78fee8f50876bb1d0570467835ee4bafd48f95c23edf8bd5bdef8"
+    }
+  },
+  "cloud_operations": 0,
+  "platform_operations": 0,
+  "repository_edits": 0,
+  "directories_deleted": 0,
+  "broad_filesystem_scans": 0,
+  "limitation": "Local-use evidence is a point-in-time snapshot. Allocation totals use st_blocks; shared disk-space changes are not exclusive attribution.",
+  "completed_at_utc": "2026-10-31T10:02:54.158283+00:00",
+  "deleted_files": 8,
+  "deleted_logical_bytes": 62619024,
+  "deleted_allocated_bytes": 62636032,
+  "all_selected_paths_absent": true,
+  "preserved_files_verified": 4,
+  "restoration_index": null,
+  "remote_verification": null,
+  "final_verification": {
+    "status": "PASS",
+    "unique_absent_paths": 8,
+    "retained_file_hashes_and_inodes_verified": 4,
+    "allocated_mib": 59.734375,
+    "requirements_reread": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/requirements.md",
+    "prior_mutations_repeated": false
+  },
+  "check_progress": {
+    "scope": "User-authorized parallel cleanup only; no mainline GPU or numerical acceptance claims.",
+    "status_table": {
+      "Read requirements and prior receipts": "PASS",
+      "Bounded audit and exact selection": "PASS",
+      "Remove obsolete fixtures and preserve evidence": "PASS",
+      "Verify and deliver receipt": "PASS"
+    },
+    "drift": {
+      "D1": "CLEAR",
+      "D2": "CLEAR",
+      "D3": "CLEAR",
+      "D4": "CLEAR",
+      "D5": "CLEAR",
+      "D6": "CLEAR",
+      "D7": "CLEAR"
+    },
+    "spec": {
+      "S1": "CLEAR",
+      "S2": "CLEAR",
+      "S3": "CLEAR",
+      "S4": "CLEAR",
+      "S5": "CLEAR",
+      "S6": "CLEAR"
+    },
+    "branch": "A",
+    "next": "Stop the bounded cleanup. Main session continues the already prepared width64 measurement independently."
+  }
+}
