@@ -1,0 +1,10 @@
+{
+  "case": "h200_64",
+  "status": "PASS",
+  "queries": 292824,
+  "candidate_supported_queries": 289871,
+  "candidate_complete_groups": 2432,
+  "source_key_exclusion_checks": 6,
+  "explained_supported_to_missing_queries": 2905,
+  "unique_missing_keys": 10
+}

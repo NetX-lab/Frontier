@@ -1,0 +1,494 @@
+[
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "operator": "moe_input_quantize",
+    "moe_layer_ids": "3-87",
+    "gathered_physical_rows": 6129,
+    "feature_key": [
+      1.0,
+      0.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/CUDA_EVENT/cache/moe_input_quantize_25ad8ab3.pkl",
+    "original_model_hash": "25ad8ab3",
+    "original_model_sha256": "a6dabcfb8a09022011e55f636cad8f6cc615268ec660a1db48977a5505b9ed7f",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/CUDA_EVENT/cache/moe_input_quantize_0c08334a.pkl",
+    "candidate_model_hash": "0c08334a",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json",
+    "export_receipt_sha256": "66de1f223c3932b77d0754b98db2b2ddd53bd825de15aae566e2a28b64a0c8c2",
+    "excluded_original_frames": [
+      [
+        "CUDA_EVENT",
+        "h200_32_prefill_00000",
+        "3-87",
+        "source_local",
+        1,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 2
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_gating_routing_topk",
+    "moe_layer_ids": "88-90",
+    "gathered_physical_rows": 2,
+    "feature_key": [
+      1.0,
+      0.0
+    ],
+    "reason": "missing_paired_source_operator",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_3c7c1ce9.pkl",
+    "original_model_hash": "3c7c1ce9",
+    "original_model_sha256": "aa03c2b52a4cf30e4fd94fc76df45739649d6a09a3d8763aab6997176fb2250b",
+    "candidate_model": null,
+    "candidate_model_hash": null,
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "03d352747f2c248ea452715757374ac74dde1a02dc92e092d8467de6b43b0be8",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_prefill_00001",
+        "88-90",
+        "source_local",
+        0,
+        null
+      ],
+      [
+        "KERNEL_ONLY",
+        "h200_32_prefill_00001",
+        "88-90",
+        "source_local",
+        1,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 2
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_gating_routing_topk",
+    "moe_layer_ids": "3-87",
+    "gathered_physical_rows": 32,
+    "feature_key": [
+      16.0,
+      1.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_32b34ebf.pkl",
+    "original_model_hash": "32b34ebf",
+    "original_model_sha256": "60c91169f0a8995c66aee567d11ab1b07397a5e4124927e2b2671dd382e880ff",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_9c5dc092.pkl",
+    "candidate_model_hash": "9c5dc092",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00033",
+        "3-87",
+        "source_local",
+        0,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 1
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_input_quantize",
+    "moe_layer_ids": "3-87",
+    "gathered_physical_rows": 32,
+    "feature_key": [
+      16.0,
+      1.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_132bd629.pkl",
+    "original_model_hash": "132bd629",
+    "original_model_sha256": "07005aea8557c0c0ad49582fba29099447754d99a20384e256f3dcd5017adc0d",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_6237eec8.pkl",
+    "candidate_model_hash": "6237eec8",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00033",
+        "3-87",
+        "source_local",
+        0,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 1
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_gating_routing_topk",
+    "moe_layer_ids": "3-87",
+    "gathered_physical_rows": 48,
+    "feature_key": [
+      24.0,
+      2.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_ffedf357.pkl",
+    "original_model_hash": "ffedf357",
+    "original_model_sha256": "a821576ad2a488df825611dfcb05bee9836bf741962c372d526bca420d995f96",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_ed3187a5.pkl",
+    "candidate_model_hash": "ed3187a5",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00122",
+        "3-87",
+        "source_local",
+        1,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 2
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_input_quantize",
+    "moe_layer_ids": "3-87",
+    "gathered_physical_rows": 48,
+    "feature_key": [
+      24.0,
+      2.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_668628e4.pkl",
+    "original_model_hash": "668628e4",
+    "original_model_sha256": "dd4c194cd251cabf27f52199b2b440cd9f894920ebd9fc2e776bc6f4f76153ef",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_1142452b.pkl",
+    "candidate_model_hash": "1142452b",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00122",
+        "3-87",
+        "source_local",
+        1,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 2
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_gating_routing_topk",
+    "moe_layer_ids": "88-90",
+    "gathered_physical_rows": 48,
+    "feature_key": [
+      24.0,
+      4.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_64a601bb.pkl",
+    "original_model_hash": "64a601bb",
+    "original_model_sha256": "e572be4e5d48ead2fd63f664816d5308997be9e9c9b35d1476e28962644e45d2",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_9fb126dc.pkl",
+    "candidate_model_hash": "9fb126dc",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00228",
+        "88-90",
+        "source_local",
+        1,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 2
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_gating_routing_topk",
+    "moe_layer_ids": "3-87",
+    "gathered_physical_rows": 16,
+    "feature_key": [
+      8.0,
+      5.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_ea16d34b.pkl",
+    "original_model_hash": "ea16d34b",
+    "original_model_sha256": "d4157a61dfb9915cee01c525d82d94a4335355e983173a428054db6a3d287359",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_3bba0e27.pkl",
+    "candidate_model_hash": "3bba0e27",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00230",
+        "3-87",
+        "source_local",
+        0,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 168
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_input_quantize",
+    "moe_layer_ids": "3-87",
+    "gathered_physical_rows": 16,
+    "feature_key": [
+      8.0,
+      5.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_6243ce18.pkl",
+    "original_model_hash": "6243ce18",
+    "original_model_sha256": "db9c5581b7b6a9bf23949f32e0de9fbdfadd7dc0bb6cf6f3e2c4f153ab4780cc",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_48791b1e.pkl",
+    "candidate_model_hash": "48791b1e",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00230",
+        "3-87",
+        "source_local",
+        0,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 168
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_gating_routing_topk",
+    "moe_layer_ids": "3-87",
+    "gathered_physical_rows": 16,
+    "feature_key": [
+      8.0,
+      4.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_ea16d34b.pkl",
+    "original_model_hash": "ea16d34b",
+    "original_model_sha256": "d4157a61dfb9915cee01c525d82d94a4335355e983173a428054db6a3d287359",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_3bba0e27.pkl",
+    "candidate_model_hash": "3bba0e27",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00230",
+        "3-87",
+        "source_local",
+        1,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 42
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_input_quantize",
+    "moe_layer_ids": "3-87",
+    "gathered_physical_rows": 16,
+    "feature_key": [
+      8.0,
+      4.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_6243ce18.pkl",
+    "original_model_hash": "6243ce18",
+    "original_model_sha256": "db9c5581b7b6a9bf23949f32e0de9fbdfadd7dc0bb6cf6f3e2c4f153ab4780cc",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_48791b1e.pkl",
+    "candidate_model_hash": "48791b1e",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00230",
+        "3-87",
+        "source_local",
+        1,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 42
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_gating_routing_topk",
+    "moe_layer_ids": "88-90",
+    "gathered_physical_rows": 16,
+    "feature_key": [
+      8.0,
+      4.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_32fbfbeb.pkl",
+    "original_model_hash": "32fbfbeb",
+    "original_model_sha256": "649ffd8b1aa6e59aa3450d9895d7732c300076e5bd0614aecab928951b82d142",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_33571bd3.pkl",
+    "candidate_model_hash": "33571bd3",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00230",
+        "88-90",
+        "source_local",
+        1,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 42
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_gating_routing_topk",
+    "moe_layer_ids": "88-90",
+    "gathered_physical_rows": 16,
+    "feature_key": [
+      8.0,
+      7.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_32fbfbeb.pkl",
+    "original_model_hash": "32fbfbeb",
+    "original_model_sha256": "649ffd8b1aa6e59aa3450d9895d7732c300076e5bd0614aecab928951b82d142",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_33571bd3.pkl",
+    "candidate_model_hash": "33571bd3",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00326",
+        "88-90",
+        "source_local",
+        0,
+        null
+      ],
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00374",
+        "88-90",
+        "source_local",
+        1,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 168
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "operator": "moe_gating_routing_topk",
+    "moe_layer_ids": "88-90",
+    "gathered_physical_rows": 48,
+    "feature_key": [
+      24.0,
+      9.0
+    ],
+    "reason": "MoE source-local curve requires an exact physical/live measured key",
+    "original_model": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_64a601bb.pkl",
+    "original_model_hash": "64a601bb",
+    "original_model_sha256": "e572be4e5d48ead2fd63f664816d5308997be9e9c9b35d1476e28962644e45d2",
+    "candidate_model": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_9fb126dc.pkl",
+    "candidate_model_hash": "9fb126dc",
+    "unchanged_non_gate_features": true,
+    "original_exact_key_present": true,
+    "candidate_exact_key_present": false,
+    "export_receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+    "export_receipt_sha256": "d8c77ef6843b68d4da7a697280d6bf76e29ad8363a40fb52cc54f269af09f59f",
+    "excluded_original_frames": [
+      [
+        "KERNEL_ONLY",
+        "h200_32_decode_00442",
+        "88-90",
+        "source_local",
+        0,
+        null
+      ]
+    ],
+    "retained_original_matching_frames": 0,
+    "queries": 1
+  }
+]

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Close both candidate support runs and source-key review; continue sole exact-config production initialization. |
 | 2026-10-31 | Verify actual role input paths/cache demand and close zero-byte parallel cleanup; retain original support runs. |
 | 2026-10-31 | Complete all six physical-gate candidate reviews and continue two original support checks. |
 | 2026-10-31 | Close clean gate fidelity, preserve byte-review findings and continue original candidate fits. |
@@ -187,9 +188,9 @@ All six unchanged-feature qualified baselines on frozen core `359e142a` have com
 
 All six candidate fits and current-session saved-result reviews are complete. H20032 DECODE ends15:03:57Z with738/738 qualified/supported,max4.543968%; H20064 ends14:59:27Z with1138/1145,max7.347796%; count mismatch0. All2310 rows and91 rejections are retained, with2205/2219 qualified/supported outcomes. Only39 gate partitions refit;99 unchanged estimator/source states and count bytes match. Preserve original generation01 byte-check failures and generation02 state evidence. The sole model supervisor2595878 and both original children have ended; do not restart them. Candidate fidelity is already77/77 identical and519/519 cache-name equality using the retained359e142a baseline.
 
-The qualified-input normal preflight is now verified on clean cabcff41: all six required MoE paths resolve using lowercase prefill/decode, and D CUDA_EVENT remains an independent attention family. Changing only the two MoE option paths changes even the input_layernorm cache key: old5d28ce9b -> DP2 5a5ee2af / DP4 6faa27cf. The auxiliary preflight stops at that real cache miss before any fit; full initialization and exact-config cache generation remain pending. No existing model is relabeled. Evidence: test_report_2026-10-31_item2b_input_preflight.md and evidence/d31_input_integration_20261031_01/. Parallel04 cleanup completes with0allocated bytes freed,0deletions/archives; its exact report is retained. Both original support02 runs remain the next result to consume; no second consumer is started.
+The qualified-input normal preflight remains verified on clean cabcff41: all six MoE paths resolve using lowercase prefill/decode; D CUDA_EVENT is an independent attention family. Exact options change the normal cache keys, so production initialization now runs once per case in `/data/ycfeng/tmp/d31_input_integration_20261031_01/{h200_32,h200_64}/normal_init02/`. Both generation01 recording-hook failures occurred before fitting and remain evidence. Generation02 uses the correct production keyword signature, four training workers and the unmodified manager; no model is relabeled or cache key overridden. Full initialization is still pending. The earlier parallel04 cleanup remains complete with zero allocated bytes freed; do not repeat its scan.
 
-Both reviewed candidate support runs are active in `support02/{h200_32,h200_64}/state01.json` beneath `/data/ycfeng/tmp/d31_gate_physical_20261031_01/`, sessions88796/25262. The first H20064 entry failed before queries because one collective-CSV absolute path moved; generation02 verifies file SHA equality and every other command argument. No inventory or frozen code is changed. Complete query/group transitions are retained after the original runs finish.
+Both original support02 runs are COMPLETE (H20032 15:44:07Z; H20064 15:45:15Z). Saved-result review passes all444402 query geometries and138 selected model sources. Support is150925/151578 and289871/292824; complete groups remain3348/3609 and2432/3486. Gate queries gain426/1747, while routing/quantization lose643/2905 because the qualified whole-frame export removes their matching original physical frames;20 exact source-key checks verify this. This is an input-and-code comparison, not code-only A/B. All19/10 missing keys remain explicit; neither result admits actual position-priced coverage or G/E. Evidence/report: `test_report_2026-10-31_item2b_candidate_support.md`, `evidence/d31_gate_physical_20261031_01/support_entry03/`. All original support processes have ended and must not be restarted.
 
 The earlier width64 support query and its 49-check review remain complete: support rose166656->170797 of172536 while complete groups fell1248->1012, with1739 missing gate queries. That result used earlier inputs and cannot substitute for the new candidate support. After numerical and fidelity verification, recheck affected support with complete group transitions retained. Compatible inputs and actual position-priced coverage still precede routing review and clean G/E. Original PREFILL/source96/L2 limits remain, with no ordinary retry of closed diagnostics.
 
@@ -391,8 +392,8 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Consume the existing H20032/64 support generation02; every original candidate fit, saved numerical review and77/77 fidelity is already complete. Do not restart them.
-  2. Review complete-group transitions and every missing key from saved query artifacts; retain qualified errors≤10%, count mismatch0 and unchanged source identities.
+  1. Consume both existing normal_init02 production-cache runs. Both support02 results, all complete-group transitions and all138 selected model sources are reviewed; do not restart support, finite fits or77/77 fidelity.
+  2. Inspect actual position-priced demands after normal initialization. Whole-frame source-key exclusions explain3548 lost queries; all19/10 missing keys and unchanged complete groups remain evidence of incomplete coverage.
   3. Compatible inputs -> actual position-priced schedule coverage -> routing review -> cleanG/E. Keep PREFILL/source96/L2 limits and closed diagnostics explicit; authorized storage cleanup remains parallel.
 
 ### Sub-task directories (`task_memory/`)

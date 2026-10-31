@@ -1,0 +1,48 @@
+{
+  "status": "COMPLETE",
+  "pid": 3046626,
+  "case": "h200_64",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "started_at_utc": "2026-10-31T15:08:58.337328+00:00",
+  "command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_gate_physical_20261031_01/coverage_entry02.py",
+    "--inventory-dir",
+    "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02",
+    "--analysis-dir",
+    "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_64/model_index",
+    "--cache-root",
+    "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_64/model_index",
+    "--output-dir",
+    "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_64/coverage01"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+  "python": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "original_models_refitted": false,
+  "canonical_position_schedule_coverage": false,
+  "entry_sha256": "79528ee7d556cd67ac40266fa01799c9b783d25614933969ec07488e29baab14",
+  "wrapper_sha256": "88aa67d8d28147efdf29a14b6e18e52399646cc5074edde7e5120f6914ce3bc4",
+  "child_pid": 3046645,
+  "exit_code": 0,
+  "finished_at_utc": "2026-10-31T15:45:15.731782+00:00",
+  "support_status": "INSUFFICIENT_EVIDENCE",
+  "queries": 292824,
+  "supported_queries": 289871,
+  "complete_input_modes": 2432,
+  "transitions": [
+    {
+      "previous_complete": false,
+      "candidate_complete": false,
+      "groups": 1054
+    },
+    {
+      "previous_complete": true,
+      "candidate_complete": true,
+      "groups": 2432
+    }
+  ]
+}

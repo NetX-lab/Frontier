@@ -1,0 +1,1393 @@
+{
+  "h200_32": {
+    "transitions": [
+      {
+        "key": [
+          "PREFILL",
+          "CUDA_EVENT",
+          "moe_input_quantize",
+          true,
+          false
+        ],
+        "queries": 2
+      },
+      {
+        "key": [
+          "PREFILL",
+          "KERNEL_ONLY",
+          "moe_gating_routing_topk",
+          true,
+          false
+        ],
+        "queries": 2
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_linear",
+          false,
+          true
+        ],
+        "queries": 426
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_routing_topk",
+          true,
+          false
+        ],
+        "queries": 426
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_input_quantize",
+          true,
+          false
+        ],
+        "queries": 213
+      }
+    ],
+    "reasons": [
+      {
+        "key": [
+          "PREFILL",
+          "CUDA_EVENT",
+          "moe_input_quantize",
+          true,
+          false,
+          "MoE source-local curve requires an exact physical/live measured key"
+        ],
+        "queries": 2
+      },
+      {
+        "key": [
+          "PREFILL",
+          "KERNEL_ONLY",
+          "moe_gating_routing_topk",
+          true,
+          false,
+          "missing_paired_source_operator"
+        ],
+        "queries": 2
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_linear",
+          false,
+          true,
+          null
+        ],
+        "queries": 426
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_routing_topk",
+          true,
+          false,
+          "MoE source-local curve requires an exact physical/live measured key"
+        ],
+        "queries": 426
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_input_quantize",
+          true,
+          false,
+          "MoE source-local curve requires an exact physical/live measured key"
+        ],
+        "queries": 213
+      }
+    ],
+    "samples": [
+      {
+        "key": [
+          "PREFILL",
+          "CUDA_EVENT",
+          "moe_input_quantize",
+          true,
+          false
+        ],
+        "pair": {
+          "before": {
+            "moe_input_id": "h200_32_prefill_00000",
+            "method": "CUDA_EVENT",
+            "role": "PREFILL",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 6129,
+            "scope": "source_local",
+            "source_lane": 1,
+            "ep_rank": null,
+            "source_physical_rows": 1,
+            "source_live_rows": 0,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_input_quantize",
+            "supported": true,
+            "reason": null,
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "model_hash": "25ad8ab3",
+            "forwards": 64,
+            "graph_modes": [
+              "NONE",
+              "NONE"
+            ]
+          },
+          "after": {
+            "moe_input_id": "h200_32_prefill_00000",
+            "method": "CUDA_EVENT",
+            "role": "PREFILL",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 6129,
+            "scope": "source_local",
+            "source_lane": 1,
+            "ep_rank": null,
+            "source_physical_rows": 1,
+            "source_live_rows": 0,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_input_quantize",
+            "supported": false,
+            "reason": "MoE source-local curve requires an exact physical/live measured key",
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "forwards": 64,
+            "graph_modes": [
+              "NONE",
+              "NONE"
+            ]
+          }
+        }
+      },
+      {
+        "key": [
+          "PREFILL",
+          "KERNEL_ONLY",
+          "moe_gating_routing_topk",
+          true,
+          false
+        ],
+        "pair": {
+          "before": {
+            "moe_input_id": "h200_32_prefill_00001",
+            "method": "KERNEL_ONLY",
+            "role": "PREFILL",
+            "moe_layer_ids": "88-90",
+            "routed_precision": "BF16",
+            "gathered_physical_rows": 2,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 1,
+            "source_live_rows": 0,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": true,
+            "operator": "moe_gating_routing_topk",
+            "supported": true,
+            "reason": null,
+            "native_binding": {
+              "backend": "TRITON",
+              "defer_input_quant": false,
+              "experts_class": "TritonExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": null,
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "scale_layout": null,
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "source_scale_layout": null
+              }
+            },
+            "model_hash": "3c7c1ce9",
+            "forwards": 1248,
+            "graph_modes": [
+              "FULL",
+              "FULL"
+            ]
+          },
+          "after": {
+            "moe_input_id": "h200_32_prefill_00001",
+            "method": "KERNEL_ONLY",
+            "role": "PREFILL",
+            "moe_layer_ids": "88-90",
+            "routed_precision": "BF16",
+            "gathered_physical_rows": 2,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 1,
+            "source_live_rows": 0,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": true,
+            "operator": "moe_gating_routing_topk",
+            "supported": false,
+            "reason": "missing_paired_source_operator",
+            "native_binding": {
+              "backend": "TRITON",
+              "defer_input_quant": false,
+              "experts_class": "TritonExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": null,
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "scale_layout": null,
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "source_scale_layout": null
+              }
+            },
+            "forwards": 1248,
+            "graph_modes": [
+              "FULL",
+              "FULL"
+            ]
+          }
+        }
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_linear",
+          false,
+          true
+        ],
+        "pair": {
+          "before": {
+            "moe_input_id": "h200_32_decode_00033",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 32,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 16,
+            "source_live_rows": 1,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_gating_linear",
+            "supported": false,
+            "reason": "MoE source-local curve requires an exact physical/live measured key",
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "forwards": 1,
+            "graph_modes": [
+              "PIECEWISE",
+              "PIECEWISE"
+            ]
+          },
+          "after": {
+            "moe_input_id": "h200_32_decode_00033",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 32,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 16,
+            "source_live_rows": 1,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_gating_linear",
+            "supported": true,
+            "reason": null,
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "model_hash": "3db24ad2",
+            "forwards": 1,
+            "graph_modes": [
+              "PIECEWISE",
+              "PIECEWISE"
+            ]
+          }
+        }
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_routing_topk",
+          true,
+          false
+        ],
+        "pair": {
+          "before": {
+            "moe_input_id": "h200_32_decode_00033",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 32,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 16,
+            "source_live_rows": 1,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_gating_routing_topk",
+            "supported": true,
+            "reason": null,
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "model_hash": "32b34ebf",
+            "forwards": 1,
+            "graph_modes": [
+              "PIECEWISE",
+              "PIECEWISE"
+            ]
+          },
+          "after": {
+            "moe_input_id": "h200_32_decode_00033",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 32,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 16,
+            "source_live_rows": 1,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_gating_routing_topk",
+            "supported": false,
+            "reason": "MoE source-local curve requires an exact physical/live measured key",
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "forwards": 1,
+            "graph_modes": [
+              "PIECEWISE",
+              "PIECEWISE"
+            ]
+          }
+        }
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_input_quantize",
+          true,
+          false
+        ],
+        "pair": {
+          "before": {
+            "moe_input_id": "h200_32_decode_00033",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 32,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 16,
+            "source_live_rows": 1,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_input_quantize",
+            "supported": true,
+            "reason": null,
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "model_hash": "132bd629",
+            "forwards": 1,
+            "graph_modes": [
+              "PIECEWISE",
+              "PIECEWISE"
+            ]
+          },
+          "after": {
+            "moe_input_id": "h200_32_decode_00033",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 32,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 16,
+            "source_live_rows": 1,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_input_quantize",
+            "supported": false,
+            "reason": "MoE source-local curve requires an exact physical/live measured key",
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "forwards": 1,
+            "graph_modes": [
+              "PIECEWISE",
+              "PIECEWISE"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "h200_64": {
+    "transitions": [
+      {
+        "key": [
+          "PREFILL",
+          "CUDA_EVENT",
+          "moe_input_quantize",
+          true,
+          false
+        ],
+        "queries": 12
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_linear",
+          false,
+          true
+        ],
+        "queries": 1747
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_routing_topk",
+          true,
+          false
+        ],
+        "queries": 1747
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_input_quantize",
+          true,
+          false
+        ],
+        "queries": 1146
+      }
+    ],
+    "reasons": [
+      {
+        "key": [
+          "PREFILL",
+          "CUDA_EVENT",
+          "moe_input_quantize",
+          true,
+          false,
+          "MoE source-local curve requires an exact physical/live measured key"
+        ],
+        "queries": 12
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_linear",
+          false,
+          true,
+          null
+        ],
+        "queries": 1747
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_routing_topk",
+          true,
+          false,
+          "MoE source-local curve requires an exact physical/live measured key"
+        ],
+        "queries": 1747
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_input_quantize",
+          true,
+          false,
+          "MoE source-local curve requires an exact physical/live measured key"
+        ],
+        "queries": 1146
+      }
+    ],
+    "samples": [
+      {
+        "key": [
+          "PREFILL",
+          "CUDA_EVENT",
+          "moe_input_quantize",
+          true,
+          false
+        ],
+        "pair": {
+          "before": {
+            "moe_input_id": "h200_64_prefill_00000",
+            "method": "CUDA_EVENT",
+            "role": "PREFILL",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 6131,
+            "scope": "source_local",
+            "source_lane": 1,
+            "ep_rank": null,
+            "source_physical_rows": 1,
+            "source_live_rows": 0,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_input_quantize",
+            "supported": true,
+            "reason": null,
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "model_hash": "5bac003a",
+            "forwards": 32,
+            "graph_modes": [
+              "NONE",
+              "NONE",
+              "NONE",
+              "NONE"
+            ]
+          },
+          "after": {
+            "moe_input_id": "h200_64_prefill_00000",
+            "method": "CUDA_EVENT",
+            "role": "PREFILL",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 6131,
+            "scope": "source_local",
+            "source_lane": 1,
+            "ep_rank": null,
+            "source_physical_rows": 1,
+            "source_live_rows": 0,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_input_quantize",
+            "supported": false,
+            "reason": "MoE source-local curve requires an exact physical/live measured key",
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "forwards": 32,
+            "graph_modes": [
+              "NONE",
+              "NONE",
+              "NONE",
+              "NONE"
+            ]
+          }
+        }
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_linear",
+          false,
+          true
+        ],
+        "pair": {
+          "before": {
+            "moe_input_id": "h200_64_decode_00229",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "88-90",
+            "routed_precision": "BF16",
+            "gathered_physical_rows": 96,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 24,
+            "source_live_rows": 18,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_gating_linear",
+            "supported": false,
+            "reason": "MoE source-local curve requires an exact physical/live measured key",
+            "native_binding": {
+              "backend": "TRITON",
+              "defer_input_quant": false,
+              "experts_class": "TritonExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": null,
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "scale_layout": null,
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "source_scale_layout": null
+              }
+            },
+            "forwards": 1,
+            "graph_modes": [
+              "PIECEWISE",
+              "PIECEWISE",
+              "PIECEWISE",
+              "PIECEWISE"
+            ]
+          },
+          "after": {
+            "moe_input_id": "h200_64_decode_00229",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "88-90",
+            "routed_precision": "BF16",
+            "gathered_physical_rows": 96,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 24,
+            "source_live_rows": 18,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_gating_linear",
+            "supported": true,
+            "reason": null,
+            "native_binding": {
+              "backend": "TRITON",
+              "defer_input_quant": false,
+              "experts_class": "TritonExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": null,
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "scale_layout": null,
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "source_scale_layout": null
+              }
+            },
+            "model_hash": "df1d2816",
+            "forwards": 1,
+            "graph_modes": [
+              "PIECEWISE",
+              "PIECEWISE",
+              "PIECEWISE",
+              "PIECEWISE"
+            ]
+          }
+        }
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_gating_routing_topk",
+          true,
+          false
+        ],
+        "pair": {
+          "before": {
+            "moe_input_id": "h200_64_decode_00229",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "88-90",
+            "routed_precision": "BF16",
+            "gathered_physical_rows": 96,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 24,
+            "source_live_rows": 18,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_gating_routing_topk",
+            "supported": true,
+            "reason": null,
+            "native_binding": {
+              "backend": "TRITON",
+              "defer_input_quant": false,
+              "experts_class": "TritonExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": null,
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "scale_layout": null,
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "source_scale_layout": null
+              }
+            },
+            "model_hash": "2fb1ec79",
+            "forwards": 1,
+            "graph_modes": [
+              "PIECEWISE",
+              "PIECEWISE",
+              "PIECEWISE",
+              "PIECEWISE"
+            ]
+          },
+          "after": {
+            "moe_input_id": "h200_64_decode_00229",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "88-90",
+            "routed_precision": "BF16",
+            "gathered_physical_rows": 96,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 24,
+            "source_live_rows": 18,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_gating_routing_topk",
+            "supported": false,
+            "reason": "MoE source-local curve requires an exact physical/live measured key",
+            "native_binding": {
+              "backend": "TRITON",
+              "defer_input_quant": false,
+              "experts_class": "TritonExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": null,
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "scale_layout": null,
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "bfloat16",
+                  "element_size": 2
+                },
+                "source_scale_layout": null
+              }
+            },
+            "forwards": 1,
+            "graph_modes": [
+              "PIECEWISE",
+              "PIECEWISE",
+              "PIECEWISE",
+              "PIECEWISE"
+            ]
+          }
+        }
+      },
+      {
+        "key": [
+          "DECODE",
+          "KERNEL_ONLY",
+          "moe_input_quantize",
+          true,
+          false
+        ],
+        "pair": {
+          "before": {
+            "moe_input_id": "h200_64_decode_01619",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 64,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 16,
+            "source_live_rows": 15,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_input_quantize",
+            "supported": true,
+            "reason": null,
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "model_hash": "607872fd",
+            "forwards": 1,
+            "graph_modes": [
+              "FULL",
+              "FULL",
+              "FULL",
+              "FULL"
+            ]
+          },
+          "after": {
+            "moe_input_id": "h200_64_decode_01619",
+            "method": "KERNEL_ONLY",
+            "role": "DECODE",
+            "moe_layer_ids": "3-87",
+            "routed_precision": "FP8",
+            "gathered_physical_rows": 64,
+            "scope": "source_local",
+            "source_lane": 0,
+            "ep_rank": null,
+            "source_physical_rows": 16,
+            "source_live_rows": 15,
+            "gating_context": "standalone_legacy",
+            "ordered_local_counts": null,
+            "all_dummy": false,
+            "operator": "moe_input_quantize",
+            "supported": false,
+            "reason": "MoE source-local curve requires an exact physical/live measured key",
+            "native_binding": {
+              "backend": "DEEPGEMM",
+              "defer_input_quant": false,
+              "experts_class": "DeepGemmExperts",
+              "model_architecture_profile": "step5",
+              "physical_scope": "native_experts_inclusive",
+              "quant_dtype": "float8_e4m3fn",
+              "routing_runtime_path": "position_cyclic",
+              "tensor_layouts": {
+                "activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                },
+                "source_activation_layout": {
+                  "columns": [
+                    4096
+                  ],
+                  "dtype": "float8_e4m3fn",
+                  "element_size": 1
+                },
+                "source_scale_layout": {
+                  "columns": [
+                    32
+                  ],
+                  "dtype": "float32",
+                  "element_size": 4
+                }
+              }
+            },
+            "forwards": 1,
+            "graph_modes": [
+              "FULL",
+              "FULL",
+              "FULL",
+              "FULL"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

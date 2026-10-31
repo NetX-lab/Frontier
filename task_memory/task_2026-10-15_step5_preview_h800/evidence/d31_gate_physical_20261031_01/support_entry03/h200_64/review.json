@@ -1,0 +1,138 @@
+{
+  "status": "PASS",
+  "purpose": "SAVED_SUPPORT_GEOMETRY_SOURCE_AND_COMPLETE_GROUP_REVIEW",
+  "case": "h200_64",
+  "finished_at_utc": "2026-10-31T15:53:42.941763+00:00",
+  "reviewer": "Current Codex session; no external reviewer claimed",
+  "queries": 292824,
+  "unchanged_query_geometry": 292824,
+  "previous_supported_queries": 291029,
+  "candidate_supported_queries": 289871,
+  "input_groups": 3486,
+  "previous_complete_groups": 2432,
+  "candidate_complete_groups": 2432,
+  "query_transitions": [
+    {
+      "previous_supported": false,
+      "candidate_supported": false,
+      "queries": 48
+    },
+    {
+      "previous_supported": false,
+      "candidate_supported": true,
+      "queries": 1747
+    },
+    {
+      "previous_supported": true,
+      "candidate_supported": false,
+      "queries": 2905
+    },
+    {
+      "previous_supported": true,
+      "candidate_supported": true,
+      "queries": 288124
+    }
+  ],
+  "group_transitions": [
+    {
+      "previous_complete": false,
+      "candidate_complete": false,
+      "groups": 1054
+    },
+    {
+      "previous_complete": true,
+      "candidate_complete": true,
+      "groups": 2432
+    }
+  ],
+  "selected_reviewed_models": 63,
+  "source_models_verified": 63,
+  "changed_query_outcomes": [
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_input_quantize",
+      "previous_supported": true,
+      "candidate_supported": false,
+      "queries": 12
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "previous_supported": false,
+      "candidate_supported": true,
+      "queries": 1747
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "previous_supported": true,
+      "candidate_supported": false,
+      "queries": 1747
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "previous_supported": true,
+      "candidate_supported": false,
+      "queries": 1146
+    }
+  ],
+  "source_key_exclusion_checks": 6,
+  "explained_supported_to_missing_queries": 2905,
+  "missing_queries": 2953,
+  "unique_missing_keys": 10,
+  "native_binding_changes": {},
+  "missing_reasons": [
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_linear",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "queries": 24
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "queries": 24
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_input_quantize",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "queries": 12
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "queries": 1747
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "queries": 1146
+    }
+  ],
+  "source_state_sha256": "d95892baa687eb90835846a9f57031149b6830c6d9ea2b0a1cb94aa56376e972",
+  "source_summary_sha256": "c77b6b1792a2c3e307ba9393c24c715bacc2b58c28639839de4349daef2ed9d1",
+  "source_transitions_sha256": "6404fc96f19c8548be366755c167b4d99f4b93f31b6d0447c9f4bf803cf1de62",
+  "source_models_sha256": "900ff936d69378bc65b7df0a5c13af5c5c629f0d948ffe738a5c93f8cabc9338",
+  "model_fitting_executed": false,
+  "predictor_queries_executed": false,
+  "original_width64_replacement_preserved": true,
+  "canonical_position_schedule_coverage": false,
+  "routing_admission": false,
+  "price_publication": false,
+  "verdict": "Complete groups unchanged; measured source coverage remains incomplete",
+  "next_action": "Finish exact-config initialization and inspect actual position-priced schedule demands without changing admission"
+}

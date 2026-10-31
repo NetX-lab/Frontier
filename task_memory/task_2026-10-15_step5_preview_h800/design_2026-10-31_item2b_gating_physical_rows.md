@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Synchronize completed candidate numerical/state reviews and fidelity; preserve the two original support runs. |
 | 2026-10-31 | Record the reviewed physical-gate implementation and pending real candidate/fidelity verification. |
 | 2026-10-31 | Propose a source-backed gate feature correction for independent design review; implementation and numerical admission remain pending. |
 
@@ -46,4 +47,4 @@ Source-local support still requires an exact measured feature key within the sel
 
 ## Current disposition
 
-DESIGN_ACCEPTED by independent Codex/Ohm. The reviewed implementation is integrated as `cabcff41` with the shared feature classification, explicit gate cache identity and both runtime query builders. The strict original-observation/candidate-schema evaluation boundary and seeded unchanged-cache reuse are verified by the retained CPU checks. The ordinary code review reports zero actionable findings. Real candidate numerical/support verification and 77/77 default fidelity are running; this design and code milestone does not admit routing or G/E. Missing direct accuracy and closed measurement restrictions remain explicit.
+DESIGN_ACCEPTED by independent Codex/Ohm. The reviewed implementation is integrated as `cabcff41` with the shared feature classification, explicit gate cache identity and both runtime query builders. The strict original-observation/candidate-schema evaluation boundary and seeded unchanged-cache reuse are verified by the retained CPU checks. The ordinary code review reports zero actionable findings. All six real candidate numerical/state reviews are complete (2,205/2,219 qualified/supported outcomes, maximum error 7.347796%, zero kernel-count mismatch); the fresh candidate fidelity is 77/77 identical with 519/519 cache names. Only 39 gate partitions are fitted anew and all 99 unchanged estimator/source states match. Both original support02 runs and full saved-result review are complete. All complete groups remain unchanged; lost routing/quantization keys trace to qualified whole-frame exclusions, and19/10 missing demand keys remain. Exact-config production initialization continues separately; no finite fit, baseline or support replay is restarted. This verified numerical and code milestone does not admit routing or G/E. Missing direct accuracy and closed measurement restrictions remain explicit.

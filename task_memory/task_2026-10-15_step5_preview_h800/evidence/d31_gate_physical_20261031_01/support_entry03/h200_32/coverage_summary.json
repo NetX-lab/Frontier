@@ -1,0 +1,4028 @@
+{
+  "analysis_state": "COMPLETE",
+  "status": "INSUFFICIENT_EVIDENCE",
+  "purpose": "BALANCED_SCHEDULE_SOURCE_SUPPORT_ONLY",
+  "case": "h200_32",
+  "input_inventory": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02",
+  "admitted_models": [
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/CUDA_EVENT/cache/moe_gating_linear_bfc6234f.pkl",
+      "sha256": "621c51998735b1a5463e6de38bf86a04e920939872762079a66138e36cb48393",
+      "model_hash": "bfc6234f",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 6129,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/CUDA_EVENT/cache/moe_gating_routing_topk_8d4c1269.pkl",
+      "sha256": "96150b8f6f1cb879a156eb59353a6b57a06b9959f0e0fb6f5de1b2f3e32013ba",
+      "model_hash": "8d4c1269",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 6129,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/CUDA_EVENT/cache/moe_input_quantize_0c08334a.pkl",
+      "sha256": "6830bf1f28707e677b94371530dd909b902b9effc8302097d85dbdaaf910c105",
+      "model_hash": "0c08334a",
+      "method": "CUDA_EVENT",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 6129,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/CUDA_EVENT/cache/moe_grouped_gemm_7e599407.pkl",
+      "sha256": "be842b16558b1486f4faedc90f6a2456fcdc89010d9749e33a7ea84e29495e31",
+      "model_hash": "7e599407",
+      "method": "CUDA_EVENT",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 6129,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/CUDA_EVENT/cache/moe_gating_linear_3046e658.pkl",
+      "sha256": "2b806118e85f8b8a6ac4fb8f3d0c791482c27ce606904a6460b7110c7dc448e9",
+      "model_hash": "3046e658",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 6129,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/CUDA_EVENT/cache/moe_gating_routing_topk_b73bf716.pkl",
+      "sha256": "97f206dc04c9ddd42ac07698a7bfcf1b718d06a875957a819dd5a3b22eb72a3b",
+      "model_hash": "b73bf716",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 6129,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/CUDA_EVENT/cache/moe_grouped_gemm_5454926d.pkl",
+      "sha256": "c3d8da87c480ffac6668c11e56edb897f2199f5d63198fc09353623410abcae3",
+      "model_hash": "5454926d",
+      "method": "CUDA_EVENT",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 6129,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_8ccab64c.pkl",
+      "sha256": "f1e1d117669e7fed0f5fa9c89f8e326c961c91be1b91cc5ca72c858de76af1c4",
+      "model_hash": "8ccab64c",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_bc8f2b89.pkl",
+      "sha256": "17c5509ead2f576ef379ad9fcd1ee833854b45eac1f86e7c2bd29d004221065c",
+      "model_hash": "bc8f2b89",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_143abab1.pkl",
+      "sha256": "abfc16a580f37c507c0b89fab62c080ec7d9750a598c3971285268ecd5767aed",
+      "model_hash": "143abab1",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_54220a22.pkl",
+      "sha256": "8cdfe47abfb5794c999ef338ddd854aec1e3fa9e5f6be364427ecf29c81ade7f",
+      "model_hash": "54220a22",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_9000be78.pkl",
+      "sha256": "dea26a90d357e833549d9636481659da42d588270568f00b08d7e939ea00cb37",
+      "model_hash": "9000be78",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "prefill"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_6131a768.pkl",
+      "sha256": "5464c17c61b6626105ce88e2a901e6def7aaed4f45a7d5f813d9ac5e8fa991f5",
+      "model_hash": "6131a768",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_3119d0da.pkl",
+      "sha256": "8f1a7c5d330f2a5d7d579666402ce010bbce384addbf21fb8e702e07fa722969",
+      "model_hash": "3119d0da",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_2b8047cd.pkl",
+      "sha256": "308599a8952625e2785940faf4f766670fbb692b4a037e94349f038e2b6990d5",
+      "model_hash": "2b8047cd",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_44e61259.pkl",
+      "sha256": "02057737cd500e28a62fb0d2cadd768540a34317adcbac0cb57d1adfabf72888",
+      "model_hash": "44e61259",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_3f8aefd5.pkl",
+      "sha256": "812cbdb42cfd2755a1ef7fa3834c8fe0d540069a50065e987f553044bcced44d",
+      "model_hash": "3f8aefd5",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 4,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_be441989.pkl",
+      "sha256": "170568b82fc587c720329c963fb61118f9a5ea9e57038b89fd03d646ad95be87",
+      "model_hash": "be441989",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 4,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_02aba304.pkl",
+      "sha256": "0d3fd88ccf2d71cd72cc0f992560bc3de6434dd7794af8bf8a55f7dddbd7e750",
+      "model_hash": "02aba304",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 4,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_3f4851de.pkl",
+      "sha256": "0c99b1f0ae38feb039e0f16f7d02448d1be6151a70dbb2c9e5cdb70c554151a8",
+      "model_hash": "3f4851de",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 4,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_66c93d79.pkl",
+      "sha256": "a9ddbbc3b8e2017df5323c37ab3b5658a3e7168a039269cc80358de4cfaddc56",
+      "model_hash": "66c93d79",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 8,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_4311a514.pkl",
+      "sha256": "944142772cb11f54004bae304985925fe06372e72fefeeb4ea8f09a184ccfadc",
+      "model_hash": "4311a514",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 8,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_50d6d4b4.pkl",
+      "sha256": "95d279790943928259353374838905768356c44149e4525138e770e90901197d",
+      "model_hash": "50d6d4b4",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 8,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_2204a9ed.pkl",
+      "sha256": "5c4ebb2c63b7c740daa25271aa2094d69e539fbb0280200bd9d73247e6ec816a",
+      "model_hash": "2204a9ed",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 8,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_61c6cbbb.pkl",
+      "sha256": "d43f6f7ab8d92adc3f153383e364be6e56da1da16aa2e6e1dc8f3699d883fa2d",
+      "model_hash": "61c6cbbb",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 16,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_3bba0e27.pkl",
+      "sha256": "0227b74c229e7706af716d577a25bafc3e270b81bace53cd837bca037bec6c15",
+      "model_hash": "3bba0e27",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 16,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_48791b1e.pkl",
+      "sha256": "bb04d1359d6608e99acb8b0084aa645026a240ef32f2d25da7745b4be36ba7dc",
+      "model_hash": "48791b1e",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 16,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_fda56df5.pkl",
+      "sha256": "d1ea7291c32848bd10bbd5ea6ca717c1c69accc73d65abd87fa1e04418f30be8",
+      "model_hash": "fda56df5",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 16,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_3db24ad2.pkl",
+      "sha256": "8f7e5c37ddb9b8f9fd9800d787e2c00969ffd3eaf8399f8a15cbfc88d53abdfc",
+      "model_hash": "3db24ad2",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 32,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_9c5dc092.pkl",
+      "sha256": "2b2afacd6235d6664813b28ab77617d14f4f8ca841485b38fef3b706d836e30c",
+      "model_hash": "9c5dc092",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 32,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_6237eec8.pkl",
+      "sha256": "0975322513bb8de403016ff23893288a4d74970d638d3a83ad482cebd8543945",
+      "model_hash": "6237eec8",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 32,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_e1ea77b2.pkl",
+      "sha256": "7f04016113078b4b95a62a903b8aa5c3bbb73f432b572476551a723d02daf5cf",
+      "model_hash": "e1ea77b2",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 32,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_bd6c6702.pkl",
+      "sha256": "4ba3a5824e3bf081b791802f598b7872becba10db384bf57b7c67983c6854269",
+      "model_hash": "bd6c6702",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 48,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_ed3187a5.pkl",
+      "sha256": "8ac065c7eaf1a01156e942a67dde53f4a21517c8194a740ed1e772367a59c2ea",
+      "model_hash": "ed3187a5",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 48,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_1142452b.pkl",
+      "sha256": "befb4b8a3e03ba2e82eb314fc414b87ead6bc3a64c8f7316e2df452c0e7fa7a2",
+      "model_hash": "1142452b",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 48,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_26d17701.pkl",
+      "sha256": "419bc8fb45c34c6bb6aa5a49373625708701da3f31b3235893ebcc26ce93345a",
+      "model_hash": "26d17701",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 48,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_b9c471ff.pkl",
+      "sha256": "589ada43ea32295c352a26fa0a71515b4d2d232877bee658ffecb51b8452a502",
+      "model_hash": "b9c471ff",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 64,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_1eef7321.pkl",
+      "sha256": "70feab43a507af4c7ae4750a858c5c7291890926dd77a4ede635568c52c02171",
+      "model_hash": "1eef7321",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 64,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_c59210df.pkl",
+      "sha256": "d59944a34b8ba67e044c7e966e3972dc73817435d28b9b12bcfcf5b7bf67bd09",
+      "model_hash": "c59210df",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 64,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_91a3aec5.pkl",
+      "sha256": "8eb808b6b45a006f3ad3bf33c1f0d3e908e6d47e0e7802128b2bfa95d6a8d3f8",
+      "model_hash": "91a3aec5",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 64,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_0dd69e29.pkl",
+      "sha256": "6b35df612ee203b1369047fa701f6c31eaaccb5e5f29448648e106c60b72b853",
+      "model_hash": "0dd69e29",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 80,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_7750f39b.pkl",
+      "sha256": "ab7567d9c8fa9d924a29252b01f8040ca7c71d7048d5a71a37aaa4e08e5631ee",
+      "model_hash": "7750f39b",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 80,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_1ca8a0a3.pkl",
+      "sha256": "2034a5d1bae3cd2c9a3ff3dd9721d55b599ccaaa7c5603e2bfd3054f81813425",
+      "model_hash": "1ca8a0a3",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 80,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_0830b1d1.pkl",
+      "sha256": "02a8fef9c7c9854180b3aec5b723be3cdd3cfb24e33075e832e333b7a7ef9d5b",
+      "model_hash": "0830b1d1",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 80,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_6586641c.pkl",
+      "sha256": "fd09e4d5d37f6d78cf5647a76255e59b28476554c391c25982d0034e333ec2aa",
+      "model_hash": "6586641c",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 96,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_c581423c.pkl",
+      "sha256": "a91757df21e5ab84c6aae678458c16b3a80bd09e04c6cd0e3782361638cb5f16",
+      "model_hash": "c581423c",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 96,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_input_quantize_49bd77c5.pkl",
+      "sha256": "d9e04691ffdb01aa6e84398f0786dcf2cc9e38416dcb69d873036d9221fbb4c5",
+      "model_hash": "49bd77c5",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 96,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_41bd9811.pkl",
+      "sha256": "c48a468d72d4edb319186d6e2c3f562d2a3fe304b3ecc1740ff0777ddba93544",
+      "model_hash": "41bd9811",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 96,
+        "moe_layer_ids": "3-87",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "DEEPGEMM",
+          "defer_input_quant": false,
+          "experts_class": "DeepGemmExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": "float8_e4m3fn",
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            },
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "float8_e4m3fn",
+              "element_size": 1
+            },
+            "source_scale_layout": {
+              "columns": [
+                32
+              ],
+              "dtype": "float32",
+              "element_size": 4
+            }
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_ef94bbdd.pkl",
+      "sha256": "c8e2b3c0fddc20ee9bb2c3da53667b0036035216832e05f9b4af071be0e82200",
+      "model_hash": "ef94bbdd",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_95da5485.pkl",
+      "sha256": "e248d07c5ae5e5b2462e8c27038d3a3ba6262342300a1234ceaae1ee2b510fce",
+      "model_hash": "95da5485",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_46837846.pkl",
+      "sha256": "692bfcce8174bfe344322f23cf51b37ec91a6dff6d3446d46b5b3a5507d118e4",
+      "model_hash": "46837846",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 2,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_5badafd8.pkl",
+      "sha256": "3797b2c99c3c8a570fb90625f1ac6e5b289cc2a746a5357659e84794d0285db0",
+      "model_hash": "5badafd8",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 4,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_cc78f00d.pkl",
+      "sha256": "68a7635ecdc2021825e31d41828e7f4115af593918481a5e05ec829f96f50bf7",
+      "model_hash": "cc78f00d",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 4,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_33747046.pkl",
+      "sha256": "d71b3942aebba7b9273d8ba4c775508a46e2cb99e74e69846d65a66d45a1c12d",
+      "model_hash": "33747046",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 4,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_60e4969c.pkl",
+      "sha256": "b3f9863eaef21c7c748b05dea062b1fd9e0419ad062003f0a73a14c72ecee75a",
+      "model_hash": "60e4969c",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 8,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_976e2267.pkl",
+      "sha256": "86e8abc94a0444da849dd9ac935f7b2fd67e37058be9aec0ebaf47b3a910a4f8",
+      "model_hash": "976e2267",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 8,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_9927d496.pkl",
+      "sha256": "9c2c0b96574a34a121a7b2f1d1cb9f0024afc6bdcb78e32a2129e2a7e2b7871f",
+      "model_hash": "9927d496",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 8,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_4abdb5da.pkl",
+      "sha256": "03867d8ffca152d0dad5409050117ca7793de40064f2e2437d3b1beb6ebf9ec7",
+      "model_hash": "4abdb5da",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 16,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_33571bd3.pkl",
+      "sha256": "e0700b9d8d51795ba3b8455604add423f4e5f9248c764e5f6faee5c4aaa79966",
+      "model_hash": "33571bd3",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 16,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_873c7dfb.pkl",
+      "sha256": "b79327b7253d45bae9ebd5699279ec1f5719c307a0c906b321c3d782059336de",
+      "model_hash": "873c7dfb",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 16,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_451742ba.pkl",
+      "sha256": "f2b8a9b337bef86e03c60437f8126d47a293f598df556aa0caae1a03bb54cbf8",
+      "model_hash": "451742ba",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 32,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_1f66295c.pkl",
+      "sha256": "1671b57faca35f5f2106af6e493f862030a34ce1c54a73e5bea3a5bf0934621d",
+      "model_hash": "1f66295c",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 32,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_f3f74c9f.pkl",
+      "sha256": "7b8dd2b26c49469acd1b100e21276780945ed10d6a47b6cfac2b9771699119a8",
+      "model_hash": "f3f74c9f",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 32,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_df4a1bc1.pkl",
+      "sha256": "aab6d604412823546e3926addc2fbb53974ff38ef305c39655aa02527b40f16a",
+      "model_hash": "df4a1bc1",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 48,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_9fb126dc.pkl",
+      "sha256": "2739dd5a076739da75e206d5ca50c947c1368eeaac8229906f97e4920984b2c2",
+      "model_hash": "9fb126dc",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 48,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_ba3c3d9f.pkl",
+      "sha256": "b1659d583ef1809894c3635f773f6cb791941fb3d6194f8287d53ee17e62f45d",
+      "model_hash": "ba3c3d9f",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 48,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_6f12389e.pkl",
+      "sha256": "1ca9b2fb93bedc0d42758973d0a641776fb56b70c8c5e4d26777a265b179a446",
+      "model_hash": "6f12389e",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 64,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_862aea84.pkl",
+      "sha256": "912a1e32dc6d2b73e20547018666b577603ed073ee02cba986156de5fe25522f",
+      "model_hash": "862aea84",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 64,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_f592ab9a.pkl",
+      "sha256": "ecfd47e666705cb8d11d71735e0caf29c26b351238b5d32ed9e9490598773923",
+      "model_hash": "f592ab9a",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 64,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_0e0a3650.pkl",
+      "sha256": "f116b4e13c9f091b8f68a9002fd0aaab8562ce79f0fbb09a9fa2c47febb5c081",
+      "model_hash": "0e0a3650",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 80,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_ae388671.pkl",
+      "sha256": "a5e4f12b4042ca4fa6ec6ef3cf2710c4042712ac83c0ad55607be5f88b85a1d8",
+      "model_hash": "ae388671",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 80,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_e5fdb501.pkl",
+      "sha256": "6ebee91a420efd1ea290f9727edc3bd87dccbca6ab4f7d164c88ac82913ec9b7",
+      "model_hash": "e5fdb501",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 80,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_linear_f3ec73e0.pkl",
+      "sha256": "42adf1aab7f6d0c82aa11b4cb2d84e29baa03cde75050f08b78b6e01ccaf487d",
+      "model_hash": "f3ec73e0",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 96,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_gating_routing_topk_7f011711.pkl",
+      "sha256": "86e30c1b9217a2064bd31662f397efdde70288895d72f7165cda07b8f9d68258",
+      "model_hash": "7f011711",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 96,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_32/model_index/KERNEL_ONLY/cache/moe_grouped_gemm_6bbad915.pkl",
+      "sha256": "537edd6ae28fbff26704ec14c41dabedb4be826462e3c3dd303e7e14c9f79b2b",
+      "model_hash": "6bbad915",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "selected_native_metadata": {
+        "gathered_physical_rows": 96,
+        "moe_layer_ids": "88-90",
+        "moe_prediction_coverage": "operator_curves",
+        "native_binding": {
+          "backend": "TRITON",
+          "defer_input_quant": false,
+          "experts_class": "TritonExperts",
+          "model_architecture_profile": "step5",
+          "physical_scope": "native_experts_inclusive",
+          "quant_dtype": null,
+          "routing_runtime_path": "position_cyclic",
+          "tensor_layouts": {
+            "activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "scale_layout": null,
+            "source_activation_layout": {
+              "columns": [
+                4096
+              ],
+              "dtype": "bfloat16",
+              "element_size": 2
+            },
+            "source_scale_layout": null
+          }
+        },
+        "prediction_cluster_type": "decode"
+      },
+      "layer_identity": "{\"dimension_source\":\"routed_mlp_hidden_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"on\",\"layer_kind\":\"routed\",\"operator_family_id\":\"moe\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":16,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":1,\"tensor_parallel_mode\":\"moe_tp\"}"
+    }
+  ],
+  "queries": 151578,
+  "supported_queries": 150925,
+  "missing_unique_queries": 19,
+  "complete_input_modes": 3348,
+  "partitions": [
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 2,
+      "scope": "dp_gathered",
+      "supported": 1632,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 2,
+      "scope": "source_local",
+      "supported": 612,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 4,
+      "scope": "dp_gathered",
+      "supported": 1488,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 4,
+      "scope": "source_local",
+      "supported": 558,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 8,
+      "scope": "dp_gathered",
+      "supported": 2832,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 8,
+      "scope": "source_local",
+      "supported": 1062,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 16,
+      "scope": "dp_gathered",
+      "supported": 5376,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 16,
+      "scope": "source_local",
+      "supported": 1596,
+      "missing": 420
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 32,
+      "scope": "dp_gathered",
+      "supported": 10112,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 32,
+      "scope": "source_local",
+      "supported": 3790,
+      "missing": 2
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 48,
+      "scope": "dp_gathered",
+      "supported": 12144,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 48,
+      "scope": "source_local",
+      "supported": 4550,
+      "missing": 4
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 64,
+      "scope": "dp_gathered",
+      "supported": 22608,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 64,
+      "scope": "source_local",
+      "supported": 8478,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 80,
+      "scope": "dp_gathered",
+      "supported": 448,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 80,
+      "scope": "source_local",
+      "supported": 168,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 96,
+      "scope": "dp_gathered",
+      "supported": 1056,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 96,
+      "scope": "source_local",
+      "supported": 396,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 2,
+      "scope": "dp_gathered",
+      "supported": 1632,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 2,
+      "scope": "source_local",
+      "supported": 408,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 4,
+      "scope": "dp_gathered",
+      "supported": 1488,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 4,
+      "scope": "source_local",
+      "supported": 372,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 8,
+      "scope": "dp_gathered",
+      "supported": 2832,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 8,
+      "scope": "source_local",
+      "supported": 708,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 16,
+      "scope": "dp_gathered",
+      "supported": 5376,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 16,
+      "scope": "source_local",
+      "supported": 1134,
+      "missing": 210
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 32,
+      "scope": "dp_gathered",
+      "supported": 10112,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 32,
+      "scope": "source_local",
+      "supported": 2528,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 48,
+      "scope": "dp_gathered",
+      "supported": 12144,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 48,
+      "scope": "source_local",
+      "supported": 3033,
+      "missing": 3
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 64,
+      "scope": "dp_gathered",
+      "supported": 22608,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 64,
+      "scope": "source_local",
+      "supported": 5652,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 80,
+      "scope": "dp_gathered",
+      "supported": 448,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 80,
+      "scope": "source_local",
+      "supported": 112,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 96,
+      "scope": "dp_gathered",
+      "supported": 1056,
+      "missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 96,
+      "scope": "source_local",
+      "supported": 264,
+      "missing": 0
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 6129,
+      "scope": "dp_gathered",
+      "supported": 32,
+      "missing": 0
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 6129,
+      "scope": "source_local",
+      "supported": 6,
+      "missing": 6
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 6129,
+      "scope": "dp_gathered",
+      "supported": 32,
+      "missing": 0
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 6129,
+      "scope": "source_local",
+      "supported": 4,
+      "missing": 4
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 2,
+      "scope": "dp_gathered",
+      "supported": 16,
+      "missing": 0
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_physical_rows": 2,
+      "scope": "source_local",
+      "supported": 6,
+      "missing": 0
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 2,
+      "scope": "dp_gathered",
+      "supported": 16,
+      "missing": 0
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_physical_rows": 2,
+      "scope": "source_local",
+      "supported": 0,
+      "missing": 4
+    }
+  ],
+  "required_supplement_input_ids": [
+    "h200_32_decode_00033",
+    "h200_32_decode_00094",
+    "h200_32_decode_00201",
+    "h200_32_decode_00230",
+    "h200_32_decode_00326",
+    "h200_32_decode_00442",
+    "h200_32_prefill_00000",
+    "h200_32_prefill_00001"
+  ],
+  "canonical_position_schedule_coverage": false,
+  "dispatch_scope_validation": false,
+  "price_publication": false,
+  "next_action": "Supplement missing measured operator partitions, then verify the position-priced schedule"
+}

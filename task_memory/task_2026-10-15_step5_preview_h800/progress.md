@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Close candidate support with all source-key exclusions and start exact-config cache generation. |
 | 2026-10-31 | Verify actual role input paths and first new cache requests; complete bounded parallel cleanup without deletion. |
 | 2026-10-31 | Close six candidate numerical/state reviews and launch corrected exact-path support consumers. |
 | 2026-10-31 | Complete existing gate fidelity, diagnose reserialized duration bytes and clear four finished pytest directories. |
@@ -303,6 +304,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Candidate support complete; exact-config initialization active — 2026-10-31
+
+- completed — Both sole support02 wrappers finish normally at15:44:07Z/15:45:15Z; sessions88796/25262 are consumed and all original PIDs ended. Support is150925/151578 (H20032) and289871/292824 (H20064), both INSUFFICIENT_EVIDENCE. Complete groups remain3348 and2432, with no gained/lost group. Neither support is rerun.
+- completed — The current-session saved-result audit verifies all444402 original/candidate geometries,138 model source SHAs/targets,7095 group identities and every failure count. It executes no estimator/predictor query. Twenty source-key checks trace all643/2905 supported-to-missing routing/quantization queries to matching original frames removed by whole-frame qualification. The unchanged physical/live schema and all19/10 missing demand keys are retained. This comparison includes changed inputs; no code-only support attribution is claimed.
+- completed — Evidence packet `evidence/d31_gate_physical_20261031_01/support_entry03/` retains30 files/6383935bytes, with full compressed queries, groups, source exclusions and commands; every copied SHA/content matches. Report: `test_report_2026-10-31_item2b_candidate_support.md`. Six finite numerical reviews and77/77 fidelity are reused, with no re-fit/review or baseline repeat.
+- in-progress — Actual normal initialization uses exact selected options through unmodified cabcff41. First `init_production01.py` recording wrappers fail before any fit because they do not accept the production keyword `execution_time_predictor_config`; both original exception/state/log artifacts are preserved. Corrected `init_production02.py` starts once per case in fresh normal_init02/cache directories, threads4 (excluded from hash identity), timeout7200s and30GiB virtual-memory limits. H20032 PID3691163/session35284; H20064 PID3691192/session29428. Normal cache creation is running; no cache relabeling, source edit, predictor query or G/E admission occurs.
+- next — Consume these two original initializer results -> inspect actual position-priced schedule demands and remaining source coverage -> routing review -> cleanG/E. Whole-frame CV exclusions, source96/PREFILL/L2 limits and D31.10 remain. Do not restart the support, finite models, fidelity or closed diagnostics.
 
 ## Qualified role-input preflight verified; original support continues — 2026-10-31
 

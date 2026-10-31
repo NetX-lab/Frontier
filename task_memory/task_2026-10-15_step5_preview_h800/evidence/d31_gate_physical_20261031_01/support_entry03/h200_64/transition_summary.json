@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "purpose": "SAVED_QUERY_AND_COMPLETE_GROUP_TRANSITIONS",
+  "case": "h200_64",
+  "queries": 292824,
+  "input_modes": 3486,
+  "previous_supported_queries": 291029,
+  "candidate_supported_queries": 289871,
+  "previous_complete_groups": 2432,
+  "candidate_complete_groups": 2432,
+  "query_transitions": [
+    {
+      "previous_supported": false,
+      "candidate_supported": false,
+      "queries": 48
+    },
+    {
+      "previous_supported": false,
+      "candidate_supported": true,
+      "queries": 1747
+    },
+    {
+      "previous_supported": true,
+      "candidate_supported": false,
+      "queries": 2905
+    },
+    {
+      "previous_supported": true,
+      "candidate_supported": true,
+      "queries": 288124
+    }
+  ],
+  "group_transitions": [
+    {
+      "previous_complete": false,
+      "candidate_complete": false,
+      "groups": 1054
+    },
+    {
+      "previous_complete": true,
+      "candidate_complete": true,
+      "groups": 2432
+    }
+  ],
+  "complete_group_identities": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/h200_64/group_transitions.jsonl.gz",
+  "complete_group_identities_sha256": "2172062c3065c934fb81d89649944aa479116d12da5551372fdbab9efdd99354",
+  "original_summary_sha256": "f1321afd87b14bef50840275151d2ac57a991bcc61497540fad5cc379498ca86",
+  "candidate_summary_sha256": "c77b6b1792a2c3e307ba9393c24c715bacc2b58c28639839de4349daef2ed9d1",
+  "support_queries_repeated": false,
+  "canonical_position_schedule_coverage": false,
+  "routing_admission": false,
+  "price_publication": false
+}
