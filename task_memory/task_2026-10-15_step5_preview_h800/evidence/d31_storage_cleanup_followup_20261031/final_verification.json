@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "timestamp_utc": "2026-10-31T04:43:31.241306+00:00",
+  "files_removed": 96,
+  "removed_logical_bytes": 854109346,
+  "freed_allocated_bytes": 854343680,
+  "deleted_files_confirmed_absent": 96,
+  "retained_files_unchanged": 921,
+  "retained_large_run_logs_unchanged": 68,
+  "retained_large_run_log_bytes": 500746954,
+  "protected_paths_present_same_inode": 257,
+  "protected_file_sha256_matches": 221,
+  "l2_root_files_retained": 197,
+  "l2_model_cache_files_retained": 55,
+  "protected_launchers": [
+    {
+      "pid": 1352257,
+      "exists": true,
+      "stat_starttime": "388363783"
+    },
+    {
+      "pid": 1468449,
+      "exists": true,
+      "stat_starttime": "388408597"
+    },
+    {
+      "pid": 1965600,
+      "exists": false
+    },
+    {
+      "pid": 1965603,
+      "exists": false
+    }
+  ],
+  "original_decode_stages": [
+    "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage",
+    "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage"
+  ],
+  "directories_removed": 0,
+  "cloud_uploads": 0,
+  "job_controls": 0,
+  "git_commits": 0,
+  "disk_after": {
+    "available_bytes": 182672535552,
+    "free_bytes": 182672535552
+  },
+  "limits": [
+    "Exact known paths and one completed fidelity root; no whole temp-tree scan.",
+    "Process observations do not establish platform job status.",
+    "Active directory contents may change concurrently; root identity and selected hashes are verified.",
+    "No restore extraction executed; complete archive/member hashes establish preserved content.",
+    "Shared filesystem free-byte changes are not exclusive cleanup attribution."
+  ]
+}

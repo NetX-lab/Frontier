@@ -1,0 +1,15 @@
+ M task_memory/task_2026-10-15_step5_preview_h800/plan.md
+ M task_memory/task_2026-10-15_step5_preview_h800/progress.md
+ M task_memory/task_2026-10-15_step5_preview_h800/requirements.md
+ M task_memory/task_2026-10-15_step5_preview_h800/summary.md
+ M task_memory/task_2026-10-22_step5_position_routing/handoff_prompt.md
+ M task_memory/task_2026-10-22_step5_position_routing/plan.md
+ M task_memory/task_2026-10-22_step5_position_routing/progress.md
+ M task_memory/task_2026-10-22_step5_position_routing/requirements.md
+ M task_memory/task_2026-10-22_step5_position_routing/resumed_execution/evidence/complete_cli_2026-10-25/proposed_profile_command.json
+ M task_memory/task_2026-10-22_step5_position_routing/resumed_execution/review_complete_cli_2026-10-25.md
+ M task_memory/task_2026-10-22_step5_position_routing/resumed_execution/worktrees.json
+ M task_memory/task_2026-10-22_step5_position_routing/summary.md
+?? .cortexkit/
+?? .pi/
+?? tests/integration/step5_pd/attention_census.py

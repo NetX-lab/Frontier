@@ -277,6 +277,12 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Timely parallel storage cleanup follow-up — 2026-10-31
+
+- completed — Delete96 exact archived old ledgers from /data/ycfeng/tmp/d31_fidelity_dde, freeing854,343,680 allocated bytes(0.795670GiB). The previous288-file cleanup is not repeated. Every candidate matches a member of the existing personal-cloud archive; all1,065 members verify, and the restoration index is written before deletion.
+- completed — All921 remaining old evidence files,68 large logs,257 protected paths and221 selected hashes remain unchanged. Preserve55 L2 model caches and both diagnostic stages. The original supervisor1352257 and sole collector1468449 remain alive. The completed diagnostic supervisor/child have exited normally according to separate personal platform evidence; this cleanup controlled no job.
+- completed — English report: test_report_2026-10-31_storage_cleanup_followup.md. Exact deletion journal, restoration mappings, process snapshot, original auxiliary errors and final preservation checks: evidence/d31_storage_cleanup_followup_20261031/. Do not rerun the deletion script.
+
 ## Item 2b source timing diagnostic complete — 2026-10-31
 
 - completed — Codex targeted F001 closure confirms inference-only AST correction and exact stage02 bindings. Direct local personal StepMind submits onlyexp-1031-124021-199056; platform/workerSucceeded, launcher0, pinnedimage/NFS/creator/oneH200/non-preemptiblestep_main identityPASS. No Pi, duplicate or stop.

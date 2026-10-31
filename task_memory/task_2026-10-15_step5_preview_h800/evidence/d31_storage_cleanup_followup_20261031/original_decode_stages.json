@@ -1,0 +1,70 @@
+[
+  {
+    "label": "h20032_moe_decode_kernel_only",
+    "stage": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage",
+    "run_id": "item2b_h20032_decode_kernel_only_20261030_01",
+    "verification": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only_verify01/verification.json",
+    "manifest_sha256": "3efa837e7e93ef7ca3b559099063b9156f5c591daef6752aa8b92848462264a9",
+    "source": {
+      "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+    },
+    "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01",
+    "ops": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/ops",
+    "methods": [
+      "record_function"
+    ],
+    "expected_cells": {
+      "train": 12456,
+      "heldout": 648
+    },
+    "selection_status": "INSUFFICIENT_EVIDENCE",
+    "active_heldout_candidates_ready": false,
+    "estimated_operator_accuracy_verified": false,
+    "gpus": 1,
+    "preemptible": false,
+    "charged_group": "step_main",
+    "source_pin_count": 53,
+    "native_timing_verified": false,
+    "admitted": false,
+    "stage_manifest": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/manifest.json",
+    "submission_absent": true,
+    "command": [
+      "bash",
+      "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/submit_with_env.sh"
+    ],
+    "cwd": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage"
+  },
+  {
+    "label": "h20064_moe_decode_kernel_only",
+    "stage": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage",
+    "run_id": "item2b_h20064_decode_kernel_only_20261030_01",
+    "verification": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only_verify01/verification.json",
+    "manifest_sha256": "9adce8a867f4b715dba95535e809c4fbc35b0c57645ea7f87b60419b7bde9372",
+    "source": {
+      "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+    },
+    "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01",
+    "ops": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/ops",
+    "expected_cells": {
+      "train": 11520,
+      "heldout": 1008
+    },
+    "selection_status": "INSUFFICIENT_EVIDENCE",
+    "active_heldout_candidates_ready": false,
+    "estimated_operator_accuracy_verified": false,
+    "gpus": 1,
+    "preemptible": false,
+    "charged_group": "step_main",
+    "native_timing_verified": false,
+    "admitted": false,
+    "stage_manifest": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/manifest.json",
+    "submission_absent": true,
+    "command": [
+      "bash",
+      "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/submit_with_env.sh"
+    ],
+    "cwd": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage"
+  }
+]

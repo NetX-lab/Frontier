@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "files_planned": 96,
+  "files_removed": 96,
+  "removed_logical_bytes": 854109346,
+  "freed_allocated_bytes": 854343680,
+  "active_candidate_references": 0,
+  "protected_path_overlap": 0,
+  "disk_before_delete": {
+    "timestamp_utc": "2026-10-31T04:43:27.733660+00:00",
+    "available_bytes": 181818306560,
+    "free_bytes": 181818306560
+  },
+  "command_template": [
+    "/bin/rm",
+    "--",
+    "<exact indexed path>"
+  ],
+  "disk_after_delete": {
+    "timestamp_utc": "2026-10-31T04:43:30.755923+00:00",
+    "available_bytes": 182672560128,
+    "free_bytes": 182672560128
+  }
+}

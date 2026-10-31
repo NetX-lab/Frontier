@@ -1,0 +1,8 @@
+{
+  "files": 96,
+  "logical_bytes": 854109346,
+  "allocated_bytes": 854343680,
+  "root": "/data/ycfeng/tmp/d31_fidelity_dde",
+  "attribution": "test_report_2026-10-26_h200_profile_plan.md, completed fresh baseline/candidate 77/77 identical",
+  "scope": "Only existing prior-inventory JSONL ledgers; no directories, caches, logs or summaries"
+}

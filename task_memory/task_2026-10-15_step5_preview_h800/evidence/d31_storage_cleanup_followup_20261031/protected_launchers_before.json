@@ -1,0 +1,31 @@
+[
+  {
+    "pid": 1352257,
+    "exists": true,
+    "stat_starttime": "388363783",
+    "command_paths": [
+      "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/launch_packages01.py"
+    ],
+    "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+  },
+  {
+    "pid": 1468449,
+    "exists": true,
+    "stat_starttime": "388408597",
+    "command_paths": [
+      "/data/ycfeng/tmp/stepmind-env/bin/python",
+      "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/collect_completed01.py"
+    ],
+    "cwd": "/data/ycfeng/steptron"
+  },
+  {
+    "pid": 1965600,
+    "exists": false,
+    "observation": "Process absent; no job status inferred or job control performed"
+  },
+  {
+    "pid": 1965603,
+    "exists": false,
+    "observation": "Process absent; no job status inferred or job control performed"
+  }
+]

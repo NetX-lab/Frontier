@@ -1,0 +1,1845 @@
+{
+  "written_before_delete": true,
+  "timestamp_utc": "2026-10-31T04:42:28.237942+00:00",
+  "ssh_host": "shai-ycfeng",
+  "ssh_archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+  "cloud_archive": "/mnt/codesign-exp/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+  "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+  "verification": {
+    "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+    "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+    "compressed_bytes": 63899798,
+    "verified_members": 1065,
+    "verified_member_bytes": 1405983931,
+    "archive_sha256_matches": true,
+    "all_member_sha256_match": true,
+    "verified_at": "2026-10-31T04:40:07.670411+00:00"
+  },
+  "local_files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+      "bytes": 63146350,
+      "allocated_bytes": 63148032,
+      "device": 64784,
+      "inode": 1679192445,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996466003843689,
+      "ctime_ns": 1792996466003843689,
+      "sha256": "37777e0e0192dcb4366663d4b38868457afa7e368f5a4cd7c029548abca43f67",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+        "sha256": "37777e0e0192dcb4366663d4b38868457afa7e368f5a4cd7c029548abca43f67",
+        "bytes": 63146350
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+      "bytes": 63146350,
+      "allocated_bytes": 63148032,
+      "device": 64784,
+      "inode": 1881191672,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996632783851736,
+      "ctime_ns": 1792996632783851736,
+      "sha256": "37777e0e0192dcb4366663d4b38868457afa7e368f5a4cd7c029548abca43f67",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_stage_batch_ledger.jsonl",
+        "sha256": "37777e0e0192dcb4366663d4b38868457afa7e368f5a4cd7c029548abca43f67",
+        "bytes": 63146350
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+      "bytes": 63103904,
+      "allocated_bytes": 63107072,
+      "device": 64784,
+      "inode": 875321386,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996457171843270,
+      "ctime_ns": 1792996457171843270,
+      "sha256": "ff7a639bce5c31bef2b5be28e7ae04385fd47ec5029ffb673e8d4a5f055c4e9f",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+        "sha256": "ff7a639bce5c31bef2b5be28e7ae04385fd47ec5029ffb673e8d4a5f055c4e9f",
+        "bytes": 63103904
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+      "bytes": 63103904,
+      "allocated_bytes": 63107072,
+      "device": 64784,
+      "inode": 1276210896,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996623571851297,
+      "ctime_ns": 1792996623571851297,
+      "sha256": "ff7a639bce5c31bef2b5be28e7ae04385fd47ec5029ffb673e8d4a5f055c4e9f",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_stage_batch_ledger.jsonl",
+        "sha256": "ff7a639bce5c31bef2b5be28e7ae04385fd47ec5029ffb673e8d4a5f055c4e9f",
+        "bytes": 63103904
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+      "bytes": 61055797,
+      "allocated_bytes": 61059072,
+      "device": 64784,
+      "inode": 1082455123,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996455071843183,
+      "ctime_ns": 1792996455071843183,
+      "sha256": "6101f224e905ee2af2357fd8eb1d4e5742b1ac421aa52ab45d72340de30b127a",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+        "sha256": "6101f224e905ee2af2357fd8eb1d4e5742b1ac421aa52ab45d72340de30b127a",
+        "bytes": 61055797
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+      "bytes": 61055797,
+      "allocated_bytes": 61059072,
+      "device": 64784,
+      "inode": 1479372756,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996622227851232,
+      "ctime_ns": 1792996622227851232,
+      "sha256": "6101f224e905ee2af2357fd8eb1d4e5742b1ac421aa52ab45d72340de30b127a",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl",
+        "sha256": "6101f224e905ee2af2357fd8eb1d4e5742b1ac421aa52ab45d72340de30b127a",
+        "bytes": 61055797
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/dp_moe_coloc_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_coloc_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 22089552,
+      "allocated_bytes": 22089728,
+      "device": 64784,
+      "inode": 486053356,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996411451841076,
+      "ctime_ns": 1792996411451841076,
+      "sha256": "9b154a91a0f15295cedc9875dca9a3cf010a2ff96f0e24ac5df1b9fd056d4896",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/dp_moe_coloc_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_coloc_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "9b154a91a0f15295cedc9875dca9a3cf010a2ff96f0e24ac5df1b9fd056d4896",
+        "bytes": 22089552
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/dp_moe_coloc_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_coloc_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 22089552,
+      "allocated_bytes": 22089728,
+      "device": 64784,
+      "inode": 875334082,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996578483849104,
+      "ctime_ns": 1792996578483849104,
+      "sha256": "9b154a91a0f15295cedc9875dca9a3cf010a2ff96f0e24ac5df1b9fd056d4896",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/dp_moe_coloc_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_coloc_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "9b154a91a0f15295cedc9875dca9a3cf010a2ff96f0e24ac5df1b9fd056d4896",
+        "bytes": 22089552
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_ep4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 11622866,
+      "allocated_bytes": 11624448,
+      "device": 64784,
+      "inode": 678657221,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996370059839093,
+      "ctime_ns": 1792996370059839093,
+      "sha256": "c8b2e3baa559508574adb1f92c721deda716682dc5bae89769cd249840c019e2",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_ep4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep4/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "c8b2e3baa559508574adb1f92c721deda716682dc5bae89769cd249840c019e2",
+        "bytes": 11622866
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_ep4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 11622866,
+      "allocated_bytes": 11624448,
+      "device": 64784,
+      "inode": 806094427,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996537135847118,
+      "ctime_ns": 1792996537135847118,
+      "sha256": "c8b2e3baa559508574adb1f92c721deda716682dc5bae89769cd249840c019e2",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_ep4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep4/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "c8b2e3baa559508574adb1f92c721deda716682dc5bae89769cd249840c019e2",
+        "bytes": 11622866
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_transfer_ledger.jsonl",
+      "bytes": 11306755,
+      "allocated_bytes": 11309056,
+      "device": 64784,
+      "inode": 1679192446,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996466291843701,
+      "ctime_ns": 1792996466291843701,
+      "sha256": "2823263a574763490bd5222849dce4321f88dbd76eac1fa4f88c525e982609a6",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_transfer_ledger.jsonl",
+        "sha256": "2823263a574763490bd5222849dce4321f88dbd76eac1fa4f88c525e982609a6",
+        "bytes": 11306755
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_transfer_ledger.jsonl",
+      "bytes": 11306755,
+      "allocated_bytes": 11309056,
+      "device": 64784,
+      "inode": 1881191673,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996633067851749,
+      "ctime_ns": 1792996633067851749,
+      "sha256": "2823263a574763490bd5222849dce4321f88dbd76eac1fa4f88c525e982609a6",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_transfer_ledger.jsonl",
+        "sha256": "2823263a574763490bd5222849dce4321f88dbd76eac1fa4f88c525e982609a6",
+        "bytes": 11306755
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_transfer_ledger.jsonl",
+      "bytes": 11305422,
+      "allocated_bytes": 11309056,
+      "device": 64784,
+      "inode": 875321387,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996457459843282,
+      "ctime_ns": 1792996457459843282,
+      "sha256": "343173e5c04a0d41775e317fb33ce8ed90a4594a639fcd3d5851fb2ae7a7ae08",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_transfer_ledger.jsonl",
+        "sha256": "343173e5c04a0d41775e317fb33ce8ed90a4594a639fcd3d5851fb2ae7a7ae08",
+        "bytes": 11305422
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_transfer_ledger.jsonl",
+      "bytes": 11305422,
+      "allocated_bytes": 11309056,
+      "device": 64784,
+      "inode": 1276210897,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996623851851309,
+      "ctime_ns": 1792996623851851309,
+      "sha256": "343173e5c04a0d41775e317fb33ce8ed90a4594a639fcd3d5851fb2ae7a7ae08",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2/frontier_transfer_ledger.jsonl",
+        "sha256": "343173e5c04a0d41775e317fb33ce8ed90a4594a639fcd3d5851fb2ae7a7ae08",
+        "bytes": 11305422
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/dp_moe_pdd_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_pdd_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 11216526,
+      "allocated_bytes": 11218944,
+      "device": 64784,
+      "inode": 678657245,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996408531840943,
+      "ctime_ns": 1792996408531840943,
+      "sha256": "1acb8cb7ab9e385de5193bb60e9ef9b9fbc494a28385467eef3e91081b07dddd",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/dp_moe_pdd_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_pdd_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "1acb8cb7ab9e385de5193bb60e9ef9b9fbc494a28385467eef3e91081b07dddd",
+        "bytes": 11216526
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/dp_moe_pdd_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_pdd_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 11216526,
+      "allocated_bytes": 11218944,
+      "device": 64784,
+      "inode": 1082455151,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996575739848986,
+      "ctime_ns": 1792996575739848986,
+      "sha256": "1acb8cb7ab9e385de5193bb60e9ef9b9fbc494a28385467eef3e91081b07dddd",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/dp_moe_pdd_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_pdd_online_lanes2/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "1acb8cb7ab9e385de5193bb60e9ef9b9fbc494a28385467eef3e91081b07dddd",
+        "bytes": 11216526
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_transfer_ledger.jsonl",
+      "bytes": 10945698,
+      "allocated_bytes": 10948608,
+      "device": 64784,
+      "inode": 1082455124,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996455347843195,
+      "ctime_ns": 1792996455347843195,
+      "sha256": "019b58a19c7d9433589a13e7f12f425ac47fb60f71b2cba23fc15fcce9525632",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_transfer_ledger.jsonl",
+        "sha256": "019b58a19c7d9433589a13e7f12f425ac47fb60f71b2cba23fc15fcce9525632",
+        "bytes": 10945698
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_transfer_ledger.jsonl",
+      "bytes": 10945698,
+      "allocated_bytes": 10948608,
+      "device": 64784,
+      "inode": 1479372757,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996622507851247,
+      "ctime_ns": 1792996622507851247,
+      "sha256": "019b58a19c7d9433589a13e7f12f425ac47fb60f71b2cba23fc15fcce9525632",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_transfer_ledger.jsonl",
+        "sha256": "019b58a19c7d9433589a13e7f12f425ac47fb60f71b2cba23fc15fcce9525632",
+        "bytes": 10945698
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdd_moe_online_qps2/metrics/phi_tiny_moe_instruct/online_serving/pdd_moe_online_qps2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 9723685,
+      "allocated_bytes": 9723904,
+      "device": 64784,
+      "inode": 2027926631,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996386455839873,
+      "ctime_ns": 1792996386455839873,
+      "sha256": "a58fc88cc96bd24c5e93ffab339e098c29008985c4bbdc04d7048fc418562c3d",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdd_moe_online_qps2/metrics/phi_tiny_moe_instruct/online_serving/pdd_moe_online_qps2/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "a58fc88cc96bd24c5e93ffab339e098c29008985c4bbdc04d7048fc418562c3d",
+        "bytes": 9723685
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdd_moe_online_qps2/metrics/phi_tiny_moe_instruct/online_serving/pdd_moe_online_qps2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 9723685,
+      "allocated_bytes": 9723904,
+      "device": 64784,
+      "inode": 275820129,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996553615847909,
+      "ctime_ns": 1792996553615847909,
+      "sha256": "a58fc88cc96bd24c5e93ffab339e098c29008985c4bbdc04d7048fc418562c3d",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdd_moe_online_qps2/metrics/phi_tiny_moe_instruct/online_serving/pdd_moe_online_qps2/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "a58fc88cc96bd24c5e93ffab339e098c29008985c4bbdc04d7048fc418562c3d",
+        "bytes": 9723685
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 7324317,
+      "allocated_bytes": 7327744,
+      "device": 64784,
+      "inode": 2131580387,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996400087840543,
+      "ctime_ns": 1792996400087840543,
+      "sha256": "dd752fda8628315fefd46c691bb2e4dfab4060cca102dbd7619234464586daef",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_stage_batch_ledger.jsonl",
+        "sha256": "dd752fda8628315fefd46c691bb2e4dfab4060cca102dbd7619234464586daef",
+        "bytes": 7324317
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 7324317,
+      "allocated_bytes": 7327744,
+      "device": 64784,
+      "inode": 356733509,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996567687848598,
+      "ctime_ns": 1792996567687848598,
+      "sha256": "dd752fda8628315fefd46c691bb2e4dfab4060cca102dbd7619234464586daef",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_stage_batch_ledger.jsonl",
+        "sha256": "dd752fda8628315fefd46c691bb2e4dfab4060cca102dbd7619234464586daef",
+        "bytes": 7324317
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 7324312,
+      "allocated_bytes": 7327744,
+      "device": 64784,
+      "inode": 875321381,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996397759840438,
+      "ctime_ns": 1792996397759840438,
+      "sha256": "482217043044a28aedb961b2c60f5a064eaa0d70dc419e832e6c50b87bfc6710",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "482217043044a28aedb961b2c60f5a064eaa0d70dc419e832e6c50b87bfc6710",
+        "bytes": 7324312
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 7324312,
+      "allocated_bytes": 7327744,
+      "device": 64784,
+      "inode": 1276210891,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996565147848471,
+      "ctime_ns": 1792996565147848471,
+      "sha256": "482217043044a28aedb961b2c60f5a064eaa0d70dc419e832e6c50b87bfc6710",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "482217043044a28aedb961b2c60f5a064eaa0d70dc419e832e6c50b87bfc6710",
+        "bytes": 7324312
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 6225388,
+      "allocated_bytes": 6225920,
+      "device": 64784,
+      "inode": 2069601422,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996388443839983,
+      "ctime_ns": 1792996388443839983,
+      "sha256": "e7554a23587945bc8b32b0933359101f94f475a0660f3315f6dbce3b45e93f9b",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "e7554a23587945bc8b32b0933359101f94f475a0660f3315f6dbce3b45e93f9b",
+        "bytes": 6225388
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 6225388,
+      "allocated_bytes": 6225920,
+      "device": 64784,
+      "inode": 275820148,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996555447847994,
+      "ctime_ns": 1792996555447847994,
+      "sha256": "e7554a23587945bc8b32b0933359101f94f475a0660f3315f6dbce3b45e93f9b",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "e7554a23587945bc8b32b0933359101f94f475a0660f3315f6dbce3b45e93f9b",
+        "bytes": 6225388
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_online_qps0p5/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps0p5/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 6146551,
+      "allocated_bytes": 6148096,
+      "device": 64784,
+      "inode": 1412044474,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996367991839009,
+      "ctime_ns": 1792996367991839009,
+      "sha256": "b10eb8b7f4715d7711383fd05350adffa0c50b0e8ff8cfb18d49ed78fba24193",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps0p5/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps0p5/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "b10eb8b7f4715d7711383fd05350adffa0c50b0e8ff8cfb18d49ed78fba24193",
+        "bytes": 6146551
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_online_qps0p5/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps0p5/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 6146551,
+      "allocated_bytes": 6148096,
+      "device": 64784,
+      "inode": 1619766123,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996535251847037,
+      "ctime_ns": 1792996535251847037,
+      "sha256": "b10eb8b7f4715d7711383fd05350adffa0c50b0e8ff8cfb18d49ed78fba24193",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps0p5/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps0p5/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "b10eb8b7f4715d7711383fd05350adffa0c50b0e8ff8cfb18d49ed78fba24193",
+        "bytes": 6146551
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5954355,
+      "allocated_bytes": 5955584,
+      "device": 64784,
+      "inode": 806095807,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996378159839479,
+      "ctime_ns": 1792996378159839479,
+      "sha256": "d4f09ac54181d871f0141d41420979d1d98509625df2669c9bc73bbde24a772a",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "d4f09ac54181d871f0141d41420979d1d98509625df2669c9bc73bbde24a772a",
+        "bytes": 5954355
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdd_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_routing_skewed/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5954355,
+      "allocated_bytes": 5955584,
+      "device": 64784,
+      "inode": 2013898685,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996379467839546,
+      "ctime_ns": 1792996379467839546,
+      "sha256": "d4f09ac54181d871f0141d41420979d1d98509625df2669c9bc73bbde24a772a",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "d4f09ac54181d871f0141d41420979d1d98509625df2669c9bc73bbde24a772a",
+        "bytes": 5954355
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5954355,
+      "allocated_bytes": 5955584,
+      "device": 64784,
+      "inode": 1082455138,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996545551847520,
+      "ctime_ns": 1792996545551847520,
+      "sha256": "d4f09ac54181d871f0141d41420979d1d98509625df2669c9bc73bbde24a772a",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "d4f09ac54181d871f0141d41420979d1d98509625df2669c9bc73bbde24a772a",
+        "bytes": 5954355
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdd_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_routing_skewed/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5954355,
+      "allocated_bytes": 5955584,
+      "device": 64784,
+      "inode": 275820126,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996546435847558,
+      "ctime_ns": 1792996546435847558,
+      "sha256": "d4f09ac54181d871f0141d41420979d1d98509625df2669c9bc73bbde24a772a",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "d4f09ac54181d871f0141d41420979d1d98509625df2669c9bc73bbde24a772a",
+        "bytes": 5954355
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 162829792,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996356883838480,
+      "ctime_ns": 1792996356883838480,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_routing_random/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_random/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 1291761344,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996358043838545,
+      "ctime_ns": 1792996358043838545,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_skewed/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 1479370826,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996358155838552,
+      "ctime_ns": 1792996358155838552,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_routing_zipf/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_zipf/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 1679192417,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996358083838548,
+      "ctime_ns": 1792996358083838548,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_topk4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_topk4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 1881092028,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996358151838552,
+      "ctime_ns": 1792996358151838552,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_cuda_graph_none/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_cuda_graph_none/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 875321353,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996364559838843,
+      "ctime_ns": 1792996364559838843,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 678657267,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996524339846501,
+      "ctime_ns": 1792996524339846501,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_routing_random/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_random/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 1679194886,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996525391846558,
+      "ctime_ns": 1792996525391846558,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_skewed/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 1881191638,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996525463846562,
+      "ctime_ns": 1792996525463846562,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_routing_zipf/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_zipf/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 2131580397,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996525595846569,
+      "ctime_ns": 1792996525595846569,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_topk4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_topk4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 163111125,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996525643846572,
+      "ctime_ns": 1792996525643846572,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_cuda_graph_none/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_cuda_graph_none/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5883051,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 1291761390,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996532231846881,
+      "ctime_ns": 1792996532231846881,
+      "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ccbbd61f93f3b7fb532665fd788c97fe3eba6ed783fca811142c651a8866aac0",
+        "bytes": 5883051
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_moe_tp1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_moe_tp1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5881961,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 1081369525,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996357631838522,
+      "ctime_ns": 1792996357631838522,
+      "sha256": "8a16e725e4b2966d7a76be2b80ee8acc4dd69b6cc340c4c5120cd20a1126d4c6",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_moe_tp1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_moe_tp1/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "8a16e725e4b2966d7a76be2b80ee8acc4dd69b6cc340c4c5120cd20a1126d4c6",
+        "bytes": 5881961
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_moe_tp1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_moe_tp1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 5881961,
+      "allocated_bytes": 5885952,
+      "device": 64784,
+      "inode": 1479370859,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996525279846552,
+      "ctime_ns": 1792996525279846552,
+      "sha256": "8a16e725e4b2966d7a76be2b80ee8acc4dd69b6cc340c4c5120cd20a1126d4c6",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_moe_tp1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_moe_tp1/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "8a16e725e4b2966d7a76be2b80ee8acc4dd69b6cc340c4c5120cd20a1126d4c6",
+        "bytes": 5881961
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5456196,
+      "allocated_bytes": 5459968,
+      "device": 64784,
+      "inode": 541603205,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996387023839904,
+      "ctime_ns": 1792996387023839904,
+      "sha256": "64b18e8011eef4fd88eac014c6a1ed070149fecb1231a855cb05ea1e6e623e14",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "64b18e8011eef4fd88eac014c6a1ed070149fecb1231a855cb05ea1e6e623e14",
+        "bytes": 5456196
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5456196,
+      "allocated_bytes": 5459968,
+      "device": 64784,
+      "inode": 1679192439,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996388567839990,
+      "ctime_ns": 1792996388567839990,
+      "sha256": "64b18e8011eef4fd88eac014c6a1ed070149fecb1231a855cb05ea1e6e623e14",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "64b18e8011eef4fd88eac014c6a1ed070149fecb1231a855cb05ea1e6e623e14",
+        "bytes": 5456196
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5456196,
+      "allocated_bytes": 5459968,
+      "device": 64784,
+      "inode": 998820410,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996554539847948,
+      "ctime_ns": 1792996554539847948,
+      "sha256": "64b18e8011eef4fd88eac014c6a1ed070149fecb1231a855cb05ea1e6e623e14",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "64b18e8011eef4fd88eac014c6a1ed070149fecb1231a855cb05ea1e6e623e14",
+        "bytes": 5456196
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5456196,
+      "allocated_bytes": 5459968,
+      "device": 64784,
+      "inode": 71132886,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996556039848026,
+      "ctime_ns": 1792996556039848026,
+      "sha256": "64b18e8011eef4fd88eac014c6a1ed070149fecb1231a855cb05ea1e6e623e14",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "64b18e8011eef4fd88eac014c6a1ed070149fecb1231a855cb05ea1e6e623e14",
+        "bytes": 5456196
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5007122,
+      "allocated_bytes": 5009408,
+      "device": 64784,
+      "inode": 37275433,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996384063839777,
+      "ctime_ns": 1792996384063839777,
+      "sha256": "77373f7b63e16727000e2d8e9fe68b24451cacebbfd5c21d5a95fc34d3b8fa77",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "77373f7b63e16727000e2d8e9fe68b24451cacebbfd5c21d5a95fc34d3b8fa77",
+        "bytes": 5007122
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5007122,
+      "allocated_bytes": 5009408,
+      "device": 64784,
+      "inode": 1291761368,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996385419839831,
+      "ctime_ns": 1792996385419839831,
+      "sha256": "77373f7b63e16727000e2d8e9fe68b24451cacebbfd5c21d5a95fc34d3b8fa77",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "77373f7b63e16727000e2d8e9fe68b24451cacebbfd5c21d5a95fc34d3b8fa77",
+        "bytes": 5007122
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5007122,
+      "allocated_bytes": 5009408,
+      "device": 64784,
+      "inode": 741108306,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996551811847832,
+      "ctime_ns": 1792996551811847832,
+      "sha256": "77373f7b63e16727000e2d8e9fe68b24451cacebbfd5c21d5a95fc34d3b8fa77",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "77373f7b63e16727000e2d8e9fe68b24451cacebbfd5c21d5a95fc34d3b8fa77",
+        "bytes": 5007122
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph/frontier_stage_batch_ledger.jsonl",
+      "bytes": 5007122,
+      "allocated_bytes": 5009408,
+      "device": 64784,
+      "inode": 1881191662,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996552803847874,
+      "ctime_ns": 1792996552803847874,
+      "sha256": "77373f7b63e16727000e2d8e9fe68b24451cacebbfd5c21d5a95fc34d3b8fa77",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_stage_batch_ledger.jsonl",
+        "sha256": "77373f7b63e16727000e2d8e9fe68b24451cacebbfd5c21d5a95fc34d3b8fa77",
+        "bytes": 5007122
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_spec_dec_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_spec_dec_online/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 4123401,
+      "allocated_bytes": 4124672,
+      "device": 64784,
+      "inode": 2013898672,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996370219839099,
+      "ctime_ns": 1792996370219839099,
+      "sha256": "3c417b62a00b91cd74f49a054626aa481200840b1b2a5e0777db06bd110fbb94",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_spec_dec_online/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "3c417b62a00b91cd74f49a054626aa481200840b1b2a5e0777db06bd110fbb94",
+        "bytes": 4123401
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_spec_dec_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_spec_dec_online/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 4123401,
+      "allocated_bytes": 4124672,
+      "device": 64784,
+      "inode": 408257186,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996537527847135,
+      "ctime_ns": 1792996537527847135,
+      "sha256": "3c417b62a00b91cd74f49a054626aa481200840b1b2a5e0777db06bd110fbb94",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_spec_dec_online/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "3c417b62a00b91cd74f49a054626aa481200840b1b2a5e0777db06bd110fbb94",
+        "bytes": 4123401
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_online_qps2p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps2p0/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3858571,
+      "allocated_bytes": 3862528,
+      "device": 64784,
+      "inode": 1619766094,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996365291838884,
+      "ctime_ns": 1792996365291838884,
+      "sha256": "fdb6a1750c83db9395c8a67ed4b2fc2b36377748ad8687896c91cb4b7c5120ef",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps2p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps2p0/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "fdb6a1750c83db9395c8a67ed4b2fc2b36377748ad8687896c91cb4b7c5120ef",
+        "bytes": 3858571
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_online_qps2p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps2p0/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3858571,
+      "allocated_bytes": 3862528,
+      "device": 64784,
+      "inode": 2069601436,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996532795846911,
+      "ctime_ns": 1792996532795846911,
+      "sha256": "fdb6a1750c83db9395c8a67ed4b2fc2b36377748ad8687896c91cb4b7c5120ef",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps2p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps2p0/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "fdb6a1750c83db9395c8a67ed4b2fc2b36377748ad8687896c91cb4b7c5120ef",
+        "bytes": 3858571
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_online_qps8p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps8p0/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3330527,
+      "allocated_bytes": 3334144,
+      "device": 64784,
+      "inode": 2013898669,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996364727838853,
+      "ctime_ns": 1792996364727838853,
+      "sha256": "6bb2c0f496c6379c04546ec0b1e008b72845e8bc7aec75e7afe5f9991fd8ec6e",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps8p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps8p0/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "6bb2c0f496c6379c04546ec0b1e008b72845e8bc7aec75e7afe5f9991fd8ec6e",
+        "bytes": 3330527
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_online_qps8p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps8p0/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3330527,
+      "allocated_bytes": 3334144,
+      "device": 64784,
+      "inode": 275820116,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996532127846875,
+      "ctime_ns": 1792996532127846875,
+      "sha256": "6bb2c0f496c6379c04546ec0b1e008b72845e8bc7aec75e7afe5f9991fd8ec6e",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_online_qps8p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps8p0/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "6bb2c0f496c6379c04546ec0b1e008b72845e8bc7aec75e7afe5f9991fd8ec6e",
+        "bytes": 3330527
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/dp_moe_pdd_online_lanes2_trained/metrics/qwen3_30b_a3b_tiny/online_serving/dp_moe_pdd_online_lanes2_trained/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3232564,
+      "allocated_bytes": 3235840,
+      "device": 64784,
+      "inode": 1212432090,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996343463837844,
+      "ctime_ns": 1792996343463837844,
+      "sha256": "3c1f2262844d3e1f3ce0883b29585529f1c5e2abd2be27c8676624a57c979917",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/dp_moe_pdd_online_lanes2_trained/metrics/qwen3_30b_a3b_tiny/online_serving/dp_moe_pdd_online_lanes2_trained/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "3c1f2262844d3e1f3ce0883b29585529f1c5e2abd2be27c8676624a57c979917",
+        "bytes": 3232564
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/dp_moe_pdd_online_lanes2_trained/metrics/qwen3_30b_a3b_tiny/online_serving/dp_moe_pdd_online_lanes2_trained/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3232564,
+      "allocated_bytes": 3235840,
+      "device": 64784,
+      "inode": 1479370847,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996511023845871,
+      "ctime_ns": 1792996511023845871,
+      "sha256": "3c1f2262844d3e1f3ce0883b29585529f1c5e2abd2be27c8676624a57c979917",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/dp_moe_pdd_online_lanes2_trained/metrics/qwen3_30b_a3b_tiny/online_serving/dp_moe_pdd_online_lanes2_trained/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "3c1f2262844d3e1f3ce0883b29585529f1c5e2abd2be27c8676624a57c979917",
+        "bytes": 3232564
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3154893,
+      "allocated_bytes": 3158016,
+      "device": 64784,
+      "inode": 1291761353,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996366927838968,
+      "ctime_ns": 1792996366927838968,
+      "sha256": "ae88730e05f2461508794e9f2f8ebe1a62dead9a0bfb8b3b59dc2f33573358fa",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ae88730e05f2461508794e9f2f8ebe1a62dead9a0bfb8b3b59dc2f33573358fa",
+        "bytes": 3154893
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3154893,
+      "allocated_bytes": 3158016,
+      "device": 64784,
+      "inode": 1679194895,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996534527847005,
+      "ctime_ns": 1792996534527847005,
+      "sha256": "ae88730e05f2461508794e9f2f8ebe1a62dead9a0bfb8b3b59dc2f33573358fa",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ae88730e05f2461508794e9f2f8ebe1a62dead9a0bfb8b3b59dc2f33573358fa",
+        "bytes": 3154893
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_mtp_offline_pp2/metrics/phi_tiny_moe_instruct/offline_batch/coloc_mtp_offline_pp2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3154581,
+      "allocated_bytes": 3158016,
+      "device": 64784,
+      "inode": 1812020310,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996371571839170,
+      "ctime_ns": 1792996371571839170,
+      "sha256": "932b0a4d49b1bf3db02e9294b2fa399644bdd059f578a658d4ad21afdb170a60",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_mtp_offline_pp2/metrics/phi_tiny_moe_instruct/offline_batch/coloc_mtp_offline_pp2/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "932b0a4d49b1bf3db02e9294b2fa399644bdd059f578a658d4ad21afdb170a60",
+        "bytes": 3154581
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_mtp_offline_pp2/metrics/phi_tiny_moe_instruct/offline_batch/coloc_mtp_offline_pp2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3154581,
+      "allocated_bytes": 3158016,
+      "device": 64784,
+      "inode": 37275521,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996539039847201,
+      "ctime_ns": 1792996539039847201,
+      "sha256": "932b0a4d49b1bf3db02e9294b2fa399644bdd059f578a658d4ad21afdb170a60",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_mtp_offline_pp2/metrics/phi_tiny_moe_instruct/offline_batch/coloc_mtp_offline_pp2/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "932b0a4d49b1bf3db02e9294b2fa399644bdd059f578a658d4ad21afdb170a60",
+        "bytes": 3154581
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdd_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3145575,
+      "allocated_bytes": 3145728,
+      "device": 64784,
+      "inode": 678657232,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996377051839435,
+      "ctime_ns": 1792996377051839435,
+      "sha256": "fd16cc07e9c64fffb764a031f7b51009101e3378ba3757dbd06d3878027838bd",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdd_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "fd16cc07e9c64fffb764a031f7b51009101e3378ba3757dbd06d3878027838bd",
+        "bytes": 3145575
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdd_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3145575,
+      "allocated_bytes": 3145728,
+      "device": 64784,
+      "inode": 1142433189,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996544435847472,
+      "ctime_ns": 1792996544435847472,
+      "sha256": "fd16cc07e9c64fffb764a031f7b51009101e3378ba3757dbd06d3878027838bd",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdd_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_spec_dec_offline/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "fd16cc07e9c64fffb764a031f7b51009101e3378ba3757dbd06d3878027838bd",
+        "bytes": 3145575
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdd_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3049022,
+      "allocated_bytes": 3051520,
+      "device": 64784,
+      "inode": 1812020324,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996377579839455,
+      "ctime_ns": 1792996377579839455,
+      "sha256": "8b5216ad9a928e1cb15d56eaa612422feb6c43cceb31bcc23f7a6f5ea12a2156",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "8b5216ad9a928e1cb15d56eaa612422feb6c43cceb31bcc23f7a6f5ea12a2156",
+        "bytes": 3049022
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdd_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3049022,
+      "allocated_bytes": 3051520,
+      "device": 64784,
+      "inode": 1749550949,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996544543847477,
+      "ctime_ns": 1792996544543847477,
+      "sha256": "8b5216ad9a928e1cb15d56eaa612422feb6c43cceb31bcc23f7a6f5ea12a2156",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdd_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "8b5216ad9a928e1cb15d56eaa612422feb6c43cceb31bcc23f7a6f5ea12a2156",
+        "bytes": 3049022
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3012052,
+      "allocated_bytes": 3014656,
+      "device": 64784,
+      "inode": 615030087,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996355211838387,
+      "ctime_ns": 1792996355211838387,
+      "sha256": "ef4a9ede59ebd7cd98f3448897190aff5fcc46d986980301e8f6e7250f4b49fa",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ef4a9ede59ebd7cd98f3448897190aff5fcc46d986980301e8f6e7250f4b49fa",
+        "bytes": 3012052
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 3012052,
+      "allocated_bytes": 3014656,
+      "device": 64784,
+      "inode": 1014892748,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996522595846408,
+      "ctime_ns": 1792996522595846408,
+      "sha256": "ef4a9ede59ebd7cd98f3448897190aff5fcc46d986980301e8f6e7250f4b49fa",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep1/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "ef4a9ede59ebd7cd98f3448897190aff5fcc46d986980301e8f6e7250f4b49fa",
+        "bytes": 3012052
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_transfer_ledger.jsonl",
+      "bytes": 2044635,
+      "allocated_bytes": 2048000,
+      "device": 64784,
+      "inode": 875321382,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996397811840441,
+      "ctime_ns": 1792996397811840441,
+      "sha256": "f2ff590db20593d2b024dcbd16a338a3c79ddf94789b0940591f731deba86d80",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_transfer_ledger.jsonl",
+        "sha256": "f2ff590db20593d2b024dcbd16a338a3c79ddf94789b0940591f731deba86d80",
+        "bytes": 2044635
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_transfer_ledger.jsonl",
+      "bytes": 2044635,
+      "allocated_bytes": 2048000,
+      "device": 64784,
+      "inode": 1276210892,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996565199848474,
+      "ctime_ns": 1792996565199848474,
+      "sha256": "f2ff590db20593d2b024dcbd16a338a3c79ddf94789b0940591f731deba86d80",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default/frontier_transfer_ledger.jsonl",
+        "sha256": "f2ff590db20593d2b024dcbd16a338a3c79ddf94789b0940591f731deba86d80",
+        "bytes": 2044635
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 2044299,
+      "allocated_bytes": 2048000,
+      "device": 64784,
+      "inode": 2131580388,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996400139840544,
+      "ctime_ns": 1792996400139840544,
+      "sha256": "0a01adda8e61df26929b87d4d8e372230b2a83d179a914228a05e42bf677b7d0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_transfer_ledger.jsonl",
+        "sha256": "0a01adda8e61df26929b87d4d8e372230b2a83d179a914228a05e42bf677b7d0",
+        "bytes": 2044299
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 2044299,
+      "allocated_bytes": 2048000,
+      "device": 64784,
+      "inode": 356733510,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996567743848600,
+      "ctime_ns": 1792996567743848600,
+      "sha256": "0a01adda8e61df26929b87d4d8e372230b2a83d179a914228a05e42bf677b7d0",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph/frontier_transfer_ledger.jsonl",
+        "sha256": "0a01adda8e61df26929b87d4d8e372230b2a83d179a914228a05e42bf677b7d0",
+        "bytes": 2044299
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_long_prefill/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_long_prefill/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 2012855,
+      "allocated_bytes": 2015232,
+      "device": 64784,
+      "inode": 2131580357,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996353931838324,
+      "ctime_ns": 1792996353931838324,
+      "sha256": "6b7a55b295f3c2214400917fcafcec6caa8c2aa6f65345da9660aeef801f9274",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_long_prefill/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_long_prefill/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "6b7a55b295f3c2214400917fcafcec6caa8c2aa6f65345da9660aeef801f9274",
+        "bytes": 2012855
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_long_prefill/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_long_prefill/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 2012855,
+      "allocated_bytes": 2015232,
+      "device": 64784,
+      "inode": 354839584,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996521319846353,
+      "ctime_ns": 1792996521319846353,
+      "sha256": "6b7a55b295f3c2214400917fcafcec6caa8c2aa6f65345da9660aeef801f9274",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_long_prefill/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_long_prefill/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "6b7a55b295f3c2214400917fcafcec6caa8c2aa6f65345da9660aeef801f9274",
+        "bytes": 2012855
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1912699,
+      "allocated_bytes": 1912832,
+      "device": 64784,
+      "inode": 2069601418,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996388495839986,
+      "ctime_ns": 1792996388495839986,
+      "sha256": "c0c37823e8b10f0a957e188df492649146192a463f03cc6fc63d87a5508f5176",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_transfer_ledger.jsonl",
+        "sha256": "c0c37823e8b10f0a957e188df492649146192a463f03cc6fc63d87a5508f5176",
+        "bytes": 1912699
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1912699,
+      "allocated_bytes": 1912832,
+      "device": 64784,
+      "inode": 275820149,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996555499847996,
+      "ctime_ns": 1792996555499847996,
+      "sha256": "c0c37823e8b10f0a957e188df492649146192a463f03cc6fc63d87a5508f5176",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default/frontier_transfer_ledger.jsonl",
+        "sha256": "c0c37823e8b10f0a957e188df492649146192a463f03cc6fc63d87a5508f5176",
+        "bytes": 1912699
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_moe_offline_many_requests/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_many_requests/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1749549,
+      "allocated_bytes": 1753088,
+      "device": 64784,
+      "inode": 541611631,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996358347838563,
+      "ctime_ns": 1792996358347838563,
+      "sha256": "9399024c4eae38e49c8d736539fe094556e910507ee69425a993587413b8661f",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_many_requests/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_many_requests/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "9399024c4eae38e49c8d736539fe094556e910507ee69425a993587413b8661f",
+        "bytes": 1749549
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_moe_offline_many_requests/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_many_requests/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1749549,
+      "allocated_bytes": 1753088,
+      "device": 64784,
+      "inode": 998808431,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996525695846575,
+      "ctime_ns": 1792996525695846575,
+      "sha256": "9399024c4eae38e49c8d736539fe094556e910507ee69425a993587413b8661f",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_moe_offline_many_requests/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_many_requests/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "9399024c4eae38e49c8d736539fe094556e910507ee69425a993587413b8661f",
+        "bytes": 1749549
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_spec_dec_offline_ntokens4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline_ntokens4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1749499,
+      "allocated_bytes": 1753088,
+      "device": 64784,
+      "inode": 1555869554,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996369179839057,
+      "ctime_ns": 1792996369179839057,
+      "sha256": "6955a225be604a306c0dc3b60807223d11cdef16fd9361e89fdee1fbda8534c2",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_offline_ntokens4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline_ntokens4/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "6955a225be604a306c0dc3b60807223d11cdef16fd9361e89fdee1fbda8534c2",
+        "bytes": 1749499
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_spec_dec_offline_ntokens4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline_ntokens4/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1749499,
+      "allocated_bytes": 1753088,
+      "device": 64784,
+      "inode": 1948649472,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996536567847094,
+      "ctime_ns": 1792996536567847094,
+      "sha256": "6955a225be604a306c0dc3b60807223d11cdef16fd9361e89fdee1fbda8534c2",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_spec_dec_offline_ntokens4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline_ntokens4/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "6955a225be604a306c0dc3b60807223d11cdef16fd9361e89fdee1fbda8534c2",
+        "bytes": 1749499
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1551899,
+      "allocated_bytes": 1552384,
+      "device": 64784,
+      "inode": 37275434,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996384103839778,
+      "ctime_ns": 1792996384103839778,
+      "sha256": "28b7c421327a0c5f70570a8e43fa0626f72c50740ae3f9de15448cb148a94bcd",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_transfer_ledger.jsonl",
+        "sha256": "28b7c421327a0c5f70570a8e43fa0626f72c50740ae3f9de15448cb148a94bcd",
+        "bytes": 1551899
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 1551899,
+      "allocated_bytes": 1552384,
+      "device": 64784,
+      "inode": 1291761369,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996385459839833,
+      "ctime_ns": 1792996385459839833,
+      "sha256": "28b7c421327a0c5f70570a8e43fa0626f72c50740ae3f9de15448cb148a94bcd",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_transfer_ledger.jsonl",
+        "sha256": "28b7c421327a0c5f70570a8e43fa0626f72c50740ae3f9de15448cb148a94bcd",
+        "bytes": 1551899
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1551899,
+      "allocated_bytes": 1552384,
+      "device": 64784,
+      "inode": 741108307,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996551851847833,
+      "ctime_ns": 1792996551851847833,
+      "sha256": "28b7c421327a0c5f70570a8e43fa0626f72c50740ae3f9de15448cb148a94bcd",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_transfer_ledger.jsonl",
+        "sha256": "28b7c421327a0c5f70570a8e43fa0626f72c50740ae3f9de15448cb148a94bcd",
+        "bytes": 1551899
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 1551899,
+      "allocated_bytes": 1552384,
+      "device": 64784,
+      "inode": 1881191663,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996552843847875,
+      "ctime_ns": 1792996552843847875,
+      "sha256": "28b7c421327a0c5f70570a8e43fa0626f72c50740ae3f9de15448cb148a94bcd",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default/frontier_transfer_ledger.jsonl",
+        "sha256": "28b7c421327a0c5f70570a8e43fa0626f72c50740ae3f9de15448cb148a94bcd",
+        "bytes": 1551899
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1549367,
+      "allocated_bytes": 1552384,
+      "device": 64784,
+      "inode": 541603206,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996387063839906,
+      "ctime_ns": 1792996387063839906,
+      "sha256": "3b29727186e422dd754300248f11e6a4deaf2f204cae8c9b5c771156dc4eb282",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_transfer_ledger.jsonl",
+        "sha256": "3b29727186e422dd754300248f11e6a4deaf2f204cae8c9b5c771156dc4eb282",
+        "bytes": 1549367
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 1549367,
+      "allocated_bytes": 1552384,
+      "device": 64784,
+      "inode": 1679192440,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996388607839992,
+      "ctime_ns": 1792996388607839992,
+      "sha256": "3b29727186e422dd754300248f11e6a4deaf2f204cae8c9b5c771156dc4eb282",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_transfer_ledger.jsonl",
+        "sha256": "3b29727186e422dd754300248f11e6a4deaf2f204cae8c9b5c771156dc4eb282",
+        "bytes": 1549367
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_transfer_ledger.jsonl",
+      "bytes": 1549367,
+      "allocated_bytes": 1552384,
+      "device": 64784,
+      "inode": 998820415,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996554579847950,
+      "ctime_ns": 1792996554579847950,
+      "sha256": "3b29727186e422dd754300248f11e6a4deaf2f204cae8c9b5c771156dc4eb282",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_transfer_ledger.jsonl",
+        "sha256": "3b29727186e422dd754300248f11e6a4deaf2f204cae8c9b5c771156dc4eb282",
+        "bytes": 1549367
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph/frontier_transfer_ledger.jsonl",
+      "bytes": 1549367,
+      "allocated_bytes": 1552384,
+      "device": 64784,
+      "inode": 71132887,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996556079848027,
+      "ctime_ns": 1792996556079848027,
+      "sha256": "3b29727186e422dd754300248f11e6a4deaf2f204cae8c9b5c771156dc4eb282",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default/frontier_transfer_ledger.jsonl",
+        "sha256": "3b29727186e422dd754300248f11e6a4deaf2f204cae8c9b5c771156dc4eb282",
+        "bytes": 1549367
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1430780,
+      "allocated_bytes": 1433600,
+      "device": 64784,
+      "inode": 1679192435,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996392023840157,
+      "ctime_ns": 1792996392023840157,
+      "sha256": "dd26b4231af69f10aea382e2fdd2e401ad41213307d1b186852b204d7751a145",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "dd26b4231af69f10aea382e2fdd2e401ad41213307d1b186852b204d7751a145",
+        "bytes": 1430780
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_ep_wave_lane_ledger.jsonl",
+      "bytes": 1430780,
+      "allocated_bytes": 1433600,
+      "device": 64784,
+      "inode": 1881191666,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996559471848203,
+      "ctime_ns": 1792996559471848203,
+      "sha256": "dd26b4231af69f10aea382e2fdd2e401ad41213307d1b186852b204d7751a145",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2/frontier_ep_wave_lane_ledger.jsonl",
+        "sha256": "dd26b4231af69f10aea382e2fdd2e401ad41213307d1b186852b204d7751a145",
+        "bytes": 1430780
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/coloc_dense_offline_pp4/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp4/frontier_stage_batch_ledger.jsonl",
+      "bytes": 1293903,
+      "allocated_bytes": 1294336,
+      "device": 64784,
+      "inode": 1343618726,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996347447838019,
+      "ctime_ns": 1792996347447838019,
+      "sha256": "da4b3d8ac76807db23edff49e84abbbebdb6d4317cb7491530ffff8642d505a6",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_dense_offline_pp4/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp4/frontier_stage_batch_ledger.jsonl",
+        "sha256": "da4b3d8ac76807db23edff49e84abbbebdb6d4317cb7491530ffff8642d505a6",
+        "bytes": 1293903
+      }
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_fidelity_dde/candidate/cases/coloc_dense_offline_pp4/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp4/frontier_stage_batch_ledger.jsonl",
+      "bytes": 1293903,
+      "allocated_bytes": 1294336,
+      "device": 64784,
+      "inode": 1948131315,
+      "links": 1,
+      "mode": 33204,
+      "mtime_ns": 1792996514883846037,
+      "ctime_ns": 1792996514883846037,
+      "sha256": "da4b3d8ac76807db23edff49e84abbbebdb6d4317cb7491530ffff8642d505a6",
+      "restoration": {
+        "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+        "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+        "member": "d31_item4_family_fidelity/baseline/cases/coloc_dense_offline_pp4/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp4/frontier_stage_batch_ledger.jsonl",
+        "sha256": "da4b3d8ac76807db23edff49e84abbbebdb6d4317cb7491530ffff8642d505a6",
+        "bytes": 1293903
+      }
+    }
+  ],
+  "restoration_note": "Read only the exact archive/member mapping and extract the requested member into a new directory under /data/ycfeng/tmp. Do not overwrite active trees. No restore was executed by this follow-up."
+}

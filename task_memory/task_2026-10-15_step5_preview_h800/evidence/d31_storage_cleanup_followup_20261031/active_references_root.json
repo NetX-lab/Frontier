@@ -1,0 +1,1937 @@
+{
+  "timestamp": "2026-10-31T04:40:03.437371+00:00",
+  "inspector_uid": 0,
+  "processes_seen": 241,
+  "denied": [],
+  "processes_with_path_references": [
+    {
+      "pid": 342908,
+      "references": [
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/npm-lark-mcp/_logs/2026-10-09T05_04_23_413Z-debug-0.log"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 342985,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/npm-lark-mcp/_npx/705d23756ff7dacc/node_modules/.bin/mcp-remote"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 911061,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1018572,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/rjob-stop-audit.log"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1018576,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/rjob-stop-audit.log"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1019183,
+      "references": [
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/claude-messages/messages-zg3e77z4.jsonl"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1230171,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/run_a10_k19_b28.sh"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/run_a10_k19_b28.sh"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1230172,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/run_a10_k19_b28.sh"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/run_a10_k19_b28.sh"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1230177,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_32_warm_k19b28"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_32_warm_k19b28.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_32_warm_k19b28.log"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1230178,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_64_warm_k19b28"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_64_warm_k19b28.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_64_warm_k19b28.log"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1230199,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_32_warm_k19b28"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_32_warm_k19b28.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_32_warm_k19b28.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_32_warm_k19b28/forwards.jsonl.gz"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1230200,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_64_warm_k19b28"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_64_warm_k19b28.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_64_warm_k19b28.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/glm53_dsv4/h3o_b/stage4/a10/p2_64_warm_k19b28/forwards.jsonl.gz"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1251173,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1251450,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1251612,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1251728,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1251742,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1251969,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1251986,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1352257,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/launch_packages01.py"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1352269,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/submit.sh"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/item2b_h20032_decode_kernel_only_20261030_01_launcher.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/item2b_h20032_decode_kernel_only_20261030_01_launcher.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/submit.sh"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1352292,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/submit.sh"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/item2b_h20064_decode_kernel_only_20261030_01_launcher.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/item2b_h20064_decode_kernel_only_20261030_01_launcher.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/submit.sh"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1352310,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/stepmind-env/bin/python"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/tests/integration/step5_profiling/submit_profiling_job.py"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/manifest.json"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/step5_p0_profiles/item2b_h20032_decode_kernel_only_20261030_01"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/item2b_h20032_decode_kernel_only_20261030_01_launcher.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/item2b_h20032_decode_kernel_only_20261030_01_launcher.log"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1352322,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/stepmind-env/bin/python"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/tests/integration/step5_profiling/submit_profiling_job.py"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/manifest.json"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/step5_p0_profiles/item2b_h20064_decode_kernel_only_20261030_01"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/item2b_h20064_decode_kernel_only_20261030_01_launcher.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/item2b_h20064_decode_kernel_only_20261030_01_launcher.log"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1468449,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/stepmind-env/bin/python"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/collect_completed01.py"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1878671,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/stepmind-env/bin/python"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/xxhash/_xxhash.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yaml/_yaml.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/frozenlist/_frozenlist.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/reader_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_websocket/mask.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_parser.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/aiohttp/_http_writer.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/propcache/_helpers_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/yarl/_quoting_c.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/multidict/_multidict.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/nacl/_sodium.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/bcrypt/_bcrypt.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/_cffi_backend.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/md.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/stepmind-env/lib/python3.10/site-packages/charset_normalizer/cd.cpython-310-x86_64-linux-gnu.so"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1944904,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/b28_lead/interim/interim.py"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/b28_lead/interim/interim.py"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/b28_lead/interim"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/b28_lead/interim/interim_0450.txt"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/b28_lead/interim/interim_0450.txt"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1960850,
+      "references": [
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/claude-10250/-data-ycfeng-Frontier/c0723371-553f-4666-afa7-e99891a3febd/tasks/bwxg229hn.output (deleted)"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/claude-10250/-data-ycfeng-Frontier/c0723371-553f-4666-afa7-e99891a3febd/tasks/bwxg229hn.output (deleted)"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1961887,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1961888,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/d31_fidelity_dde/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many/frontier_stage_batch_ledger.jsonl"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1961889,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1961890,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1961891,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1961917,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1961921,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 1961922,
+      "references": [
+        {
+          "kind": "cwd",
+          "path": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 0
+    },
+    {
+      "pid": 2549632,
+      "references": [
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-89812e6e6a68aaeb.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-89812e6e6a68aaeb.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-89812e6e6a68aaeb.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-89812e6e6a68aaeb.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-71b650bef1b3e52c.node"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-71b650bef1b3e52c.node"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-71b650bef1b3e52c.node"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-71b650bef1b3e52c.node"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-71b650bef1b3e52c.node"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-e83060072c005618.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-e83060072c005618.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-e83060072c005618.so"
+        },
+        {
+          "kind": "mapped_file",
+          "path": "/data/ycfeng/tmp/opencode-v2-tmp/.bun-10250-e83060072c005618.so"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 2782945,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/cx-continue.log"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/cx-continue.startup-error"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/cx-continue.log"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 3329785,
+      "references": [
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/claude-10250/-data-ycfeng-Frontier/7fd47b5b-8fe5-49dc-816a-a9abb4cd72b3/tasks/bpg3a7397.output"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/claude-10250/-data-ycfeng-Frontier/7fd47b5b-8fe5-49dc-816a-a9abb4cd72b3/tasks/bpg3a7397.output"
+        },
+        {
+          "kind": "command_path",
+          "path": "/data/ycfeng/tmp/claude-acf9-cwd"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/claude-10250/-data-ycfeng-Frontier/c0723371-553f-4666-afa7-e99891a3febd/tasks/bwxg229hn.output (deleted)"
+        },
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/claude-10250/-data-ycfeng-Frontier/c0723371-553f-4666-afa7-e99891a3febd/tasks/bwxg229hn.output (deleted)"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    },
+    {
+      "pid": 3668161,
+      "references": [
+        {
+          "kind": "open_file",
+          "path": "/data/ycfeng/tmp/ds4_host/service.lock"
+        }
+      ],
+      "denied_fields": [],
+      "uid": 10250
+    }
+  ],
+  "limitation": "Point-in-time snapshot; environments not read; future launches are not observable."
+}

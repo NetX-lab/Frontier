@@ -1,0 +1,177 @@
+{
+  "timestamp_utc": "2026-10-31T04:46:24.340915+00:00",
+  "status": "PASS",
+  "files": [
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/active_references_before_delete.json",
+      "bytes": 74415,
+      "sha256": "df064d3fa30eb206dc0fd5de7d4517a0ac577af02d543185de86966d515d4fa1"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/active_references_root.json",
+      "bytes": 75562,
+      "sha256": "8cbe2d17ea535967d3c7f1e77a955b9c3bf10ce25e6e6ea29aa3b638b1a1632f"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/archive_verification_command.json",
+      "bytes": 1650,
+      "sha256": "25f21eb847810753eb6ac99237762a4395cb9fbf874ac305efd88c1d50b94f12"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/archive_verification_receipt.json",
+      "bytes": 419,
+      "sha256": "e93ca489b893a2c32f57ecc1ac10a60ec148f232cb070721743f5f439618dd4b"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/archive_verification_stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/archive_verification_stdout.json",
+      "bytes": 350,
+      "sha256": "735ad38b1e87ac85e14ae7a28de918764b3ab092111199481353a4515d7c6eef"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/artifact_validation.json",
+      "bytes": 592,
+      "sha256": "0afa46cc6128395f695ca86ddbdd14d4a553b8b353f285af1dfc1c92409f9d72"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/candidate_files.json",
+      "bytes": 97926,
+      "sha256": "a87f4eda663bfbc2b60a3c6a0e6c5c9f616ffed181175e5cc8b3b05b863e0f89"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/changed_paths.txt",
+      "bytes": 4115,
+      "sha256": "d9b28e011be69c5ed3cde33f786138b6be1d4b1b45bfa0c1626aa805de9504dd"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/checkpoint.md",
+      "bytes": 3222,
+      "sha256": "68666cdf9bcfb0bce0fa70f0185f7f64b1b1800fb1a6fd0eae7552fbb408d501"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/commands.json",
+      "bytes": 3307,
+      "sha256": "fd9a1d190193d6b4f135b77131d3b673038eb90c201a5e8041e60d2f293bbfdb"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/delete_verified_files.py",
+      "bytes": 3843,
+      "sha256": "a036cc9e5e4bffb64d07dedb3f23c41890ffc75105dc0690b374de424b6e40dd"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/deleted_files.jsonl",
+      "bytes": 89571,
+      "sha256": "e1035528eccb2f80e277c1ba5637098162d0cb917289d52daebf0a2b1844ab9e"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/deletion_plan.json",
+      "bytes": 344,
+      "sha256": "e3cbe1f18bc831d523928625bc37ff1ca5ff0f4d52c6b695366f983f7ee5201d"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/deletion_receipt.json",
+      "bytes": 604,
+      "sha256": "ba03a300fab4a5496f3936971d79d46db986c86a105dff66a58d369d8aa38b67"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/disk_before.json",
+      "bytes": 123,
+      "sha256": "1ebd1de6797b07e62ec427af5c7e592f72bd11b8deb407935185dc97d0695d03"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/extend_protection.py",
+      "bytes": 3270,
+      "sha256": "b60d8d15671ad88465b473179be837fa6a240db3fb182c0ebad97cd7b47d60f5"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/final_verification.json",
+      "bytes": 1678,
+      "sha256": "c834e59d60872fb8ab7d7ae8553aab298598bc90c5cb2e7dc27d642b76eb18e2"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/git_status_after.txt",
+      "bytes": 6204,
+      "sha256": "81ca631225d001b5d760eb67290a8b868b187e654df8cfa8998f5bb2e9366a28"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/git_status_before.txt",
+      "bytes": 983,
+      "sha256": "056a50d8b0b178c1cfbd270bf61e916e4f68450d0f80c0013933962708b6f7e4"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/initial_environment.json",
+      "bytes": 830,
+      "sha256": "655b0fa50b9766957f8282d2333b88a68f09d9d16bd7ae13c870b3c0f80b459b"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/inspect_processes.py",
+      "bytes": 3455,
+      "sha256": "6e157793c5e7b14865a0cb5dbd98e3a26c403c3fca726ee3113d27a42ebca57a"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/l2_cache_files_before.json",
+      "bytes": 81107,
+      "sha256": "903dd420d555521dd58340bc157414cce8d6737e4b13c3f275aed156336ab0f0"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/original_decode_stages.json",
+      "bytes": 3204,
+      "sha256": "d043721c20e0c86cc8d9fc7ce6d060ea3be1b72405a05e4a8bd5b0d0392f3c6c"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/prepare_cleanup.py",
+      "bytes": 5864,
+      "sha256": "43705e8c37eba4916d658d1e9dcf318f3f47c4aa61b999a623f82a577562eb97"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/protected_files_before.json",
+      "bytes": 101336,
+      "sha256": "c04c79852060d41fbce21eee14887f6ca895da0b4872a82695aec21a1695af21"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/protected_launchers_before.json",
+      "bytes": 806,
+      "sha256": "2f56e8d73c3ab799d9734a08fe159ce3775b9e2dbfd4e4eb699c21ae976e08dc"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/protection_extension_initial_failure.json",
+      "bytes": 563,
+      "sha256": "1333f9c6f9fde2d33a1f6a2233f124fade737f9c1ba7f665ac87137b531c3a42"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/restoration_index.json",
+      "bytes": 102708,
+      "sha256": "1ac480fb5dc9254c81fd0d2d812098163bbffb8d1653e2727e634a89b06a0fda"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/retained_files_before.json",
+      "bytes": 354767,
+      "sha256": "23db033ea9f455d5b15c2200390e3c6239e8493a2eb736153834422407114e96"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/scope.md",
+      "bytes": 2849,
+      "sha256": "b9afdbb42253676c3a918dd3952726569b6030502f8d28fd239c58f30cceb0b4"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/verify_archive.py",
+      "bytes": 2902,
+      "sha256": "31231236a4559c938ddd785bdf36cf35b1ebbf9e08213d9ec52929b4a65afef6"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_storage_cleanup_followup_20261031/verify_cleanup.py",
+      "bytes": 3973,
+      "sha256": "ec275b4d0cea2c1f3b1a85fbd1e55b8ddce4b58a3bcee6680a6b3373facc5a40"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_storage_cleanup_followup.md",
+      "bytes": 14505,
+      "sha256": "132a57c3b4e285734e7d112995fa2b7c78bd2df7d638b72dcd7afd672984bc56"
+    }
+  ],
+  "self_hash_excluded": true
+}

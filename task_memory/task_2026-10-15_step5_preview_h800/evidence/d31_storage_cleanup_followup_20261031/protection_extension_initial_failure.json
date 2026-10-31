@@ -1,0 +1,8 @@
+{
+  "timestamp_utc": "2026-10-31T04:42:02.457477+00:00",
+  "command": "timeout 60s python3 -B evidence/d31_storage_cleanup_followup_20261031/extend_protection.py",
+  "exit_code": 1,
+  "error": "AssertionError: 1965600",
+  "hypothesis": "The newly reported supervisor exited between the initial /proc observation and the later protection snapshot. Stage protection must persist independently of launcher liveness. Original launchers remain required; missing additional PIDs are recorded without inferring job status.",
+  "filesystem_deletions_before_failure": 0
+}
