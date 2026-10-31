@@ -1,0 +1,21 @@
+{
+  "created_at_utc": "2026-10-31T04:45:44.605768+00:00",
+  "python": "/data/ycfeng/envs/frontier-py310/bin/python",
+  "python_version": "3.10.6",
+  "head_at_mapping": "05e85a987b0b9ec4d27c12f803b760f60daf9193",
+  "status": "EXACT_FROZEN_MAPPING_COMPLETE",
+  "gap_count": 28,
+  "families": {
+    "PREFILL:CUDA_EVENT": 6,
+    "PREFILL:KERNEL_ONLY": 5,
+    "DECODE:KERNEL_ONLY": 17
+  },
+  "original_rows": 14,
+  "all_excluded_only_for_cv": true,
+  "all_samples": 20,
+  "minimum_cv": 0.050535318966991725,
+  "maximum_cv": 1.4268684880849405,
+  "h200_64_same_width_gap_points": 25,
+  "source_frame_witness_groups": 14,
+  "fits_queries_fidelity_stage_checks_gpu_platform_calls": 0
+}

@@ -1,0 +1,58 @@
+{
+  "read_at_utc": "2026-10-31T04:46:43.751254+00:00",
+  "review_snapshot_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-31_item2b_source_timing.md",
+  "review_verdict": "F001 closed on stage02; source clearance only",
+  "cleared_stage": "/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage",
+  "reviewed_script_sha256": "2524dd4623a3b8a7482996678674734cff8e7558eb9f8438cedc10083c3dcce9",
+  "reviewed_manifest_sha256": "e0d8f2f0f52e2eb1fbd03b847205ca24d874bd83c2dd760df525f5c2d2f9e498",
+  "executed_operator_names": [
+    "moe_gating_linear",
+    "moe_gating_routing_topk"
+  ],
+  "selected_group": "88-90",
+  "runtime_context": "standalone_legacy",
+  "diagnostic_case_frames": [
+    {
+      "case": "h200_32",
+      "input_id": "h200_32_prefill_00000",
+      "source_lane_id": 1,
+      "physical_rows": 1,
+      "live_rows": 0,
+      "method": "CUDA_EVENT"
+    },
+    {
+      "case": "h200_64",
+      "input_id": "h200_64_prefill_00000",
+      "source_lane_id": 0,
+      "physical_rows": 6128,
+      "live_rows": 6128,
+      "method": "CUDA_EVENT"
+    },
+    {
+      "case": "h200_32",
+      "input_id": "h200_32_prefill_00001",
+      "source_lane_id": 0,
+      "physical_rows": 1,
+      "live_rows": 0,
+      "method": "KERNEL_ONLY"
+    }
+  ],
+  "linear_gap_operator_points_measured": 0,
+  "linear_local_trace_directories": [
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces",
+      "exists": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces",
+      "exists": false
+    }
+  ],
+  "limits": [
+    "Same source width does not bind a linear row to this gating trace.",
+    "No shared expert up/activation/down path, dense FFN, normalization, input cast, residual or merge is executed by the diagnostic.",
+    "The standalone_legacy context bypasses the optional generic prefill-hot prefix. That prefix would not provide native Step shared metrics in any case.",
+    "Related prepared MoE follow-ups execute gating/source preparation and inclusive gathered experts; they do not emit share_expert_* or linear CSVs.",
+    "No diagnostic result or platform state was polled by this sidecar."
+  ]
+}

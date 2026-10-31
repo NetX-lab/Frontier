@@ -1,0 +1,36 @@
+{
+  "finalization": [
+    "ulimit -Sv 31457280",
+    "timeout 60s /data/ycfeng/envs/frontier-py310/bin/python -B /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_source_variance_20261031/complete_source_variance_report.py > /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_source_variance_20261031/completion_stdout.json 2> /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_source_variance_20261031/completion_stderr.txt"
+  ],
+  "per_file_recovery": [
+    [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=15",
+      "shai-ycfeng",
+      "ulimit -Sv 31457280; timeout 60s cat -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_f27be4e9.json"
+    ],
+    [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=15",
+      "shai-ycfeng",
+      "ulimit -Sv 31457280; timeout 60s cat -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_ca232908.json"
+    ],
+    [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=15",
+      "shai-ycfeng",
+      "ulimit -Sv 31457280; timeout 60s cat -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_fbb99f4c.json"
+    ]
+  ],
+  "prior_command_forms": "Exact script paths and stdout/stderr redirections are recorded in the report; recovery command arrays are in recovered_trace_index.json."
+}

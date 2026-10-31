@@ -1,0 +1,83 @@
+[
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "num_tokens": 2,
+    "operator": "final_residual",
+    "original_csv_row_index": 7,
+    "producer_tp": 1,
+    "trace_mtime_order_index": 7,
+    "expected_role_trace_count": 18,
+    "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_f27be4e9.json",
+    "bytes": 460980,
+    "mtime_ns": 1793419694235413405,
+    "remote_sha256": "0e460abfe06891368b121e9906c0c414ad24d63b6601f7ff9c9ea48baf431d89",
+    "local_path": "/data/ycfeng/tmp/d31_l2_source_variance_20261031_01/profiler_trace_f27be4e9.json",
+    "local_sha256": "0e460abfe06891368b121e9906c0c414ad24d63b6601f7ff9c9ea48baf431d89",
+    "recovery_exit": 0,
+    "recovery_command": [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=15",
+      "shai-ycfeng",
+      "ulimit -Sv 31457280; timeout 60s cat -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_f27be4e9.json"
+    ],
+    "restoration_cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_f27be4e9.json"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "num_tokens": 4,
+    "operator": "post_attention_layernorm",
+    "original_csv_row_index": 6,
+    "producer_tp": 1,
+    "trace_mtime_order_index": 6,
+    "expected_role_trace_count": 18,
+    "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_ca232908.json",
+    "bytes": 461005,
+    "mtime_ns": 1793419694017971471,
+    "remote_sha256": "86316568d119519e9c505f89c558f14fe145d120ae5fc9af9bfe46e54b0df583",
+    "local_path": "/data/ycfeng/tmp/d31_l2_source_variance_20261031_01/profiler_trace_ca232908.json",
+    "local_sha256": "86316568d119519e9c505f89c558f14fe145d120ae5fc9af9bfe46e54b0df583",
+    "recovery_exit": 0,
+    "recovery_command": [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=15",
+      "shai-ycfeng",
+      "ulimit -Sv 31457280; timeout 60s cat -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_ca232908.json"
+    ],
+    "restoration_cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_ca232908.json"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "num_tokens": 1,
+    "operator": "input_layernorm",
+    "original_csv_row_index": 1,
+    "producer_tp": 1,
+    "trace_mtime_order_index": 1,
+    "expected_role_trace_count": 4,
+    "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_fbb99f4c.json",
+    "bytes": 460342,
+    "mtime_ns": 1793419643191970449,
+    "remote_sha256": "0c6bf33edb167cc338989026e6c901f7c92e342f4a246d0f0f32c4e1ce23902d",
+    "local_path": "/data/ycfeng/tmp/d31_l2_source_variance_20261031_01/profiler_trace_fbb99f4c.json",
+    "local_sha256": "0c6bf33edb167cc338989026e6c901f7c92e342f4a246d0f0f32c4e1ce23902d",
+    "recovery_exit": 0,
+    "recovery_command": [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=15",
+      "shai-ycfeng",
+      "ulimit -Sv 31457280; timeout 60s cat -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_fbb99f4c.json"
+    ],
+    "restoration_cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_fbb99f4c.json"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "date": "2026-10-31",
+  "status": "PASS",
+  "scope": "Final report and evidence only; no producer, fitter, query, cache, full stage, platform or raw trace rerun",
+  "report_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_l2_source_variance.md",
+  "report_sha256": "2dbcae3a603d44dcc16e51ecfe1926081b13f21eff5fdac1d43ba2ee4cdf555c",
+  "preserved_original_writer_failure": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_source_variance_20261031/completion_stderr_attempt01.txt",
+  "successful_completion_exit": 0,
+  "successful_completion_stderr_bytes": 0,
+  "check_progress_sections": 4,
+  "original_report_and_evidence_targets": "3 traces; 60 target samples; 15 scope summaries; 105 fields; 9 neighborhoods",
+  "original_failure_CVs_percent": [
+    18.17847430381786,
+    15.55642823344609,
+    11.814694904087347
+  ],
+  "original_candidate_statuses_remain_false": true,
+  "final_disposition": "UNKNOWN; no supported intervention; all three planned L2 invocations withheld",
+  "prior_design_preservation_record": "prior_design_preservation.json",
+  "prior_design_or_evidence_writes": 0,
+  "durable_paths_changed": [
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_l2_source_variance.md",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_source_variance_20261031"
+  ],
+  "git_stage_or_commit": false
+}

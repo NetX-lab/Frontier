@@ -1,0 +1,7 @@
+{
+  "exit_code": 1,
+  "error_kind": "Report-writer Python SyntaxError from unescaped quotes in generated text",
+  "error_path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_source_variance_20261031/completion_stderr_attempt01.txt",
+  "no_report_or_measurement_written": true,
+  "correction": "Escape only report prose/command string literals; retain the original failure and rerun only finalization."
+}

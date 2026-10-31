@@ -1,0 +1,128 @@
+[
+  {
+    "role": "DECODE",
+    "width": 2,
+    "operator": "final_residual",
+    "target_max_call_index_zero_based": 4,
+    "trace_sha256": "0e460abfe06891368b121e9906c0c414ad24d63b6601f7ff9c9ea48baf431d89",
+    "same_repeat_scopes": [
+      {
+        "operator": "input_cast",
+        "scope_event_index": 196,
+        "duration_us": 2.6560000000000006,
+        "same_scope_all_20_median_us": 2.704,
+        "duration_over_same_scope_median": 0.9822485207100592,
+        "same_scope_max_call_index_zero_based": 13
+      },
+      {
+        "operator": "input_layernorm",
+        "scope_event_index": 202,
+        "duration_us": 2.208,
+        "same_scope_all_20_median_us": 1.936,
+        "duration_over_same_scope_median": 1.1404958677685952,
+        "same_scope_max_call_index_zero_based": 12
+      },
+      {
+        "operator": "post_attention_layernorm",
+        "scope_event_index": 206,
+        "duration_us": 1.7910000000000001,
+        "same_scope_all_20_median_us": 1.7755,
+        "duration_over_same_scope_median": 1.0087299352295127,
+        "same_scope_max_call_index_zero_based": 12
+      },
+      {
+        "operator": "final_residual",
+        "scope_event_index": 209,
+        "duration_us": 2.208,
+        "same_scope_all_20_median_us": 1.184,
+        "duration_over_same_scope_median": 1.8648648648648651,
+        "same_scope_max_call_index_zero_based": 4
+      }
+    ],
+    "interpretation": "The target maximum is not a uniform slowdown of all four adjacent non-embedding scopes. This does not exclude a transient device-state change during only the target kernel."
+  },
+  {
+    "role": "DECODE",
+    "width": 4,
+    "operator": "post_attention_layernorm",
+    "target_max_call_index_zero_based": 16,
+    "trace_sha256": "86316568d119519e9c505f89c558f14fe145d120ae5fc9af9bfe46e54b0df583",
+    "same_repeat_scopes": [
+      {
+        "operator": "input_cast",
+        "scope_event_index": 532,
+        "duration_us": 2.848,
+        "same_scope_all_20_median_us": 2.848,
+        "duration_over_same_scope_median": 1.0,
+        "same_scope_max_call_index_zero_based": 7
+      },
+      {
+        "operator": "input_layernorm",
+        "scope_event_index": 538,
+        "duration_us": 2.048,
+        "same_scope_all_20_median_us": 1.92,
+        "duration_over_same_scope_median": 1.0666666666666667,
+        "same_scope_max_call_index_zero_based": 8
+      },
+      {
+        "operator": "post_attention_layernorm",
+        "scope_event_index": 542,
+        "duration_us": 2.88,
+        "same_scope_all_20_median_us": 1.744,
+        "duration_over_same_scope_median": 1.6513761467889907,
+        "same_scope_max_call_index_zero_based": 16
+      },
+      {
+        "operator": "final_residual",
+        "scope_event_index": 545,
+        "duration_us": 1.28,
+        "same_scope_all_20_median_us": 1.28,
+        "duration_over_same_scope_median": 1.0,
+        "same_scope_max_call_index_zero_based": 1
+      }
+    ],
+    "interpretation": "The target maximum is not a uniform slowdown of all four adjacent non-embedding scopes. This does not exclude a transient device-state change during only the target kernel."
+  },
+  {
+    "role": "PREFILL",
+    "width": 1,
+    "operator": "input_layernorm",
+    "target_max_call_index_zero_based": 1,
+    "trace_sha256": "0c6bf33edb167cc338989026e6c901f7c92e342f4a246d0f0f32c4e1ce23902d",
+    "same_repeat_scopes": [
+      {
+        "operator": "input_cast",
+        "scope_event_index": 112,
+        "duration_us": 2.496,
+        "same_scope_all_20_median_us": 2.5285,
+        "duration_over_same_scope_median": 0.9871465295629819,
+        "same_scope_max_call_index_zero_based": 12
+      },
+      {
+        "operator": "input_layernorm",
+        "scope_event_index": 118,
+        "duration_us": 2.944,
+        "same_scope_all_20_median_us": 2.016,
+        "duration_over_same_scope_median": 1.4603174603174602,
+        "same_scope_max_call_index_zero_based": 1
+      },
+      {
+        "operator": "post_attention_layernorm",
+        "scope_event_index": 122,
+        "duration_us": 1.6,
+        "same_scope_all_20_median_us": 1.744,
+        "duration_over_same_scope_median": 0.9174311926605505,
+        "same_scope_max_call_index_zero_based": 15
+      },
+      {
+        "operator": "final_residual",
+        "scope_event_index": 125,
+        "duration_us": 1.1520000000000001,
+        "same_scope_all_20_median_us": 1.1520000000000001,
+        "duration_over_same_scope_median": 1.0,
+        "same_scope_max_call_index_zero_based": 3
+      }
+    ],
+    "interpretation": "The target maximum is not a uniform slowdown of all four adjacent non-embedding scopes. This does not exclude a transient device-state change during only the target kernel."
+  }
+]

@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_missing_widths_20261031/map_frozen_gaps.py", line 123, in <module>
+    assert witness_keys[0] in witnesses
+AssertionError

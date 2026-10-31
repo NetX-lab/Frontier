@@ -1,0 +1,2493 @@
+{
+  "source_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/source_timing01.json",
+  "scope": "Related original MoE gating evidence only; not original linear samples",
+  "original_event_samples_persisted": false,
+  "source_trace_observations": [
+    {
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "row_index": 19,
+      "input_id": "h200_32_prefill_00000",
+      "group": "88-90",
+      "source_lane": "1",
+      "operator": "moe_gating_linear",
+      "trace_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_cuda_event_20261030_01/train/moe/profiler_traces/profiler_trace_ae4105ad.json",
+      "trace_sha256": "f4f1e703ebd2e428017770c7b863f2dfe21abfb6e68257a16e98efee2551e9fe",
+      "trace_bytes": 990918,
+      "row_mapping": "Sequential single-GPU row order plus unique trace mtimes; operation counts checked; KERNEL_ONLY exact statistics also checked",
+      "original_summary": {
+        "min": 0.006912000011652708,
+        "max": 0.08700799942016602,
+        "mean": 0.01292639987077564,
+        "median": 0.006991999922320247,
+        "std": 0.01893305197300585,
+        "count": 20.0,
+        "kernel_count": 1.0
+      },
+      "original_cv": 1.4646809755444912,
+      "traced_kernel_stats": {
+        "count": 20,
+        "min": 0.0030080000000000003,
+        "max": 0.004256,
+        "mean": 0.00312165,
+        "median": 0.0030715000000000004,
+        "std": 0.0002639617917426687,
+        "cv": 0.0845584199838767
+      },
+      "first_sample_ms": 0.0030080000000000003,
+      "remaining_kernel_stats": {
+        "count": 19,
+        "min": 0.0030080000000000003,
+        "max": 0.004256,
+        "mean": 0.0031276315789473684,
+        "median": 0.003072,
+        "std": 0.0002694946949045889,
+        "cv": 0.0861657417448412
+      },
+      "traced_cpu_scope_stats": {
+        "count": 20,
+        "min": 0.072322,
+        "max": 0.144396,
+        "mean": 0.0861896,
+        "median": 0.079955,
+        "std": 0.01669542448217475,
+        "cv": 0.19370578912275666
+      },
+      "device_gap_stats": {
+        "count": 20,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "cv": null
+      },
+      "calls": [
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0030080000000000003,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030078125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.108755,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.008
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003072,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307177734375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.083506,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.072
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0030080000000000003,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030078125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.144396,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.008
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003072,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307177734375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.087575,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.072
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.004256,
+          "kernel_count": 1,
+          "device_span_ms": 0.004255859375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.079726,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            4.256
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.00304,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.084581,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.04
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003072,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307177734375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.077063,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.072
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0030710000000000004,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307080078125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.076991,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.071
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003073,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030732421875000002,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.072322,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.073
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003073,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030732421875000002,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.08178300000000001,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.073
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003072,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307177734375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.076283,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.072
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.00304,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.11195300000000001,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.04
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.00304,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.089382,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.04
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003072,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307177734375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.079285,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.072
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003072,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307177734375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.080184,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.072
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.00304,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.075272,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.04
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003232,
+          "kernel_count": 1,
+          "device_span_ms": 0.00323193359375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.08360500000000001,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.232
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.00304,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.079554,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.04
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.00304,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.076865,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.04
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.00304,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.074711,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.04
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "row_index": 19,
+      "input_id": "h200_32_prefill_00000",
+      "group": "88-90",
+      "source_lane": "1",
+      "operator": "moe_gating_routing_topk",
+      "trace_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_cuda_event_20261030_01/train/moe/profiler_traces/profiler_trace_ae4105ad.json",
+      "trace_sha256": "f4f1e703ebd2e428017770c7b863f2dfe21abfb6e68257a16e98efee2551e9fe",
+      "trace_bytes": 990918,
+      "row_mapping": "Sequential single-GPU row order plus unique trace mtimes; operation counts checked; KERNEL_ONLY exact statistics also checked",
+      "original_summary": {
+        "min": 0.13808000087738037,
+        "max": 0.36873599886894226,
+        "mean": 0.19355200082063675,
+        "median": 0.17520000040531158,
+        "std": 0.05368147290177182,
+        "count": 20.0,
+        "kernel_count": 12.0
+      },
+      "original_cv": 0.277349098300038,
+      "traced_kernel_stats": {
+        "count": 20,
+        "min": 0.015006,
+        "max": 0.016864,
+        "mean": 0.01561065,
+        "median": 0.015488,
+        "std": 0.00047889062164548605,
+        "cv": 0.030677173701638694
+      },
+      "first_sample_ms": 0.015295,
+      "remaining_kernel_stats": {
+        "count": 19,
+        "min": 0.015006,
+        "max": 0.016864,
+        "mean": 0.015627263157894738,
+        "median": 0.015488,
+        "std": 0.00048568159833212626,
+        "cv": 0.031079120727980112
+      },
+      "traced_cpu_scope_stats": {
+        "count": 20,
+        "min": 0.313466,
+        "max": 0.48458300000000004,
+        "mean": 0.33433375,
+        "median": 0.322967,
+        "std": 0.037739742487032164,
+        "cv": 0.11288044502546382
+      },
+      "device_gap_stats": {
+        "count": 20,
+        "min": 0.20940771484375,
+        "max": 0.2651513671875,
+        "mean": 0.2272167724609375,
+        "median": 0.223074462890625,
+        "std": 0.013310479588809425,
+        "cv": 0.05858053278658259
+      },
+      "calls": [
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015295,
+          "kernel_count": 12,
+          "device_span_ms": 0.2736640625,
+          "device_gap_ms": 0.2583681640625,
+          "cpu_scope_ms": 0.370163,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.184,
+            0.704,
+            1.312,
+            1.44,
+            1.536,
+            1.184,
+            2.08,
+            1.248,
+            0.992,
+            1.12,
+            1.407,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015359000000000001,
+          "kernel_count": 12,
+          "device_span_ms": 0.2422734375,
+          "device_gap_ms": 0.22691357421875,
+          "cpu_scope_ms": 0.323138,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.344,
+            0.704,
+            1.312,
+            1.344,
+            1.536,
+            1.248,
+            2.144,
+            1.184,
+            0.895,
+            1.088,
+            1.376,
+            1.184
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015135000000000001,
+          "kernel_count": 12,
+          "device_span_ms": 0.2601279296875,
+          "device_gap_ms": 0.24499267578125,
+          "cpu_scope_ms": 0.48458300000000004,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.184,
+            0.704,
+            1.248,
+            1.44,
+            1.568,
+            1.248,
+            2.048,
+            1.056,
+            0.928,
+            1.12,
+            1.503,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015583000000000001,
+          "kernel_count": 12,
+          "device_span_ms": 0.2411845703125,
+          "device_gap_ms": 0.2256025390625,
+          "cpu_scope_ms": 0.323295,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.184,
+            0.736,
+            1.343,
+            1.44,
+            1.631,
+            1.185,
+            2.048,
+            1.088,
+            1.056,
+            1.152,
+            1.632,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015488,
+          "kernel_count": 12,
+          "device_span_ms": 0.23558447265625002,
+          "device_gap_ms": 0.2200966796875,
+          "cpu_scope_ms": 0.320054,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.216,
+            0.736,
+            1.248,
+            1.44,
+            1.6,
+            1.184,
+            2.272,
+            1.152,
+            0.896,
+            1.056,
+            1.632,
+            1.056
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.01536,
+          "kernel_count": 12,
+          "device_span_ms": 0.24076806640625,
+          "device_gap_ms": 0.225408203125,
+          "cpu_scope_ms": 0.324286,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.312,
+            0.832,
+            1.28,
+            1.472,
+            1.504,
+            1.248,
+            2.112,
+            1.056,
+            0.896,
+            1.152,
+            1.408,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.016385,
+          "kernel_count": 12,
+          "device_span_ms": 0.236865234375,
+          "device_gap_ms": 0.22047900390625,
+          "cpu_scope_ms": 0.32279599999999997,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.184,
+            1.792,
+            1.472,
+            1.376,
+            1.6,
+            1.248,
+            2.144,
+            1.12,
+            0.929,
+            1.12,
+            1.344,
+            1.056
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015551,
+          "kernel_count": 12,
+          "device_span_ms": 0.23577587890625,
+          "device_gap_ms": 0.22022509765625,
+          "cpu_scope_ms": 0.319198,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.503,
+            0.704,
+            1.248,
+            1.44,
+            1.601,
+            1.183,
+            2.208,
+            1.152,
+            0.896,
+            1.12,
+            1.28,
+            1.216
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015553,
+          "kernel_count": 12,
+          "device_span_ms": 0.2249599609375,
+          "device_gap_ms": 0.20940771484375,
+          "cpu_scope_ms": 0.31969400000000003,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.248,
+            0.737,
+            1.28,
+            1.408,
+            1.568,
+            1.312,
+            2.08,
+            1.216,
+            0.896,
+            1.088,
+            1.632,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015264,
+          "kernel_count": 12,
+          "device_span_ms": 0.2390078125,
+          "device_gap_ms": 0.22374365234375002,
+          "cpu_scope_ms": 0.320621,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.184,
+            0.704,
+            1.248,
+            1.472,
+            1.632,
+            1.28,
+            2.048,
+            1.056,
+            0.896,
+            1.12,
+            1.536,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015455,
+          "kernel_count": 12,
+          "device_span_ms": 0.23593603515625,
+          "device_gap_ms": 0.22048095703125,
+          "cpu_scope_ms": 0.319594,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.216,
+            0.832,
+            1.312,
+            1.44,
+            1.632,
+            1.28,
+            2.08,
+            1.056,
+            0.928,
+            1.12,
+            1.407,
+            1.152
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015584,
+          "kernel_count": 12,
+          "device_span_ms": 0.280736328125,
+          "device_gap_ms": 0.2651513671875,
+          "cpu_scope_ms": 0.37217300000000003,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.44,
+            0.928,
+            1.216,
+            1.472,
+            1.6,
+            1.184,
+            2.144,
+            1.088,
+            0.928,
+            1.12,
+            1.344,
+            1.12
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.016576,
+          "kernel_count": 12,
+          "device_span_ms": 0.2429130859375,
+          "device_gap_ms": 0.22633740234375,
+          "cpu_scope_ms": 0.32813200000000003,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.44,
+            0.896,
+            1.6,
+            1.408,
+            1.632,
+            1.216,
+            2.816,
+            1.152,
+            0.896,
+            1.088,
+            1.312,
+            1.12
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.0151,
+          "kernel_count": 12,
+          "device_span_ms": 0.2375048828125,
+          "device_gap_ms": 0.2224052734375,
+          "cpu_scope_ms": 0.316561,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.184,
+            0.735,
+            1.248,
+            1.375,
+            1.6,
+            1.28,
+            2.175,
+            1.024,
+            0.895,
+            1.088,
+            1.376,
+            1.12
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015006,
+          "kernel_count": 12,
+          "device_span_ms": 0.2403515625,
+          "device_gap_ms": 0.225345703125,
+          "cpu_scope_ms": 0.325836,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.311,
+            0.737,
+            1.312,
+            1.343,
+            1.535,
+            1.248,
+            2.048,
+            1.056,
+            0.896,
+            1.12,
+            1.312,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015488,
+          "kernel_count": 12,
+          "device_span_ms": 0.23743994140625,
+          "device_gap_ms": 0.22195166015625,
+          "cpu_scope_ms": 0.314075,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.184,
+            0.736,
+            1.344,
+            1.44,
+            1.568,
+            1.312,
+            2.048,
+            1.12,
+            0.992,
+            1.12,
+            1.536,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.01571,
+          "kernel_count": 12,
+          "device_span_ms": 0.24700927734375,
+          "device_gap_ms": 0.231298828125,
+          "cpu_scope_ms": 0.32371300000000003,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.312,
+            0.832,
+            1.28,
+            1.408,
+            1.664,
+            1.216,
+            2.368,
+            1.184,
+            0.928,
+            1.055,
+            1.375,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.016033000000000002,
+          "kernel_count": 12,
+          "device_span_ms": 0.2360966796875,
+          "device_gap_ms": 0.2200634765625,
+          "cpu_scope_ms": 0.32139,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.408,
+            0.736,
+            1.471,
+            1.376,
+            1.569,
+            1.377,
+            2.08,
+            1.056,
+            0.928,
+            1.12,
+            1.76,
+            1.152
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015424,
+          "kernel_count": 12,
+          "device_span_ms": 0.23286376953125001,
+          "device_gap_ms": 0.21743945312500002,
+          "cpu_scope_ms": 0.313466,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.311,
+            0.705,
+            1.313,
+            1.344,
+            1.663,
+            1.248,
+            2.08,
+            1.024,
+            1.088,
+            1.152,
+            1.408,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.016864,
+          "kernel_count": 12,
+          "device_span_ms": 0.23548828125000001,
+          "device_gap_ms": 0.2186240234375,
+          "cpu_scope_ms": 0.323907,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            2.368,
+            0.864,
+            1.248,
+            1.632,
+            1.536,
+            1.344,
+            2.144,
+            1.184,
+            0.896,
+            1.248,
+            1.312,
+            1.088
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "row_index": 36,
+      "input_id": "h200_64_prefill_00000",
+      "group": "88-90",
+      "source_lane": "0",
+      "operator": "moe_gating_linear",
+      "trace_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_20261030_01/train/moe/profiler_traces/profiler_trace_931e4fdb.json",
+      "trace_sha256": "20de23e2a14902aae1178da640a04085af80e8e262b31ea206adf550d02b203e",
+      "trace_bytes": 1094843,
+      "row_mapping": "Sequential single-GPU row order plus unique trace mtimes; operation counts checked; KERNEL_ONLY exact statistics also checked",
+      "original_summary": {
+        "min": 0.5150399804115295,
+        "max": 0.598688006401062,
+        "mean": 0.5247343957424164,
+        "median": 0.5178560018539429,
+        "std": 0.02070766962902845,
+        "count": 20.0,
+        "kernel_count": 2.0
+      },
+      "original_cv": 0.039463145158857675,
+      "traced_kernel_stats": {
+        "count": 20,
+        "min": 0.510751,
+        "max": 0.516448,
+        "mean": 0.51354235,
+        "median": 0.5133605,
+        "std": 0.0017034566996258099,
+        "cv": 0.0033170715124581445
+      },
+      "first_sample_ms": 0.5158720000000001,
+      "remaining_kernel_stats": {
+        "count": 19,
+        "min": 0.510751,
+        "max": 0.516448,
+        "mean": 0.5134197368421053,
+        "median": 0.513345,
+        "std": 0.0016594605921996899,
+        "cv": 0.0032321714050311872
+      },
+      "traced_cpu_scope_stats": {
+        "count": 20,
+        "min": 0.135601,
+        "max": 0.200524,
+        "mean": 0.1543226,
+        "median": 0.1496395,
+        "std": 0.01620173364921174,
+        "cv": 0.10498613715173111
+      },
+      "device_gap_stats": {
+        "count": 20,
+        "min": 0.003873046875,
+        "max": 0.01283154296875,
+        "mean": 0.004678466796875,
+        "median": 0.004192138671875,
+        "std": 0.0018923473142612856,
+        "cv": 0.404480227480782
+      },
+      "calls": [
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.5158720000000001,
+          "kernel_count": 2,
+          "device_span_ms": 0.52870361328125,
+          "device_gap_ms": 0.01283154296875,
+          "cpu_scope_ms": 0.200524,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            72.64,
+            443.232
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.513152,
+          "kernel_count": 2,
+          "device_span_ms": 0.51731201171875,
+          "device_gap_ms": 0.00416015625,
+          "cpu_scope_ms": 0.166521,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            73.088,
+            440.064
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.513345,
+          "kernel_count": 2,
+          "device_span_ms": 0.51792138671875,
+          "device_gap_ms": 0.004576171875,
+          "cpu_scope_ms": 0.15457100000000001,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            72.896,
+            440.449
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.514304,
+          "kernel_count": 2,
+          "device_span_ms": 0.51852783203125,
+          "device_gap_ms": 0.00422412109375,
+          "cpu_scope_ms": 0.16826,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            72.736,
+            441.568
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.511392,
+          "kernel_count": 2,
+          "device_span_ms": 0.5154560546875,
+          "device_gap_ms": 0.00406396484375,
+          "cpu_scope_ms": 0.159791,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            73.056,
+            438.336
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.512512,
+          "kernel_count": 2,
+          "device_span_ms": 0.51750390625,
+          "device_gap_ms": 0.00499169921875,
+          "cpu_scope_ms": 0.155514,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            72.064,
+            440.448
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.5123840000000001,
+          "kernel_count": 2,
+          "device_span_ms": 0.51631982421875,
+          "device_gap_ms": 0.00393603515625,
+          "cpu_scope_ms": 0.147845,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            73.216,
+            439.168
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.5136000000000001,
+          "kernel_count": 2,
+          "device_span_ms": 0.5175361328125,
+          "device_gap_ms": 0.00393603515625,
+          "cpu_scope_ms": 0.137928,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            73.024,
+            440.576
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.511649,
+          "kernel_count": 2,
+          "device_span_ms": 0.51580908203125,
+          "device_gap_ms": 0.00416015625,
+          "cpu_scope_ms": 0.152941,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            73.153,
+            438.496
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.515615,
+          "kernel_count": 2,
+          "device_span_ms": 0.51948828125,
+          "device_gap_ms": 0.003873046875,
+          "cpu_scope_ms": 0.148183,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            72.768,
+            442.847
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.514016,
+          "kernel_count": 2,
+          "device_span_ms": 0.5184956054687501,
+          "device_gap_ms": 0.0044794921875,
+          "cpu_scope_ms": 0.144397,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            72.032,
+            441.984
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.516448,
+          "kernel_count": 2,
+          "device_span_ms": 0.52047998046875,
+          "device_gap_ms": 0.00403173828125,
+          "cpu_scope_ms": 0.135601,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            71.936,
+            444.512
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.512192,
+          "kernel_count": 2,
+          "device_span_ms": 0.5164160156250001,
+          "device_gap_ms": 0.00422412109375,
+          "cpu_scope_ms": 0.189551,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            73.152,
+            439.04
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.516,
+          "kernel_count": 2,
+          "device_span_ms": 0.52064013671875,
+          "device_gap_ms": 0.00464013671875,
+          "cpu_scope_ms": 0.151096,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            73.024,
+            442.976
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.510751,
+          "kernel_count": 2,
+          "device_span_ms": 0.51523095703125,
+          "device_gap_ms": 0.00447998046875,
+          "cpu_scope_ms": 0.14320500000000003,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            72.799,
+            437.952
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.516319,
+          "kernel_count": 2,
+          "device_span_ms": 0.52031884765625,
+          "device_gap_ms": 0.004,
+          "cpu_scope_ms": 0.158881,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            73.343,
+            442.976
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.513856,
+          "kernel_count": 2,
+          "device_span_ms": 0.51814453125,
+          "device_gap_ms": 0.00428857421875,
+          "cpu_scope_ms": 0.146023,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            72.256,
+            441.6
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.5133759999999999,
+          "kernel_count": 2,
+          "device_span_ms": 0.51734423828125,
+          "device_gap_ms": 0.00396826171875,
+          "cpu_scope_ms": 0.139558,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            72.64,
+            440.736
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.512352,
+          "kernel_count": 2,
+          "device_span_ms": 0.5169599609375,
+          "device_gap_ms": 0.00460791015625,
+          "cpu_scope_ms": 0.14441800000000002,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            72.928,
+            439.424
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.511712,
+          "kernel_count": 2,
+          "device_span_ms": 0.51580810546875,
+          "device_gap_ms": 0.00409619140625,
+          "cpu_scope_ms": 0.14164400000000002,
+          "first_kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+          "kernel_durations_us": [
+            73.248,
+            438.464
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "row_index": 36,
+      "input_id": "h200_64_prefill_00000",
+      "group": "88-90",
+      "source_lane": "0",
+      "operator": "moe_gating_routing_topk",
+      "trace_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_20261030_01/train/moe/profiler_traces/profiler_trace_931e4fdb.json",
+      "trace_sha256": "20de23e2a14902aae1178da640a04085af80e8e262b31ea206adf550d02b203e",
+      "trace_bytes": 1094843,
+      "row_mapping": "Sequential single-GPU row order plus unique trace mtimes; operation counts checked; KERNEL_ONLY exact statistics also checked",
+      "original_summary": {
+        "min": 0.044224001467227936,
+        "max": 0.3431360125541687,
+        "mean": 0.05984960068017244,
+        "median": 0.04487999901175499,
+        "std": 0.0649929654700258,
+        "count": 20.0,
+        "kernel_count": 12.0
+      },
+      "original_cv": 1.0859381638540706,
+      "traced_kernel_stats": {
+        "count": 20,
+        "min": 0.026303999999999998,
+        "max": 0.027426000000000002,
+        "mean": 0.0267394,
+        "median": 0.026704,
+        "std": 0.000318288925349281,
+        "cv": 0.011903368263658908
+      },
+      "first_sample_ms": 0.026688,
+      "remaining_kernel_stats": {
+        "count": 19,
+        "min": 0.026303999999999998,
+        "max": 0.027426000000000002,
+        "mean": 0.026742105263157893,
+        "median": 0.02672,
+        "std": 0.00032633336115677527,
+        "cv": 0.012202979456757981
+      },
+      "traced_cpu_scope_stats": {
+        "count": 20,
+        "min": 0.339841,
+        "max": 0.42446,
+        "mean": 0.3638234,
+        "median": 0.358467,
+        "std": 0.020629007051722093,
+        "cv": 0.05670060543582983
+      },
+      "device_gap_stats": {
+        "count": 20,
+        "min": 0.01424169921875,
+        "max": 0.0156474609375,
+        "mean": 0.014867138671875,
+        "median": 0.014767578125,
+        "std": 0.00039285371586927377,
+        "cv": 0.02642429888761697
+      },
+      "calls": [
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026688,
+          "kernel_count": 12,
+          "device_span_ms": 0.0412158203125,
+          "device_gap_ms": 0.01452783203125,
+          "cpu_scope_ms": 0.42446,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.76,
+            0.704,
+            2.144,
+            2.368,
+            6.528,
+            1.728,
+            2.592,
+            1.952,
+            1.312,
+            1.952,
+            1.856,
+            1.792
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026398,
+          "kernel_count": 12,
+          "device_span_ms": 0.0412158203125,
+          "device_gap_ms": 0.01481787109375,
+          "cpu_scope_ms": 0.359107,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.249,
+            0.704,
+            2.143,
+            2.368,
+            6.592,
+            1.791,
+            2.591,
+            2.08,
+            1.216,
+            1.953,
+            1.983,
+            1.728
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026335,
+          "kernel_count": 12,
+          "device_span_ms": 0.040576171875000004,
+          "device_gap_ms": 0.01424169921875,
+          "cpu_scope_ms": 0.359311,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.568,
+            0.8,
+            2.048,
+            2.432,
+            6.528,
+            1.759,
+            2.657,
+            1.92,
+            1.12,
+            1.92,
+            1.855,
+            1.728
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026368,
+          "kernel_count": 12,
+          "device_span_ms": 0.04083203125,
+          "device_gap_ms": 0.0144638671875,
+          "cpu_scope_ms": 0.376167,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.44,
+            0.704,
+            2.144,
+            2.368,
+            6.368,
+            1.856,
+            2.816,
+            1.92,
+            1.248,
+            1.888,
+            1.856,
+            1.76
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026496,
+          "kernel_count": 12,
+          "device_span_ms": 0.04127978515625,
+          "device_gap_ms": 0.014783203125,
+          "cpu_scope_ms": 0.35107,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.408,
+            0.704,
+            2.144,
+            2.368,
+            6.56,
+            1.824,
+            2.656,
+            1.952,
+            1.312,
+            1.984,
+            1.824,
+            1.76
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026688,
+          "kernel_count": 12,
+          "device_span_ms": 0.041408203125,
+          "device_gap_ms": 0.014720214843750001,
+          "cpu_scope_ms": 0.373608,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.44,
+            0.704,
+            2.112,
+            2.368,
+            6.944,
+            1.824,
+            2.592,
+            2.016,
+            1.248,
+            1.792,
+            1.92,
+            1.728
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026303999999999998,
+          "kernel_count": 12,
+          "device_span_ms": 0.04076806640625,
+          "device_gap_ms": 0.0144638671875,
+          "cpu_scope_ms": 0.34287,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.536,
+            0.64,
+            2.112,
+            2.336,
+            6.624,
+            1.76,
+            2.624,
+            1.952,
+            1.248,
+            1.92,
+            1.824,
+            1.728
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026755,
+          "kernel_count": 12,
+          "device_span_ms": 0.042080078125,
+          "device_gap_ms": 0.0153251953125,
+          "cpu_scope_ms": 0.357827,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.408,
+            0.608,
+            2.113,
+            2.464,
+            6.752,
+            1.728,
+            2.657,
+            2.113,
+            1.12,
+            1.92,
+            2.144,
+            1.728
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026912,
+          "kernel_count": 12,
+          "device_span_ms": 0.04176025390625,
+          "device_gap_ms": 0.01484814453125,
+          "cpu_scope_ms": 0.391256,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.729,
+            0.64,
+            2.207,
+            2.368,
+            6.56,
+            1.824,
+            2.592,
+            1.984,
+            1.216,
+            2.112,
+            1.857,
+            1.823
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026784,
+          "kernel_count": 12,
+          "device_span_ms": 0.042080078125,
+          "device_gap_ms": 0.01529638671875,
+          "cpu_scope_ms": 0.35385500000000003,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.376,
+            0.704,
+            2.144,
+            2.464,
+            6.815,
+            1.92,
+            2.625,
+            2.048,
+            1.088,
+            1.984,
+            1.888,
+            1.728
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026751999999999998,
+          "kernel_count": 12,
+          "device_span_ms": 0.04118408203125,
+          "device_gap_ms": 0.0144326171875,
+          "cpu_scope_ms": 0.35043,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.856,
+            0.64,
+            2.016,
+            2.304,
+            6.752,
+            1.696,
+            2.656,
+            2.048,
+            1.088,
+            1.92,
+            1.984,
+            1.792
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026656,
+          "kernel_count": 12,
+          "device_span_ms": 0.041920410156250004,
+          "device_gap_ms": 0.01526416015625,
+          "cpu_scope_ms": 0.339841,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.216,
+            0.704,
+            2.08,
+            2.4,
+            6.912,
+            1.824,
+            2.752,
+            2.016,
+            1.248,
+            1.92,
+            1.856,
+            1.728
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026368,
+          "kernel_count": 12,
+          "device_span_ms": 0.0410244140625,
+          "device_gap_ms": 0.01465673828125,
+          "cpu_scope_ms": 0.400266,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.568,
+            0.608,
+            2.144,
+            2.304,
+            6.592,
+            1.792,
+            2.656,
+            1.92,
+            1.12,
+            1.984,
+            1.856,
+            1.824
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.027201,
+          "kernel_count": 12,
+          "device_span_ms": 0.04284814453125,
+          "device_gap_ms": 0.0156474609375,
+          "cpu_scope_ms": 0.354149,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.696,
+            0.64,
+            2.081,
+            2.367,
+            7.232,
+            1.76,
+            2.528,
+            2.047,
+            1.249,
+            1.952,
+            1.921,
+            1.728
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.027426000000000002,
+          "kernel_count": 12,
+          "device_span_ms": 0.04185693359375,
+          "device_gap_ms": 0.014430664062500001,
+          "cpu_scope_ms": 0.372786,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.76,
+            0.64,
+            2.08,
+            2.432,
+            6.751,
+            1.695,
+            2.848,
+            2.017,
+            1.728,
+            1.889,
+            1.857,
+            1.729
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026785,
+          "kernel_count": 12,
+          "device_span_ms": 0.0419521484375,
+          "device_gap_ms": 0.0151669921875,
+          "cpu_scope_ms": 0.361414,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.6,
+            0.767,
+            2.112,
+            2.337,
+            6.56,
+            1.792,
+            2.657,
+            2.048,
+            1.12,
+            1.92,
+            2.145,
+            1.727
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.026688,
+          "kernel_count": 12,
+          "device_span_ms": 0.04143994140625,
+          "device_gap_ms": 0.014751953125,
+          "cpu_scope_ms": 0.362449,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.472,
+            0.608,
+            2.112,
+            2.368,
+            6.848,
+            1.792,
+            2.656,
+            2.048,
+            1.152,
+            1.888,
+            1.952,
+            1.792
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.02672,
+          "kernel_count": 12,
+          "device_span_ms": 0.0420478515625,
+          "device_gap_ms": 0.015328125,
+          "cpu_scope_ms": 0.356149,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.632,
+            0.608,
+            2.08,
+            2.304,
+            6.56,
+            1.856,
+            2.592,
+            2.048,
+            1.248,
+            1.952,
+            2.08,
+            1.76
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.027264,
+          "kernel_count": 12,
+          "device_span_ms": 0.042015625,
+          "device_gap_ms": 0.014751464843750001,
+          "cpu_scope_ms": 0.343847,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.952,
+            0.864,
+            2.144,
+            2.432,
+            6.688,
+            1.824,
+            2.752,
+            1.984,
+            1.152,
+            1.952,
+            1.824,
+            1.696
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.0272,
+          "kernel_count": 12,
+          "device_span_ms": 0.0426240234375,
+          "device_gap_ms": 0.015424316406250001,
+          "cpu_scope_ms": 0.345606,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.856,
+            0.736,
+            2.144,
+            2.272,
+            6.624,
+            1.824,
+            3.104,
+            2.048,
+            1.088,
+            1.888,
+            1.92,
+            1.696
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "row_index": 18,
+      "input_id": "h200_32_prefill_00001",
+      "group": "88-90",
+      "source_lane": "0",
+      "operator": "moe_gating_linear",
+      "trace_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/profiler_traces/profiler_trace_7c43734e.json",
+      "trace_sha256": "260761119779569830c8f265f50c70d62bc775da57598ee328ef2cf8438c466a",
+      "trace_bytes": 991954,
+      "row_mapping": "Sequential single-GPU row order plus unique trace mtimes; operation counts checked; KERNEL_ONLY exact statistics also checked",
+      "original_summary": {
+        "min": 0.0030080000000000003,
+        "max": 0.0044480000000000006,
+        "mean": 0.00326095,
+        "median": 0.003104,
+        "std": 0.00040194794128095747,
+        "count": 20.0,
+        "kernel_count": 1.0
+      },
+      "original_cv": 0.12326099488828639,
+      "traced_kernel_stats": {
+        "count": 20,
+        "min": 0.0030080000000000003,
+        "max": 0.0044480000000000006,
+        "mean": 0.0032609500000000003,
+        "median": 0.003104,
+        "std": 0.00040194794128095747,
+        "cv": 0.12326099488828637
+      },
+      "first_sample_ms": 0.003648,
+      "remaining_kernel_stats": {
+        "count": 19,
+        "min": 0.0030080000000000003,
+        "max": 0.0044480000000000006,
+        "mean": 0.003240578947368421,
+        "median": 0.003104,
+        "std": 0.0004022012216722887,
+        "cv": 0.12411400191280773
+      },
+      "traced_cpu_scope_stats": {
+        "count": 20,
+        "min": 0.07338,
+        "max": 0.18384899999999998,
+        "mean": 0.0869574,
+        "median": 0.0794365,
+        "std": 0.023630369145233424,
+        "cv": 0.271746500530529
+      },
+      "device_gap_stats": {
+        "count": 20,
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "cv": null
+      },
+      "calls": [
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003648,
+          "kernel_count": 1,
+          "device_span_ms": 0.00364794921875,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.108434,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.648
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0031360000000000003,
+          "kernel_count": 1,
+          "device_span_ms": 0.00313623046875,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.092615,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.136
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003104,
+          "kernel_count": 1,
+          "device_span_ms": 0.00310400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.08465,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.104
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003072,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307177734375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.07805,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.072
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0030080000000000003,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030078125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.18384899999999998,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.008
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003073,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030732421875000002,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.082276,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.073
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0032,
+          "kernel_count": 1,
+          "device_span_ms": 0.0032001953125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.0824,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.2
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003072,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307177734375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.083151,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.072
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003169,
+          "kernel_count": 1,
+          "device_span_ms": 0.0031689453125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.07923999999999999,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.169
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0030710000000000004,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307080078125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.07338,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.071
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003104,
+          "kernel_count": 1,
+          "device_span_ms": 0.00310400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.079633,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.104
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003104,
+          "kernel_count": 1,
+          "device_span_ms": 0.00310400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.075947,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.104
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003072,
+          "kernel_count": 1,
+          "device_span_ms": 0.00307177734375,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.075609,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.072
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0032,
+          "kernel_count": 1,
+          "device_span_ms": 0.0032001953125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.092239,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.2
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.003137,
+          "kernel_count": 1,
+          "device_span_ms": 0.00313720703125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.085738,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.137
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0030080000000000003,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030078125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.075739,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.008
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0044480000000000006,
+          "kernel_count": 1,
+          "device_span_ms": 0.0044482421875,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.078268,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            4.448
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.004353,
+          "kernel_count": 1,
+          "device_span_ms": 0.0043530273437500005,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.075098,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            4.353
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.0032,
+          "kernel_count": 1,
+          "device_span_ms": 0.0032001953125,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.077761,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.2
+          ]
+        },
+        {
+          "operator": "moe_gating_linear",
+          "kernel_ms": 0.00304,
+          "kernel_count": 1,
+          "device_span_ms": 0.0030400390625,
+          "device_gap_ms": 0.0,
+          "cpu_scope_ms": 0.075071,
+          "first_kernel": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+          "kernel_durations_us": [
+            3.04
+          ]
+        }
+      ]
+    },
+    {
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "row_index": 18,
+      "input_id": "h200_32_prefill_00001",
+      "group": "88-90",
+      "source_lane": "0",
+      "operator": "moe_gating_routing_topk",
+      "trace_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/profiler_traces/profiler_trace_7c43734e.json",
+      "trace_sha256": "260761119779569830c8f265f50c70d62bc775da57598ee328ef2cf8438c466a",
+      "trace_bytes": 991954,
+      "row_mapping": "Sequential single-GPU row order plus unique trace mtimes; operation counts checked; KERNEL_ONLY exact statistics also checked",
+      "original_summary": {
+        "min": 0.014143000000000001,
+        "max": 0.015006,
+        "mean": 0.014551600000000001,
+        "median": 0.014544499999999998,
+        "std": 0.00024334921409365577,
+        "count": 20.0,
+        "kernel_count": 12.0
+      },
+      "original_cv": 0.01672319291993016,
+      "traced_kernel_stats": {
+        "count": 20,
+        "min": 0.014143000000000001,
+        "max": 0.015006,
+        "mean": 0.0145516,
+        "median": 0.014544499999999998,
+        "std": 0.00024334921409365572,
+        "cv": 0.01672319291993016
+      },
+      "first_sample_ms": 0.014238,
+      "remaining_kernel_stats": {
+        "count": 19,
+        "min": 0.014143000000000001,
+        "max": 0.015006,
+        "mean": 0.014568105263157894,
+        "median": 0.014558,
+        "std": 0.00023851026563736062,
+        "cv": 0.016372085547771455
+      },
+      "traced_cpu_scope_stats": {
+        "count": 20,
+        "min": 0.300484,
+        "max": 0.368044,
+        "mean": 0.3149734,
+        "median": 0.311695,
+        "std": 0.014654984928003168,
+        "cv": 0.04652769068119139
+      },
+      "device_gap_stats": {
+        "count": 20,
+        "min": 0.17923193359375,
+        "max": 0.25571142578125,
+        "mean": 0.21277255859375,
+        "median": 0.21497680664062502,
+        "std": 0.016787277372876608,
+        "cv": 0.07889775581882634
+      },
+      "calls": [
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014238,
+          "kernel_count": 12,
+          "device_span_ms": 0.26995019531250003,
+          "device_gap_ms": 0.25571142578125,
+          "cpu_scope_ms": 0.368044,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.279,
+            0.64,
+            1.248,
+            1.344,
+            1.44,
+            1.152,
+            1.824,
+            0.96,
+            0.832,
+            1.056,
+            1.408,
+            1.055
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014274000000000002,
+          "kernel_count": 12,
+          "device_span_ms": 0.23555078125,
+          "device_gap_ms": 0.22127636718750002,
+          "cpu_scope_ms": 0.316421,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.12,
+            0.64,
+            1.312,
+            1.344,
+            1.504,
+            1.312,
+            1.824,
+            1.089,
+            0.832,
+            1.089,
+            1.152,
+            1.056
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014143000000000001,
+          "kernel_count": 12,
+          "device_span_ms": 0.2330869140625,
+          "device_gap_ms": 0.21894384765625,
+          "cpu_scope_ms": 0.312262,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.088,
+            0.608,
+            1.344,
+            1.376,
+            1.44,
+            1.119,
+            1.952,
+            1.089,
+            0.832,
+            1.023,
+            1.312,
+            0.96
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014495000000000001,
+          "kernel_count": 12,
+          "device_span_ms": 0.22819140625,
+          "device_gap_ms": 0.21369677734375,
+          "cpu_scope_ms": 0.307055,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.152,
+            0.768,
+            1.28,
+            1.312,
+            1.504,
+            1.152,
+            2.08,
+            1.056,
+            0.831,
+            1.088,
+            1.152,
+            1.12
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014207000000000001,
+          "kernel_count": 12,
+          "device_span_ms": 0.24518310546875,
+          "device_gap_ms": 0.2309765625,
+          "cpu_scope_ms": 0.333141,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.28,
+            0.64,
+            1.215,
+            1.344,
+            1.536,
+            1.151,
+            1.889,
+            0.96,
+            0.864,
+            1.088,
+            1.152,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014558,
+          "kernel_count": 12,
+          "device_span_ms": 0.232287109375,
+          "device_gap_ms": 0.21772802734375,
+          "cpu_scope_ms": 0.31013799999999997,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.12,
+            0.64,
+            1.407,
+            1.375,
+            1.44,
+            1.248,
+            1.888,
+            1.184,
+            0.832,
+            1.056,
+            1.184,
+            1.184
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014530999999999999,
+          "kernel_count": 12,
+          "device_span_ms": 0.23414404296875,
+          "device_gap_ms": 0.21961376953125,
+          "cpu_scope_ms": 0.314893,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.089,
+            0.609,
+            1.215,
+            1.345,
+            1.44,
+            1.152,
+            2.304,
+            1.152,
+            0.832,
+            1.088,
+            1.152,
+            1.153
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014626,
+          "kernel_count": 12,
+          "device_span_ms": 0.22796826171875,
+          "device_gap_ms": 0.21334228515625,
+          "cpu_scope_ms": 0.314672,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.185,
+            0.705,
+            1.28,
+            1.376,
+            1.408,
+            1.152,
+            1.952,
+            1.152,
+            0.896,
+            1.216,
+            1.184,
+            1.12
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014497,
+          "kernel_count": 12,
+          "device_span_ms": 0.21727978515625002,
+          "device_gap_ms": 0.20278271484375002,
+          "cpu_scope_ms": 0.314683,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.089,
+            0.705,
+            1.375,
+            1.344,
+            1.44,
+            1.184,
+            1.952,
+            1.024,
+            0.896,
+            1.056,
+            1.28,
+            1.152
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014653000000000001,
+          "kernel_count": 12,
+          "device_span_ms": 0.19884716796875002,
+          "device_gap_ms": 0.1841943359375,
+          "cpu_scope_ms": 0.301425,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.183,
+            0.704,
+            1.216,
+            1.343,
+            1.535,
+            1.184,
+            1.952,
+            1.088,
+            0.96,
+            1.088,
+            1.152,
+            1.248
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014782,
+          "kernel_count": 12,
+          "device_span_ms": 0.22428710937500002,
+          "device_gap_ms": 0.20950537109375,
+          "cpu_scope_ms": 0.30870800000000004,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.088,
+            0.8,
+            1.28,
+            1.375,
+            1.472,
+            1.215,
+            2.08,
+            1.184,
+            0.928,
+            1.088,
+            1.184,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.015006,
+          "kernel_count": 12,
+          "device_span_ms": 0.21011083984375,
+          "device_gap_ms": 0.19510498046875,
+          "cpu_scope_ms": 0.307157,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.28,
+            0.704,
+            1.247,
+            1.312,
+            1.503,
+            1.28,
+            2.048,
+            1.248,
+            0.928,
+            1.056,
+            1.184,
+            1.216
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014655,
+          "kernel_count": 12,
+          "device_span_ms": 0.19388671875,
+          "device_gap_ms": 0.17923193359375,
+          "cpu_scope_ms": 0.301245,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.088,
+            0.704,
+            1.216,
+            1.409,
+            1.856,
+            1.184,
+            1.92,
+            1.023,
+            0.895,
+            1.12,
+            1.152,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014304,
+          "kernel_count": 12,
+          "device_span_ms": 0.24598388671875002,
+          "device_gap_ms": 0.2316796875,
+          "cpu_scope_ms": 0.33169600000000005,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.184,
+            0.703,
+            1.248,
+            1.376,
+            1.472,
+            1.184,
+            1.888,
+            1.152,
+            0.864,
+            1.024,
+            1.153,
+            1.056
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014334,
+          "kernel_count": 12,
+          "device_span_ms": 0.23510205078125002,
+          "device_gap_ms": 0.22076806640625,
+          "cpu_scope_ms": 0.312828,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.087,
+            0.704,
+            1.248,
+            1.344,
+            1.44,
+            1.216,
+            1.856,
+            1.152,
+            0.896,
+            1.056,
+            1.184,
+            1.151
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014848000000000002,
+          "kernel_count": 12,
+          "device_span_ms": 0.21302392578125,
+          "device_gap_ms": 0.19817578125000002,
+          "cpu_scope_ms": 0.307666,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.12,
+            0.704,
+            1.344,
+            1.376,
+            1.504,
+            1.28,
+            2.144,
+            1.024,
+            0.96,
+            0.992,
+            1.28,
+            1.12
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014946,
+          "kernel_count": 12,
+          "device_span_ms": 0.23516796875,
+          "device_gap_ms": 0.22022216796875,
+          "cpu_scope_ms": 0.311128,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.28,
+            0.736,
+            1.409,
+            1.344,
+            1.472,
+            1.216,
+            2.016,
+            1.216,
+            0.896,
+            1.088,
+            1.153,
+            1.12
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014496,
+          "kernel_count": 12,
+          "device_span_ms": 0.230751953125,
+          "device_gap_ms": 0.2162568359375,
+          "cpu_scope_ms": 0.310692,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.088,
+            0.704,
+            1.248,
+            1.376,
+            1.504,
+            1.216,
+            1.92,
+            1.152,
+            0.896,
+            1.088,
+            1.216,
+            1.088
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014622,
+          "kernel_count": 12,
+          "device_span_ms": 0.21417626953125,
+          "device_gap_ms": 0.19955419921875,
+          "cpu_scope_ms": 0.31513,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.088,
+            0.735,
+            1.504,
+            1.375,
+            1.44,
+            1.184,
+            1.952,
+            1.12,
+            0.896,
+            1.056,
+            1.152,
+            1.12
+          ]
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "kernel_ms": 0.014817,
+          "kernel_count": 12,
+          "device_span_ms": 0.22150390625,
+          "device_gap_ms": 0.20668603515625,
+          "cpu_scope_ms": 0.300484,
+          "first_kernel": "void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul> >(int, at::native::AUnaryFunctor<long, long, long, at::native::binary_internal::MulFunctor<long> >, std::array<char*, 2ul>)",
+          "kernel_durations_us": [
+            1.12,
+            0.705,
+            1.344,
+            1.344,
+            1.472,
+            1.216,
+            2.016,
+            1.024,
+            1.12,
+            1.088,
+            1.184,
+            1.184
+          ]
+        }
+      ]
+    }
+  ]
+}

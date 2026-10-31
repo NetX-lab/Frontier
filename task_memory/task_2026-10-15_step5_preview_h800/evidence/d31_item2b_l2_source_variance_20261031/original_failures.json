@@ -1,0 +1,101 @@
+[
+  {
+    "original_observation": {
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "row_index": 7,
+      "operator": "final_residual",
+      "num_tokens": 2,
+      "cv": 0.1817847430381786,
+      "samples": 20.0,
+      "median_ms": 0.001184,
+      "kernel_count": 1.0,
+      "candidate": false,
+      "reasons": [
+        "cv"
+      ]
+    },
+    "original_ledger_index_zero_based": 199,
+    "ledger_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observations.json",
+    "ledger_sha256": "ffbf8b0979b21f141ded09005230a990dd7f9966393c0c1320f28809f2d37d93",
+    "original_csv_sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292",
+    "original_csv_receipt": {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292",
+      "bytes": 4173698,
+      "rows": 18,
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY"
+    },
+    "recovered_trace_sha256": "0e460abfe06891368b121e9906c0c414ad24d63b6601f7ff9c9ea48baf431d89",
+    "original_failure": "CV exceeds unchanged 0.05 admission gate; original rejected observation remains rejected."
+  },
+  {
+    "original_observation": {
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "row_index": 6,
+      "operator": "post_attention_layernorm",
+      "num_tokens": 4,
+      "cv": 0.1555642823344609,
+      "samples": 20.0,
+      "median_ms": 0.0017439999999999999,
+      "kernel_count": 1.0,
+      "candidate": false,
+      "reasons": [
+        "cv"
+      ]
+    },
+    "original_ledger_index_zero_based": 196,
+    "ledger_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observations.json",
+    "ledger_sha256": "ffbf8b0979b21f141ded09005230a990dd7f9966393c0c1320f28809f2d37d93",
+    "original_csv_sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292",
+    "original_csv_receipt": {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292",
+      "bytes": 4173698,
+      "rows": 18,
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY"
+    },
+    "recovered_trace_sha256": "86316568d119519e9c505f89c558f14fe145d120ae5fc9af9bfe46e54b0df583",
+    "original_failure": "CV exceeds unchanged 0.05 admission gate; original rejected observation remains rejected."
+  },
+  {
+    "original_observation": {
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "row_index": 1,
+      "operator": "input_layernorm",
+      "num_tokens": 1,
+      "cv": 0.11814694904087349,
+      "samples": 20.0,
+      "median_ms": 0.002016,
+      "kernel_count": 1.0,
+      "candidate": false,
+      "reasons": [
+        "cv"
+      ]
+    },
+    "original_ledger_index_zero_based": 33,
+    "ledger_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observations.json",
+    "ledger_sha256": "ffbf8b0979b21f141ded09005230a990dd7f9966393c0c1320f28809f2d37d93",
+    "original_csv_sha256": "ddff30867b00848f2d4b6856730bcdff7257073b3125f3ccbef624b503d3a8fa",
+    "original_csv_receipt": {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "sha256": "ddff30867b00848f2d4b6856730bcdff7257073b3125f3ccbef624b503d3a8fa",
+      "bytes": 930046,
+      "rows": 4,
+      "expected_rows": 4,
+      "method": "KERNEL_ONLY"
+    },
+    "recovered_trace_sha256": "0c6bf33edb167cc338989026e6c901f7c92e342f4a246d0f0f32c4e1ce23902d",
+    "original_failure": "CV exceeds unchanged 0.05 admission gate; original rejected observation remains rejected."
+  }
+]

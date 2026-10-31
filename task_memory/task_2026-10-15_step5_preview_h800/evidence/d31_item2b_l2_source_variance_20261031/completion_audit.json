@@ -1,0 +1,32 @@
+{
+  "status": "ASSIGNED_REPORT_AND_EVIDENCE_COMPLETE",
+  "report": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_l2_source_variance.md",
+  "python": "3.10.6",
+  "recorded_trace_files": 3,
+  "recorded_trace_bytes": 1382327,
+  "actual_target_csv_rows": 60,
+  "original_scope_samples": 303,
+  "outlier_neighborhoods": 9,
+  "original_statistic_fields_matched": 105,
+  "all_original_targets_still_rejected": true,
+  "stderr_file_bytes": {
+    "remote_trace_inventory_stderr.txt": 0,
+    "remote_selected_trace_hashes_stderr.txt": 0,
+    "recovery_stderr.txt": 0,
+    "profiler_trace_f27be4e9_recovery_stderr.txt": 0,
+    "profiler_trace_ca232908_recovery_stderr.txt": 0,
+    "profiler_trace_fbb99f4c_recovery_stderr.txt": 0,
+    "sample_extraction_stderr.txt": 0,
+    "neighborhood_stderr.txt": 0,
+    "completion_stderr.txt": 0
+  },
+  "raw_or_producer_reexecution_during_finalization": false,
+  "durable_write_scope": [
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_l2_source_variance.md",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_source_variance_20261031"
+  ],
+  "preservation_evidence": "prior_design_preservation.json; finalization has zero write operations outside the declared scope",
+  "underlying_cause": "UNKNOWN",
+  "supported_intervention": null,
+  "l2_execution_released": false
+}

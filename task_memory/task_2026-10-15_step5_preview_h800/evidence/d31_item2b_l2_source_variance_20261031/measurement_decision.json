@@ -1,0 +1,145 @@
+{
+  "date": "2026-10-31",
+  "scope": "D31 Item 2b exact original linear source variance; Mill F001 prerequisite",
+  "original_failures": [
+    {
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "row_index": 7,
+      "operator": "final_residual",
+      "num_tokens": 2,
+      "cv": 0.1817847430381786,
+      "samples": 20.0,
+      "median_ms": 0.001184,
+      "kernel_count": 1.0,
+      "candidate": false,
+      "reasons": [
+        "cv"
+      ],
+      "original_ledger_index_zero_based": 199
+    },
+    {
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "row_index": 6,
+      "operator": "post_attention_layernorm",
+      "num_tokens": 4,
+      "cv": 0.1555642823344609,
+      "samples": 20.0,
+      "median_ms": 0.0017439999999999999,
+      "kernel_count": 1.0,
+      "candidate": false,
+      "reasons": [
+        "cv"
+      ],
+      "original_ledger_index_zero_based": 196
+    },
+    {
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "row_index": 1,
+      "operator": "input_layernorm",
+      "num_tokens": 1,
+      "cv": 0.11814694904087349,
+      "samples": 20.0,
+      "median_ms": 0.002016,
+      "kernel_count": 1.0,
+      "candidate": false,
+      "reasons": [
+        "cv"
+      ],
+      "original_ledger_index_zero_based": 33
+    }
+  ],
+  "recovery_files": 3,
+  "recovery_bytes": 1382327,
+  "actual_target_samples": 60,
+  "confirmed_attribution": "The original CV is reproduced by recorded durations of a single correlated CUDA kernel per call. Count, name, grid, block, registers, shared memory, device, context and stream are constant within each target. CPU scope, launch duration, preceding L2 work and launch-to-start waiting are excluded from the KERNEL_ONLY statistic.",
+  "underlying_cause": "UNKNOWN",
+  "ruled_out_explanations": [
+    "Accidental addition of CPU scope or queue waiting to the original KO duration.",
+    "A varying number of kernels or recorded launch geometry at the target.",
+    "A failure explained only by the first traced call.",
+    "A uniform multiplicative slowdown of every adjacent non-embedding scope in the target maximum repeat."
+  ],
+  "unresolved": [
+    "Transient GPU resource contention or clock/device state within an individual kernel.",
+    "Profiler duration-recording variability versus physical execution-time variability.",
+    "Original linear CUDA_EVENT sample attribution: samples were not persisted."
+  ],
+  "evidence_based_producer_timer_l2_intervention": null,
+  "measurement_decision": "WITHHOLD_ALL_THREE_PLANNED_L2_INVOCATIONS; NO_REPAIR_OR_ADMISSION_SUPPORTED",
+  "withheld_subsets": [
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "widths": [
+        1
+      ]
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "widths": [
+        1,
+        2,
+        4,
+        8,
+        40,
+        48
+      ]
+    }
+  ],
+  "smallest_future_diagnostic": {
+    "status": "PROPOSAL_ONLY_NOT_EXECUTION_READY_NOT_RUN",
+    "hypothesis": "The exceptional DECODE TP1 width2 final_residual duration occurs during overlapping GPU execution from another context, rather than solely within the producer's single observed stream.",
+    "why_this_case": "It is the largest representative max/median excursion (1.8648648648648651), and its one maximum accounts for 90.02624882778607% of squared deviations. Same-repeat adjacent scopes do not share that excursion.",
+    "input": {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "producer_profile_method": "record_function",
+      "tp_plan": [
+        1
+      ],
+      "num_tokens": [
+        2
+      ],
+      "max_num_tokens": 2
+    },
+    "boundaries": "Use existing TP and exact-token selections and the original model, inference context, untraced 20-repeat priming forward, synchronization, traced 20-repeat forward, native BF16 callables, all five TP1 scopes and the original per-repeat L2 eviction. Do not isolate the residual kernel or add event/synchronization/eviction changes. The narrower preceding-width history makes this a diagnostic, not reproduction of the entire original sweep.",
+    "new_evidence_required": "Read-only all-context GPU kernel activity with timestamp resolution and complete coverage adequate to resolve each approximately 1-3 us target interval; join it to every original-form target launch/correlation and preceding L2 neighborhood. Retain all 20 durations and honest fresh runtime facts. A process-only trace or millisecond utilization/clock polling is insufficient for this discriminator.",
+    "outcomes": {
+      "overlap_at_long_intervals": "Supports temporal contention as a candidate; overlap alone does not prove causation or justify a repair/admission. Record normal-call overlap too before deciding any separately reviewed controlled measurement.",
+      "long_kernel_with_complete_coverage_and_no_overlap": "Excludes overlapping other-context kernel execution as the explanation for that captured long call; clock/device state and profiler recording remain UNKNOWN.",
+      "no_long_call_or_incomplete_coverage": "INCONCLUSIVE. Stop after this bounded diagnostic; do not launch retries to obtain a favorable result or interpret a quiet run as a causal explanation."
+    },
+    "prerequisite": "An already available read-only capture path must first be shown to provide the required all-context interval coverage without changes to producer/timer/L2. No such path was established in this authorized CPU/SSH sidecar. If unavailable, preserve the hold; do not build generalized tooling or substitute an unchanged retry.",
+    "execution_authorized_by_this_report": false,
+    "repair_or_qualification_release": false
+  },
+  "no_gpu_or_platform_operation": true,
+  "no_new_download_after_three_original_traces": true,
+  "no_fit_query_fidelity_cache_or_full_stage_check_repeated": true,
+  "raw_candidates_and_active_caches_unchanged": true,
+  "original_ce_samples_synthesized": false,
+  "source_timing_gating_used_as_linear_equivalent": false,
+  "prior_design_preservation": {
+    "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/design_2026-10-31_item2b_l2_missing_widths.md",
+    "sha256": "7dadacc84436a0cd4ea98ab77ccc3a214b2ed9252ffcd0c99518d633d640d5ae",
+    "equals_completed_design_index": true,
+    "prior_design_or_evidence_writes_by_this_sidecar": 0
+  },
+  "price_publication": false,
+  "routing_switch": false,
+  "stage_or_commit": false
+}

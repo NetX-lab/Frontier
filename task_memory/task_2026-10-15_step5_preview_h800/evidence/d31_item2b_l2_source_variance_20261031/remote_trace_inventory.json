@@ -1,0 +1,124 @@
+{
+  "prefill": {
+    "directory": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces",
+    "files": [
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_065eb422.json",
+        "bytes": 486337,
+        "mtime_ns": 1793419642655425842
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_fbb99f4c.json",
+        "bytes": 460342,
+        "mtime_ns": 1793419643191970449
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_015421da.json",
+        "bytes": 1351808,
+        "mtime_ns": 1793419644166748845
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_afb8c862.json",
+        "bytes": 1342133,
+        "mtime_ns": 1793419644620910481
+      }
+    ],
+    "unique_mtimes": true
+  },
+  "decode": {
+    "directory": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces",
+    "files": [
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_ff23fa3d.json",
+        "bytes": 486251,
+        "mtime_ns": 1793419692588896441
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_4284ab2a.json",
+        "bytes": 486755,
+        "mtime_ns": 1793419692803546960
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_8e7f81d2.json",
+        "bytes": 486713,
+        "mtime_ns": 1793419693020084659
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_fddce517.json",
+        "bytes": 487302,
+        "mtime_ns": 1793419693239012448
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_2b72fb4e.json",
+        "bytes": 461036,
+        "mtime_ns": 1793419693520514302
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_98aa509e.json",
+        "bytes": 461002,
+        "mtime_ns": 1793419693771383802
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_ca232908.json",
+        "bytes": 461005,
+        "mtime_ns": 1793419694017971471
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_f27be4e9.json",
+        "bytes": 460980,
+        "mtime_ns": 1793419694235413405
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_4ae06c5c.json",
+        "bytes": 461012,
+        "mtime_ns": 1793419694466947049
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_96d8c8d3.json",
+        "bytes": 1370502,
+        "mtime_ns": 1793419695442519915
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_a9a7ba6a.json",
+        "bytes": 1371803,
+        "mtime_ns": 1793419695886556645
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_4badbaf2.json",
+        "bytes": 1371756,
+        "mtime_ns": 1793419696333428568
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_9d885452.json",
+        "bytes": 1371543,
+        "mtime_ns": 1793419696776418538
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_45e01d71.json",
+        "bytes": 1345235,
+        "mtime_ns": 1793419697212966632
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_b61a04b1.json",
+        "bytes": 1345005,
+        "mtime_ns": 1793419697680847698
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_3c813c1a.json",
+        "bytes": 1346995,
+        "mtime_ns": 1793419698112304076
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_376722d2.json",
+        "bytes": 1346969,
+        "mtime_ns": 1793419698529279679
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_a96af229.json",
+        "bytes": 1346840,
+        "mtime_ns": 1793419699083086501
+      }
+    ],
+    "unique_mtimes": true
+  }
+}

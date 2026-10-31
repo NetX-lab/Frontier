@@ -1,0 +1,170 @@
+[
+  {
+    "role": "DECODE",
+    "width": 2,
+    "operator": "final_residual",
+    "trace": "/data/ycfeng/tmp/d31_l2_source_variance_20261031_01/profiler_trace_f27be4e9.json",
+    "target_max_index": 4,
+    "kernel_us_at_max": 2.208,
+    "kernel_median_us": 1.184,
+    "kernel_max_over_median": 1.8648648648648651,
+    "max_sample_share_of_squared_deviation": 0.9002624882778607,
+    "diagnostic_cv_excluding_first": 0.18564353065537118,
+    "count_kernel_name_launch_geometry_stable": true,
+    "kernel_launch_signature": {
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "context": 1,
+      "device": 0,
+      "grid": [
+        8,
+        1,
+        1
+      ],
+      "name": "_add_fp32",
+      "registers per thread": 31,
+      "shared memory": 4096,
+      "stream": 13
+    },
+    "cpu_scope_at_max_us": 50.802,
+    "cpu_scope_median_us": 48.0415,
+    "launch_duration_at_max_us": 3.774,
+    "launch_duration_median_us": 3.5555000000000003,
+    "launch_duration_max_us": 4.687,
+    "launch_duration_max_index": 0,
+    "launch_to_start_at_max_us": 660.51513671875,
+    "launch_to_start_first_last_us": [
+      6.90478515625,
+      3423.9990234375
+    ],
+    "l2_copy_at_max_us": 278.049,
+    "l2_copy_median_us": 277.6,
+    "l2_reduce_at_max_us": 244.673,
+    "l2_reduce_median_us": 238.208,
+    "l2_span_at_max_us": 526.65673828125,
+    "l2_span_median_us": 519.79248046875,
+    "l2_span_min_max_us": [
+      515.1689453125,
+      526.65673828125
+    ],
+    "l2_duration_spike_coincides_with_target_max": true,
+    "all_l2_and_target_on_one_stream": true,
+    "underlying_cause": "UNKNOWN",
+    "confirmed_discriminator": "Original variance is in a single CUDA kernel duration, with constant count/name/launch geometry; host scope and queue waiting are not added to the KERNEL_ONLY statistic."
+  },
+  {
+    "role": "DECODE",
+    "width": 4,
+    "operator": "post_attention_layernorm",
+    "trace": "/data/ycfeng/tmp/d31_l2_source_variance_20261031_01/profiler_trace_ca232908.json",
+    "target_max_index": 16,
+    "kernel_us_at_max": 2.88,
+    "kernel_median_us": 1.744,
+    "kernel_max_over_median": 1.6513761467889907,
+    "max_sample_share_of_squared_deviation": 0.787294590304524,
+    "diagnostic_cv_excluding_first": 0.1569687791962938,
+    "count_kernel_name_launch_geometry_stable": true,
+    "kernel_launch_signature": {
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "context": 1,
+      "device": 0,
+      "grid": [
+        4,
+        1,
+        1
+      ],
+      "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+      "registers per thread": 78,
+      "shared memory": 16,
+      "stream": 13
+    },
+    "cpu_scope_at_max_us": 68.52,
+    "cpu_scope_median_us": 68.5535,
+    "launch_duration_at_max_us": 4.54,
+    "launch_duration_median_us": 4.4135,
+    "launch_duration_max_us": 5.664,
+    "launch_duration_max_index": 0,
+    "launch_to_start_at_max_us": 2929.486328125,
+    "launch_to_start_first_last_us": [
+      96.76806640625,
+      3473.259765625
+    ],
+    "l2_copy_at_max_us": 278.081,
+    "l2_copy_median_us": 277.3445,
+    "l2_reduce_at_max_us": 235.265,
+    "l2_reduce_median_us": 236.6405,
+    "l2_span_at_max_us": 517.44140625,
+    "l2_span_median_us": 517.45703125,
+    "l2_span_min_max_us": [
+      514.94384765625,
+      524.76904296875
+    ],
+    "l2_duration_spike_coincides_with_target_max": false,
+    "all_l2_and_target_on_one_stream": true,
+    "underlying_cause": "UNKNOWN",
+    "confirmed_discriminator": "Original variance is in a single CUDA kernel duration, with constant count/name/launch geometry; host scope and queue waiting are not added to the KERNEL_ONLY statistic."
+  },
+  {
+    "role": "PREFILL",
+    "width": 1,
+    "operator": "input_layernorm",
+    "trace": "/data/ycfeng/tmp/d31_l2_source_variance_20261031_01/profiler_trace_fbb99f4c.json",
+    "target_max_index": 1,
+    "kernel_us_at_max": 2.944,
+    "kernel_median_us": 2.016,
+    "kernel_max_over_median": 1.4603174603174602,
+    "max_sample_share_of_squared_deviation": 0.7107280989939012,
+    "diagnostic_cv_excluding_first": 0.12112754236973826,
+    "count_kernel_name_launch_geometry_stable": true,
+    "kernel_launch_signature": {
+      "block": [
+        128,
+        1,
+        1
+      ],
+      "context": 1,
+      "device": 0,
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+      "registers per thread": 80,
+      "shared memory": 16,
+      "stream": 13
+    },
+    "cpu_scope_at_max_us": 94.176,
+    "cpu_scope_median_us": 74.13499999999999,
+    "launch_duration_at_max_us": 5.675,
+    "launch_duration_median_us": 4.7905,
+    "launch_duration_max_us": 7.698,
+    "launch_duration_max_index": 0,
+    "launch_to_start_at_max_us": 332.52880859375,
+    "launch_to_start_first_last_us": [
+      266.72021484375,
+      3531.47412109375
+    ],
+    "l2_copy_at_max_us": 282.079,
+    "l2_copy_median_us": 282.0145,
+    "l2_reduce_at_max_us": 231.071,
+    "l2_reduce_median_us": 234.703,
+    "l2_span_at_max_us": 517.27783203125,
+    "l2_span_median_us": 521.16650390625,
+    "l2_span_min_max_us": [
+      516.9580078125,
+      528.63818359375
+    ],
+    "l2_duration_spike_coincides_with_target_max": false,
+    "all_l2_and_target_on_one_stream": true,
+    "underlying_cause": "UNKNOWN",
+    "confirmed_discriminator": "Original variance is in a single CUDA kernel duration, with constant count/name/launch geometry; host scope and queue waiting are not added to the KERNEL_ONLY statistic."
+  }
+]

@@ -1,0 +1,28 @@
+{
+  "checked_at_utc": "2026-10-31T05:10:18.162540+00:00",
+  "status": "PASS",
+  "scope": "Current reviewed documents and preserved original evidence indexes",
+  "original_design_sha256": "7dadacc84436a0cd4ea98ab77ccc3a214b2ed9252ffcd0c99518d633d640d5ae",
+  "original_design_index_is_before_F001_F002_application": true,
+  "mapping_evidence_matches_original_index": 24,
+  "raw_attribution_evidence_matches_index": 41,
+  "artifacts": [
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/design_2026-10-31_item2b_l2_missing_widths.md",
+      "bytes": 20501,
+      "sha256": "ccc9774efb2b5b929e16341d1f2bbbf330fd43fd4fa876029d44477f2885e161"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-31_item2b_l2_missing_widths.md",
+      "bytes": 12721,
+      "sha256": "9ff891242e03ce1ab2a701498647f1ec97efd8ce8d8fb61ebb1c407ff68ad423"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_item2b_l2_source_variance.md",
+      "bytes": 21017,
+      "sha256": "2dbcae3a603d44dcc16e51ecfe1926081b13f21eff5fdac1d43ba2ee4cdf555c"
+    }
+  ],
+  "measurement_decision": "UNKNOWN; no timer/L2/producer intervention; all three L2 invocations remain withheld",
+  "source_or_measurement_reruns": 0
+}

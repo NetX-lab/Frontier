@@ -1,0 +1,1074 @@
+{
+  "h200_32:DECODE:KERNEL_ONLY:1": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_32",
+    "first_by_live_state": {
+      "active_unpadded": {
+        "forward_group_id": 5,
+        "gathered_physical_rows": 2,
+        "graph_mode": "FULL",
+        "input_index": 2,
+        "live_rows": 1,
+        "moe_input_id": "h200_32_decode_00002",
+        "physical_rows": 1,
+        "request_ids": [
+          0
+        ],
+        "source_batch_id": 16955,
+        "source_forwards_jsonl_index": 13,
+        "source_frame": {
+          "context_lens": [
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 1,
+          "query_lens": [
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      },
+      "dummy": {
+        "forward_group_id": 0,
+        "gathered_physical_rows": 2,
+        "graph_mode": "FULL",
+        "input_index": 0,
+        "live_rows": 0,
+        "moe_input_id": "h200_32_decode_00000",
+        "physical_rows": 1,
+        "request_ids": [],
+        "source_batch_id": 1413,
+        "source_forwards_jsonl_index": 2,
+        "source_frame": {
+          "context_lens": [],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 1,
+          "query_lens": [],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "FULL": 224
+    },
+    "lane_occurrences": 224,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 1,
+    "role": "DECODE",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/decode_inputs.json.gz"
+  },
+  "h200_32:DECODE:KERNEL_ONLY:2": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_32",
+    "first_by_live_state": {
+      "active_padded": {
+        "forward_group_id": 71,
+        "gathered_physical_rows": 4,
+        "graph_mode": "FULL",
+        "input_index": 68,
+        "live_rows": 1,
+        "moe_input_id": "h200_32_decode_00068",
+        "physical_rows": 2,
+        "request_ids": [
+          1
+        ],
+        "source_batch_id": 143825,
+        "source_forwards_jsonl_index": 103,
+        "source_frame": {
+          "context_lens": [
+            6177
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 2,
+          "query_lens": [
+            1
+          ],
+          "source_lane_id": 1
+        },
+        "source_lane_id": 1
+      },
+      "active_unpadded": {
+        "forward_group_id": 71,
+        "gathered_physical_rows": 4,
+        "graph_mode": "FULL",
+        "input_index": 68,
+        "live_rows": 2,
+        "moe_input_id": "h200_32_decode_00068",
+        "physical_rows": 2,
+        "request_ids": [
+          0,
+          2
+        ],
+        "source_batch_id": 143826,
+        "source_forwards_jsonl_index": 103,
+        "source_frame": {
+          "context_lens": [
+            6210,
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 2,
+          "query_lens": [
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "FULL": 186
+    },
+    "lane_occurrences": 186,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 2,
+    "role": "DECODE",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/decode_inputs.json.gz"
+  },
+  "h200_32:DECODE:KERNEL_ONLY:4": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_32",
+    "first_by_live_state": {
+      "active_padded": {
+        "forward_group_id": 127,
+        "gathered_physical_rows": 8,
+        "graph_mode": "FULL",
+        "input_index": 124,
+        "live_rows": 3,
+        "moe_input_id": "h200_32_decode_00124",
+        "physical_rows": 4,
+        "request_ids": [
+          0,
+          2,
+          4
+        ],
+        "source_batch_id": 257798,
+        "source_forwards_jsonl_index": 186,
+        "source_frame": {
+          "context_lens": [
+            6266,
+            6200,
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 4,
+          "query_lens": [
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      },
+      "active_unpadded": {
+        "forward_group_id": 180,
+        "gathered_physical_rows": 8,
+        "graph_mode": "FULL",
+        "input_index": 177,
+        "live_rows": 4,
+        "moe_input_id": "h200_32_decode_00177",
+        "physical_rows": 4,
+        "request_ids": [
+          0,
+          2,
+          4,
+          6
+        ],
+        "source_batch_id": 356532,
+        "source_forwards_jsonl_index": 256,
+        "source_frame": {
+          "context_lens": [
+            6319,
+            6253,
+            6197,
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 4,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "FULL": 354
+    },
+    "lane_occurrences": 354,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 4,
+    "role": "DECODE",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/decode_inputs.json.gz"
+  },
+  "h200_32:DECODE:KERNEL_ONLY:40": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_32",
+    "first_by_live_state": {
+      "active_padded": {
+        "forward_group_id": 806,
+        "gathered_physical_rows": 80,
+        "graph_mode": "PIECEWISE",
+        "input_index": 803,
+        "live_rows": 33,
+        "moe_input_id": "h200_32_decode_00803",
+        "physical_rows": 40,
+        "request_ids": [
+          34,
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32
+        ],
+        "source_batch_id": 1664656,
+        "source_forwards_jsonl_index": 1184,
+        "source_frame": {
+          "context_lens": [
+            6128,
+            6945,
+            6879,
+            6823,
+            6770,
+            6717,
+            6669,
+            6621,
+            6573,
+            6525,
+            6481,
+            6438,
+            6395,
+            6353,
+            6310,
+            6268,
+            6225,
+            6182
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 40,
+          "query_lens": [
+            16,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      },
+      "active_unpadded": {
+        "forward_group_id": 1199,
+        "gathered_physical_rows": 80,
+        "graph_mode": "PIECEWISE",
+        "input_index": 1196,
+        "live_rows": 40,
+        "moe_input_id": "h200_32_decode_01196",
+        "physical_rows": 40,
+        "request_ids": [
+          54,
+          6,
+          8,
+          10,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52
+        ],
+        "source_batch_id": 2513592,
+        "source_forwards_jsonl_index": 1786,
+        "source_frame": {
+          "context_lens": [
+            6128,
+            7163,
+            7110,
+            7062,
+            7014,
+            6966,
+            6918,
+            6874,
+            6831,
+            6788,
+            6746,
+            6703,
+            6661,
+            6618,
+            6575,
+            6535,
+            6496,
+            6456,
+            6417,
+            6378,
+            6338,
+            6299,
+            6260,
+            6220,
+            6181
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 40,
+          "query_lens": [
+            16,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "PIECEWISE": 56
+    },
+    "lane_occurrences": 56,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 40,
+    "role": "DECODE",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/decode_inputs.json.gz"
+  },
+  "h200_32:DECODE:KERNEL_ONLY:48": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_32",
+    "first_by_live_state": {
+      "active_padded": {
+        "forward_group_id": 1351,
+        "gathered_physical_rows": 96,
+        "graph_mode": "PIECEWISE",
+        "input_index": 1348,
+        "live_rows": 41,
+        "moe_input_id": "h200_32_decode_01348",
+        "physical_rows": 48,
+        "request_ids": [
+          62,
+          12,
+          14,
+          16,
+          18,
+          20,
+          22,
+          24,
+          26,
+          28,
+          30,
+          32,
+          34,
+          36,
+          38,
+          40,
+          42,
+          44,
+          46,
+          48,
+          50,
+          52,
+          54,
+          56,
+          58,
+          60
+        ],
+        "source_batch_id": 2851086,
+        "source_forwards_jsonl_index": 2023,
+        "source_frame": {
+          "context_lens": [
+            6128,
+            7166,
+            7118,
+            7070,
+            7026,
+            6983,
+            6940,
+            6898,
+            6855,
+            6813,
+            6770,
+            6727,
+            6687,
+            6648,
+            6608,
+            6569,
+            6530,
+            6490,
+            6451,
+            6412,
+            6372,
+            6333,
+            6294,
+            6255,
+            6218,
+            6180
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 48,
+          "query_lens": [
+            16,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "PIECEWISE": 132
+    },
+    "lane_occurrences": 132,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 48,
+    "role": "DECODE",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/decode_inputs.json.gz"
+  },
+  "h200_32:DECODE:KERNEL_ONLY:8": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_32",
+    "first_by_live_state": {
+      "active_padded": {
+        "forward_group_id": 233,
+        "gathered_physical_rows": 16,
+        "graph_mode": "FULL",
+        "input_index": 230,
+        "live_rows": 5,
+        "moe_input_id": "h200_32_decode_00230",
+        "physical_rows": 8,
+        "request_ids": [
+          0,
+          2,
+          4,
+          6,
+          8
+        ],
+        "source_batch_id": 462492,
+        "source_forwards_jsonl_index": 329,
+        "source_frame": {
+          "context_lens": [
+            6372,
+            6306,
+            6250,
+            6197,
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 8,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      },
+      "active_unpadded": {
+        "forward_group_id": 377,
+        "gathered_physical_rows": 16,
+        "graph_mode": "FULL",
+        "input_index": 374,
+        "live_rows": 8,
+        "moe_input_id": "h200_32_decode_00374",
+        "physical_rows": 8,
+        "request_ids": [
+          0,
+          2,
+          4,
+          6,
+          8,
+          10,
+          12,
+          14
+        ],
+        "source_batch_id": 755778,
+        "source_forwards_jsonl_index": 537,
+        "source_frame": {
+          "context_lens": [
+            6516,
+            6450,
+            6394,
+            6341,
+            6288,
+            6240,
+            6192,
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 8,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "FULL": 672
+    },
+    "lane_occurrences": 672,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 8,
+    "role": "DECODE",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/decode_inputs.json.gz"
+  },
+  "h200_32:PREFILL:CUDA_EVENT:1": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_32",
+    "first_by_live_state": {
+      "dummy": {
+        "forward_group_id": 0,
+        "gathered_physical_rows": 6129,
+        "graph_mode": "NONE",
+        "input_index": 0,
+        "live_rows": 0,
+        "moe_input_id": "h200_32_prefill_00000",
+        "physical_rows": 1,
+        "request_ids": [],
+        "source_batch_id": 1,
+        "source_forwards_jsonl_index": 0,
+        "source_frame": {
+          "context_lens": [],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 1,
+          "query_lens": [],
+          "source_lane_id": 1
+        },
+        "source_lane_id": 1
+      }
+    },
+    "graph_counts": {
+      "NONE": 128
+    },
+    "lane_occurrences": 128,
+    "method": "CUDA_EVENT",
+    "num_tokens": 1,
+    "role": "PREFILL",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/prefill_inputs.json.gz"
+  },
+  "h200_32:PREFILL:KERNEL_ONLY:1": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_32",
+    "first_by_live_state": {
+      "dummy": {
+        "forward_group_id": 1,
+        "gathered_physical_rows": 2,
+        "graph_mode": "FULL",
+        "input_index": 1,
+        "live_rows": 0,
+        "moe_input_id": "h200_32_prefill_00001",
+        "physical_rows": 1,
+        "request_ids": [],
+        "source_batch_id": 1412,
+        "source_forwards_jsonl_index": 1,
+        "source_frame": {
+          "context_lens": [],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 1,
+          "query_lens": [],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "FULL": 2496
+    },
+    "lane_occurrences": 2496,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 1,
+    "role": "PREFILL",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/prefill_inputs.json.gz"
+  },
+  "h200_64:DECODE:KERNEL_ONLY:1": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_64",
+    "first_by_live_state": {
+      "active_unpadded": {
+        "forward_group_id": 5,
+        "gathered_physical_rows": 4,
+        "graph_mode": "FULL",
+        "input_index": 2,
+        "live_rows": 1,
+        "moe_input_id": "h200_64_decode_00002",
+        "physical_rows": 1,
+        "request_ids": [
+          0
+        ],
+        "source_batch_id": 34325,
+        "source_forwards_jsonl_index": 13,
+        "source_frame": {
+          "context_lens": [
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 1,
+          "query_lens": [
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      },
+      "dummy": {
+        "forward_group_id": 0,
+        "gathered_physical_rows": 4,
+        "graph_mode": "FULL",
+        "input_index": 0,
+        "live_rows": 0,
+        "moe_input_id": "h200_64_decode_00000",
+        "physical_rows": 1,
+        "request_ids": [],
+        "source_batch_id": 2825,
+        "source_forwards_jsonl_index": 2,
+        "source_frame": {
+          "context_lens": [],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 1,
+          "query_lens": [],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "FULL": 780
+    },
+    "lane_occurrences": 780,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 1,
+    "role": "DECODE",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/decode_inputs.json.gz"
+  },
+  "h200_64:DECODE:KERNEL_ONLY:2": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_64",
+    "first_by_live_state": {
+      "active_padded": {
+        "forward_group_id": 124,
+        "gathered_physical_rows": 8,
+        "graph_mode": "FULL",
+        "input_index": 121,
+        "live_rows": 1,
+        "moe_input_id": "h200_64_decode_00121",
+        "physical_rows": 2,
+        "request_ids": [
+          1
+        ],
+        "source_batch_id": 461593,
+        "source_forwards_jsonl_index": 166,
+        "source_frame": {
+          "context_lens": [
+            6233
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 2,
+          "query_lens": [
+            1
+          ],
+          "source_lane_id": 1
+        },
+        "source_lane_id": 1
+      },
+      "active_unpadded": {
+        "forward_group_id": 124,
+        "gathered_physical_rows": 8,
+        "graph_mode": "FULL",
+        "input_index": 121,
+        "live_rows": 2,
+        "moe_input_id": "h200_64_decode_00121",
+        "physical_rows": 2,
+        "request_ids": [
+          0,
+          4
+        ],
+        "source_batch_id": 461596,
+        "source_forwards_jsonl_index": 166,
+        "source_frame": {
+          "context_lens": [
+            6263,
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 2,
+          "query_lens": [
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "FULL": 712
+    },
+    "lane_occurrences": 712,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 2,
+    "role": "DECODE",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/decode_inputs.json.gz"
+  },
+  "h200_64:DECODE:KERNEL_ONLY:4": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_64",
+    "first_by_live_state": {
+      "active_padded": {
+        "forward_group_id": 234,
+        "gathered_physical_rows": 16,
+        "graph_mode": "FULL",
+        "input_index": 231,
+        "live_rows": 3,
+        "moe_input_id": "h200_64_decode_00231",
+        "physical_rows": 4,
+        "request_ids": [
+          0,
+          4,
+          8
+        ],
+        "source_batch_id": 862808,
+        "source_forwards_jsonl_index": 309,
+        "source_frame": {
+          "context_lens": [
+            6373,
+            6254,
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 4,
+          "query_lens": [
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      },
+      "active_unpadded": {
+        "forward_group_id": 333,
+        "gathered_physical_rows": 16,
+        "graph_mode": "FULL",
+        "input_index": 330,
+        "live_rows": 4,
+        "moe_input_id": "h200_64_decode_00330",
+        "physical_rows": 4,
+        "request_ids": [
+          0,
+          4,
+          8,
+          12
+        ],
+        "source_batch_id": 1234892,
+        "source_forwards_jsonl_index": 440,
+        "source_frame": {
+          "context_lens": [
+            6472,
+            6353,
+            6243,
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 4,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "FULL": 1324
+    },
+    "lane_occurrences": 1324,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 4,
+    "role": "DECODE",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/decode_inputs.json.gz"
+  },
+  "h200_64:DECODE:KERNEL_ONLY:8": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_64",
+    "first_by_live_state": {
+      "active_padded": {
+        "forward_group_id": 430,
+        "gathered_physical_rows": 32,
+        "graph_mode": "FULL",
+        "input_index": 427,
+        "live_rows": 5,
+        "moe_input_id": "h200_64_decode_00427",
+        "physical_rows": 8,
+        "request_ids": [
+          0,
+          4,
+          8,
+          12,
+          16
+        ],
+        "source_batch_id": 1598676,
+        "source_forwards_jsonl_index": 569,
+        "source_frame": {
+          "context_lens": [
+            6569,
+            6450,
+            6340,
+            6241,
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 8,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      },
+      "active_unpadded": {
+        "forward_group_id": 684,
+        "gathered_physical_rows": 32,
+        "graph_mode": "FULL",
+        "input_index": 681,
+        "live_rows": 8,
+        "moe_input_id": "h200_64_decode_00681",
+        "physical_rows": 8,
+        "request_ids": [
+          0,
+          4,
+          8,
+          12,
+          16,
+          20,
+          24,
+          28
+        ],
+        "source_batch_id": 2588800,
+        "source_forwards_jsonl_index": 920,
+        "source_frame": {
+          "context_lens": [
+            6823,
+            6704,
+            6594,
+            6495,
+            6398,
+            6313,
+            6228,
+            6144
+          ],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 8,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "FULL": 2424
+    },
+    "lane_occurrences": 2424,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 8,
+    "role": "DECODE",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/decode_inputs.json.gz"
+  },
+  "h200_64:PREFILL:CUDA_EVENT:1": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_64",
+    "first_by_live_state": {
+      "dummy": {
+        "forward_group_id": 0,
+        "gathered_physical_rows": 6131,
+        "graph_mode": "NONE",
+        "input_index": 0,
+        "live_rows": 0,
+        "moe_input_id": "h200_64_prefill_00000",
+        "physical_rows": 1,
+        "request_ids": [],
+        "source_batch_id": 1,
+        "source_forwards_jsonl_index": 0,
+        "source_frame": {
+          "context_lens": [],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 1,
+          "query_lens": [],
+          "source_lane_id": 1
+        },
+        "source_lane_id": 1
+      }
+    },
+    "graph_counts": {
+      "NONE": 384
+    },
+    "lane_occurrences": 384,
+    "method": "CUDA_EVENT",
+    "num_tokens": 1,
+    "role": "PREFILL",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/prefill_inputs.json.gz"
+  },
+  "h200_64:PREFILL:KERNEL_ONLY:1": {
+    "binding": "Original balanced-schedule demand witness; linear CSV records scalar width, not this input ID.",
+    "case": "h200_64",
+    "first_by_live_state": {
+      "dummy": {
+        "forward_group_id": 1,
+        "gathered_physical_rows": 4,
+        "graph_mode": "FULL",
+        "input_index": 1,
+        "live_rows": 0,
+        "moe_input_id": "h200_64_prefill_00001",
+        "physical_rows": 1,
+        "request_ids": [],
+        "source_batch_id": 2824,
+        "source_forwards_jsonl_index": 1,
+        "source_frame": {
+          "context_lens": [],
+          "gating_runtime_context": "standalone_legacy",
+          "physical_rows": 1,
+          "query_lens": [],
+          "source_lane_id": 0
+        },
+        "source_lane_id": 0
+      }
+    },
+    "graph_counts": {
+      "FULL": 3584
+    },
+    "lane_occurrences": 3584,
+    "method": "KERNEL_ONLY",
+    "num_tokens": 1,
+    "role": "PREFILL",
+    "source_forwards_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/source_forwards.jsonl.gz",
+    "source_input_path": "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02/prefill_inputs.json.gz"
+  }
+}

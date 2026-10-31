@@ -1,0 +1,39 @@
+# D31 Item 2b source-timing diagnostic review — October 31, 2026
+
+## Modification History
+
+| Date | Change |
+| --- | --- |
+| 2026-10-31 | Review the concrete event-allocation diagnostic and frozen stage; identify the missing original inference context and record the remaining causal limits. |
+| 2026-10-31 | Finalize the resumed review: scratch and frozen probe remain unchanged, so F001 still blocks submission. |
+| 2026-10-31 | Close F001 on the corrected script and fresh stage02; verify exact inference-only AST change and final manifest/readiness binding; clear the bounded diagnostic for submission. |
+| 2026-10-31 | Review the collected ten-variant outcome; retain no timer/price admission, park unchanged H20032 retries, and accept one reviewed H20064 original-producer follow-up with per-observation gates. |
+
+## Reviewer, scope, and verdict
+
+Reviewer: OpenAI Codex, the independent reviewer requested by the user for this D31 source-timing decision.
+
+**Final outcome verdict: F001 remains closed and the diagnostic is collected. The event intervention did not consistently improve both repeats against both baselines. No timer repair or diagnostic-price admission is justified. Park unchanged H20032 source retries; one existing reviewed minimal H20064 active CUDA_EVENT follow-up with the unchanged original producer is justified for collection and per-observation review.** The script/design clearance remains valid; it does not grant production admission.
+
+**Historical stage01 resumption disposition, superseded by the closure below:** following the main agent's stated resumption at `07002fd2`, the targeted F001 closure check found both scratch and frozen probe still at SHA-256 `f98f0f098936d66c50ab5b33a4fffd10e911c2c5e8871a7d1aceae6d8832844a`, with no inference context. The manifest remains `99298cd157bdc3db105c225d43566d40b1c0bb8a664e9cc850e3a06b687cd764` and still binds that script. F001 remains open; the current stage is not cleared for submission. The design remains acceptable and no additional defect was identified. Previously completed event, Singleton, sample, provenance, and CV checks were not repeated.
+
+## Collected diagnostic outcome and scoped next disposition
+
+Reviewer: OpenAI Codex. This continuation reviews only the retained result interpretation and proposed next disposition. It does not reopen script, source, staging, trainer, prior L2, or platform review.
+
+**Outcome verdict: accept the proposed scoped disposition. Event allocation/initialization has not demonstrated a consistent improvement against both baselines. Do not repair the timer, publish diagnostic prices, or retry the H20032 CUDA_EVENT/KERNEL_ONLY source stages unchanged. One execution of the existing reviewed minimal H20064 active CUDA_EVENT source follow-up, using the unchanged original producer, is justified as measurement collection; its results still require individual source/group/frame/count/CV review before any admission.**
+
+The main agent reports job `exp-1031-124021-199056` Succeeded with exact H200 identity and launcher exit zero. This reviewer did not inspect the platform or launcher again. Local outcome artifacts inspected:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `/data/ycfeng/tmp/d31_source_event_probe_20261031_02/results01.json` | `e4b21360bac9ff8d9b2c59c697fbf97d63b4f9273c46da0a49f2bda158a542f5` |
+| `/data/ycfeng/tmp/d31_source_event_probe_20261031_02/collection01.log` | `393a7febc0fa35cf275c7e68724c01ffaa8d912fccde0a0d3e75ea805125bc8e` |
+
+The persisted outcome contains ten variants and ten trace observations, with two operators and 20 samples per operator. Prepared variants record 88 prepared/consumed events each. All source counts are one kernel for the H20032 gate linear, two for the H20064 gate linear, and twelve for routing top-k. The main agent's collection checks are accepted; they were not rerun. Reading the recorded quality flags gives 11/20 duration observations passing and 18/20 paired-kernel observations passing. These are diagnostic observations, not admitted rows. The result keeps `all_samples_retained=true`, `price_publication=false`, and `routing_switch=false`.
+
+| Case | Operator | Baseline 0 CV | Prepared 1 CV | Prepared 2 CV | Final baseline CV |
+| --- | --- | --- | --- | --- | --- |
+| h20032_active_dummy_source | moe_gating_linear | 7.744% (FAIL) | 103.413% (FAIL) | 118.386% (FAIL) | 42.491% (FAIL) |
+| h20032_active_dummy_source | moe_gating_routing_topk | 4.890% (PASS) | 21.416% (FAIL) | 23.058% (FAIL) | 18.629% (FAIL) |
+| h20064_active_source | moe_gating_linear | 2.604% (PASS) | 0.329% (PASS) | 0.351% (PASS) | 0.251% (PASS) |

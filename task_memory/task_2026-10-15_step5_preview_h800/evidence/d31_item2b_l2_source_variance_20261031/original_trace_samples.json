@@ -1,0 +1,5918 @@
+[
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "num_tokens": 2,
+    "operator": "final_residual",
+    "original_csv_row_index": 7,
+    "producer_tp": 1,
+    "trace_mtime_order_index": 7,
+    "expected_role_trace_count": 18,
+    "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_f27be4e9.json",
+    "bytes": 460980,
+    "mtime_ns": 1793419694235413405,
+    "remote_sha256": "0e460abfe06891368b121e9906c0c414ad24d63b6601f7ff9c9ea48baf431d89",
+    "local_path": "/data/ycfeng/tmp/d31_l2_source_variance_20261031_01/profiler_trace_f27be4e9.json",
+    "local_sha256": "0e460abfe06891368b121e9906c0c414ad24d63b6601f7ff9c9ea48baf431d89",
+    "recovery_exit": 0,
+    "recovery_command": [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=15",
+      "shai-ycfeng",
+      "ulimit -Sv 31457280; timeout 60s cat -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_f27be4e9.json"
+    ],
+    "restoration_cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_f27be4e9.json",
+    "original_csv_receipt": {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292",
+      "bytes": 4173698,
+      "rows": 18,
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY"
+    },
+    "trace_metadata": {
+      "schemaVersion": 1,
+      "deviceProperties": [
+        {
+          "id": 0,
+          "name": "NVIDIA H200",
+          "totalGlobalMem": 150121545728,
+          "computeMajor": 9,
+          "computeMinor": 0,
+          "maxThreadsPerBlock": 1024,
+          "maxThreadsPerMultiprocessor": 2048,
+          "regsPerBlock": 65536,
+          "warpSize": 32,
+          "sharedMemPerBlock": 49152,
+          "numSms": 132,
+          "regsPerMultiprocessor": 65536,
+          "sharedMemPerBlockOptin": 232448,
+          "sharedMemPerMultiprocessor": 233472
+        }
+      ],
+      "trace_id": "53747EBA6CF44E4E9131BC88F2B7B4B7",
+      "cuda_driver_version": 13000,
+      "cuda_runtime_version": 13000,
+      "cupti_version": 130001,
+      "host_name": "gpu-h200-0969.lgcm.sh.istep.fun",
+      "displayTimeUnit": "ms",
+      "baseTimeNanoseconds": 1790857026000000000,
+      "traceName": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_f27be4e9.json"
+    },
+    "binding": "Single-GPU TP1 first plan; descending token order and unique trace mtimes; all five original TP1 scope summaries/counts match within 1e-12.",
+    "statistics_match": {
+      "emb": {
+        "original": {
+          "min": 0.002048,
+          "max": 0.003392,
+          "mean": 0.002712428571428571,
+          "median": 0.00272,
+          "std": 0.0002752367935378677,
+          "count": 21.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.002048,
+          "max": 0.003392,
+          "mean": 0.0027124285714285714,
+          "median": 0.00272,
+          "std": 0.0002752367935378677,
+          "count": 21,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 4.336808689942018e-19,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.10147245772186621
+      },
+      "input_cast": {
+        "original": {
+          "min": 0.002559,
+          "max": 0.002784,
+          "mean": 0.00268635,
+          "median": 0.0027040000000000002,
+          "std": 6.68171198122157e-05,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.002559,
+          "max": 0.002784,
+          "mean": 0.00268635,
+          "median": 0.0027040000000000002,
+          "std": 6.68171198122157e-05,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.024872827372537345
+      },
+      "input_layernorm": {
+        "original": {
+          "min": 0.00176,
+          "max": 0.0022719999999999997,
+          "mean": 0.00195845,
+          "median": 0.001936,
+          "std": 0.00013789288415288152,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.00176,
+          "max": 0.0022719999999999997,
+          "mean": 0.00195845,
+          "median": 0.001936,
+          "std": 0.00013789288415288152,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.07040919306231026
+      },
+      "post_attention_layernorm": {
+        "original": {
+          "min": 0.0015680000000000002,
+          "max": 0.0020800000000000003,
+          "mean": 0.0017551500000000005,
+          "median": 0.0017755000000000002,
+          "std": 0.0001273323505633977,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.0015680000000000002,
+          "max": 0.0020800000000000003,
+          "mean": 0.00175515,
+          "median": 0.0017755000000000002,
+          "std": 0.0001273323505633977,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 4.336808689942018e-19,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.07254784523453704
+      },
+      "final_residual": {
+        "original": {
+          "min": 0.001152,
+          "max": 0.0022080000000000003,
+          "mean": 0.0012465,
+          "median": 0.001184,
+          "std": 0.0002265946821970896,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.001152,
+          "max": 0.0022080000000000003,
+          "mean": 0.0012465,
+          "median": 0.001184,
+          "std": 0.0002265946821970896,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.1817847430381786
+      }
+    },
+    "target_samples": [
+      {
+        "scope_call_index_zero_based": 0,
+        "scope_event_index": 97,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668207718.786,
+          "dur": 93.687,
+          "args": {
+            "External id": 7209,
+            "Record function id": 0,
+            "Ev Idx": 40
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001184,
+        "kernels": [
+          {
+            "launch_event_index": 689,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668207794.974,
+              "dur": 4.687,
+              "args": {
+                "cbid": 652,
+                "correlation": 27249
+              }
+            },
+            "kernel_event_index": 687,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668207801.879,
+              "dur": 1.184,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 27249,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 1,
+        "scope_event_index": 125,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668208158.102,
+          "dur": 58.539,
+          "args": {
+            "External id": 7237,
+            "Record function id": 0,
+            "Ev Idx": 68
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001183,
+        "kernels": [
+          {
+            "launch_event_index": 721,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668208200.781,
+              "dur": 4.005,
+              "args": {
+                "cbid": 652,
+                "correlation": 27348
+              }
+            },
+            "kernel_event_index": 719,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668208379.768,
+              "dur": 1.183,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 27348,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 2,
+        "scope_event_index": 153,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668208545.375,
+          "dur": 54.342,
+          "args": {
+            "External id": 7265,
+            "Record function id": 0,
+            "Ev Idx": 96
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001184,
+        "kernels": [
+          {
+            "launch_event_index": 753,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668208584.941,
+              "dur": 4.225,
+              "args": {
+                "cbid": 652,
+                "correlation": 27447
+              }
+            },
+            "kernel_event_index": 751,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668208912.664,
+              "dur": 1.184,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 27447,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 3,
+        "scope_event_index": 181,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668208919.973,
+          "dur": 59.909,
+          "args": {
+            "External id": 7293,
+            "Record function id": 0,
+            "Ev Idx": 124
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001152,
+        "kernels": [
+          {
+            "launch_event_index": 785,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668208964.353,
+              "dur": 4.648,
+              "args": {
+                "cbid": 652,
+                "correlation": 27546
+              }
+            },
+            "kernel_event_index": 783,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668209449.24,
+              "dur": 1.152,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 27546,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 4,
+        "scope_event_index": 209,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668209297.327,
+          "dur": 50.802,
+          "args": {
+            "External id": 7321,
+            "Record function id": 0,
+            "Ev Idx": 152
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0022080000000000003,
+        "kernels": [
+          {
+            "launch_event_index": 817,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668209333.878,
+              "dur": 3.774,
+              "args": {
+                "cbid": 652,
+                "correlation": 27645
+              }
+            },
+            "kernel_event_index": 815,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668209994.393,
+              "dur": 2.208,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 27645,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 5,
+        "scope_event_index": 237,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668209665.466,
+          "dur": 49.855,
+          "args": {
+            "External id": 7349,
+            "Record function id": 0,
+            "Ev Idx": 180
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001184,
+        "kernels": [
+          {
+            "launch_event_index": 849,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668209701.534,
+              "dur": 3.797,
+              "args": {
+                "cbid": 652,
+                "correlation": 27744
+              }
+            },
+            "kernel_event_index": 847,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668210537.849,
+              "dur": 1.184,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 27744,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 6,
+        "scope_event_index": 265,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668210026.451,
+          "dur": 51.029,
+          "args": {
+            "External id": 7377,
+            "Record function id": 0,
+            "Ev Idx": 208
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001184,
+        "kernels": [
+          {
+            "launch_event_index": 881,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668210063.236,
+              "dur": 4.286,
+              "args": {
+                "cbid": 652,
+                "correlation": 27843
+              }
+            },
+            "kernel_event_index": 879,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668211071.77,
+              "dur": 1.184,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 27843,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 7,
+        "scope_event_index": 293,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668210387.0,
+          "dur": 47.572,
+          "args": {
+            "External id": 7405,
+            "Record function id": 0,
+            "Ev Idx": 236
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001216,
+        "kernels": [
+          {
+            "launch_event_index": 913,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668210421.1,
+              "dur": 3.823,
+              "args": {
+                "cbid": 652,
+                "correlation": 27942
+              }
+            },
+            "kernel_event_index": 911,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668211610.362,
+              "dur": 1.216,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 27942,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 8,
+        "scope_event_index": 321,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668210742.595,
+          "dur": 47.983,
+          "args": {
+            "External id": 7433,
+            "Record function id": 0,
+            "Ev Idx": 264
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001152,
+        "kernels": [
+          {
+            "launch_event_index": 945,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668210776.961,
+              "dur": 3.529,
+              "args": {
+                "cbid": 652,
+                "correlation": 28041
+              }
+            },
+            "kernel_event_index": 943,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668212153.243,
+              "dur": 1.152,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 28041,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 9,
+        "scope_event_index": 349,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668211092.315,
+          "dur": 46.639,
+          "args": {
+            "External id": 7461,
+            "Record function id": 0,
+            "Ev Idx": 292
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001248,
+        "kernels": [
+          {
+            "launch_event_index": 977,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668211125.988,
+              "dur": 3.548,
+              "args": {
+                "cbid": 652,
+                "correlation": 28140
+              }
+            },
+            "kernel_event_index": 975,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668212690.619,
+              "dur": 1.248,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 28140,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 10,
+        "scope_event_index": 377,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668211434.944,
+          "dur": 48.1,
+          "args": {
+            "External id": 7489,
+            "Record function id": 0,
+            "Ev Idx": 320
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001153,
+        "kernels": [
+          {
+            "launch_event_index": 1009,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668211470.168,
+              "dur": 3.424,
+              "args": {
+                "cbid": 652,
+                "correlation": 28239
+              }
+            },
+            "kernel_event_index": 1007,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668213226.683,
+              "dur": 1.153,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 28239,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 11,
+        "scope_event_index": 405,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668211782.983,
+          "dur": 45.884,
+          "args": {
+            "External id": 7517,
+            "Record function id": 0,
+            "Ev Idx": 348
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001216,
+        "kernels": [
+          {
+            "launch_event_index": 1041,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668211815.915,
+              "dur": 3.32,
+              "args": {
+                "cbid": 652,
+                "correlation": 28338
+              }
+            },
+            "kernel_event_index": 1039,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668213759.868,
+              "dur": 1.216,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 28338,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 12,
+        "scope_event_index": 433,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668212128.847,
+          "dur": 46.759,
+          "args": {
+            "External id": 7545,
+            "Record function id": 0,
+            "Ev Idx": 376
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001152,
+        "kernels": [
+          {
+            "launch_event_index": 1073,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668212162.876,
+              "dur": 3.563,
+              "args": {
+                "cbid": 652,
+                "correlation": 28437
+              }
+            },
+            "kernel_event_index": 1071,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668214295.868,
+              "dur": 1.152,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 28437,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 13,
+        "scope_event_index": 461,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668212474.394,
+          "dur": 48.339,
+          "args": {
+            "External id": 7573,
+            "Record function id": 0,
+            "Ev Idx": 404
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001184,
+        "kernels": [
+          {
+            "launch_event_index": 1105,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668212509.218,
+              "dur": 3.484,
+              "args": {
+                "cbid": 652,
+                "correlation": 28536
+              }
+            },
+            "kernel_event_index": 1103,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668214833.373,
+              "dur": 1.184,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 28536,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 14,
+        "scope_event_index": 489,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668212828.84,
+          "dur": 47.68,
+          "args": {
+            "External id": 7601,
+            "Record function id": 0,
+            "Ev Idx": 432
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0013440000000000001,
+        "kernels": [
+          {
+            "launch_event_index": 1137,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668212863.572,
+              "dur": 3.414,
+              "args": {
+                "cbid": 652,
+                "correlation": 28635
+              }
+            },
+            "kernel_event_index": 1135,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668215374.269,
+              "dur": 1.344,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 28635,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 15,
+        "scope_event_index": 517,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668213180.238,
+          "dur": 47.385,
+          "args": {
+            "External id": 7629,
+            "Record function id": 0,
+            "Ev Idx": 460
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001216,
+        "kernels": [
+          {
+            "launch_event_index": 1169,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668213215.135,
+              "dur": 3.451,
+              "args": {
+                "cbid": 652,
+                "correlation": 28734
+              }
+            },
+            "kernel_event_index": 1167,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668215916.734,
+              "dur": 1.216,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 28734,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 16,
+        "scope_event_index": 545,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668213525.501,
+          "dur": 46.999,
+          "args": {
+            "External id": 7657,
+            "Record function id": 0,
+            "Ev Idx": 488
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001152,
+        "kernels": [
+          {
+            "launch_event_index": 1201,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668213559.774,
+              "dur": 3.506,
+              "args": {
+                "cbid": 652,
+                "correlation": 28833
+              }
+            },
+            "kernel_event_index": 1199,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668216454.494,
+              "dur": 1.152,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 28833,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 17,
+        "scope_event_index": 573,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668213915.78,
+          "dur": 48.745,
+          "args": {
+            "External id": 7685,
+            "Record function id": 0,
+            "Ev Idx": 516
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001313,
+        "kernels": [
+          {
+            "launch_event_index": 1233,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668213950.551,
+              "dur": 3.606,
+              "args": {
+                "cbid": 652,
+                "correlation": 28932
+              }
+            },
+            "kernel_event_index": 1231,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668216993.918,
+              "dur": 1.313,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 28932,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 18,
+        "scope_event_index": 601,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668214270.278,
+          "dur": 46.181,
+          "args": {
+            "External id": 7713,
+            "Record function id": 0,
+            "Ev Idx": 544
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001152,
+        "kernels": [
+          {
+            "launch_event_index": 1265,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668214303.892,
+              "dur": 3.479,
+              "args": {
+                "cbid": 652,
+                "correlation": 29031
+              }
+            },
+            "kernel_event_index": 1263,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668217529.279,
+              "dur": 1.152,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 29031,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 19,
+        "scope_event_index": 629,
+        "operator": "final_residual",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_final_residual",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562668214611.924,
+          "dur": 46.427,
+          "args": {
+            "External id": 7741,
+            "Record function id": 0,
+            "Ev Idx": 572
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001153,
+        "kernels": [
+          {
+            "launch_event_index": 1297,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_driver",
+              "name": "cuLaunchKernelEx",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562668214645.792,
+              "dur": 3.425,
+              "args": {
+                "cbid": 652,
+                "correlation": 29130
+              }
+            },
+            "kernel_event_index": 1295,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "_add_fp32",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562668218069.791,
+              "dur": 1.153,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 29130,
+                "registers per thread": 31,
+                "shared memory": 4096,
+                "blocks per SM": 0.060606,
+                "warps per SM": 0.242424,
+                "grid": [
+                  8,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 16,
+                  "limitingFactors": "WARPS|REGS",
+                  "blockLimitRegs": 16,
+                  "blockLimitSharedMem": 45,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 4096,
+                  "allocatedSharedMemPerBlock": 5120
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "target_cv": 0.1817847430381786,
+    "target_cv_gate_pass": false,
+    "scope_sample_counts": {
+      "emb": 21,
+      "input_cast": 20,
+      "input_layernorm": 20,
+      "post_attention_layernorm": 20,
+      "final_residual": 20
+    },
+    "target_max_call_index_zero_based": 4,
+    "target_kernel_ms": [
+      0.001184,
+      0.001183,
+      0.001184,
+      0.001152,
+      0.0022080000000000003,
+      0.001184,
+      0.001184,
+      0.001216,
+      0.001152,
+      0.001248,
+      0.001153,
+      0.001216,
+      0.001152,
+      0.001184,
+      0.0013440000000000001,
+      0.001216,
+      0.001152,
+      0.001313,
+      0.001152,
+      0.001153
+    ]
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "num_tokens": 4,
+    "operator": "post_attention_layernorm",
+    "original_csv_row_index": 6,
+    "producer_tp": 1,
+    "trace_mtime_order_index": 6,
+    "expected_role_trace_count": 18,
+    "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_ca232908.json",
+    "bytes": 461005,
+    "mtime_ns": 1793419694017971471,
+    "remote_sha256": "86316568d119519e9c505f89c558f14fe145d120ae5fc9af9bfe46e54b0df583",
+    "local_path": "/data/ycfeng/tmp/d31_l2_source_variance_20261031_01/profiler_trace_ca232908.json",
+    "local_sha256": "86316568d119519e9c505f89c558f14fe145d120ae5fc9af9bfe46e54b0df583",
+    "recovery_exit": 0,
+    "recovery_command": [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=15",
+      "shai-ycfeng",
+      "ulimit -Sv 31457280; timeout 60s cat -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_ca232908.json"
+    ],
+    "restoration_cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_ca232908.json",
+    "original_csv_receipt": {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292",
+      "bytes": 4173698,
+      "rows": 18,
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY"
+    },
+    "trace_metadata": {
+      "schemaVersion": 1,
+      "deviceProperties": [
+        {
+          "id": 0,
+          "name": "NVIDIA H200",
+          "totalGlobalMem": 150121545728,
+          "computeMajor": 9,
+          "computeMinor": 0,
+          "maxThreadsPerBlock": 1024,
+          "maxThreadsPerMultiprocessor": 2048,
+          "regsPerBlock": 65536,
+          "warpSize": 32,
+          "sharedMemPerBlock": 49152,
+          "numSms": 132,
+          "regsPerMultiprocessor": 65536,
+          "sharedMemPerBlockOptin": 232448,
+          "sharedMemPerMultiprocessor": 233472
+        }
+      ],
+      "trace_id": "16E315B898AB40D1815F09CA78EFCA3C",
+      "cuda_driver_version": 13000,
+      "cuda_runtime_version": 13000,
+      "cupti_version": 130001,
+      "host_name": "gpu-h200-0969.lgcm.sh.istep.fun",
+      "displayTimeUnit": "ms",
+      "baseTimeNanoseconds": 1790857026000000000,
+      "traceName": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_ca232908.json"
+    },
+    "binding": "Single-GPU TP1 first plan; descending token order and unique trace mtimes; all five original TP1 scope summaries/counts match within 1e-12.",
+    "statistics_match": {
+      "emb": {
+        "original": {
+          "min": 0.002784,
+          "max": 0.005024,
+          "mean": 0.003908714285714286,
+          "median": 0.003904,
+          "std": 0.00041134670151046223,
+          "count": 21.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.002784,
+          "max": 0.005024,
+          "mean": 0.003908714285714286,
+          "median": 0.003904,
+          "std": 0.0004113467015104623,
+          "count": 21,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "std": 5.421010862427522e-20,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.10523836521228155
+      },
+      "input_cast": {
+        "original": {
+          "min": 0.002689,
+          "max": 0.002976,
+          "mean": 0.002832,
+          "median": 0.002848,
+          "std": 6.268731929186314e-05,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.002689,
+          "max": 0.002976,
+          "mean": 0.002832,
+          "median": 0.002848,
+          "std": 6.268731929186314e-05,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.022135352857296307
+      },
+      "input_layernorm": {
+        "original": {
+          "min": 0.00176,
+          "max": 0.002689,
+          "mean": 0.0019585500000000003,
+          "median": 0.0019199999999999998,
+          "std": 0.00020742721012441932,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.00176,
+          "max": 0.002689,
+          "mean": 0.00195855,
+          "median": 0.0019199999999999998,
+          "std": 0.00020742721012441932,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 4.336808689942018e-19,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.10590855996753687
+      },
+      "post_attention_layernorm": {
+        "original": {
+          "min": 0.0016,
+          "max": 0.0028799999999999997,
+          "mean": 0.00178075,
+          "median": 0.0017439999999999999,
+          "std": 0.00027702109576709127,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.0016,
+          "max": 0.0028799999999999997,
+          "mean": 0.00178075,
+          "median": 0.0017439999999999999,
+          "std": 0.00027702109576709127,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.1555642823344609
+      },
+      "final_residual": {
+        "original": {
+          "min": 0.001216,
+          "max": 0.0013759999999999998,
+          "mean": 0.0012752,
+          "median": 0.00128,
+          "std": 3.835961417949873e-05,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.001216,
+          "max": 0.0013759999999999998,
+          "mean": 0.0012752000000000002,
+          "median": 0.00128,
+          "std": 3.835961417949873e-05,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 2.168404344971009e-19,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.030081253277524096
+      }
+    },
+    "target_samples": [
+      {
+        "scope_call_index_zero_based": 0,
+        "scope_event_index": 94,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667985728.118,
+          "dur": 90.524,
+          "args": {
+            "External id": 6182,
+            "Record function id": 0,
+            "Ev Idx": 37
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0016,
+        "kernels": [
+          {
+            "launch_event_index": 685,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667985800.111,
+              "dur": 5.664,
+              "args": {
+                "cbid": 430,
+                "correlation": 23489
+              }
+            },
+            "kernel_event_index": 683,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667985896.879,
+              "dur": 1.6,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 23489,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 1,
+        "scope_event_index": 122,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667986193.236,
+          "dur": 76.663,
+          "args": {
+            "External id": 6210,
+            "Record function id": 0,
+            "Ev Idx": 65
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0016,
+        "kernels": [
+          {
+            "launch_event_index": 717,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667986254.01,
+              "dur": 5.108,
+              "args": {
+                "cbid": 430,
+                "correlation": 23588
+              }
+            },
+            "kernel_event_index": 715,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667986493.584,
+              "dur": 1.6,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 23588,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 2,
+        "scope_event_index": 150,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667986580.668,
+          "dur": 71.893,
+          "args": {
+            "External id": 6238,
+            "Record function id": 0,
+            "Ev Idx": 93
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001824,
+        "kernels": [
+          {
+            "launch_event_index": 749,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667986637.683,
+              "dur": 4.702,
+              "args": {
+                "cbid": 430,
+                "correlation": 23687
+              }
+            },
+            "kernel_event_index": 747,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667987034.32,
+              "dur": 1.824,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 23687,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 3,
+        "scope_event_index": 178,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667986961.914,
+          "dur": 72.193,
+          "args": {
+            "External id": 6266,
+            "Record function id": 0,
+            "Ev Idx": 121
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001824,
+        "kernels": [
+          {
+            "launch_event_index": 781,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667987018.711,
+              "dur": 4.215,
+              "args": {
+                "cbid": 430,
+                "correlation": 23786
+              }
+            },
+            "kernel_event_index": 779,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667987578.257,
+              "dur": 1.824,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 23786,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 4,
+        "scope_event_index": 206,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667987336.028,
+          "dur": 70.152,
+          "args": {
+            "External id": 6294,
+            "Record function id": 0,
+            "Ev Idx": 149
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001792,
+        "kernels": [
+          {
+            "launch_event_index": 813,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667987391.277,
+              "dur": 4.18,
+              "args": {
+                "cbid": 430,
+                "correlation": 23885
+              }
+            },
+            "kernel_event_index": 811,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667988114.674,
+              "dur": 1.792,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 23885,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 5,
+        "scope_event_index": 234,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667987695.085,
+          "dur": 71.594,
+          "args": {
+            "External id": 6322,
+            "Record function id": 0,
+            "Ev Idx": 177
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.00176,
+        "kernels": [
+          {
+            "launch_event_index": 845,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667987750.924,
+              "dur": 4.86,
+              "args": {
+                "cbid": 430,
+                "correlation": 23984
+              }
+            },
+            "kernel_event_index": 843,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667988651.346,
+              "dur": 1.76,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 23984,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 6,
+        "scope_event_index": 262,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667988051.893,
+          "dur": 68.587,
+          "args": {
+            "External id": 6350,
+            "Record function id": 0,
+            "Ev Idx": 205
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.00176,
+        "kernels": [
+          {
+            "launch_event_index": 877,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667988106.336,
+              "dur": 4.266,
+              "args": {
+                "cbid": 430,
+                "correlation": 24083
+              }
+            },
+            "kernel_event_index": 875,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667989192.627,
+              "dur": 1.76,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 24083,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 7,
+        "scope_event_index": 290,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667988407.243,
+          "dur": 67.84,
+          "args": {
+            "External id": 6378,
+            "Record function id": 0,
+            "Ev Idx": 233
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0016,
+        "kernels": [
+          {
+            "launch_event_index": 909,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667988460.894,
+              "dur": 4.024,
+              "args": {
+                "cbid": 430,
+                "correlation": 24182
+              }
+            },
+            "kernel_event_index": 907,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667989734.132,
+              "dur": 1.6,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 24182,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 8,
+        "scope_event_index": 318,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667988758.509,
+          "dur": 67.82,
+          "args": {
+            "External id": 6406,
+            "Record function id": 0,
+            "Ev Idx": 261
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001631,
+        "kernels": [
+          {
+            "launch_event_index": 941,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667988812.335,
+              "dur": 4.58,
+              "args": {
+                "cbid": 430,
+                "correlation": 24281
+              }
+            },
+            "kernel_event_index": 939,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667990273.813,
+              "dur": 1.631,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 24281,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 9,
+        "scope_event_index": 346,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667989108.849,
+          "dur": 70.495,
+          "args": {
+            "External id": 6434,
+            "Record function id": 0,
+            "Ev Idx": 289
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001984,
+        "kernels": [
+          {
+            "launch_event_index": 973,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667989164.727,
+              "dur": 4.536,
+              "args": {
+                "cbid": 430,
+                "correlation": 24380
+              }
+            },
+            "kernel_event_index": 971,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667990808.501,
+              "dur": 1.984,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 24380,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 10,
+        "scope_event_index": 374,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667989468.185,
+          "dur": 68.942,
+          "args": {
+            "External id": 6462,
+            "Record function id": 0,
+            "Ev Idx": 317
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001888,
+        "kernels": [
+          {
+            "launch_event_index": 1005,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667989522.828,
+              "dur": 4.241,
+              "args": {
+                "cbid": 430,
+                "correlation": 24479
+              }
+            },
+            "kernel_event_index": 1003,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667991352.886,
+              "dur": 1.888,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 24479,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 11,
+        "scope_event_index": 402,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667989839.164,
+          "dur": 68.687,
+          "args": {
+            "External id": 6490,
+            "Record function id": 0,
+            "Ev Idx": 345
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001728,
+        "kernels": [
+          {
+            "launch_event_index": 1037,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667989893.829,
+              "dur": 4.157,
+              "args": {
+                "cbid": 430,
+                "correlation": 24578
+              }
+            },
+            "kernel_event_index": 1035,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667991889.014,
+              "dur": 1.728,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 24578,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 12,
+        "scope_event_index": 430,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667990194.374,
+          "dur": 67.973,
+          "args": {
+            "External id": 6518,
+            "Record function id": 0,
+            "Ev Idx": 373
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001664,
+        "kernels": [
+          {
+            "launch_event_index": 1069,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667990247.861,
+              "dur": 4.743,
+              "args": {
+                "cbid": 430,
+                "correlation": 24677
+              }
+            },
+            "kernel_event_index": 1067,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667992425.591,
+              "dur": 1.664,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 24677,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 13,
+        "scope_event_index": 458,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667990540.468,
+          "dur": 68.145,
+          "args": {
+            "External id": 6546,
+            "Record function id": 0,
+            "Ev Idx": 401
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0016,
+        "kernels": [
+          {
+            "launch_event_index": 1101,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667990594.12,
+              "dur": 4.096,
+              "args": {
+                "cbid": 430,
+                "correlation": 24776
+              }
+            },
+            "kernel_event_index": 1099,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667992964.632,
+              "dur": 1.6,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 24776,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 14,
+        "scope_event_index": 486,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667990893.625,
+          "dur": 68.062,
+          "args": {
+            "External id": 6574,
+            "Record function id": 0,
+            "Ev Idx": 429
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001632,
+        "kernels": [
+          {
+            "launch_event_index": 1133,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667990948.098,
+              "dur": 3.969,
+              "args": {
+                "cbid": 430,
+                "correlation": 24875
+              }
+            },
+            "kernel_event_index": 1131,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667993502.105,
+              "dur": 1.632,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 24875,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 15,
+        "scope_event_index": 514,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667991243.704,
+          "dur": 67.701,
+          "args": {
+            "External id": 6602,
+            "Record function id": 0,
+            "Ev Idx": 457
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0016,
+        "kernels": [
+          {
+            "launch_event_index": 1165,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667991297.013,
+              "dur": 4.393,
+              "args": {
+                "cbid": 430,
+                "correlation": 24974
+              }
+            },
+            "kernel_event_index": 1163,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667994038.905,
+              "dur": 1.6,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 24974,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 16,
+        "scope_event_index": 542,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667991592.986,
+          "dur": 68.52,
+          "args": {
+            "External id": 6630,
+            "Record function id": 0,
+            "Ev Idx": 485
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0028799999999999997,
+        "kernels": [
+          {
+            "launch_event_index": 1197,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667991646.572,
+              "dur": 4.54,
+              "args": {
+                "cbid": 430,
+                "correlation": 25073
+              }
+            },
+            "kernel_event_index": 1195,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667994576.058,
+              "dur": 2.88,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 25073,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 17,
+        "scope_event_index": 570,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667991961.796,
+          "dur": 68.349,
+          "args": {
+            "External id": 6658,
+            "Record function id": 0,
+            "Ev Idx": 513
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.00176,
+        "kernels": [
+          {
+            "launch_event_index": 1229,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667992015.874,
+              "dur": 4.434,
+              "args": {
+                "cbid": 430,
+                "correlation": 25172
+              }
+            },
+            "kernel_event_index": 1227,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667995111.194,
+              "dur": 1.76,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 25172,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 18,
+        "scope_event_index": 598,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667992314.319,
+          "dur": 67.154,
+          "args": {
+            "External id": 6686,
+            "Record function id": 0,
+            "Ev Idx": 541
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001888,
+        "kernels": [
+          {
+            "launch_event_index": 1261,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667992367.622,
+              "dur": 4.148,
+              "args": {
+                "cbid": 430,
+                "correlation": 25271
+              }
+            },
+            "kernel_event_index": 1259,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667995647.483,
+              "dur": 1.888,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 25271,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 19,
+        "scope_event_index": 626,
+        "operator": "post_attention_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_post_attention_layernorm",
+          "pid": 241,
+          "tid": 241,
+          "ts": 2562667992663.849,
+          "dur": 65.843,
+          "args": {
+            "External id": 6714,
+            "Record function id": 0,
+            "Ev Idx": 569
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0016,
+        "kernels": [
+          {
+            "launch_event_index": 1293,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 241,
+              "tid": 241,
+              "ts": 2562667992715.472,
+              "dur": 4.46,
+              "args": {
+                "cbid": 430,
+                "correlation": 25370
+              }
+            },
+            "kernel_event_index": 1291,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf16gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorp_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562667996188.732,
+              "dur": 1.6,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 25370,
+                "registers per thread": 78,
+                "shared memory": 16,
+                "blocks per SM": 0.030303,
+                "warps per SM": 0.121212,
+                "grid": [
+                  4,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "target_cv": 0.1555642823344609,
+    "target_cv_gate_pass": false,
+    "scope_sample_counts": {
+      "emb": 21,
+      "input_cast": 20,
+      "input_layernorm": 20,
+      "post_attention_layernorm": 20,
+      "final_residual": 20
+    },
+    "target_max_call_index_zero_based": 16,
+    "target_kernel_ms": [
+      0.0016,
+      0.0016,
+      0.001824,
+      0.001824,
+      0.001792,
+      0.00176,
+      0.00176,
+      0.0016,
+      0.001631,
+      0.001984,
+      0.001888,
+      0.001728,
+      0.001664,
+      0.0016,
+      0.001632,
+      0.0016,
+      0.0028799999999999997,
+      0.00176,
+      0.001888,
+      0.0016
+    ]
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "num_tokens": 1,
+    "operator": "input_layernorm",
+    "original_csv_row_index": 1,
+    "producer_tp": 1,
+    "trace_mtime_order_index": 1,
+    "expected_role_trace_count": 4,
+    "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_fbb99f4c.json",
+    "bytes": 460342,
+    "mtime_ns": 1793419643191970449,
+    "remote_sha256": "0c6bf33edb167cc338989026e6c901f7c92e342f4a246d0f0f32c4e1ce23902d",
+    "local_path": "/data/ycfeng/tmp/d31_l2_source_variance_20261031_01/profiler_trace_fbb99f4c.json",
+    "local_sha256": "0c6bf33edb167cc338989026e6c901f7c92e342f4a246d0f0f32c4e1ce23902d",
+    "recovery_exit": 0,
+    "recovery_command": [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "-o",
+      "ConnectTimeout=15",
+      "shai-ycfeng",
+      "ulimit -Sv 31457280; timeout 60s cat -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_fbb99f4c.json"
+    ],
+    "restoration_cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_fbb99f4c.json",
+    "original_csv_receipt": {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "sha256": "ddff30867b00848f2d4b6856730bcdff7257073b3125f3ccbef624b503d3a8fa",
+      "bytes": 930046,
+      "rows": 4,
+      "expected_rows": 4,
+      "method": "KERNEL_ONLY"
+    },
+    "trace_metadata": {
+      "schemaVersion": 1,
+      "deviceProperties": [
+        {
+          "id": 0,
+          "name": "NVIDIA H200",
+          "totalGlobalMem": 150121545728,
+          "computeMajor": 9,
+          "computeMinor": 0,
+          "maxThreadsPerBlock": 1024,
+          "maxThreadsPerMultiprocessor": 2048,
+          "regsPerBlock": 65536,
+          "warpSize": 32,
+          "sharedMemPerBlock": 49152,
+          "numSms": 132,
+          "regsPerMultiprocessor": 65536,
+          "sharedMemPerBlockOptin": 232448,
+          "sharedMemPerMultiprocessor": 233472
+        }
+      ],
+      "trace_id": "09E17F31BAFB4418A817DD305FCD2800",
+      "cuda_driver_version": 13000,
+      "cuda_runtime_version": 13000,
+      "cupti_version": 130001,
+      "host_name": "gpu-h200-0107.lgcm.sh.istep.fun",
+      "displayTimeUnit": "ms",
+      "baseTimeNanoseconds": 1790857026000000000,
+      "traceName": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces/profiler_trace_fbb99f4c.json"
+    },
+    "binding": "Single-GPU TP1 first plan; descending token order and unique trace mtimes; all five original TP1 scope summaries/counts match within 1e-12.",
+    "statistics_match": {
+      "emb": {
+        "original": {
+          "min": 0.001792,
+          "max": 0.002464,
+          "mean": 0.002139190476190476,
+          "median": 0.002144,
+          "std": 0.00012583270036332223,
+          "count": 21.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.001792,
+          "max": 0.002464,
+          "mean": 0.0021391904761904764,
+          "median": 0.002144,
+          "std": 0.00012583270036332223,
+          "count": 21,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 4.336808689942018e-19,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.05882257880439344
+      },
+      "input_cast": {
+        "original": {
+          "min": 0.0024,
+          "max": 0.002785,
+          "mean": 0.0025665,
+          "median": 0.0025285000000000004,
+          "std": 0.00010980459917508018,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.0024,
+          "max": 0.002785,
+          "mean": 0.0025665,
+          "median": 0.0025285000000000004,
+          "std": 0.00010980459917508019,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "std": 1.3552527156068805e-20,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.04278379083385162
+      },
+      "input_layernorm": {
+        "original": {
+          "min": 0.00176,
+          "max": 0.002944,
+          "mean": 0.00203675,
+          "median": 0.002016,
+          "std": 0.00024063579845899906,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.00176,
+          "max": 0.002944,
+          "mean": 0.00203675,
+          "median": 0.002016,
+          "std": 0.00024063579845899903,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "std": 2.710505431213761e-20,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.11814694904087347
+      },
+      "post_attention_layernorm": {
+        "original": {
+          "min": 0.0016,
+          "max": 0.00192,
+          "mean": 0.0017359499999999996,
+          "median": 0.0017439999999999999,
+          "std": 0.00011164608143593754,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.0016,
+          "max": 0.00192,
+          "mean": 0.00173595,
+          "median": 0.0017439999999999999,
+          "std": 0.00011164608143593754,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 4.336808689942018e-19,
+          "median": 0.0,
+          "std": 0.0,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.06431411125662463
+      },
+      "final_residual": {
+        "original": {
+          "min": 0.0011510000000000001,
+          "max": 0.001312,
+          "mean": 0.0011855500000000003,
+          "median": 0.001152,
+          "std": 5.7696165383845065e-05,
+          "count": 20.0,
+          "kernel_count": 1.0
+        },
+        "recovered": {
+          "min": 0.0011510000000000001,
+          "max": 0.001312,
+          "mean": 0.00118555,
+          "median": 0.001152,
+          "std": 5.769616538384506e-05,
+          "count": 20,
+          "kernel_count": 1
+        },
+        "absolute_errors": {
+          "min": 0.0,
+          "max": 0.0,
+          "mean": 2.168404344971009e-19,
+          "median": 0.0,
+          "std": 6.776263578034403e-21,
+          "count": 0.0,
+          "kernel_count": 0.0
+        },
+        "cv": 0.04866615949040112
+      }
+    },
+    "target_samples": [
+      {
+        "scope_call_index_zero_based": 0,
+        "scope_event_index": 90,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617163754.982,
+          "dur": 146.124,
+          "args": {
+            "External id": 1058,
+            "Record function id": 0,
+            "Ev Idx": 33
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.002016,
+        "kernels": [
+          {
+            "launch_event_index": 681,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617163878.404,
+              "dur": 7.698,
+              "args": {
+                "cbid": 430,
+                "correlation": 4048
+              }
+            },
+            "kernel_event_index": 679,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617164145.124,
+              "dur": 2.016,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 4048,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 1,
+        "scope_event_index": 118,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617164269.922,
+          "dur": 94.176,
+          "args": {
+            "External id": 1086,
+            "Record function id": 0,
+            "Ev Idx": 61
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.002944,
+        "kernels": [
+          {
+            "launch_event_index": 713,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617164346.577,
+              "dur": 5.675,
+              "args": {
+                "cbid": 430,
+                "correlation": 4147
+              }
+            },
+            "kernel_event_index": 711,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617164679.106,
+              "dur": 2.944,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 4147,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 2,
+        "scope_event_index": 146,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617164678.994,
+          "dur": 86.222,
+          "args": {
+            "External id": 1114,
+            "Record function id": 0,
+            "Ev Idx": 89
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0019190000000000001,
+        "kernels": [
+          {
+            "launch_event_index": 745,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617164747.216,
+              "dur": 4.828,
+              "args": {
+                "cbid": 430,
+                "correlation": 4246
+              }
+            },
+            "kernel_event_index": 743,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617165225.696,
+              "dur": 1.919,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 4246,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 3,
+        "scope_event_index": 174,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617165069.308,
+          "dur": 77.255,
+          "args": {
+            "External id": 1142,
+            "Record function id": 0,
+            "Ev Idx": 117
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.002048,
+        "kernels": [
+          {
+            "launch_event_index": 777,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617165130.846,
+              "dur": 5.051,
+              "args": {
+                "cbid": 430,
+                "correlation": 4345
+              }
+            },
+            "kernel_event_index": 775,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617165767.485,
+              "dur": 2.048,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 4345,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 4,
+        "scope_event_index": 202,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617165428.641,
+          "dur": 72.933,
+          "args": {
+            "External id": 1170,
+            "Record function id": 0,
+            "Ev Idx": 145
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001984,
+        "kernels": [
+          {
+            "launch_event_index": 809,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617165486.989,
+              "dur": 4.352,
+              "args": {
+                "cbid": 430,
+                "correlation": 4444
+              }
+            },
+            "kernel_event_index": 807,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617166304.827,
+              "dur": 1.984,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 4444,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 5,
+        "scope_event_index": 230,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617165781.975,
+          "dur": 72.841,
+          "args": {
+            "External id": 1198,
+            "Record function id": 0,
+            "Ev Idx": 173
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.002048,
+        "kernels": [
+          {
+            "launch_event_index": 841,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617165839.743,
+              "dur": 4.306,
+              "args": {
+                "cbid": 430,
+                "correlation": 4543
+              }
+            },
+            "kernel_event_index": 839,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617166844.953,
+              "dur": 2.048,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 4543,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 6,
+        "scope_event_index": 258,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617166133.922,
+          "dur": 73.19,
+          "args": {
+            "External id": 1226,
+            "Record function id": 0,
+            "Ev Idx": 201
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0022400000000000002,
+        "kernels": [
+          {
+            "launch_event_index": 873,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617166192.177,
+              "dur": 4.987,
+              "args": {
+                "cbid": 430,
+                "correlation": 4642
+              }
+            },
+            "kernel_event_index": 871,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617167383.799,
+              "dur": 2.24,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 4642,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 7,
+        "scope_event_index": 286,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617166480.9,
+          "dur": 73.373,
+          "args": {
+            "External id": 1254,
+            "Record function id": 0,
+            "Ev Idx": 229
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0020800000000000003,
+        "kernels": [
+          {
+            "launch_event_index": 905,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617166539.256,
+              "dur": 4.867,
+              "args": {
+                "cbid": 430,
+                "correlation": 4741
+              }
+            },
+            "kernel_event_index": 903,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617167920.725,
+              "dur": 2.08,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 4741,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 8,
+        "scope_event_index": 314,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617166823.982,
+          "dur": 72.073,
+          "args": {
+            "External id": 1282,
+            "Record function id": 0,
+            "Ev Idx": 257
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0019210000000000002,
+        "kernels": [
+          {
+            "launch_event_index": 937,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617166881.871,
+              "dur": 4.192,
+              "args": {
+                "cbid": 430,
+                "correlation": 4840
+              }
+            },
+            "kernel_event_index": 935,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617168459.602,
+              "dur": 1.921,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 4840,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 9,
+        "scope_event_index": 342,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617167172.335,
+          "dur": 76.237,
+          "args": {
+            "External id": 1310,
+            "Record function id": 0,
+            "Ev Idx": 285
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0018560000000000002,
+        "kernels": [
+          {
+            "launch_event_index": 969,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617167233.143,
+              "dur": 4.575,
+              "args": {
+                "cbid": 430,
+                "correlation": 4939
+              }
+            },
+            "kernel_event_index": 967,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617168995.216,
+              "dur": 1.856,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 4939,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 10,
+        "scope_event_index": 370,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617167531.549,
+          "dur": 74.446,
+          "args": {
+            "External id": 1338,
+            "Record function id": 0,
+            "Ev Idx": 313
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.002016,
+        "kernels": [
+          {
+            "launch_event_index": 1001,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617167590.825,
+              "dur": 4.903,
+              "args": {
+                "cbid": 430,
+                "correlation": 5038
+              }
+            },
+            "kernel_event_index": 999,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617169531.854,
+              "dur": 2.016,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 5038,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 11,
+        "scope_event_index": 398,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617167891.403,
+          "dur": 74.176,
+          "args": {
+            "External id": 1366,
+            "Record function id": 0,
+            "Ev Idx": 341
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0020800000000000003,
+        "kernels": [
+          {
+            "launch_event_index": 1033,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617167951.116,
+              "dur": 4.576,
+              "args": {
+                "cbid": 430,
+                "correlation": 5137
+              }
+            },
+            "kernel_event_index": 1031,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617170074.476,
+              "dur": 2.08,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 5137,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 12,
+        "scope_event_index": 426,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617168239.58,
+          "dur": 73.319,
+          "args": {
+            "External id": 1394,
+            "Record function id": 0,
+            "Ev Idx": 369
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001823,
+        "kernels": [
+          {
+            "launch_event_index": 1065,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617168298.351,
+              "dur": 4.209,
+              "args": {
+                "cbid": 430,
+                "correlation": 5236
+              }
+            },
+            "kernel_event_index": 1063,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617170613.162,
+              "dur": 1.823,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 5236,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 13,
+        "scope_event_index": 454,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617168588.147,
+          "dur": 74.094,
+          "args": {
+            "External id": 1422,
+            "Record function id": 0,
+            "Ev Idx": 397
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.002016,
+        "kernels": [
+          {
+            "launch_event_index": 1097,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617168647.211,
+              "dur": 4.755,
+              "args": {
+                "cbid": 430,
+                "correlation": 5335
+              }
+            },
+            "kernel_event_index": 1095,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617171152.935,
+              "dur": 2.016,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 5335,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 14,
+        "scope_event_index": 482,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617168939.404,
+          "dur": 74.535,
+          "args": {
+            "External id": 1450,
+            "Record function id": 0,
+            "Ev Idx": 425
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.00176,
+        "kernels": [
+          {
+            "launch_event_index": 1129,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617168999.016,
+              "dur": 4.75,
+              "args": {
+                "cbid": 430,
+                "correlation": 5434
+              }
+            },
+            "kernel_event_index": 1127,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617171691.877,
+              "dur": 1.76,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 5434,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 15,
+        "scope_event_index": 510,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617169288.407,
+          "dur": 71.674,
+          "args": {
+            "External id": 1478,
+            "Record function id": 0,
+            "Ev Idx": 453
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001792,
+        "kernels": [
+          {
+            "launch_event_index": 1161,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617169345.286,
+              "dur": 4.129,
+              "args": {
+                "cbid": 430,
+                "correlation": 5533
+              }
+            },
+            "kernel_event_index": 1159,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617172225.987,
+              "dur": 1.792,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 5533,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 16,
+        "scope_event_index": 538,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617169632.819,
+          "dur": 70.258,
+          "args": {
+            "External id": 1506,
+            "Record function id": 0,
+            "Ev Idx": 481
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0020800000000000003,
+        "kernels": [
+          {
+            "launch_event_index": 1193,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617169688.999,
+              "dur": 4.192,
+              "args": {
+                "cbid": 430,
+                "correlation": 5632
+              }
+            },
+            "kernel_event_index": 1191,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617172765.825,
+              "dur": 2.08,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 5632,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 17,
+        "scope_event_index": 566,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617169980.307,
+          "dur": 71.213,
+          "args": {
+            "External id": 1534,
+            "Record function id": 0,
+            "Ev Idx": 509
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.001888,
+        "kernels": [
+          {
+            "launch_event_index": 1225,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617170036.858,
+              "dur": 4.826,
+              "args": {
+                "cbid": 430,
+                "correlation": 5731
+              }
+            },
+            "kernel_event_index": 1223,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617173310.878,
+              "dur": 1.888,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 5731,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 18,
+        "scope_event_index": 594,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617170420.234,
+          "dur": 77.694,
+          "args": {
+            "External id": 1562,
+            "Record function id": 0,
+            "Ev Idx": 537
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.002048,
+        "kernels": [
+          {
+            "launch_event_index": 1257,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617170482.629,
+              "dur": 5.397,
+              "args": {
+                "cbid": 430,
+                "correlation": 5830
+              }
+            },
+            "kernel_event_index": 1255,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617173845.98,
+              "dur": 2.048,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 5830,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "scope_call_index_zero_based": 19,
+        "scope_event_index": 622,
+        "operator": "input_layernorm",
+        "scope": {
+          "ph": "X",
+          "cat": "user_annotation",
+          "name": "vidur_input_layernorm",
+          "pid": 239,
+          "tid": 239,
+          "ts": 2562617170792.565,
+          "dur": 75.611,
+          "args": {
+            "External id": 1590,
+            "Record function id": 0,
+            "Ev Idx": 565
+          }
+        },
+        "kernel_count": 1,
+        "kernel_ms": 0.0021760000000000004,
+        "kernels": [
+          {
+            "launch_event_index": 1289,
+            "launch": {
+              "ph": "X",
+              "cat": "cuda_runtime",
+              "name": "cudaLaunchKernelExC",
+              "pid": 239,
+              "tid": 239,
+              "ts": 2562617170852.04,
+              "dur": 5.483,
+              "args": {
+                "cbid": 430,
+                "correlation": 5929
+              }
+            },
+            "kernel_event_index": 1287,
+            "kernel": {
+              "ph": "X",
+              "cat": "kernel",
+              "name": "kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf32gmemalign16o409640961_tensorptrf32gmemalign16o1409601_tensorptrf32gmemalign16o409640961_tensorpt_0",
+              "pid": 0,
+              "tid": 13,
+              "ts": 2562617174383.514,
+              "dur": 2.176,
+              "args": {
+                "queued": 0,
+                "device": 0,
+                "context": 1,
+                "stream": 13,
+                "correlation": 5929,
+                "registers per thread": 80,
+                "shared memory": 16,
+                "blocks per SM": 0.007576,
+                "warps per SM": 0.030303,
+                "grid": [
+                  1,
+                  1,
+                  1
+                ],
+                "block": [
+                  128,
+                  1,
+                  1
+                ],
+                "est. achieved occupancy %": 0,
+                "occupancy": {
+                  "activeBlocksPerMultiprocessor": 6,
+                  "limitingFactors": "REGS",
+                  "blockLimitRegs": 6,
+                  "blockLimitSharedMem": 202,
+                  "blockLimitWarps": 16,
+                  "blockLimitBlocks": 32,
+                  "blockLimitBarriers": 2147483647,
+                  "allocatedRegistersPerBlock": 10240,
+                  "allocatedSharedMemPerBlock": 1152
+                },
+                "graph id": 0,
+                "graph node id": 0,
+                "channel": 1,
+                "channel_type": 1
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "target_cv": 0.11814694904087347,
+    "target_cv_gate_pass": false,
+    "scope_sample_counts": {
+      "emb": 21,
+      "input_cast": 20,
+      "input_layernorm": 20,
+      "post_attention_layernorm": 20,
+      "final_residual": 20
+    },
+    "target_max_call_index_zero_based": 1,
+    "target_kernel_ms": [
+      0.002016,
+      0.002944,
+      0.0019190000000000001,
+      0.002048,
+      0.001984,
+      0.002048,
+      0.0022400000000000002,
+      0.0020800000000000003,
+      0.0019210000000000002,
+      0.0018560000000000002,
+      0.002016,
+      0.0020800000000000003,
+      0.001823,
+      0.002016,
+      0.00176,
+      0.001792,
+      0.0020800000000000003,
+      0.001888,
+      0.002048,
+      0.0021760000000000004
+    ]
+  }
+]

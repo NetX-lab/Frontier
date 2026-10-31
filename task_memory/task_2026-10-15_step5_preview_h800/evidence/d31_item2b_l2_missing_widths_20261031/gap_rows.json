@@ -1,0 +1,2531 @@
+[
+  {
+    "frozen_ledger_index_zero_based": 18,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 1.4268684880849405,
+      "kernel_count": null,
+      "median_ms": 0.005184000125154853,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "mlp_act",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 3,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930059,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "expected_rows": 4,
+      "method": "CUDA_EVENT",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "rows": 4,
+      "sha256": "030cb0318035c3d3dade8f43c0460e78e5d192036bab05c3f2bc0ca57ad3b950"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 3,
+      "method": "CUDA_EVENT",
+      "operator": "mlp_act",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "max": "0.0589120015501976",
+      "mean": "0.008240000111982226",
+      "median": "0.005184000125154853",
+      "min": "0.004832000005990267",
+      "std": "0.011757396501603819"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/query_error_mlp_act_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 0,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "mlp_act",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for mlp_act:0e4e6ec0 is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": null
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:CUDA_EVENT:row=3",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:CUDA_EVENT:1",
+      "h200_64:PREFILL:CUDA_EVENT:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "dense_mlp_hidden_dim",
+      "effective_ffn_width": 13824,
+      "expert_parallel_mode": "off",
+      "layer_kind": "dense",
+      "operator_family_id": "ffn",
+      "operator_family_ids": [
+        "ffn"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 13824,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 19,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.46873844352671235,
+      "kernel_count": null,
+      "median_ms": 0.022400000132620335,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "mlp_down_proj",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 3,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930059,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "expected_rows": 4,
+      "method": "CUDA_EVENT",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "rows": 4,
+      "sha256": "030cb0318035c3d3dade8f43c0460e78e5d192036bab05c3f2bc0ca57ad3b950"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 3,
+      "method": "CUDA_EVENT",
+      "operator": "mlp_down_proj",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "max": "0.04403200000524521",
+      "mean": "0.023692800011485816",
+      "median": "0.022400000132620335",
+      "min": "0.010239999741315842",
+      "std": "0.011105726200173534"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/query_error_mlp_down_proj_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 0,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "mlp_down_proj",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for mlp_down_proj:88bba333 is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": null
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:CUDA_EVENT:row=3",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:CUDA_EVENT:1",
+      "h200_64:PREFILL:CUDA_EVENT:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "dense_mlp_hidden_dim",
+      "effective_ffn_width": 13824,
+      "expert_parallel_mode": "off",
+      "layer_kind": "dense",
+      "operator_family_id": "ffn",
+      "operator_family_ids": [
+        "ffn"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 13824,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 21,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.12473168580012983,
+      "kernel_count": null,
+      "median_ms": 0.057455999776721,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "share_expert_act",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 3,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930059,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "expected_rows": 4,
+      "method": "CUDA_EVENT",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "rows": 4,
+      "sha256": "030cb0318035c3d3dade8f43c0460e78e5d192036bab05c3f2bc0ca57ad3b950"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 3,
+      "method": "CUDA_EVENT",
+      "operator": "share_expert_act",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "max": "0.08092799782752991",
+      "mean": "0.05961600001901388",
+      "median": "0.057455999776721",
+      "min": "0.05167999863624573",
+      "std": "0.007436004183032174"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/query_error_share_expert_act_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 3,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "share_expert_act",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for share_expert_act:10738602 is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": null
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:CUDA_EVENT:row=3",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:CUDA_EVENT:1",
+      "h200_64:PREFILL:CUDA_EVENT:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "share_expert_dim",
+      "effective_ffn_width": 1536,
+      "expert_parallel_mode": "off",
+      "layer_kind": "shared",
+      "operator_family_id": "share_expert",
+      "operator_family_ids": [
+        "share_expert"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 1536,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 22,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.06728855031070356,
+      "kernel_count": null,
+      "median_ms": 0.0285279992967844,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "share_expert_down_proj",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 3,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930059,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "expected_rows": 4,
+      "method": "CUDA_EVENT",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "rows": 4,
+      "sha256": "030cb0318035c3d3dade8f43c0460e78e5d192036bab05c3f2bc0ca57ad3b950"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 3,
+      "method": "CUDA_EVENT",
+      "operator": "share_expert_down_proj",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "max": "0.036896001547575",
+      "mean": "0.029206399992108344",
+      "median": "0.0285279992967844",
+      "min": "0.02751999907195568",
+      "std": "0.0019652563152635144"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/query_error_share_expert_down_proj_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 3,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "share_expert_down_proj",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for share_expert_down_proj:79b87aa7 is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": null
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:CUDA_EVENT:row=3",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:CUDA_EVENT:1",
+      "h200_64:PREFILL:CUDA_EVENT:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "share_expert_dim",
+      "effective_ffn_width": 1536,
+      "expert_parallel_mode": "off",
+      "layer_kind": "shared",
+      "operator_family_id": "share_expert",
+      "operator_family_ids": [
+        "share_expert"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 1536,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 23,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.07181452836767256,
+      "kernel_count": null,
+      "median_ms": 0.031055999919772148,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "share_expert_up_proj",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 3,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930059,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "expected_rows": 4,
+      "method": "CUDA_EVENT",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "rows": 4,
+      "sha256": "030cb0318035c3d3dade8f43c0460e78e5d192036bab05c3f2bc0ca57ad3b950"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 3,
+      "method": "CUDA_EVENT",
+      "operator": "share_expert_up_proj",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "max": "0.03859199956059456",
+      "mean": "0.03170880004763603",
+      "median": "0.031055999919772148",
+      "min": "0.029152000322937965",
+      "std": "0.002277152520525815"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/query_error_share_expert_up_proj_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 3,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "share_expert_up_proj",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for share_expert_up_proj:cf64afae is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": null
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:CUDA_EVENT:row=3",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:CUDA_EVENT:1",
+      "h200_64:PREFILL:CUDA_EVENT:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "share_expert_dim",
+      "effective_ffn_width": 1536,
+      "expert_parallel_mode": "off",
+      "layer_kind": "shared",
+      "operator_family_id": "share_expert",
+      "operator_family_ids": [
+        "share_expert"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 1536,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 11,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.06837142626901516,
+      "kernel_count": null,
+      "median_ms": 0.04740799963474274,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "step5_ffn_merge",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 1,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930059,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "expected_rows": 4,
+      "method": "CUDA_EVENT",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+      "rows": 4,
+      "sha256": "030cb0318035c3d3dade8f43c0460e78e5d192036bab05c3f2bc0ca57ad3b950"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 1,
+      "method": "CUDA_EVENT",
+      "operator": "step5_ffn_merge",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "max": "0.05564799904823303",
+      "mean": "0.048059199936687946",
+      "median": "0.04740799963474274",
+      "min": "0.043168000876903534",
+      "std": "0.003285876045019118"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/query_error_step5_ffn_merge_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 3,
+      "method": "CUDA_EVENT",
+      "num_tokens": 1,
+      "operator": "step5_ffn_merge",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for step5_ffn_merge:ce67a908 is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": null
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:CUDA_EVENT:row=1",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:CUDA_EVENT:1",
+      "h200_64:PREFILL:CUDA_EVENT:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "step5_ffn",
+      "operator_family_ids": [
+        "step5_ffn"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 33,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.11814694904087349,
+      "kernel_count": 1.0,
+      "median_ms": 0.002016,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "input_layernorm",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 1,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930046,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 4,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 4,
+      "sha256": "ddff30867b00848f2d4b6856730bcdff7257073b3125f3ccbef624b503d3a8fa"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 1,
+      "method": "KERNEL_ONLY",
+      "operator": "input_layernorm",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.002944",
+      "mean": "0.00203675",
+      "median": "0.002016",
+      "min": "0.00176",
+      "std": "0.00024063579845899906"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/query_error_input_layernorm_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 0,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "input_layernorm",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for input_layernorm:948d14d7 is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:KERNEL_ONLY:row=1",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:KERNEL_ONLY:1",
+      "h200_64:PREFILL:KERNEL_ONLY:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 42,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.059170885896835106,
+      "kernel_count": 1.0,
+      "median_ms": 0.001056,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "mlp_act",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 3,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930046,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 4,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 4,
+      "sha256": "ddff30867b00848f2d4b6856730bcdff7257073b3125f3ccbef624b503d3a8fa"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 3,
+      "method": "KERNEL_ONLY",
+      "operator": "mlp_act",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.001248",
+      "mean": "0.0010624500000000002",
+      "median": "0.001056",
+      "min": "0.000992",
+      "std": "6.286610772109247e-05"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/query_error_mlp_act_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 0,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "mlp_act",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for mlp_act:86a9ba64 is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:KERNEL_ONLY:row=3",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:KERNEL_ONLY:1",
+      "h200_64:PREFILL:KERNEL_ONLY:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "dense_mlp_hidden_dim",
+      "effective_ffn_width": 13824,
+      "expert_parallel_mode": "off",
+      "layer_kind": "dense",
+      "operator_family_id": "ffn",
+      "operator_family_ids": [
+        "ffn"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 13824,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 34,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.06431411125662466,
+      "kernel_count": 1.0,
+      "median_ms": 0.0017439999999999999,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "post_attention_layernorm",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 1,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930046,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 4,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 4,
+      "sha256": "ddff30867b00848f2d4b6856730bcdff7257073b3125f3ccbef624b503d3a8fa"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 1,
+      "method": "KERNEL_ONLY",
+      "operator": "post_attention_layernorm",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.00192",
+      "mean": "0.0017359499999999996",
+      "median": "0.0017439999999999999",
+      "min": "0.0016",
+      "std": "0.00011164608143593754"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/query_error_post_attention_layernorm_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "post_attention_layernorm",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for post_attention_layernorm:9adc59ad is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:KERNEL_ONLY:row=1",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:KERNEL_ONLY:1",
+      "h200_64:PREFILL:KERNEL_ONLY:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 45,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.061610960727445256,
+      "kernel_count": 1.0,
+      "median_ms": 0.0009285000000000001,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "share_expert_act",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 3,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930046,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 4,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 4,
+      "sha256": "ddff30867b00848f2d4b6856730bcdff7257073b3125f3ccbef624b503d3a8fa"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 3,
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_act",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.0010880000000000002",
+      "mean": "0.0009488000000000002",
+      "median": "0.0009285000000000001",
+      "min": "0.000864",
+      "std": "5.8456479538200074e-05"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/query_error_share_expert_act_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "share_expert_act",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for share_expert_act:b47762e9 is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:KERNEL_ONLY:row=3",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:KERNEL_ONLY:1",
+      "h200_64:PREFILL:KERNEL_ONLY:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "share_expert_dim",
+      "effective_ffn_width": 1536,
+      "expert_parallel_mode": "off",
+      "layer_kind": "shared",
+      "operator_family_id": "share_expert",
+      "operator_family_ids": [
+        "share_expert"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 1536,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 35,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.06047272744538486,
+      "kernel_count": 1.0,
+      "median_ms": 0.001152,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "step5_ffn_merge",
+      "reasons": [
+        "cv"
+      ],
+      "role": "PREFILL",
+      "row_index": 1,
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 930046,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 4,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 4,
+      "sha256": "ddff30867b00848f2d4b6856730bcdff7257073b3125f3ccbef624b503d3a8fa"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 1,
+      "method": "KERNEL_ONLY",
+      "operator": "step5_ffn_merge",
+      "run_id": "item2b_l2_linear_prefill_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.001345",
+      "mean": "0.0011680000000000002",
+      "median": "0.001152",
+      "min": "0.001119",
+      "std": "7.063214565620953e-05"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/query_error_step5_ffn_merge_1.txt",
+      "fitted_widths": [
+        6128.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "step5_ffn_merge",
+      "role": "PREFILL",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for step5_ffn_merge:871e5682 is below declared minimum 6128.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_prefill_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_prefill_20261030_01:KERNEL_ONLY:row=1",
+    "source_frame_witness_keys": [
+      "h200_32:PREFILL:KERNEL_ONLY:1",
+      "h200_64:PREFILL:KERNEL_ONLY:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "step5_ffn",
+      "operator_family_ids": [
+        "step5_ffn"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 205,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.06532122557198837,
+      "kernel_count": 1.0,
+      "median_ms": 0.001152,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "final_residual",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 8,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 8,
+      "method": "KERNEL_ONLY",
+      "operator": "final_residual",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.001407",
+      "mean": "0.0011871000000000002",
+      "median": "0.001152",
+      "min": "0.0011200000000000001",
+      "std": "7.754282687650741e-05"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_final_residual_1.txt",
+      "fitted_widths": [
+        4.0,
+        16.0,
+        32.0
+      ],
+      "global_layer_id": 91,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "final_residual",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for final_residual:7d028059 is below declared minimum 4.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=8",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:1",
+      "h200_64:DECODE:KERNEL_ONLY:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 199,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.1817847430381786,
+      "kernel_count": 1.0,
+      "median_ms": 0.001184,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 2,
+      "operator": "final_residual",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 7,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 7,
+      "method": "KERNEL_ONLY",
+      "operator": "final_residual",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.0022080000000000003",
+      "mean": "0.0012465",
+      "median": "0.001184",
+      "min": "0.001152",
+      "std": "0.0002265946821970896"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_final_residual_2.txt",
+      "fitted_widths": [
+        4.0,
+        16.0,
+        32.0
+      ],
+      "global_layer_id": 91,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 2,
+      "operator": "final_residual",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for final_residual:7d028059 is below declared minimum 4.0: 2.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=7",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:2",
+      "h200_64:DECODE:KERNEL_ONLY:2"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 163,
+    "h200_64_same_width_demand_observed": false,
+    "observation": {
+      "candidate": false,
+      "cv": 0.06371558596068734,
+      "kernel_count": 1.0,
+      "median_ms": 0.0016,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 40,
+      "operator": "final_residual",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 1,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 1,
+      "method": "KERNEL_ONLY",
+      "operator": "final_residual",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.001888",
+      "mean": "0.0016353",
+      "median": "0.0016",
+      "min": "0.001536",
+      "std": "0.000104194097721512"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_final_residual_40.txt",
+      "fitted_widths": [
+        4.0,
+        16.0,
+        32.0
+      ],
+      "global_layer_id": 91,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 40,
+      "operator": "final_residual",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4867, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for final_residual:7d028059 is above declared maximum 32.0: 40.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=1",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:40"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 157,
+    "h200_64_same_width_demand_observed": false,
+    "observation": {
+      "candidate": false,
+      "cv": 0.0505587892497296,
+      "kernel_count": 1.0,
+      "median_ms": 0.001664,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 48,
+      "operator": "final_residual",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 0,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 0,
+      "method": "KERNEL_ONLY",
+      "operator": "final_residual",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.001888",
+      "mean": "0.0016993000000000002",
+      "median": "0.001664",
+      "min": "0.0015680000000000002",
+      "std": "8.591455057206551e-05"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_final_residual_48.txt",
+      "fitted_widths": [
+        4.0,
+        16.0,
+        32.0
+      ],
+      "global_layer_id": 91,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 48,
+      "operator": "final_residual",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4867, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for final_residual:7d028059 is above declared maximum 32.0: 48.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=0",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:48"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 206,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.06719951589761733,
+      "kernel_count": 1.0,
+      "median_ms": 0.002496,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "input_cast",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 8,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 8,
+      "method": "KERNEL_ONLY",
+      "operator": "input_cast",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.003104",
+      "mean": "0.00249905",
+      "median": "0.002496",
+      "min": "0.002271",
+      "std": "0.0001679349502039406"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_input_cast_1.txt",
+      "fitted_widths": [
+        2.0,
+        4.0,
+        8.0,
+        16.0,
+        24.0,
+        40.0,
+        48.0
+      ],
+      "global_layer_id": 0,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "input_cast",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for input_cast:6cd0c458 is below declared minimum 2.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=8",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:1",
+      "h200_64:DECODE:KERNEL_ONLY:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 207,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.06360331195131927,
+      "kernel_count": 1.0,
+      "median_ms": 0.0019515000000000001,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "input_layernorm",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 8,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 8,
+      "method": "KERNEL_ONLY",
+      "operator": "input_layernorm",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.002209",
+      "mean": "0.0019136000000000001",
+      "median": "0.0019515000000000001",
+      "min": "0.00176",
+      "std": "0.00012171129775004456"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_input_layernorm_1.txt",
+      "fitted_widths": [
+        16.0,
+        24.0,
+        32.0,
+        48.0
+      ],
+      "global_layer_id": 0,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "input_layernorm",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for input_layernorm:ddd2a8ff is below declared minimum 16.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=8",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:1",
+      "h200_64:DECODE:KERNEL_ONLY:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 201,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.07040919306231026,
+      "kernel_count": 1.0,
+      "median_ms": 0.001936,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 2,
+      "operator": "input_layernorm",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 7,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 7,
+      "method": "KERNEL_ONLY",
+      "operator": "input_layernorm",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.0022719999999999997",
+      "mean": "0.00195845",
+      "median": "0.001936",
+      "min": "0.00176",
+      "std": "0.00013789288415288152"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_input_layernorm_2.txt",
+      "fitted_widths": [
+        16.0,
+        24.0,
+        32.0,
+        48.0
+      ],
+      "global_layer_id": 0,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 2,
+      "operator": "input_layernorm",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for input_layernorm:ddd2a8ff is below declared minimum 16.0: 2.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=7",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:2",
+      "h200_64:DECODE:KERNEL_ONLY:2"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 195,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.10590855996753684,
+      "kernel_count": 1.0,
+      "median_ms": 0.0019199999999999998,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 4,
+      "operator": "input_layernorm",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 6,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 6,
+      "method": "KERNEL_ONLY",
+      "operator": "input_layernorm",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.002689",
+      "mean": "0.0019585500000000003",
+      "median": "0.0019199999999999998",
+      "min": "0.00176",
+      "std": "0.00020742721012441932"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_input_layernorm_4.txt",
+      "fitted_widths": [
+        16.0,
+        24.0,
+        32.0,
+        48.0
+      ],
+      "global_layer_id": 0,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 4,
+      "operator": "input_layernorm",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for input_layernorm:ddd2a8ff is below declared minimum 16.0: 4.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=6",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:4",
+      "h200_64:DECODE:KERNEL_ONLY:4"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 189,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.06651852805637598,
+      "kernel_count": 1.0,
+      "median_ms": 0.001968,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 8,
+      "operator": "input_layernorm",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 5,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 5,
+      "method": "KERNEL_ONLY",
+      "operator": "input_layernorm",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.0022400000000000002",
+      "mean": "0.0019583",
+      "median": "0.001968",
+      "min": "0.001791",
+      "std": "0.00013026323349280109"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_input_layernorm_8.txt",
+      "fitted_widths": [
+        16.0,
+        24.0,
+        32.0,
+        48.0
+      ],
+      "global_layer_id": 0,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 8,
+      "operator": "input_layernorm",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for input_layernorm:ddd2a8ff is below declared minimum 16.0: 8.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=5",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:8",
+      "h200_64:DECODE:KERNEL_ONLY:8"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 208,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.050535318966991725,
+      "kernel_count": 1.0,
+      "median_ms": 0.001728,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "post_attention_layernorm",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 8,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 8,
+      "method": "KERNEL_ONLY",
+      "operator": "post_attention_layernorm",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.0018560000000000002",
+      "mean": "0.0017295499999999998",
+      "median": "0.001728",
+      "min": "0.0016",
+      "std": "8.740336091936054e-05"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_post_attention_layernorm_1.txt",
+      "fitted_widths": [
+        16.0,
+        24.0,
+        32.0,
+        48.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "post_attention_layernorm",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for post_attention_layernorm:b10f7545 is below declared minimum 16.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=8",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:1",
+      "h200_64:DECODE:KERNEL_ONLY:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 202,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.07254784523453703,
+      "kernel_count": 1.0,
+      "median_ms": 0.0017755000000000002,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 2,
+      "operator": "post_attention_layernorm",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 7,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 7,
+      "method": "KERNEL_ONLY",
+      "operator": "post_attention_layernorm",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.0020800000000000003",
+      "mean": "0.0017551500000000005",
+      "median": "0.0017755000000000002",
+      "min": "0.0015680000000000002",
+      "std": "0.0001273323505633977"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_post_attention_layernorm_2.txt",
+      "fitted_widths": [
+        16.0,
+        24.0,
+        32.0,
+        48.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 2,
+      "operator": "post_attention_layernorm",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for post_attention_layernorm:b10f7545 is below declared minimum 16.0: 2.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=7",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:2",
+      "h200_64:DECODE:KERNEL_ONLY:2"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 196,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.1555642823344609,
+      "kernel_count": 1.0,
+      "median_ms": 0.0017439999999999999,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 4,
+      "operator": "post_attention_layernorm",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 6,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 6,
+      "method": "KERNEL_ONLY",
+      "operator": "post_attention_layernorm",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.0028799999999999997",
+      "mean": "0.00178075",
+      "median": "0.0017439999999999999",
+      "min": "0.0016",
+      "std": "0.00027702109576709127"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_post_attention_layernorm_4.txt",
+      "fitted_widths": [
+        16.0,
+        24.0,
+        32.0,
+        48.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 4,
+      "operator": "post_attention_layernorm",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for post_attention_layernorm:b10f7545 is below declared minimum 16.0: 4.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=6",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:4",
+      "h200_64:DECODE:KERNEL_ONLY:4"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 190,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.05719082253990342,
+      "kernel_count": 1.0,
+      "median_ms": 0.0017755000000000002,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 8,
+      "operator": "post_attention_layernorm",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 5,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 5,
+      "method": "KERNEL_ONLY",
+      "operator": "post_attention_layernorm",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.002048",
+      "mean": "0.0017840000000000002",
+      "median": "0.0017755000000000002",
+      "min": "0.001664",
+      "std": "0.00010202842741118772"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_post_attention_layernorm_8.txt",
+      "fitted_widths": [
+        16.0,
+        24.0,
+        32.0,
+        48.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 8,
+      "operator": "post_attention_layernorm",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for post_attention_layernorm:b10f7545 is below declared minimum 16.0: 8.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=5",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:8",
+      "h200_64:DECODE:KERNEL_ONLY:8"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": null,
+      "effective_ffn_width": null,
+      "expert_parallel_mode": "off",
+      "layer_kind": null,
+      "operator_family_id": "memory",
+      "operator_family_ids": [
+        "memory"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": null,
+      "selected_tensor_parallel_size": 1,
+      "tensor_parallel_mode": "replicated",
+      "tensor_parallel_sizes": [
+        1
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 261,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.06057284870498344,
+      "kernel_count": 1.0,
+      "median_ms": 0.00096,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "share_expert_act",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 17,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 17,
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_act",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.000992",
+      "mean": "0.0009310999999999998",
+      "median": "0.00096",
+      "min": "0.0008309999999999999",
+      "std": "5.639937942921007e-05"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_share_expert_act_1.txt",
+      "fitted_widths": [
+        8.0,
+        32.0,
+        40.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 1,
+      "operator": "share_expert_act",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for share_expert_act:1bb7d01c is below declared minimum 8.0: 1.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=17",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:1",
+      "h200_64:DECODE:KERNEL_ONLY:1"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "share_expert_dim",
+      "effective_ffn_width": 1536,
+      "expert_parallel_mode": "off",
+      "layer_kind": "shared",
+      "operator_family_id": "share_expert",
+      "operator_family_ids": [
+        "share_expert"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 1536,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 255,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.05517365838597646,
+      "kernel_count": 1.0,
+      "median_ms": 0.0009285000000000001,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 2,
+      "operator": "share_expert_act",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 16,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 16,
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_act",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.001057",
+      "mean": "0.0009456500000000001",
+      "median": "0.0009285000000000001",
+      "min": "0.000864",
+      "std": "5.217497005269865e-05"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_share_expert_act_2.txt",
+      "fitted_widths": [
+        8.0,
+        32.0,
+        40.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 2,
+      "operator": "share_expert_act",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for share_expert_act:1bb7d01c is below declared minimum 8.0: 2.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=16",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:2",
+      "h200_64:DECODE:KERNEL_ONLY:2"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "share_expert_dim",
+      "effective_ffn_width": 1536,
+      "expert_parallel_mode": "off",
+      "layer_kind": "shared",
+      "operator_family_id": "share_expert",
+      "operator_family_ids": [
+        "share_expert"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 1536,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 249,
+    "h200_64_same_width_demand_observed": true,
+    "observation": {
+      "candidate": false,
+      "cv": 0.059714873362355744,
+      "kernel_count": 1.0,
+      "median_ms": 0.000992,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 4,
+      "operator": "share_expert_act",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 15,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 15,
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_act",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.001184",
+      "mean": "0.0010113",
+      "median": "0.000992",
+      "min": "0.00096",
+      "std": "6.038965143135036e-05"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_share_expert_act_4.txt",
+      "fitted_widths": [
+        8.0,
+        32.0,
+        40.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 4,
+      "operator": "share_expert_act",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4862, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for share_expert_act:1bb7d01c is below declared minimum 8.0: 4.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=15",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:4",
+      "h200_64:DECODE:KERNEL_ONLY:4"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "share_expert_dim",
+      "effective_ffn_width": 1536,
+      "expert_parallel_mode": "off",
+      "layer_kind": "shared",
+      "operator_family_id": "share_expert",
+      "operator_family_ids": [
+        "share_expert"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 1536,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  },
+  {
+    "frozen_ledger_index_zero_based": 213,
+    "h200_64_same_width_demand_observed": false,
+    "observation": {
+      "candidate": false,
+      "cv": 0.054773411076774296,
+      "kernel_count": 1.0,
+      "median_ms": 0.001152,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 48,
+      "operator": "share_expert_act",
+      "reasons": [
+        "cv"
+      ],
+      "role": "DECODE",
+      "row_index": 9,
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "samples": 20.0
+    },
+    "original_csv_receipt": {
+      "bytes": 4173698,
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "expected_rows": 18,
+      "method": "KERNEL_ONLY",
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+      "rows": 18,
+      "sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292"
+    },
+    "original_locator": {
+      "csv_data_row_index_zero_based": 9,
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_act",
+      "run_id": "item2b_l2_linear_decode_20261030_01"
+    },
+    "original_stats_raw_strings_ms": {
+      "count": "20.0",
+      "kernel_count": "1.0",
+      "max": "0.001312",
+      "mean": "0.0011775499999999999",
+      "median": "0.001152",
+      "min": "0.0011200000000000001",
+      "std": "6.449843021345556e-05"
+    },
+    "prior_query": {
+      "candidate_exact_observation": false,
+      "error_path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/query_error_share_expert_act_48.txt",
+      "fitted_widths": [
+        8.0,
+        32.0,
+        40.0
+      ],
+      "global_layer_id": 3,
+      "method": "KERNEL_ONLY",
+      "num_tokens": 48,
+      "operator": "share_expert_act",
+      "role": "DECODE",
+      "status": "FAIL",
+      "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py\", line 131, in main\n    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py\", line 202, in _predict_step5_ffn_operator\n    value = super()._get_on_demand_prediction(alias, features)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py\", line 4867, in _get_on_demand_prediction\n    raise ValueError(\nValueError: On-demand prediction feature 'num_tokens' for share_expert_act:1bb7d01c is above declared maximum 40.0: 48.0\n"
+    },
+    "retained_sample_evidence": {
+      "limit": "Only original CSV summary/CV is retained in these exact collection records. No linear trace ID/hash/member mapping is supplied; unrelated MoE trace arrays are not substitutes.",
+      "linear_trace_to_row_index_retained": false,
+      "original_event_sample_array_persisted": false,
+      "raw_sample_array_recovered": false,
+      "summary_samples": 20,
+      "trace_directory_if_record_function": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_l2_linear_decode_20261030_01/linear/compute/h200/stepfun-ai/Step-5-Preview/profiler_traces"
+    },
+    "row_identity_key": "item2b_l2_linear_decode_20261030_01:KERNEL_ONLY:row=9",
+    "source_frame_witness_keys": [
+      "h200_32:DECODE:KERNEL_ONLY:48"
+    ],
+    "typed_operator_contract": {
+      "dimension_source": "share_expert_dim",
+      "effective_ffn_width": 1536,
+      "expert_parallel_mode": "off",
+      "layer_kind": "shared",
+      "operator_family_id": "share_expert",
+      "operator_family_ids": [
+        "share_expert"
+      ],
+      "profile_id": "step5",
+      "selected_expert_parallel_size": null,
+      "selected_padded_ffn_width": 1536,
+      "selected_tensor_parallel_size": 8,
+      "tensor_parallel_mode": "attention_tp",
+      "tensor_parallel_sizes": [
+        8
+      ]
+    }
+  }
+]

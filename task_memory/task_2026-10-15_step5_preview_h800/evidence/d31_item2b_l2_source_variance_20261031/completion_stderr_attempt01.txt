@@ -1,0 +1,4 @@
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_source_variance_20261031/complete_source_variance_report.py", line 151
+    "", "The original rejection is preserved: every selected observation has `candidate=false`, `reasons=["cv"]`, twenty samples and kernel count one. No value is clipped, removed or admitted. Original CUDA_EVENT linear sample arrays were **not persisted**. This report cannot reconstruct their outliers, attribute their event endpoints or use unrelated MoE samples as equivalent evidence.", "",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
