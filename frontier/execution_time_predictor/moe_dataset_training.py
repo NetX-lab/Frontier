@@ -30,6 +30,7 @@ from frontier.moe_gating_runtime import (
 from frontier.moe_load_imbalance import (
     MOE_GROUPED_GEMM_PADDED_FEATURES,
     MOE_LOAD_IMBALANCE_FEATURES,
+    MOE_SOURCE_LOCAL_FEATURES,
     block_size_m_for_tokens,
 )
 from frontier.moe_routing_runtime import filter_moe_gating_routing_topk_rows
@@ -101,7 +102,7 @@ def position_moe_operator_facts(frame, replica_config):
             for gating_context in contexts:
                 name = get_moe_gating_prediction_model_name(spec.name, requested_context=gating_context) if gating_context else spec.name
                 precision = PrecisionType.FP32 if spec.precision_name() == "moe_gating" else PrecisionType.FP8 if spec.name == "moe_input_quantize" else group.precision
-                features = ("num_tokens", "live_routing_token_count") if spec.ep_agnostic else (
+                features = MOE_SOURCE_LOCAL_FEATURES[spec.name] if spec.ep_agnostic else (
                     coverage.expert_features or STEP5_NATIVE_EXPERT_SCHEMAS[context["experts_class"]])
                 facts[name] = dict(model_name=name,spec=spec,binding=bind_operator_query(spec.name),
                     layer_contract=contract,precision=precision,native_context=context,

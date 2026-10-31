@@ -121,7 +121,8 @@ def test_position_runtime_binds_retained_source_and_full_plan_policy(tmp_path, f
     retained=rows.loc[rows.moe_layer_ids.eq(group.row_metadata()["moe_layer_ids"]) & rows.moe_ep_rank.eq(0) & rows.moe_input_id.eq("cpu_fixture_q16_c6128")]
     context=json.loads(retained.native_context.iloc[0])
     native,features,plans=p._step5_position_queries(lane)
-    assert native==context and features["moe_gating_linear"]==dict(num_tokens=16,live_routing_token_count=16)
+    assert native==context and features["moe_gating_linear"]==dict(num_tokens=16)
+    assert features["moe_gating_routing_topk"]==dict(num_tokens=16,live_routing_token_count=16)
     counts=json.loads(path.read_text())["counts"]
     assert all(json.loads(plan.context_json)==counts[plan.cache_key()]["context"] for plan in plans.values())
     assert all(json.loads(plan.buffer_json)["compute_context"]==context for plan in plans.values())

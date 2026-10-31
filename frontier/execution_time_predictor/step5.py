@@ -540,7 +540,15 @@ def step5_operator_training_rows(operator_name, frame, training_context, measure
         if config is not None and selected["quant_signature"].ne(config.get_quant_signature()).any():
             raise ValueError("Step selected source quantization signature conflicts with the actual model")
         identity = dict(training_context.get("measurement_identity", {}))
-        from frontier.moe_load_imbalance import moe_native_binding_context, moe_prediction_coverage
+        from frontier.moe_load_imbalance import (
+            MOE_SOURCE_LOCAL_FEATURES, moe_native_binding_context, moe_prediction_coverage,
+        )
+        if (facts["spec"].name == "moe_gating_linear" and facts["frame_scope"] == "source_local"
+                and tuple(facts["feature_columns"]) == MOE_SOURCE_LOCAL_FEATURES["moe_gating_linear"]):
+            feature_columns = list(MOE_SOURCE_LOCAL_FEATURES["moe_gating_linear"])
+            if "feature_columns" in identity and identity["feature_columns"] != feature_columns:
+                raise ValueError("Step gate training context conflicts with feature_columns")
+            identity["feature_columns"] = feature_columns
         selected_metadata = dict(facts["row_metadata"])
         if moe_prediction_coverage(selected_metadata.get("moe_prediction_coverage")).uses_count_domain:
             selected_metadata["prediction_cluster_type"] = training_context["cluster_type"]

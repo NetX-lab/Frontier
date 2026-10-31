@@ -1,0 +1,51 @@
+{
+  "status": "READY_FOR_ORDINARY_REVIEW",
+  "date": "2026-10-31",
+  "repo": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+  "branch": "feat/step5-d31-gating-physical-20261031",
+  "base": "fa2164a737d31243fef81c410cc2e203269a4f39",
+  "python": "3.10.6",
+  "distinct_passed": 141,
+  "skipped": 1,
+  "file_sha256": {
+    "frontier/moe_load_imbalance.py": "87a6e218bd6e51eb73d3f51e830ffe0943bd23f7a9339a98d93bd3c8ead17958",
+    "frontier/execution_time_predictor/moe_dataset_training.py": "cf8af3937f4514a37028838e673557d154e5bac90101706f560cb216c4c25937",
+    "frontier/execution_time_predictor/moe_routing_workload.py": "642353b6b3dd8c68d23b37bbc4c473e4b3a8e9352dc2c48d2680889c4355f3a1",
+    "frontier/execution_time_predictor/step5_moe_curves.py": "a96463463db48eeaedf6dd55f55ff7aceec611841828afadde3828d9d0d3b0c9",
+    "frontier/execution_time_predictor/step5.py": "cd48f02c99e2299a1e085af686f8e1d70216dc993b46ef7403204ffd79a505a5",
+    "tests/unit/test_step5_gating_physical_features.py": "968f5057c0942a85f633e5978614892a18bfa65b34260b537ec9e9844c6ef83e",
+    "tests/unit/test_moe_routing_runtime.py": "3593c09b043d7746fae3e917e8c665bc1d154516d86dee0d3b5c17318d5212f2",
+    "tests/unit/test_step5_moe_curves_runtime.py": "ac0e1ea85d06893f6820b0d9b872f664757c9d8f9e0ce9733d7da0bd3b204ec0"
+  },
+  "runs": [
+    {
+      "name": "features01",
+      "result": "5 passed in 26.36s; exit 0",
+      "log": "/data/ycfeng/tmp/d31_gating_physical_20261031_01/features01.log"
+    },
+    {
+      "name": "runtime01",
+      "result": "3 failed, 11 passed in 114.84s; exit 1",
+      "log": "/data/ycfeng/tmp/d31_gating_physical_20261031_01/runtime01.log"
+    },
+    {
+      "name": "regression01",
+      "result": "122 passed, 1 skipped in 184.17s; exit 0",
+      "log": "/data/ycfeng/tmp/d31_gating_physical_20261031_01/regression01.log"
+    },
+    {
+      "name": "runtime02",
+      "result": "3 passed, 9 deselected in 25.68s; exit 0",
+      "log": "/data/ycfeng/tmp/d31_gating_physical_20261031_01/runtime02.log"
+    }
+  ],
+  "dependency_link": {
+    "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/cc_backend/backends/collective-sim/python",
+    "target": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/cc_backend/backends/collective-sim/python"
+  },
+  "limitations": [
+    "Synthetic CPU fixtures only; no real qualified-input model fit or fidelity run.",
+    "One existing test skipped; the original quiet pytest log does not print its reason.",
+    "Ordinary review, combined commit and clean fidelity remain parent-owned."
+  ]
+}

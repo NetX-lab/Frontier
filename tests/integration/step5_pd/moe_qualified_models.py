@@ -22,7 +22,9 @@ from frontier.execution_time_predictor.prediction_model_identity import _seriali
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.execution_time_predictor.step5 import step5_operator_training_rows
 from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
-from frontier.moe_load_imbalance import moe_operator_curve_features
+from frontier.moe_load_imbalance import (
+    MOE_SOURCE_LOCAL_FEATURES, moe_operator_curve_features, moe_source_local_features,
+)
 from frontier.moe_routing_runtime import filter_moe_operator_rows
 from frontier.profiling.moe.inputs import read_routing_profile_inputs
 from frontier.types import ClusterType, MeasurementType
@@ -212,6 +214,30 @@ def original_model(case, key):
     return case.original_models[key]
 
 
+def candidate_identity(case, key):
+    """Preserve the full observation identity and bind the new gate feature schema."""
+    identity = dict(paired_partition(case, key)['measurement_identity'])
+    if key[0] == 'moe_gating_linear':
+        columns = list(MOE_SOURCE_LOCAL_FEATURES[key[0]])
+        if 'feature_columns' in identity and identity['feature_columns'] != columns:
+            raise PairingError('Original gate feature binding conflicts with the candidate schema')
+        identity['feature_columns'] = columns
+    return identity
+
+
+def validate_candidate_model(case, key, model):
+    expected = candidate_identity(case, key)
+    if measurement_identity(model) != expected:
+        raise PairingError('Candidate measurement identity differs from the full original observation')
+    columns = MOE_SOURCE_LOCAL_FEATURES.get(key[0])
+    if columns is not None:
+        for fitted in (model, getattr(model, '_frontier_kernel_count_model', None)):
+            if tuple(getattr(fitted, '_frontier_feature_names', ())) != columns:
+                raise PairingError('Candidate source model features differ from the operator schema')
+            if measurement_identity(fitted) != expected:
+                raise PairingError('Candidate source duration/count identities differ')
+
+
 def heldout_query(case, row, model):
     item, source = heldout_binding(case, row)
     key = partition_key(row)
@@ -220,9 +246,8 @@ def heldout_query(case, row, model):
         raise PairingError('Original selected-layer identity is unavailable')
     if getattr(model, '_frontier_layer_cache_identity', None) != old._frontier_layer_cache_identity:
         raise PairingError('Selected model layer identity differs from original observation')
+    validate_candidate_model(case, key, model)
     identity = measurement_identity(model)
-    if identity != case.parts[key]['measurement_identity']:
-        raise PairingError('Selected model measurement identity differs from original observation')
     if 'gating_runtime_context' in identity:
         if identity['gating_runtime_context'] != source.gating_runtime_context:
             raise PairingError('Original heldout gating context differs from model identity')
@@ -231,7 +256,8 @@ def heldout_query(case, row, model):
             raise PairingError('Selected gating model name differs from original heldout context')
     counts = None
     if row['moe_frame_scope'] == 'source_local':
-        features = dict(num_tokens=source.physical_rows, live_routing_token_count=source.live_rows)
+        features = moe_source_local_features(row['operator'],
+            physical_rows=source.physical_rows, live_rows=source.live_rows)
     else:
         rank = int(float(row['moe_ep_rank']))
         size = case.replica.total_expert_num // case.replica.moe_expert_parallel_size
@@ -244,7 +270,8 @@ def heldout_query(case, row, model):
         features = moe_operator_curve_features(physical_rows=item.gathered_physical_rows,
             expert_token_counts=counts, hidden_dim=dimensions['hidden_dim'],
             expert_hidden_dim=dimensions['expert_hidden_dim'], router_topk=dimensions['router_topk'])
-    assert set(features) == set(model._frontier_feature_names)
+    if set(features) != set(model._frontier_feature_names):
+        raise PairingError('Candidate model features differ from the original physical query')
     ordered_features = {name: float(features[name]) for name in model._frontier_feature_names}
     query = SimpleNamespace(moe_frame_scope=row['moe_frame_scope'],
         expert_token_counts=json.dumps(counts), routing_input=json.dumps(item.to_json()),
@@ -280,7 +307,7 @@ def evaluate_heldout(case, parts, models):
     return predictions
 
 
-def fit_case(case, output, training_jobs):
+def fit_case(case, output, training_jobs, seed_cache=None):
     output.mkdir(parents=True, exist_ok=False)
     target = Path(case.receipt['target'])
     assert digest(target) == case.receipt['target_sha256']
@@ -298,7 +325,16 @@ def fit_case(case, output, training_jobs):
             shutil.copyfile(path, destination)
             assert destination.stat().st_ino != path.stat().st_ino
             seeded.append(dict(path=str(path), sha256=digest(path), copy=str(destination)))
+    if seed_cache is not None:
+        for path in sorted(seed_cache.glob('*.pkl')):
+            destination = cache / path.name
+            if destination.exists():
+                continue
+            shutil.copyfile(path, destination)
+            assert destination.stat().st_ino != path.stat().st_ino
+            seeded.append(dict(path=str(path), sha256=digest(path), copy=str(destination)))
     (output / 'cache_sources.json').write_text(json.dumps(seeded, indent=2) + '\n')
+    seeded_names = {Path(row['copy']).name for row in seeded}
     manager = ExecutionTimePredictionModelManager({}, MetricsConfig(
         cache_dir=str(cache), output_dir=str(output), write_metrics=False))
     manager._active_measurement_type = case.method
@@ -325,7 +361,7 @@ def fit_case(case, output, training_jobs):
                     step5_generic_compute=case.replica.model_config)
                 _, bound = step5_operator_training_rows(name, selected, context, case.method)[0]
                 old = original_model(case, key)
-                if old is None or bound['measurement_identity'] != case.parts[key]['measurement_identity']:
+                if old is None or bound['measurement_identity'] != candidate_identity(case, key):
                     raise PairingError('Original heldout measurement identity is unavailable or different')
                 if old._frontier_layer_cache_identity != _serialize_selected_layer_cache_identity(facts['layer_contract']):
                     raise PairingError('Original selected layer identity differs from the qualified input')
@@ -334,13 +370,15 @@ def fit_case(case, output, training_jobs):
                     training_context=context, layer_contract=facts['layer_contract'])
                 if getattr(model, '_frontier_layer_cache_identity', None) != old._frontier_layer_cache_identity:
                     raise PairingError('New model selected-layer identity differs')
-                if measurement_identity(model) != case.parts[key]['measurement_identity']:
-                    raise PairingError('New model measurement identity is missing or different')
+                validate_candidate_model(case, key, model)
                 models[key] = model
                 part.update(fitted=True, model_hash=model._frontier_model_hash,
                     measurement_identity=json.loads(model._frontier_measurement_identity),
                     admitted_train_rows=len(selected), training_input_ids=sorted(selected.moe_input_id.unique()),
-                    reused_exact_cache=model._frontier_model_hash == old._frontier_model_hash)
+                    matches_original_model_hash=model._frontier_model_hash == old._frontier_model_hash,
+                    reused_exact_cache=(f'{name}_{model._frontier_model_hash}.pkl' in seeded_names
+                        and f'{name}_kernel_count_{model._frontier_kernel_count_model._frontier_model_hash}.pkl'
+                        in seeded_names))
             except PairingError as error:
                 part.update(error=str(error), pairing_error=str(error))
             except ValueError as error:
@@ -386,10 +424,14 @@ def main():
     parser.add_argument('--input-receipt', type=Path, required=True)
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--training-jobs', type=int, required=True)
+    parser.add_argument('--seed-cache', type=Path,
+                        help='Completed qualified-model cache to copy for unchanged full-key reuse')
     args = parser.parse_args()
     if args.training_jobs < 1:
         parser.error('training-jobs must be positive')
-    fit_case(load_case(args.input_receipt), args.output_dir, args.training_jobs)
+    if args.seed_cache is not None and not args.seed_cache.is_dir():
+        parser.error('seed-cache must be an existing completed model cache directory')
+    fit_case(load_case(args.input_receipt), args.output_dir, args.training_jobs, args.seed_cache)
 
 
 if __name__ == '__main__':

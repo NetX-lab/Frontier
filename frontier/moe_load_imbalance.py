@@ -8,6 +8,19 @@ from typing import List, Optional, Sequence
 
 import numpy as np
 
+MOE_SOURCE_LOCAL_FEATURES = {
+    "moe_gating_linear": ("num_tokens",),
+    "moe_gating_routing_topk": ("num_tokens", "live_routing_token_count"),
+    "moe_input_quantize": ("num_tokens", "live_routing_token_count"),
+}
+
+
+def moe_source_local_features(operator_name, *, physical_rows, live_rows):
+    """Build Step position source features for the executed operator workload."""
+    values = {"num_tokens": physical_rows, "live_routing_token_count": live_rows}
+    return {name: values[name] for name in MOE_SOURCE_LOCAL_FEATURES[operator_name]}
+
+
 # Features of the load-aware grouped-GEMM and shuffling models, in training order.
 MOE_LOAD_IMBALANCE_FEATURES = (
     "total_routed_tokens",

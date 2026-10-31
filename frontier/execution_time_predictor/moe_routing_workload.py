@@ -23,6 +23,7 @@ from frontier.moe_ep_workload import (
 from frontier.moe_load_imbalance import (
     MOE_GROUPED_GEMM_PADDED_FEATURES,
     MOE_LOAD_IMBALANCE_FEATURES,
+    moe_source_local_features,
     MoELoadImbalanceInput,
     block_size_m_for_tokens,
     moe_grouped_gemm_schema,
@@ -218,7 +219,8 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
         features = self._build_grouped_gemm_features(lane,native_context=context)
         local = source.source_lanes[lane.ep_id//self._replica_config.attn_tensor_parallel_size]
         from frontier.operators.families import get_moe_profiling_operators
-        queries = {op.name:dict(num_tokens=local.physical_rows,live_routing_token_count=local.live_rows)
+        queries = {op.name:moe_source_local_features(op.name,
+                       physical_rows=local.physical_rows, live_rows=local.live_rows)
                    if op.ep_agnostic else features for op in get_moe_profiling_operators(context)}
         retained = self._step5_collective_points()
         plans = {}

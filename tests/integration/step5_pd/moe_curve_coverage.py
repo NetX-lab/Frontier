@@ -23,7 +23,7 @@ from frontier.execution_time_predictor.shared_prediction_model_manager import Ex
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import SklearnMoEExecutionTimePredictor
 from frontier.execution_time_predictor.step5_cost import step5_layer_metadata, step5_operator_binding
 from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
-from frontier.moe_load_imbalance import moe_operator_curve_features
+from frontier.moe_load_imbalance import moe_operator_curve_features, moe_source_local_features
 from frontier.moe_routing_policy import TokenInterval, position_cyclic_expert_counts
 from frontier.operators.families import get_moe_profiling_operators
 from frontier.profiling.moe.inputs import read_routing_profile_inputs
@@ -145,7 +145,8 @@ def input_queries(predictor, item, method):
                 result = dict(base, operator=op.name, supported=False, reason="missing_paired_source_operator",
                     native_binding=binding["selected_native_metadata"]["native_binding"])
                 if model is not None:
-                    features = (dict(num_tokens=source.physical_rows, live_routing_token_count=source.live_rows)
+                    features = (moe_source_local_features(op.name,
+                        physical_rows=source.physical_rows, live_rows=source.live_rows)
                         if rank is None else moe_operator_curve_features(
                             physical_rows=item.gathered_physical_rows, expert_token_counts=local_counts,
                             hidden_dim=replica.model_config.embedding_dim,

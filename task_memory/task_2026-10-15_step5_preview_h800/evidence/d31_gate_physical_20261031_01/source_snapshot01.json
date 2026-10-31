@@ -1,0 +1,50 @@
+{
+  "created_at_utc": "2026-10-31T14:38:59.814598+00:00",
+  "base": "fa2164a737d31243fef81c410cc2e203269a4f39",
+  "files": {
+    "frontier/moe_load_imbalance.py": {
+      "sha256": "87a6e218bd6e51eb73d3f51e830ffe0943bd23f7a9339a98d93bd3c8ead17958",
+      "lines": 300
+    },
+    "frontier/execution_time_predictor/moe_dataset_training.py": {
+      "sha256": "cf8af3937f4514a37028838e673557d154e5bac90101706f560cb216c4c25937",
+      "lines": 679
+    },
+    "frontier/execution_time_predictor/moe_routing_workload.py": {
+      "sha256": "642353b6b3dd8c68d23b37bbc4c473e4b3a8e9352dc2c48d2680889c4355f3a1",
+      "lines": 883
+    },
+    "frontier/execution_time_predictor/step5_moe_curves.py": {
+      "sha256": "a96463463db48eeaedf6dd55f55ff7aceec611841828afadde3828d9d0d3b0c9",
+      "lines": 169
+    },
+    "frontier/execution_time_predictor/step5.py": {
+      "sha256": "cd48f02c99e2299a1e085af686f8e1d70216dc993b46ef7403204ffd79a505a5",
+      "lines": 713
+    },
+    "tests/unit/test_step5_gating_physical_features.py": {
+      "sha256": "968f5057c0942a85f633e5978614892a18bfa65b34260b537ec9e9844c6ef83e",
+      "lines": 158
+    },
+    "tests/unit/test_moe_routing_runtime.py": {
+      "sha256": "3593c09b043d7746fae3e917e8c665bc1d154516d86dee0d3b5c17318d5212f2",
+      "lines": 182
+    },
+    "tests/unit/test_step5_moe_curves_runtime.py": {
+      "sha256": "ac0e1ea85d06893f6820b0d9b872f664757c9d8f9e0ce9733d7da0bd3b204ec0",
+      "lines": 327
+    },
+    "tests/integration/step5_pd/moe_qualified_models.py": {
+      "sha256": "45a8e1913ec78890acbb39ec3575569d3041280b1742d5738f9c2e42ba08efb0",
+      "lines": 438
+    },
+    "tests/integration/step5_pd/moe_curve_coverage.py": {
+      "sha256": "5936e9bc2732f80e0c32e3b2caf1d5239119b890aa773d1a36efb5d83e4bc627",
+      "lines": 249
+    },
+    "tests/unit/test_step5_moe_qualified_models.py": {
+      "sha256": "e625291866ab5e9fd1f62037231272ec37afb6c8576b9a9c7d7972949b001726",
+      "lines": 253
+    }
+  }
+}

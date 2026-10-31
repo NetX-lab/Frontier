@@ -3,6 +3,7 @@
 import csv
 import json
 import pickle
+from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
@@ -42,7 +43,13 @@ def evaluation(tmp_path, monkeypatch):
     with path.open('wb') as stream:
         pickle.dump(model, stream)
     monkeypatch.setattr(runner, 'query_model', lambda *args: dict(predicted_ms=.006, predicted_kernel_count=1.0))
-    return case, key, model, path
+    candidate = deepcopy(model)
+    candidate._frontier_measurement_identity = json.dumps(dict(identity, feature_columns=['num_tokens']))
+    candidate._frontier_feature_names = ['num_tokens']
+    candidate._frontier_kernel_count_model = SimpleNamespace(
+        _frontier_measurement_identity=candidate._frontier_measurement_identity,
+        _frontier_feature_names=['num_tokens'])
+    return case, key, candidate, path
 
 
 @pytest.mark.parametrize('fault', ['old_identity', 'missing_carrier', 'gating_context',
@@ -122,7 +129,7 @@ def test_each_partition_uses_its_own_generation(evaluation, tmp_path):
     new_row = dict(case.observations[0], gathered_physical_rows='32', moe_input_id='new')
     new_key = runner.partition_key(new_row)
     new_identity = {'gating_runtime_context': 'standalone_legacy', 'generation': 'new'}
-    new_model = SimpleNamespace(**vars(old_model))
+    new_model = deepcopy(runner.original_model(case, old_key))
     new_model._frontier_model_hash = 'new'
     new_model._frontier_measurement_identity = json.dumps(new_identity)
     new_origin = SimpleNamespace(analysis=tmp_path / 'new-generation',
@@ -138,6 +145,12 @@ def test_each_partition_uses_its_own_generation(evaluation, tmp_path):
                               measurement_identity=new_identity)
     case.partition_origins = {old_key: old_origin, new_key: new_origin}
     case.observations = [case.observations[0], new_row]
+    new_model = deepcopy(new_model)
+    new_model._frontier_measurement_identity = json.dumps(dict(new_identity, feature_columns=['num_tokens']))
+    new_model._frontier_feature_names = ['num_tokens']
+    new_model._frontier_kernel_count_model = SimpleNamespace(
+        _frontier_measurement_identity=new_model._frontier_measurement_identity,
+        _frontier_feature_names=['num_tokens'])
     models = {old_key: old_model, new_key: new_model}
     rows = runner.evaluate_heldout(case, case.parts, models)
     assert [row['domain_membership'] for row in rows] == ['inside', 'inside']
@@ -196,3 +209,45 @@ def test_manifest_retains_selected_rows_on_pairing_failure(evaluation, monkeypat
     assert [row['observation_cv'] for row in rows] == ['0.06', '0.06']
     assert rows[0]['domain_membership'] == 'inside'
     assert rows[1]['domain_membership'] == ('inside' if fault == 'none' else 'unpaired')
+
+
+def test_new_gate_schema_preserves_original_identity_actual_and_rejections(evaluation):
+    case, key, model, _ = evaluation
+    original_identity = deepcopy(case.parts[key]['measurement_identity'])
+    rows = runner.evaluate_heldout(case, case.parts, {key: model})
+    assert [row['domain_membership'] for row in rows] == ['inside', 'inside']
+    assert [row['observation_admitted'] for row in rows] == ['False', 'True']
+    assert [row['actual_ms'] for row in rows] == ['0.005', '0.005']
+    assert case.parts[key]['measurement_identity'] == original_identity
+    assert 'feature_columns' not in runner.measurement_identity(runner.original_model(case, key))
+
+
+@pytest.mark.parametrize('fault', ['missing_original_field', 'unexpected_candidate_field',
+                                  'original_schema_conflict', 'duration_schema',
+                                  'count_schema', 'count_identity'])
+def test_gate_schema_exception_retains_rows_on_identity_and_count_failures(evaluation, fault):
+    case, key, model, path = evaluation
+    if fault in {'missing_original_field', 'original_schema_conflict'}:
+        original = pickle.loads(path.read_bytes())
+        identity = dict(case.parts[key]['measurement_identity'])
+        identity['additional_source_identity'] = {'revision': 'pinned'}
+        if fault == 'original_schema_conflict':
+            identity['feature_columns'] = ['num_tokens', 'live_routing_token_count']
+        case.parts[key]['measurement_identity'] = identity
+        original._frontier_measurement_identity = json.dumps(identity)
+        path.write_bytes(pickle.dumps(original))
+    elif fault == 'unexpected_candidate_field':
+        identity = runner.measurement_identity(model)
+        model._frontier_measurement_identity = json.dumps(dict(identity, undocumented_change='other'))
+    elif fault == 'duration_schema':
+        model._frontier_feature_names = ['num_tokens', 'live_routing_token_count']
+    elif fault == 'count_schema':
+        model._frontier_kernel_count_model._frontier_feature_names = ['num_tokens', 'live_routing_token_count']
+    else:
+        model._frontier_kernel_count_model._frontier_measurement_identity = json.dumps({'generation': 'other'})
+    rows = runner.evaluate_heldout(case, case.parts, {key: model})
+    assert [row['domain_membership'] for row in rows] == ['unpaired', 'unpaired']
+    assert all('predicted_ms' not in row for row in rows)
+    for row, original in zip(rows, case.observations):
+        for field in ('actual_ms', 'actual_kernel_count', 'observation_cv', 'observation_admitted'):
+            assert row[field] == original[field]

@@ -8,7 +8,7 @@ from frontier.entities.time_components import CommunicationOperatorTimes, MoEOpe
 from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
 from frontier.execution_time_predictor.step5_cost import step5_layer_metadata, step5_operator_binding
 from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
-from frontier.moe_load_imbalance import moe_prediction_coverage
+from frontier.moe_load_imbalance import moe_prediction_coverage, moe_source_local_features
 from frontier.moe_routing_policy import validate_position_routing_scope
 from frontier.operators.families import get_comm_operator, get_moe_profiling_operators
 from frontier.profiling.collectives.vllm_forward_collectives import DTYPE_BYTES, step5_dispatch_row
@@ -151,7 +151,8 @@ class Step5MoEOperatorCurves:
         features = self._build_grouped_gemm_features(lane, native_context=context, native_binding=binding)
         times = {}
         for op in get_moe_profiling_operators(context):
-            query = dict(num_tokens=local.physical_rows, live_routing_token_count=local.live_rows) if op.ep_agnostic else features
+            query = moe_source_local_features(op.name, physical_rows=local.physical_rows,
+                live_rows=local.live_rows) if op.ep_agnostic else features
             name = (get_moe_gating_prediction_model_name(op.name, requested_context=local.gating_runtime_context)
                     if op.precision_name() == "moe_gating" else op.name)
             times[op.name] = self._predict_step5_ffn_operator(name, query,

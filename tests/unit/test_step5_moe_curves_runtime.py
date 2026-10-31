@@ -227,6 +227,46 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
                     assert execution.kernel_gap_time == 0
 
         predictor._activate_measurement_type(MeasurementType.KERNEL_ONLY)
+        for layer in (3, 88):
+            with predictor._step5_measured_layer(layer):
+                calls = []
+                predict = predictor._predict_step5_ffn_operator
+                def observe(name, query, **kwargs):
+                    calls.append((name, dict(query)))
+                    return predict(name, query, **kwargs)
+                with pytest.MonkeyPatch.context() as patch:
+                    patch.setattr(predictor, '_predict_step5_ffn_operator', observe)
+                    for positions, rank in (((6160,)*4, 0), ((6160,)*4, replica.moe_expert_parallel_size-1), ((), 0)):
+                        observed = _lane(_source(replica.attn_dp, positions), layer=layer, rank=rank)
+                        calls.clear()
+                        operators, _ = predictor._step5_curve_operator_times(_batch(observed), observed)
+                        queries = dict(calls)
+                        local = observed.routing_source.source_lanes[rank // 8]
+                        assert queries['moe_gating_linear'] == {'num_tokens': 8}
+                        assert queries['moe_gating_routing_topk'] == {
+                            'num_tokens': 8, 'live_routing_token_count': local.live_rows}
+                        if layer == 3:
+                            assert queries['moe_input_quantize'] == queries['moe_gating_routing_topk']
+                        assert operators.op_times['moe_gating_linear'] > 0
+                        assert predictor._step5_ffn_costs['moe_gating_linear']['kernel_count'] == 3
+                    unsupported = _lane(_source(replica.attn_dp, (6160,)*3), layer=layer)
+                    calls.clear()
+                    with pytest.raises(ValueError, match='exact physical/live'):
+                        predictor._step5_curve_operator_times(_batch(unsupported), unsupported)
+                    assert calls[:2] == [
+                        ('moe_gating_linear', {'num_tokens': 8}),
+                        ('moe_gating_routing_topk', {'num_tokens': 8, 'live_routing_token_count': 3})]
+                    source = _source(replica.attn_dp, (6160,)*4)
+                    lanes = list(source.source_lanes)
+                    lanes[0] = replace(lanes[0], physical_rows=7)
+                    lanes[1] = replace(lanes[1], physical_rows=9)
+                    unsupported = _lane(replace(source, source_lanes=tuple(lanes)), layer=layer)
+                    physical_batch = _batch(unsupported)
+                    physical_batch.dp_forward_shape.num_tokens_across_dp = tuple(s.physical_rows for s in lanes)
+                    calls.clear()
+                    with pytest.raises(ValueError, match='exact physical/live'):
+                        predictor._step5_curve_operator_times(physical_batch, unsupported)
+                    assert calls == [('moe_gating_linear', {'num_tokens': 7})]
         for positions, rank in (((), 0), ((6160,)*4, replica.moe_expert_parallel_size-1)):
             empty = _lane(_source(replica.attn_dp, positions), rank=rank)
             result = predictor.predict_moe_layer_time(_batch(empty), 3, role, lane_workload=empty)
