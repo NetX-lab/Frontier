@@ -1,0 +1,8 @@
+{
+  "verified_at_utc": "2026-10-31T08:52:21.959896+00:00",
+  "status": "PASS",
+  "artifact_hashes_checked": 11,
+  "single_journal_entry_and_removed_path_verified": true,
+  "training_source_exists": true,
+  "cleanup_repeated": false
+}

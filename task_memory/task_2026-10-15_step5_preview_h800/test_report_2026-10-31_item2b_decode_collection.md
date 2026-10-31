@@ -52,7 +52,7 @@ timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B 
   --output /data/ycfeng/tmp/d31_decode_result_review_20261031_01/h200_32_numerical01.json
 ```
 
-Runtime is Python3.10.6; command CWD is the main `step5-preview` worktree. Nine selected original/result files are retained under `evidence/d31_item2b_decode_collection_20261031/h20032_fit01/` (6922850 bytes; the analysis log is losslessly gzip-compressed). `h20064_collected01/` retains the subsequent collection receipt and transfer logs. Large raw CSVs and models remain in their original locations. Independent numerical/support review is complete as recorded below; no price publication, routing switch or new clean G/E is claimed.
+Runtime is Python3.10.6; command CWD is the main `step5-preview` worktree. Nine selected original/result files are retained under `evidence/d31_item2b_decode_collection_20261031/h20032_fit01/` (6922850 bytes; the analysis log is losslessly gzip-compressed). `h20064_collected01/` retains the subsequent collection receipt and transfer logs. The training CSV and models remain local. After this review completed, the held-out raw local duplicate was retired with its verified cloud restoration record; see `test_report_2026-10-31_cleanup_followup.md`, section08:49UTC. Independent numerical/support review is complete as recorded below; no price publication, routing switch or new clean G/E is claimed.
 
 ## H20032 complete P/D support and independent review
 

@@ -1,0 +1,46 @@
+{
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "shai-ycfeng",
+    "ulimit -Sv 31457280; timeout 60s python3 -"
+  ],
+  "stdin": "import json,os,pwd,socket,stat\nfrom pathlib import Path\npaths = ['/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv', '/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv']\nrows=[]\nfor name in paths:\n p=Path(name)\n assert p.is_relative_to('/mnt/ws-jfs/ycfeng') and p.resolve().is_relative_to('/mnt/ws-jfs/ycfeng')\n s=p.lstat()\n assert stat.S_ISREG(s.st_mode)\n rows.append(dict(path=name,resolved=str(p.resolve()),device=s.st_dev,inode=s.st_ino,size=s.st_size,mtime_ns=s.st_mtime_ns,ctime_ns=s.st_ctime_ns,mode=s.st_mode,uid=s.st_uid,gid=s.st_gid))\nprint(json.dumps(dict(host=socket.gethostname(),user=pwd.getpwuid(os.geteuid()).pw_name,uid=os.geteuid(),files=rows)))\n",
+  "exit_code": 0,
+  "stderr": "",
+  "result": {
+    "host": "ycfeng",
+    "user": "i-fengyicheng",
+    "uid": 10250,
+    "files": [
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+        "resolved": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+        "device": 36,
+        "inode": 19289814,
+        "size": 6545814544,
+        "mtime_ns": 1793426314103628589,
+        "ctime_ns": 1793426314147240863,
+        "mode": 33188,
+        "uid": 0,
+        "gid": 0
+      },
+      {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+        "resolved": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+        "device": 36,
+        "inode": 19296616,
+        "size": 340517670,
+        "mtime_ns": 1793426875120769091,
+        "ctime_ns": 1793426875193715192,
+        "mode": 33188,
+        "uid": 0,
+        "gid": 0
+      }
+    ]
+  },
+  "full_remote_hash_repeated": false
+}

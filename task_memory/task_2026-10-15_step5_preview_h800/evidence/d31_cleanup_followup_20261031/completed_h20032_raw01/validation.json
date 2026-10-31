@@ -1,0 +1,74 @@
+{
+  "verified_at_utc": "2026-10-31T08:51:18.088688+00:00",
+  "status": "PASS",
+  "report_name": "test_report_2026-10-31_completed_h20032_raw01.md",
+  "journal_unlink_events": 1,
+  "allocated_bytes": 340520960,
+  "deleted_path_absent": true,
+  "draft_evidence_report_identical": true,
+  "check_progress": {
+    "status": "PASS",
+    "subtasks_complete": 4,
+    "D1_to_D7": "CLEAR",
+    "S1_to_S6": "No scoped defect",
+    "branch": "A",
+    "artifact": "/data/ycfeng/tmp/d31_cleanup_completed_h20032_raw01/check_progress.md"
+  },
+  "files": [
+    {
+      "path": "collection_receipt.json",
+      "bytes": 3525,
+      "sha256": "34919979ac7fed4c17263f4b990d5596fbf4246d43fa3b8e8fae79c766e5fb7c"
+    },
+    {
+      "path": "deletion_receipt.jsonl",
+      "bytes": 4802,
+      "sha256": "9f490966e43720427606ec54341bce8dead0593503b42546f3705391195e1010"
+    },
+    {
+      "path": "inspect.py",
+      "bytes": 8814,
+      "sha256": "0e2da6904a934e42b22aa0ec25c6b886cc08e17731d6d49944372bb4f8d0069f"
+    },
+    {
+      "path": "inspection.json",
+      "bytes": 171491,
+      "sha256": "5199dbb2069c05ddf317393336b9804ae6f1f2691a3b571051c67285e4c0c4fa"
+    },
+    {
+      "path": "remote_metadata.json",
+      "bytes": 2444,
+      "sha256": "76387d00725c368fb20e8c8b349a6b6bfa2190b9e8058eddd9258f2390f7a8c3"
+    },
+    {
+      "path": "result.json",
+      "bytes": 5224,
+      "sha256": "5f4aad33b0748d1fbb05bc66dbfe51de3db7be8048105d1863fc53c2a94d649b"
+    },
+    {
+      "path": "retire_heldout.py",
+      "bytes": 5422,
+      "sha256": "ec1f9a5587bd05cf0feb4fb2cad3453bd7556fedd10529e425866c78f7550637"
+    },
+    {
+      "path": "root_fd_check.json",
+      "bytes": 590,
+      "sha256": "1ec91a21097ed1f567d33634f9b3d3b9e43858d2ba78e0dcf15dfa9b2ad49895"
+    },
+    {
+      "path": "source_use.json",
+      "bytes": 8386,
+      "sha256": "332b24c62c6391a81dd398e89421a4e42dae666e5e26defe3b6526448456648f"
+    },
+    {
+      "path": "support_receipt.json",
+      "bytes": 2940,
+      "sha256": "1bb58d3dc228b9c3a1114a39540bbb9b1e4da427ad9b3e38e7fbbcac31a56b98"
+    },
+    {
+      "path": "test_report_2026-10-31_completed_h20032_raw01.md",
+      "bytes": 7345,
+      "sha256": "a86e0df8e1a9fd8037b9022d84a34c1fe7148608544280d666c2cf8ee5cf1750"
+    }
+  ]
+}

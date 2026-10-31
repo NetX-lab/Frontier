@@ -4,12 +4,34 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Retire the completed H20032 local held-out duplicate, freeing 340,520,960 allocated bytes; retain training data for production input assembly. |
 | 2026-10-31 | Remove63 completed H20032 fit intermediates, reclaiming7,546,957,824 allocated bytes; retain all raw inputs/models and original H20064/support processes. |
 | 2026-10-31 | Archive eight historical traces and delete twelve obsolete test files; verify853,168,128 allocated bytes reclaimed. |
 | 2026-10-31 | Verify 168 additional archived obsolete ledgers removed, freeing 802,430,976 allocated bytes; preserve the complete recovery journal. |
 | 2026-10-31 | Correct CPU-consumer lifecycle attribution to the main agent; retain the user's explicit cleanup authorization and all deletion evidence. |
 | 2026-10-31 | Remove 12 additional archived wave/transfer ledger duplicates from one completed fidelity root; record deduplication, recovery, process visibility and preservation checks. |
 | 2026-10-31 | Add the newly active decode-support directory and sole CPU consumer 02 to the protection record; no additional deletion or scan. |
+
+## Completed H20032 held-out duplicate at 08:49 UTC
+
+**PASS: one local held-out CSV removed**, freeing 340,520,960 allocated bytes (324.746094 MiB). The original fit, complete P/D support and independent numerical review had finished. The 6,545,814,544-byte training CSV remains local because compatible production input assembly is still pending. All models, frozen inputs, summary/observation/prediction files and consumer indexes remain. This is a new file after the preceding 651 removals; no old cleanup command was repeated.
+
+Independent worker Raman inspected only the completed H20032 decode result directory and its exact dependencies. The retained cloud copy is `/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv`, available through `shai-ycfeng:/mnt/ws-jfs/ycfeng/` with the same suffix. Expected size is 340,517,670 bytes and SHA256 is `ab587f81473b6f92cd5d524ae8c8b1dce8c7439a872293add344864fe4db32bb`. The exact local restoration target is in `completed_h20032_raw01/result.json` under this report's evidence directory.
+
+The original complete cloud/local hash proof is reused. Before deletion, a fresh local hash and unchanged local identity matched; a read-only SSH check confirmed exact cloud path, size and earlier mtime. This metadata check does not independently rehash today's remote content. No cloud write or additional upload occurred. The unlinked file had one hard link; allocation is its pre-deletion `st_blocks * 512`, not a host free-space delta.
+
+The initial user-level open-file scan stopped on insufficient `/proc` visibility, before deletion. A subsequent read-only root scan found no references or permission omissions. The deletion journal records one unlink at2026-10-31T08:49:45.063994Z, followed by264 unchanged scoped files and334 distinct protected dependencies. H20064 fitter982724, collector3634682 and consumer2504783 retained their command/start identities; no process was controlled. Main-agent integration verifies all11 retained artifact hashes, the exact single journal entry, absent held-out path and retained training source. PASS.
+
+Commands (already completed; do not repeat the deletion) used `/usr/bin/python3` 3.10.6 from the main worktree:
+
+```bash
+ulimit -Sv 31457280
+timeout 60s python3 -B /data/ycfeng/tmp/d31_cleanup_completed_h20032_raw01/inspect.py
+ulimit -Sv 31457280
+timeout 60s python3 -B /data/ycfeng/tmp/d31_cleanup_completed_h20032_raw01/retire_heldout.py
+```
+
+The scripts, original error context, read-only SSH argv, inventory, recovery mapping and final checks are retained in `evidence/d31_cleanup_followup_20261031/completed_h20032_raw01/`. The scoped check found no other disposable large file. This ends this cleanup slice; original H20064 numerical/support work continues. No profile admission, routing or G/E result changes.
 
 ## Completed H20032 fit intermediates at 08:13 UTC
 

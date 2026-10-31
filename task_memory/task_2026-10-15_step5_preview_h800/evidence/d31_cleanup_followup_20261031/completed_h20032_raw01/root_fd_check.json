@@ -1,0 +1,9 @@
+{
+  "euid": 0,
+  "candidate": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+  "inspected_processes": 245,
+  "matches": [],
+  "denied": [],
+  "command": "ulimit -Sv 31457280; timeout 60s sudo -n /usr/bin/python3 - < exact-path /proc/fd inspection",
+  "reason": "The initial unprivileged read-only scan had denied /proc entries; root read-only inspection completed with zero denied entries and zero candidate references. No process was controlled."
+}

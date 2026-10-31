@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Remove one completed H20032 held-out local duplicate with its cloud recovery record; preserve production training source. |
 | 2026-10-31 | Complete original H20032 full-fit/P-D support and independent review; retain original H20064 fitting and all existing admission gaps. |
 | 2026-10-31 | Remove63 verified completed-fit CSV intermediates, preserving original decode models, consumer and H20064 fit. |
 | 2026-10-31 | Close reviewed finite gating diagnostic without source admission; retain original42/63 fit progress and sole consumer. |
@@ -288,6 +289,11 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Completed H20032 held-out cleanup — 2026-10-31
+
+- completed — Independent Raman removes only the completed original H20032 held-out local CSV at08:49:45UTC, freeing340520960 allocated bytes (324.746094MiB). Original full cloud/local hash proof plus current local hash/remote metadata and exact restore paths are retained. Training CSV6545814544bytes remains for pending production input assembly; models, inputs and334 protected dependencies remain unchanged. Main integration verifies11 evidence hashes and one exact unlink. No prior deletion or analysis repeated. Report: `test_report_2026-10-31_cleanup_followup.md`, evidence `completed_h20032_raw01/`.
+- in-progress — Original H20064 fit and same support consumer continue. The completed H20032 numerical/support step is committed as5eded54e. No new cleanG/E result or profiling admission change.
 
 ## H20032 original full-fit and P/D support review complete — 2026-10-31
 

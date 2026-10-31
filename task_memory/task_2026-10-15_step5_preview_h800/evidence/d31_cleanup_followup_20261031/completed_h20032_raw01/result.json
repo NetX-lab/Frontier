@@ -1,0 +1,92 @@
+{
+  "status": "PASS",
+  "at_utc": "2026-10-31T08:49:45.106815+00:00",
+  "deleted_count": 1,
+  "logical_bytes": 340517670,
+  "allocated_bytes": 340520960,
+  "deleted_paths": [
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+  ],
+  "recovery_cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+  "recovery_ssh_host": "shai-ycfeng",
+  "recovery_ssh_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+  "verified_sha256": "ab587f81473b6f92cd5d524ae8c8b1dce8c7439a872293add344864fe4db32bb",
+  "prior_full_remote_hash_reused": true,
+  "unchanged_scope_files": 264,
+  "unchanged_distinct_protected_files": 334,
+  "retained": [
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "124e20f0f59e0124ef30e1cc6e6578b35bea1e8db43a9432627be1cd2f4ceab6",
+      "bytes": 6545814544,
+      "rows": 12456,
+      "expected_rows": 12456,
+      "method": "KERNEL_ONLY",
+      "stat": {
+        "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+        "device": 64784,
+        "inode": 1885778859,
+        "size": 6545814544,
+        "allocated_bytes": 6545817600,
+        "mtime_ns": 1793429039116782809,
+        "ctime_ns": 1793429039276782806,
+        "mode": 33188,
+        "links": 1,
+        "uid": 10250,
+        "gid": 10250
+      },
+      "prior_stat_match": true,
+      "decision": "RETAIN_LOCAL_TRAINING_SOURCE",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "reason": "Production profile assembly/publication remains pending; the existing position-cyclic predictor reads a MoE CSV before using the training path. Retain the original training source for that next step; no replacement production CSV or concrete publication command is established in this finite check.",
+      "remote_stat": {
+        "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+        "resolved": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+        "device": 36,
+        "inode": 19289814,
+        "size": 6545814544,
+        "mtime_ns": 1793426314103628589,
+        "ctime_ns": 1793426314147240863,
+        "mode": 33188,
+        "uid": 0,
+        "gid": 0
+      }
+    }
+  ],
+  "protected_processes": [
+    {
+      "pid": 3996963,
+      "exists": false
+    },
+    {
+      "pid": 971950,
+      "exists": false
+    },
+    {
+      "pid": 982724,
+      "exists": true,
+      "start_ticks": "389826508",
+      "cmdline": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_direct_profiling_20261031_01/moe_curve_analysis01.py --artifacts-root /data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/artifacts --train-inputs /data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_train.json --heldout-inputs /data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json --predictor-options /data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json --output-dir /data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01 --device h200 --attention-tp 8 --dp-size 4 --role DECODE --expected-samples 20 --max-cv 0.05 --training-jobs 4 --methods KERNEL_ONLY "
+    },
+    {
+      "pid": 3634682,
+      "exists": true,
+      "start_ticks": "389230681",
+      "cmdline": "/data/ycfeng/tmp/stepmind-env/bin/python -u -B /data/ycfeng/tmp/d31_direct_profiling_20261031_01/collect_completed04.py "
+    },
+    {
+      "pid": 2504783,
+      "exists": true,
+      "start_ticks": "388801435",
+      "cmdline": "python3 -u -B /data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py "
+    }
+  ],
+  "processes_controlled": 0,
+  "cloud_mutations": 0,
+  "uploads": 0,
+  "previous_deletions_replayed": 0,
+  "main_documents_modified": false,
+  "git_stage_or_commit_performed": false,
+  "accounting": "Sum of pre-unlink st_blocks * 512 for one single-link regular file; no host-wide free-space delta claim."
+}
