@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify actual role input paths/cache demand and close zero-byte parallel cleanup; retain original support runs. |
 | 2026-10-31 | Complete all six physical-gate candidate reviews and continue two original support checks. |
 | 2026-10-31 | Close clean gate fidelity, preserve byte-review findings and continue original candidate fits. |
 | 2026-10-31 | Record completed qualified baselines and integrated gate code; replace old fit/design instructions with candidate verification. |
@@ -185,6 +186,8 @@ task. Read these first:
 All six unchanged-feature qualified baselines on frozen core `359e142a` have completed. Both original DECODE supervisors ended normally at 12:07:56Z and 12:09:25Z and must not be restarted. Saved-result review passes: H20032 738/738 qualified/supported heldouts, maximum 4.543968%; H20064 1135/1145, maximum 7.347796%; count mismatch zero. Including four PREFILL packages, all 2,310 evaluation rows and 91 quality rejections are preserved, with 2,202/2,219 qualified/supported observations and 138/140 available partitions. See `review_2026-10-31_item2b_qualified_decode_models.md` and the earlier PREFILL report. These remain operator evidence, with active PREFILL grouped-GEMM and BF16 live11 direct-accuracy limits explicit.
 
 All six candidate fits and current-session saved-result reviews are complete. H20032 DECODE ends15:03:57Z with738/738 qualified/supported,max4.543968%; H20064 ends14:59:27Z with1138/1145,max7.347796%; count mismatch0. All2310 rows and91 rejections are retained, with2205/2219 qualified/supported outcomes. Only39 gate partitions refit;99 unchanged estimator/source states and count bytes match. Preserve original generation01 byte-check failures and generation02 state evidence. The sole model supervisor2595878 and both original children have ended; do not restart them. Candidate fidelity is already77/77 identical and519/519 cache-name equality using the retained359e142a baseline.
+
+The qualified-input normal preflight is now verified on clean cabcff41: all six required MoE paths resolve using lowercase prefill/decode, and D CUDA_EVENT remains an independent attention family. Changing only the two MoE option paths changes even the input_layernorm cache key: old5d28ce9b -> DP2 5a5ee2af / DP4 6faa27cf. The auxiliary preflight stops at that real cache miss before any fit; full initialization and exact-config cache generation remain pending. No existing model is relabeled. Evidence: test_report_2026-10-31_item2b_input_preflight.md and evidence/d31_input_integration_20261031_01/. Parallel04 cleanup completes with0allocated bytes freed,0deletions/archives; its exact report is retained. Both original support02 runs remain the next result to consume; no second consumer is started.
 
 Both reviewed candidate support runs are active in `support02/{h200_32,h200_64}/state01.json` beneath `/data/ycfeng/tmp/d31_gate_physical_20261031_01/`, sessions88796/25262. The first H20064 entry failed before queries because one collective-CSV absolute path moved; generation02 verifies file SHA equality and every other command argument. No inventory or frozen code is changed. Complete query/group transitions are retained after the original runs finish.
 

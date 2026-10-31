@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify the original lowercase role examples against normal initialization and BaseIntEnum.__str__. |
 | 2026-10-31 | Apply independent design review: complete five-file caller scope and preserve existing model-ownership limits. |
 | 2026-10-31 | Reproduce the shared P/D input conflict and propose cluster-role substitution through the existing path resolver. |
 

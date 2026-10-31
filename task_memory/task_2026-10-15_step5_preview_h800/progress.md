@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify actual role input paths and first new cache requests; complete bounded parallel cleanup without deletion. |
 | 2026-10-31 | Close six candidate numerical/state reviews and launch corrected exact-path support consumers. |
 | 2026-10-31 | Complete existing gate fidelity, diagnose reserialized duration bytes and clear four finished pytest directories. |
 | 2026-10-31 | Complete gate code/review, original DECODE saved audits and start six seeded candidates plus default fidelity. |
@@ -302,6 +303,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Qualified role-input preflight verified; original support continues — 2026-10-31
+
+- completed — Real normal configuration and model-manager preflight at clean cabcff41 verify six required role/family paths: P CUDA_EVENT/KERNEL_ONLY and D KERNEL_ONLY for both layouts. str(ClusterType) is lowercase; generation01's incorrect uppercase mapping and all outputs remain evidence. Generation02 corrects only the new task directory mapping. All active qualified files remain unchanged.
+- completed — The normal cache lookup confirms a configuration effect on the same 40-row input_layernorm frame: original options key5d28ce9b exists in both old inventory caches; new options request5a5ee2af/6faa27cf. The auxiliary preflight stops before estimator creation;0 models fitted or relabeled,0 predictions,0 new pickle files. Full initializer completion remains pending. DECODE CUDA_EVENT is an independent attention requirement, not a missing required MoE file.
+- completed — Check-progress identified repeated source investigation (D6); actual input execution and exact artifact publication apply the correction. No new core change or repeated77-case baseline is made. Report: test_report_2026-10-31_item2b_input_preflight.md; exact options/scripts/results/logs in evidence/d31_input_integration_20261031_01/.
+- completed — The parallel04 cleanup agent found no new safe positive-allocation large candidate;0allocated bytes freed,0deletions,0uploads. Twelve large sparse fixtures allocate0bytes. Evidence: evidence/d31_storage_20261031_parallel04/test_report_2026-10-31_storage_parallel04.md. The agent is closed; all active support/model/input/fidelity roots stay protected.
+- in-progress — The sole original support02 processes remain active; the saved-transition review script is prepared without another consumer. Consume complete outcomes first, then exact-config cache generation/actual position-priced coverage, routing review and cleanG/E. All prior source/CV/measurement limits remain.
 
 ## All six gate candidates reviewed; support generation02 running — 2026-10-31
 

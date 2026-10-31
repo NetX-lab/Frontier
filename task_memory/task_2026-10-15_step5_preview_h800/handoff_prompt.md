@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify lowercase role input paths and first new cache keys; retain all models/support and zero-byte cleanup receipt. |
 | 2026-10-31 | Close all six candidate fits/reviews; record exact-path failure and two active support consumers. |
 | 2026-10-31 | Replace stale original lifecycle instructions with verified candidate fidelity, saved-cache review and sole support continuation. |
 | 2026-10-31 | Record completed width64 numerical review and current nonduplicating continuation. |
@@ -38,13 +39,15 @@ First-generation PREFILL review failed only19 duration SHA checks. Complete stat
 
 The first H20064 support entry failed before any query due to one relocated collective-CSV absolute path. Its old/candidate SHA is identical; generation02 binds only that relocation and keeps exact comparison of all other arguments. Both original support02 consumers run concurrently through `run_support02.py`: H20032 session88796/PID3046545/child3046640; H20064 session25262/PID3046626/child3046645. Inspect `/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/{h200_32,h200_64}/state01.json`, retain their logs/query outputs and complete-group transitions, and never start a second consumer. Frozen candidate code and original inventories stay unchanged.
 
+The qualified-input normal preflight is now verified on clean cabcff41: all six required MoE paths resolve using lowercase prefill/decode, and D CUDA_EVENT remains an independent attention family. Changing only the two MoE option paths changes even the input_layernorm cache key: old5d28ce9b -> DP2 5a5ee2af / DP4 6faa27cf. The auxiliary preflight stops at that real cache miss before any fit; full initialization and exact-config cache generation remain pending. No existing model is relabeled. Evidence: test_report_2026-10-31_item2b_input_preflight.md and evidence/d31_input_integration_20261031_01/. Parallel04 cleanup completes with0allocated bytes freed,0deletions/archives; its exact report is retained. Both original support02 runs remain the next result to consume; no second consumer is started.
+
 Four finished pytest directories were removed, freeing838,938,624additional allocated bytes; exact receipt is `evidence/d31_gate_physical_20261031_01/cleanup02.json`. All active gzip inputs, model caches and fidelity evidence remain protected; previous cloud archives/deletions are complete.
 
 ## Next actions
 
 1. Consume both existing support02 runs and review every complete-group transition/missing key. All six candidate fits/reviews and77/77 fidelity are already complete. Retain the original failed support entry; no old gate model is queried through the new schema.
-2. Compatible qualified inputs -> actual position-priced schedule coverage -> routing review -> cleanG/E. Original PREFILL/source96/L2 limits and CV exclusions remain; no ordinary retry of closed diagnostics.
-3. Continue precise authorized cleanup only for finished unused artifacts, protecting active inputs/cache. G remains w01_q2,8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
+2. Role paths are verified in predictor_options02.json under /data/ycfeng/tmp/d31_input_integration_20261031_01/{h200_32,h200_64}/. Full normal initialization requires new cache keys under that exact config; no old estimator may be renamed. Continue compatible inputs/cache generation -> actual position-priced schedule coverage -> routing review -> cleanG/E. Original PREFILL/source96/L2 limits and CV exclusions remain; no ordinary retry of closed diagnostics.
+3. Parallel04 cleanup is complete with0allocated bytes freed and no deletions/uploads. Further cleanup stays limited to newly finished unused artifacts, protecting active inputs/cache. G remains w01_q2,8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
 
 GPU operations run directly in this Codex session through local personal StepMind Python; no Pi login. Keep <=64 non-preemptible H200; cloud access only `/mnt/codesign-exp/ycfeng` (`/mnt/ws-jfs/ycfeng` via ssh shai-ycfeng); stop only exact task-owned jobs with rjob_stop.sh. Temporary files use `/data/ycfeng/tmp`; required pytest/fidelity environments and D31.10 remain unchanged.
 

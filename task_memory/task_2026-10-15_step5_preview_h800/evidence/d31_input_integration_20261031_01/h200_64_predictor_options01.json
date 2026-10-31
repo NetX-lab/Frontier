@@ -1,0 +1,13 @@
+{
+  "enable_dummy_mode": false,
+  "skip_cpu_overhead_modeling": true,
+  "kernel_gap_input_file": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_step5_kernel_gap_proxy.csv",
+  "nixl_read_profile": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_64_nixl_read_cost_20261027.json",
+  "linear_op_input_file": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv",
+  "linear_op_kernel_only_input_file": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv",
+  "moe_input_file": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs/{CLUSTER_TYPE}/moe.csv.gz",
+  "moe_kernel_only_input_file": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs/{CLUSTER_TYPE}/moe_kernel_only.csv.gz",
+  "atten_input_file": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/step5_attention.csv",
+  "atten_kernel_only_input_file": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/step5_attention_kernel_only.csv",
+  "kv_block_zeroing_host_profile": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_64_kv_block_zeroing_host_20261027.json"
+}

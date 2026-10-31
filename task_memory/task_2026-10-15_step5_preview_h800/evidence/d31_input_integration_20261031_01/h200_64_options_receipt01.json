@@ -1,0 +1,49 @@
+{
+  "status": "OPTIONS_PREPARED_NOT_ADMITTED",
+  "case": "h200_64",
+  "source_options": "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json",
+  "changed_fields": {
+    "moe_input_file": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs/{CLUSTER_TYPE}/moe.csv.gz",
+    "moe_kernel_only_input_file": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs/{CLUSTER_TYPE}/moe_kernel_only.csv.gz"
+  },
+  "previous_fields": {
+    "moe_input_file": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/moe.csv",
+    "moe_kernel_only_input_file": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/moe_kernel_only.csv"
+  },
+  "qualified_inputs": [
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.gz",
+      "target_sha256": "cfb929501b1f97765b9090f3677047222c939a950809c26e2c93d4f70c203152",
+      "retained_rows": 66,
+      "rejected_rows": 6
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.gz",
+      "target_sha256": "2033f5abb5a4f89e2c6b426d9ef94999c90eaf60633a84587ca822357c332728",
+      "retained_rows": 69,
+      "rejected_rows": 3
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "target": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz",
+      "target_sha256": "e584e06e00976cb40204e2fe979f29354199a97976192d984ea846bbdab86f14",
+      "retained_rows": 11431
+    }
+  ],
+  "role_substitution": "str(ClusterType) in uppercase",
+  "missing_file": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs/DECODE/moe.csv.gz",
+  "source_files_copied": false,
+  "model_relabeling": false,
+  "model_fitting_executed": false,
+  "routing_admission": false,
+  "canonical_position_schedule_coverage": false,
+  "prepared_at_utc": "2026-10-31T15:31:21.781718+00:00"
+}

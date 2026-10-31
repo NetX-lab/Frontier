@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_input_integration_20261031_01/init_preflight01.py", line 106, in main
+    manager = ExecutionTimePredictionModelManager(clusters, config.metrics_config)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/shared_prediction_model_manager.py", line 115, in __init__
+    self._trained_models = self._train_all_required_models()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/shared_prediction_model_manager.py", line 526, in _train_all_required_models
+    family_models.update(self._train_step5_input_layernorm_for_cluster(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/prediction_family_trainers.py", line 116, in _train_step5_input_layernorm_for_cluster
+    models = {
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/prediction_family_trainers.py", line 117, in <dictcomp>
+    name: self._train_single_model(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/prediction_family_trainers.py", line 1678, in _train_single_model
+    model, profiling_precision = fit(model_name, frame, feature_cols, target_col)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/frontier/execution_time_predictor/prediction_family_trainers.py", line 1884, in _fit_single_model
+    estimator, grid_search_params = self._create_estimator_and_params(execution_time_predictor_config)
+  File "/data/ycfeng/tmp/d31_input_integration_20261031_01/init_preflight01.py", line 81, in refuse_fit
+    raise NewCacheRequired('Normal cache lookup missed; preflight stopped before estimator creation or fitting')
+NewCacheRequired: Normal cache lookup missed; preflight stopped before estimator creation or fitting
