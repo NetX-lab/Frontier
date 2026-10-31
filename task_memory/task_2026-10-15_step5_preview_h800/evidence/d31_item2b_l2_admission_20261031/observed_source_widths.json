@@ -1,0 +1,684 @@
+{
+  "purpose": "OBSERVED_SOURCE_WIDTHS_VERSUS_QUALIFIED_OPERATOR_OBSERVATIONS",
+  "basis": "Original source02 frames and their coverage method selection; source-local nonlayer/dense/shared operators follow design_2026-10-29_item2b.md. This is an exact-observation inventory, not an interpolation or full trainer acceptance verdict.",
+  "rows": [
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "emb",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [],
+      "missing_exact_measured_widths": [
+        1,
+        6128
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "final_residual",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "input_cast",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "input_layernorm",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "mlp_act",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "mlp_down_proj",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "mlp_up_proj",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "post_attention_layernorm",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "share_expert_act",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "share_expert_down_proj",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "share_expert_up_proj",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "step5_ffn_merge",
+      "source_widths_required": [
+        1,
+        6128
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "emb",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "final_residual",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "input_cast",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "input_layernorm",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "mlp_act",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "mlp_down_proj",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "mlp_up_proj",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "post_attention_layernorm",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_act",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_down_proj",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_up_proj",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        1,
+        6128
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "step5_ffn_merge",
+      "source_widths_required": [
+        1
+      ],
+      "qualified_source_widths": [
+        6128
+      ],
+      "missing_exact_measured_widths": [
+        1
+      ]
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "emb",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [],
+      "missing_exact_measured_widths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ]
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "final_residual",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        4,
+        16,
+        32
+      ],
+      "missing_exact_measured_widths": [
+        1,
+        2,
+        8,
+        24,
+        40,
+        48
+      ]
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "input_cast",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        2,
+        4,
+        8,
+        16,
+        24,
+        40,
+        48
+      ],
+      "missing_exact_measured_widths": [
+        1,
+        32
+      ]
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "input_layernorm",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        16,
+        24,
+        32,
+        48
+      ],
+      "missing_exact_measured_widths": [
+        1,
+        2,
+        4,
+        8,
+        40
+      ]
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "mlp_act",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        48
+      ],
+      "missing_exact_measured_widths": [
+        24,
+        40
+      ]
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "mlp_down_proj",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "mlp_up_proj",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "post_attention_layernorm",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        16,
+        24,
+        32,
+        48
+      ],
+      "missing_exact_measured_widths": [
+        1,
+        2,
+        4,
+        8,
+        40
+      ]
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_act",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        8,
+        32,
+        40
+      ],
+      "missing_exact_measured_widths": [
+        1,
+        2,
+        4,
+        16,
+        24,
+        48
+      ]
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_down_proj",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "share_expert_up_proj",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "missing_exact_measured_widths": []
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "step5_ffn_merge",
+      "source_widths_required": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        24,
+        32,
+        40,
+        48
+      ],
+      "qualified_source_widths": [
+        1,
+        2,
+        40,
+        48
+      ],
+      "missing_exact_measured_widths": [
+        4,
+        8,
+        16,
+        24,
+        32
+      ]
+    }
+  ],
+  "price_publication": false
+}
