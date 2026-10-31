@@ -1,0 +1,31 @@
+{
+  "action": "Extend the protection list after the completed cleanup; no further deletion or scan.",
+  "additional_allocated_bytes_removed": 0,
+  "additional_deletions": 0,
+  "cpu_consumer": {
+    "continuation_tool": "15393",
+    "dependency": "Wait for the original collector, then reuse existing moe_curve_coverage.py and fitted models",
+    "initial_consumer": "Stopped by the main agent; CPU only",
+    "sole_consumer": "02",
+    "source": "Main-agent update; user cleanup authorization remains requirements.md:119\u2013129"
+  },
+  "deleted_path_overlap": 0,
+  "limits": "Directory identity was checked locally. Consumer lifecycle is recorded from the main agent, not independently inferred from the tool identifier. Model contents and support outcomes were not inspected.",
+  "planned_candidate_overlap": 0,
+  "process_or_platform_operations": false,
+  "protected_directory": {
+    "allocated_bytes": 0,
+    "bytes": 268,
+    "ctime_ns": 1793423676392407861,
+    "device": 64784,
+    "inode": 679677476,
+    "links": 2,
+    "mode": 16893,
+    "mtime_ns": 1793423676392407861,
+    "path": "/data/ycfeng/tmp/d31_decode_support_20261031_01"
+  },
+  "protected_scope": "Entire directory and current fitted models; all current model paths remain outside the historical deletion allowlist.",
+  "recursive_scan": false,
+  "status": "PASS",
+  "timestamp_utc": "2026-10-31T05:14:56.961280+00:00"
+}

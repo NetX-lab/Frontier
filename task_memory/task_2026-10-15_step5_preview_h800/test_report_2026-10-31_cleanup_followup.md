@@ -1,0 +1,97 @@
+# D31 bounded cleanup follow-up — October 31, 2026
+
+## Modification History
+
+| Date | Change |
+| --- | --- |
+| 2026-10-31 | Correct CPU-consumer lifecycle attribution to the main agent; retain the user's explicit cleanup authorization and all deletion evidence. |
+| 2026-10-31 | Remove 12 additional archived wave/transfer ledger duplicates from one completed fidelity root; record deduplication, recovery, process visibility and preservation checks. |
+| 2026-10-31 | Add the newly active decode-support directory and sole CPU consumer 02 to the protection record; no additional deletion or scan. |
+
+**PASS; completed.** Removed **12 additional files**, totaling **156,973,638 logical bytes** and **156,999,680 allocated bytes** (**149.7265625 MiB**). Allocation is the sum of the immediately rechecked `st_blocks * 512`; each file had one hard link. No directory was removed. Operator profiling, price admission and D31 G/E acceptance are unchanged.
+
+Author/reviewer: **Codex, the default reviewer in the current session**. Scope is the user's new bounded parallel cleanup instruction, plus `requirements.md:119–129`, reread before closing. Only this report and `evidence/d31_cleanup_followup_20261031/` were written in the repository. No core, main requirements/plan/progress/summary, other-session, `position_routing`, `.pi` or `.cortexkit` edit occurred. No Git staging/commit or GPU/platform operation occurred.
+
+## Previous completion and exact selection
+
+Read-only commit inspection confirms the existing completed deliverables:
+
+| Prior commit | Recorded cleanup | Completion reconfirmed |
+| --- | --- | --- |
+| `6cede665956470e68e19417f888a9e3be1a6af0c` | `test_report_2026-10-31_storage_cleanup_current.md`; 12 stage-batch ledgers; 749,256,704 allocated bytes | Receipt/validation PASS; all 12 paths currently absent |
+| `986f29296e898ebfe8221d99e28173073b619bee` | `test_report_2026-10-31_storage_cleanup_followup.md`; 96 old `d31_fidelity_dde` ledgers; 854,343,680 allocated bytes | Receipt/verification PASS; all 96 paths currently absent |
+
+The earlier 288-file deletion receipts were also included in the exclusion set. **396/396 prior deleted paths are absent**, with no overlaps among the four journals. None was selected again, and their bytes are excluded from this report's totals. No historical deletion script was rerun.
+
+Candidate selection used only the existing exact-path `evidence/d31_storage_cleanup_20261031/large_files.json`, not a recursive temp-tree or disk scan. The fixed root is `/data/ycfeng/tmp/d31_fidelity_dfi`; only remaining regular, single-link wave/transfer JSONL ledgers of at least **10,485,760 bytes** under `baseline/cases/.../metrics/` or `candidate/cases/.../metrics/` were selected. The selected paths have no symlink component and still match the previous inventory's device/inode, size, allocation and timestamps.
+
+| Additional removed files | Count | Logical bytes | Allocated bytes |
+| --- | ---: | ---: | ---: |
+| `frontier_ep_wave_lane_ledger.jsonl` | 6 | 89,857,888 | 89,866,240 |
+| `frontier_transfer_ledger.jsonl` | 6 | 67,115,750 | 67,133,440 |
+| Total | 12 | 156,973,638 | 156,999,680 |
+
+The wave ledgers are the baseline/candidate pairs for `dp_moe_coloc_online_lanes2`, `coloc_moe_offline_ep4` and `dp_moe_pdd_online_lanes2`. The transfer ledgers are the pairs for `pdaf_moe_online_ep2`, `pdaf_moe_offline_ep2` and `pdaf_moe_offline_ep2_many`. These are different files from the twelve previously removed stage-batch ledgers.
+
+Completed use and task ownership are established by `test_report_2026-10-26_h200_profiles.md:165–174`, `test_report_2026-10-26_workflow_port.md:34` and the accepted preceding cleanup record. The historical baseline was used for completed 77-case fidelity comparisons. Logs, config differences, results and small summaries remain local; the exact removed content remains recoverable from the existing archive. No new fidelity comparison was run.
+
+## Recovery and consumption checks
+
+`selection.json` was fsynced at **2026-10-31T05:11:18.419513+00:00**, before any removal. It contains every exact local path, SHA-256, stat identity/allocation, archive/member restoration mapping, previous-receipt hashes and preservation snapshots. **12/12 local sizes and SHA-256 values match exact members** of:
+
+- SSH host/path: `shai-ycfeng:/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz`.
+- Corresponding cloud path: `/mnt/codesign-exp/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz`.
+- Compressed size: **63,899,798 bytes**.
+- Fresh compressed SHA-256 at **2026-10-31T05:11:22.852510+00:00**: `6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9`.
+
+The fresh hash proves the archive is unchanged from the complete **1,065/1,065-member** size/SHA-256 verification at `2026-10-31T04:40:07.670411+00:00`, totaling **1,405,983,931 original bytes**. That complete verification and member index were reused; there was no repeated member campaign, upload or full archive download. `archive_check.json` retains the exact bounded SSH command and outcome. Restore a selected file using its exact indexed member into a new scratch directory; actual restoration extraction was not performed.
+
+Immediately before deletion, the existing root-readable local process inspection mechanism observed **249 processes**, **0 denied fields** and **0 references** to the candidate root through cwd, executable, command-path tokens, open files or mapped files. The snapshot was **0.31459 seconds old** at deletion validation. It read no environments and recorded no credentials or unfiltered command lines. This is point-in-time local consumption evidence; it does not determine remote job status or future use.
+
+The deletion allowlist has no overlap with the **259** protected roots/files carried forward from the prior snapshot. These include original direct collector/package inputs, both decode stages, current L2 candidates/trainer cache, native dependencies, both event-probe roots and source follow-up/variance evidence. Current G/E inputs and fitted models remain outside the sole historical-root allowlist. All protected paths retain device/inode, file type and existence after deletion; no full active-tree content-hash claim is made.
+
+After the completed deletion, the main agent added **`/data/ycfeng/tmp/d31_decode_support_20261031_01`** to the protection list. The entire directory and current fitted models are protected. Its fresh directory device/inode are **64784/679677476**; overlap with both the completed deletion journal and candidate allowlist is **0**. This adds one distinct directory to the original 259-path snapshot, for **260 protected path entries**. The original deletion-time snapshot and byte totals remain unchanged. `protection_extension.json` records this extension.
+
+The main agent identifies **02** as the sole CPU consumer, continuation tool **15393**, and reports that the initial CPU consumer was stopped. 02 waits for the original collector, then reuses the existing `moe_curve_coverage.py` and fitted models. These lifecycle statements are attributed to the main agent; tool 15393 is not treated as an operating-system PID. No process control, consumer execution, model inspection, additional candidate search or deletion occurred for this extension.
+
+Original supervisor **1352257** and collector **1468449** remain alive with unchanged start ticks **388363783** and **388408597**, respectively. The other **146 indexed large files** in the historical root retain exact stat identity, size, allocation and timestamps, including **68 run logs totaling 500,746,954 logical bytes**. Smaller evidence and directories were outside the file allowlist.
+
+## Commands, environment and validation
+
+Host: `kun-workspace-vgen2`; cwd: `/data/ycfeng/Frontier/.worktrees/step5-preview`; shell: zsh; Python: `/usr/bin/python3`, **3.10.6**. No conda environment was activated or changed. All substantive hashing, SSH checks, process inspection and deletion ran with **`timeout 60s`** and **`ulimit -Sv 31457280`**, the existing **30 GiB virtual-memory limit**. This follows the previous cleanup's recorded fallback because a systemd memory scope required interactive authorization. Remote checksum inspection used the same limits.
+
+The exact substantive child commands were:
+
+```sh
+ulimit -Sv 31457280
+# Independent preparation and checksum commands ran in parallel.
+timeout 60s python3 -B task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/cleanup_followup.py prepare
+timeout 60s python3 -B task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/cleanup_followup.py archive
+# Process stdout was parsed, checked and fsynced to process_snapshot.json before deletion.
+timeout 60s sudo -n /usr/bin/python3 -B /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/cleanup_followup.py processes
+timeout 60s python3 -B task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/cleanup_followup.py delete
+```
+
+All four commands exited **0** with empty stderr. The retained script imports only the prior stat/hash/launcher/process readers; it never calls their preparation or deletion actions. Each actual removal used `['/bin/rm', '--', exact_selected_path]` after another identity, allocation, single-link and no-symlink check. `deleted_files.jsonl` journals and fsyncs every removal. **Do not rerun the deletion action.** A preliminary document-read invocation used unavailable `python` and exited 127; subsequent reads used `python3`. It made no changes.
+
+| Acceptance check | Expected | Observed | Result |
+| --- | --- | --- | --- |
+| Deduplication | Prior cleanup not repeated | 396 prior paths excluded; all absent; zero new-path overlap | PASS |
+| Content recovery | Every new candidate matches preserved content | 12/12 exact size/SHA-256 member matches; unchanged archive hash | PASS |
+| Consumption visibility | No candidate references or denied fields | 249 processes; 0 references; 0 denied | PASS |
+| Removal | Exact selected files only | 12/12 absent; 156,999,680 allocated bytes; 0 directories | PASS |
+| Protected stage/input/cache identity | Preserve every snapshot entry | 259/259 present with same device/inode/type | PASS |
+| Other indexed historical evidence | Preserve every retained file | 146/146 unchanged; 68/68 large logs retained | PASS |
+| Original collector/supervisor | Preserve process identity | Both PID/start-tick pairs unchanged | PASS |
+| Durable deliverables | Independent report and small receipt evidence only | Exact artifact list/hashes in `validation.json` | PASS |
+
+Filesystem verification settles this cleanup's criteria; no simulator/pytest/GPU test was run. The evidence package is small and contains no ledger payload, full trace, environment dump or credential data.
+
+| Disk snapshot | UTC timestamp | Available bytes |
+| --- | --- | ---: |
+| Before removal | 2026-10-31T05:12:01.540436+00:00 | 182,528,172,032 |
+| After removal | 2026-10-31T05:12:01.967206+00:00 | 182,685,155,328 |
+
+The shared-filesystem increase was **156,983,296 bytes**; it is an observation. Exclusive file-allocation accounting is **156,999,680 bytes**. No further root or batch was pursued.
+
+The check-progress self-check covers this explicitly requested sidecar: prior completion/deduplication, fixed candidate/recovery validation, exact deletion/preservation, and report/receipt delivery are complete. **D1–D7: CLEAR; S1–S6: no scoped defect found; Branch A.** The inspection stopped when the bounded batch verified. Main D31 training, collectors and numerical reviews remain independently owned; this record does not assess their completion. No main task-document update or new campaign is required.

@@ -1,0 +1,18 @@
+{
+  "archive": "/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz",
+  "archive_sha256": "6721878d6761905deefec9a761623270f4ab47cf21d60da0374e7e60bea769c9",
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "shai-ycfeng",
+    "ulimit -Sv 31457280; timeout 60s python3 -B -c 'import hashlib,json,os; p='\"'\"'/mnt/ws-jfs/ycfeng/step5_archives/local_space_20261030_01/d31_item4_family_fidelity.tar.gz'\"'\"'; h=hashlib.sha256(); f=open(p,'\"'\"'rb'\"'\"'); [h.update(b) for b in iter(lambda:f.read(4194304),b'\"'\"''\"'\"')]; print(json.dumps(dict(archive=p,compressed_bytes=os.stat(p).st_size,archive_sha256=h.hexdigest())))'"
+  ],
+  "compressed_bytes": 63899798,
+  "returncode": 0,
+  "stderr_empty": true,
+  "timestamp_utc": "2026-10-31T05:11:22.852510+00:00",
+  "verification": "Fresh compressed hash reuses the prior complete 1065-member size/SHA256 verification."
+}

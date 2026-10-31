@@ -1,0 +1,43 @@
+{
+  "all_removed_paths_absent": true,
+  "allocated_bytes": 156999680,
+  "archive_check_sha256": "72e22cf5db7c366700ea63b2b626d6e1ce1922e55eda53615a28fd46cf064329",
+  "cloud_uploads": 0,
+  "command_template": [
+    "/bin/rm",
+    "--",
+    "<exact selected file>"
+  ],
+  "directories_removed": 0,
+  "disk_after_delete": {
+    "available_bytes": 182685155328,
+    "timestamp_utc": "2026-10-31T05:12:01.967206+00:00"
+  },
+  "disk_before_delete": {
+    "available_bytes": 182528172032,
+    "timestamp_utc": "2026-10-31T05:12:01.540436+00:00"
+  },
+  "files_removed": 12,
+  "git_operations": 0,
+  "launchers_before_and_after": [
+    {
+      "pid": 1352257,
+      "start_ticks": 388363783
+    },
+    {
+      "pid": 1468449,
+      "start_ticks": 388408597
+    }
+  ],
+  "logical_bytes": 156973638,
+  "platform_operations": 0,
+  "prior_deleted_paths_excluded": 396,
+  "process_snapshot_age_seconds": 0.31459,
+  "protected_paths_present_same_identity": 259,
+  "restoration_index_sha256": "2a38df1bd9185fc638061abf8ba957dac101895644ca1f2356252243326166a5",
+  "retained_indexed_files_unchanged": 146,
+  "retained_large_log_bytes": 500746954,
+  "retained_large_logs_unchanged": 68,
+  "status": "PASS",
+  "timestamp_utc": "2026-10-31T05:12:01.976711+00:00"
+}

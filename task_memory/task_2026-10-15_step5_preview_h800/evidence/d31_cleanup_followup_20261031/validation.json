@@ -1,0 +1,111 @@
+{
+  "all_removed_paths_absent": true,
+  "allocated_bytes": 156999680,
+  "artifacts": [
+    {
+      "bytes": 955,
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/archive_check.json",
+      "sha256": "72e22cf5db7c366700ea63b2b626d6e1ce1922e55eda53615a28fd46cf064329"
+    },
+    {
+      "bytes": 10703,
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/cleanup_followup.py",
+      "sha256": "23d282f1601a4bcaea75fb8b03f0396f139aaa401b0e64ee80a0f75b97f7e4ea"
+    },
+    {
+      "bytes": 13019,
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/deleted_files.jsonl",
+      "sha256": "012784b131454a608514007590193fd775775d33f43c7b64261194f4cb57451b"
+    },
+    {
+      "bytes": 1244,
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/deletion_receipt.json",
+      "sha256": "3c620fe431fd58ace2c96712b46a38e6bee50b3cff5095d9ecabac4b54d02aa9"
+    },
+    {
+      "bytes": 392,
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/process_snapshot.json",
+      "sha256": "f9336f3b82138888d2a066a337707baed65506addcc85d5078bdf6f77fc24291"
+    },
+    {
+      "bytes": 1395,
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/protection_extension.json",
+      "sha256": "b7cd7042c329a433212cdc59d27ae898a097b8c66fba2e83d65d81b015ab96e6"
+    },
+    {
+      "bytes": 163374,
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/selection.json",
+      "sha256": "2a38df1bd9185fc638061abf8ba957dac101895644ca1f2356252243326166a5"
+    },
+    {
+      "bytes": 11874,
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_cleanup_followup.md",
+      "sha256": "527c5bf0e8a966be496945b85651f5b31a3197e5fc026c260ffcdeb7ae4e9f63"
+    }
+  ],
+  "checkpoint": {
+    "D1-D7": "CLEAR",
+    "S1-S6": "No scoped defect found",
+    "branch": "A",
+    "next": "Return sidecar evidence to the main agent; no additional cleanup batch.",
+    "scoped_steps_complete": 4
+  },
+  "host": "kun-workspace-vgen2",
+  "limits": [
+    "One exact historical root and prior path inventory; no broad disk or temp-tree scan.",
+    "Point-in-time local process visibility; remote jobs and future use were not inspected.",
+    "Protected path identity and allowlist isolation do not prove unchanged full active-tree content.",
+    "Reused complete archive-member verification via fresh unchanged compressed SHA256; extraction was not tested.",
+    "Filesystem free-space delta is shared; exclusive accounting uses st_blocks times 512.",
+    "Storage completion does not admit numerical data, fitted prices or G/E accuracy."
+  ],
+  "logical_bytes": 156973638,
+  "manifest_excludes_own_self_hash": true,
+  "new_sidecar_files_staged": false,
+  "original_launchers": [
+    {
+      "pid": 1352257,
+      "start_ticks": 388363783
+    },
+    {
+      "pid": 1468449,
+      "start_ticks": 388408597
+    }
+  ],
+  "prior_cleanup_repeated": false,
+  "prior_deleted_paths_reconfirmed_absent": 396,
+  "protected_paths_present_same_identity": 259,
+  "protection_extension": {
+    "additional_allocated_bytes_removed": 0,
+    "additional_directory_present_same_identity": true,
+    "additional_files_removed": 0,
+    "additional_protected_directory": "/data/ycfeng/tmp/d31_decode_support_20261031_01",
+    "continuation_tool": "15393",
+    "lifecycle_source": "Main-agent update",
+    "overlap_with_completed_deletion": 0,
+    "protected_path_entries_after_extension": 260,
+    "receipt": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/protection_extension.json",
+    "sole_cpu_consumer": "02"
+  },
+  "python_version": "3.10.6",
+  "removed_files": 12,
+  "retained_indexed_files_unchanged": 146,
+  "scoped_git_check": {
+    "command": [
+      "git",
+      "diff",
+      "--cached",
+      "--name-only",
+      "--",
+      "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-31_cleanup_followup.md",
+      "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031"
+    ],
+    "returncode": 0,
+    "stdout_empty": true
+  },
+  "status": "PASS",
+  "timestamp_utc": "2026-10-31T05:15:19.779976+00:00",
+  "total_payload_bytes_before_validation": 202709,
+  "main_review_correction": "Consumer lifecycle was reported by the main agent, not a new user decision; original cleanup authorization unchanged",
+  "main_review_at_utc": "2026-10-31T05:17:15.416498+00:00"
+}
