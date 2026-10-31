@@ -1,0 +1,418 @@
+{
+  "status": "PASS_SELECTED_NATIVE_IDENTITY",
+  "rows": 14,
+  "partitions": [
+    {
+      "group": "3-87",
+      "gathered_rows": 16,
+      "physical_rows": 8,
+      "control_live": 6,
+      "target_lives": [
+        4,
+        5
+      ],
+      "rows": 3,
+      "native_binding": {
+        "backend": "DEEPGEMM",
+        "defer_input_quant": false,
+        "experts_class": "DeepGemmExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": "float8_e4m3fn",
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          },
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "source_scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          }
+        }
+      },
+      "identity_equal_fields": [
+        "native_binding",
+        "measurement_type",
+        "moe_routed_precision",
+        "gating_runtime_context",
+        "gating_runtime_context_impl",
+        "profiling_precision",
+        "quant_signature",
+        "runtime_stack_signature",
+        "runtime_fingerprint",
+        "source_revision",
+        "model_config_revision",
+        "model_config_sha256",
+        "weight_source",
+        "device_name",
+        "device_capability",
+        "parallel_groups",
+        "graph_mode",
+        "typed_operator_contracts"
+      ],
+      "selected_cells": [
+        {
+          "moe_input_id": "h200_32_decode_00230",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 5
+        },
+        {
+          "moe_input_id": "h200_32_decode_00230",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 4
+        },
+        {
+          "moe_input_id": "h200_32_decode_00309",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 6
+        }
+      ]
+    },
+    {
+      "group": "3-87",
+      "gathered_rows": 32,
+      "physical_rows": 16,
+      "control_live": 8,
+      "target_lives": [
+        1
+      ],
+      "rows": 2,
+      "native_binding": {
+        "backend": "DEEPGEMM",
+        "defer_input_quant": false,
+        "experts_class": "DeepGemmExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": "float8_e4m3fn",
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          },
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "source_scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          }
+        }
+      },
+      "identity_equal_fields": [
+        "native_binding",
+        "measurement_type",
+        "moe_routed_precision",
+        "gating_runtime_context",
+        "gating_runtime_context_impl",
+        "profiling_precision",
+        "quant_signature",
+        "runtime_stack_signature",
+        "runtime_fingerprint",
+        "source_revision",
+        "model_config_revision",
+        "model_config_sha256",
+        "weight_source",
+        "device_name",
+        "device_capability",
+        "parallel_groups",
+        "graph_mode",
+        "typed_operator_contracts"
+      ],
+      "selected_cells": [
+        {
+          "moe_input_id": "h200_32_decode_00422",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8
+        },
+        {
+          "moe_input_id": "h200_32_decode_00033",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 1
+        }
+      ]
+    },
+    {
+      "group": "3-87",
+      "gathered_rows": 48,
+      "physical_rows": 24,
+      "control_live": 1,
+      "target_lives": [
+        2
+      ],
+      "rows": 2,
+      "native_binding": {
+        "backend": "DEEPGEMM",
+        "defer_input_quant": false,
+        "experts_class": "DeepGemmExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": "float8_e4m3fn",
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          },
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "source_scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          }
+        }
+      },
+      "identity_equal_fields": [
+        "native_binding",
+        "measurement_type",
+        "moe_routed_precision",
+        "gating_runtime_context",
+        "gating_runtime_context_impl",
+        "profiling_precision",
+        "quant_signature",
+        "runtime_stack_signature",
+        "runtime_fingerprint",
+        "source_revision",
+        "model_config_revision",
+        "model_config_sha256",
+        "weight_source",
+        "device_name",
+        "device_capability",
+        "parallel_groups",
+        "graph_mode",
+        "typed_operator_contracts"
+      ],
+      "selected_cells": [
+        {
+          "moe_input_id": "h200_32_decode_00066",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 1
+        },
+        {
+          "moe_input_id": "h200_32_decode_00122",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 2
+        }
+      ]
+    },
+    {
+      "group": "88-90",
+      "gathered_rows": 16,
+      "physical_rows": 8,
+      "control_live": 5,
+      "target_lives": [
+        4,
+        7
+      ],
+      "rows": 4,
+      "native_binding": {
+        "backend": "TRITON",
+        "defer_input_quant": false,
+        "experts_class": "TritonExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": null,
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "scale_layout": null,
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "source_scale_layout": null
+        }
+      },
+      "identity_equal_fields": [
+        "native_binding",
+        "measurement_type",
+        "moe_routed_precision",
+        "gating_runtime_context",
+        "gating_runtime_context_impl",
+        "profiling_precision",
+        "quant_signature",
+        "runtime_stack_signature",
+        "runtime_fingerprint",
+        "source_revision",
+        "model_config_revision",
+        "model_config_sha256",
+        "weight_source",
+        "device_name",
+        "device_capability",
+        "parallel_groups",
+        "graph_mode",
+        "typed_operator_contracts"
+      ],
+      "selected_cells": [
+        {
+          "moe_input_id": "h200_32_decode_00230",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 5
+        },
+        {
+          "moe_input_id": "h200_32_decode_00230",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 4
+        },
+        {
+          "moe_input_id": "h200_32_decode_00326",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 7
+        },
+        {
+          "moe_input_id": "h200_32_decode_00374",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 7
+        }
+      ]
+    },
+    {
+      "group": "88-90",
+      "gathered_rows": 48,
+      "physical_rows": 24,
+      "control_live": 3,
+      "target_lives": [
+        4,
+        9
+      ],
+      "rows": 3,
+      "native_binding": {
+        "backend": "TRITON",
+        "defer_input_quant": false,
+        "experts_class": "TritonExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": null,
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "scale_layout": null,
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "source_scale_layout": null
+        }
+      },
+      "identity_equal_fields": [
+        "native_binding",
+        "measurement_type",
+        "moe_routed_precision",
+        "gating_runtime_context",
+        "gating_runtime_context_impl",
+        "profiling_precision",
+        "quant_signature",
+        "runtime_stack_signature",
+        "runtime_fingerprint",
+        "source_revision",
+        "model_config_revision",
+        "model_config_sha256",
+        "weight_source",
+        "device_name",
+        "device_capability",
+        "parallel_groups",
+        "graph_mode",
+        "typed_operator_contracts"
+      ],
+      "selected_cells": [
+        {
+          "moe_input_id": "h200_32_decode_00175",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 3
+        },
+        {
+          "moe_input_id": "h200_32_decode_00228",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 4
+        },
+        {
+          "moe_input_id": "h200_32_decode_00442",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 9
+        }
+      ]
+    }
+  ],
+  "role": "DECODE",
+  "topology": {
+    "tp": 8,
+    "dp": 2,
+    "ep": 16
+  },
+  "prices_published": false,
+  "full_support_checked": false
+}

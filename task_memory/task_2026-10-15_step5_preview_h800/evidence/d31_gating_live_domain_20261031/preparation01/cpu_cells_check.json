@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "global_reverse_equal": true,
+  "eight_original_evaluation_inputs_unchanged": true,
+  "exact_missing_keys_equal": true,
+  "control_peer_frames_unchanged": true,
+  "calls": 34,
+  "controlled": 26,
+  "evaluation": 8,
+  "gpu_operations": 0
+}

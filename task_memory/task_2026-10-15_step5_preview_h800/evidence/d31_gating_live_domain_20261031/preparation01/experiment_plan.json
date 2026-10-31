@@ -1,0 +1,301 @@
+{
+  "model": "stepfun-ai/Step-5-Preview",
+  "attention_tp": 8,
+  "attention_dp": 2,
+  "expert_parallel": 16,
+  "source_revision": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "model_config_revision": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "warmup_steps": 2,
+  "active_steps": 20,
+  "max_cv": 0.05,
+  "controlled_variants": 13,
+  "evaluation_calls": 8,
+  "role": "DECODE",
+  "measurement_type": "KERNEL_ONLY",
+  "partitions": [
+    {
+      "name": "group3-87_g16_p8",
+      "group": "3-87",
+      "gathered_rows": 16,
+      "physical_rows": 8,
+      "control": {
+        "input_id": "h200_32_decode_00309",
+        "source_lane": 0,
+        "live_rows": 6
+      },
+      "targets": [
+        {
+          "input_id": "h200_32_decode_00230",
+          "source_lane": 1,
+          "live_rows": 4
+        },
+        {
+          "input_id": "h200_32_decode_00230",
+          "source_lane": 0,
+          "live_rows": 5
+        }
+      ],
+      "native_binding": {
+        "backend": "DEEPGEMM",
+        "defer_input_quant": false,
+        "experts_class": "DeepGemmExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": "float8_e4m3fn",
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          },
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "source_scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "group3-87_g32_p16",
+      "group": "3-87",
+      "gathered_rows": 32,
+      "physical_rows": 16,
+      "control": {
+        "input_id": "h200_32_decode_00422",
+        "source_lane": 1,
+        "live_rows": 8
+      },
+      "targets": [
+        {
+          "input_id": "h200_32_decode_00033",
+          "source_lane": 0,
+          "live_rows": 1
+        }
+      ],
+      "native_binding": {
+        "backend": "DEEPGEMM",
+        "defer_input_quant": false,
+        "experts_class": "DeepGemmExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": "float8_e4m3fn",
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          },
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "source_scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "group3-87_g48_p24",
+      "group": "3-87",
+      "gathered_rows": 48,
+      "physical_rows": 24,
+      "control": {
+        "input_id": "h200_32_decode_00066",
+        "source_lane": 1,
+        "live_rows": 1
+      },
+      "targets": [
+        {
+          "input_id": "h200_32_decode_00122",
+          "source_lane": 1,
+          "live_rows": 2
+        }
+      ],
+      "native_binding": {
+        "backend": "DEEPGEMM",
+        "defer_input_quant": false,
+        "experts_class": "DeepGemmExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": "float8_e4m3fn",
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          },
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "source_scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          }
+        }
+      }
+    },
+    {
+      "name": "group88-90_g16_p8",
+      "group": "88-90",
+      "gathered_rows": 16,
+      "physical_rows": 8,
+      "control": {
+        "input_id": "h200_32_decode_00230",
+        "source_lane": 0,
+        "live_rows": 5
+      },
+      "targets": [
+        {
+          "input_id": "h200_32_decode_00230",
+          "source_lane": 1,
+          "live_rows": 4
+        },
+        {
+          "input_id": "h200_32_decode_00326",
+          "source_lane": 0,
+          "live_rows": 7
+        }
+      ],
+      "native_binding": {
+        "backend": "TRITON",
+        "defer_input_quant": false,
+        "experts_class": "TritonExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": null,
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "scale_layout": null,
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "source_scale_layout": null
+        }
+      }
+    },
+    {
+      "name": "group88-90_g48_p24",
+      "group": "88-90",
+      "gathered_rows": 48,
+      "physical_rows": 24,
+      "control": {
+        "input_id": "h200_32_decode_00175",
+        "source_lane": 1,
+        "live_rows": 3
+      },
+      "targets": [
+        {
+          "input_id": "h200_32_decode_00228",
+          "source_lane": 1,
+          "live_rows": 4
+        },
+        {
+          "input_id": "h200_32_decode_00442",
+          "source_lane": 0,
+          "live_rows": 9
+        }
+      ],
+      "native_binding": {
+        "backend": "TRITON",
+        "defer_input_quant": false,
+        "experts_class": "TritonExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": null,
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "scale_layout": null,
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "source_scale_layout": null
+        }
+      }
+    }
+  ],
+  "omitted_evaluation_contexts": [
+    {
+      "group": "88-90",
+      "moe_input_id": "h200_32_decode_00374",
+      "moe_source_lane_id": 1,
+      "live_routing_token_count": 7
+    }
+  ]
+}

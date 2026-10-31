@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify reviewed finite gating diagnostic stage; retain original decode fits and exact source contracts. |
 | 2026-10-31 | Verify H20032 complete CSVs, raw-quality totals and independent input/separation review; retain original collector and consumer. |
 | 2026-10-31 | Record original decode transfer timeout and sole compressed continuation; preserve completed analyses and GPU/support lifecycles. |
 | 2026-10-31 | Retain the verified 168-file additional cleanup and 802,430,976-byte recovery journal. |
@@ -284,6 +285,16 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Additional historical test cleanup complete — 2026-10-31
+
+- completed — b3c505eb removes12 distinct obsolete task files after verified archive of8 traces, reclaiming853,168,128 allocated bytes. Parent confirms12 absent paths and exact restoration mappings;261 protected entries and42 retained files pass. The576 prior deletions are excluded. No additional scan or deletion is needed.
+
+## Gating live-domain diagnostic design and stage verified — 2026-10-31
+
+- completed — Selected native identity audit matches 14 original rows, five partitions and 18 identity fields. Independent Codex/Bernoulli design review finds no P0/P1 blocker; P2 evaluation ambiguity is resolved before execution by selecting BF16 live7 input00326/lane0 and explicitly omitting00374/lane1.
+- completed — Fresh diagnostic stage `/data/ycfeng/tmp/d31_gating_live_domain_20261031_01/stage`:7732 payload hashes, shell syntax and actual CLI dry-run pass. Exactly26 controlled and8 evaluation-only calls; original source preparation, per-lane hidden reuse, method restoration and inference/timer/L2 paths remain intact. Implementation review is complete with Standards0/Spec0 findings; native measurement is next. Report/design/review use `2026-10-31_item2b_gating_live_domain`.
+- in-progress — Preserve original collector04 PID3634682 and supportconsumer02 PID2504783. Original H20032 fit has reached partition25/63, without restart. H20064 stays in that collector's queue. No new G/E result, price publication, original input mutation or GPU control.
 
 ## H20032 original decode raw-quality review complete — 2026-10-31
 
