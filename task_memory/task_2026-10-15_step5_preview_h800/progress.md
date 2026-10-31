@@ -300,6 +300,12 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Gate physical-row design accepted — 2026-10-31
+
+- completed — Independent Codex/Ohm accepts the revised concrete design. Fourteen frozen source/input pins and18 compact consistency checks pass. Missing BF16 live11 heldout remains a direct-accuracy limitation, not a reason for a new per-live qualification campaign. Both current CV rejections remain excluded.
+- design correction — The existing cache hash omits feature columns, so a feature-only change would reuse the old estimator. Bind the new source gate feature schema through the existing Step measurement identity; preserve every original observation/native field and reject conflicts. Include the active `step5_moe_curves.py` query builder; do not weaken generic feature validation. The existing exact-support algorithm needs no change, keeping the correction within five core files.
+- in-progress — Implementation proceeds in an isolated clean candidate worktree, followed by production cache/runtime checks, one ordinary review and77/77 fidelity. The two ongoing qualified fits retain frozen core359e142a and their original outputs. Design/review evidence: `evidence/d31_qualified_moe_inputs_20261031/gating_features01/`.
+
 ## Four PREFILL qualified models independently reviewed — 2026-10-31
 
 - completed — Codex/Dirac verifies378 original evaluation rows,42 quality rejections and all334 saved numerical predictions without rerunning fitting/evaluation. Qualified/supported329/336, kernel-count mismatches0, max relative error7.150439%.40 rejected and4 unavailable outcomes remain; H20032 KERNEL_ONLY has5/7 available partitions. Twenty-two new model keys and4 exact reuses preserve full original measurement/layer identity and immutable original caches.

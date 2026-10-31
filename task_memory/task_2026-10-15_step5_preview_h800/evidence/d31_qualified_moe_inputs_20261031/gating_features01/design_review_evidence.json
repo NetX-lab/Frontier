@@ -1,0 +1,262 @@
+{
+  "completed_at_utc": "2026-10-31T11:21:38.431864+00:00",
+  "design_disposition": "ACCEPT_REVISED_DESIGN_WITH_LISTED_IMPLEMENTATION_CHECKS",
+  "implementation_performed": false,
+  "review_checks_pass": true,
+  "checks": {
+    "fourteen_pinned_sources_and_inputs_match": true,
+    "current_core_matches_staged_moe_dataset_training.py": true,
+    "current_core_matches_staged_moe_operator_curves.py": true,
+    "compact_observation_digest_matches_accepted_review": true,
+    "descriptive_no_admission_scope": true,
+    "gate_observation_total": true,
+    "per_layer_frozen_split_counts": true,
+    "worst_pair_arithmetic_3-87_same_live": true,
+    "worst_pair_arithmetic_3-87_cross_live": true,
+    "worst_pair_arithmetic_88-90_same_live": true,
+    "worst_pair_arithmetic_88-90_cross_live": true,
+    "pair_denominator_3-87": true,
+    "pair_denominator_88-90": true,
+    "fp8_target_heldout_qualification": true,
+    "bf16_target_no_direct_heldout": true,
+    "no_global_dummy_evidence": true,
+    "existing_negative_support_retained": true,
+    "old_gating_cv_failures_retained": true
+  },
+  "reviewed_design": {
+    "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/design_2026-10-31_item2b_gating_physical_rows.md",
+    "bytes": 8806,
+    "sha256": "1d557e9f1f306aca4375c5badb80cb65317f20b9b71faa6879d47803cc40c919"
+  },
+  "diagnostic_report": {
+    "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/gating_feature_analysis01/report.md",
+    "bytes": 11610,
+    "sha256": "d8759ec12540d0804853f63b5e071479a573e89b7b6d3ef4dbe21803c44f1722"
+  },
+  "diagnostic_json": {
+    "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/gating_feature_analysis01/diagnostic.json",
+    "bytes": 40934,
+    "sha256": "f5c49c667c195c51d523103eed93ca9eff0d7efebcde111b1855549cae0ca179"
+  },
+  "diagnostic_script": {
+    "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/gating_feature_analysis01/analyze.py",
+    "bytes": 10964,
+    "sha256": "9a01312039a07916165a9f1d96ec2d00aeb2594caf4ad67de9c62abd7d5e9f91"
+  },
+  "source_pins": [
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/profile_artifacts/native_installed_sources.json",
+      "bytes": 340881,
+      "sha256": "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09",
+      "expected_sha256": "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d29_published_sources01/source/vllm/model_executor/layers/fused_moe/router/gate_linear.py",
+      "bytes": 17584,
+      "sha256": "ba05b95f4bece910a2df67c7ebfbaf9519b629bb65ba953afc3a820539cab98b",
+      "expected_sha256": "ba05b95f4bece910a2df67c7ebfbaf9519b629bb65ba953afc3a820539cab98b",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d29_published_sources01/source/vllm/models/step5/nvidia/model.py",
+      "bytes": 95400,
+      "sha256": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+      "expected_sha256": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d29_published_sources01/source/vllm/_custom_ops.py",
+      "bytes": 138426,
+      "sha256": "227228be660fcddf83c62ec5f7be35792cd13b1e0fd2e79d65b55711f6ea5426",
+      "expected_sha256": "227228be660fcddf83c62ec5f7be35792cd13b1e0fd2e79d65b55711f6ea5426",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d29_published_sources01/source/vllm/model_executor/layers/linear.py",
+      "bytes": 70659,
+      "sha256": "7a9b90937865fa35d955ffc2017f23d3997bc4fba954e2667870b1b4854a38e0",
+      "expected_sha256": "7a9b90937865fa35d955ffc2017f23d3997bc4fba954e2667870b1b4854a38e0",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d29_published_sources01/source/vllm/model_executor/layers/fused_moe/router/routing_simulator_router.py",
+      "bytes": 15133,
+      "sha256": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+      "expected_sha256": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/frontier/execution_time_predictor/moe_dataset_training.py",
+      "bytes": 35683,
+      "sha256": "0f7a34284319004cdaaef8738de1cfa4acfea8d69e390345b879d768246244e8",
+      "expected_sha256": "0f7a34284319004cdaaef8738de1cfa4acfea8d69e390345b879d768246244e8",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/frontier/execution_time_predictor/moe_operator_curves.py",
+      "bytes": 9916,
+      "sha256": "a3cc8be6fcf5488da3aa8898a5b61bca9941153fade41e9d006812bdadca4033",
+      "expected_sha256": "a3cc8be6fcf5488da3aa8898a5b61bca9941153fade41e9d006812bdadca4033",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/frontier/profiling/moe/moe_impl.py",
+      "bytes": 29184,
+      "sha256": "a6e7559ff07cfedfd9f32b4424a9573596eeeb6746853b48801323f4120eb7af",
+      "expected_sha256": "a6e7559ff07cfedfd9f32b4424a9573596eeeb6746853b48801323f4120eb7af",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/frontier/profiling/moe/moe_wrapper.py",
+      "bytes": 47996,
+      "sha256": "49ed12c3063c0a90459f6b6f6c54c55b267828f15064ad4ab6bd6b693837e94b",
+      "expected_sha256": "49ed12c3063c0a90459f6b6f6c54c55b267828f15064ad4ab6bd6b693837e94b",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/frontier/profiling/moe/inputs.py",
+      "bytes": 6046,
+      "sha256": "9fce08739ba82d0322cfb11d9fad6f0cdfa0f9378a3a5140a6d2a51d79a53bf1",
+      "expected_sha256": "9fce08739ba82d0322cfb11d9fad6f0cdfa0f9378a3a5140a6d2a51d79a53bf1",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/frontier/moe_gating_runtime.py",
+      "bytes": 6993,
+      "sha256": "8269f38fc8895bb63b1eb4309b189976177ebf1e443f4905856ed70d19a8ce1a",
+      "expected_sha256": "8269f38fc8895bb63b1eb4309b189976177ebf1e443f4905856ed70d19a8ce1a",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/profile_artifacts/moe_inputs_train.json",
+      "bytes": 88164,
+      "sha256": "fe55775c2c900b22d5da257ca238a2ea4168d66190c1eda247effc92f16c6a30",
+      "expected_sha256": "fe55775c2c900b22d5da257ca238a2ea4168d66190c1eda247effc92f16c6a30",
+      "matches": true
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/profile_artifacts/moe_inputs_heldout.json",
+      "bytes": 6128,
+      "sha256": "602b16ed6e62d5642a5e243153a30607852ec28531535e48a2c9733cb4581344",
+      "expected_sha256": "602b16ed6e62d5642a5e243153a30607852ec28531535e48a2c9733cb4581344",
+      "matches": true
+    }
+  ],
+  "reviewed_code": [
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/prediction_family_trainers.py",
+      "bytes": 95485,
+      "sha256": "de506c33fbcfeee0c0c96ada81f941042e1abb5ed0ca5c355a728ae74ee4a0fb"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/prediction_model_registry.py",
+      "bytes": 59693,
+      "sha256": "f1eaedb9a1d27c7f9d7505a6961f8000ff195248d0ac73305d083ea51cd4ddb0"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/prediction_model_identity.py",
+      "bytes": 11887,
+      "sha256": "b1e9a50949b803902c84e83f179a251aabadd3c8fab488f09b5058fa757551f1"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/step5.py",
+      "bytes": 40426,
+      "sha256": "fc6681dd5c850b13d684b05723715167fdac78fc6460a2b17daaf1737e843189"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/step5_moe_curves.py",
+      "bytes": 11377,
+      "sha256": "e1cf1293849c033e9e88e03f6cef9d6b9ab6745a3e4e26844cf2e0560424367f"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/moe_routing_workload.py",
+      "bytes": 43228,
+      "sha256": "64b24d3b1a04864a4780be7cfac67fc1a5f35b0a4e64ae3e9525b337971d3f5a"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py",
+      "bytes": 94380,
+      "sha256": "8f92de1e0f0ec37f31ec579195379d1feb47cc24bb277a30e35e3017e7499e21"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/sklearn_execution_time_predictor.py",
+      "bytes": 373712,
+      "sha256": "c4ccb9bcb1d721c9c146e8015af9a40b4656478637c802e94337c80381d36d7d"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_qualified_models.py",
+      "bytes": 22322,
+      "sha256": "e967e46ba337fff14b140f68ea8dfde202a961242ea8d23d1f53270dd05442ed"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/tests/integration/step5_pd/moe_curve_coverage.py",
+      "bytes": 15829,
+      "sha256": "f6d7065e723e0b9ab0f5cde4ce2ebe1ace3cc5e0e39e5969056b69ec537066c4"
+    }
+  ],
+  "observed_counts": {
+    "gate_observations": 288,
+    "by_layer_and_split": {
+      "3-87": {
+        "train": 136,
+        "heldout": 8
+      },
+      "88-90": {
+        "train": 136,
+        "heldout": 8
+      }
+    },
+    "fp8_active_joint_train_heldout": [
+      89,
+      5
+    ],
+    "bf16_active_joint_train_heldout": [
+      102,
+      6
+    ],
+    "fp8_target_joint_heldout": 2,
+    "bf16_target_heldout": 0,
+    "independent_heldout_base_inputs": 1,
+    "heldout_source_order_controls": 1
+  },
+  "cache_finding": {
+    "original_feature_only_change_collides": true,
+    "reason": "The unchanged frame and measurement identity enter the existing hash; feature_cols are not part of that hash or cache-hit feature validation.",
+    "revised_design": "Add feature_columns=[num_tokens] only to the new Step position gate derived measurement identity. Existing measured-scope hash_name already binds the complete identity.",
+    "generic_hash_change_needed": false,
+    "old_default_identity_change_needed": false,
+    "actual_fit_or_cache_lookup_performed": false,
+    "actual_fit_verification_pending_implementation": true
+  },
+  "runtime_call_sites": {
+    "training_facts": "moe_dataset_training.py:104",
+    "legacy_physical_query": "moe_routing_workload.py:221",
+    "count_domain_query": "step5_moe_curves.py:154",
+    "support_query": "tests/integration/step5_pd/moe_curve_coverage.py:148",
+    "unexpected_features_rejected": "sklearn_execution_time_predictor.py:4818"
+  },
+  "evaluator_candidate_comparison_sites": [
+    "moe_qualified_models.py:224",
+    "moe_qualified_models.py:328",
+    "moe_qualified_models.py:337"
+  ],
+  "evaluator_original_comparisons_unchanged": [
+    "moe_qualified_models.py:175",
+    "moe_qualified_models.py:207"
+  ],
+  "per_live_native_qualification_required": false,
+  "required_numeric_check_after_implementation": {
+    "frozen_heldout_relative_error_limit": 0.1,
+    "kernel_count_mismatches": 0,
+    "all_failed_unpaired_and_quality_rejected_rows_preserved": true
+  },
+  "limitations": [
+    "Python callable/dispatch scope only; no CUDA/C++ body or new launch trace verification.",
+    "Fixed physical16, one measurement generation, standalone_legacy KERNEL_ONLY descriptive timing scope.",
+    "Missing BF16 live11 direct timing accuracy remains unverified; no per-live measurement prerequisite is imposed.",
+    "Local-empty samples do not establish global all-dummy invocation semantics.",
+    "Frozen heldout observations have already informed this diagnostic; their reuse is declared regression evidence, not a new independent test population.",
+    "No new fits, support execution, measurement, raw scan, platform action or main task edit during this review."
+  ]
+}

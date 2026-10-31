@@ -1,0 +1,103 @@
+{
+  "status": "DESCRIPTIVE_ONLY_NO_ADMISSION",
+  "scope": {
+    "gathered_rows": 64,
+    "source_physical_rows": 16,
+    "layers": [
+      "3-87",
+      "88-90"
+    ],
+    "context": "standalone_legacy",
+    "train_inputs": 34,
+    "heldout_inputs": 2,
+    "gate_observations": 288
+  },
+  "layer_summaries": [
+    {
+      "layer_ids": "3-87",
+      "active_train": {
+        "rows": 89,
+        "input_ids": 33,
+        "median_ms": 0.005743999999999999,
+        "min_ms": 0.005664499999999999,
+        "max_ms": 0.005840000000000001,
+        "min_cv": 0.010640226067691343,
+        "max_cv": 0.04990895245048152,
+        "measured_kernel_counts": [
+          1.0
+        ]
+      },
+      "active_heldout": {
+        "rows": 5,
+        "input_ids": 2,
+        "median_ms": 0.005775499999999999,
+        "min_ms": 0.005728,
+        "max_ms": 0.005808000000000001,
+        "min_cv": 0.015013413771846595,
+        "max_cv": 0.045197312842984845,
+        "measured_kernel_counts": [
+          1.0
+        ]
+      },
+      "local_empty": {
+        "rows": 2,
+        "input_ids": 1,
+        "median_ms": 0.005728,
+        "min_ms": 0.005696,
+        "max_ms": 0.0057599999999999995,
+        "min_cv": 0.023512357734809915,
+        "max_cv": 0.04418996171976345,
+        "measured_kernel_counts": [
+          1.0
+        ]
+      },
+      "global_all_dummy_observations": 0,
+      "gate_rejections": 45,
+      "joint_rejections": 48
+    },
+    {
+      "layer_ids": "88-90",
+      "active_train": {
+        "rows": 102,
+        "input_ids": 34,
+        "median_ms": 0.005743999999999999,
+        "min_ms": 0.0056635,
+        "max_ms": 0.0058720000000000005,
+        "min_cv": 0.007400874127488282,
+        "max_cv": 0.04979327430415328,
+        "measured_kernel_counts": [
+          1.0
+        ]
+      },
+      "active_heldout": {
+        "rows": 6,
+        "input_ids": 2,
+        "median_ms": 0.0057522499999999996,
+        "min_ms": 0.005696,
+        "max_ms": 0.005792,
+        "min_cv": 0.010186342158219935,
+        "max_cv": 0.04664421199044973,
+        "measured_kernel_counts": [
+          1.0
+        ]
+      },
+      "local_empty": {
+        "rows": 1,
+        "input_ids": 1,
+        "median_ms": 0.0057599999999999995,
+        "min_ms": 0.0057599999999999995,
+        "max_ms": 0.0057599999999999995,
+        "min_cv": 0.01831617402055074,
+        "max_cv": 0.01831617402055074,
+        "measured_kernel_counts": [
+          1.0
+        ]
+      },
+      "global_all_dummy_observations": 0,
+      "gate_rejections": 35,
+      "joint_rejections": 35
+    }
+  ]
+}
+Pinned reads: 14
+PASS: 288 gate rows joined; rejected rows preserved; zero models/raw profiling reads.
