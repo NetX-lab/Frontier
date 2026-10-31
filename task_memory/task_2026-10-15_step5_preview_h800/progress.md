@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Verify unchanged Simulator setup cache inputs and zero-byte parallel03 cleanup while original initialization continues. |
 | 2026-11-01 | Resolve both observer P1 findings; retain 30 direct checks and the sole original-initializer consumer. |
 | 2026-10-31 | Close candidate support with all source-key exclusions and start exact-config cache generation. |
 | 2026-10-31 | Verify actual role input paths and first new cache requests; complete bounded parallel cleanup without deletion. |
@@ -305,6 +306,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Simulator setup cache inputs verified — 2026-11-01
+
+- completed — One bounded check applies the same replica-count and quantization setup as Simulator to the exact normal command configuration. All four roles preserve 34 hash-relevant predictor parameters, their model quantization signatures and four serialized FFN layer identities. cluster_num_replicas is absent before Simulator and set to1. This closes the handoff's setup-input question; it does not verify actual DataFrame/cache-load identities or Simulator initialization.
+- completed — Initial inspect_setup_inputs01 failed only because the checker read the dynamically added replica field before it existed. Original script/log are retained. inspect_setup_inputs02 records actual absence, then passes the same equality checks. Both run with runtime Python 3.10.6,30 GiB virtual-memory limit and timeout 60s; no manager/Simulator construction, fitting, prediction or original-cache write. Exact command/result is added to test_report_2026-11-01_item2b_position_demands.md.
+- completed — Parallel cleanup03 checks the two specified roots and two immediate h200 child directories once;0 safe candidates,0 deletions,0 allocated bytes,0 uploads. Active init/cache/consumer/observer and other-session paths are protected. Receipt is retained in evidence/d31_position_demands_20261101_01/setup_inputs02/cleanup03_receipt.json; cleanup agent is closed.
+- in-progress — Original normal_init02 PID3691163/3691192 and sole consumer119660 remain unchanged. Last inspected completion counts are184/188 fit or load calls; these are not all new fits. No replacement initializer, observer edit or duplicate runtime starts.
+- next — Consume original manager and consumer terminal results, then inspect real Simulator/rejections or complete position coverage. check_progress is recorded in the same setup evidence directory; stop static setup analysis now. No new G/E or price admission; all 19/10 missing keys and existing precision/CV limits remain.
 
 ## Actual Simulator observer verified; sole consumer started — 2026-11-01
 

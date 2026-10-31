@@ -1,0 +1,41 @@
+WARNING 01:08:19 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+WARNING 01:08:19 cluster_config.py:1586] Both disaggregated and monolithic configuration fields are set. The 'num_replicas' field (for monolithic mode) was provided but will be ignored in disaggregated mode. Please use cluster-specific replica counts like 'prefill_cluster_num_replicas'.
+Total world size: 32
+
+======================================================================
+CLUSTER CONFIGURATION SUMMARY
+======================================================================
+Simulation mode:  online
+System architecture:  pd-disaggregation
+======================================================================
+Total Clusters: 2
+Total World Size: 32
+Prefill server count: 2
+Decode server count: 2
+
+Cluster Type: PREFILL
+   Cluster World Size: 16
+   Num Replicas (Instances): 1
+   Replica World Size: 16
+   Configuration: PP1 × (Attn_TP8 x Attn_DP2) | (MoE_TP1 x MoE_EP16)
+   Total Expert Num: 352
+   Local Expert Num: 22
+--------------------------------------------------
+Cluster Type: DECODE
+   Cluster World Size: 16
+   Num Replicas (Instances): 1
+   Replica World Size: 16
+   Configuration: PP1 × (Attn_TP8 x Attn_DP2) | (MoE_TP1 x MoE_EP16)
+   Total Expert Num: 352
+   Local Expert Num: 22
+--------------------------------------------------
+======================================================================
+
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/inspect_setup_inputs01.py", line 83, in <module>
+    main()
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/inspect_setup_inputs01.py", line 60, in main
+    before = snapshots(clusters)
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/inspect_setup_inputs01.py", line 34, in snapshots
+    cluster_num_replicas=replica.cluster_num_replicas,
+AttributeError: 'ReplicaConfig' object has no attribute 'cluster_num_replicas'

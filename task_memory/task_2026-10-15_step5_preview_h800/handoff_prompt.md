@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Close Simulator setup cache-input check; preserve original cache/consumer and all admission limits. |
 | 2026-11-01 | Preserve original cache generation and sole reviewed Simulator consumer; close both observer P1 findings. |
 | 2026-10-31 | Replace completed support lifecycles with sole active exact-config normal initialization. |
 | 2026-10-31 | Verify lowercase role input paths and first new cache keys; retain all models/support and zero-byte cleanup receipt. |
@@ -116,6 +117,8 @@ Main worktree remains `/data/ycfeng/Frontier/.worktrees/step5-preview`, branch `
 The actual Simulator observation design and implementation are independently accepted. Both P1 findings are closed, with 30 direct exception-injection/signature/syntax checks passing: original calls delegate once and retain their return/error; recording failures invalidate observation and coverage; position binding errors retain actual role/layer/EP/ordered counts before context restoration and do not invent operator queries. Durable report/evidence: `test_report_2026-11-01_item2b_position_demands.md` and `evidence/d31_position_demands_20261101_01/`.
 
 The sole consumer is already running as PID119660/tool3324, script `/data/ycfeng/tmp/d31_position_demands_20261101_01/consume_normal_init01.py`, log `consumer01.log`, live state `consumer01/state01.json`. It started at2026-10-31T16:32:35Z and binds observer SHA256 `fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1`. It waits for the original PIDs, then runs exactly one `runtime01` observation per COMPLETE manager result, keeping the same exact cache. Do not edit the observer after consumer start or launch another consumer/runtime. Monitor its terminal outputs. A cache miss stops at estimator creation; no refitting or relabeling is allowed by this diagnostic. Initialization failure leaves forward/pricing/coverage unverified; a runtime rejection retains only its successful prefix and first actual rejected context.
+
+Simulator setup is verified for the four H20032/H20064 roles. Its replica-count and quantization setup preserves the 34 predictor parameters included in cache hashes, the model quantization signatures, and the four FFN layer identities of each role. `cluster_num_replicas` is absent before Simulator and becomes 1. The check constructed no manager or Simulator, fitted no models and wrote no original cache. The sole consumer still needs to verify actual cache loads and initialization. Evidence: `evidence/d31_position_demands_20261101_01/setup_inputs02/result.json`. Parallel cleanup03 found no safe new large file; it deleted no files and freed no allocated bytes within its recorded scope.
 
 Completed evidence stays unchanged: candidate2205/2219 qualified/supported,max7.347796%,count mismatch0; fidelity77/77 and519/519 cache names identical. Balanced support is150925/151578 and289871/292824, with all19/10 missing keys and whole-frame exclusions retained. No new G/E: G remainsw01_q2,8/14 at10%; E14/14,max5.36%,exploratory. Queue2 admitted,cadenceoff,collectiveB unchanged,D31.10 mandatory.
 

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Verify all four Simulator setup cache-input identities; retain initial checker failure and bounded cleanup03. |
 | 2026-11-01 | Close two observer P1 findings, retain30 direct checks and start one consumer of the original production initializers. |
 
 The task-local observer is ready: independent design and implementation reviews are accepted, with 30/30 direct checks passing. Actual manager completion, Simulator initialization and canonical position-priced coverage are still pending. This report admits no timing input, routing switch or newG/E reading.
@@ -33,6 +34,24 @@ Expected: each wrapped original executes once; successful values retain object i
 Actual:30/30 PASS, including25 direct fault/behavior cases, four production signatures and one observer/consumer syntax check. No model, Simulator, support or GPU was executed by this verification. The first verifier run failed on `operator_return_with_flush_failure`: the successful operator-recording path does not call flush/save. Its exact failure log is retained; the verifier was restricted to actual call sites, then passed. This did not require another observer implementation change.
 
 Independent Codex/Kepler: design ACCEPTED; review01 IMPLEMENTATION_BLOCKED on the two findings above; review02 IMPLEMENTATION_ACCEPTED, zero remaining findings. The review is static and does not claim the later injection PASS.
+
+## Simulator setup cache inputs — continuation
+
+PASS for the four H20032/H20064 P/D roles at 2026-10-31T17:09:13Z. The check parses each original normal command with only a separate output directory, snapshots production hash-relevant predictor configuration and typed FFN identities, then performs the same replica-count and quantization setup as Simulator. All 34 relevant configuration parameters, quantization signatures and four FFN identities per role remain identical. cluster_num_replicas is dynamically absent before setup and becomes 1. No manager or Simulator is constructed, no model is fitted or queried, and no original cache is written.
+
+```bash
+ulimit -Sv 31457280
+env PYTHONPATH=/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031 \
+  PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp \
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
+  timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B \
+  /data/ycfeng/tmp/d31_position_demands_20261101_01/inspect_setup_inputs02.py \
+  > /data/ycfeng/tmp/d31_position_demands_20261101_01/setup_inputs02.log 2>&1
+```
+
+Expected: setup does not alter those inputs; no original fit/cache mutation. Actual: four roles PASS. The initial generation01 checker assumed the replica-count field existed and failed with AttributeError before setup; its script/log are retained. Generation02 records its actual absence and makes no production change. This evidence does not assert that selected DataFrames or actual loaded model hashes match: the existing sole consumer must verify actual cache loads and Simulator initialization. Neither normal initializer was restarted.
+
+Selected copies and their equality receipt are in `evidence/d31_position_demands_20261101_01/setup_inputs02/`, including the scripts, original failure, PASS result/log, bounded cleanup03 and phase check-progress. Cleanup03 finds0 safe candidates and deletes 0 files/0 allocated bytes in the specified new-file scope; no cloud operation, expanded scan or actual-runtime result is claimed. Static setup inspection stops at this result.
 
 ## Original-result consumer
 

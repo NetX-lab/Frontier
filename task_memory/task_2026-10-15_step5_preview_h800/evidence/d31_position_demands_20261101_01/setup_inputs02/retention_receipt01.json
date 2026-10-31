@@ -1,0 +1,48 @@
+{
+  "status": "PASS",
+  "created_at_utc": "2026-10-31T17:12:50.444204+00:00",
+  "selected_copies_verified": true,
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/inspect_setup_inputs01.py",
+      "destination": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/setup_inputs02/inspect_setup_inputs01.py",
+      "bytes": 4243,
+      "sha256": "50d002fe94e8acd240729751b0b6f8b7960940b9b6cea1d09b05cdf8bb12a4be"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/inspect_setup_inputs02.py",
+      "destination": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/setup_inputs02/inspect_setup_inputs02.py",
+      "bytes": 4338,
+      "sha256": "eb6a72312ef49f0fd3c9088d9cfe6ba2b2534e300226f87684b91060524b4d2d"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/setup_inputs01.log",
+      "destination": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/setup_inputs02/setup_inputs01.log",
+      "bytes": 2271,
+      "sha256": "ad0ffb411c827c247818345af6337731e5e183cbf27352994433b2bed82e79fc"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/setup_inputs02.log",
+      "destination": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/setup_inputs02/setup_inputs02.log",
+      "bytes": 3499,
+      "sha256": "af3b39e6f75db31bd98b776bab2f4ec2b8d75aa49fe08ec167a23e96219df468"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_position_demands_20261101_01/setup_inputs02/result.json",
+      "destination": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/setup_inputs02/result.json",
+      "bytes": 468722,
+      "sha256": "878f6ee71a08649febbdc0d73a987b125db93fc9988a7819a185a5c1574d28d2"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_cleanup_20261101_03/cleanup_receipt.json",
+      "destination": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/setup_inputs02/cleanup03_receipt.json",
+      "bytes": 14207,
+      "sha256": "212f862d17f0a60396bc8b1233dc07c152d497c3a490aef43d820456621f7083"
+    },
+    {
+      "destination": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_position_demands_20261101_01/setup_inputs02/check_progress01.md",
+      "bytes": 3970,
+      "sha256": "f791c64e5c0aaa7e273bffee71e07c07e5e6da158d159a286dd2b36e9cd14d2f"
+    }
+  ]
+}
