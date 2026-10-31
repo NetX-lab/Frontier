@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify eight direct RJob submissions and keep launchers plus the single result collector alive. |
 | 2026-10-31 | Resume directly in Codex with eight verified packages; original H20064 collector and stages complete. |
 | 2026-10-30 | Verify original H20064 source completion and reuse existing L2 shapes; queue actual supplements behind the sole coverage collector. |
 | 2026-10-30 | Archive actual H20032 source-derived stage evidence and the exact five-package Pi submission list; retain original H20064 collection. |
@@ -54,7 +55,7 @@
 
 Both original source02 inventories and the sole coverage collector are complete. H20032: 128 requests, 4,992 forwards, 129,924 queries, 0 supported and 9,702 unique missing queries; three verified packages plan 13,284 cells. H20064: 128 requests, 4,512 forwards, 275,640 queries, 101,624 supported and 6,064 unique missing queries. Its original continuation reached STAGES_VERIFIED at 2026-10-30T11:52:41.869689Z: 162 training inputs, 17 held-out inputs, 12,888 planned cells and six passing original dry runs. No inventory, coverage, build or dry run was repeated. Report: `test_report_2026-10-31_item2b_h20064_supplement.md`.
 
-The direct ready list is `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`: two L2, three H20032 MoE and three H20064 MoE packages, total eight 1-H200, step_main, non-preemptible jobs. All submission receipts are absent at preparation. Check exact platform duplicates, submit each existing package once from its frozen stage, keep local launchers alive and collect terminal/device/source/CSV evidence. The earlier five-package Pi list remains historical.
+The direct ready list is `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`: two L2, three H20032 MoE and three H20064 MoE packages, total eight 1-H200, step_main, non-preemptible jobs. All eight were submitted once at 2026-10-31T04:01:44Z. Exact platform identity and suffix-aware duplicate checks pass; all are Starting in snapshot04:04:01Z. Preserve supervisor tool58068/PID1352257 and collector tool10029, inspect live submission_state01.json/collection_state01.json and each ops/submission.json. Do not submit or start a second supervisor/collector. Collect terminal/device/source/CSV evidence. The earlier five-package Pi list remains historical.
 
 Native count, samples, CV <=5%, held-out support and actual position-schedule coverage precede new inputs, routing and clean G/E. Missing non-exact active evidence and finite BF16 active error 12.6176% remain visible. Keep cadence off, collective B unchanged, PREFILL queue2 and deferred topics parked. No new native timing or G/E admission is claimed.
 

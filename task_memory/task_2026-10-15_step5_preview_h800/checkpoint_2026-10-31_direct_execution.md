@@ -1,6 +1,12 @@
 ## 1. 规划完成情况
 
-**汇总：** PASS 5｜BLOCKED/FAILED/SKIPPED 1｜TODO 4
+### Modification History
+
+| Date | Change |
+| --- | --- |
+| 2026-10-31 | 对照原完成回执和八包直接提交修正接续路线。 |
+
+**汇总：** PASS 6｜BLOCKED/FAILED/SKIPPED 1｜TODO 4
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -10,7 +16,8 @@
 | Item 4 cadence acceptance | FAILED | E w02 超出允许区间；默认关闭 |
 | Item 2b E/L2/A3/D/C source、review、CPU | PASS | clean16d83e79；77/77 与519/519保留 |
 | 原 source02、coverage、八个补测 package | PASS | H20064 STAGES_VERIFIED；原六次 dry run PASS |
-| 八个 native operator measurements | TODO | 本轮个人 API duplicate check PASS；尚未提交 |
+| 八个 package 的直接提交与平台身份 | PASS | 八个作业各提交一次；creator/resource/image/NFS与重复检查PASS |
+| 八个 native operator measurements | TODO | 所有作业Starting；单个collector已启动 |
 | 新输入 generation 与 position schedule/routing | TODO | 依赖实际 measurement admission |
 | E 正式校准 | TODO | w01_q2 14/14、最大5.36%，仍为探索结果 |
 | G 最终10%校准与 Item 5 correction | TODO | w01_q2 8/14；集体统计 B 尚未采纳 |
@@ -18,7 +25,7 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** 13873ee9 至今｜**当前前沿：** 八个已验证 package 的实际补测
+**检测窗口：** de959f2b 至本次八包提交｜**当前前沿：** 八个已验证 package 的实际补测
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
@@ -44,14 +51,14 @@
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. 八个补测 package：本机个人 Python API duplicate/resource 检查后，各 stage 提交一次 → 完成标志：native CSV/sample/device/source 与平台/container/launcher终态。
-2. 并行：两套 L2 ‖ 三套 H20032 MoE ‖ 三套 H20064 MoE；总8张不可抢占 H200。
+1. 八个补测 package：已完成各 stage 一次提交和身份检查；保留 launcher 与单个collector → 完成标志：native CSV/sample/device/source 与平台/container/launcher终态。
+2. 已并行提交：两套 L2 ‖ 三套 H20032 MoE ‖ 三套 H20064 MoE；总8张不可抢占 H200。
 3. admission→新输入→实际 position schedule/routing review→clean G/E；完成标志沿用 plan.md 与 D31 的 gate，不能把 dry run 当作 native 精度证据。
 
 **暂缓事项：** 原六项 deferred → plan.md 暂缓记录。
 
 ## 4. 最值得关注的 3 点
 
-1. 当前无需 Pi/OpenAI 登录；直接提交的授权已明确。
+1. 当前无需 Pi/OpenAI 登录；八个原 package 已直接提交一次。
 2. 原 H20064 coverage 与三套 stages 已完成，避免重新启动 collector 或构建。
 3. 当前没有新的 native timing admission 或 G/E结果；保留 BF1612.6176%与 active held-out缺口。

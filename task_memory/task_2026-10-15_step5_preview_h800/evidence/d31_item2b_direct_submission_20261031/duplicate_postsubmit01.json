@@ -1,0 +1,56 @@
+{
+  "queried_at_utc": "2026-10-31T04:03:22.863936+00:00",
+  "match_rule": "EXP_ID starts with exact package run_id; StepMind appends a five-character experiment suffix",
+  "records_examined": 292,
+  "packages": {
+    "item2b_l2_linear_prefill_20261030_01": [
+      {
+        "name": "exp-1031-120144-097581",
+        "phase": "Starting"
+      }
+    ],
+    "item2b_l2_linear_decode_20261030_01": [
+      {
+        "name": "exp-1031-120143-934159",
+        "phase": "Starting"
+      }
+    ],
+    "item2b_h20032_prefill_cuda_event_20261030_01": [
+      {
+        "name": "exp-1031-120144-133888",
+        "phase": "Starting"
+      }
+    ],
+    "item2b_h20032_prefill_kernel_only_20261030_01": [
+      {
+        "name": "exp-1031-120143-860024",
+        "phase": "Starting"
+      }
+    ],
+    "item2b_h20032_decode_kernel_only_20261030_01": [
+      {
+        "name": "exp-1031-120144-070196",
+        "phase": "Starting"
+      }
+    ],
+    "item2b_h20064_prefill_cuda_event_20261030_01": [
+      {
+        "name": "exp-1031-120144-100346",
+        "phase": "Starting"
+      }
+    ],
+    "item2b_h20064_prefill_kernel_only_20261030_01": [
+      {
+        "name": "exp-1031-120144-000904",
+        "phase": "Starting"
+      }
+    ],
+    "item2b_h20064_decode_kernel_only_20261030_01": [
+      {
+        "name": "exp-1031-120144-176857",
+        "phase": "Starting"
+      }
+    ]
+  },
+  "status": "PASS"
+}

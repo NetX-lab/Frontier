@@ -1,0 +1,398 @@
+{
+  "queried_at_utc": "2026-10-31T04:04:01.812791+00:00",
+  "source": "local personal StepMind Python API",
+  "jobs": [
+    {
+      "run_id": "item2b_l2_linear_prefill_20261030_01",
+      "name": "exp-1031-120144-097581",
+      "stage": "/data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Starting",
+      "platform_status": {
+        "phase": "Starting",
+        "reason": "RJobStarting",
+        "message": "Tasks is starting: [default]",
+        "taskStatuses": {
+          "default": {
+            "pending": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/stage:/data/ycfeng/tmp/d31_l2_linear_20261030_01/prefill/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_l2_linear_prefill_20261030_0126665/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-120144-097581-cfcd2084",
+          "state": "ReplicaState.STARTING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-097581_replica.log",
+          "log_lines": 0,
+          "device_lines": []
+        }
+      ],
+      "launcher_alive": true
+    },
+    {
+      "run_id": "item2b_l2_linear_decode_20261030_01",
+      "name": "exp-1031-120143-934159",
+      "stage": "/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Starting",
+      "platform_status": {
+        "phase": "Starting",
+        "reason": "RJobStarting",
+        "message": "Tasks is starting: [default]",
+        "taskStatuses": {
+          "default": {
+            "pending": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage:/data/ycfeng/tmp/d31_l2_linear_20261030_01/decode/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_l2_linear_decode_20261030_01e7033/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-120143-934159-cfcd2084",
+          "state": "ReplicaState.STARTING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120143-934159_replica.log",
+          "log_lines": 0,
+          "device_lines": []
+        }
+      ],
+      "launcher_alive": true
+    },
+    {
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "name": "exp-1031-120144-133888",
+      "stage": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Starting",
+      "platform_status": {
+        "phase": "Starting",
+        "reason": "RJobStarting",
+        "message": "Tasks is starting: [default]",
+        "taskStatuses": {
+          "default": {
+            "pending": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage:/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_cuda_event/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_h20032_prefill_cuda_event_20261030_01acb1c/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-120144-133888-cfcd2084",
+          "state": "ReplicaState.STARTING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-133888_replica.log",
+          "log_lines": 0,
+          "device_lines": []
+        }
+      ],
+      "launcher_alive": true
+    },
+    {
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "name": "exp-1031-120143-860024",
+      "stage": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Starting",
+      "platform_status": {
+        "phase": "Starting",
+        "reason": "RJobStarting",
+        "message": "Tasks is starting: [default]",
+        "taskStatuses": {
+          "default": {
+            "pending": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage:/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_h20032_prefill_kernel_only_20261030_014b80c/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-120143-860024-cfcd2084",
+          "state": "ReplicaState.STARTING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120143-860024_replica.log",
+          "log_lines": 0,
+          "device_lines": []
+        }
+      ],
+      "launcher_alive": true
+    },
+    {
+      "run_id": "item2b_h20032_decode_kernel_only_20261030_01",
+      "name": "exp-1031-120144-070196",
+      "stage": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Starting",
+      "platform_status": {
+        "phase": "Starting",
+        "reason": "RJobStarting",
+        "message": "Tasks is starting: [default]",
+        "taskStatuses": {
+          "default": {
+            "pending": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage:/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_h20032_decode_kernel_only_20261030_01a1763/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-120144-070196-cfcd2084",
+          "state": "ReplicaState.STARTING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-070196_replica.log",
+          "log_lines": 0,
+          "device_lines": []
+        }
+      ],
+      "launcher_alive": true
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "name": "exp-1031-120144-100346",
+      "stage": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_cuda_event/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Starting",
+      "platform_status": {
+        "phase": "Starting",
+        "reason": "RJobStarting",
+        "message": "Tasks is starting: [default]",
+        "taskStatuses": {
+          "default": {
+            "pending": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_cuda_event/stage:/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_cuda_event/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_h20064_prefill_cuda_event_20261030_01868cf/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-120144-100346-cfcd2084",
+          "state": "ReplicaState.STARTING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-100346_replica.log",
+          "log_lines": 0,
+          "device_lines": []
+        }
+      ],
+      "launcher_alive": true
+    },
+    {
+      "run_id": "item2b_h20064_prefill_kernel_only_20261030_01",
+      "name": "exp-1031-120144-000904",
+      "stage": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_kernel_only/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Starting",
+      "platform_status": {
+        "phase": "Starting",
+        "reason": "RJobStarting",
+        "message": "Tasks is starting: [default]",
+        "taskStatuses": {
+          "default": {
+            "pending": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_kernel_only/stage:/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_kernel_only/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_h20064_prefill_kernel_only_20261030_01535a5/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-120144-000904-cfcd2084",
+          "state": "ReplicaState.STARTING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-000904_replica.log",
+          "log_lines": 0,
+          "device_lines": []
+        }
+      ],
+      "launcher_alive": true
+    },
+    {
+      "run_id": "item2b_h20064_decode_kernel_only_20261030_01",
+      "name": "exp-1031-120144-176857",
+      "stage": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Starting",
+      "platform_status": {
+        "phase": "Starting",
+        "reason": "RJobStarting",
+        "message": "Tasks is starting: [default]",
+        "taskStatuses": {
+          "default": {
+            "pending": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage:/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_h20064_decode_kernel_only_20261030_01e6a85/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-120144-176857-cfcd2084",
+          "state": "ReplicaState.STARTING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-176857_replica.log",
+          "log_lines": 0,
+          "device_lines": []
+        }
+      ],
+      "launcher_alive": true
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify eight direct RJob submissions and keep launchers plus the single result collector alive. |
 | 2026-10-31 | Collect original H20064 stage receipts, remove Pi blocker and prepare direct eight-package execution. |
 | 2026-10-30 | Verify original H20064 source completion and reuse existing L2 shapes; queue actual supplements behind the sole coverage collector. |
 | 2026-10-30 | Archive actual H20032 source-derived stage evidence and the exact five-package Pi submission list; retain original H20064 collection. |
@@ -271,6 +272,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b eight packages submitted directly — 2026-10-31
+
+- completed — Supervisor tool58068/PID1352257 starts each existing stage wrapper once. Eight exact jobs are in test_report_2026-10-31_item2b_direct_submission.md and evidence/d31_item2b_direct_submission_20261031. All creator/image/H200/step_main/non-preemptible/resource/stage-NFS identities pass; actual NFS server100.96.128.195 matches current workspace DNS. All launchers alive. Last platform snapshot04:04:01Z:8 Starting, no worker logs.
+- completed — Corrected duplicate read after observing StepMind's appended EXP_ID suffix:292 personal records, each exact package prefix has one job. Initial exact-equality reader limitation preserved; no duplicate submission or job control. Native measurements remain unverified.
+- in-progress — Single collector tool10029 uses ulimit-v31457280 and existing MoE analysis. It waits for successful exact-job terminal outcome, collects expected CSVs through personal OSS/SSH, checks row counts/hashes and performs each new package's analysis once. Large traces remain in OSS; fitting is sequential. Auxiliary failures remain unverified and do not affect healthy jobs.
+- pending — Worker device/source witnesses, sample/CV/count admission, held-out support, new input generation, actual position schedule, routing review and cleanG/E. Resume existing submission_state01.json/collection_state01.json; never relaunch supervisor/collector or any eight packages. Cadence off, B unchanged, queue2, D31.10 and77/77/519/519 remain.
 
 ## Item 2b H20064 supplements collected; direct Codex execution — 2026-10-31
 
