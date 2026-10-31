@@ -1,0 +1,66 @@
+{
+  "updated_at_utc": "2026-10-31T04:22:57.281253+00:00",
+  "packages": [
+    {
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "physical_csv_rows": 108,
+      "observations": 126,
+      "admitted_observations": 113,
+      "heldout_predictions": 84,
+      "heldout_inside": 76,
+      "qualified_supported_heldout": 75,
+      "qualified_supported_heldout_max_relative_error": 0.049129087021521446,
+      "qualified_supported_heldout_kernel_count_mismatches": 0,
+      "heldout_estimated_active_predictions": 0,
+      "heldout_nonexact_count_predictions": 0
+    },
+    {
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "physical_csv_rows": 72,
+      "observations": 84,
+      "admitted_observations": 78,
+      "heldout_predictions": 42,
+      "heldout_inside": 40,
+      "qualified_supported_heldout": 39,
+      "qualified_supported_heldout_max_relative_error": 0.015158227848101174,
+      "qualified_supported_heldout_kernel_count_mismatches": 0,
+      "heldout_estimated_active_predictions": 0,
+      "heldout_nonexact_count_predictions": 0
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "physical_csv_rows": 216,
+      "observations": 252,
+      "admitted_observations": 207,
+      "heldout_predictions": 168,
+      "heldout_inside": 142,
+      "qualified_supported_heldout": 136,
+      "qualified_supported_heldout_max_relative_error": 0.01922415364104597,
+      "qualified_supported_heldout_kernel_count_mismatches": 0,
+      "heldout_estimated_active_predictions": 0,
+      "heldout_nonexact_count_predictions": 0
+    },
+    {
+      "run_id": "item2b_h20064_prefill_kernel_only_20261030_01",
+      "physical_csv_rows": 144,
+      "observations": 168,
+      "admitted_observations": 162,
+      "heldout_predictions": 84,
+      "heldout_inside": 84,
+      "qualified_supported_heldout": 81,
+      "qualified_supported_heldout_max_relative_error": 0.025965435241316885,
+      "qualified_supported_heldout_kernel_count_mismatches": 0,
+      "heldout_estimated_active_predictions": 0,
+      "heldout_nonexact_count_predictions": 0
+    }
+  ],
+  "physical_csv_rows": 540,
+  "observations": 630,
+  "admitted_observations": 560,
+  "heldout_predictions": 378,
+  "heldout_inside": 342,
+  "qualified_supported_heldout": 331,
+  "price_publication": false,
+  "routing_switch": false,
+  "position_priced_schedule_checked": false
+}

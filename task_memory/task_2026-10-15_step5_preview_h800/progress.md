@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Record reviewed L2 candidates, four PREFILL admission gaps and verified parallel cleanup. |
 | 2026-10-31 | Collect six terminal packages, recover the CSV reader and preserve explicit L2/MoE admission gaps. |
 | 2026-10-31 | Verify eight direct RJob submissions and keep launchers plus the single result collector alive. |
 | 2026-10-31 | Collect original H20064 stage receipts, remove Pi blocker and prepare direct eight-package execution. |
@@ -273,6 +274,15 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b PREFILL/L2 admission and parallel storage checkpoint — 2026-10-31
+
+- completed — Four original PREFILL analyses:540 physical rows,560/630 quality passes,342/378 held-out support and331 quality-passing supported rows. Maximum relative errors in that subset are4.9129%/1.5158% atH20032 and1.9224%/2.5965% atH20064. Zero kernel-count mismatch; zero non-exact-count and estimated-active held-out evidence. No generalization or G/E acceptance claim.
+- completed — New PREFILL models on the original balanced source inventory: H20032 116/126 supported, H20064 368/420, five unique gaps each. Paired BF16 initialization fails explicitly for missing qualified H20032 KERNEL_ONLY gating_linear and H20064 CUDA_EVENT gating_routing_topk. Original failed invalid-device auxiliary run is preserved; corrected support02 uses the existing device registry and completes. Report/evidence: test_report_2026-10-31_item2b_prefill_admission.md and evidence/d31_item2b_prefill_admission_20261031/.
+- completed — L2 candidate freeze and independent Codex review:169 accepted observations,95 exclusions, all22 embedding observations excluded due to mixed outer setup/per-repeat samples. Persisted selector169/169 and48 checks pass. Shared-family D CUDA_EVENT width2 omission stays deferred because original decode uses onlyKERNEL_ONLY;101 candidates belong to actual observed families. Report/evidence: test_report_2026-10-31_item2b_l2_admission.md and matching review/evidence.
+- completed — User-requested parallel cleanup96131fe1 deletes288 exact obsolete/archived ledgers and frees2,563,031,040 allocated bytes.192 retained-data local duplicates are linked to verified cloud members;1065 archive members all hash-match.204 large logs and active direct/source/stages/caches remain protected. Report: test_report_2026-10-31_storage_cleanup.md.
+- in-progress — Original decode jobs exp-1031-120144-070196 and exp-1031-120144-176857 continue Running at04:24:57Z, approximately1910/12456 and2146/11520 native training cells. All eight platform identities pass; no GPU resubmission/stop. Keep supervisor58068/PID1352257 and sole collector7958/PID1468449. Actual unchanged L2 trainer consumption runs independently; PREFILL Codex review is complete; three source-input stages are being prepared while retained timing evidence is diagnosed.
+- pending — Finish reviewed smallest unsupported consumed inputs, decode admission and new input generation; validate actual position-priced schedule, then routing review and clean G/E. Formal references remainw01_q2: G8/14, E14/14,max5.36% exploratory. Reuse completed77/77 and519/519; D31.10, cadence off, B unchanged, queue2 and six deferred topics remain.
 
 ## Item 2b native collection and CSV reader recovery — 2026-10-31
 

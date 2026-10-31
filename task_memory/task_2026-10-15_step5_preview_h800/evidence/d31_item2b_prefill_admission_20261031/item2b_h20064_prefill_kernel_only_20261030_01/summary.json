@@ -1,0 +1,134 @@
+{
+  "input_csv_sha256": {
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv": "0ac2c202fa14bcdb4511375674b3067a415b6145c964a392a5a126639797bfe2",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv": "8769b0fd46fecada2546faa0e1715197357a2dc587c1a5b71eb5d102d82f3a46"
+  },
+  "physical_csv_rows": 144,
+  "observations": 168,
+  "admitted_observations": 162,
+  "measurement_methods": [
+    "KERNEL_ONLY"
+  ],
+  "paired_count_check": "NOT_APPLICABLE_SINGLE_METHOD",
+  "paired_count_mismatches": null,
+  "partitions": [
+    {
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "moe_layer_ids": "3-87",
+      "moe_prediction_coverage": "operator_curves",
+      "gathered_physical_rows": 4,
+      "train_rows": 4,
+      "admitted_train_rows": 2,
+      "heldout_rows": 4,
+      "fitted": true,
+      "model_hash": "11e0f594",
+      "training_input_ids": [
+        "h200_64_prefill_00001"
+      ]
+    },
+    {
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "moe_layer_ids": "3-87",
+      "moe_prediction_coverage": "operator_curves",
+      "gathered_physical_rows": 4,
+      "train_rows": 4,
+      "admitted_train_rows": 4,
+      "heldout_rows": 4,
+      "fitted": true,
+      "model_hash": "3630975a",
+      "training_input_ids": [
+        "h200_64_prefill_00001"
+      ]
+    },
+    {
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "moe_layer_ids": "3-87",
+      "moe_prediction_coverage": "operator_curves",
+      "gathered_physical_rows": 4,
+      "train_rows": 4,
+      "admitted_train_rows": 4,
+      "heldout_rows": 4,
+      "fitted": true,
+      "model_hash": "14b03c85",
+      "training_input_ids": [
+        "h200_64_prefill_00001"
+      ]
+    },
+    {
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "moe_layer_ids": "3-87",
+      "moe_prediction_coverage": "operator_curves",
+      "gathered_physical_rows": 4,
+      "train_rows": 32,
+      "admitted_train_rows": 32,
+      "heldout_rows": 32,
+      "fitted": true,
+      "model_hash": "189e86bd",
+      "training_input_ids": [
+        "h200_64_prefill_00001"
+      ]
+    },
+    {
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "moe_layer_ids": "88-90",
+      "moe_prediction_coverage": "operator_curves",
+      "gathered_physical_rows": 4,
+      "train_rows": 4,
+      "admitted_train_rows": 3,
+      "heldout_rows": 4,
+      "fitted": true,
+      "model_hash": "3bbb66ce",
+      "training_input_ids": [
+        "h200_64_prefill_00001"
+      ]
+    },
+    {
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "moe_layer_ids": "88-90",
+      "moe_prediction_coverage": "operator_curves",
+      "gathered_physical_rows": 4,
+      "train_rows": 4,
+      "admitted_train_rows": 4,
+      "heldout_rows": 4,
+      "fitted": true,
+      "model_hash": "eefd96b2",
+      "training_input_ids": [
+        "h200_64_prefill_00001"
+      ]
+    },
+    {
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "moe_layer_ids": "88-90",
+      "moe_prediction_coverage": "operator_curves",
+      "gathered_physical_rows": 4,
+      "train_rows": 32,
+      "admitted_train_rows": 32,
+      "heldout_rows": 32,
+      "fitted": true,
+      "model_hash": "aa559e61",
+      "training_input_ids": [
+        "h200_64_prefill_00001"
+      ]
+    }
+  ],
+  "heldout_predictions": 84,
+  "heldout_inside": 84,
+  "heldout_pair_rows": 0,
+  "heldout_pair_check": "NOT_COLLECTED",
+  "heldout_nonexact_count_predictions": 0,
+  "heldout_estimated_active_predictions": 0,
+  "canonical_coverage": false,
+  "price_publication": false,
+  "qualified_supported_heldout": 81,
+  "qualified_supported_heldout_max_relative_error": 0.025965435241316885,
+  "qualified_supported_heldout_kernel_count_mismatches": 0,
+  "full_original_summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/analysis01/summary.json",
+  "full_original_summary_sha256": "ee0cd0bca1dafbfb5efa30177f84cddf24e5e65a53e905f352ba7b78fb1e227c"
+}

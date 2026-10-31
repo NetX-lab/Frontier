@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Record reviewed L2 candidates, four PREFILL admission gaps and verified parallel cleanup. |
 | 2026-10-31 | Record the resume request: GPU work runs directly without Pi; Codex review at key decisions. |
 | 2026-10-30 | Authorize removal of unused task files and SSH archival of needed large artifacts to personal OSS. |
 | 2026-10-29 | Record the continuation request, ordered Item 5/4/2b work and explicit 64-GPU authorization. |
@@ -119,6 +120,12 @@ The session resumes D31 from the recorded plan and tickets. GPU submission, moni
 > 当前本地磁盘空间不足，如果当前task引入了smoke和不再使用的大文件，请你直接rm，对于还需要使用的大文件，save到oss云盘上（通过ssh shai-ycfeng传输
 
 The user authorizes direct removal of unused files introduced by this task and SSH upload of needed large artifacts. Uploads are confined to `/mnt/ws-jfs/ycfeng` on `shai-ycfeng`, corresponding to `/mnt/codesign-exp/ycfeng`. Verify archive integrity and retain local summaries and an exact restoration index before removing needed local data. Active inputs, current analysis caches, unrelated-session files and Git worktrees remain outside this cleanup. This storage work clears the Item 2b analysis ENOSPC failure; it does not change profiling admission or D31.10.
+
+## [Original Request] Timely parallel cleanup — 2026-10-31
+
+> ps:及时删除无用、失效的测试大文件[并行处理]
+
+Continue the already authorized task-owned cleanup in parallel with D31 calibration. Preserve active inputs and needed evidence; verified personal-cloud copies plus a restoration index precede removal of still-needed local files. This does not change numerical admission or the mainline order.
 
 ## [Original Request] Resume D31 from the saved handoff — 2026-10-29
 

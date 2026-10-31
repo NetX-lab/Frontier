@@ -1,0 +1,10 @@
+WARNING 12:16:09 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/check_prefill_support01.py", line 20, in <module>
+    replica=ReplicaConfig(model_name='stepfun-ai/Step-5-Preview',device='h200',network_device='h200_pairwise_nvlink',attn_tensor_parallel_size=8,attn_dp=dp,moe_tensor_parallel_size=1,moe_expert_parallel_size=8*dp,moe_routing_distribution_type='position_cyclic',moe_all2all_backend='allgather_reducescatter')
+  File "<string>", line 28, in __init__
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/config/replica_config.py", line 174, in __post_init__
+    self.node_config: BaseNodeSKUConfig = BaseNodeSKUConfig.create_from_type_string(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/frontier/config/base_fixed_config.py", line 34, in create_from_type_string
+    raise ValueError(f"[{cls.__name__}] Invalid type string: {type_str}")
+ValueError: [BaseNodeSKUConfig] Invalid type string: h200_pairwise_nvlink

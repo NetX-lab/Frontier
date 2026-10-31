@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Record reviewed L2 candidates, four PREFILL admission gaps and verified parallel cleanup. |
 | 2026-10-31 | Collect six terminal packages, recover the CSV reader and preserve explicit L2/MoE admission gaps. |
 | 2026-10-31 | Verify eight direct RJob submissions and keep launchers plus the single result collector alive. |
 | 2026-10-31 | Collect completed original H20064 supplement stages and execute eight verified packages directly in Codex. |
@@ -199,7 +200,11 @@ Both original source02 inventories and the sole coverage collector are complete.
 
 The direct ready list is `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`: two L2, three H20032 MoE and three H20064 MoE packages, total eight 1-H200, step_main, non-preemptible jobs. All eight were submitted once at 2026-10-31T04:01:44Z. Exact platform identity and suffix-aware duplicate checks pass. The 2026-10-31T04:12:10Z snapshot verifies six Succeeded packages and two Running decode packages; all eight identities pass. Keep supervisor58068/PID1352257 and the recovered sole collector7958/PID1468449 alive, inspect the existing per-package ops/submission.json and collect terminal/device/source/CSV evidence. The earlier five-package Pi list remains historical.
 
-Native count, samples, CV <=5%, held-out support and actual position-schedule coverage precede new inputs, routing and clean G/E. Missing non-exact active evidence and finite BF16 active error 12.6176% remain visible. Keep cadence off, collective B unchanged, PREFILL queue2 and deferred topics parked. Native L2 CSVs are collected (44/44 rows, matching cloud/local hashes); 170/264 operator observations pass CV and 94 fail. Embedding sample counts40/21 await producer review. H20032 PREFILL CUDA_EVENT analysis has113/126 quality-passing observations and76/84 supported held-out queries, with eight rejected exact source-local keys. No new inputs or G/E admission is claimed.
+Four original PREFILL analyses are complete:540 physical rows,560/630 quality-passing observations,342/378 supported held-out queries and331 simultaneously quality-passing/supported rows; zero kernel-count mismatch. No non-exact-count or estimated-active held-out evidence exists. Original balanced-workload PREFILL demand has116/126 supported queries atH20032 and368/420 atH20064, five unique gaps each. Paired BF16 initialization rejects missing qualified gating_linear atH20032 KERNEL_ONLY width2 and gating_routing_topk atH20064 CUDA_EVENT width6131. Codex review accepts candidate retention and confines follow-up to three source-input shapes; retained timing diagnosis precedes another attempt.
+
+L2 review accepts169 frozen candidates, with95 exclusions and all22 embeddings excluded. Only101 candidates belong to observed families; DECODE CUDA_EVENT and its shared-family omission stay parked. Actual trainer consumption is running independently with unchanged APIs and isolated caches. Both original decode jobs continue Running at2026-10-31T04:24:57Z; preserve supervisor58068/PID1352257 and sole collector7958/PID1468449. Native admission, fitted consumed-shape support and actual position-schedule coverage precede input publication, routing review and new clean G/E. Keep finite BF16 active error12.6176%, cadence off, collective B unchanged, queue2 and deferred topics.
+
+Parallel cleanup is verified and committed96131fe1:288 obsolete/archived ledgers removed,2,563,031,040 allocated bytes freed;192 needed files have exact verified cloud restoration mappings. Active source/stages/cache inputs remain protected.
 
 **Goal.** Frontier simulates Step-5-Preview in PD disaggregation and is compared with the native
 vLLM run on TTFT, TPOT, E2E latency and throughput. The workload is the frozen fixed-length one:

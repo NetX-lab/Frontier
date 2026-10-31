@@ -1,0 +1,53 @@
+WARNING 12:16:33 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+INFO 12:16:33 shared_prediction_model_manager.py:100] ExecutionTimePredictionModelManager running in DUMMY mode
+INFO 12:16:33 shared_prediction_model_manager.py:101] Skipping all ML model training and caching
+{
+  "queried_at_utc": "2026-10-31T04:16:36.462939+00:00",
+  "case": "h200_32",
+  "purpose": "NEW_NATIVE_PREFILL_MODELS_ON_EXISTING_BALANCED_SCHEDULE_ONLY",
+  "source_entry_sha256": "af0138d3923ab28a35e3741c694c6a56733a9aad2f20739ca9775d9dec343b49",
+  "input_rows": 3,
+  "observed_forward_modes": 3,
+  "queries": 126,
+  "supported_queries": 116,
+  "missing_unique_queries": 5,
+  "missing_reasons": {
+    "MoE source-local curve requires an exact physical/live measured key": 4,
+    "missing_paired_source_operator": 1
+  },
+  "paired_source_initialization": [
+    {
+      "method": "CUDA_EVENT",
+      "moe_layer_ids": "3-87",
+      "gathered_width": 6129,
+      "paired_source_valid": true,
+      "error": null
+    },
+    {
+      "method": "CUDA_EVENT",
+      "moe_layer_ids": "88-90",
+      "gathered_width": 6129,
+      "paired_source_valid": true,
+      "error": null
+    },
+    {
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "3-87",
+      "gathered_width": 2,
+      "paired_source_valid": true,
+      "error": null
+    },
+    {
+      "method": "KERNEL_ONLY",
+      "moe_layer_ids": "88-90",
+      "gathered_width": 2,
+      "paired_source_valid": false,
+      "error": "Step curve binding lacks paired source operator moe_gating_linear"
+    }
+  ],
+  "status": "INSUFFICIENT_EVIDENCE",
+  "decode_coverage_checked": false,
+  "position_priced_schedule_checked": false,
+  "price_publication": false,
+  "routing_switch": false
+}
