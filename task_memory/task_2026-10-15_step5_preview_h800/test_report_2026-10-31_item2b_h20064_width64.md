@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete independent affected-support result review and retain the complete-group regression. |
 | 2026-10-31 | Complete independent native-quality and numerical review; preserve source gaps and ongoing affected support. |
 | 2026-10-31 | Submit once and verify Running worker identity; preserve the sole collector and pending numerical admission. |
 | 2026-10-31 | Complete reviewed input selection, fresh stage and both actual dry runs; prepare one native measurement. |
@@ -64,7 +65,7 @@ The original supervisor2734232/session76077 and launcher2734255 have ended natur
 
 ## Next and limits
 
-Width64 numerical review is complete. Collect the existing affected-support run, then finish whole-frame compatible inputs and their fresh model evidence. No price publication, routing switch, new G/E reading or full coverage claim is made. Existing77/77 and519/519 remain; D31.5 and D31.10 are unchanged. Closed source96/PREFILL/L2 diagnostics are not repeated.
+Width64 numerical and affected-support reviews are complete. Finish the already-running qualified models, then resolve compatible-input limits and actual position-priced support. No price publication, routing switch, new G/E reading or full coverage claim is made. Existing77/77 and519/519 remain; D31.5 and D31.10 are unchanged. Closed source96/PREFILL/L2 diagnostics are not repeated.
 
 ## Completed numerical review
 
@@ -83,4 +84,18 @@ At10:44:23UTC independent Codex/Ohm review is COMPLETE with zero consistency fin
 
 Two missing gating-linear exact keys remain: FP8 physical16/live15 has one training observation withCV5.8895368%; BF16 physical16/live11 has one withCV7.3855133%. The FP8 absence explains all four unsupported heldout rows; three of those pass quality and one fails quality. No rejected source observation is promoted. The previously missing grouped vector is now measured, so it supplies no unseen-vector evidence. The finite heldout remains one independent input plus an order control.
 
-The support consumer started10:38:54UTC against the original balanced-schedule inventory, replacing7 and retaining56 partitions. Its final result is pending. Qualified whole-frame filtering changes source observation subsets and needs its own fresh numerical evidence. This review does not establish complete workload coverage, position-priced coverage, price publication or E2E admission.
+The support consumer started10:38:54UTC against the original balanced-schedule inventory, replacing7 and retaining56 partitions. It completed at11:00:24UTC; the independently reviewed result follows below. Qualified whole-frame filtering changes source observation subsets and needs its own fresh numerical evidence. This review does not establish complete workload coverage, position-priced coverage, price publication or E2E admission.
+
+## Completed affected-support review
+
+The existing run completed2054 groups and172536 queries; its supervisor recorded exit0. Independent Codex/Ohm completed49 compact arithmetic, source identity and execution-receipt checks at11:12:04UTC with no consistency findings. No query stream, model fit or native measurement was repeated.
+
+| Result | Original | Replacement |
+| --- | ---: | ---: |
+| Supported queries |166656/172536|170797/172536|
+| Complete input/mode groups |1248/2054|1012/2054|
+| Remaining failed queries |5880|1739|
+
+Transitions are false→false1146, false→true4734, true→false593 and true→true166063. Query support improves4141 while complete groups decrease236 net. Group transition identities were not saved;236 must not be described as the number of individually lost old-complete groups. The two unchanged CV-rejected gate keys explain1146 and593 failures. The untouched contribution is120232/120288 supported queries and1420 complete groups, giving combined291029/292824 and2432 complete groups. Verdict: **INSUFFICIENT_EVIDENCE**.
+
+Selected identity is63 unique models:56 unchanged and7 new width64, with all old width64 model IDs excluded. The review relies on the original execution's per-query geometry assertions and recorded model hashes; it did not independently replay geometry or reload model binaries. New whole-frame qualified models still need their own numerical and support evidence. Detailed49 checks, scope limits and exact source paths are retained in `evidence/d31_h20064_width64_20261031/affected_support01/affected_support_result_review.json` and its adjacent Markdown report.

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Resume both original qualified fits; archive the reviewed width64 support regression and prepare source-feature design review. |
 | 2026-10-31 | Verify the qualified-model runner, close identity-retention review and complete the first new fit. |
 | 2026-10-31 | Complete independent width64 numerical review; retain ongoing affected support and qualify the new evaluator. |
 | 2026-10-31 | Continue original width64 measurement and review; validate whole-frame production inputs and archive in parallel. |
@@ -298,6 +299,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Qualified H20064 fit started; width64 support independently reviewed — 2026-10-31
+
+- completed — Independent Codex/Ohm reviews the original affected-support result at11:12:04UTC:49 checks pass. Query support rises166656 to170797 of172536, while complete groups fall1248 to1012 of2054. This is a net decrease236, not a verified count of individually lost groups; group transition identities are not retained. All1739 failures and both CV source gaps remain. Combined P/D is291029/292824 with2432 complete groups. Retained review and original receipts: `evidence/d31_h20064_width64_20261031/affected_support01/`. No query or fit was repeated.
+- in-progress — One H20064 qualified fit started from the verified assembly using reviewed runner SHA256e967e46ba337fff14b140f68ea8dfde202a961242ea8d23d1f53270dd05442ed and clean core359e142a. Sole supervisor3799811, timeout child3799827, tool session33945. Exact command/environment/output and eventual terminal result: `/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_models_state01.json`. The original H20032 supervisor3554247/session20137 remains active; no original fit is restarted.
+- completed — Bounded source-feature diagnosis binds14 source/input records and288 gate observations. GateLinear receives physical rows before padding/routing, without a live-count argument. Cross-live descriptive maximum differences are2.470730%/2.528090%; these are not equivalence tests. FP8 target has two jointly-qualified heldouts, BF16 live11 has none, and no global all-dummy sample exists in this slice.
+- in-progress — Concrete design is `design_2026-10-31_item2b_gating_physical_rows.md`, submitted to independent Codex/Ohm review. It proposes only gate projection physical-row features, preserving CV exclusions, model partition identities and other source operators. No core change or feature adoption has occurred. Codex/Dirac reviews the four completed PREFILL numerical results in parallel; Hooke archives the sixth gzip and prepares exact obsolete-raw cleanup.
+- next — Collect existing fits and reviews; implement only an accepted source-backed design. Full compatible inputs and actual position-priced support still precede routing review and clean G/E. No new E2E reading;77/77 and519/519 remain the verified unchanged core results.
 
 ## H20064 assembly and generation-bound evaluator verified — 2026-10-31
 

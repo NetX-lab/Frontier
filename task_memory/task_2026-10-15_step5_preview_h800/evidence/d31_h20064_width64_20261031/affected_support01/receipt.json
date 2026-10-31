@@ -1,0 +1,26 @@
+[
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/numerical_review01/affected_support_result_review.md",
+    "retained": "evidence/d31_h20064_width64_20261031/affected_support01/affected_support_result_review.md",
+    "bytes": 6450,
+    "sha256": "3eba99d5ed28b9096a4186b33fa08c277292d0e8072c2c4b2a43bbca9218b13d"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/numerical_review01/affected_support_result_review.json",
+    "retained": "evidence/d31_h20064_width64_20261031/affected_support01/affected_support_result_review.json",
+    "bytes": 15033,
+    "sha256": "e219fdcdaf73af1d2c32d17c6e836adaf70e7d683d0113fa50417ea4e47f5d12"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/affected_support01/coverage_summary.json",
+    "retained": "evidence/d31_h20064_width64_20261031/affected_support01/coverage_summary.json",
+    "bytes": 123639,
+    "sha256": "61153502c1cd8329e0c9336de4e0e1d6d1bff77323b9ded41e8c75ab1801a50e"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/affected_support_state01.json",
+    "retained": "evidence/d31_h20064_width64_20261031/affected_support01/affected_support_state01.json",
+    "bytes": 724,
+    "sha256": "70a2b412d9850f96c95021068f8e1daa753091c3c075f107c94a1534649f2ad7"
+  }
+]

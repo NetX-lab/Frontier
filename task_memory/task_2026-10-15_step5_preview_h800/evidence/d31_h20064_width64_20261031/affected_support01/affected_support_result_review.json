@@ -1,0 +1,439 @@
+{
+  "reviewed_at_utc": "2026-10-31T11:09:57.054566+00:00",
+  "review_state": "COMPLETE",
+  "review_checks_pass": true,
+  "failed_checks": [],
+  "support_status": "INSUFFICIENT_EVIDENCE",
+  "checks": {
+    "four_unique_transition_cells": true,
+    "transition_total": true,
+    "transition_old_supported": true,
+    "transition_new_supported": true,
+    "net_supported_gain": true,
+    "negative_transitions_preserved": true,
+    "four_scope_partitions_same_geometry": true,
+    "scope_denominators_unchanged": true,
+    "scope_total": true,
+    "scope_supported": true,
+    "old_scope_total_and_supported": true,
+    "unchanged_denominator": true,
+    "unchanged_support": true,
+    "unchanged_failures_retained": true,
+    "combined_queries": true,
+    "combined_supported": true,
+    "combined_missing": true,
+    "group_count_bounds": true,
+    "complete_group_net_change": true,
+    "combined_complete_groups": true,
+    "original_evidence_hash": true,
+    "source_summary_hashes": true,
+    "unique_admitted_models": true,
+    "unique_full_partition_identities": true,
+    "exact_replacement_sizes": true,
+    "exact_selected_set": true,
+    "exact_partition_replacement": true,
+    "all_model_receipt_hashes_match": true,
+    "retained_hash_and_native_identity": true,
+    "retained_source_targets": true,
+    "selected_source_targets": true,
+    "new_sources_in_reviewed_generation": true,
+    "new_ids_equal_reviewed_cache_ids": true,
+    "new_native_identity_and_hash": true,
+    "existing_numerical_raw_reviews_pass": true,
+    "heldout_isolation_in_new_caches": true,
+    "grouped_precondition_satisfied": true,
+    "retained_roles": true,
+    "missing_key_quality_88-90": true,
+    "missing_key_quality_3-87": true,
+    "two_exact_missing_keys": true,
+    "missing_representative_scope": true,
+    "same_reviewed_executed_script": true,
+    "successful_existing_execution": true,
+    "execution_command_scope": true,
+    "completion_timestamps": true,
+    "terminal_log_matches_summary": true,
+    "existing_progress_receipts": true,
+    "negative_outcome_and_limits_preserved": true
+  },
+  "affected": {
+    "queries": 172536,
+    "supported_queries": 170797,
+    "old_supported_queries": 166656,
+    "missing_unique_queries": 2,
+    "input_modes": 2054,
+    "complete_input_modes": 1012,
+    "old_complete_input_modes": 1248,
+    "transitions": [
+      {
+        "old_supported": false,
+        "new_supported": false,
+        "queries": 1146
+      },
+      {
+        "old_supported": false,
+        "new_supported": true,
+        "queries": 4734
+      },
+      {
+        "old_supported": true,
+        "new_supported": false,
+        "queries": 593
+      },
+      {
+        "old_supported": true,
+        "new_supported": true,
+        "queries": 166063
+      }
+    ]
+  },
+  "affected_missing_queries": 1739,
+  "net_supported_change": 4141,
+  "net_complete_group_change": -236,
+  "group_transition_identity_reviewed": false,
+  "scope_comparison": [
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layers": "3-87",
+      "width": 64,
+      "scope": "dp_gathered",
+      "queries": 65728,
+      "old_supported": 65693,
+      "old_missing": 35,
+      "new_supported": 65728,
+      "new_missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layers": "3-87",
+      "width": 64,
+      "scope": "source_local",
+      "queries": 24648,
+      "old_supported": 21162,
+      "old_missing": 3486,
+      "new_supported": 23502,
+      "new_missing": 1146
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layers": "88-90",
+      "width": 64,
+      "scope": "dp_gathered",
+      "queries": 65728,
+      "old_supported": 65693,
+      "old_missing": 35,
+      "new_supported": 65728,
+      "new_missing": 0
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layers": "88-90",
+      "width": 64,
+      "scope": "source_local",
+      "queries": 16432,
+      "old_supported": 14108,
+      "old_missing": 2324,
+      "new_supported": 15839,
+      "new_missing": 593
+    }
+  ],
+  "unchanged_original_evidence": {
+    "queries": 120288,
+    "supported": 120232,
+    "missing": 56,
+    "complete_groups": 1420,
+    "rerun": false
+  },
+  "combined": {
+    "queries": 292824,
+    "supported": 291029,
+    "missing": 1795,
+    "complete_groups": 2432
+  },
+  "models": {
+    "total": 63,
+    "retained": 56,
+    "retained_roles": {
+      "prefill": 14,
+      "decode": 42
+    },
+    "replaced": 7,
+    "new": 7,
+    "new_generation": "item2b_h20064_decode_width64_20261031_01",
+    "new_cache_hashes": {
+      "f8ee016e": "dd997d17709ae935116d9fb5917238ada8d55d79b35812839600096d57e542ee",
+      "9561b0a2": "85aeedf97f32d2ccb3296cc86796a870204c89a55812cd5050ef2191251a749f",
+      "607872fd": "cc40e2ea5fe6514a3e3129a66bab2363de5af268dd8155e0be8b214f1b3ccc3b",
+      "24825802": "7e54e8d14dc80d91e87ff84c858dd5cb6f088be812441585d4f68c9ad96bf8a7",
+      "1f785528": "f0612a904753e2472e0e6bb53057c05a6ace8d1bb838bb21f8863b729a2d6a09",
+      "fdd7a5bb": "6fcff8efb438b29f6a52763a0f5ba2c7bd8e3348d9985a32ddba63cc79a09de7",
+      "a6a035b1": "65b0fb5a8c0a8343032496a98cf2120d8b2e76688d5e06f8998a1ebb2c063d7c"
+    },
+    "model_files_rehashed_or_loaded": false
+  },
+  "remaining_source_keys": [
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "layers": "88-90",
+      "width": 64,
+      "precision": "BF16",
+      "scope": "source_local",
+      "physical_rows": 16,
+      "live_rows": 11,
+      "context": "standalone_legacy",
+      "representative_input": "h200_64_decode_00909",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "qualified_training_observations": 0,
+      "cv": 0.07385513342906151,
+      "cv_limit": 0.05,
+      "affected_missing_queries_in_scope": 593
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "layers": "3-87",
+      "width": 64,
+      "precision": "FP8",
+      "scope": "source_local",
+      "physical_rows": 16,
+      "live_rows": 15,
+      "context": "standalone_legacy",
+      "representative_input": "h200_64_decode_01619",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "qualified_training_observations": 0,
+      "cv": 0.05889536778486985,
+      "cv_limit": 0.05,
+      "affected_missing_queries_in_scope": 1146
+    }
+  ],
+  "geometry_receipt": {
+    "state": "SUPPORT_COMPLETE",
+    "exit_code": 0,
+    "entry_sha256": "d707be8085371eb5c472f01150bf69b26eb1194c19ce2cceaa01be2caf953900",
+    "started_at_utc": "2026-10-31T10:38:54.754405+00:00",
+    "summary_finished_at_utc": "2026-10-31T11:00:24.555819+00:00",
+    "state_finished_at_utc": "2026-10-31T11:00:24.837681+00:00",
+    "checks_in_existing_script": [
+      "per-query geometry equality",
+      "original width64 iterator exhaustion",
+      "original width64 query and support subtotals"
+    ],
+    "excluded_geometry_fields": [
+      "supported",
+      "reason",
+      "model_hash",
+      "native_binding"
+    ],
+    "independently_replayed": false,
+    "progress_receipt_count": 20
+  },
+  "review_execution": {
+    "python": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "version": "3.10.6",
+    "virtual_memory_limit_kib": 31457280,
+    "timeout_seconds": 60,
+    "standard_library_only": true
+  },
+  "actions_not_performed": [
+    "support rerun",
+    "query-stream replay",
+    "raw scan",
+    "profiling",
+    "model fit",
+    "model prediction",
+    "export replay",
+    "consumer replay",
+    "platform operation",
+    "deletion",
+    "main task documentation edit",
+    "commit"
+  ],
+  "limits": [
+    "Complete-group difference is a net count; group losses and gains are not separately recorded.",
+    "Geometry is reviewed through the original execution receipt, not an independent query replay.",
+    "Exact-key counts deduplicate across source lanes; representatives are not the failing-query denominator.",
+    "These selected analysis caches predate the assembled whole-frame consumer; its changed source subsets require separate fresh model evidence.",
+    "No canonical position-priced schedule, routing, G/E or E2E admission."
+  ],
+  "evidence": {
+    "coverage": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/affected_support01/coverage_summary.json",
+      "bytes": 123639,
+      "sha256": "61153502c1cd8329e0c9336de4e0e1d6d1bff77323b9ded41e8c75ab1801a50e"
+    },
+    "sources": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/affected_support01/model_sources.json",
+      "bytes": 21825,
+      "sha256": "9a496abfd5b357e4b1dcd046a6e4a42261c672788ff2e087cb5a243e3f081d59"
+    },
+    "old_coverage": {
+      "path": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/support01/coverage_summary.json",
+      "bytes": 129175,
+      "sha256": "f1321afd87b14bef50840275151d2ac57a991bcc61497540fad5cc379498ca86"
+    },
+    "state": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/affected_support_state01.json",
+      "bytes": 724,
+      "sha256": "70a2b412d9850f96c95021068f8e1daa753091c3c075f107c94a1534649f2ad7"
+    },
+    "preflight": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/affected_support_preflight01.json",
+      "bytes": 307,
+      "sha256": "f1223e33e6e6f68748bfda5b4fd307e0351434c9a1b94b9b7f4dfbbeb175f547"
+    },
+    "script_review": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/numerical_review01/affected_support_script_review.json",
+      "bytes": 909,
+      "sha256": "5fe65deddf9058c2975cd3c770b1049bd41254b9e9eda1879ce71b476e67663a"
+    },
+    "numerical": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/numerical_review01/numerical_metrics.json",
+      "bytes": 90849,
+      "sha256": "c440c022566b0678401e1de3711f53fc903ba756f58df62b42fa67cb7ccea80f"
+    },
+    "raw_review": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/numerical_review01/raw_metrics.json",
+      "bytes": 46048,
+      "sha256": "d165bbbaaf478fccd2330b72c14c2e4c84f5c05a8ba0d38546c3ff1c3f84b041"
+    },
+    "script": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/check_affected_support01.py",
+      "bytes": 10138,
+      "sha256": "d707be8085371eb5c472f01150bf69b26eb1194c19ce2cceaa01be2caf953900"
+    },
+    "log": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/affected_support01.log",
+      "bytes": 2624,
+      "sha256": "71fbefc5bd6354bb6a728c316c7c2a893607308af4d2479aa2f37e80095d5c75"
+    },
+    "missing_representatives": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/affected_support01/missing_queries.jsonl.gz",
+      "bytes": 667,
+      "sha256": "7748ed5d985526990bcf2fd71bfa19b5c09ddc997e98274e1b92e1a85cbdfa06"
+    },
+    "old_model_index": {
+      "path": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_64/model_index/summary.json",
+      "bytes": 4136827,
+      "sha256": "3b731577e7c1be7f9432c6a169aadc388dc11f76bd9a879d76c8e4b8f7878fb6"
+    },
+    "new_analysis_summary": {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/summary.json",
+      "bytes": 464247,
+      "sha256": "4718c3d5ae30ad9b4fcd65a751335791a86521ef402856b2f6d991baea421a34"
+    }
+  },
+  "review_check_history": [
+    {
+      "reviewed_at_utc": "2026-10-31T11:09:57.054566+00:00",
+      "initial_result_sha256": "5c37f4e5977c2fa877cc78c57e8ca793d828dac994c36aa579eaf464759bc1f1",
+      "initial_review_checks_pass": false,
+      "initial_failed_checks": [
+        "new_native_identity_and_hash"
+      ],
+      "failure": "Direct nested native_binding comparison used a serialized JSON string from the numerical audit versus an already parsed mapping in the production support receipt.",
+      "diagnosis": "All seven partitions differed only in native_binding representation; other identity and SHA256 fields already matched.",
+      "resolution": "Decode exactly the documented nested JSON field, preserving every key and value, then compare complete metadata. All seven comparisons pass. No source or model evidence was altered.",
+      "production_source": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/frontier/execution_time_predictor/prediction_model_registry.py:683"
+    }
+  ],
+  "native_identity_followup": [
+    {
+      "model_hash": "f8ee016e",
+      "checks": {
+        "all_native_metadata_fields_equal_after_json_decode": true,
+        "cache_sha256_equal": true,
+        "layer_identity_equal": true,
+        "operator_equal": true,
+        "role_equal": true,
+        "layer_equal": true,
+        "width_equal": true,
+        "generation_equal": true
+      }
+    },
+    {
+      "model_hash": "9561b0a2",
+      "checks": {
+        "all_native_metadata_fields_equal_after_json_decode": true,
+        "cache_sha256_equal": true,
+        "layer_identity_equal": true,
+        "operator_equal": true,
+        "role_equal": true,
+        "layer_equal": true,
+        "width_equal": true,
+        "generation_equal": true
+      }
+    },
+    {
+      "model_hash": "607872fd",
+      "checks": {
+        "all_native_metadata_fields_equal_after_json_decode": true,
+        "cache_sha256_equal": true,
+        "layer_identity_equal": true,
+        "operator_equal": true,
+        "role_equal": true,
+        "layer_equal": true,
+        "width_equal": true,
+        "generation_equal": true
+      }
+    },
+    {
+      "model_hash": "24825802",
+      "checks": {
+        "all_native_metadata_fields_equal_after_json_decode": true,
+        "cache_sha256_equal": true,
+        "layer_identity_equal": true,
+        "operator_equal": true,
+        "role_equal": true,
+        "layer_equal": true,
+        "width_equal": true,
+        "generation_equal": true
+      }
+    },
+    {
+      "model_hash": "1f785528",
+      "checks": {
+        "all_native_metadata_fields_equal_after_json_decode": true,
+        "cache_sha256_equal": true,
+        "layer_identity_equal": true,
+        "operator_equal": true,
+        "role_equal": true,
+        "layer_equal": true,
+        "width_equal": true,
+        "generation_equal": true
+      }
+    },
+    {
+      "model_hash": "fdd7a5bb",
+      "checks": {
+        "all_native_metadata_fields_equal_after_json_decode": true,
+        "cache_sha256_equal": true,
+        "layer_identity_equal": true,
+        "operator_equal": true,
+        "role_equal": true,
+        "layer_equal": true,
+        "width_equal": true,
+        "generation_equal": true
+      }
+    },
+    {
+      "model_hash": "a6a035b1",
+      "checks": {
+        "all_native_metadata_fields_equal_after_json_decode": true,
+        "cache_sha256_equal": true,
+        "layer_identity_equal": true,
+        "operator_equal": true,
+        "role_equal": true,
+        "layer_equal": true,
+        "width_equal": true,
+        "generation_equal": true
+      }
+    }
+  ],
+  "completed_at_utc": "2026-10-31T11:12:04.638105+00:00"
+}
