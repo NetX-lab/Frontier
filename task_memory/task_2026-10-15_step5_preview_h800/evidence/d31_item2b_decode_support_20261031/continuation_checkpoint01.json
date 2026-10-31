@@ -1,0 +1,53 @@
+{
+  "checked_at_utc": "2026-10-31T05:19:47.410378+00:00",
+  "processes": [
+    {
+      "label": "original_supervisor",
+      "pid": 1352257,
+      "alive": true,
+      "start_ticks": "388363783"
+    },
+    {
+      "label": "original_collector",
+      "pid": 1468449,
+      "alive": true,
+      "start_ticks": "388408597"
+    },
+    {
+      "label": "sole_support_consumer",
+      "pid": 2504783,
+      "alive": true,
+      "start_ticks": "388801435"
+    }
+  ],
+  "support_state": {
+    "updated_at_utc": "2026-10-31T05:19:36.726458+00:00",
+    "continuation_pid": 2504783,
+    "status": "WAITING_FOR_ORIGINAL_COLLECTOR",
+    "results": {},
+    "pending": [
+      "h200_64",
+      "h200_32"
+    ],
+    "collector_replaced": false,
+    "gpu_control_operations": 0,
+    "price_publication": false,
+    "routing_switch": false
+  },
+  "latest_native_snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/platform_decode_snapshot03.json",
+  "metadata_only": true,
+  "gpu_operations": 0,
+  "no_fits_or_support_rerun": true,
+  "files": [
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/inspect_two_decode_current03.py",
+      "bytes": 2124,
+      "sha256": "ffe28fe9407927582407b055d73a56c93f11a42da215d1982a6d1f6d8a345616"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_support_20261031/platform_decode_snapshot03.json",
+      "bytes": 2311,
+      "sha256": "8ffcb68bfb7a2d8aeaa5ec9042462116f3ca23a9b9d9d5fe4d16960d1b5e1b61"
+    }
+  ]
+}

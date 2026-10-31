@@ -1,0 +1,48 @@
+{
+  "queried_at_utc": "2026-10-31T05:18:01.652714+00:00",
+  "source": "local personal StepMind Python API",
+  "jobs": [
+    {
+      "job_name": "exp-1031-120144-070196",
+      "run_id": "item2b_h20032_decode_kernel_only_20261030_01",
+      "phase": "Running",
+      "creator": "i-fengyicheng",
+      "launcher_alive": true,
+      "replicas": [
+        {
+          "name": "exp-1031-120144-070196-cfcd2084",
+          "state": "ReplicaState.RUNNING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-070196_current_tail03.log",
+          "tail": [
+            " 64%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 7995/12456 [1:10:31<1:03:15,  1.18it/s]USDT:2026-10-31 05:17:47 141:141 SyncActivityProfilerHandler.cpp:52] profiler_start",
+            "USDT:2026-10-31 05:17:47 141:141 SyncActivityProfilerHandler.cpp:59] profiler_stop",
+            "",
+            " 64%|\u2588\u2588\u2588\u2588\u2588\u2588\u258d   | 7997/12456 [1:10:33<1:09:38,  1.07it/s]USDT:2026-10-31 05:17:49 141:141 SyncActivityProfilerHandler.cpp:52] profiler_start",
+            "USDT:2026-10-31 05:17:49 141:141 SyncActivityProfilerHandler.cpp:59] profiler_stop"
+          ]
+        }
+      ]
+    },
+    {
+      "job_name": "exp-1031-120144-176857",
+      "run_id": "item2b_h20064_decode_kernel_only_20261030_01",
+      "phase": "Running",
+      "creator": "i-fengyicheng",
+      "launcher_alive": true,
+      "replicas": [
+        {
+          "name": "exp-1031-120144-176857-cfcd2084",
+          "state": "ReplicaState.RUNNING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-176857_current_tail03.log",
+          "tail": [
+            " 74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 8575/11520 [1:11:19<17:24,  2.82it/s]USDT:2026-10-31 05:17:47 140:140 SyncActivityProfilerHandler.cpp:52] profiler_start",
+            "USDT:2026-10-31 05:17:47 140:140 SyncActivityProfilerHandler.cpp:59] profiler_stop",
+            "",
+            " 74%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u258d  | 8576/11520 [1:11:19<18:00,  2.72it/s]USDT:2026-10-31 05:17:47 140:140 SyncActivityProfilerHandler.cpp:52] profiler_start",
+            "USDT:2026-10-31 05:17:47 140:140 SyncActivityProfilerHandler.cpp:59] profiler_stop"
+          ]
+        }
+      ]
+    }
+  ]
+}

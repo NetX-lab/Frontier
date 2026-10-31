@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
 | 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
 | 2026-10-31 | Archive completed L2 attribution and H20064 review; preserve original decode collection. |
 | 2026-10-31 | Complete H20064 follow-up fit/support and apply L2 review; protect both original running decode jobs. |
@@ -279,6 +280,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b bounded readiness and additional cleanup complete — 2026-10-31
+
+- completed — `a3495b77` archives the existing-facility inspection. No nsys/external collector or local native image is available in inspected indexes; existing CUPTI SDK and process-local torch profiler do not establish all-context coverage. NOT_READY/UNKNOWN is the final readiness disposition. No image pull, observer build, GPU permission probe or measurement occurs; the bounded search stops. L2 correction and all three invocations remain withheld.
+- completed — `00b597b9` removes 12 additional exact archived wave/transfer ledgers, freeing156999680allocated bytes (149.7266MiB); zero overlap with396prior removed files,12/12 exact archive-member matches,260protected entries including the newsupportdirectory. Current G/E inputs/models and original supervisor/collector remain protected. The main review corrects a lifecycle attribution from “user update” to “main-agent update”; the actual user cleanup authorization stays requirements.md:119–129.
+- completed — Sidecar archive checks pass8cleanup and39readiness artifact hashes, with credential exclusion and scoped staging. A transient Git index.lock blocked the first cleanup staging/commit attempt; the lock cleared without deletion, observer committed separately, and the exact nine cleanup files then committed. Commit-path inspection confirms no position_routing or other-session edits were included. No deletion action was rerun.
+- in-progress — Original decode and sole post-collection support consumer continue; no new G/E result. The 05:18:01Z personal snapshot records training7997/12456 and8576/11520, Running and live launchers; it is a prefix observation, not completed CSV/admission. `evidence/d31_item2b_decode_support_20261031/continuation_checkpoint01.json` preserves the latest exact snapshot and process identities. Independent Codex review of the support consumer's full-generation model indexing is underway before actual support results are accepted. Original supervisor1352257, collector1468449 and consumer2504783 remain the only respective processes.
 
 ## Item 2b post-collection source support continuation verified — 2026-10-31
 

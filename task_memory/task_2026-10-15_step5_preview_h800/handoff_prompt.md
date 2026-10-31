@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
 | 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
 | 2026-10-31 | Archive completed L2 attribution and H20064 review; preserve original decode collection. |
 | 2026-10-31 | Complete H20064 follow-up fit/support and apply the L2 execution prerequisite; retain the original decode jobs and their sole collector. |
@@ -12,7 +13,7 @@
 
 Continue D31 on `feat/step5-preview`. Completed L2 attribution is committed as `88a30593`; H20032 retained source attribution is `ced772c2`; latest cleanup is `6cede665`; source diagnostic `33afc889`, actual trainer consumption `05e85a98` and source stages `11e632be` are complete. The simulator source remains equivalent to clean `16d83e79`. Do not repeat the completed 77/77 fidelity or 519/519 cache equality. Preserve unrelated position_routing, `.pi/`, `.cortexkit/` and `attention_census.py` edits.
 
-The original supervisor is session 58068/PID 1352257 and the sole original collector is session 7958/PID 1468449, under `/data/ycfeng/tmp/d31_direct_profiling_20261031_01`. Preserve decode jobs `exp-1031-120144-070196` and `exp-1031-120144-176857`. Both were Running at 05:09:13Z, with live launchers and training progress 6943/12456 and 7511/11520. Six original packages succeeded. Use the existing submission/collection states and per-package ops receipts; never duplicate submissions or collectors.
+The original supervisor is session 58068/PID 1352257 and the sole original collector is session 7958/PID 1468449, under `/data/ycfeng/tmp/d31_direct_profiling_20261031_01`. Preserve decode jobs `exp-1031-120144-070196` and `exp-1031-120144-176857`. Both were Running at 05:18:01Z, with live launchers and training progress 7997/12456 and 8576/11520. Six original packages succeeded. Use the existing submission/collection states and per-package ops receipts; never duplicate submissions or collectors.
 
 The one unchanged H20064 source follow-up, `exp-1031-124700-710254`, is fully collected and fitted under `/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01`. The platform is Succeeded, the launcher exited 0, and 72 training plus 144 evaluation-only held-out CSV rows have matching cloud/local hashes. Its original fit completed at 04:54:22Z and support check at 04:55:18Z. Quality passes are 211/252; held-out support is 144/168, with 141 simultaneously supported and quality-passing. Maximum qualified duration error is 7.150439%, with zero kernel-count mismatches. Retain the original comparison: 207/252 quality passes, 142/168 support, 136 passing both, maximum 1.9224%. These different populations do not demonstrate uniformly better accuracy.
 
@@ -24,11 +25,13 @@ Source timing diagnostic stage02 and its review are complete, with 10 variants, 
 
 Cleanup `986f2929` removed 96 archived duplicates, freeing 854,343,680 allocated bytes. Cleanup `6cede665` removed another 12 archived historical ledger duplicates, freeing 749,256,704 allocated bytes. Neither repeated the prior deletion. All needed inputs, stages, caches and evidence remain protected; do not repeat cleanup actions.
 
+Additional cleanup `00b597b9` removes 12 distinct archived wave/transfer ledger duplicates (156,999,680allocated bytes); the restoration index and260protected entries include the live support root. Do not rerun deletion. Existing-facility report `test_report_2026-10-31_l2_observer_readiness.md` is complete; no executable cross-context diagnostic was found.
+
 Sole subsequent CPU support consumer: session15393/PID2504783, `/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py`. It waits for original ANALYSIS_COMPLETE receipts, then runs unchanged coverage from clean16d83e79 core with original fitted model symlinks. State: WAITING_FOR_ORIGINAL_COLLECTOR. It is not another collector and does not fit, download, control GPUs or publish. Check its existing state and receipts rather than restarting it. `moe_curve_coverage.py` examines both roles; the result receipt explicitly separates PREFILL/DECODE.
 
 ## Next actions
 
-1. Preserve the completed raw linear attribution and H20064 outcome review. Assess only the existing read-only observer facility for the proposed D/TP1/width2 discriminator; no ordinary remeasurement or blanket campaign. The original native image is not available in the local Docker cache, and no ready observer has been established.
+1. Preserve completed L2 attribution, H20064 outcome review and observer readiness. `a3495b77` closes the bounded facility search as NOT_READY/UNKNOWN; all three L2 invocations remain withheld, with no plain retry or generalized observer construction. Original decode remains the critical path.
 2. Collect both original decode jobs with their original sole collector. Inspect native identity, counts, CV, held-out results and support; do not submit original packages again.
 3. Admit compatible production inputs and complete consumed-shape support. Verify the actual position-priced schedule, obtain routing review and run clean G/E.
 
