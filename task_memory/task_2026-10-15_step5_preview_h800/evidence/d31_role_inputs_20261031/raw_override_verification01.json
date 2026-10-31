@@ -1,0 +1,10 @@
+[
+  {
+    "role": "prefill",
+    "stored_path": "prefill/explicit.csv"
+  },
+  {
+    "role": "decode",
+    "stored_path": "decode/explicit.csv"
+  }
+]

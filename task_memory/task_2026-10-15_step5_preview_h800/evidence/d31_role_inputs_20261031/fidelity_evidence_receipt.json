@@ -1,0 +1,52 @@
+[
+  {
+    "source": "/data/ycfeng/tmp/d31_input_binding_20261031_01/fidelity_run01.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_role_inputs_20261031/fidelity_run01.log.gz",
+    "source_sha256": "51a16abb3ed4ed987e583ca3da252a77db9465072e430b8bf9809fba167b2a7d"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_input_binding_20261031_01/fidelity_compare01.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_role_inputs_20261031/fidelity_compare01.log.gz",
+    "source_sha256": "ab69880e3071a662338858f100afe01846e5df3757e1b3ac41eab9599a4cecee"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_input_binding_20261031_01/fidelity_compare02.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_role_inputs_20261031/fidelity_compare02.log.gz",
+    "source_sha256": "2c345b95b56aff9aaf05c1eec4b4db930ca7e48a495a8f0a19f5da92427450e6"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_input_binding_20261031_01/pytest01.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_role_inputs_20261031/pytest01.log.gz",
+    "source_sha256": "067b1ccf525fbf32af0319a771ed45a23e9fc5de59711b17479dc95e035b1916"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_input_binding_20261031_01/pytest02.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_role_inputs_20261031/pytest02.log.gz",
+    "source_sha256": "9ed08234471c3f004361a0c2fd9bb40442018f69edd2245096995b955f205417"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_input_binding_20261031_01/original_rows_verification01.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_role_inputs_20261031/original_rows_verification01.log.gz",
+    "source_sha256": "745e51c298ea6785b569d8e75a17badd18ce0d0ef06d18e94a2bc08ca79c9da1"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_input_binding_20261031_01/raw_override_verification01.log",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_role_inputs_20261031/raw_override_verification01.log.gz",
+    "source_sha256": "8bbc170e8c0703dfe1a0105f17f49043f2b9c7493aa11725803a13c9305d121d"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_role_inputs_fidelity_20261031_01/comparison.json",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_role_inputs_20261031/fidelity_comparison.json",
+    "source_sha256": "8cf248b45297234ac16ad8f476ddec40b0b474faf26059f0d44dec1842c8cd2a"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_role_inputs_fidelity_20261031_01/candidate01/manifest.json",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_role_inputs_20261031/fidelity_candidate_manifest.json",
+    "source_sha256": "07151eca40180669a2bf3cbb6da04897e5c6dc53cdd627f1f05cdcfff417a9f5"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_role_inputs_fidelity_20261031_01/candidate01/results.jsonl",
+    "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_role_inputs_20261031/fidelity_candidate_results.jsonl",
+    "source_sha256": "e4af2372e498e0799abf710ebbf5b904c35ba070a1ca1e8557877b65713d29b8"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "path": "/data/ycfeng/tmp/d31_pytest/role_inputs01",
+  "files": 709,
+  "logical_bytes": 169565309,
+  "allocated_bytes": 170549248,
+  "reason": "Completed task-owned pytest fixtures; original measurements and all test logs remain outside this directory.",
+  "prepared_at_utc": "2026-10-31T09:35:09.179514+00:00",
+  "deleted_at_utc": "2026-10-31T09:35:21.147087+00:00",
+  "method": "rm -r of the exact task-owned completed pytest directory; initial rm -rf style rejected before mutation"
+}

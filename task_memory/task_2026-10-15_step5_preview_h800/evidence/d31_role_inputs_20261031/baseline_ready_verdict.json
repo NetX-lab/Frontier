@@ -1,0 +1,18 @@
+{
+  "ready": true,
+  "baseline": "/data/ycfeng/tmp/d31_item2b_e_fidelity_20261030/curves_runtime02",
+  "cases": 77,
+  "cases_missing_evidence": 0,
+  "original_artifact_hashes_checked": 451,
+  "failures": [],
+  "recovered_files": 48,
+  "recovered_bytes": 427054673,
+  "unique_allocated_bytes": 427171840,
+  "pre_existing_artifacts_preserved": 403,
+  "control_files_preserved": 7,
+  "cache_files_recorded": 519,
+  "cache_files_present": 519,
+  "simulations_rerun": 0,
+  "repository_edits": 0,
+  "cleanup_index": "/data/ycfeng/tmp/d31_role_baseline_restore_20261031_01/post_comparison_cleanup_index.json"
+}

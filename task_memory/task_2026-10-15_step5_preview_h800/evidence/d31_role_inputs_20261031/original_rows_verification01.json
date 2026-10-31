@@ -1,0 +1,20 @@
+{
+  "role_inputs": [
+    {
+      "role": "prefill",
+      "selected_path": "/data/ycfeng/tmp/d31_input_binding_20261031_01/original_rows/prefill.csv",
+      "rows": 1,
+      "original_source_unchanged": true
+    },
+    {
+      "role": "decode",
+      "selected_path": "/data/ycfeng/tmp/d31_input_binding_20261031_01/original_rows/decode.csv",
+      "rows": 1,
+      "original_source_unchanged": true
+    }
+  ],
+  "combined_source_rejection": "Step selected scope mixes installed source receipts",
+  "models_fitted": false,
+  "support_queried": false,
+  "price_publication": false
+}
