@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Retain the verified 168-file additional cleanup and 802,430,976-byte recovery journal. |
 | 2026-10-31 | Complete independent support-continuation review with no findings; preserve pending native results. |
 | 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
 | 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
@@ -281,6 +282,11 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Additional archived-ledger cleanup complete — 2026-10-31
+
+- completed — Parallel worker Laplace removed 168 more obsolete task-owned ledgers from the existing inventory; 802,430,976 allocated bytes freed. The prior408 removals were excluded; exact cloud-member/SHA256 mappings remain in `evidence/d31_cleanup_followup_20261031/followup02_receipt.jsonl`. Main integration verifies168 unique entries,168 absent paths and the byte total. All260 protected entries and136 logs remain; no GPU/Pi control or repeated fidelity check. Report: `test_report_2026-10-31_cleanup_followup.md`.
+- in-progress — Original H20064 decode completed; its6,055,587,904-byte train CSV exceeds the original uncompressed transfer's600-second time budget at observed throughput. A sequential rsync/zstd recovery is prepared and waits for the explicit original transfer failure; completed analyses and the sole support consumer are preserved. H20032 continues its held-out capture. No new numerical admission or G/E result.
 
 ## Item 2b support-continuation review complete — 2026-10-31
 

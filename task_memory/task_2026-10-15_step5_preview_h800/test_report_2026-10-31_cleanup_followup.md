@@ -4,13 +4,22 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify 168 additional archived obsolete ledgers removed, freeing 802,430,976 allocated bytes; preserve the complete recovery journal. |
 | 2026-10-31 | Correct CPU-consumer lifecycle attribution to the main agent; retain the user's explicit cleanup authorization and all deletion evidence. |
 | 2026-10-31 | Remove 12 additional archived wave/transfer ledger duplicates from one completed fidelity root; record deduplication, recovery, process visibility and preservation checks. |
 | 2026-10-31 | Add the newly active decode-support directory and sole CPU consumer 02 to the protection record; no additional deletion or scan. |
 
-**PASS; completed.** Removed **12 additional files**, totaling **156,973,638 logical bytes** and **156,999,680 allocated bytes** (**149.7265625 MiB**). Allocation is the sum of the immediately rechecked `st_blocks * 512`; each file had one hard link. No directory was removed. Operator profiling, price admission and D31 G/E acceptance are unchanged.
+**Initial batch PASS; completed.** Removed **12 additional files**, totaling **156,973,638 logical bytes** and **156,999,680 allocated bytes** (**149.7265625 MiB**). Allocation is the sum of the immediately rechecked `st_blocks * 512`; each file had one hard link. No directory was removed. Operator profiling, price admission and D31 G/E acceptance are unchanged.
 
 Author/reviewer: **Codex, the default reviewer in the current session**. Scope is the user's new bounded parallel cleanup instruction, plus `requirements.md:119–129`, reread before closing. Only this report and `evidence/d31_cleanup_followup_20261031/` were written in the repository. No core, main requirements/plan/progress/summary, other-session, `position_routing`, `.pi` or `.cortexkit` edit occurred. No Git staging/commit or GPU/platform operation occurred.
+
+## Additional bounded batch at 06:02 UTC
+
+Independent Codex worker Laplace removed 168 additional obsolete ledgers from the already inventoried completed `d31_fidelity_dfi`, `d31_fidelity_kvz` and `d31_fidelity_wave` roots. They total 802,020,850 logical bytes and **802,430,976 allocated bytes**. The prior 408 deleted paths were excluded. All 168 files match exact members and SHA-256 values in the unchanged cloud archive above. The preserved receipt contains the literal removal commands, exact paths, pre-removal identities, recovery mappings and timestamps; no directory was removed.
+
+Main-agent integration verified all 168 paths absent, all 168 unique deletion journal entries present and allocation totals equal. The worker's deletion-time verification preserves all 260 protected entries and 136 indexed logs (1,001,322,886 bytes), with no active source/collector/support/model overlap. No GPU, Pi or Git operation was delegated. The archive remains unchanged; no upload or repeated member validation was necessary. Evidence: `evidence/d31_cleanup_followup_20261031/followup02_receipt.jsonl` and `followup02_integration.json`. The temporary source receipt is `/data/ycfeng/tmp/d31_cleanup_20261031_followup02/receipt.jsonl`.
+
+Python3.10.6 and the same timeout/30GiB limits were used. This is a cleanup PASS only; no simulator, profile-admission or E2E result changes. The bounded cleanup stops here.
 
 ## Previous completion and exact selection
 

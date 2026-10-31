@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Retain the verified 168-file additional cleanup and 802,430,976-byte recovery journal. |
 | 2026-10-31 | Complete independent support-continuation review with no findings; preserve pending native results. |
 | 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
 | 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
@@ -162,6 +163,8 @@ task. Read these first:
 - `progress.md`: the newest entries are at the top.
 
 ### Status in plain words
+
+- **Additional cleanup (October31, 06:02UTC):** 168 archived obsolete ledgers removed;802,430,976allocated bytes freed, with exact restore mappings. All260 protected entries and136 logs remain. This is separate from the preceding408 removals. Report:`test_report_2026-10-31_cleanup_followup.md`.
 
 - **Bounded readiness and storage (October 31):** `a3495b77` closes the existing-observer search as NOT_READY; cross-context attribution remains UNKNOWN, and no L2 retest is released. `00b597b9` removes 12 additional archived wave/transfer duplicates, freeing156,999,680allocated bytes; all active stages/models/collector/support paths remain protected. Reports `test_report_2026-10-31_l2_observer_readiness.md` and `test_report_2026-10-31_cleanup_followup.md`.
 

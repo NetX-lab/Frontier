@@ -1,0 +1,11 @@
+{
+  "verified_at_utc": "2026-10-31T06:03:41.358304+00:00",
+  "source": "/data/ycfeng/tmp/d31_cleanup_20261031_followup02/receipt.jsonl",
+  "archive": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_cleanup_followup_20261031/followup02_receipt.jsonl",
+  "sha256": "2b34c5d00a2a8118c114dc09481c029d0aac6b3bb5f1b4fcc7f9450e4872f6e8",
+  "files_absent": 168,
+  "allocated_bytes": 802430976,
+  "deletion_repeated": false,
+  "archive_member_verification": "Reuse recorded exact content hashes and unchanged cloud archive verification",
+  "gpu_controls": 0
+}
