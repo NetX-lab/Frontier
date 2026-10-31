@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Close all six candidate fits/reviews; record exact-path failure and two active support consumers. |
 | 2026-10-31 | Replace stale original lifecycle instructions with verified candidate fidelity, saved-cache review and sole support continuation. |
 | 2026-10-31 | Record completed width64 numerical review and current nonduplicating continuation. |
 | 2026-10-31 | Complete verified qualified-input cloud archival and obsolete-raw cleanup. |
@@ -31,19 +32,19 @@ All original native jobs, collectors, complete raw fits, width64 fit/support and
 
 Candidate fidelity is complete: 77/77 identical, 519/519 cache names equal, clean caches and zero missing/provenance findings, using the retained 359e142a baseline without rerun. Evidence: `evidence/d31_gate_physical_20261031_01/fidelity01/`.
 
-Four PREFILL candidate runs and H20064 DECODE are complete and generation02 saved-result review passes. H20064 has1,138/1,145 qualified/supported heldouts, max7.347796%, count mismatch0. H20032 original child2595948 under sole supervisor2595878/session46821 is still completing new gate fits; use `/data/ycfeng/tmp/d31_gate_physical_20261031_01/models_state01.json`. Do not restart its runner or change the candidate worktree.
+All six candidate fits and generation02 saved-result reviews are complete:2310rows,2219qualified,2205qualified/supported,max7.347796%,count mismatch0;39gate partitions fitted and99unchanged estimator/source states verified. H20032 DECODE738/738,max4.543968%; H20064 DECODE1138/1145,max7.347796%. Sole supervisor2595878 and both children ended normally; do not restart them. Exact state: `/data/ycfeng/tmp/d31_gate_physical_20261031_01/models_state01.json`.
 
 First-generation PREFILL review failed only19 duration SHA checks. Complete state/source audit verifies unchanged estimator trees, paired count, physical/support metadata, identities and count bytes for19/19. Runtime reattaches metadata then saves duration pickles, so bytes are not a canonical identity. Preserve original failures and use `review_saved_candidate02.py`, which checks full states and cache_sources SHA receipts without fitting or prediction.
 
-The sole H20064 support runner is `/data/ycfeng/tmp/d31_gate_physical_20261031_01/run_support01.py h200_64`, session17684. State: `support01/h200_64/state01.json`. It consumes reviewed candidate models once, preserves the recorded balanced schedule and writes complete query/group transitions; the previous width64 result is used only as saved baseline evidence. Never repeat it blindly. H20032 support follows its completed numerical review.
+The first H20064 support entry failed before any query due to one relocated collective-CSV absolute path. Its old/candidate SHA is identical; generation02 binds only that relocation and keeps exact comparison of all other arguments. Both original support02 consumers run concurrently through `run_support02.py`: H20032 session88796/PID3046545/child3046640; H20064 session25262/PID3046626/child3046645. Inspect `/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/{h200_32,h200_64}/state01.json`, retain their logs/query outputs and complete-group transitions, and never start a second consumer. Frozen candidate code and original inventories stay unchanged.
 
 Four finished pytest directories were removed, freeing838,938,624additional allocated bytes; exact receipt is `evidence/d31_gate_physical_20261031_01/cleanup02.json`. All active gzip inputs, model caches and fidelity evidence remain protected; previous cloud archives/deletions are complete.
 
 ## Next actions
 
-1. Consume the sole H20032 candidate fit and generation02 saved-result review. All six reviews must preserve every old row/actual/CV, complete identity, qualified error≤10%, count mismatch0 and unchanged non-gate estimator states.
-2. In parallel collect the original H20064 support; run H20032 support once when its reviewed model is ready. Review every complete-group transition and missing key. No old gate model is queried through the new feature builder.
-3. Compatible qualified inputs -> actual position-priced schedule coverage -> routing review -> cleanG/E. Original PREFILL/source96/L2 limits stay explicit; no ordinary retry of closed diagnostics. G remains w01_q2,8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
+1. Consume both existing support02 runs and review every complete-group transition/missing key. All six candidate fits/reviews and77/77 fidelity are already complete. Retain the original failed support entry; no old gate model is queried through the new schema.
+2. Compatible qualified inputs -> actual position-priced schedule coverage -> routing review -> cleanG/E. Original PREFILL/source96/L2 limits and CV exclusions remain; no ordinary retry of closed diagnostics.
+3. Continue precise authorized cleanup only for finished unused artifacts, protecting active inputs/cache. G remains w01_q2,8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
 
 GPU operations run directly in this Codex session through local personal StepMind Python; no Pi login. Keep <=64 non-preemptible H200; cloud access only `/mnt/codesign-exp/ycfeng` (`/mnt/ws-jfs/ycfeng` via ssh shai-ycfeng); stop only exact task-owned jobs with rjob_stop.sh. Temporary files use `/data/ycfeng/tmp`; required pytest/fidelity environments and D31.10 remain unchanged.
 

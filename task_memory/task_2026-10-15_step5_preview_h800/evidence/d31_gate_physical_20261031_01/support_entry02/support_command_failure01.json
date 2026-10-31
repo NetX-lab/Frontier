@@ -1,0 +1,12 @@
+{
+  "status": "DIAGNOSED",
+  "case": "h200_64",
+  "failed_state": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support01/h200_64/state01.json",
+  "hypothesis": "Only the repository-relative collective CSV path changes across the stored16d83e7 and candidate checkout.",
+  "differing_argument": "--measured_cc_backend_config_summary_csv_path",
+  "dp2_sha256": "96d5d282a8e01b8c4fbcc6bbf5e27fac5805c9040f93c68e94cbaebc31c4e57d",
+  "dp4_sha256": "9df50758c8ab15a26b591c3da53512eb52ee3eb0669bb4861bfd608702324875",
+  "query_count_before_failure": 0,
+  "all_other_arguments_equal": true,
+  "repair": "Bind only this SHA-identical relocated file, retain exact comparison of all other stored arguments. New output generation02; no candidate code or original inventory changes."
+}

@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "reviews": 6,
+  "total_rows": 2310,
+  "qualified_rows": 2219,
+  "qualified_supported_rows": 2205,
+  "maximum_qualified_relative_error": 0.07347795661301613,
+  "fresh_gate_partitions": 39,
+  "unchanged_estimator_partitions": 99,
+  "kernel_count_mismatches": 0,
+  "findings": 0
+}

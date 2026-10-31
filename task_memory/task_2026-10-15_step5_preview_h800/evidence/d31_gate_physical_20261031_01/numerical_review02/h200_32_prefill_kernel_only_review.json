@@ -1,0 +1,350 @@
+{
+  "status": "PASS",
+  "case": "h200_32",
+  "role": "prefill",
+  "method": "KERNEL_ONLY",
+  "finished_at_utc": "2026-10-31T15:00:01.559443+00:00",
+  "heldout_rows": 42,
+  "qualified_heldout_rows": 39,
+  "supported_qualified_heldout_rows": 37,
+  "unpaired_heldout_rows": 0,
+  "count_mismatches": 0,
+  "maximum_qualified_relative_error": 0.015158227848101174,
+  "qualified_rejected_rows": 3,
+  "fresh_gate_partitions": 1,
+  "exact_unchanged_partitions": 4,
+  "all_predicted_count_mismatches": 0,
+  "domain_counts": {
+    "inside": 38,
+    "unavailable": 4
+  },
+  "transitions": [
+    {
+      "previous": "inside",
+      "candidate": "inside",
+      "rows": 38
+    },
+    {
+      "previous": "unavailable",
+      "candidate": "unavailable",
+      "rows": 4
+    }
+  ],
+  "operators": {
+    "moe_gating_linear": {
+      "rows": 4,
+      "qualified": 1,
+      "qualified_supported": 1,
+      "maximum_relative_error": 0.0050455729166666305,
+      "witness": {
+        "method": "KERNEL_ONLY",
+        "operator": "moe_gating_linear",
+        "native_binding": "{\"backend\":\"DEEPGEMM\",\"defer_input_quant\":false,\"experts_class\":\"DeepGemmExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":\"float8_e4m3fn\",\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4},\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"source_scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4}}}",
+        "gathered_physical_rows": "2",
+        "moe_layer_ids": "3-87",
+        "moe_input_id": "h200_32_prefill_00001_heldout_original",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "",
+        "actual_ms": "0.003072",
+        "predicted_ms": "0.0030875",
+        "absolute_error_ms": "1.549999999999989e-05",
+        "relative_error": "0.0050455729166666305",
+        "actual_kernel_count": "1.0",
+        "predicted_kernel_count": "1.0",
+        "observation_cv": "0.019951556273632425",
+        "launch_kind": "source_local"
+      }
+    },
+    "moe_gating_routing_topk": {
+      "rows": 4,
+      "qualified": 4,
+      "qualified_supported": 2,
+      "maximum_relative_error": 0.007704418316417262,
+      "witness": {
+        "method": "KERNEL_ONLY",
+        "operator": "moe_gating_routing_topk",
+        "native_binding": "{\"backend\":\"DEEPGEMM\",\"defer_input_quant\":false,\"experts_class\":\"DeepGemmExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":\"float8_e4m3fn\",\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4},\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"source_scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4}}}",
+        "gathered_physical_rows": "2",
+        "moe_layer_ids": "3-87",
+        "moe_input_id": "h200_32_prefill_00001_heldout_original",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "0",
+        "moe_ep_rank": "",
+        "actual_ms": "0.014926499999999999",
+        "predicted_ms": "0.015041500000000001",
+        "absolute_error_ms": "0.00011500000000000225",
+        "relative_error": "0.007704418316417262",
+        "actual_kernel_count": "12.0",
+        "predicted_kernel_count": "12.0",
+        "observation_cv": "0.016975584354605996",
+        "launch_kind": "source_local"
+      }
+    },
+    "moe_input_quantize": {
+      "rows": 2,
+      "qualified": 2,
+      "qualified_supported": 2,
+      "maximum_relative_error": 0.0,
+      "witness": {
+        "method": "KERNEL_ONLY",
+        "operator": "moe_input_quantize",
+        "native_binding": "{\"backend\":\"DEEPGEMM\",\"defer_input_quant\":false,\"experts_class\":\"DeepGemmExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":\"float8_e4m3fn\",\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4},\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"source_scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4}}}",
+        "gathered_physical_rows": "2",
+        "moe_layer_ids": "3-87",
+        "moe_input_id": "h200_32_prefill_00001_heldout_original",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "0",
+        "moe_ep_rank": "",
+        "actual_ms": "0.0020800000000000003",
+        "predicted_ms": "0.0020800000000000003",
+        "absolute_error_ms": "0.0",
+        "relative_error": "0.0",
+        "actual_kernel_count": "1.0",
+        "predicted_kernel_count": "1.0",
+        "observation_cv": "0.03153899939271478",
+        "launch_kind": "source_local"
+      }
+    },
+    "moe_grouped_gemm": {
+      "rows": 32,
+      "qualified": 32,
+      "qualified_supported": 32,
+      "maximum_relative_error": 0.015158227848101174,
+      "witness": {
+        "method": "KERNEL_ONLY",
+        "operator": "moe_grouped_gemm",
+        "native_binding": "{\"backend\":\"TRITON\",\"defer_input_quant\":false,\"experts_class\":\"TritonExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":null,\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"bfloat16\",\"element_size\":2},\"scale_layout\":null,\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"bfloat16\",\"element_size\":2},\"source_scale_layout\":null}}",
+        "gathered_physical_rows": "2",
+        "moe_layer_ids": "88-90",
+        "moe_input_id": "h200_32_prefill_00001_heldout_original",
+        "moe_frame_scope": "dp_gathered",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "12.0",
+        "actual_ms": "0.0108625",
+        "predicted_ms": "0.01102715625",
+        "absolute_error_ms": "0.000164656249999999",
+        "relative_error": "0.015158227848101174",
+        "actual_kernel_count": "6.0",
+        "predicted_kernel_count": "6.0",
+        "observation_cv": "0.01765469151043685",
+        "launch_kind": "all_dummy"
+      }
+    }
+  },
+  "cache_checks": [
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "width": 2,
+      "gate": true,
+      "previous_hash": "f590b673",
+      "candidate_hash": "8ccab64c",
+      "previous_count_hash": "e959a5f3",
+      "candidate_count_hash": "ff30e998",
+      "expected_features": [
+        "num_tokens"
+      ],
+      "original_sha256": "cdb6292aedc6e9fc1640e98caf6f8e1f7c4c061fac4cc13afce7d430cc420d7a",
+      "candidate_sha256": "f1e1d117669e7fed0f5fa9c89f8e326c961c91be1b91cc5ca72c858de76af1c4",
+      "exact_seed_reuse": false
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 2,
+      "gate": false,
+      "previous_hash": "bc8f2b89",
+      "candidate_hash": "bc8f2b89",
+      "previous_count_hash": "160603c9",
+      "candidate_count_hash": "160603c9",
+      "expected_features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "original_sha256": "0eab0490abe2973232aabd620d2bea4326f260cae9eb650f8a460445a5e4d046",
+      "candidate_sha256": "17c5509ead2f576ef379ad9fcd1ee833854b45eac1f86e7c2bd29d004221065c",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 2,
+      "gate": false,
+      "previous_hash": "143abab1",
+      "candidate_hash": "143abab1",
+      "previous_count_hash": "d99b7798",
+      "candidate_count_hash": "d99b7798",
+      "expected_features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "original_sha256": "c48792fad78f8dc06e84a9d94eb97565b30dc2cc2569dfe4a690ef1ec94ff1ae",
+      "candidate_sha256": "abfc16a580f37c507c0b89fab62c080ec7d9750a598c3971285268ecd5767aed",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 2,
+      "gate": false,
+      "previous_hash": "54220a22",
+      "candidate_hash": "54220a22",
+      "previous_count_hash": "50456116",
+      "candidate_count_hash": "50456116",
+      "expected_features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "original_sha256": "c784b5493ff0d99e29abbef4457e244b9e2f28872da341fce952b77949bb2255",
+      "candidate_sha256": "8cdfe47abfb5794c999ef338ddd854aec1e3fa9e5f6be364427ecf29c81ade7f",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "width": 2,
+      "gate": false,
+      "previous_hash": "9000be78",
+      "candidate_hash": "9000be78",
+      "previous_count_hash": "e8160cc0",
+      "candidate_count_hash": "e8160cc0",
+      "expected_features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "original_sha256": "34ee2da510ebc18dced55b1184597c9251faab8adddf161bbf2a2901e0585bae",
+      "candidate_sha256": "dea26a90d357e833549d9636481659da42d588270568f00b08d7e939ea00cb37",
+      "exact_seed_reuse": true
+    }
+  ],
+  "state_checks": [
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 2,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_bc8f2b89.pkl",
+      "source_sha256": "0eab0490abe2973232aabd620d2bea4326f260cae9eb650f8a460445a5e4d046",
+      "recorded_source_sha256": "0eab0490abe2973232aabd620d2bea4326f260cae9eb650f8a460445a5e4d046",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1882
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1882
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 2,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_143abab1.pkl",
+      "source_sha256": "c48792fad78f8dc06e84a9d94eb97565b30dc2cc2569dfe4a690ef1ec94ff1ae",
+      "recorded_source_sha256": "c48792fad78f8dc06e84a9d94eb97565b30dc2cc2569dfe4a690ef1ec94ff1ae",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1880
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1880
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 2,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_54220a22.pkl",
+      "source_sha256": "c784b5493ff0d99e29abbef4457e244b9e2f28872da341fce952b77949bb2255",
+      "recorded_source_sha256": "c784b5493ff0d99e29abbef4457e244b9e2f28872da341fce952b77949bb2255",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4523
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4523
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "width": 2,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_9000be78.pkl",
+      "source_sha256": "34ee2da510ebc18dced55b1184597c9251faab8adddf161bbf2a2901e0585bae",
+      "recorded_source_sha256": "34ee2da510ebc18dced55b1184597c9251faab8adddf161bbf2a2901e0585bae",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4523
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4523
+      },
+      "duration_bytes_identical": false
+    }
+  ],
+  "cache_byte_invariance_applicable": false,
+  "cache_byte_invariance_reason": "Runtime recreates physical/support metadata and atomically reserializes unchanged loaded duration models; complete estimator and source states must remain equal.",
+  "source_receipt_sha256": "abaf623b76b668d8d9002f486e536875b6f4f0038c3ffc81fe55ee6400384786",
+  "issues": [],
+  "command": [
+    "/data/ycfeng/tmp/d31_gate_physical_20261031_01/review_saved_candidate02.py",
+    "h200_32",
+    "prefill",
+    "KERNEL_ONLY"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "python": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "candidate_summary": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/summary.json",
+  "candidate_summary_sha256": "d5e513946fa92331c1679d6145eb5a6a6a85436cb123289fe4b6585aea6f6864",
+  "candidate_heldout_sha256": "5ae12dd2f4792a8f443b4ba9bb7303c660fd958736743e2bdfb36aa1258bcb1a",
+  "baseline_summary_sha256": "79de8fae1cfa602ce94b0ed0852df13060ad6910516df23f739c6446490c52cb",
+  "baseline_heldout_sha256": "5ae12dd2f4792a8f443b4ba9bb7303c660fd958736743e2bdfb36aa1258bcb1a",
+  "model_fitting_executed": false,
+  "model_prediction_executed": false,
+  "support_queries_executed": false,
+  "raw_csv_read": false,
+  "heldout_rows_promoted": false,
+  "routing_admission": false,
+  "e2e_admission": false
+}

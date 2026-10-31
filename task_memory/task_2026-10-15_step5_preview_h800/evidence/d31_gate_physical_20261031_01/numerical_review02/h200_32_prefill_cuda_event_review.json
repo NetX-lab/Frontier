@@ -1,0 +1,402 @@
+{
+  "status": "PASS",
+  "case": "h200_32",
+  "role": "prefill",
+  "method": "CUDA_EVENT",
+  "finished_at_utc": "2026-10-31T14:59:59.733436+00:00",
+  "heldout_rows": 84,
+  "qualified_heldout_rows": 75,
+  "supported_qualified_heldout_rows": 74,
+  "unpaired_heldout_rows": 0,
+  "count_mismatches": 0,
+  "maximum_qualified_relative_error": 0.04189373469868098,
+  "qualified_rejected_rows": 9,
+  "fresh_gate_partitions": 2,
+  "exact_unchanged_partitions": 5,
+  "all_predicted_count_mismatches": 0,
+  "domain_counts": {
+    "rejected": 10,
+    "inside": 74
+  },
+  "transitions": [
+    {
+      "previous": "inside",
+      "candidate": "inside",
+      "rows": 74
+    },
+    {
+      "previous": "rejected",
+      "candidate": "rejected",
+      "rows": 10
+    }
+  ],
+  "operators": {
+    "moe_gating_linear": {
+      "rows": 8,
+      "qualified": 4,
+      "qualified_supported": 4,
+      "maximum_relative_error": 0.0023976879189356445,
+      "witness": {
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "native_binding": "{\"backend\":\"TRITON\",\"defer_input_quant\":false,\"experts_class\":\"TritonExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":null,\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"bfloat16\",\"element_size\":2},\"scale_layout\":null,\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"bfloat16\",\"element_size\":2},\"source_scale_layout\":null}}",
+        "gathered_physical_rows": "6129",
+        "moe_layer_ids": "88-90",
+        "moe_input_id": "h200_32_prefill_00002_heldout_source_order",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "0",
+        "moe_ep_rank": "",
+        "actual_ms": "0.5138400197029114",
+        "predicted_ms": "0.512607991695404",
+        "absolute_error_ms": "0.0012320280075073242",
+        "relative_error": "0.0023976879189356445",
+        "actual_kernel_count": "2.0",
+        "predicted_kernel_count": "2.0",
+        "observation_cv": "0.016473459870033732",
+        "launch_kind": "source_local"
+      }
+    },
+    "moe_gating_routing_topk": {
+      "rows": 8,
+      "qualified": 4,
+      "qualified_supported": 4,
+      "maximum_relative_error": 0.04189373469868098,
+      "witness": {
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "native_binding": "{\"backend\":\"TRITON\",\"defer_input_quant\":false,\"experts_class\":\"TritonExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":null,\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"bfloat16\",\"element_size\":2},\"scale_layout\":null,\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"bfloat16\",\"element_size\":2},\"source_scale_layout\":null}}",
+        "gathered_physical_rows": "6129",
+        "moe_layer_ids": "88-90",
+        "moe_input_id": "h200_32_prefill_00002_heldout_source_order",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "0",
+        "moe_ep_rank": "",
+        "actual_ms": "0.0469760000705719",
+        "predicted_ms": "0.04500799998641014",
+        "absolute_error_ms": "0.0019680000841617584",
+        "relative_error": "0.04189373469868098",
+        "actual_kernel_count": "12.0",
+        "predicted_kernel_count": "12.0",
+        "observation_cv": "0.013398774259208572",
+        "launch_kind": "source_local"
+      }
+    },
+    "moe_input_quantize": {
+      "rows": 4,
+      "qualified": 3,
+      "qualified_supported": 2,
+      "maximum_relative_error": 0.0008598517691625324,
+      "witness": {
+        "method": "CUDA_EVENT",
+        "operator": "moe_input_quantize",
+        "native_binding": "{\"backend\":\"DEEPGEMM\",\"defer_input_quant\":false,\"experts_class\":\"DeepGemmExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":\"float8_e4m3fn\",\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4},\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"source_scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4}}}",
+        "gathered_physical_rows": "6129",
+        "moe_layer_ids": "3-87",
+        "moe_input_id": "h200_32_prefill_00002_heldout_source_order",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "0",
+        "moe_ep_rank": "",
+        "actual_ms": "0.03721600025892258",
+        "predicted_ms": "0.037248000502586365",
+        "absolute_error_ms": "3.200024366378784e-05",
+        "relative_error": "0.0008598517691625324",
+        "actual_kernel_count": "1.0",
+        "predicted_kernel_count": "1.0",
+        "observation_cv": "0.006884018018584811",
+        "launch_kind": "source_local"
+      }
+    },
+    "moe_grouped_gemm": {
+      "rows": 64,
+      "qualified": 64,
+      "qualified_supported": 64,
+      "maximum_relative_error": 0.004697889529808755,
+      "witness": {
+        "method": "CUDA_EVENT",
+        "operator": "moe_grouped_gemm",
+        "native_binding": "{\"backend\":\"DEEPGEMM\",\"defer_input_quant\":false,\"experts_class\":\"DeepGemmExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":\"float8_e4m3fn\",\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4},\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"source_scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4}}}",
+        "gathered_physical_rows": "6129",
+        "moe_layer_ids": "3-87",
+        "moe_input_id": "h200_32_prefill_00002_heldout_original",
+        "moe_frame_scope": "dp_gathered",
+        "moe_source_lane_id": "0",
+        "moe_ep_rank": "3.0",
+        "actual_ms": "1.4082880020141602",
+        "predicted_ms": "1.4016720205545425",
+        "absolute_error_ms": "0.006615981459617615",
+        "relative_error": "0.004697889529808755",
+        "actual_kernel_count": "11.0",
+        "predicted_kernel_count": "11.0",
+        "observation_cv": "0.010289231206921297",
+        "launch_kind": "active"
+      }
+    }
+  },
+  "cache_checks": [
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "width": 6129,
+      "gate": true,
+      "previous_hash": "870d9dd6",
+      "candidate_hash": "bfc6234f",
+      "previous_count_hash": "bd3b08e0",
+      "candidate_count_hash": "a9778f5e",
+      "expected_features": [
+        "num_tokens"
+      ],
+      "original_sha256": "771c2310cf3bfafc4c3a53326592458e12ba9fcfbe341d5c7e2308c773b3bbca",
+      "candidate_sha256": "621c51998735b1a5463e6de38bf86a04e920939872762079a66138e36cb48393",
+      "exact_seed_reuse": false
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 6129,
+      "gate": false,
+      "previous_hash": "8d4c1269",
+      "candidate_hash": "8d4c1269",
+      "previous_count_hash": "ce92b9f3",
+      "candidate_count_hash": "ce92b9f3",
+      "expected_features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "original_sha256": "03301bf642ab10a52f2cc351e4b75fa1c52341b3389df277050990d1b77eda44",
+      "candidate_sha256": "96150b8f6f1cb879a156eb59353a6b57a06b9959f0e0fb6f5de1b2f3e32013ba",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 6129,
+      "gate": false,
+      "previous_hash": "0c08334a",
+      "candidate_hash": "0c08334a",
+      "previous_count_hash": "20ed981b",
+      "candidate_count_hash": "20ed981b",
+      "expected_features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "original_sha256": "983ce161c44be13edbc15ccd7b2894059c37a35d94f92203d510d769b5aaeb35",
+      "candidate_sha256": "6830bf1f28707e677b94371530dd909b902b9effc8302097d85dbdaaf910c105",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 6129,
+      "gate": false,
+      "previous_hash": "7e599407",
+      "candidate_hash": "7e599407",
+      "previous_count_hash": "d6668458",
+      "candidate_count_hash": "d6668458",
+      "expected_features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "original_sha256": "8fc9b39affc900cee82fdd9cc6d38732995a37cefdfa3ca93fca3487dab45617",
+      "candidate_sha256": "be842b16558b1486f4faedc90f6a2456fcdc89010d9749e33a7ea84e29495e31",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "width": 6129,
+      "gate": true,
+      "previous_hash": "326fc090",
+      "candidate_hash": "3046e658",
+      "previous_count_hash": "e6bed1be",
+      "candidate_count_hash": "e6ab97ad",
+      "expected_features": [
+        "num_tokens"
+      ],
+      "original_sha256": "ed706ae574ef8f5e1933ed76a25428fe34daabb72a582d8e6475601ec4b1ce66",
+      "candidate_sha256": "2b806118e85f8b8a6ac4fb8f3d0c791482c27ce606904a6460b7110c7dc448e9",
+      "exact_seed_reuse": false
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "width": 6129,
+      "gate": false,
+      "previous_hash": "b73bf716",
+      "candidate_hash": "b73bf716",
+      "previous_count_hash": "d80ecd27",
+      "candidate_count_hash": "d80ecd27",
+      "expected_features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "original_sha256": "d700489f2018c72e8f270f1d2c3c7ee7072446e53296fc269f0ce4d0cc20a99c",
+      "candidate_sha256": "97f206dc04c9ddd42ac07698a7bfcf1b718d06a875957a819dd5a3b22eb72a3b",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "width": 6129,
+      "gate": false,
+      "previous_hash": "5454926d",
+      "candidate_hash": "5454926d",
+      "previous_count_hash": "069193c3",
+      "candidate_count_hash": "069193c3",
+      "expected_features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "original_sha256": "9edace551c7935c22980f2a9dc2b403feb99c7562ac4f367074db899a27da7e5",
+      "candidate_sha256": "c3d8da87c480ffac6668c11e56edb897f2199f5d63198fc09353623410abcae3",
+      "exact_seed_reuse": true
+    }
+  ],
+  "state_checks": [
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 6129,
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_gating_routing_topk_8d4c1269.pkl",
+      "source_sha256": "26701a4f17c130077b1a77d0a8fea3eebefa9ec3aa5420745d94499cc515e05e",
+      "recorded_source_sha256": "26701a4f17c130077b1a77d0a8fea3eebefa9ec3aa5420745d94499cc515e05e",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 6129,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_input_quantize_0c08334a.pkl",
+      "source_sha256": "983ce161c44be13edbc15ccd7b2894059c37a35d94f92203d510d769b5aaeb35",
+      "recorded_source_sha256": "983ce161c44be13edbc15ccd7b2894059c37a35d94f92203d510d769b5aaeb35",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1883
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1883
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 6129,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_7e599407.pkl",
+      "source_sha256": "8fc9b39affc900cee82fdd9cc6d38732995a37cefdfa3ca93fca3487dab45617",
+      "recorded_source_sha256": "8fc9b39affc900cee82fdd9cc6d38732995a37cefdfa3ca93fca3487dab45617",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 8562
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 8562
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "width": 6129,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_b73bf716.pkl",
+      "source_sha256": "d700489f2018c72e8f270f1d2c3c7ee7072446e53296fc269f0ce4d0cc20a99c",
+      "recorded_source_sha256": "d700489f2018c72e8f270f1d2c3c7ee7072446e53296fc269f0ce4d0cc20a99c",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "width": 6129,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_5454926d.pkl",
+      "source_sha256": "9edace551c7935c22980f2a9dc2b403feb99c7562ac4f367074db899a27da7e5",
+      "recorded_source_sha256": "9edace551c7935c22980f2a9dc2b403feb99c7562ac4f367074db899a27da7e5",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 6562
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 6562
+      },
+      "duration_bytes_identical": false
+    }
+  ],
+  "cache_byte_invariance_applicable": false,
+  "cache_byte_invariance_reason": "Runtime recreates physical/support metadata and atomically reserializes unchanged loaded duration models; complete estimator and source states must remain equal.",
+  "source_receipt_sha256": "7f3b30074533fc6b717c6baf3c19606d443298b58a3de5840f705fad451c7846",
+  "issues": [],
+  "command": [
+    "/data/ycfeng/tmp/d31_gate_physical_20261031_01/review_saved_candidate02.py",
+    "h200_32",
+    "prefill",
+    "CUDA_EVENT"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "python": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "candidate_summary": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/CUDA_EVENT/summary.json",
+  "candidate_summary_sha256": "cf23919b865b667781377987ae73cd06f9b84fd9f179a355ad8aa20639b50dc9",
+  "candidate_heldout_sha256": "fd1e4dbca6cf8709032685ac7760b88f5da618861015253c083e6545c6f18747",
+  "baseline_summary_sha256": "41d9642ef96cc0d6300ecfc175ff412437147a4c4af29943208dba9310d9212d",
+  "baseline_heldout_sha256": "fd1e4dbca6cf8709032685ac7760b88f5da618861015253c083e6545c6f18747",
+  "model_fitting_executed": false,
+  "model_prediction_executed": false,
+  "support_queries_executed": false,
+  "raw_csv_read": false,
+  "heldout_rows_promoted": false,
+  "routing_admission": false,
+  "e2e_admission": false
+}

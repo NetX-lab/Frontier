@@ -1,0 +1,30 @@
+{
+  "status": "FAILED",
+  "pid": 2986256,
+  "case": "h200_64",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "started_at_utc": "2026-10-31T15:05:01.103749+00:00",
+  "command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/tests/integration/step5_pd/moe_curve_coverage.py",
+    "--inventory-dir",
+    "/data/ycfeng/tmp/d31_inventory_20261030/h200_64_source02",
+    "--analysis-dir",
+    "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support01/h200_64/model_index",
+    "--cache-root",
+    "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support01/h200_64/model_index",
+    "--output-dir",
+    "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support01/h200_64/coverage01"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+  "python": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "original_models_refitted": false,
+  "canonical_position_schedule_coverage": false,
+  "child_pid": 2986483,
+  "exit_code": 1,
+  "finished_at_utc": "2026-10-31T15:05:02.802182+00:00"
+}

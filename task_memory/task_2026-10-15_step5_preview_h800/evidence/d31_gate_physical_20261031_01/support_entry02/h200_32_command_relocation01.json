@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "case": "h200_32",
+  "original_command": "/data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02/command.json",
+  "original_command_sha256": "2d06f04bc49c62d6db52a11543080d739b9eca04ac4fb1b325e55e725cf4517f",
+  "relocated_argument": "--measured_cc_backend_config_summary_csv_path",
+  "original_file": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/data/profiling/network/h200_dgx/step5_tp8_dp2/summary.csv",
+  "candidate_file": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/data/profiling/network/h200_dgx/step5_tp8_dp2/summary.csv",
+  "file_sha256": "96d5d282a8e01b8c4fbcc6bbf5e27fac5805c9040f93c68e94cbaebc31c4e57d",
+  "all_other_arguments_identical": true,
+  "original_inventory_edited": false,
+  "query_builder": "current cabcff41",
+  "old_gate_schema_queried": false
+}

@@ -1,0 +1,186 @@
+{
+  "status": "PASS",
+  "reviewer": "Current Codex session, saved-result numerical/state review",
+  "independent_reviewer": false,
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "finished_at_utc": "2026-10-31T15:13:37.239247+00:00",
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review02/aggregate01.json",
+      "path": "aggregate01.json",
+      "source_sha256": "7feaa8581c402ed98897b51f85538daf6c52d1925339099dfa086932c5858524",
+      "retained_sha256": "7feaa8581c402ed98897b51f85538daf6c52d1925339099dfa086932c5858524"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review02/h200_32_decode_kernel_only_review.json",
+      "path": "h200_32_decode_kernel_only_review.json",
+      "source_sha256": "3f35e5a2a0dee6badbd4ade3ea34c9e55914c65f63165d90212d84a3452ae0e1",
+      "retained_sha256": "3f35e5a2a0dee6badbd4ade3ea34c9e55914c65f63165d90212d84a3452ae0e1"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review02/h200_32_prefill_cuda_event_review.json",
+      "path": "h200_32_prefill_cuda_event_review.json",
+      "source_sha256": "2565fa7b6be383bc0795e824fbc68dfbc96cd752e5cb01d667c3b31f90dd6e3f",
+      "retained_sha256": "2565fa7b6be383bc0795e824fbc68dfbc96cd752e5cb01d667c3b31f90dd6e3f"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review02/h200_32_prefill_kernel_only_review.json",
+      "path": "h200_32_prefill_kernel_only_review.json",
+      "source_sha256": "eab845c9ddaaea1e9e8d6d26f95c13f6303d0a34645ce12096dfe3a8dd86ead8",
+      "retained_sha256": "eab845c9ddaaea1e9e8d6d26f95c13f6303d0a34645ce12096dfe3a8dd86ead8"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review02/h200_64_decode_kernel_only_review.json",
+      "path": "h200_64_decode_kernel_only_review.json",
+      "source_sha256": "58fbcefc54f1996d04883baee521de364bb332e224f275fb72427dda9574f525",
+      "retained_sha256": "58fbcefc54f1996d04883baee521de364bb332e224f275fb72427dda9574f525"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review02/h200_64_prefill_cuda_event_review.json",
+      "path": "h200_64_prefill_cuda_event_review.json",
+      "source_sha256": "caa01ab98ca341849be9d8801f27283b2c5de3dd354c3fb119fb725364f6e767",
+      "retained_sha256": "caa01ab98ca341849be9d8801f27283b2c5de3dd354c3fb119fb725364f6e767"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review02/h200_64_prefill_kernel_only_review.json",
+      "path": "h200_64_prefill_kernel_only_review.json",
+      "source_sha256": "4baab2d72d07e583786a16fc1d7b80348660f7aa8a7fa5f599cfc122ae322bdd",
+      "retained_sha256": "4baab2d72d07e583786a16fc1d7b80348660f7aa8a7fa5f599cfc122ae322bdd"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/review_saved_candidate02.py",
+      "path": "review_saved_candidate02.py.gz",
+      "source_sha256": "a8a2eeb914e132335577d4e8de7e8ab19d259d04f57a7456226006d1276626ce",
+      "retained_sha256": "d8142282feea07484d4f8a5400596b85ad4f39d1b13d466013760dee3e991f5f"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models_state01.json",
+      "path": "models_state01.json",
+      "source_sha256": "9591de4d30f285541debd980c077d5111fcc44739e406a9740d7605d6e72c57b",
+      "retained_sha256": "9591de4d30f285541debd980c077d5111fcc44739e406a9740d7605d6e72c57b"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/CUDA_EVENT/summary.json",
+      "path": "h200_32_prefill_cuda_event_model_summary.json",
+      "source_sha256": "cf23919b865b667781377987ae73cd06f9b84fd9f179a355ad8aa20639b50dc9",
+      "retained_sha256": "cf23919b865b667781377987ae73cd06f9b84fd9f179a355ad8aa20639b50dc9"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_32_prefill_cuda_event01.log",
+      "path": "h200_32_prefill_cuda_event01.log.gz",
+      "source_sha256": "ad3307f13485bf0cee11e5cd645f990de46b23b7da36f4cdad1206d1eb2d7efc",
+      "retained_sha256": "f7eb7f0c035e806b4ab06a7f1c71e7938638ec66914f74689d8a6d3b0ca04fbb"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_32_prefill_CUDA_EVENT_review02.log",
+      "path": "h200_32_prefill_CUDA_EVENT_review02.log.gz",
+      "source_sha256": "39062fe9e1fb90635e724a035f49a14802f7bdd0139d1d9ebc0ef0010074ce51",
+      "retained_sha256": "f177f37d62ab026dfd0aaa6d54c240e9306bed3137c87996383df036a6092421"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/summary.json",
+      "path": "h200_32_prefill_kernel_only_model_summary.json",
+      "source_sha256": "d5e513946fa92331c1679d6145eb5a6a6a85436cb123289fe4b6585aea6f6864",
+      "retained_sha256": "d5e513946fa92331c1679d6145eb5a6a6a85436cb123289fe4b6585aea6f6864"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_32_prefill_kernel_only01.log",
+      "path": "h200_32_prefill_kernel_only01.log.gz",
+      "source_sha256": "62c64d0e52d08b2599afe413352605fa95edf82ca8cb981f437a1f83b3eb01ca",
+      "retained_sha256": "816398f7d48fcf336d3472169875c0982360040d9507588c18d3a8cecf4737de"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_32_prefill_KERNEL_ONLY_review02.log",
+      "path": "h200_32_prefill_KERNEL_ONLY_review02.log.gz",
+      "source_sha256": "a58fd432174be9fdb1b888912f6cb8f98387460ab4139009ec1931107b4e6fdd",
+      "retained_sha256": "dd33fb0b2162b8e30b32f775846d9ff9cbf2d62249279940daa8e68344f8697b"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/summary.json",
+      "path": "h200_32_decode_kernel_only_model_summary.json",
+      "source_sha256": "eac8ddf6ddde7c71b6a2846cf81d2ad5e070c7bb17d78aee93bd24c175afaccc",
+      "retained_sha256": "eac8ddf6ddde7c71b6a2846cf81d2ad5e070c7bb17d78aee93bd24c175afaccc"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_32_decode_kernel_only01.log",
+      "path": "h200_32_decode_kernel_only01.log.gz",
+      "source_sha256": "f67d176dcd94dab22edc0d13cd166c9a7f7bb6ac8a6f25c341e6961ea82bcff5",
+      "retained_sha256": "d50060e7c82b478e2edaaf71f4b2bb83b53f185140c04ac08439d2f1edc9e290"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_32_decode_kernel_only_review02.log",
+      "path": "h200_32_decode_kernel_only_review02.log.gz",
+      "source_sha256": "0ddf6740e7a3773e2b18da492de1ad48913a4a42ff3d33c94d5eb3defb23f62d",
+      "retained_sha256": "2d5b935db7e7f73f4a8989d3d81ded22b7c727361a1f72803827523c63516ee2"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/CUDA_EVENT/summary.json",
+      "path": "h200_64_prefill_cuda_event_model_summary.json",
+      "source_sha256": "767bac1c5da02b1527c2937a971f06e64242fdb1c453c50e7c1e38992d41c967",
+      "retained_sha256": "767bac1c5da02b1527c2937a971f06e64242fdb1c453c50e7c1e38992d41c967"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_64_prefill_cuda_event01.log",
+      "path": "h200_64_prefill_cuda_event01.log.gz",
+      "source_sha256": "1bbcefc226ab2a90be5c4a70904e87045bef7d9e420c793b4a819350de12e8ff",
+      "retained_sha256": "9b9e8ac0cb9d88e5a593cd50636a88979abed28d72fcb97af315c19dcda8fe32"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_64_prefill_CUDA_EVENT_review02.log",
+      "path": "h200_64_prefill_CUDA_EVENT_review02.log.gz",
+      "source_sha256": "f3256ee2d24de893f29aa2ac778ce9605bea4dd48912e7d964dd67c64fe23ec5",
+      "retained_sha256": "0e81a45c3f174b5110e9c7afc7de5d0be2efcaf4706a4b9e744dbf48b49ec9a4"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/summary.json",
+      "path": "h200_64_prefill_kernel_only_model_summary.json",
+      "source_sha256": "1c927559900e8ab5042b4f399d5c4ac1b0fe642b3e4b1fe722c99fa05e00e2a4",
+      "retained_sha256": "1c927559900e8ab5042b4f399d5c4ac1b0fe642b3e4b1fe722c99fa05e00e2a4"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_64_prefill_kernel_only01.log",
+      "path": "h200_64_prefill_kernel_only01.log.gz",
+      "source_sha256": "ef20f8367ea699798abb60d73b694a11063e52acdfdda303c3e231af8ee5bc9d",
+      "retained_sha256": "32354d7738af513bdc5f5bc3dcbd62e951cff9e228b644af5c0ae0ba90414aa2"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_64_prefill_KERNEL_ONLY_review02.log",
+      "path": "h200_64_prefill_KERNEL_ONLY_review02.log.gz",
+      "source_sha256": "a708feecbe1ba035fe48366cb581a7026ea1305ac9a7cd66f531bbb7b69503f6",
+      "retained_sha256": "a5c4e1a4ad1fa8f7bab212b1e3761354f8f82f07eb43100eaeca20cd537282f1"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/decode/KERNEL_ONLY/summary.json",
+      "path": "h200_64_decode_kernel_only_model_summary.json",
+      "source_sha256": "2f1dac68ab657fe8cca9e80e2bd3ce930fd3323d9a2ec3b42bbf6aebda2a6276",
+      "retained_sha256": "2f1dac68ab657fe8cca9e80e2bd3ce930fd3323d9a2ec3b42bbf6aebda2a6276"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_64_decode_kernel_only01.log",
+      "path": "h200_64_decode_kernel_only01.log.gz",
+      "source_sha256": "ac044d8e8717f3fddc30f53ac70085037cf7fa947bd5ed8ee26ce0ff331eea49",
+      "retained_sha256": "5fd301f27ecdf27ee9f57413cf8a6521e9c77619f082cca1b6830bc26b2ac4ef"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/h200_64_decode_kernel_only_review02.log",
+      "path": "h200_64_decode_kernel_only_review02.log.gz",
+      "source_sha256": "712b3f603dbe7efd2afb6921a70df8a24c702924f912de390f076d60ea2a3297",
+      "retained_sha256": "6b84f89406bfa3fed804f6dfc1f314dc32ce85a8b7ea12dcb32b7fb1f1df31e6"
+    }
+  ],
+  "aggregate": {
+    "status": "PASS",
+    "reviews": 6,
+    "total_rows": 2310,
+    "qualified_rows": 2219,
+    "qualified_supported_rows": 2205,
+    "maximum_qualified_relative_error": 0.07347795661301613,
+    "fresh_gate_partitions": 39,
+    "unchanged_estimator_partitions": 99,
+    "kernel_count_mismatches": 0,
+    "findings": 0
+  },
+  "original_or_candidate_fits_repeated": false,
+  "model_predictions_repeated": false,
+  "support_queries_repeated": false
+}

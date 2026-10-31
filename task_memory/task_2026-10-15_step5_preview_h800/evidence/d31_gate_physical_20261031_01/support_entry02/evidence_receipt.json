@@ -1,0 +1,46 @@
+{
+  "status": "COMMAND_RELOCATION_VERIFIED",
+  "failed_support_queries": 0,
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support01/h200_64/state01.json",
+      "path": "state01.json",
+      "source_sha256": "b4a5a59daaa333ab8a92136b82be731ff2a931eddea7432817ce60f379af2b93",
+      "retained_sha256": "b4a5a59daaa333ab8a92136b82be731ff2a931eddea7432817ce60f379af2b93"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support01/h200_64/coverage01.log",
+      "path": "coverage01.log.gz",
+      "source_sha256": "421703d4f0272aef26e69222665a041ae666dbd27c7a7a1d86ff589329eed09b",
+      "retained_sha256": "aaaabdb93603df583fb7cdb70d74f0f7e88f631328f455a5569f86fbd7784a80"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/support_command_failure01.json",
+      "path": "support_command_failure01.json",
+      "source_sha256": "218f0389fe2ef9ef70f0af378551a6dcb6acbf6fd798c616869fb97176d2d011",
+      "retained_sha256": "218f0389fe2ef9ef70f0af378551a6dcb6acbf6fd798c616869fb97176d2d011"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/run_support01.py",
+      "path": "run_support01.py.gz",
+      "source_sha256": "bee41765d9659bd1dabec40cddd17206ebb0e55819544f22ba285748d6ff057e",
+      "retained_sha256": "24490bdc4654fe44c36d7155702895f3eeaa230e50ef30375d07d4df182343d3"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/run_support02.py",
+      "path": "run_support02.py.gz",
+      "source_sha256": "88aa67d8d28147efdf29a14b6e18e52399646cc5074edde7e5120f6914ce3bc4",
+      "retained_sha256": "de9fe6f6d9d8feec82dc0de2da464f77501c81e50509cd725213e9e8eb7030b0"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/coverage_entry02.py",
+      "path": "coverage_entry02.py.gz",
+      "source_sha256": "79528ee7d556cd67ac40266fa01799c9b783d25614933969ec07488e29baab14",
+      "retained_sha256": "206e628bbeef579fdd2df2c56f663dfcff681e0a4030f2c69e481004ae214da6"
+    }
+  ],
+  "original_inventory_preserved": true,
+  "original_core_preserved": true,
+  "all_other_inventory_arguments_identical": true,
+  "support_result_pending": true
+}

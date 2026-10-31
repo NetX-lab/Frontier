@@ -1,0 +1,402 @@
+{
+  "status": "PASS",
+  "case": "h200_64",
+  "role": "prefill",
+  "method": "CUDA_EVENT",
+  "finished_at_utc": "2026-10-31T15:00:03.378441+00:00",
+  "heldout_rows": 168,
+  "qualified_heldout_rows": 141,
+  "supported_qualified_heldout_rows": 137,
+  "unpaired_heldout_rows": 0,
+  "count_mismatches": 0,
+  "maximum_qualified_relative_error": 0.07150439003194765,
+  "qualified_rejected_rows": 27,
+  "fresh_gate_partitions": 2,
+  "exact_unchanged_partitions": 5,
+  "all_predicted_count_mismatches": 0,
+  "domain_counts": {
+    "rejected": 30,
+    "inside": 138
+  },
+  "transitions": [
+    {
+      "previous": "inside",
+      "candidate": "inside",
+      "rows": 138
+    },
+    {
+      "previous": "rejected",
+      "candidate": "rejected",
+      "rows": 30
+    }
+  ],
+  "operators": {
+    "moe_gating_linear": {
+      "rows": 16,
+      "qualified": 4,
+      "qualified_supported": 4,
+      "maximum_relative_error": 0.00666804064284209,
+      "witness": {
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "native_binding": "{\"backend\":\"DEEPGEMM\",\"defer_input_quant\":false,\"experts_class\":\"DeepGemmExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":\"float8_e4m3fn\",\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4},\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"source_scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4}}}",
+        "gathered_physical_rows": "6131",
+        "moe_layer_ids": "3-87",
+        "moe_input_id": "h200_64_prefill_00004_heldout_source_order",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "actual_ms": "0.5134880244731903",
+        "predicted_ms": "0.5169119834899902",
+        "absolute_error_ms": "0.0034239590167999268",
+        "relative_error": "0.00666804064284209",
+        "actual_kernel_count": "2.0",
+        "predicted_kernel_count": "2.0",
+        "observation_cv": "0.0024443300671993123",
+        "launch_kind": "source_local"
+      }
+    },
+    "moe_gating_routing_topk": {
+      "rows": 16,
+      "qualified": 4,
+      "qualified_supported": 4,
+      "maximum_relative_error": 0.07150439003194765,
+      "witness": {
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "native_binding": "{\"backend\":\"DEEPGEMM\",\"defer_input_quant\":false,\"experts_class\":\"DeepGemmExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":\"float8_e4m3fn\",\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4},\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"source_scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4}}}",
+        "gathered_physical_rows": "6131",
+        "moe_layer_ids": "3-87",
+        "moe_input_id": "h200_64_prefill_00004_heldout_source_order",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "actual_ms": "0.04520000144839287",
+        "predicted_ms": "0.04843199998140335",
+        "absolute_error_ms": "0.003231998533010483",
+        "relative_error": "0.07150439003194765",
+        "actual_kernel_count": "12.0",
+        "predicted_kernel_count": "12.0",
+        "observation_cv": "0.009593813900788787",
+        "launch_kind": "source_local"
+      }
+    },
+    "moe_input_quantize": {
+      "rows": 8,
+      "qualified": 6,
+      "qualified_supported": 2,
+      "maximum_relative_error": 0.006016325760384152,
+      "witness": {
+        "method": "CUDA_EVENT",
+        "operator": "moe_input_quantize",
+        "native_binding": "{\"backend\":\"DEEPGEMM\",\"defer_input_quant\":false,\"experts_class\":\"DeepGemmExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":\"float8_e4m3fn\",\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4},\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"source_scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4}}}",
+        "gathered_physical_rows": "6131",
+        "moe_layer_ids": "3-87",
+        "moe_input_id": "h200_64_prefill_00004_heldout_source_order",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "actual_ms": "0.03723200038075447",
+        "predicted_ms": "0.037456000223755836",
+        "absolute_error_ms": "0.00022399984300136566",
+        "relative_error": "0.006016325760384152",
+        "actual_kernel_count": "1.0",
+        "predicted_kernel_count": "1.0",
+        "observation_cv": "0.005526015474083221",
+        "launch_kind": "source_local"
+      }
+    },
+    "moe_grouped_gemm": {
+      "rows": 128,
+      "qualified": 127,
+      "qualified_supported": 127,
+      "maximum_relative_error": 0.008554410340378142,
+      "witness": {
+        "method": "CUDA_EVENT",
+        "operator": "moe_grouped_gemm",
+        "native_binding": "{\"backend\":\"TRITON\",\"defer_input_quant\":false,\"experts_class\":\"TritonExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":null,\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"bfloat16\",\"element_size\":2},\"scale_layout\":null,\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"bfloat16\",\"element_size\":2},\"source_scale_layout\":null}}",
+        "gathered_physical_rows": "6131",
+        "moe_layer_ids": "88-90",
+        "moe_input_id": "h200_64_prefill_00004_heldout_source_order",
+        "moe_frame_scope": "dp_gathered",
+        "moe_source_lane_id": "0",
+        "moe_ep_rank": "1.0",
+        "actual_ms": "0.4203680008649826",
+        "predicted_ms": "0.4239640012383461",
+        "absolute_error_ms": "0.003596000373363495",
+        "relative_error": "0.008554410340378142",
+        "actual_kernel_count": "6.0",
+        "predicted_kernel_count": "6.0",
+        "observation_cv": "0.0031314150039590547",
+        "launch_kind": "active"
+      }
+    }
+  },
+  "cache_checks": [
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "width": 6131,
+      "gate": true,
+      "previous_hash": "b7e38ddd",
+      "candidate_hash": "d366ab50",
+      "previous_count_hash": "68eb9d7c",
+      "candidate_count_hash": "e2f004b5",
+      "expected_features": [
+        "num_tokens"
+      ],
+      "original_sha256": "df8cf2a252201d634a05256d11b3a3db2c5dd4365079cb95ea8803dfe43f8633",
+      "candidate_sha256": "ac6b2da962e80e683c2eab697771c980913b4059b5290570a08ad6274b7e07e6",
+      "exact_seed_reuse": false
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 6131,
+      "gate": false,
+      "previous_hash": "23f0b441",
+      "candidate_hash": "23f0b441",
+      "previous_count_hash": "878a016d",
+      "candidate_count_hash": "878a016d",
+      "expected_features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "original_sha256": "0636920755e246fec6c2e9a533f62bbc21cd91f67562db3fb9b5c4ee528f080c",
+      "candidate_sha256": "233b397e3ef8887ba672a99acf8e7a4b4d5604244d8ff831c0fa57a917d111aa",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 6131,
+      "gate": false,
+      "previous_hash": "4bac57a7",
+      "candidate_hash": "4bac57a7",
+      "previous_count_hash": "e5b4a4a5",
+      "candidate_count_hash": "e5b4a4a5",
+      "expected_features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "original_sha256": "fa819032bdb89b1f6577c40104c425b54d25e5187fc33ae253739b81b8b5b112",
+      "candidate_sha256": "2432af37ad564abca4beaa59023302ce29926f14ed7ee63126ab25acc130a1bd",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 6131,
+      "gate": false,
+      "previous_hash": "020fbe14",
+      "candidate_hash": "020fbe14",
+      "previous_count_hash": "7d9b9fc1",
+      "candidate_count_hash": "7d9b9fc1",
+      "expected_features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "original_sha256": "c94403fda74b1989819d295274bd19702040169d3c3a8f38b3467dfb87402b8d",
+      "candidate_sha256": "ada7ab0ed3cf7de1de25a81d148c94e62f51d70960a343001ef6da6ef8d8d7aa",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "width": 6131,
+      "gate": true,
+      "previous_hash": "4c43b0e4",
+      "candidate_hash": "eb190e01",
+      "previous_count_hash": "616e656d",
+      "candidate_count_hash": "40d8936e",
+      "expected_features": [
+        "num_tokens"
+      ],
+      "original_sha256": "73738d37788d5a5621cb6f034cb5f4435c678339c2d4b769589908c792d541ad",
+      "candidate_sha256": "cc93348e5746b6b40606dadb27c1eb9882e6562080047bf30bbda5f0cc120dbf",
+      "exact_seed_reuse": false
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "width": 6131,
+      "gate": false,
+      "previous_hash": "bf6ba53a",
+      "candidate_hash": "bf6ba53a",
+      "previous_count_hash": "cc327c3d",
+      "candidate_count_hash": "cc327c3d",
+      "expected_features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "original_sha256": "9ddb96dfacd0c74f297baf4d449f4d57861ce17bb893b79bd2fc3d49a0181e74",
+      "candidate_sha256": "0b8fcc06f727e55f1cc594262ca0cfb3e79c586df203627aa75b5693ce588936",
+      "exact_seed_reuse": true
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "width": 6131,
+      "gate": false,
+      "previous_hash": "fc69ff5f",
+      "candidate_hash": "fc69ff5f",
+      "previous_count_hash": "e5a99b37",
+      "candidate_count_hash": "e5a99b37",
+      "expected_features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "original_sha256": "b12dfef2aca106e2d1a09467d8015f16d25f7c0a97a6b5d5819a510a984c845f",
+      "candidate_sha256": "599834ca6511013095958b8f7070292de7beabd37f559d068241e08c1e5cf509",
+      "exact_seed_reuse": true
+    }
+  ],
+  "state_checks": [
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 6131,
+      "source": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/analysis01/CUDA_EVENT/cache/moe_gating_routing_topk_23f0b441.pkl",
+      "source_sha256": "224d5bfc86603e3180051d8e4c66e05d639cdb4849571464ab5e514513fc905d",
+      "recorded_source_sha256": "224d5bfc86603e3180051d8e4c66e05d639cdb4849571464ab5e514513fc905d",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 6131,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_input_quantize_4bac57a7.pkl",
+      "source_sha256": "fa819032bdb89b1f6577c40104c425b54d25e5187fc33ae253739b81b8b5b112",
+      "recorded_source_sha256": "fa819032bdb89b1f6577c40104c425b54d25e5187fc33ae253739b81b8b5b112",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1883
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1883
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 6131,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_020fbe14.pkl",
+      "source_sha256": "c94403fda74b1989819d295274bd19702040169d3c3a8f38b3467dfb87402b8d",
+      "recorded_source_sha256": "c94403fda74b1989819d295274bd19702040169d3c3a8f38b3467dfb87402b8d",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4690
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4690
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "width": 6131,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_bf6ba53a.pkl",
+      "source_sha256": "9ddb96dfacd0c74f297baf4d449f4d57861ce17bb893b79bd2fc3d49a0181e74",
+      "recorded_source_sha256": "9ddb96dfacd0c74f297baf4d449f4d57861ce17bb893b79bd2fc3d49a0181e74",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "duration_bytes_identical": false
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "width": 6131,
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_fc69ff5f.pkl",
+      "source_sha256": "b12dfef2aca106e2d1a09467d8015f16d25f7c0a97a6b5d5819a510a984c845f",
+      "recorded_source_sha256": "b12dfef2aca106e2d1a09467d8015f16d25f7c0a97a6b5d5819a510a984c845f",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4689
+      },
+      "copied_source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4689
+      },
+      "duration_bytes_identical": false
+    }
+  ],
+  "cache_byte_invariance_applicable": false,
+  "cache_byte_invariance_reason": "Runtime recreates physical/support metadata and atomically reserializes unchanged loaded duration models; complete estimator and source states must remain equal.",
+  "source_receipt_sha256": "580c9f0926e8e5ad967a519da6737b8b48f39598869a47aa656d1a23792ab99d",
+  "issues": [],
+  "command": [
+    "/data/ycfeng/tmp/d31_gate_physical_20261031_01/review_saved_candidate02.py",
+    "h200_64",
+    "prefill",
+    "CUDA_EVENT"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "python": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "candidate_summary": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/CUDA_EVENT/summary.json",
+  "candidate_summary_sha256": "767bac1c5da02b1527c2937a971f06e64242fdb1c453c50e7c1e38992d41c967",
+  "candidate_heldout_sha256": "5926ac857871de4ec760e2db5b8bde09fd030c00b4207c89e7f3b69d61f33d92",
+  "baseline_summary_sha256": "0680c74ccd52a63e7e4b5636e2deccf7cb17fa62802b7f5ab0ef8a718326043c",
+  "baseline_heldout_sha256": "5926ac857871de4ec760e2db5b8bde09fd030c00b4207c89e7f3b69d61f33d92",
+  "model_fitting_executed": false,
+  "model_prediction_executed": false,
+  "support_queries_executed": false,
+  "raw_csv_read": false,
+  "heldout_rows_promoted": false,
+  "routing_admission": false,
+  "e2e_admission": false
+}

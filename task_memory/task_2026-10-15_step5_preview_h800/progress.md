@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Close six candidate numerical/state reviews and launch corrected exact-path support consumers. |
 | 2026-10-31 | Complete existing gate fidelity, diagnose reserialized duration bytes and clear four finished pytest directories. |
 | 2026-10-31 | Complete gate code/review, original DECODE saved audits and start six seeded candidates plus default fidelity. |
 | 2026-10-31 | Resume both original qualified fits; archive the reviewed width64 support regression and prepare source-feature design review. |
@@ -301,6 +302,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## All six gate candidates reviewed; support generation02 running — 2026-10-31
+
+- completed — Sole candidate supervisor2595878 ends15:03:57Z; no fit restarts. Review02 passes all six saved packages:2310rows,2219qualified,2205supported-qualified,max7.347796%,count mismatch0. Thirty-nine new gate duration/count partitions and99 unchanged complete estimator/source states are verified; old actual/CV/identity/prediction fields and91rejections remain. Current Codex session performs this saved-result review, without claiming an independent external reviewer.
+- completed — H20032 DECODE738/738,max4.543968%; H20064 DECODE1138/1145,max7.347796%. Three newly supported gate outcomes are the only outcome changes. Fidelity remains77/77 and519/519; evidence/report updated.
+- completed — First H20064 support fails before queries on its one relocated collective-CSV path. Both DP2/DP4 original/candidate CSV SHAs match; every other argument is identical. Preserve failed state/log. New coverage_entry02 binds only that exact relocation and keeps the original command equality rule; frozen code/inventory are unchanged.
+- in-progress — Original support02 H20032 supervisor3046545/child3046640/session88796 and H20064 supervisor3046626/child3046645/session25262 are Running. State/logs under `/data/ycfeng/tmp/d31_gate_physical_20261031_01/support02/`; no new fitting, inventory replay or GPU run. Each writes original query evidence then complete-group transitions, comparing stored old booleans instead of running old gate models through the new schema.
+- next — Collect both original support results and saved transitions -> compatible inputs/actual position coverage -> routing review -> cleanG/E. Source96/PREFILL/L2 and all closed diagnostics stay explicit.
 
 ## Candidate gate fidelity and saved-cache diagnosis — 2026-10-31
 
