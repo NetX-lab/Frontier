@@ -1,0 +1,100 @@
+{
+  "status": "PASS_NORMAL_INITIALIZATION_ONLY",
+  "case": "h200_64",
+  "observed_at_utc": "2026-10-31T19:37:36.690046+00:00",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "normal_exit_code": 0,
+  "normal_status": "COMPLETE",
+  "normal_finished_at_utc": "2026-10-31T19:25:40.840752+00:00",
+  "completed_calls": 318,
+  "seeded_cache_load_calls": 301,
+  "missing_key_fit_calls": 17,
+  "seeded_keys_refit": 0,
+  "seeded_model_files": 146,
+  "loaded_seed_names": 146,
+  "created_model_files": 163,
+  "registered_roles": [
+    "prefill",
+    "decode"
+  ],
+  "command_differences": [
+    {
+      "index": 118,
+      "flag": "--metrics_config_output_dir",
+      "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/metrics",
+      "recovered": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/metrics"
+    },
+    {
+      "index": 120,
+      "flag": "--metrics_config_cache_dir",
+      "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/cache",
+      "recovered": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/cache"
+    }
+  ],
+  "actual_observer_started": true,
+  "observer_pid": 2852301,
+  "observer_started_at_utc": "2026-10-31T19:25:41.435051+00:00",
+  "observer_entry_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "runtime_snapshot_is_prefix": true,
+  "simulator_initialization_complete": false,
+  "canonical_position_schedule_coverage": false,
+  "routing_admission": false,
+  "new_e2e_result": false,
+  "observations_by_role_method": {
+    "prefill:CUDA_EVENT": 32,
+    "prefill:KERNEL_ONLY": 48,
+    "decode:KERNEL_ONLY": 238
+  },
+  "retained": [
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/state01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/normal_state01.json",
+      "bytes": 21595,
+      "sha256": "ee279b8657f2b9be142d90cbb82a24b77839dbf32bc7285b520c39f29524a6eb"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/command.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/normal_command01.json",
+      "bytes": 6538,
+      "sha256": "9ee5a9fa1e95c651377c71a9b8db884b9cc4dee780c0c94e92998b74979cfd1d"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/fit_calls.jsonl",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/fit_calls01.jsonl",
+      "bytes": 167966,
+      "sha256": "0b22fc67b130977ae61afeec95085ddb8932caf844bb0a0a157dbe950f42b3e3"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/seed_receipt01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/seed_receipt01.json",
+      "bytes": 65274,
+      "sha256": "c694e94489004dd89e68f002d357bc4b62601353ce4a738af602b513e628e88a"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02.log",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/normal_init02.log",
+      "bytes": 355990,
+      "sha256": "a569805072df89c757d3d2a56f429297cef1e9e7ba8d00e574f9b48f6354c91d"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/predictor_options02.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/predictor_options02.json",
+      "bytes": 1297,
+      "sha256": "6fba230decfe6227b98063b34b2263c834547b83ce2d39d0cb423fec66033df7"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/command.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/original_normal_command01.json",
+      "bytes": 6546,
+      "sha256": "af4eb9d53609abd9f773c3988d4b9d45f4e4b73e89431d85474a04b40ac2f8f2"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/recovery01/observer_binding01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/observer_binding01.json",
+      "bytes": 523,
+      "sha256": "cd2c9f0d343d317e8e51d51289a962c6bd19ac5a5d44ff8ec9e381e54750ffb4"
+    }
+  ],
+  "cache_files_copied_to_git": false,
+  "limitation": "Normal initialization does not establish Simulator initialization or complete position coverage."
+}

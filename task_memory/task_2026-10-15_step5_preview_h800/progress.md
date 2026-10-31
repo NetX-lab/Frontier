@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Accept independently reviewed H20064 normal completion; retain the automatic observer and running H20032 recovery. |
 | 2026-11-01 | Verify both real recovery launches and exact seed consumption; retain the sole per-case launchers for terminal/runtime collection. |
 | 2026-11-01 | Verify the sole launch-evidence P2 correction with nine affected direct checks; normal recovery execution follows. |
 | 2026-11-01 | Preserve original timeout/consumer terminal results and exact completed pickle inventories; prepare recovery without replaying completed fits. |
@@ -309,6 +310,15 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## H20064 normal completion independently accepted; automatic observer continues — 2026-11-01
+
+- completed — H20064 normal reaches actual exit 0 and COMPLETE at 2026-10-31T19:25:40.840752Z / November 1, 03:25:40 HKT. All 318 records are retained: 301 exact seed loads and 17 unseeded fits, zero seeded refit, 146 original seed names plus 17 new model keys, 163 final files, registered prefill/decode roles. The exact capture command is `timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_init_recovery_20261101_01/capture_normal_result01.py h200_64`, with `ulimit -Sv 31457280`; it copies evidence only and does not run a model or Simulator. Packet: `evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/`.
+- completed — Independent Codex reviewer James accepts NORMAL INITIALIZATION ONLY, no actionable findings. Review confirms exact options, original names/SHAs, only metrics/cache command destination changes, and automatic unchanged observer release after actual success. The reviewer does not repeat accepted implementation, tests, numerical fits or fidelity. Review source and current snapshots are copied with matching SHA into `normal_consumed01/` under the same evidence root.
+- in-progress — Original H20064 launcher 1614717/tool 63789 started observer 2852301 via timeout 2852300; no manual observer or duplicate process was started. At 03:45:12 HKT, 138 complete actual cache-load records are present; saved state checkpoints every 20 and reports 120. Simulator initialization is unfinished, forward/operator/position calls are zero, and no first rejection or recording failure is recorded.
+- in-progress — Original H20032 launcher 1614718/tool 58151 and initializer 1614771 remain active. At the same snapshot, 337 calls are complete: 306 seed loads and 31 missing-key fits, seeded refit 0; the 32nd estimator creation is unfinished. No actual normal terminal result or observer release exists for H20032 at this boundary.
+- completed — Previously requested parallel cleanup05 is consumed without another scan: newly introduced recovery fixtures have no obsolete payload at least 64 MiB, 0 deletions, 0 allocated bytes freed, 0 uploads. Preserve active inputs, caches and evidence. Receipt retained in `normal_consumed01/cleanup05_receipt01.json`.
+- next — Consume H20032 actual normal result and the existing automatic observers; then resolve compatible-input gaps from actual demand, complete position coverage, obtain routing review, and rerun clean G/E. All 19/10 balanced missing keys, whole-frame CV exclusions, full physical timing scope, PREFILL/source96/L2 and BF16 live11 limits remain. No new G/E: G w01_q2 stays 8/14 at 10%; E 14/14 is exploratory. D31.10 remains mandatory.
 
 ## Two exact-cache recoveries launched; real seed consumption verified — 2026-11-01
 

@@ -4,11 +4,12 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Accept independently reviewed H20064 normal completion; retain the automatic observer and running H20032 recovery. |
 | 2026-11-01 | Verify real141/146 seed copies and initial76/80 cache loads after the two accepted recovery starts. |
 | 2026-11-01 | Close the sole P2 launch-evidence defect with nine affected direct checks; preserve the original review and sources. |
 | 2026-11-01 | Preserve actual exit124 results, completed exact cache inventories and failed original consumer; prepare conditional recovery. |
 
-Both original exact-config initializers timed out before COMPLETE. Their completed cache files are retained for normal exact-key recovery. Actual recovered manager completion and Simulator execution remain pending. No new G/E result, routing admission or timing publication follows from this record.
+Both original exact-config initializers timed out before COMPLETE. Their completed cache files are retained. H20064 exact-cache recovery now has actual exit 0 and COMPLETE, independently accepted for normal initialization only. H20032 normal completion and actual Simulator coverage remain pending. No new G/E result, routing admission or timing publication follows from this record.
 
 ## Original results
 
@@ -71,6 +72,34 @@ env PYTHONPATH=/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-202610
 ```
 
 The two7200s child stages use the same interpreter and inherited limits. Actual initializers verify141/146 seed files with exact original names/SHA/sizes. Command comparison finds only two changed output/cache destinations; options/inputs/trace remain identical. Actual `/proc` memory limit is32212254720bytes and all four thread variables are1. The first76/80 observed completed calls are seed loads, with zero estimator creation/refit. PASS for this observed prefix and launch evidence; full normal exit/COMPLETE and actual Simulator remain pending. Selected evidence, source paths and exact inspection time are in `launched01/launch_snapshot01.json`; live states own subsequent outcomes. No additional consumer/observer is launched manually.
+
+## H20064 actual normal completion and independent result review
+
+H20064 normal completes at 2026-10-31T19:25:40.840752Z / November 1, 2026, 03:25:40 HKT, with actual exit 0 recorded by the sole launcher. Expected result is exit 0, COMPLETE, registered prefill/decode roles and no seeded refit. Actual result: PASS NORMAL INITIALIZATION ONLY.
+
+| Check | Expected | Actual | Result |
+| --- | --- | --- | --- |
+| Normal terminal result | Actual exit 0 and COMPLETE | Exit 0; normal_initialization_complete true | PASS |
+| Exact seed reuse | Original completed keys loaded without estimator creation | 301 seed loads; 146 original names; zero seeded refit | PASS |
+| Missing keys | Normal production fit only for unseeded keys | 17 fits, 17 new names; 163 total final files | PASS |
+| Configuration binding | Only metrics/cache destinations change | Two argv differences; options and inputs unchanged | PASS |
+| Observer release | Sole launcher starts unchanged observer after real success | Launcher 1614717 starts observer 2852301 via timeout 2852300 | PASS |
+| Independent result review | Evidence consistent within its claimed scope | James: ACCEPTED, no actionable findings | PASS |
+| Actual Simulator / position coverage | Complete initialization and full demand evidence | Still initializing at the recorded snapshot; no forward calls | PENDING |
+| H20032 normal result | Actual exit 0 and COMPLETE | Still RUNNING at the recorded snapshot | PENDING |
+
+Evidence capture uses the existing `capture_normal_result01.py h200_64`, from the main worktree, runtime Python 3.10.6, `ulimit -Sv 31457280` and `timeout 60s`. Capture exits 0; it reads the complete normal records and copies selected evidence without fitting or simulating. Exact command:
+
+```bash
+ulimit -Sv 31457280
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B   /data/ycfeng/tmp/d31_init_recovery_20261101_01/capture_normal_result01.py h200_64
+```
+
+Do not repeat this capture: its retained destination already exists. Packet is `evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/`. Independent reviewer James inspects the complete retained packet, original terminal/accepted launch bindings and unchanged observer identity, using bounded standard-library reads. No model/cache rehash scan, initialization, Simulator, tests or implementation review is repeated. Review is `normal_consumed01/review_normal_complete01.md` under the same evidence root.
+
+At 2026-10-31T19:45:12.903772Z / November 1, 03:45:12 HKT, H20064 observer records 138 complete cache loads (saved state 120), zero forward/operator/position calls, no rejection and no recording failure. The observer saves state every 20 loads; the difference is expected. H20032 records 337 completed calls, 306 seed loads and 31 missing-key fits, zero seeded refit, with its 32nd estimator creation in progress. Its launcher has no normal exit or observer start. Snapshot: `normal_consumed01/live_snapshot01.json`. Neither prefix establishes full Simulator coverage.
+
+The consumed cleanup05 receipt reports no obsolete recovery fixture payload at least 64 MiB: 0 deletions, 0 allocated bytes freed, 0 uploads. It is retained without rescanning earlier sparse logs or empty joblib directories.
 
 ## Limits and next action
 

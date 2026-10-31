@@ -1,0 +1,174 @@
+{
+  "operation": "D31 cleanup05 bounded obsolete-fixture audit",
+  "timestamp_utc": "2026-10-31T18:36:00.044636+00:00",
+  "status": "COMPLETE",
+  "threshold_bytes": 67108864,
+  "audit_runs": 1,
+  "limits": {
+    "virtual_memory_kib": 31457280,
+    "timeout_seconds": 60,
+    "elapsed_seconds": 0.475
+  },
+  "allocation_method": "Unique inode st_blocks * 512; directory blocks included; symbolic links not followed. Logical bytes sum regular file st_size.",
+  "inspected_paths": [
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification01",
+      "regular_files": 26,
+      "directories": 26,
+      "logical_bytes": 21632,
+      "allocated_bytes": 110592,
+      "largest_regular_file": {
+        "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification01/launch_success/run_recovery_init01.py",
+        "logical_bytes": 9136,
+        "allocated_bytes": 12288
+      },
+      "large_regular_files": 0,
+      "active_references": [],
+      "ownership_evidence": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery01.py:15",
+      "task_ownership_confirmed": true,
+      "eligible_for_deletion": false,
+      "eligibility_reason": "Task-owned verification fixtures are below the 64 MiB threshold; all files and evidence retained."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification02",
+      "regular_files": 29,
+      "directories": 27,
+      "logical_bytes": 22996,
+      "allocated_bytes": 118784,
+      "largest_regular_file": {
+        "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification02/launch_success/run_recovery_init01.py",
+        "logical_bytes": 9136,
+        "allocated_bytes": 12288
+      },
+      "large_regular_files": 0,
+      "active_references": [],
+      "ownership_evidence": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery02.py:15",
+      "task_ownership_confirmed": true,
+      "eligible_for_deletion": false,
+      "eligibility_reason": "Task-owned verification fixtures are below the 64 MiB threshold; all files and evidence retained."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification03",
+      "regular_files": 63,
+      "directories": 54,
+      "logical_bytes": 86378,
+      "allocated_bytes": 270336,
+      "largest_regular_file": {
+        "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification03/launch_runtime_failure/run_recovery_init01.py",
+        "logical_bytes": 9136,
+        "allocated_bytes": 12288
+      },
+      "large_regular_files": 0,
+      "active_references": [],
+      "ownership_evidence": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery03.py:15",
+      "task_ownership_confirmed": true,
+      "eligible_for_deletion": false,
+      "eligibility_reason": "Task-owned verification fixtures are below the 64 MiB threshold; all files and evidence retained."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification04",
+      "regular_files": 56,
+      "directories": 42,
+      "logical_bytes": 101515,
+      "allocated_bytes": 249856,
+      "largest_regular_file": {
+        "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification04/launch_log_failure/run_recovery_init01.py",
+        "logical_bytes": 9136,
+        "allocated_bytes": 12288
+      },
+      "large_regular_files": 0,
+      "active_references": [],
+      "ownership_evidence": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery04.py:15",
+      "task_ownership_confirmed": true,
+      "eligible_for_deletion": false,
+      "eligibility_reason": "Task-owned verification fixtures are below the 64 MiB threshold; all files and evidence retained."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/joblib",
+      "regular_files": 0,
+      "directories": 1,
+      "logical_bytes": 0,
+      "allocated_bytes": 0,
+      "largest_regular_file": null,
+      "large_regular_files": 0,
+      "active_references": [],
+      "task_ownership_confirmed": true,
+      "preservation_reason": "Real recovery joblib directory for a protected active initializer.",
+      "associated_initializer_pid": 1614771,
+      "eligible_for_deletion": false,
+      "eligibility_reason": "Real recovery joblib directory for a protected active initializer."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/joblib",
+      "regular_files": 0,
+      "directories": 1,
+      "logical_bytes": 0,
+      "allocated_bytes": 0,
+      "largest_regular_file": null,
+      "large_regular_files": 0,
+      "active_references": [],
+      "task_ownership_confirmed": true,
+      "preservation_reason": "Real recovery joblib directory for a protected active initializer.",
+      "associated_initializer_pid": 1614770,
+      "eligible_for_deletion": false,
+      "eligibility_reason": "Real recovery joblib directory for a protected active initializer."
+    }
+  ],
+  "process_use_audit": {
+    "methods": [
+      "cmdline",
+      "environment path values",
+      "cwd",
+      "root",
+      "fd",
+      "mmap"
+    ],
+    "processes_examined": 455,
+    "file_descriptors_examined": 11365,
+    "access_denied": 549,
+    "truncated_reads": 0,
+    "protected_real_processes_observed": [
+      {
+        "pid": 1614717,
+        "case": "h200_64",
+        "role": "launcher",
+        "alive": true
+      },
+      {
+        "pid": 1614718,
+        "case": "h200_32",
+        "role": "launcher",
+        "alive": true
+      },
+      {
+        "pid": 1614770,
+        "case": "h200_64",
+        "role": "initializer",
+        "alive": true
+      },
+      {
+        "pid": 1614771,
+        "case": "h200_32",
+        "role": "initializer",
+        "alive": true
+      }
+    ]
+  },
+  "large_payloads": [],
+  "fixture_roots_at_or_above_threshold": [],
+  "errors_or_unfollowed_links": [],
+  "deletions": [],
+  "deleted_files": 0,
+  "allocated_bytes_freed": 0,
+  "uploads": 0,
+  "scope_self_check": {
+    "status": "PASS",
+    "evidence": "Explicit bounded worker request, requirements.md:119-129, handoff_prompt.md:17-25, and this single scoped audit.",
+    "result": "Preserved live real recovery paths and retained evidence. No original joblib inspection, old-log scan, repository edits, Git action, GPU action, or archival.",
+    "next_action": "Stop cleanup after the receipt when no eligible large fixture payload exists."
+  },
+  "python": {
+    "executable": "/usr/bin/python3",
+    "version": "3.10.6"
+  }
+}

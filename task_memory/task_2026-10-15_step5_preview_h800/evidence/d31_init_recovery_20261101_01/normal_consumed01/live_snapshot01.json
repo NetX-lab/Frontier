@@ -1,0 +1,79 @@
+{
+  "observed_at_utc": "2026-10-31T19:45:12.903772+00:00",
+  "cases": {
+    "h200_64": {
+      "normal": {
+        "status": "COMPLETE",
+        "pid": 1614770,
+        "finished_at_utc": "2026-10-31T19:25:40.840752+00:00",
+        "completed_fit_calls": 318,
+        "seeded_cache_load_calls": 301,
+        "missing_key_fit_calls": 17,
+        "seeded_keys_refit": 0,
+        "estimator_fits_started": 17,
+        "normal_initialization_complete": true
+      },
+      "launcher": {
+        "status": "RUNTIME_RUNNING",
+        "pid": 1614717,
+        "normal_exit_code": 0,
+        "runtime_started": true,
+        "runtime_exit_code": null,
+        "runtime_timeout_pid": 2852300
+      },
+      "complete_record_count": 318,
+      "runtime": {
+        "status": "RUNNING",
+        "pid": 2852301,
+        "cache_load_calls": 120,
+        "simulator_initialization_complete": false,
+        "runtime_complete": false,
+        "observed_forward_groups": 0,
+        "successful_position_calls": 0,
+        "successful_operator_calls": 0,
+        "first_rejection": null,
+        "recording_failures": [],
+        "canonical_position_schedule_coverage": false
+      },
+      "actual_cache_load_record_count": 138
+    },
+    "h200_32": {
+      "normal": {
+        "status": "RUNNING",
+        "pid": 1614771,
+        "finished_at_utc": null,
+        "completed_fit_calls": 337,
+        "seeded_cache_load_calls": 306,
+        "missing_key_fit_calls": 31,
+        "seeded_keys_refit": 0,
+        "estimator_fits_started": 32,
+        "normal_initialization_complete": false
+      },
+      "launcher": {
+        "status": "INITIALIZER_RUNNING",
+        "pid": 1614718,
+        "normal_exit_code": null,
+        "runtime_started": false,
+        "runtime_exit_code": null,
+        "runtime_timeout_pid": null
+      },
+      "complete_record_count": 337
+    }
+  },
+  "retained": [
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/review_normal_complete01.md",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_consumed01/review_normal_complete01.md",
+      "bytes": 5662,
+      "sha256": "07796228f2e3e77a7a32c22459294da1c60df1e6015d08f4b0e5e71d79b62950"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/cleanup05_receipt01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_consumed01/cleanup05_receipt01.json",
+      "bytes": 6497,
+      "sha256": "569b110f9ff10562412446755456d918591171eaeb7574ebb7fc0478c80dd709"
+    }
+  ],
+  "new_g_e": false,
+  "duplicate_process_started": false
+}
