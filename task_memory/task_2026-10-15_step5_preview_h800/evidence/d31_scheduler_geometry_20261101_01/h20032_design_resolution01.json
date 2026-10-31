@@ -1,0 +1,14 @@
+{
+  "recorded_at_utc": "2026-10-31T22:31:35.216656+00:00",
+  "reviewer": "Epicurus / OpenAI Codex",
+  "findings": {
+    "F001": "Corrected exact top-k identifier",
+    "F002": "Separated observed router evidence from linear-operator analogy"
+  },
+  "input_plan_status": "ACCEPTED_AFTER_DOCUMENTATION_FIXES",
+  "diagnostic_execution": "DEFER",
+  "production_supplement": "WITHHELD",
+  "constructor_gap": "UNRESOLVED",
+  "additional_independent_review_required": false,
+  "models_or_datasets_reaudited": false
+}

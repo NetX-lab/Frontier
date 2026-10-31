@@ -1,0 +1,33 @@
+{
+  "recorded_at_utc": "2026-10-31T22:28:37.049999+00:00",
+  "source": "/data/ycfeng/tmp/d31_scheduler_geometry_20261101_01/h20032_source_supplement_design01.md",
+  "source_sha256": "8cbe04e8e6e44c0046c7ebbe86a5b5c59439193188e042bc662eaf3fa373b5cb",
+  "maintained_design": "task_memory/task_2026-10-15_step5_preview_h800/design_2026-11-01_item2b_h20032_source_input.md",
+  "local_nsys_path": null,
+  "local_opt_nvidia_exists": false,
+  "local_cuda_cupti_directory_exists": false,
+  "worker_nsys_or_cupti_version_verified": false,
+  "all_context_capture_mechanism_verified": false,
+  "native_profiler_coexistence_verified": false,
+  "public_documentation_read": "Initial web.run returned no usable content. Bounded curl fetched both official NVIDIA pages successfully with exit0; documentation is not a verification of the pinned worker.",
+  "scope": "Local exact-path capability check only. No driver/runtime changes, new GPU submission, old diagnostic rerun or producer output admission.",
+  "next_action": "Consume independent input-plan/design review; keep measurement conditional and preserve existing H20064 runtime.",
+  "updated_at_utc": "2026-10-31T22:30:31.268473+00:00",
+  "official_sources": [
+    {
+      "url": "https://docs.nvidia.com/nsight-systems/UserGuide/index.html",
+      "section": "CUDA trace scope; GPU Context Switch",
+      "finding": "System-wide CUDA tracing is limited to same-user CUDA processes started after collection begins. GPU context-switch records cover broader contexts, with IDs/timestamp precision dependent on privileges; those records are not a complete foreign kernel/memory activity trace.",
+      "local_read_artifact": "/data/ycfeng/tmp/d31_scheduler_geometry_20261101_01/nsys_user_guide.html",
+      "sha256": "a1a39c40a403c28633fd164222d38a74afaeacd869f3234ad151ffd1559545f4"
+    },
+    {
+      "url": "https://docs.nvidia.com/cupti/release-notes/release-notes.html",
+      "section": "Updates in CUDA 13.2",
+      "finding": "Multiple activity subscribers are introduced as beta through new V2 APIs. This does not establish coexistence for the pinned native profiler/runtime.",
+      "local_read_artifact": "/data/ycfeng/tmp/d31_scheduler_geometry_20261101_01/cupti_release_notes.html",
+      "sha256": "ed85f7aa2269cb41c99c265d20b2a4369b6ba6f5e3d7d5bec6935a81bb5caef0"
+    }
+  ],
+  "disposition": "No execution-ready all-context observation is established. Preserve the H20032 input gap and do not start a profiler infrastructure campaign or unchanged retry."
+}

@@ -316,6 +316,14 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## H20032 source-input design accepted; unsupported observation deferred — 2026-11-01
+
+- completed — Feynman delivers the exact missing native cohort plan; Epicurus ordinary Codex review accepts replacement of the selected incomplete cohort. F001 fixes `moe_gating_routing_topk`; F002 separates actual router single-kernel evidence from the linear-operator analogy. Parent applied both with focused document checks; no second review or source/dataset rerun. Report: test_report_2026-11-01_item2b_h20032_source_input.md.
+- completed — Finite capability check finds no execution-ready complete all-context GPU observation. Local nsys absent; locked worker tools/version/coexistence unknown. Official documentation was read successfully, but does not establish this exact observable. Diagnostic DEFER, production source supplement WITHHELD. No additional tool-building, weaker substitute or identical retry; no new GPU allocated.
+- in-progress — Existing corrected H20064 Frontier runtime tool20575/PID2082454 stays alive. At22:30:42Z /06:30:42HKT it has120actual cache-load records, one thread, no constructor completion or first rejection. Exact original cache and observer are unchanged. Do not start another run or normal initializer.
+- verified status — At2026-10-31T22:33:21Z /November1 06:33:21HKT, the original PID2082454 is alive with134 completed cache-load lines; constructor/position completion and first rejection are still absent. Snapshot: evidence/d31_scheduler_geometry_20261101_01/runtime_status_20261101_01.json. No actual tool exit is claimed.
+- next — Consume the existing runtime's actual result. H20032 compatible source inputs remain unresolved; full actual position coverage and routing review still precede cleanG/E. CurrentG8/14,E14/14exploratory unchanged. Both completed review agents are closed.
+
 ## Verified scheduler committed; sole corrected H20064 runtime started — 2026-11-01
 
 - completed — Main branch commit89eb7307 contains the three reviewed source/regression files and current D31 records/evidence only. Main files match clean77b1cbac. Other-session files remain unstaged. Raw log/patch whitespace is preserved; source and maintained-document check passes.
