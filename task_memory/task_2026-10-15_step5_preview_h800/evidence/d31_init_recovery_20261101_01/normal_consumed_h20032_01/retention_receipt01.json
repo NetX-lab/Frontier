@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "retained": [
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/review_normal_complete_h200_32_01.md",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_consumed_h20032_01/review_normal_complete_h200_32_01.md",
+      "bytes": 5427,
+      "sha256": "7e9746bf863b4a8684c3969789db86e5e4fc221068178944011742009e27ff7c"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/cleanup06_receipt01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_consumed_h20032_01/cleanup06_receipt01.json",
+      "bytes": 23512,
+      "sha256": "a692236705754f18d6850885e54c30d24e8e46c4e52783b86107e2cd70f89775"
+    }
+  ],
+  "scope": "New H20032 result review and delta cleanup receipt only; no active cache/input copy or change."
+}

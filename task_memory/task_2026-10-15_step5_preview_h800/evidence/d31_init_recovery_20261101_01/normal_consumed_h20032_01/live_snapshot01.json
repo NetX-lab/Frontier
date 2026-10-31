@@ -1,0 +1,112 @@
+{
+  "observed_at_utc": "2026-10-31T20:11:29.613798+00:00",
+  "cases": {
+    "h200_32": {
+      "normal": {
+        "status": "COMPLETE",
+        "pid": 1614771,
+        "finished_at_utc": "2026-10-31T20:04:31.778099+00:00",
+        "completed_fit_calls": 382,
+        "seeded_cache_load_calls": 336,
+        "missing_key_fit_calls": 46,
+        "seeded_keys_refit": 0,
+        "canonical_position_schedule_coverage": false,
+        "entry_sha256": "4c64e7edab81ae4a2d1b24816b5fc1bafaf28eb1a2a37caa59e1473e080aea67"
+      },
+      "launcher": {
+        "status": "RUNTIME_RUNNING",
+        "pid": 1614718,
+        "normal_terminal_at_utc": "2026-10-31T20:04:32.487502+00:00",
+        "normal_exit_code": 0,
+        "runtime_started": true,
+        "runtime_started_at_utc": "2026-10-31T20:04:32.489136+00:00",
+        "runtime_timeout_pid": 3609447,
+        "runtime_exit_code": null,
+        "canonical_position_schedule_coverage": false,
+        "entry_sha256": "ec7d3a1b5efcea03f64ee7d5525425d5edfc7fab2734a1be84d108b4d84c8dcd"
+      },
+      "runtime": {
+        "status": "RUNNING",
+        "pid": 3609458,
+        "simulator_initialization_complete": false,
+        "runtime_complete": false,
+        "observed_forward_groups": 0,
+        "successful_position_calls": 0,
+        "successful_operator_calls": 0,
+        "cache_load_calls": 80,
+        "first_rejection": null,
+        "observation_verified": true,
+        "recording_failures": [],
+        "canonical_position_schedule_coverage": false,
+        "entry_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1"
+      },
+      "complete_runtime_cache_load_records": 94,
+      "last_complete_cache_load": {
+        "model_name": "step5_ffn_merge_kernel_count",
+        "model_hash": "a1522841",
+        "method": "KERNEL_ONLY",
+        "rows": 40,
+        "target": "time_stats.step5_ffn_merge.kernel_count",
+        "features": [
+          "num_tokens"
+        ],
+        "cluster": "decode"
+      },
+      "runtime_is_prefix": true
+    },
+    "h200_64": {
+      "normal": {
+        "status": "COMPLETE",
+        "pid": 1614770,
+        "finished_at_utc": "2026-10-31T19:25:40.840752+00:00",
+        "completed_fit_calls": 318,
+        "seeded_cache_load_calls": 301,
+        "missing_key_fit_calls": 17,
+        "seeded_keys_refit": 0,
+        "canonical_position_schedule_coverage": false,
+        "entry_sha256": "4c64e7edab81ae4a2d1b24816b5fc1bafaf28eb1a2a37caa59e1473e080aea67"
+      },
+      "launcher": {
+        "status": "RUNTIME_RUNNING",
+        "pid": 1614717,
+        "normal_terminal_at_utc": "2026-10-31T19:25:41.433704+00:00",
+        "normal_exit_code": 0,
+        "runtime_started": true,
+        "runtime_started_at_utc": "2026-10-31T19:25:41.435051+00:00",
+        "runtime_timeout_pid": 2852300,
+        "runtime_exit_code": null,
+        "canonical_position_schedule_coverage": false,
+        "entry_sha256": "ec7d3a1b5efcea03f64ee7d5525425d5edfc7fab2734a1be84d108b4d84c8dcd"
+      },
+      "runtime": {
+        "status": "RUNNING",
+        "pid": 2852301,
+        "simulator_initialization_complete": false,
+        "runtime_complete": false,
+        "observed_forward_groups": 0,
+        "successful_position_calls": 0,
+        "successful_operator_calls": 0,
+        "cache_load_calls": 240,
+        "first_rejection": null,
+        "observation_verified": true,
+        "recording_failures": [],
+        "canonical_position_schedule_coverage": false,
+        "entry_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1"
+      },
+      "complete_runtime_cache_load_records": 240,
+      "last_complete_cache_load": {
+        "model_name": "moe_gating_routing_topk_kernel_count",
+        "model_hash": "d05aa7c4",
+        "method": "KERNEL_ONLY",
+        "rows": 53,
+        "target": "time_stats.moe_gating_routing_topk.kernel_count",
+        "features": [
+          "num_tokens",
+          "live_routing_token_count"
+        ],
+        "cluster": "decode"
+      },
+      "runtime_is_prefix": true
+    }
+  }
+}

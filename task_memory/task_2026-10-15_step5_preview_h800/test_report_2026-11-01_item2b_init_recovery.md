@@ -4,12 +4,13 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Accept independently reviewed H20032 normal completion; both unchanged automatic observers continue, with no new G/E result. |
 | 2026-11-01 | Accept independently reviewed H20064 normal completion; retain the automatic observer and running H20032 recovery. |
 | 2026-11-01 | Verify real141/146 seed copies and initial76/80 cache loads after the two accepted recovery starts. |
 | 2026-11-01 | Close the sole P2 launch-evidence defect with nine affected direct checks; preserve the original review and sources. |
 | 2026-11-01 | Preserve actual exit124 results, completed exact cache inventories and failed original consumer; prepare conditional recovery. |
 
-Both original exact-config initializers timed out before COMPLETE. Their completed cache files are retained. H20064 exact-cache recovery now has actual exit 0 and COMPLETE, independently accepted for normal initialization only. H20032 normal completion and actual Simulator coverage remain pending. No new G/E result, routing admission or timing publication follows from this record.
+Both original exact-config initializers timed out before COMPLETE. Their completed cache files are retained. Both H20064 and H20032 exact-cache recoveries now have actual exit 0 and COMPLETE, independently accepted for normal initialization only. Actual Simulator initialization and complete position coverage remain pending. No new G/E result, routing admission or timing publication follows from this record.
 
 ## Original results
 
@@ -100,6 +101,35 @@ Do not repeat this capture: its retained destination already exists. Packet is `
 At 2026-10-31T19:45:12.903772Z / November 1, 03:45:12 HKT, H20064 observer records 138 complete cache loads (saved state 120), zero forward/operator/position calls, no rejection and no recording failure. The observer saves state every 20 loads; the difference is expected. H20032 records 337 completed calls, 306 seed loads and 31 missing-key fits, zero seeded refit, with its 32nd estimator creation in progress. Its launcher has no normal exit or observer start. Snapshot: `normal_consumed01/live_snapshot01.json`. Neither prefix establishes full Simulator coverage.
 
 The consumed cleanup05 receipt reports no obsolete recovery fixture payload at least 64 MiB: 0 deletions, 0 allocated bytes freed, 0 uploads. It is retained without rescanning earlier sparse logs or empty joblib directories.
+
+## H20032 actual normal completion and independent result review
+
+H20032 normal completes at 2026-10-31T20:04:31.778099Z / November 1, 2026, 04:04:31 HKT. Sole launcher 1614718 records actual exit 0, then starts observer 3609458 through timeout 3609447 at 20:04:32.489136Z. Expected exit 0, COMPLETE, prefill/decode registration and zero seeded refit all pass. James independently accepts NORMAL INITIALIZATION ONLY with no actionable finding.
+
+| Check | Expected | Actual | Result |
+| --- | --- | --- | --- |
+| Normal terminal result | Actual exit 0 and COMPLETE | Exit 0; normal_initialization_complete true | PASS |
+| Exact seed reuse | Original keys loaded without estimator creation | 336 loads over all 141 original names; seeded refit 0 | PASS |
+| Missing-cache keys | Normal production fit only for unseeded keys | 46 fits and 46 new names; 187 final files | PASS |
+| Complete calls | State and retained JSONL agree | 382 = 336 + 46; PREFILL CE32/KO44, DECODE KO306 | PASS |
+| Configuration binding | Only metrics/cache destinations change | Two of 181 argv entries differ; options/inputs/trace unchanged | PASS |
+| Observer release | Unchanged observer starts after real success | Normal terminal 20:04:32.487502Z precedes Popen 20:04:32.489136Z | PASS |
+| Independent result review | No evidence contradiction within scope | James ACCEPTED, no actionable findings | PASS |
+| Actual Simulator / position coverage | Complete initialization and full demand evidence | Both observers still initializing at 04:11:29 HKT | PENDING |
+
+Exact evidence-only capture from the main worktree:
+
+```bash
+ulimit -Sv 31457280
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B \
+  /data/ycfeng/tmp/d31_init_recovery_20261101_01/capture_normal_result01.py h200_32
+```
+
+Runtime Python is 3.10.6/GCC11.3.0. Actual exit 0; packet is evidence/d31_init_recovery_20261101_01/normal_complete01/h200_32/. Neither completed case capture is repeated. The review, retention receipt and live snapshot are in normal_consumed_h20032_01/ under the same evidence root. At 2026-10-31T20:11:29.613798Z / November 1, 04:11:29 HKT, H20032/H20064 have 94/240 complete actual cache-load records, saved checkpoints 80/240, and zero forward/operator/position calls, first rejections or recording failures. The reviewer inspected the earlier immutable H20032 captured prefix with 60 saved cache loads; the later snapshot supplies progress, not runtime acceptance.
+
+The 46 unseeded H20032 cache fits do not close the retained 19 H20032 / 10 H20064 profiling query gaps. Original timeout/consumer failures, whole-frame CV exclusions, full physical timing scope and other admission limits remain unchanged. Review used bounded standard-library reads and small-artifact SHA checks; no model/Simulator, fitting, tests, implementation rereview or cache-content rehash was performed. Existing 77/77 fidelity and 519/519 cache-name equality remain complete and were not repeated.
+
+Parallel cleanup06 is COMPLETE with zero obsolete new test files at least 64 MiB, zero deletions, allocated bytes freed or uploads. It inspected only metadata after the cleanup05 timestamp and protected active case files/cache/inputs. No old sparse logs or verification fixtures were rescanned. Exact receipt and scope limits are retained in normal_consumed_h20032_01/cleanup06_receipt01.json. No GPU or cloud operation occurred.
 
 ## Limits and next action
 

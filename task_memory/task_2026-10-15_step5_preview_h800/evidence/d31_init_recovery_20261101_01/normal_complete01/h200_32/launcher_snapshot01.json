@@ -1,0 +1,41 @@
+{
+  "status": "RUNTIME_RUNNING",
+  "case": "h200_32",
+  "pid": 1614718,
+  "started_at_utc": "2026-10-31T18:11:32.757607+00:00",
+  "purpose": "SOLE_RECOVERED_CASE_LAUNCHER",
+  "original_timeout_exit": 124,
+  "original_result_preserved": true,
+  "completed_original_estimators_restarted": false,
+  "normal_exit_code": 0,
+  "runtime_started": true,
+  "runtime_exit_code": null,
+  "routing_admission": false,
+  "canonical_position_schedule_coverage": false,
+  "entry_sha256": "ec7d3a1b5efcea03f64ee7d5525425d5edfc7fab2734a1be84d108b4d84c8dcd",
+  "normal_command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_init_recovery_20261101_01/run_recovery_init01.py",
+    "h200_32"
+  ],
+  "normal_entry_sha256": "4c64e7edab81ae4a2d1b24816b5fc1bafaf28eb1a2a37caa59e1473e080aea67",
+  "normal_timeout_pid": 1614769,
+  "normal_status": "COMPLETE",
+  "normal_terminal_at_utc": "2026-10-31T20:04:32.487502+00:00",
+  "runtime_command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_init_recovery_20261101_01/observe_recovery01.py",
+    "h200_32"
+  ],
+  "bootstrap_sha256": "0d944875b156eb4fc6d2746436039cba750349b864228151ed0039216cf0acc0",
+  "runtime_timeout_pid": 3609447,
+  "runtime_started_at_utc": "2026-10-31T20:04:32.489136+00:00"
+}

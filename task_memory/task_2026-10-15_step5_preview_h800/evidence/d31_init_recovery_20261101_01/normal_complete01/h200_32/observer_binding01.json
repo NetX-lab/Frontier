@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "original_observer": "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py",
+  "original_observer_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "bindings": {
+    "ROOT": "/data/ycfeng/tmp/d31_init_recovery_20261101_01",
+    "INPUT_ROOT": "/data/ycfeng/tmp/d31_init_recovery_20261101_01"
+  },
+  "original_entry_modified": false,
+  "normal_exit_code": 0,
+  "normal_result_sha256": "d102a9f11cf80731c20691c494cba2cd6d251dd18e1f49022cd386978b95e3b3"
+}

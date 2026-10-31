@@ -1,0 +1,995 @@
+{
+  "status": "PASS",
+  "original_exit_code": 124,
+  "original_cache_preserved": true,
+  "copied_files": 141,
+  "copies": [
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/final_residual_af7df73e.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/final_residual_af7df73e.pkl",
+      "name": "final_residual_af7df73e.pkl",
+      "sha256": "938fefc708c55beda3c579217e4f385f979ce0e4bc9c0ef0c15a0159b9d6385a",
+      "bytes": 936709
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/final_residual_c9e9c55f.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/final_residual_c9e9c55f.pkl",
+      "name": "final_residual_c9e9c55f.pkl",
+      "sha256": "ccf9bdfe2219cfa6bfa561fc865a4265bb1e3a1a9cc7877f64fe09dac11e70f0",
+      "bytes": 980231
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/final_residual_kernel_count_8770b933.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/final_residual_kernel_count_8770b933.pkl",
+      "name": "final_residual_kernel_count_8770b933.pkl",
+      "sha256": "d2a2829160a3713924a1ece18641b4058367d681acf0d26bea9342efa0bf2c79",
+      "bytes": 184974
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/input_cast_2887d8d5.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/input_cast_2887d8d5.pkl",
+      "name": "input_cast_2887d8d5.pkl",
+      "sha256": "8576596c28af5b4f2e4686d870645f2839fda8f01b6e98a593255a2fad6c6bf6",
+      "bytes": 958706
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/input_cast_aa1e4e4d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/input_cast_aa1e4e4d.pkl",
+      "name": "input_cast_aa1e4e4d.pkl",
+      "sha256": "aeb711c7da9ffe05882ea645a414d3386763ce514ea449c5ce5d3fdd9a51246f",
+      "bytes": 658057
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/input_cast_kernel_count_423e0111.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/input_cast_kernel_count_423e0111.pkl",
+      "name": "input_cast_kernel_count_423e0111.pkl",
+      "sha256": "ecf9106b3d46fb535e1296b07c0bf1bc7de9766e1b2fbb271839de8955545fc9",
+      "bytes": 184914
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/input_layernorm_5a5ee2af.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/input_layernorm_5a5ee2af.pkl",
+      "name": "input_layernorm_5a5ee2af.pkl",
+      "sha256": "ac3af52f5e1901e86805ccf65f3c807f9b39c9317a31ecf26e708456de59ee8e",
+      "bytes": 1714241
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/input_layernorm_6ee897fa.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/input_layernorm_6ee897fa.pkl",
+      "name": "input_layernorm_6ee897fa.pkl",
+      "sha256": "af5b65c299fd8be5630d18fb9801c096b83954cf11db287f46bb0845efca291d",
+      "bytes": 995811
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/input_layernorm_kernel_count_9e22b3e3.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/input_layernorm_kernel_count_9e22b3e3.pkl",
+      "name": "input_layernorm_kernel_count_9e22b3e3.pkl",
+      "sha256": "d64d9e97fcd096e673ab3fe2c9ecca6b2389d2a40b331575d540796bfcea32a5",
+      "bytes": 184570
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/mlp_act_8711c17a.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/mlp_act_8711c17a.pkl",
+      "name": "mlp_act_8711c17a.pkl",
+      "sha256": "3d8ed0c61c2cc7635c6962c23445639d9afe158ce55a7b7c93564d7f1f4b953d",
+      "bytes": 870503
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/mlp_act_d345b6ae.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/mlp_act_d345b6ae.pkl",
+      "name": "mlp_act_d345b6ae.pkl",
+      "sha256": "a9bd95ba3f05c3e4b6b1fdb7da04d4eeb7387601b3eb87bf85ad456ac2d9f23b",
+      "bytes": 824583
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/mlp_act_kernel_count_27a5a961.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/mlp_act_kernel_count_27a5a961.pkl",
+      "name": "mlp_act_kernel_count_27a5a961.pkl",
+      "sha256": "72253681140c4421bfeeb90ec8b4d0eb82fef2d1d291bdd156422f8365f853c5",
+      "bytes": 184873
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/mlp_down_proj_3708270d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/mlp_down_proj_3708270d.pkl",
+      "name": "mlp_down_proj_3708270d.pkl",
+      "sha256": "e5a8b2490aeb21e93472e3ad244b67b6dd530f746cd0eacb719cc8012374e385",
+      "bytes": 1003782
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/mlp_down_proj_dee8afda.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/mlp_down_proj_dee8afda.pkl",
+      "name": "mlp_down_proj_dee8afda.pkl",
+      "sha256": "76c474f13217e43164bb1667c50f4cb7bf704b83d71e790485cd9e3129b27e15",
+      "bytes": 616427
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/mlp_down_proj_kernel_count_1f80c431.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/mlp_down_proj_kernel_count_1f80c431.pkl",
+      "name": "mlp_down_proj_kernel_count_1f80c431.pkl",
+      "sha256": "b9a6561e535f7b6ccd74810d346a9fe14557c93e1c59375994c6813400e100fd",
+      "bytes": 184909
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/mlp_up_proj_4aadb57a.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/mlp_up_proj_4aadb57a.pkl",
+      "name": "mlp_up_proj_4aadb57a.pkl",
+      "sha256": "646aa5a22fb2cc26eee6d0516557bde825af74d60839c0e7169ffe17fc321a17",
+      "bytes": 1407719
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/mlp_up_proj_da0ef301.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/mlp_up_proj_da0ef301.pkl",
+      "name": "mlp_up_proj_da0ef301.pkl",
+      "sha256": "80abe7061b8dc89fcece64f772af4ec8888f4d99b84d8e234edcbcdb8aa82752",
+      "bytes": 1021482
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/mlp_up_proj_kernel_count_445e3b0a.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/mlp_up_proj_kernel_count_445e3b0a.pkl",
+      "name": "mlp_up_proj_kernel_count_445e3b0a.pkl",
+      "sha256": "f98825e9c64505b754113282709db04dc764eec64dc528410dfcab685620fd01",
+      "bytes": 371888
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_103bc429.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_103bc429.pkl",
+      "name": "moe_gating_linear_103bc429.pkl",
+      "sha256": "195db3c4da866b4a3253cfb62331a46c0c97131956075de5ac6a445106cd3623",
+      "bytes": 325182
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_1f9e1f3f.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_1f9e1f3f.pkl",
+      "name": "moe_gating_linear_1f9e1f3f.pkl",
+      "sha256": "8cac1751a7bb62e74c46db93dd18015f632ade0479fcebcaa646dd30b44dcd5c",
+      "bytes": 568293
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_214dfa1d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_214dfa1d.pkl",
+      "name": "moe_gating_linear_214dfa1d.pkl",
+      "sha256": "ea339d303d16875947a5b5871c371f2f24a696a98e7d4c9fdc86028eb118e5ed",
+      "bytes": 569056
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_22479c41.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_22479c41.pkl",
+      "name": "moe_gating_linear_22479c41.pkl",
+      "sha256": "5dbfc432d93247bcefee353477a045906dafaa499114e151c4bda70366e13c75",
+      "bytes": 568439
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_22ec04fd.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_22ec04fd.pkl",
+      "name": "moe_gating_linear_22ec04fd.pkl",
+      "sha256": "44959b9ba31c1d80946731ba46d2ad8b6d6eeb97f17ad9c49ab3a7df3a5ea0da",
+      "bytes": 328420
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_259fd3f4.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_259fd3f4.pkl",
+      "name": "moe_gating_linear_259fd3f4.pkl",
+      "sha256": "41e614d94b55d7899b908f396f031686ffc4bf57d99de13b7e1ca26f1e28f745",
+      "bytes": 588805
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_3c78c1dc.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_3c78c1dc.pkl",
+      "name": "moe_gating_linear_3c78c1dc.pkl",
+      "sha256": "c3c1f29f04bac830215e26ea1be9b935814616152242135f781aa106917179f0",
+      "bytes": 459572
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_451a4e45.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_451a4e45.pkl",
+      "name": "moe_gating_linear_451a4e45.pkl",
+      "sha256": "d1267b40a159441572381c703b2b08ce8bc5adbd5c35457f62991247c7960413",
+      "bytes": 417769
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_5b8e097d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_5b8e097d.pkl",
+      "name": "moe_gating_linear_5b8e097d.pkl",
+      "sha256": "18a35df2656b7f30bd352e81c7a0da81228d77cb377c76a4edfe99ce96e9ef15",
+      "bytes": 607781
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_6aa3a322.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_6aa3a322.pkl",
+      "name": "moe_gating_linear_6aa3a322.pkl",
+      "sha256": "ebd1d4689d875d36613b503e9cbe4d835f9a370cde54d61208223176c7e8ecc3",
+      "bytes": 426008
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_86e30ebc.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_86e30ebc.pkl",
+      "name": "moe_gating_linear_86e30ebc.pkl",
+      "sha256": "c3d2df3c49c78634fba2208ddb5b3400c93356bca30655d21ccad3c908cbbb76",
+      "bytes": 574780
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_ae71c854.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_ae71c854.pkl",
+      "name": "moe_gating_linear_ae71c854.pkl",
+      "sha256": "c77dc5687e66ba455f1570c65bb6762e7ce84f81dd0926ff0533b416a8e60d22",
+      "bytes": 541702
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_b0a1c0da.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_b0a1c0da.pkl",
+      "name": "moe_gating_linear_b0a1c0da.pkl",
+      "sha256": "347a16299877fa0a4dad0b307c503d2b37043244ac303e7040bdb5c6660cd24e",
+      "bytes": 328455
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_b0ab0384.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_b0ab0384.pkl",
+      "name": "moe_gating_linear_b0ab0384.pkl",
+      "sha256": "766fa3466bc8e079623c57e37d46a52f5f60223d973b2d753634a11f81faca43",
+      "bytes": 565136
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_0b228986.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_0b228986.pkl",
+      "name": "moe_gating_linear_kernel_count_0b228986.pkl",
+      "sha256": "628c1fc43b56b095410dbc5eccf7dd5f239d1abc407ef327d06374d2560ec25b",
+      "bytes": 156969
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_195a9278.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_195a9278.pkl",
+      "name": "moe_gating_linear_kernel_count_195a9278.pkl",
+      "sha256": "d5729c8c9cf89d963158f0ae816112038addd49dbf4d236693c140332f3cf4bc",
+      "bytes": 157533
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_30c4728f.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_30c4728f.pkl",
+      "name": "moe_gating_linear_kernel_count_30c4728f.pkl",
+      "sha256": "1818ddfce3eb6de5024daf20927b5acf77e2050d19bf10e62f32a2bc6064b2f9",
+      "bytes": 201739
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_3c0e9958.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_3c0e9958.pkl",
+      "name": "moe_gating_linear_kernel_count_3c0e9958.pkl",
+      "sha256": "7619e21a892cf2b46ed40e3afa009961277319c1f8c8ac936eab244f72677bc4",
+      "bytes": 157531
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_5943e7aa.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_5943e7aa.pkl",
+      "name": "moe_gating_linear_kernel_count_5943e7aa.pkl",
+      "sha256": "7b4dfdacf712a9b291877c4d3e314866c104e3931b8d807fcf02bb5751557986",
+      "bytes": 201739
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_7a9b8d21.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_7a9b8d21.pkl",
+      "name": "moe_gating_linear_kernel_count_7a9b8d21.pkl",
+      "sha256": "e278f38ed8cd743024eb31a5f31521c3d444875d7b5a0a17c01b60abe4b50f86",
+      "bytes": 201173
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_812dd15b.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_812dd15b.pkl",
+      "name": "moe_gating_linear_kernel_count_812dd15b.pkl",
+      "sha256": "6cbc1722daede1088e788dd6640e0f1c6140267dd37d147c43e731a392df287a",
+      "bytes": 201739
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_89035c8c.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_89035c8c.pkl",
+      "name": "moe_gating_linear_kernel_count_89035c8c.pkl",
+      "sha256": "b2d104e39d64477878ee08b0e4a20a1e69190442ce110ecd7d102dcd7ce256c5",
+      "bytes": 201739
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_906ce994.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_906ce994.pkl",
+      "name": "moe_gating_linear_kernel_count_906ce994.pkl",
+      "sha256": "d1580846b0d6c1550651fc32c0b84297c67d6deead0950053bd377ca386d58d5",
+      "bytes": 201737
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_a635486a.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_a635486a.pkl",
+      "name": "moe_gating_linear_kernel_count_a635486a.pkl",
+      "sha256": "05387754a74a9981a9ade80c31986f9ca3852f360c159cd84fc2a16e3f33f56a",
+      "bytes": 201739
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_c4d6139c.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_c4d6139c.pkl",
+      "name": "moe_gating_linear_kernel_count_c4d6139c.pkl",
+      "sha256": "a74e44d61bb246d991b963934a71fee995de22f090d49ccd77fa5fb5056927cb",
+      "bytes": 201173
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_c6040daa.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_c6040daa.pkl",
+      "name": "moe_gating_linear_kernel_count_c6040daa.pkl",
+      "sha256": "040d5d657d7543eca09901f5465f1a71dd2ca3dfbe958a1d968f75da92e107bf",
+      "bytes": 201739
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_de046e1f.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_de046e1f.pkl",
+      "name": "moe_gating_linear_kernel_count_de046e1f.pkl",
+      "sha256": "bf96fc952ef114b268efa753490336a0c29048e39424f5de0c07d27c3d257d21",
+      "bytes": 201737
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_e6ffac9d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_linear_kernel_count_e6ffac9d.pkl",
+      "name": "moe_gating_linear_kernel_count_e6ffac9d.pkl",
+      "sha256": "6786c376cf323f1101c720bf75c79196d2463d7f2e7f4386164bc69b41725b92",
+      "bytes": 201737
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_0bda02ab.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_0bda02ab.pkl",
+      "name": "moe_gating_routing_topk_0bda02ab.pkl",
+      "sha256": "43e9860e7b56dd17987f211918a96326ab29b80d87c76da3e0380c0d6adc2766",
+      "bytes": 586157
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_16eac7da.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_16eac7da.pkl",
+      "name": "moe_gating_routing_topk_16eac7da.pkl",
+      "sha256": "02c466f57ac90f840b7a974c94677d00cb41f24e3fddf306cf71e9d335255fe0",
+      "bytes": 1151738
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_329697df.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_329697df.pkl",
+      "name": "moe_gating_routing_topk_329697df.pkl",
+      "sha256": "c2dc5ab7c983da3a2c0c6f646f7e2e96f77abefe41bd8632a4e4bebed84b8e5d",
+      "bytes": 328469
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_42412440.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_42412440.pkl",
+      "name": "moe_gating_routing_topk_42412440.pkl",
+      "sha256": "00ac22c9254cdbaf346dbb5b05c2af2672dd68f6273c3867a86ca819af87f32d",
+      "bytes": 492712
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_4eeef600.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_4eeef600.pkl",
+      "name": "moe_gating_routing_topk_4eeef600.pkl",
+      "sha256": "e87264f0b048c942af4d397ca1bd74cbfea3208490ef2e31849f2d137cf5f2bd",
+      "bytes": 328504
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_70e1fbc1.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_70e1fbc1.pkl",
+      "name": "moe_gating_routing_topk_70e1fbc1.pkl",
+      "sha256": "16db683a13fa3299f6b322c99c967c221d33e74444b74a2c5b9c936160a845a5",
+      "bytes": 436215
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_7a8470c7.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_7a8470c7.pkl",
+      "name": "moe_gating_routing_topk_7a8470c7.pkl",
+      "sha256": "02eaf65aae6c017040270a8890902853ff7d76a7973a599c2573f2fd338fbf9e",
+      "bytes": 1184442
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_7f06166b.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_7f06166b.pkl",
+      "name": "moe_gating_routing_topk_7f06166b.pkl",
+      "sha256": "2266e02fce9c08a09da1dab22c30233ad8349a016493de9e26ec251f6b529935",
+      "bytes": 325231
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_bae67a24.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_bae67a24.pkl",
+      "name": "moe_gating_routing_topk_bae67a24.pkl",
+      "sha256": "e1fa4f6f89ba44706ac4233d14112b2f11a58f730513685d347570fde8197880",
+      "bytes": 635793
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_d5424a35.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_d5424a35.pkl",
+      "name": "moe_gating_routing_topk_d5424a35.pkl",
+      "sha256": "935ee89a565bba39d800e5fda69a349871902d0a04cdbaf04067add0a6fb94db",
+      "bytes": 428211
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_dd8cfb23.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_dd8cfb23.pkl",
+      "name": "moe_gating_routing_topk_dd8cfb23.pkl",
+      "sha256": "523d09f331abcd1ab743a54f619b37630ddf7ca4eaecd4844b1ede532e99cae5",
+      "bytes": 1361732
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_e109498c.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_e109498c.pkl",
+      "name": "moe_gating_routing_topk_e109498c.pkl",
+      "sha256": "6173d0766533af31c8de5410dc753e9449ade261604990ded1be293bcc9a3c2b",
+      "bytes": 1420008
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_e3a2f277.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_e3a2f277.pkl",
+      "name": "moe_gating_routing_topk_e3a2f277.pkl",
+      "sha256": "f89e1967da2e9bd491ce666153a24f7f5676f6e012f96b68939a8696f56a8ff2",
+      "bytes": 626454
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_1e3b8167.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_1e3b8167.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_1e3b8167.pkl",
+      "sha256": "c483bd1bbb0e52cf44337ea1aebce4ba99be4f3acee39751976a55bd5b7b0060",
+      "bytes": 201933
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_2991689b.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_2991689b.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_2991689b.pkl",
+      "sha256": "dc6a4234bc4484062e18bbe7d5dc9eb68a272fbfe3cf0992418dbe69b82ee7f2",
+      "bytes": 201815
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_48c7b622.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_48c7b622.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_48c7b622.pkl",
+      "sha256": "afcf060711ed1e4f7f40aead5dc9ae27cf6c982ba54641b8fd1d185a345085a1",
+      "bytes": 201844
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_91daa1f5.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_91daa1f5.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_91daa1f5.pkl",
+      "sha256": "e0a8b8bb3cb75bad975b9869d2986afcb476c3e43b443b5a9e4c32617d547e52",
+      "bytes": 202252
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_c6b28635.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_c6b28635.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_c6b28635.pkl",
+      "sha256": "1ba9eb3ed7a5ad885dee4439c2b4cf4717922dbd7740decf211c031574fb5640",
+      "bytes": 201251
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_cd3e0213.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_cd3e0213.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_cd3e0213.pkl",
+      "sha256": "8a2e43dac0a90e60d219d8c2e68c03523ef820162586649c9cb1ce8001018278",
+      "bytes": 157017
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_cf3a229c.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_cf3a229c.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_cf3a229c.pkl",
+      "sha256": "0c7484247d30abb79206208d535e6a398e5767123e1c4986e8d3ce2b2af3d41c",
+      "bytes": 202252
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_cfed0195.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_cfed0195.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_cfed0195.pkl",
+      "sha256": "2755503ddd4e26414611c21a6bf9ef3c3267b18a91e4e10f0973f01064768e0f",
+      "bytes": 202281
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_d82c47b2.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_d82c47b2.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_d82c47b2.pkl",
+      "sha256": "a169db0b87c8b9ce2bb85b12e23fa894e4d714c51f96dca98d93742621500429",
+      "bytes": 201846
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_e7d7138f.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_e7d7138f.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_e7d7138f.pkl",
+      "sha256": "503120a82e4558d364dab3b2462b51b3d0475d2094a4c244c3ab33c9bd6c03a8",
+      "bytes": 157581
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_edc16a88.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_edc16a88.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_edc16a88.pkl",
+      "sha256": "14968c33c214c068d41318f377dc0142653882158c3106632f403064dbfc108b",
+      "bytes": 202049
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_f8988d10.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_f8988d10.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_f8988d10.pkl",
+      "sha256": "6ac0d5aa2f88fbd733188d79c99443b3ca16cb079e7957259456b77ff6d87ed0",
+      "bytes": 157579
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_fb4e5a12.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_gating_routing_topk_kernel_count_fb4e5a12.pkl",
+      "name": "moe_gating_routing_topk_kernel_count_fb4e5a12.pkl",
+      "sha256": "f3f97698f34b8e56b3dcfe55ffe4cc88e766d99bddb23e3f9418b584e475fcb5",
+      "bytes": 201815
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_3143842e.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_3143842e.pkl",
+      "name": "moe_grouped_gemm_3143842e.pkl",
+      "sha256": "8a093a69e1129e86cad82030d725eb4e371616c2d54e4bb8ed9b5cbbefad6a77",
+      "bytes": 1042310
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_3803527e.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_3803527e.pkl",
+      "name": "moe_grouped_gemm_3803527e.pkl",
+      "sha256": "f1d2817c4dc5803fa52abb194924fd887a686ba3e04e057f65d3740bd9843ce9",
+      "bytes": 418253
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_3b595b0d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_3b595b0d.pkl",
+      "name": "moe_grouped_gemm_3b595b0d.pkl",
+      "sha256": "8b474499909118fa27991522619500467b0b9e24f89a5ccb31f41ba7fb2f2470",
+      "bytes": 3233147
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_5b8db508.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_5b8db508.pkl",
+      "name": "moe_grouped_gemm_5b8db508.pkl",
+      "sha256": "8251c6c3f6e4c3e23eb96a1eeb800531168e15328fcabac109d4cbfd420cac79",
+      "bytes": 1032422
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_7d25ddf0.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_7d25ddf0.pkl",
+      "name": "moe_grouped_gemm_7d25ddf0.pkl",
+      "sha256": "ff0427f6be227d3a875dd0d59e16c843934a118f6e053d2878b96ed1c1d71d69",
+      "bytes": 421525
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_80d45e0d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_80d45e0d.pkl",
+      "name": "moe_grouped_gemm_80d45e0d.pkl",
+      "sha256": "0834308adbd8aa05829a7451f058e5df2d9cb0e21b4f6812343e5fc4a6f0ed52",
+      "bytes": 991279
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_84371a55.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_84371a55.pkl",
+      "name": "moe_grouped_gemm_84371a55.pkl",
+      "sha256": "83f19e5e428faed5ce06bd7ff917f0f84bbdb98238c55bdcf8a489b9ea807bef",
+      "bytes": 629750
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_9906cf56.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_9906cf56.pkl",
+      "name": "moe_grouped_gemm_9906cf56.pkl",
+      "sha256": "db908e35a9f5d185a7f81a5ed3c2f83be328b60a0169169d1846485ad3b60df2",
+      "bytes": 566308
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_ac993ebb.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_ac993ebb.pkl",
+      "name": "moe_grouped_gemm_ac993ebb.pkl",
+      "sha256": "a6a5e211f204f82ecebc5017a26c9a65766725f3ec48c5c4829a746c8a773e08",
+      "bytes": 1443899
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_b2335b54.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_b2335b54.pkl",
+      "name": "moe_grouped_gemm_b2335b54.pkl",
+      "sha256": "006fc442c84117fc5e5730a28a989928f973b50389680742b50ce8f50d1dedc8",
+      "bytes": 2231649
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_bbf9dc6c.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_bbf9dc6c.pkl",
+      "name": "moe_grouped_gemm_bbf9dc6c.pkl",
+      "sha256": "b7e58471602f55d78e0b8da28c6dc4a3cbb725f0ea481e368793f45fcf4653ba",
+      "bytes": 6126126
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_cf8a7394.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_cf8a7394.pkl",
+      "name": "moe_grouped_gemm_cf8a7394.pkl",
+      "sha256": "ec5c21d154e08836527ee9a198da339d295770c856ed0a6fb7e0a1f53c573da0",
+      "bytes": 2344770
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_d148e000.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_d148e000.pkl",
+      "name": "moe_grouped_gemm_d148e000.pkl",
+      "sha256": "dfcc852defe19ed7964280363be1c44ae0ce0a7a531faad7001eee966257c34d",
+      "bytes": 696213
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_e3dfbdf1.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_e3dfbdf1.pkl",
+      "name": "moe_grouped_gemm_e3dfbdf1.pkl",
+      "sha256": "95b4840c0fc9d0ca54ea220585175cc90879996a48f640e76da6f10c7b40d227",
+      "bytes": 7253179
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_1587f691.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_1587f691.pkl",
+      "name": "moe_grouped_gemm_kernel_count_1587f691.pkl",
+      "sha256": "e5386b231104ce06b4947af6d761d499af324624cc52b1006a968b1ffaa5debd",
+      "bytes": 202056
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_2070e6de.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_2070e6de.pkl",
+      "name": "moe_grouped_gemm_kernel_count_2070e6de.pkl",
+      "sha256": "fb8c4158044794a727f5ab341760a169937cac4c59576a4dbb1a99806738ac9c",
+      "bytes": 229235
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_376f2f4d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_376f2f4d.pkl",
+      "name": "moe_grouped_gemm_kernel_count_376f2f4d.pkl",
+      "sha256": "7b780b2a10146028c3250dbe2547b2cdfa484248078d569d3c24b1b567caaed9",
+      "bytes": 203938
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_37a5182d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_37a5182d.pkl",
+      "name": "moe_grouped_gemm_kernel_count_37a5182d.pkl",
+      "sha256": "416311ff86292bfe7729193576b762655f5fc1ba6e1a3efb18880b857c395f30",
+      "bytes": 223208
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_40d98dfd.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_40d98dfd.pkl",
+      "name": "moe_grouped_gemm_kernel_count_40d98dfd.pkl",
+      "sha256": "8b56ce90b79a6b9f4e39a88ba37b6cbbf6abc9be01382d77c2765ec97a76982b",
+      "bytes": 205123
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_5573b3ab.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_5573b3ab.pkl",
+      "name": "moe_grouped_gemm_kernel_count_5573b3ab.pkl",
+      "sha256": "b0a479ba4895a7fb6b76f74962350d0bbf9f0ea30952c8afaf2688e623ef1275",
+      "bytes": 219533
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_73abe06b.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_73abe06b.pkl",
+      "name": "moe_grouped_gemm_kernel_count_73abe06b.pkl",
+      "sha256": "f6864edd4412329608acb669b33dbfe630c815f42d91ae1289fc00de64855485",
+      "bytes": 203938
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_93dbc605.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_93dbc605.pkl",
+      "name": "moe_grouped_gemm_kernel_count_93dbc605.pkl",
+      "sha256": "26be784be7ca45732ddc3a971d6790e5775a936e42065bed9c1bbd3081f4a68b",
+      "bytes": 202618
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_aae971d6.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_aae971d6.pkl",
+      "name": "moe_grouped_gemm_kernel_count_aae971d6.pkl",
+      "sha256": "f7bdf67ffc5670ad6dd1978bb8520db5bb773b66f8f3b05f945a3c061433a5ad",
+      "bytes": 208947
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_bd71fd95.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_bd71fd95.pkl",
+      "name": "moe_grouped_gemm_kernel_count_bd71fd95.pkl",
+      "sha256": "964c7204544d6c141a557f79449693138e16324c7baa68f2af3441774dedc3b3",
+      "bytes": 226295
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_d3ed0574.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_d3ed0574.pkl",
+      "name": "moe_grouped_gemm_kernel_count_d3ed0574.pkl",
+      "sha256": "da243f2181719e95a2cf023ba822bc51201154f62b422ed15a2e87fba66f3960",
+      "bytes": 203376
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_dcb20f7e.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_dcb20f7e.pkl",
+      "name": "moe_grouped_gemm_kernel_count_dcb20f7e.pkl",
+      "sha256": "6f160871357a41c9b8bd7879e8625618273de4eeba93c53caff0abb239d9ec4a",
+      "bytes": 202915
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_df3489f7.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_df3489f7.pkl",
+      "name": "moe_grouped_gemm_kernel_count_df3489f7.pkl",
+      "sha256": "e7b0d64726377e07885a407a06acaa35751f373e38aa0bca389b5459236259d1",
+      "bytes": 202353
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_f58dbaff.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_grouped_gemm_kernel_count_f58dbaff.pkl",
+      "name": "moe_grouped_gemm_kernel_count_f58dbaff.pkl",
+      "sha256": "571e3650e3dc8e7fd8493672153d4a96c2b9f2c2f281f53d69445c3731a1efa1",
+      "bytes": 236144
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_0193aaf1.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_0193aaf1.pkl",
+      "name": "moe_input_quantize_0193aaf1.pkl",
+      "sha256": "cb6c72f02026a6425b5bcb95e965d2fe8684aaccde74726441d9ba289dba7aa0",
+      "bytes": 492488
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_1855a513.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_1855a513.pkl",
+      "name": "moe_input_quantize_1855a513.pkl",
+      "sha256": "f0c1099106c076bf4ec301415a07f14b5c3dcddc8ddd8651f816e4e704ccd5b6",
+      "bytes": 328245
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_3774f5e9.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_3774f5e9.pkl",
+      "name": "moe_input_quantize_3774f5e9.pkl",
+      "sha256": "1614f17d209c02e68d66d3dce10e0d1e4c527e64cf64056b3dc65c716d1d89e4",
+      "bytes": 608219
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_66ba4565.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_66ba4565.pkl",
+      "name": "moe_input_quantize_66ba4565.pkl",
+      "sha256": "50bf627357163a62446a18b34ba160bc853f02c4cdb4e921a9584ce59beae039",
+      "bytes": 657272
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_78269868.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_78269868.pkl",
+      "name": "moe_input_quantize_78269868.pkl",
+      "sha256": "4e68ba30dbaad317aa3d185340e6893c3e507f6e1d4f295115cdfa3c53ba1d4e",
+      "bytes": 885506
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_a52f9726.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_a52f9726.pkl",
+      "name": "moe_input_quantize_a52f9726.pkl",
+      "sha256": "d4f5d02fa50ef0d80e78eb9d209f932d8c9f70f969f44c52e7b3f2116362d462",
+      "bytes": 1101007
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_b1dee5b7.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_b1dee5b7.pkl",
+      "name": "moe_input_quantize_b1dee5b7.pkl",
+      "sha256": "c945c9ee98e3a5c56bbfde3e3e667889ef425ce758f6693cafb8fc1ed2ab4944",
+      "bytes": 1616181
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_b417611f.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_b417611f.pkl",
+      "name": "moe_input_quantize_b417611f.pkl",
+      "sha256": "d9ffaa6d30a4f29bd681e759a109185155a4d83e82bab36c29b0faedaebf40d8",
+      "bytes": 585806
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_b49b10d7.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_b49b10d7.pkl",
+      "name": "moe_input_quantize_b49b10d7.pkl",
+      "sha256": "6d2103ca0c5c6b83715e644c97dde8e250f3baf7ca425999a11f53ff9303d144",
+      "bytes": 585933
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_bdce4ecc.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_bdce4ecc.pkl",
+      "name": "moe_input_quantize_bdce4ecc.pkl",
+      "sha256": "156316c88bbcc6ccb7bd4fc4e500ed72ccbf50e509757966e70b4c8de4ac3877",
+      "bytes": 328280
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_e3bff6d4.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_e3bff6d4.pkl",
+      "name": "moe_input_quantize_e3bff6d4.pkl",
+      "sha256": "7a05181a8d0fd90756719c877d7c83b3c8dd12663a2c8b66a9a1c192a70bfcd7",
+      "bytes": 784935
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_03c5f17b.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_03c5f17b.pkl",
+      "name": "moe_input_quantize_kernel_count_03c5f17b.pkl",
+      "sha256": "a5fef13bc6983a1b25063e025524859cb7cdddcf1f5869188ebc2509e521675f",
+      "bytes": 201703
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_06a92923.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_06a92923.pkl",
+      "name": "moe_input_quantize_kernel_count_06a92923.pkl",
+      "sha256": "c5fd290c097a433dff6187e17efa7d7411bcaa756f61e9f169841cd8d4b46d70",
+      "bytes": 157469
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_0f0f8478.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_0f0f8478.pkl",
+      "name": "moe_input_quantize_kernel_count_0f0f8478.pkl",
+      "sha256": "d2c5112974853529d5e7ada11d520b85650c935b46063167f4fba6681925729b",
+      "bytes": 202140
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_22e1c3fd.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_22e1c3fd.pkl",
+      "name": "moe_input_quantize_kernel_count_22e1c3fd.pkl",
+      "sha256": "b26601b5daa308e5e169b977777374d50e2b2bc5bfe6ba05ba1eef64ac335b3d",
+      "bytes": 201821
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_34e431ee.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_34e431ee.pkl",
+      "name": "moe_input_quantize_kernel_count_34e431ee.pkl",
+      "sha256": "761f34946e83f0901349e6117945754e0fe8b7fa5a8d654be90bb3bcbc73866b",
+      "bytes": 201732
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_5bf85c5e.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_5bf85c5e.pkl",
+      "name": "moe_input_quantize_kernel_count_5bf85c5e.pkl",
+      "sha256": "e7e9d8d2a05ae28967397139df31829990595f68215ad60b0c3919f49648c141",
+      "bytes": 201937
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_6786549d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_6786549d.pkl",
+      "name": "moe_input_quantize_kernel_count_6786549d.pkl",
+      "sha256": "6af9ebd2721fb48ee46ada17a4ca306f8b2622809c47dd26e9c00a591c1bcfd6",
+      "bytes": 201734
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_85ef1a0e.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_85ef1a0e.pkl",
+      "name": "moe_input_quantize_kernel_count_85ef1a0e.pkl",
+      "sha256": "c37263cc78b721e77c6c11ae0cb619434fd594362c962e83a0b807221ba24586",
+      "bytes": 157467
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_960d3592.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_960d3592.pkl",
+      "name": "moe_input_quantize_kernel_count_960d3592.pkl",
+      "sha256": "fe78f5c8270a623442450151c671ea63f1604119b576848d11e49b07ebcb753c",
+      "bytes": 202169
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_addf602c.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_addf602c.pkl",
+      "name": "moe_input_quantize_kernel_count_addf602c.pkl",
+      "sha256": "93f501c6e96aaec9f4c11e7dfa42cbf03cff9e60e4198187bbe5a664d9b915b4",
+      "bytes": 201703
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_c263a642.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/moe_input_quantize_kernel_count_c263a642.pkl",
+      "name": "moe_input_quantize_kernel_count_c263a642.pkl",
+      "sha256": "0c0815d6be31c59fa065ba48683130300c2167f3c8de5414208c6f80b2f28d2d",
+      "bytes": 202140
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/post_attention_layernorm_233f31ea.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/post_attention_layernorm_233f31ea.pkl",
+      "name": "post_attention_layernorm_233f31ea.pkl",
+      "sha256": "1738f8adf3ee8ccb359e91aa876a7aa6c8c354b627d5b891b2f26b29e3c20d54",
+      "bytes": 999463
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/post_attention_layernorm_7c24f599.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/post_attention_layernorm_7c24f599.pkl",
+      "name": "post_attention_layernorm_7c24f599.pkl",
+      "sha256": "6d46c0fc3acbaee04edf34b9b9b5d64984e438a24929ee6d6cc6836a7cf8942a",
+      "bytes": 2678563
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/post_attention_layernorm_kernel_count_35b9256f.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/post_attention_layernorm_kernel_count_35b9256f.pkl",
+      "name": "post_attention_layernorm_kernel_count_35b9256f.pkl",
+      "sha256": "3a60f02d9084c8253c3112d65bc0ad2bbccaa1d6ecb460e51620a12f7106ede5",
+      "bytes": 184624
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/share_expert_act_33be647a.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/share_expert_act_33be647a.pkl",
+      "name": "share_expert_act_33be647a.pkl",
+      "sha256": "d1e956add563310ebf2e8b39697dda08af5e4508fe88a24969c30597e1ef660d",
+      "bytes": 638634
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/share_expert_act_c2fce41d.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/share_expert_act_c2fce41d.pkl",
+      "name": "share_expert_act_c2fce41d.pkl",
+      "sha256": "c536e94f0ed914ac7b22cb09ec5c6154b2a17d11233561eb5a7f1297a2ce859a",
+      "bytes": 1232996
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/share_expert_act_kernel_count_318f2ed0.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/share_expert_act_kernel_count_318f2ed0.pkl",
+      "name": "share_expert_act_kernel_count_318f2ed0.pkl",
+      "sha256": "16918f5f8907213e70a14d6721025e5685f3fe35082499c5ce2fafa0804b8dd8",
+      "bytes": 184931
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/share_expert_down_proj_3c0fe28f.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/share_expert_down_proj_3c0fe28f.pkl",
+      "name": "share_expert_down_proj_3c0fe28f.pkl",
+      "sha256": "8b20adaa3ee1031fbfa808ec4c120c6d955d992f5989efa385433d0a9cf86c35",
+      "bytes": 829980
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/share_expert_down_proj_cd063fe0.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/share_expert_down_proj_cd063fe0.pkl",
+      "name": "share_expert_down_proj_cd063fe0.pkl",
+      "sha256": "225699d7fb5a1392e5b1ef1ded72c63562fd39a468028010e6fc07388a2d7721",
+      "bytes": 1003984
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/share_expert_down_proj_kernel_count_5867c6bd.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/share_expert_down_proj_kernel_count_5867c6bd.pkl",
+      "name": "share_expert_down_proj_kernel_count_5867c6bd.pkl",
+      "sha256": "602cbde07a4c75e37fabd90d805f958c481c74950f0616ed76003f039b2f346d",
+      "bytes": 184967
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/share_expert_up_proj_30589590.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/share_expert_up_proj_30589590.pkl",
+      "name": "share_expert_up_proj_30589590.pkl",
+      "sha256": "3e04e26bd3040263ba24f73641ff1f245cc4a08df006fde929f39acfd9bb03c3",
+      "bytes": 997492
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/share_expert_up_proj_334138f0.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/share_expert_up_proj_334138f0.pkl",
+      "name": "share_expert_up_proj_334138f0.pkl",
+      "sha256": "bb448df5fbf90746299887b79b12dfb5bae6586ae57b16c2c42a0db93a6e5f4e",
+      "bytes": 857337
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/share_expert_up_proj_kernel_count_b6b8511f.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/share_expert_up_proj_kernel_count_b6b8511f.pkl",
+      "name": "share_expert_up_proj_kernel_count_b6b8511f.pkl",
+      "sha256": "b5f69e41c8b143b35b59a00b7995f8ac10c4ea15eef1dd7d267c5dfd631ecda8",
+      "bytes": 216059
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/step5_ffn_merge_68df3667.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/step5_ffn_merge_68df3667.pkl",
+      "name": "step5_ffn_merge_68df3667.pkl",
+      "sha256": "cdfc22d9b2cfcb233f01d815be3dd651d6cff159a4d9a5eacb088ecacba2278f",
+      "bytes": 934433
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/step5_ffn_merge_f8296c91.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/step5_ffn_merge_f8296c91.pkl",
+      "name": "step5_ffn_merge_f8296c91.pkl",
+      "sha256": "0dd21b8abb4d504c93800a9d2fd5335c267ea3edc385b3ce0b0819497e9285ac",
+      "bytes": 998403
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/step5_ffn_merge_kernel_count_a1522841.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/step5_ffn_merge_kernel_count_a1522841.pkl",
+      "name": "step5_ffn_merge_kernel_count_a1522841.pkl",
+      "sha256": "225b690ede22210677389b6577f89953f3172e4cd503752c6c5fb591d63f0888",
+      "bytes": 184570
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/step5_layer_e2e_074f4a81.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/step5_layer_e2e_074f4a81.pkl",
+      "name": "step5_layer_e2e_074f4a81.pkl",
+      "sha256": "6e13e555bf41a34d056e3ec943f0881ae0178a77c710328edd621da2849e648d",
+      "bytes": 3922403
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/step5_layer_e2e_e38fcbc7.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/step5_layer_e2e_e38fcbc7.pkl",
+      "name": "step5_layer_e2e_e38fcbc7.pkl",
+      "sha256": "edb1968d14a643ba6da2864c737a1aa40dd8438579e7fee7a715e6fa8be381c4",
+      "bytes": 342122
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/step5_layer_e2e_kernel_count_3f0c39c9.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/step5_layer_e2e_kernel_count_3f0c39c9.pkl",
+      "name": "step5_layer_e2e_kernel_count_3f0c39c9.pkl",
+      "sha256": "f0f4e7edf3c95876fa3e347c917a44d69ff777fba1048152d0cd57b5397a3761",
+      "bytes": 892304
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache/step5_layer_e2e_kernel_count_fdf00890.pkl",
+      "destination": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache/step5_layer_e2e_kernel_count_fdf00890.pkl",
+      "name": "step5_layer_e2e_kernel_count_fdf00890.pkl",
+      "sha256": "c66b7b71e49af8f9586d8aeaa4955cef78a8ad8f01eec196f166b6b9fdb65701",
+      "bytes": 428058
+    }
+  ]
+}

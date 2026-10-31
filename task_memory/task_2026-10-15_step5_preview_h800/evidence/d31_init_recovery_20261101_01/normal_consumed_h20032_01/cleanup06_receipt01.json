@@ -1,0 +1,596 @@
+{
+  "operation": "D31 cleanup06 bounded delta obsolete-test-payload inspection",
+  "status": "COMPLETE",
+  "timestamp_utc": "2026-10-31T20:12:13.796620+00:00",
+  "timestamp_hong_kong": "2026-11-01T04:12:13.796620+08:00",
+  "work_root": "/data/ycfeng/tmp/d31_init_recovery_20261101_01",
+  "baseline": {
+    "receipt_path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/cleanup05_receipt01.json",
+    "status": "COMPLETE",
+    "allocated_bytes_freed": 0,
+    "snapshot_timestamp_utc": "2026-10-31T18:36:00.044636+00:00",
+    "snapshot_timestamp_hong_kong": "2026-11-01T02:36:00.044636+08:00",
+    "snapshot_ns": 1793471760044636000,
+    "delta_method": "Regular-file mtime_ns or ctime_ns greater than the cleanup05 timestamp; directory-entry metadata only outside the two exact protected recovery-state reads.",
+    "manifest_available": false
+  },
+  "threshold_bytes": 67108864,
+  "allocation_method": "Per-file lstat st_blocks * 512. No symbolic links followed, no directory aggregation, no deletion, no estimated freed bytes.",
+  "limits": {
+    "virtual_memory_kib": 31457280,
+    "observed_virtual_memory_soft_limit_bytes": 32212254720,
+    "timeout_seconds_per_command": 60,
+    "maximum_directory_depth_examined": 1,
+    "recursive_scans": 0,
+    "broad_disk_scans": 0,
+    "old_task_roots_examined": 0,
+    "receipt_command_elapsed_seconds_before_write": 0.001975
+  },
+  "inspected_paths": [
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01",
+      "depth": 1,
+      "entries_seen": 45,
+      "purpose": "Identify directory entries added or modified after cleanup05; no recursive traversal."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32",
+      "depth": 1,
+      "entries_seen": 5,
+      "purpose": "Identify directory entries added or modified after cleanup05; no recursive traversal."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64",
+      "depth": 1,
+      "entries_seen": 5,
+      "purpose": "Identify directory entries added or modified after cleanup05; no recursive traversal."
+    }
+  ],
+  "changed_regular_files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/capture_normal_result01.py",
+      "logical_bytes": 6246,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1793475456616106913,
+      "ctime_ns": 1793475456616106913,
+      "device": 64784,
+      "inode": 1409574648,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Retained task script, including the active launcher/observer and normal-result capture.",
+      "eligible_for_deletion": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/check_progress03.md",
+      "logical_bytes": 4145,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1793473970263878316,
+      "ctime_ns": 1793473970263878316,
+      "device": 64784,
+      "inode": 1409576360,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Retained task record or evidence.",
+      "eligible_for_deletion": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/check_progress04.md",
+      "logical_bytes": 4566,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1793476029696215876,
+      "ctime_ns": 1793476029696215876,
+      "device": 64784,
+      "inode": 1410383433,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Retained task record or evidence.",
+      "eligible_for_deletion": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/doc_diff_check05.log",
+      "logical_bytes": 0,
+      "allocated_bytes": 0,
+      "mtime_ns": 1793476079952226522,
+      "ctime_ns": 1793476079952226522,
+      "device": 64784,
+      "inode": 1409602012,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Protected task log or runtime evidence.",
+      "eligible_for_deletion": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_runtime01.log",
+      "logical_bytes": 1740,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1793477074644604887,
+      "ctime_ns": 1793477074644604887,
+      "device": 64784,
+      "inode": 1409574653,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Protected task log or runtime evidence.",
+      "eligible_for_deletion": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_runtime01.log",
+      "logical_bytes": 1740,
+      "allocated_bytes": 4096,
+      "mtime_ns": 1793474743512055096,
+      "ctime_ns": 1793474743512055096,
+      "device": 64784,
+      "inode": 1409574617,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Protected task log or runtime evidence.",
+      "eligible_for_deletion": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/review_normal_complete01.md",
+      "logical_bytes": 5662,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1793475801180169178,
+      "ctime_ns": 1793475801180169178,
+      "device": 64784,
+      "inode": 1410383425,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Retained task record or evidence.",
+      "eligible_for_deletion": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/review_normal_complete_h200_32_01.md",
+      "logical_bytes": 5427,
+      "allocated_bytes": 8192,
+      "mtime_ns": 1793477518812800537,
+      "ctime_ns": 1793477518812800537,
+      "device": 64784,
+      "inode": 1409448467,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Retained task record or evidence.",
+      "eligible_for_deletion": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/review_source_event_attribution01.md",
+      "logical_bytes": 11817,
+      "allocated_bytes": 12288,
+      "mtime_ns": 1793477172644653592,
+      "ctime_ns": 1793477172644653592,
+      "device": 64784,
+      "inode": 1409448455,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Retained task record or evidence.",
+      "eligible_for_deletion": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02.log",
+      "logical_bytes": 507142,
+      "allocated_bytes": 507904,
+      "mtime_ns": 1793477071776603371,
+      "ctime_ns": 1793477071776603371,
+      "device": 64784,
+      "inode": 201432784,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Protected normal/recovery/runtime material or predictor input under an active case.",
+      "eligible_for_deletion": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02.log",
+      "logical_bytes": 355990,
+      "allocated_bytes": 356352,
+      "mtime_ns": 1793474740840055347,
+      "ctime_ns": 1793474740840055347,
+      "device": 64784,
+      "inode": 273035911,
+      "at_or_above_64_mib": false,
+      "preservation_reason": "Protected normal/recovery/runtime material or predictor input under an active case.",
+      "eligible_for_deletion": false
+    }
+  ],
+  "changed_directories_preserved": [
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32",
+      "mtime_ns": 1793477074536604830,
+      "ctime_ns": 1793477074536604830,
+      "preservation_reason": "Protected active case material; no recursive inspection."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64",
+      "mtime_ns": 1793474743400055107,
+      "ctime_ns": 1793474743400055107,
+      "preservation_reason": "Protected active case material; no recursive inspection."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/recovery01",
+      "mtime_ns": 1793477074512604817,
+      "ctime_ns": 1793477074512604817,
+      "preservation_reason": "Protected active case material; no recursive inspection."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01",
+      "mtime_ns": 1793477331920725624,
+      "ctime_ns": 1793477331920725624,
+      "preservation_reason": "Protected active case material; no recursive inspection."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/recovery01",
+      "mtime_ns": 1793474743384055108,
+      "ctime_ns": 1793474743384055108,
+      "preservation_reason": "Protected active case material; no recursive inspection."
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01",
+      "mtime_ns": 1793477475652783447,
+      "ctime_ns": 1793477475652783447,
+      "preservation_reason": "Protected active case material; no recursive inspection."
+    }
+  ],
+  "unchanged_regular_files_excluded_from_delta": 31,
+  "excluded_subtrees": [
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32",
+      "reason": "Protected active case material; no recursive inspection.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64",
+      "reason": "Protected active case material; no recursive inspection.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01",
+      "reason": "Previously covered verification fixtures or retained original terminal evidence; not entered.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification01",
+      "reason": "Previously covered verification fixtures or retained original terminal evidence; not entered.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification02",
+      "reason": "Previously covered verification fixtures or retained original terminal evidence; not entered.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification03",
+      "reason": "Previously covered verification fixtures or retained original terminal evidence; not entered.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification04",
+      "reason": "Previously covered verification fixtures or retained original terminal evidence; not entered.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02",
+      "reason": "Protected active case material; no recursive inspection.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/recovery01",
+      "reason": "Protected active case material; no recursive inspection.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01",
+      "reason": "Protected active case material; no recursive inspection.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02",
+      "reason": "Protected active case material; no recursive inspection.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/recovery01",
+      "reason": "Protected active case material; no recursive inspection.",
+      "descended": false
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01",
+      "reason": "Protected active case material; no recursive inspection.",
+      "descended": false
+    }
+  ],
+  "protected_active_cases": [
+    {
+      "case": "h200_64",
+      "state_path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/recovery01/state01.json",
+      "launcher_pid": 1614717,
+      "observer_pid": 2852301,
+      "runtime_timeout_pid": 2852300,
+      "status": "RUNTIME_RUNNING",
+      "normal_status": "COMPLETE",
+      "normal_exit_code": 0,
+      "runtime_started": true,
+      "runtime_exit_code": null,
+      "original_timeout_exit": 124,
+      "original_result_preserved": true,
+      "completed_original_estimators_restarted": false
+    },
+    {
+      "case": "h200_32",
+      "state_path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/recovery01/state01.json",
+      "launcher_pid": 1614718,
+      "observer_pid": 3609458,
+      "runtime_timeout_pid": 3609447,
+      "status": "RUNTIME_RUNNING",
+      "normal_status": "COMPLETE",
+      "normal_exit_code": 0,
+      "runtime_started": true,
+      "runtime_exit_code": null,
+      "original_timeout_exit": 124,
+      "original_result_preserved": true,
+      "completed_original_estimators_restarted": false
+    }
+  ],
+  "protected_processes_observed": [
+    {
+      "case": "h200_64",
+      "pid": 1614717,
+      "role": "launcher",
+      "observed_at_utc": "2026-10-31T20:12:13.795828+00:00",
+      "alive": true,
+      "root_file_references": [
+        {
+          "fd": 1,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_launcher01.log"
+        },
+        {
+          "fd": 2,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_launcher01.log"
+        },
+        {
+          "fd": 3,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_runtime01.log"
+        }
+      ],
+      "state": "S (sleeping)",
+      "ppid": 1614693,
+      "uid": "10250",
+      "cmdline": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py h200_64",
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+      "start_ticks": 393463065
+    },
+    {
+      "case": "h200_32",
+      "pid": 1614718,
+      "role": "launcher",
+      "observed_at_utc": "2026-10-31T20:12:13.796081+00:00",
+      "alive": true,
+      "root_file_references": [
+        {
+          "fd": 1,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_launcher01.log"
+        },
+        {
+          "fd": 2,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_launcher01.log"
+        },
+        {
+          "fd": 3,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_runtime01.log"
+        }
+      ],
+      "state": "S (sleeping)",
+      "ppid": 1614691,
+      "uid": "10250",
+      "cmdline": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py h200_32",
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+      "start_ticks": 393463065
+    },
+    {
+      "case": "h200_64",
+      "pid": 2852301,
+      "role": "observer",
+      "observed_at_utc": "2026-10-31T20:12:13.796257+00:00",
+      "alive": true,
+      "root_file_references": [
+        {
+          "fd": 1,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_runtime01.log"
+        },
+        {
+          "fd": 2,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_runtime01.log"
+        },
+        {
+          "fd": 3,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/cache_loads.jsonl"
+        },
+        {
+          "fd": 4,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/source_forwards.jsonl.gz"
+        },
+        {
+          "fd": 5,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/runtime01/operator_queries.jsonl.gz"
+        }
+      ],
+      "state": "R (running)",
+      "ppid": 2852300,
+      "uid": "10250",
+      "cmdline": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_init_recovery_20261101_01/observe_recovery01.py h200_64",
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+      "start_ticks": 393907939
+    },
+    {
+      "case": "h200_32",
+      "pid": 3609458,
+      "role": "observer",
+      "observed_at_utc": "2026-10-31T20:12:13.796445+00:00",
+      "alive": true,
+      "root_file_references": [
+        {
+          "fd": 1,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_runtime01.log"
+        },
+        {
+          "fd": 2,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_runtime01.log"
+        },
+        {
+          "fd": 3,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/cache_loads.jsonl"
+        },
+        {
+          "fd": 4,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/source_forwards.jsonl.gz"
+        },
+        {
+          "fd": 5,
+          "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/runtime01/operator_queries.jsonl.gz"
+        }
+      ],
+      "state": "R (running)",
+      "ppid": 3609447,
+      "uid": "10250",
+      "cmdline": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_init_recovery_20261101_01/observe_recovery01.py h200_32",
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+      "start_ticks": 394141044
+    }
+  ],
+  "protected_categories": [
+    "Both launchers 1614717/1614718 and observers 2852301/3609458, including files they reference.",
+    "All normal/runtime states, logs, calls, commands and options, with recovery records.",
+    "All caches, predictor inputs and normal_init02/joblib paths; no cache or joblib traversal.",
+    "Original timed-out cache/evidence, terminal01, retained task records and cleanup05 receipt.",
+    "Previously covered verification01 through verification04 and their fixtures; no traversal.",
+    "Git/source, unrelated sessions, old task roots and main task documents."
+  ],
+  "large_payloads": [],
+  "new_obsolete_regular_files_at_or_above_threshold": 0,
+  "candidate_payloads_inspected": 0,
+  "deletions": [],
+  "deleted_files": 0,
+  "allocated_bytes_freed": 0,
+  "uploads": 0,
+  "oss_contacts": 0,
+  "process_control_actions": 0,
+  "git_actions": 0,
+  "source_edits": 0,
+  "main_task_document_writes": 0,
+  "source_context": {
+    "main_head": "9760aec3",
+    "fixed_clean_candidate": "cabcff41",
+    "basis": "User supplied; no Git or source inspection performed."
+  },
+  "errors_or_unfollowed_links": [],
+  "verification": {
+    "expected": "Only newly obsolete, uniquely task-owned unprotected test files >=64 MiB can be removed. If none exist, stop at a COMPLETE zero-byte receipt.",
+    "observed": "No newly obsolete test payload was found in the allowed delta. Changed entries are retained small scripts/evidence or protected normal/runtime material. Both real cases have normal COMPLETE/0 and RUNTIME_RUNNING.",
+    "result": "PASS",
+    "recorded_prior_probe_limitations": [
+      "The first attempt used an unavailable python alias; corrected to /usr/bin/python3 before any inspection or write.",
+      "/proc/<pid>/task/<pid>/children is unavailable on this host. Exact PID cmdline/status/start ticks, two recovery states and fd references established the protected active jobs; no unrelated process sweep."
+    ],
+    "scope_limits": [
+      "This is a timestamp-based delta with no prior per-file manifest; mtime or ctime is used conservatively.",
+      "Protected trees and previously covered verification fixtures were not recursively examined.",
+      "The result concerns cleanup eligibility only; it does not establish D31 runtime acceptance or routing admission.",
+      "No cloud lookup or archival was needed because no deletion candidate exists."
+    ]
+  },
+  "scope_self_check": {
+    "skill_path": "/data/ycfeng/stepcode-codex-home/.stepcode/codex/skills/check-progress/SKILL.md",
+    "status": "PASS",
+    "evidence_basis": "Latest explicit cleanup06 user request, cleanup05 receipt, and this worker execution trace; main task documents intentionally left untouched.",
+    "mainline": "Read cleanup05 -> verify exact protected jobs and inspect bounded delta -> write and parse cleanup06 receipt -> stop.",
+    "subtasks": [
+      {
+        "subtask": "Read and validate cleanup05 baseline",
+        "status": "PASS"
+      },
+      {
+        "subtask": "Establish exact active-job protection",
+        "status": "PASS"
+      },
+      {
+        "subtask": "Inspect only permitted delta and decide deletions",
+        "status": "PASS"
+      },
+      {
+        "subtask": "Write and parse cleanup06 receipt",
+        "status": "PASS"
+      }
+    ],
+    "drift_patterns": [
+      {
+        "pattern": "D1",
+        "verdict": "CLEAR",
+        "evidence": "Explicit cleanup06 request; no cleanup tooling or persistent test scripts added."
+      },
+      {
+        "pattern": "D2",
+        "verdict": "CLEAR",
+        "evidence": "One missing interpreter alias corrected directly; no repeated fix loop."
+      },
+      {
+        "pattern": "D3",
+        "verdict": "CLEAR",
+        "evidence": "All work serves the requested delta receipt; no unrelated problem investigated."
+      },
+      {
+        "pattern": "D4",
+        "verdict": "CLEAR",
+        "evidence": "Both launchers and observers remain active while this independent bounded inspection runs."
+      },
+      {
+        "pattern": "D5",
+        "verdict": "CLEAR",
+        "evidence": "Only one requested receipt is produced; no expanded cleanup or source change."
+      },
+      {
+        "pattern": "D6",
+        "verdict": "CLEAR",
+        "evidence": "Inspection ends at zero candidates; no broad disk, old-root or cloud search."
+      },
+      {
+        "pattern": "D7",
+        "verdict": "CLEAR",
+        "evidence": "Active cases, runtime/normal material, caches, original evidence and covered fixtures remain protected."
+      }
+    ],
+    "spec_defects": [
+      {
+        "pattern": "S1",
+        "verdict": "CLEAR",
+        "evidence": "Latest request defines a bounded independent scope, reachable threshold and exact single-artifact completion condition."
+      },
+      {
+        "pattern": "S2",
+        "verdict": "CLEAR",
+        "evidence": "Latest request defines a bounded independent scope, reachable threshold and exact single-artifact completion condition."
+      },
+      {
+        "pattern": "S3",
+        "verdict": "CLEAR",
+        "evidence": "Latest request defines a bounded independent scope, reachable threshold and exact single-artifact completion condition."
+      },
+      {
+        "pattern": "S4",
+        "verdict": "CLEAR",
+        "evidence": "Latest request defines a bounded independent scope, reachable threshold and exact single-artifact completion condition."
+      },
+      {
+        "pattern": "S5",
+        "verdict": "CLEAR",
+        "evidence": "Latest request defines a bounded independent scope, reachable threshold and exact single-artifact completion condition."
+      },
+      {
+        "pattern": "S6",
+        "verdict": "CLEAR",
+        "evidence": "Latest request defines a bounded independent scope, reachable threshold and exact single-artifact completion condition."
+      }
+    ],
+    "correction_branch": "A",
+    "document_updates": [],
+    "next_action": "Validate the written receipt and stop. Main D31 observation continues independently.",
+    "highest_priority_facts": [
+      "No eligible new obsolete payload >=64 MiB; removal and freed allocation are zero.",
+      "Both exact active recovery jobs and observers remain protected.",
+      "Only cleanup06_receipt01.json is an authorized worker output; main task integration belongs to the user."
+    ]
+  },
+  "python": {
+    "executable": "/usr/bin/python3",
+    "version": "3.10.6"
+  },
+  "changed_paths": [
+    "/data/ycfeng/tmp/d31_init_recovery_20261101_01/cleanup06_receipt01.json"
+  ]
+}

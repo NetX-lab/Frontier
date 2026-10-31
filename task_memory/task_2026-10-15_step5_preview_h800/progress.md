@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Accept independently reviewed H20032 normal completion; both unchanged automatic observers continue, with no new G/E result. |
 | 2026-11-01 | Accept independently reviewed H20064 normal completion; retain the automatic observer and running H20032 recovery. |
 | 2026-11-01 | Verify both real recovery launches and exact seed consumption; retain the sole per-case launchers for terminal/runtime collection. |
 | 2026-11-01 | Verify the sole launch-evidence P2 correction with nine affected direct checks; normal recovery execution follows. |
@@ -310,6 +311,15 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## H20032 normal completion independently accepted; both automatic observers continue — 2026-11-01
+
+- completed — H20032 normal reaches actual exit 0 and COMPLETE at 2026-10-31T20:04:31.778099Z / November 1, 04:04:31 HKT. All 382 calls are retained: 336 exact seed loads and 46 unseeded fits, zero seeded refit, 141 original seed names plus 46 new keys, 187 final files, registered prefill/decode roles. Existing capture_normal_result01.py h200_32 runs once with runtime Python 3.10.6, ulimit -Sv 31457280 and timeout 60s; exit 0. Packet: evidence/d31_init_recovery_20261101_01/normal_complete01/h200_32/.
+- completed — Independent Codex reviewer James accepts NORMAL INITIALIZATION ONLY, with no actionable finding. Eight retained artifacts and 382 calls reconcile; only the two metrics/cache destinations differ from the original command. H20064 result review, shared implementation, numerical fits, support and fidelity are reused. Review and its exact retention receipt are in normal_consumed_h20032_01/ under the same evidence root.
+- in-progress — H20032 sole launcher 1614718/tool 58151 automatically released observer 3609458 via timeout 3609447 after real normal success. H20064 observer 2852301 and launcher 1614717/tool 63789 continue unchanged. At 04:11:29 HKT their complete cache-load counts are 94/240, versus saved checkpoints 80/240. Neither has a forward/operator/position call, first rejection or recording failure. Actual Simulator initialization and full position-priced coverage remain pending.
+- completed — Parallel cleanup06 inspects only newly changed entries after cleanup05. No obsolete test payload at least 64 MiB is found; zero deletions, allocated bytes freed or uploads. The exact receipt is retained with the new review. Do not expand or repeat old sparse-log, verification-fixture or empty-joblib scans.
+- completed — The first document-only assertion incorrectly required an identical prose phrase in the test report, whose table already has the exact counts; the check now validates those values and boundaries. A concurrent Git index.lock briefly refused staging and then disappeared without intervention. No lock file, unrelated index entry or source file was removed.
+- next — Consume the two existing runtime results, then resolve only the actual blocker. All 19/10 profiling missing keys and whole-frame exclusions remain; the 46 H20032 missing-cache fits are a different count. Compatible inputs and actual position coverage precede routing review and clean G/E. No new G/E: G w01_q2 remains 8/14 at 10%, E 14/14 is exploratory. Queue2 accepted, cadence off, collective B unchanged and D31.10 mandatory.
 
 ## H20064 normal completion independently accepted; automatic observer continues — 2026-11-01
 
