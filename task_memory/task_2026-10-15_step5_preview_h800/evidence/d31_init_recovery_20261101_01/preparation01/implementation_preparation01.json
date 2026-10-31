@@ -1,0 +1,26 @@
+{
+  "status": "PREPARED_NOT_LAUNCHED",
+  "created_at_utc": "2026-10-31T17:55:40.905164+00:00",
+  "original_entry": "/data/ycfeng/tmp/d31_input_integration_20261031_01/init_production02.py",
+  "original_entry_sha256": "178df3069aff32abaeb096d5618e551e84e659c927a63e823f2dd64f341bed30",
+  "scripts": [
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/run_recovery_init01.py",
+      "sha256": "4c64e7edab81ae4a2d1b24816b5fc1bafaf28eb1a2a37caa59e1473e080aea67",
+      "lines": 173
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/observe_recovery01.py",
+      "sha256": "0d944875b156eb4fc6d2746436039cba750349b864228151ed0039216cf0acc0",
+      "lines": 35
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py",
+      "sha256": "e329eb5e8ea41d23ebc5b9f5a80a4ae6f0f2fec5dff8070bedc8e21f247b620e",
+      "lines": 87
+    }
+  ],
+  "actual_seed_copies": 0,
+  "new_initializers_started": 0,
+  "original_scripts_modified": false
+}

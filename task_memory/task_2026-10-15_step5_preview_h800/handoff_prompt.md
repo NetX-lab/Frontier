@@ -1,58 +1,28 @@
-# D31 current execution handoff — October 31, 2026
+# D31 current execution handoff — November 1, 2026
 
 ## Modification History
 
 | Date | Change |
 | --- | --- |
-| 2026-11-01 | Close Simulator setup cache-input check; preserve original cache/consumer and all admission limits. |
-| 2026-11-01 | Preserve original cache generation and sole reviewed Simulator consumer; close both observer P1 findings. |
-| 2026-10-31 | Replace completed support lifecycles with sole active exact-config normal initialization. |
-| 2026-10-31 | Verify lowercase role input paths and first new cache keys; retain all models/support and zero-byte cleanup receipt. |
-| 2026-10-31 | Close all six candidate fits/reviews; record exact-path failure and two active support consumers. |
-| 2026-10-31 | Replace stale original lifecycle instructions with verified candidate fidelity, saved-cache review and sole support continuation. |
-| 2026-10-31 | Record completed width64 numerical review and current nonduplicating continuation. |
-| 2026-10-31 | Complete verified qualified-input cloud archival and obsolete-raw cleanup. |
-| 2026-10-31 | Record the sole affected-support consumer and reviewed qualified-input export/production validation. |
-| 2026-10-31 | Submit the verified width64 measurement directly; record sole live launcher and collector. |
-| 2026-10-31 | Close original support and role-input fidelity; replace terminal-process instructions with the width64 continuation. |
-| 2026-10-31 | Record reviewed role-input candidate359e142a,104 passing checks and ongoing fresh fidelity; preserve original H20064 support. |
-| 2026-10-31 | Complete reviewed H20064 finite fit; preserve the original complete P/D support query and all admission limits. |
-| 2026-10-31 | Complete reviewed H20032 full-fit/P-D support results; retain original H20064 fit and sole support consumer. |
-| 2026-10-31 | Close reviewed finite gating diagnostic without source admission; retain original42/63 fit progress and sole consumer. |
-| 2026-10-31 | Record finite gating diagnostic preparation after independent design review; retain original fits. |
-| 2026-10-31 | Complete reviewed H20032 raw-quality audit and identify eight consumed source keys; retain original fits and sole support consumer. |
-| 2026-10-31 | Record original decode transfer timeout and sole compressed continuation; preserve completed analyses and GPU/support lifecycles. |
-| 2026-10-31 | Complete independent support-continuation review with no findings; preserve pending native results. |
-| 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
-| 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
-| 2026-10-31 | Archive completed L2 attribution and H20064 review; preserve original decode collection. |
-| 2026-10-31 | Complete H20064 follow-up fit/support and apply the L2 execution prerequisite; retain the original decode jobs and their sole collector. |
+| 2026-11-01 | Consume both normal initializer timeouts and failed consumer; continue exact-cache recovery from preserved complete pickle files. |
 
-## Current state — physical-gate candidate continuation, October 31
+## Current state
 
-Main worktree `/data/ycfeng/Frontier/.worktrees/step5-preview`, branch `feat/step5-preview`; accepted code `cabcff41`. Candidate worktree `/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031` stays clean and pinned to that code while its original fit/support run.
+Main worktree `/data/ycfeng/Frontier/.worktrees/step5-preview`, branch `feat/step5-preview`; clean candidate `/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031` remains fixed at `cabcff41`. No frontier code changed in this continuation. Completed six candidate results (2205/2219 qualified/supported, max7.347796%, count mismatch0), candidate77/77 fidelity and519/519 identical cache names, and both support02 reviews remain complete. Do not rerun them.
 
-All original native jobs, collectors, complete raw fits, width64 fit/support and six qualified baselines are terminal. Do not restart them. Baseline saved-result audits are complete: 2,310 rows retained, 91 quality rejections, 2,202/2,219 qualified/supported outcomes, 138/140 partitions.
+Both original normal_init02 initializers have terminated with actual exit124 at about2026-10-31T17:51:19Z / November1 01:51:19HKT. H20032 PID3691163/session35284 retained256 fit/load calls and141 complete pickle files/93,858,701bytes; H20064 PID3691192/session29428 retained271 calls and146 files/94,772,399bytes. The original files remain unchanged stale RUNNING; external terminal receipt records TIMED_OUT. Original consumer119660/session3324 exited1 with both ORIGINAL_NOT_COMPLETE and runtime_started=false. All original PIDs are absent; no Simulator ran. Their original roots/cache/log/state/options/inputs remain protected. Terminal packet: `evidence/d31_init_recovery_20261101_01/terminal01/receipt01.json`.
 
-Candidate fidelity is complete: 77/77 identical, 519/519 cache names equal, clean caches and zero missing/provenance findings, using the retained 359e142a baseline without rerun. Evidence: `evidence/d31_gate_physical_20261031_01/fidelity01/`.
-
-All six candidate fits and generation02 saved-result reviews are complete:2310rows,2219qualified,2205qualified/supported,max7.347796%,count mismatch0;39gate partitions fitted and99unchanged estimator/source states verified. H20032 DECODE738/738,max4.543968%; H20064 DECODE1138/1145,max7.347796%. Sole supervisor2595878 and both children ended normally; do not restart them. Exact state: `/data/ycfeng/tmp/d31_gate_physical_20261031_01/models_state01.json`.
-
-First-generation PREFILL review failed only19 duration SHA checks. Complete state/source audit verifies unchanged estimator trees, paired count, physical/support metadata, identities and count bytes for19/19. Runtime reattaches metadata then saves duration pickles, so bytes are not a canonical identity. Preserve original failures and use `review_saved_candidate02.py`, which checks full states and cache_sources SHA receipts without fitting or prediction.
-
-The qualified-input normal preflight remains verified on clean cabcff41: all six MoE paths resolve using lowercase prefill/decode; D CUDA_EVENT is an independent attention family. Exact options change the normal cache keys, so production initialization now runs once per case in `/data/ycfeng/tmp/d31_input_integration_20261031_01/{h200_32,h200_64}/normal_init02/`. Both generation01 recording-hook failures occurred before fitting and remain evidence. Generation02 uses the correct production keyword signature, four training workers and the unmodified manager; no model is relabeled or cache key overridden. Full initialization is still pending. The earlier parallel04 cleanup remains complete with zero allocated bytes freed; do not repeat its scan.
-
-Both original support02 runs are COMPLETE (H20032 15:44:07Z; H20064 15:45:15Z). Saved-result review passes all444402 query geometries and138 selected model sources. Support is150925/151578 and289871/292824; complete groups remain3348/3609 and2432/3486. Gate queries gain426/1747, while routing/quantization lose643/2905 because the qualified whole-frame export removes their matching original physical frames;20 exact source-key checks verify this. This is an input-and-code comparison, not code-only A/B. All19/10 missing keys remain explicit; neither result admits actual position-priced coverage or G/E. Evidence/report: `test_report_2026-10-31_item2b_candidate_support.md`, `evidence/d31_gate_physical_20261031_01/support_entry03/`. All original support processes have ended and must not be restarted.
+Recovery root `/data/ycfeng/tmp/d31_init_recovery_20261101_01/` contains design01.md (Kepler ACCEPTED), three prepared scripts run_recovery_init01.py/observe_recovery01.py/launch_recovery01.py and byte-identical case options02. Implementation review and direct checks precede launch. Exact complete original pickles are copied with names/SHA preserved to each new cache. The unchanged normal manager fits missing keys; recovery must retain zero seeded refit. Each case launcher permits one unchanged observer only after actual normal exit0 plus COMPLETE and seeded_keys_refit0. The original observer is never edited: `/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py`, SHA `fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1`; its30/30 checks and accepted reviews are reused. No new consumer is needed.
 
 ## Next actions
 
-1. Consume both original normal_init02 results (H20032 PID3691163/session35284; H20064 PID3691192/session29428). Both support02 results, all138 selected sources and complete-group transitions are reviewed; do not restart support, finite fits or77/77 fidelity. Retain original recording-hook failures; no model is relabeled or cache key overridden.
-2. Role paths are verified in predictor_options02.json under /data/ycfeng/tmp/d31_input_integration_20261031_01/{h200_32,h200_64}/. Full normal initialization requires new cache keys under that exact config; no old estimator may be renamed. Continue compatible inputs/cache generation -> actual position-priced schedule coverage -> routing review -> cleanG/E. Original PREFILL/source96/L2 limits and CV exclusions remain; no ordinary retry of closed diagnostics.
-3. Parallel04 cleanup is complete with0allocated bytes freed and no deletions/uploads. Further cleanup stays limited to newly finished unused artifacts, protecting active inputs/cache. G remains w01_q2,8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
+1. Consume recovery implementation review and direct-check results; finish necessary corrections. Launch `launch_recovery01.py h200_32` and `h200_64` once from clean candidate only after these pass. Inspect actual seed receipts, normal exit/state, seeded loads/missing fits and zero seeded refit.
+2. Consume the automatically released unchanged observer results. Actual normal Simulator initialization and position/operator demands remain pending; a rejected prefix cannot represent later unexecuted queries. Retain all19/10 balanced missing keys and whole-frame exclusions, full physical timing scope, PREFILL/source96/L2 and BF16live11 limits.
+3. Complete compatible inputs and actual position coverage -> routing review -> clean G/E. No new G/E yet: G remainsw01_q2 (TTFT-8.0%,TPOT-10.2%,E2E-10.1%,8/14 at10%); E14/14,max5.36%,exploratory. Queue2 accepted,cadenceoff,collectiveB unchanged,D31.10 mandatory.
 
-GPU operations run directly in this Codex session through local personal StepMind Python; no Pi login. Keep <=64 non-preemptible H200; cloud access only `/mnt/codesign-exp/ycfeng` (`/mnt/ws-jfs/ycfeng` via ssh shai-ycfeng); stop only exact task-owned jobs with rjob_stop.sh. Temporary files use `/data/ycfeng/tmp`; required pytest/fidelity environments and D31.10 remain unchanged.
+Parallel cleanup04 is complete: only the two exited original joblib directories were inspected, both empty,0deleted/0allocatedbytes/0uploads. Do not repeat prior sparse-log scans or remove active inputs/cache. Reclaim only newly obsolete task files under the existing authorization; exact verified personal-cloud copies and restore index precede removal of needed artifacts.
 
-The restored baseline local files have been cleaned after77/77 comparison. Reuse requires the existing exact archive restoration index, not another baseline simulation. Parallel cleanup freed427171840 additional allocated bytes; archive, logs and comparison remain. Do not repeat deletions.
+GPU operations execute directly in this Codex session through local personal StepMind RJobBackend, with no Pi login; <=64 non-preemptible H200 onstep_main; stops only exact task-owned jobs withrjob_stop.sh. Cloud access only `/mnt/codesign-exp/ycfeng` (`/mnt/ws-jfs/ycfeng` throughsshshai-ycfeng). Runtime Python `/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python`,30GiB virtual-memory cap, finite timeout, BLAS/OMP one thread; scratch `/data/ycfeng/tmp`. Preserve position_routing,.pi,.cortexkit,attention_census.py unrelated edits. Stage only the current step; task files needgitadd-f; every verified step gets a separate commit.
 
 ## Historical handoff snapshots
 
@@ -110,7 +80,7 @@ The sections below preserve prior records only; their process-preservation and n
 | 2026-10-29 | Continuation: Item 5 stage prepared and submitted once; preserve the queued job and use the new DP4 analyzer. |
 | 2026-10-29 | First version, written at the end of the session that ran item 4 and the DP4 diagnostics. |
 
-## Current continuation — reviewed actual Simulator observation (2026-11-01)
+## Historical continuation — reviewed actual Simulator observation before timeout (2026-11-01)
 
 Main worktree remains `/data/ycfeng/Frontier/.worktrees/step5-preview`, branch `feat/step5-preview`; candidate source stays clean at `cabcff41` in `step5-d31-gating-physical-20261031`. Both original `normal_init02` manager/cache-generation processes remain active: H20032 PID3691163/session35284 and H20064 PID3691192/session29428. Their exact options02, normal manager and new caches are unchanged. Do not restart them, six completed model fits, either support02, or77/77 fidelity.
 

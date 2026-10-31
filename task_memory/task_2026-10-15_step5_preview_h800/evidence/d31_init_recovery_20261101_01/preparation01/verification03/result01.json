@@ -1,0 +1,69 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "syntax_run_recovery_init01.py",
+      "status": "PASS"
+    },
+    {
+      "name": "syntax_observe_recovery01.py",
+      "status": "PASS"
+    },
+    {
+      "name": "syntax_launch_recovery01.py",
+      "status": "PASS"
+    },
+    {
+      "name": "production_fit_signature",
+      "status": "PASS"
+    },
+    {
+      "name": "original_observer_sha",
+      "status": "PASS"
+    },
+    {
+      "name": "seed_copy_normal_load_and_missing_key_creation",
+      "status": "PASS"
+    },
+    {
+      "name": "seed_refit_contradiction_rejects_completion",
+      "status": "PASS"
+    },
+    {
+      "name": "launcher_success_and_duplicate_refusal",
+      "status": "PASS"
+    },
+    {
+      "name": "launcher_actual_exit_nonzero_blocks_runtime",
+      "status": "PASS"
+    },
+    {
+      "name": "launcher_missing_state_blocks_runtime",
+      "status": "PASS"
+    },
+    {
+      "name": "launcher_incomplete_state_blocks_runtime",
+      "status": "PASS"
+    },
+    {
+      "name": "launcher_refit_state_blocks_runtime",
+      "status": "PASS"
+    },
+    {
+      "name": "launcher_runtime_failure_is_retained",
+      "status": "PASS"
+    }
+  ],
+  "passed": 13,
+  "failed": 0,
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "actual_model_fits": 0,
+  "actual_simulator_runs": 0,
+  "original_cache_writes": 0,
+  "scripts": {
+    "run_recovery_init01.py": "4c64e7edab81ae4a2d1b24816b5fc1bafaf28eb1a2a37caa59e1473e080aea67",
+    "observe_recovery01.py": "0d944875b156eb4fc6d2746436039cba750349b864228151ed0039216cf0acc0",
+    "launch_recovery01.py": "e329eb5e8ea41d23ebc5b9f5a80a4ae6f0f2fec5dff8070bedc8e21f247b620e"
+  }
+}

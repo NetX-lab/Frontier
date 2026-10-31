@@ -1,0 +1,50 @@
+# D31 Item 2b: original initialization timeout and exact-cache recovery
+
+## Modification History
+
+| Date | Change |
+| --- | --- |
+| 2026-11-01 | Preserve actual exit124 results, completed exact cache inventories and failed original consumer; prepare conditional recovery. |
+
+Both original exact-config initializers timed out before COMPLETE. Their completed cache files are retained for normal exact-key recovery. Actual recovered manager completion and Simulator execution remain pending. No new G/E result, routing admission or timing publication follows from this record.
+
+## Original results
+
+Original root: `/data/ycfeng/tmp/d31_input_integration_20261031_01/`. Candidate source is clean `cabcff41ad79be34adff4e971288e26a717f5b36`. Runtime is `/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python` (Python3.10.6/GCC11.3.0), timeout7200s,30GiB virtual-memory cap and four training workers with single-thread BLAS/OMP.
+
+| Case | Original PID/tool session | Actual exit | Completed fit/load calls | Complete pickle files | Pickle bytes | Normal COMPLETE |
+| --- | --- | --- | --- | --- | --- | --- |
+| h200_32 | 3691163/35284 | 124 | 256 | 141 | 93858701 | false |
+| h200_64 | 3691192/29428 | 124 | 271 | 146 | 94772399 | false |
+
+Expected original result was actual exit0 and COMPLETE. Actual: FAIL, timeout at about2026-10-31T17:51:19Z / November1 01:51:19HKT. Original state files still say RUNNING and are preserved byte for byte. The external receipt supplies the actual TIMED_OUT result. The original consumer119660/tool3324 returned1, both cases ORIGINAL_NOT_COMPLETE, runtime_started=false. No Simulator executed. These results supersede earlier running snapshots.
+
+The original timeout occurred during H20032 DECODE KERNEL_ONLY moe_gating_routing_topk (11 rows) and H20064 moe_gating_routing_topk_kernel_count (121 rows). This identifies unfinished calls, not a new model or data-quality defect. Completed calls are a mix of loads/fits;141/146 complete published pickle files form the seed set. No active/unpublished model is included. `terminal01/receipt01.json` preserves every original cache name/SHA/size, command/options and exact log/state copies.
+
+## Recovery preparation and verification
+
+Scratch root `/data/ycfeng/tmp/d31_init_recovery_20261101_01/`. Conditional design01 is independently ACCEPTED by Kepler. New scripts parse the original command and change only metrics/cache destinations and log level. Input paths, predictor options, trace, source commit and training configuration remain identical. Complete original files are copied to new cache paths under exact names and verified SHA; originals stay intact. The normal manager completes cached keys before estimator creation. New missing keys use normal production fitting. A seeded-refit contradiction invalidates recovery. The unchanged reviewed observer is bound to the recovery root and released only after actual normal exit0+COMPLETE+seeded_keys_refit0, once per case.
+
+New direct checks pass 13/13 with Python 3.10.6, timeout 60s and the same memory/thread limits. They exercise exact seed copies, normal cached-key/missing-key call separation, seeded-refit rejection, production signature/syntax, actual-exit/COMPLETE/refit release conditions, duplicate-launch refusal and retained runtime failure through isolated lightweight fixtures. No real model was fitted and no Simulator was constructed. The first two checker attempts failed because the subprocess mock intercepted Git queries and then omitted STDOUT; scripts/logs are retained, only the checker changed, and the corrected check passed. Implementation review remains pending; no recovery initializer or observer has started at this recorded boundary. The original observer's30/30 checks, accepted reviews and SHA `fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1` are reused, with no original file edit.
+
+Exact direct-check command, from the clean candidate checkout:
+
+```bash
+ulimit -Sv 31457280
+env PYTHONPATH=/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031 \
+  PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp \
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
+  timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B \
+  /data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery03.py \
+  > /data/ycfeng/tmp/d31_init_recovery_20261101_01/verification03.log 2>&1
+```
+
+Expected release and rejection outcomes pass all 13 checks, exit0. Results and all prepared sources/reviews are retained in `evidence/d31_init_recovery_20261101_01/preparation01/`. Check-progress identifies and corrects stale active-PID instructions (S5); actual recovery execution is the next mainline action.
+
+## Retention and cleanup
+
+Retained packet `evidence/d31_init_recovery_20261101_01/terminal01/`; `retention_receipt01.json` verifies every selected copied file. Original completed pickles remain at their original paths and are not duplicated into Git. The authorized parallel cleanup04 scanned only the two exited original joblib directories once: both empty,0deletions,0allocatedbytesfreed,0uploads. Original caches/logs/state/options/inputs, recovery and observer are protected.
+
+## Limits and next action
+
+Recover exact-cache initialization -> actual unchanged Simulator observation -> supported input gaps and complete position coverage -> routing review -> cleanG/E. All19/10 balanced missing keys, whole-frame CV exclusions, full physical timing scope, PREFILL/source96/L2 and BF16live11 limits remain. An initialization failure establishes no forward/pricing coverage; a strict runtime prefix does not enumerate later queries. D31.10 excludes whole-step timing tables from prediction. No frontier code change, repeated standalone fit/support/fidelity, GPU operation or external publication occurred. G remainsw01_q2 8/14 at10%; E14/14,max5.36%,exploratory;queue2accepted,cadenceoff,collectiveBunchanged.

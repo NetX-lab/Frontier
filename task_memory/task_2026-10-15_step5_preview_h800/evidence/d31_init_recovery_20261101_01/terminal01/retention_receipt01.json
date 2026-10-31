@@ -1,0 +1,84 @@
+{
+  "status": "PASS",
+  "copied_files": 13,
+  "copies": [
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/consumer_state01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/consumer_state01.json",
+      "sha256": "aa60d7597ab039ecb598fe400cd0f49e99a2a1dcbb515d43b689435924b94721",
+      "bytes": 1959
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/h200_32/command.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/h200_32/command.json",
+      "sha256": "74e35e620a6910c4faad3e1f03bf61a702966d425a0c102c48527da5695e589c",
+      "bytes": 6546
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/h200_32/fit_calls.jsonl",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/h200_32/fit_calls.jsonl",
+      "sha256": "5d3866b2939f2cc34ff3b0a89d2e26c781eb55c5ff57bf653c12e77741f14b06",
+      "bytes": 120426
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/h200_32/normal_init02.log",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/h200_32/normal_init02.log",
+      "sha256": "97690b1d0f4bfcb54baf8f339159182a9567c2a96b2826d2340a1ec4340009fb",
+      "bytes": 798238
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/h200_32/predictor_options02.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/h200_32/predictor_options02.json",
+      "sha256": "eab9af90ef1c21930d0fe920d71629379144a2c81dbd20f887a1ab82ced4e58d",
+      "bytes": 1297
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/h200_32/state01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/h200_32/state01.json",
+      "sha256": "82b9ba41f75f3b7c5fe411f46ba1a19e54f5b3373ff1de7c567ead76b14b0fba",
+      "bytes": 2145
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/h200_64/command.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/h200_64/command.json",
+      "sha256": "af4eb9d53609abd9f773c3988d4b9d45f4e4b73e89431d85474a04b40ac2f8f2",
+      "bytes": 6546
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/h200_64/fit_calls.jsonl",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/h200_64/fit_calls.jsonl",
+      "sha256": "c4d5e8e35de6b7563877b51d2a346a3784b73da3d55fd3b854c227e66e74bd3b",
+      "bytes": 127349
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/h200_64/normal_init02.log",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/h200_64/normal_init02.log",
+      "sha256": "3f475a8ffff685be8ce085b0b2fbd81b59ee6d25dafea42fa765dfc37c62f5db",
+      "bytes": 838107
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/h200_64/predictor_options02.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/h200_64/predictor_options02.json",
+      "sha256": "6fba230decfe6227b98063b34b2263c834547b83ce2d39d0cb423fec66033df7",
+      "bytes": 1297
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/h200_64/state01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/h200_64/state01.json",
+      "sha256": "f24df0630388dc88c33e465d0d88c8fcbad99b56576ce9abb2c11b05082d1135",
+      "bytes": 2165
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/receipt01.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/receipt01.json",
+      "sha256": "6b47762e929e7fbfe068bb0857cd7926be87255afc56430172585444eedc0460",
+      "bytes": 101287
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_cleanup_20261101_04/cleanup_receipt.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/terminal01/cleanup04_receipt.json",
+      "sha256": "608c498fa367b5d7f1f7d083472a5d94887efbc8e5d1155ddd06d70659eb380e",
+      "bytes": 2118
+    }
+  ]
+}

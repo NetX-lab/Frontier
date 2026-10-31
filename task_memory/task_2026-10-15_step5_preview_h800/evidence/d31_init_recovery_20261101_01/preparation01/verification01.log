@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery01.py", line 171, in <module>
+    check('launcher_success_and_duplicate_refusal', lambda:launcher_fixture('launch_success',0,complete,duplicate=True))
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery01.py", line 28, in check
+    action()
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery01.py", line 171, in <lambda>
+    check('launcher_success_and_duplicate_refusal', lambda:launcher_fixture('launch_success',0,complete,duplicate=True))
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery01.py", line 156, in launcher_fixture
+    code=launch.main(case)
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py", line 22, in main
+    assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip() == COMMIT
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/subprocess.py", line 420, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/subprocess.py", line 501, in run
+    with Popen(*popenargs, **kwargs) as process:
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery01.py", line 140, in __init__
+    assert command[:2]==['timeout','7200s'] and command[2]==sys.executable
+AssertionError

@@ -1,0 +1,48 @@
+{
+  "status": "RUNNING",
+  "purpose": "NORMAL_INITIALIZATION_EXACT_CONFIG_CACHE_GENERATION",
+  "case": "h200_64",
+  "pid": 3691192,
+  "started_at_utc": "2026-10-31T15:51:20.869914+00:00",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "python_executable": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "source_command": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/init_preflight02/command.json",
+  "source_command_sha256": "eb6f1b7ce35a11806cfde5269ee883fbdbc9d90a27a5bff4a30550bce95657fc",
+  "command": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/command.json",
+  "command_sha256": "af4eb9d53609abd9f773c3988d4b9d45f4e4b73e89431d85474a04b40ac2f8f2",
+  "options": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/predictor_options02.json",
+  "options_sha256": "6fba230decfe6227b98063b34b2263c834547b83ce2d39d0cb423fec66033df7",
+  "entry_sha256": "178df3069aff32abaeb096d5618e551e84e659c927a63e823f2dd64f341bed30",
+  "cache": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/cache",
+  "fresh_cache": true,
+  "model_relabeling": false,
+  "cache_seeded": false,
+  "finite_fit_replayed": false,
+  "normal_initialization_complete": false,
+  "estimator_fits_started": 147,
+  "completed_fit_calls": 271,
+  "position_prices_executed": false,
+  "canonical_position_schedule_coverage": false,
+  "routing_admission": false,
+  "price_publication": false,
+  "roles": [
+    "prefill",
+    "decode"
+  ],
+  "configuration_parsed": true,
+  "active_fit": {
+    "model_name": "moe_gating_routing_topk_kernel_count",
+    "rows": 121,
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "target": "time_stats.moe_gating_routing_topk.kernel_count",
+    "started_at_utc": "2026-10-31T17:50:53.030711+00:00",
+    "method": "KERNEL_ONLY",
+    "cluster": "decode",
+    "input_file": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/decode/moe_kernel_only.csv.gz"
+  }
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Preserve original timeout/consumer terminal results and exact completed pickle inventories; prepare recovery without replaying completed fits. |
 | 2026-11-01 | Verify unchanged Simulator setup cache inputs and zero-byte parallel03 cleanup while original initialization continues. |
 | 2026-11-01 | Resolve both observer P1 findings; retain 30 direct checks and the sole original-initializer consumer. |
 | 2026-10-31 | Close candidate support with all source-key exclusions and start exact-config cache generation. |
@@ -306,6 +307,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Original initializer timeouts consumed; exact-cache recovery prepared — 2026-11-01
+
+- completed — Both original normal_init02 tool results are exit124 after their7200s timeout at about17:51:19UTC / November1 01:51:19HKT. H20032 retained256 completed fit/load calls and141 complete pickle files/93,858,701bytes; H20064 retained271 calls and146 files/94,772,399bytes. All original names/SHA/sizes and terminal logs/commands/options are preserved. Original stale RUNNING state files are not rewritten. Receipt: evidence/d31_init_recovery_20261101_01/terminal01/receipt01.json.
+- completed — Original consumer119660/session3324 exited1 with both cases ORIGINAL_NOT_COMPLETE and runtime_started=false. Original initializer PIDs are absent. No Simulator, position price, coverage, routing switch or newG/E was executed. This terminal record supersedes all older active-PID/wait instructions below.
+- in-progress — Conditional exact-cache recovery design is ACCEPTED by Kepler. Three new task-local scripts are prepared; implementation review remains pending. Direct release-rule checks pass13/13 through isolated fixtures; both original mock/API checker failures are preserved. No real manager/model/Simulator executes in these checks. New caches will receive exact-name/SHA copies only; the normal manager fits missing keys under original options/inputs. No standalone finite fit, completed support, observer30/30 or77/77 fidelity is repeated. Source remains clean cabcff41. check-progress records the old active-PID documentation defect (S5); current plan/summary/handoff now use true terminal results.
+- completed — Parallel cleanup04 checks only the two exited original normal_init02/joblib directories. Both are empty;0 files removed/0 allocated bytes freed/0 uploads. Cache, logs, state, options, inputs and recovery/observer remain protected. Exact receipt retained in the terminal evidence packet.
+- next — Review/check recovery -> one initializer per timed-out case -> actual exit0+COMPLETE+seeded_keys_refit0 -> one unchanged observer per successful case -> consume real Simulator/rejection evidence. Preserve19/10 balanced missing keys, whole-frame exclusions, physical timing scope, PREFILL/source96/L2 and BF16live11 limits. Full compatible inputs/position coverage and routing review precede cleanG/E. G remainsw01_q2 8/14; E14/14,max5.36%,exploratory.
 
 ## Simulator setup cache inputs verified — 2026-11-01
 

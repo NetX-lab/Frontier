@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py", line 46, in main
+    child = subprocess.Popen(command, cwd=REPO, stdout=stream, stderr=subprocess.STDOUT)
+AttributeError: 'types.SimpleNamespace' object has no attribute 'STDOUT'
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery02.py", line 171, in <module>
+    check('launcher_success_and_duplicate_refusal', lambda:launcher_fixture('launch_success',0,complete,duplicate=True))
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery02.py", line 28, in check
+    action()
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery02.py", line 171, in <lambda>
+    check('launcher_success_and_duplicate_refusal', lambda:launcher_fixture('launch_success',0,complete,duplicate=True))
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery02.py", line 160, in launcher_fixture
+    assert len(commands)==(2 if released else 1)
+AssertionError

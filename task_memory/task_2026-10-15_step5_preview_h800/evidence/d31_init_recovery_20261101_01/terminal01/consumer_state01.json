@@ -1,0 +1,42 @@
+{
+  "status": "COMPLETE",
+  "pid": 119660,
+  "started_at_utc": "2026-10-31T16:32:35.862048+00:00",
+  "purpose": "SOLE_ORIGINAL_INITIALIZER_CONSUMER",
+  "original_fits_restarted": false,
+  "entry": "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py",
+  "entry_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "consumer_sha256": "814202ec54146448a8c5cdcdacfc17a6e3451cf8aaef28433eaf393a33a23063",
+  "cases": {
+    "h200_32": {
+      "status": "ORIGINAL_NOT_COMPLETE",
+      "original_pid": 3691163,
+      "original_result": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/state01.json",
+      "last_original_wait_at_utc": "2026-10-31T17:51:09.684384+00:00",
+      "original_status": "RUNNING",
+      "original_result_sha256": "82b9ba41f75f3b7c5fe411f46ba1a19e54f5b3373ff1de7c567ead76b14b0fba",
+      "original_fits_completed": 256,
+      "original_consumed_at_utc": "2026-10-31T17:51:19.419658+00:00",
+      "original_error": null,
+      "runtime_started": false,
+      "cache_preserved": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache"
+    },
+    "h200_64": {
+      "status": "ORIGINAL_NOT_COMPLETE",
+      "original_pid": 3691192,
+      "original_result": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/state01.json",
+      "last_original_wait_at_utc": "2026-10-31T17:51:10.229915+00:00",
+      "original_status": "RUNNING",
+      "original_result_sha256": "f24df0630388dc88c33e465d0d88c8fcbad99b56576ce9abb2c11b05082d1135",
+      "original_fits_completed": 271,
+      "original_consumed_at_utc": "2026-10-31T17:51:19.499547+00:00",
+      "original_error": null,
+      "runtime_started": false,
+      "cache_preserved": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/cache"
+    },
+    "consumer": {
+      "status": "COMPLETE"
+    }
+  },
+  "finished_at_utc": "2026-10-31T17:51:19.500228+00:00"
+}

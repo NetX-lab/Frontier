@@ -1,0 +1,66 @@
+{
+  "status": "COMPLETE_NO_CANDIDATES",
+  "recorded_at_utc": "2026-10-31T17:53:13.869324+00:00",
+  "terminal_evidence": {
+    "path": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/terminal01/receipt01.json",
+    "status": "ORIGINALS_TIMED_OUT",
+    "recorded_at_utc": "2026-10-31T17:52:06.140874+00:00",
+    "originals": [
+      {
+        "lane": "h200_32",
+        "pid": 3691163,
+        "actual_exit_code": 124,
+        "proc_absent_at_inspection": true
+      },
+      {
+        "lane": "h200_64",
+        "pid": 3691192,
+        "actual_exit_code": 124,
+        "proc_absent_at_inspection": true
+      },
+      {
+        "role": "consumer",
+        "pid": 119660,
+        "actual_exit_code": 1,
+        "proc_absent_at_inspection": true
+      }
+    ]
+  },
+  "inspection": {
+    "passes": 1,
+    "parallel_workers": 2,
+    "timeout_seconds": 60,
+    "virtual_memory_limit_kib": 31457280,
+    "entry_bound_per_root": 20000,
+    "method": "Parallel os.scandir inventories restricted to the two specified joblib directories; lstat without following symlinks. Original PID absence checked through /proc.",
+    "roots": [
+      {
+        "path": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/joblib",
+        "exists": true,
+        "is_directory": true,
+        "entry_count": 0,
+        "candidate_count": 0,
+        "errors": []
+      },
+      {
+        "path": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/joblib",
+        "exists": true,
+        "is_directory": true,
+        "entry_count": 0,
+        "candidate_count": 0,
+        "errors": []
+      }
+    ]
+  },
+  "occupancy_check": {
+    "status": "NOT_NEEDED_NO_CANDIDATES",
+    "fd_maps_scanned": false,
+    "reason": "Both specified joblib directories were empty; no candidate files existed to check for fd/maps usage."
+  },
+  "deleted_files": [],
+  "deleted_count": 0,
+  "allocated_bytes": 0,
+  "logical_size_bytes": 0,
+  "allocated_bytes_basis": "Sum of st_blocks * 512 for deleted files; no files were deleted.",
+  "receipt_path": "/data/ycfeng/tmp/d31_cleanup_20261101_04/cleanup_receipt.json"
+}
