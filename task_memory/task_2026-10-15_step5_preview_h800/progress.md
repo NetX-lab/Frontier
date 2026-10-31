@@ -316,6 +316,13 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Verified scheduler committed; sole corrected H20064 runtime started — 2026-11-01
+
+- completed — Main branch commit89eb7307 contains the three reviewed source/regression files and current D31 records/evidence only. Main files match clean77b1cbac. Other-session files remain unstaged. Raw log/patch whitespace is preserved; source and maintained-document check passes.
+- in-progress — `bash /data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/run_runtime01.sh > /data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/runtime01.log 2>&1` started once at2026-10-31T22:16:15Z /November1 06:16:15HKT. Tool session20575, PythonPID2082454, timeoutPID2082453. Actual30GiB address-space limit and one thread verified; original observer SHA retained. No normal initializer rerun, cache copy or fitting. Latest22:17:47Z snapshot has80loads and no completed constructor/position calls/rejection. Evidence: evidence/d31_scheduler_geometry_20261101_01/runtime_started01/.
+- in-progress — Feynman continues the concrete H20032 source-input design from the consumed diagnosis in parallel. The design must preserve full paired native binding and identify a new causal hypothesis before any repeated diagnostic; prior same-pass H20064 design is conditional.
+- next — Consume this existing runtime's actual terminal/query result and H20032 design. Complete compatible-input/actual-position coverage before routing review and cleanG/E. No new calibration reading.
+
 ## Scheduler correction verified; fresh fidelity consumed — 2026-11-01
 
 - completed — Fresh clean77b1cbac versus savedcabcff41 comparison is77/77 identical;519/519 cache names match. Complete comparison and clean-cache flags are true; all mismatch/failure/missing/definition/provenance/cache findings are empty. Actual tool56031 exit0 is already consumed. Five small fidelity artifacts are retained in evidence/d31_scheduler_geometry_20261101_01/fidelity_complete01/; no baseline, candidate or regression was rerun.

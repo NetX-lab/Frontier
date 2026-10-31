@@ -13,7 +13,7 @@ The original H20064 Simulator initialized successfully on `cabcff41`, then rejec
 
 The regression now builds actual request-owner Batch and DummyForwardBatch sources, binds the forward shape and calls the scheduler materializer before both real P/D predictor interfaces. DP2/DP4 and active, empty-local and all-dummy source cases are exercised. The existing dummy predictor constructor regression now also verifies the DP4 physical_point rejection.
 
-Source baseline: `40c7d6a5e454066cccc2e9d42a6b146276529241` (Frontier/test/data/example content equals `cabcff41`). Clean candidate: `/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101`, `77b1cbac0cfe79094c872e7f8d95d3598f381305`. Required fresh fidelity is complete; the reviewed files are ready for main integration. Diff and exact source SHAs: `evidence/d31_scheduler_geometry_20261101_01/review_diff01.patch` and `commands01.json`.
+Source baseline: `40c7d6a5e454066cccc2e9d42a6b146276529241` (Frontier/test/data/example content equals `cabcff41`). Clean candidate: `/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101`, `77b1cbac0cfe79094c872e7f8d95d3598f381305`. Required fresh fidelity is complete; main integration is commit89eb7307. Diff and exact source SHAs: `evidence/d31_scheduler_geometry_20261101_01/review_diff01.patch` and `commands01.json`.
 
 ## Validation
 
@@ -57,3 +57,5 @@ Clean fidelity and ordinary reviews are complete. Integrate the verified source 
 The green fixtures also released303767552 allocated bytes, for460115968 bytes total. Receipt: `evidence/d31_scheduler_geometry_20261101_01/cleanup_green01.json`. Fresh fidelity comparison, both manifests, candidate results and log are retained in `fidelity_complete01/`. H20032 precise source-input diagnosis is retained alongside them; both gating lanes exceed5% CV and remain excluded. No new runtime or cleanG/E result is claimed by this report.
 
 Staged source and maintained documents pass `git diff --cached --check`. The unmodified raw pytest log and raw review patch contain original trailing whitespace, so the all-artifact whitespace check reports those evidence lines; raw `.log`/`.patch` bytes are preserved and excluded from the source/document formatting check. No runtime or test failure is hidden.
+
+The corrected H20064 actual runtime started once at2026-10-31T22:16:15Z /November1 06:16:15HKT, tool20575/PID2082454, clean candidate77b1cbac and the original completed exact cache. Startup receipt: `evidence/d31_scheduler_geometry_20261101_01/runtime_started01/launch_receipt01.json`. The process has one thread and an actual32212254720-byte address-space cap. Its terminal outcome is pending; startup does not establish position coverage or clean calibration.
