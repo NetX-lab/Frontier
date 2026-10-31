@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Consume the conditional masked-source same-pass design review; exact static selection verified, actual runtime release remains pending. |
 | 2026-11-01 | Accept independently reviewed H20032 normal completion; both unchanged automatic observers continue, with no new G/E result. |
 | 2026-11-01 | Accept independently reviewed H20064 normal completion; retain the automatic observer and running H20032 recovery. |
 | 2026-11-01 | Consume both normal initializer timeouts and failed consumer; continue exact-cache recovery from preserved complete pickle files. |
@@ -21,6 +22,8 @@ The two accepted recovery launchers started once at 2026-10-31T18:11:32Z (Novemb
 H20032 normal also completed with actual exit 0 at 2026-10-31T20:04:31.778099Z / November 1, 04:04:31 HKT: 382 calls, comprising 336 exact seed loads and 46 unseeded fits, zero seeded refit, and 187 final model files. Independent Codex reviewer James accepts NORMAL INITIALIZATION ONLY with no actionable findings. The sole launcher PID 1614718/tool 58151 automatically started unchanged observer PID 3609458 (timeout PID 3609447) after success. Its complete packet is evidence/d31_init_recovery_20261101_01/normal_complete01/h200_32/; the review and delta cleanup receipt are in normal_consumed_h20032_01/ under the same evidence root. The 46 missing-cache fits do not close the 19 H20032 / 10 H20064 missing profiling query keys.
 
 At 2026-10-31T20:11:29.613798Z / November 1, 04:11:29 HKT, both automatic observers remain in Simulator initialization. H20032 has 94 complete cache-load records (saved checkpoint 80); H20064 has 240 complete records (checkpoint 240). Neither has a forward/operator/position call, first rejection or recording failure. These runtime snapshots are prefixes and do not establish Simulator or position coverage. Preserve the two sole launchers and unchanged observers; no replacement initializer, consumer or manual observer is needed. No new G/E result exists. Parallel cleanup06 inspected only newly changed entries after cleanup05: no obsolete test payload at least 64 MiB, zero deletion, allocated bytes freed or upload; protected caches and active inputs remain.
+
+Franklin gives CONDITIONAL DESIGN ONLY for design_2026-11-01_item2b_source_event_attribution.md. C01–C04 are applied and exact retained training JSON selection is verified. This does not establish an actual masked-source runtime need; no script or GPU run is released. Consume the existing observer result first, and prioritize a different real blocker. Review, selection and limits: test_report_2026-11-01_item2b_source_event_attribution.md and evidence/d31_source_event_attribution_20261101_01/. The completed source timing/CV diagnostics remain closed.
 
 ## Next actions
 

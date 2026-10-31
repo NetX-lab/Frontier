@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Consume the conditional masked-source same-pass design review; exact static selection verified, actual runtime release remains pending. |
 | 2026-11-01 | Accept independently reviewed H20032 normal completion; both unchanged automatic observers continue, with no new G/E result. |
 | 2026-11-01 | Accept independently reviewed H20064 normal completion; retain the automatic observer and running H20032 recovery. |
 | 2026-11-01 | Verify both real recovery launches and exact seed consumption; retain the sole per-case launchers for terminal/runtime collection. |
@@ -311,6 +312,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Conditional source-event design review consumed; actual runtime blocker first — 2026-11-01
+
+- completed — Franklin returns CONDITIONAL DESIGN ONLY. The design applies C01–C04: actual need for the precise masked-source input first; added trace after warmup clear and before native paired pass; all twenty samples with complete unique same-pass kernel association; residuals and ABBA differences remain observations. The raw review and exact retention receipt are saved in evidence/d31_source_event_attribution_20261101_01/.
+- completed — One bounded standard-library check verifies the existing 1190-byte JSON, original SHA, h200_64_prefill_00000, lane1 physical/live1/0, gathered6131, standalone_legacy and all four original frames. PASS_STATIC_SELECTION_ONLY; selection01.json retains exact path/input. No CSV, native execution, estimator, model, support or fidelity run is repeated.
+- pending — Existing runtime has not yet established a need for this key. No concrete script, GPU launch, timer correction or row admission is released. A different actual rejection takes priority; absent a need, this diagnostic stays deferred. Completed source-event allocation, sixteen-source traces and H20032 CV/L2 diagnostics remain closed.
+- next — H20032 normal completion is committed at8a13839a. Consume both existing automatic observers without replacement, then complete compatible inputs/position coverage, routing review and cleanG/E. No new G/E, D31.10 and all physical/CV restrictions unchanged. See test_report_2026-11-01_item2b_source_event_attribution.md.
 
 ## H20032 normal completion independently accepted; both automatic observers continue — 2026-11-01
 

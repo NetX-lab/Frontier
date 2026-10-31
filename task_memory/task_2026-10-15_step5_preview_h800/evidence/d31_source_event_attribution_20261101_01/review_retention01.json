@@ -1,0 +1,11 @@
+{
+  "status": "CONDITIONAL_DESIGN_ONLY",
+  "source": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/review_source_event_attribution01.md",
+  "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_source_event_attribution_20261101_01/review_source_event_attribution01.md",
+  "sha256": "5e17612c6d7f39df5d3e50d0ed9f092f65fd2a5e9ba28176125e7b5cfe8faa13",
+  "reviewer": "Franklin",
+  "actual_runtime_release_predicate_satisfied": false,
+  "implementation_started": false,
+  "gpu_submitted": false,
+  "new_price": false
+}

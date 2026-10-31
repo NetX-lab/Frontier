@@ -1,0 +1,56 @@
+{
+  "status": "PASS_STATIC_SELECTION_ONLY",
+  "observed_at_utc": "2026-10-31T20:18:40.711815+00:00",
+  "source": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_cuda_event/stage/profile_artifacts/moe_inputs_train.json",
+  "source_sha256": "1ae4e4ac44650bf41049b7daca9bbf38f1c22723af8875a67373ba4663cf2370",
+  "source_bytes": 1190,
+  "input": {
+    "moe_input_id": "h200_64_prefill_00000",
+    "source_frames": [
+      {
+        "source_lane_id": 0,
+        "query_lens": [
+          6128
+        ],
+        "context_lens": [
+          0
+        ],
+        "physical_rows": 6128,
+        "gating_runtime_context": "standalone_legacy"
+      },
+      {
+        "source_lane_id": 1,
+        "query_lens": [],
+        "context_lens": [],
+        "physical_rows": 1,
+        "gating_runtime_context": "standalone_legacy"
+      },
+      {
+        "source_lane_id": 2,
+        "query_lens": [],
+        "context_lens": [],
+        "physical_rows": 1,
+        "gating_runtime_context": "standalone_legacy"
+      },
+      {
+        "source_lane_id": 3,
+        "query_lens": [],
+        "context_lens": [],
+        "physical_rows": 1,
+        "gating_runtime_context": "standalone_legacy"
+      }
+    ],
+    "gathered_physical_rows": 6131,
+    "moe_prediction_coverage": "operator_curves"
+  },
+  "selected_source_lane": 1,
+  "selected_groups": [
+    "3-87",
+    "88-90"
+  ],
+  "physical_rows": 1,
+  "live_rows": 0,
+  "gathered_physical_rows": 6131,
+  "actual_runtime_need_established": false,
+  "limitation": "Static input identity only. Actual first rejection or binding must justify this selection before diagnostic implementation/execution."
+}
