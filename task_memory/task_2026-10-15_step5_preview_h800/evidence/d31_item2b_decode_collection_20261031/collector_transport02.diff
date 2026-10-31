@@ -1,0 +1,28 @@
+--- /data/ycfeng/tmp/d31_direct_profiling_20261031_01/collect_completed01.py
++++ /data/ycfeng/tmp/d31_direct_profiling_20261031_01/collect_completed02.py
+@@ -41,10 +41,13 @@
+    remote_root=package['cloud_output'].replace('/mnt/codesign-exp/ycfeng','/mnt/ws-jfs/ycfeng',1)
+    remote=remote_root+'/'+str(rel)
+    assert remote.startswith('/mnt/ws-jfs/ycfeng/')
+-   if not target.exists():
+-    subprocess.run(['scp','-q','-o','BatchMode=yes','-o','ConnectTimeout=15','shai-ycfeng:'+remote,str(target)],timeout=600,check=True)
++   transfer=['rsync','--partial','--append-verify','--compress','--compress-choice=zstd',
++     '--compress-level=1','--stats','-e','ssh -o BatchMode=yes -o ConnectTimeout=15',
++     'shai-ycfeng:'+remote,str(target)]
++   with (work/('transfer_'+split.split('/')[0]+'.log')).open('a') as log:
++    subprocess.run(transfer,timeout=3600,check=True,stdout=log,stderr=subprocess.STDOUT)
+    command=['ssh','-o','BatchMode=yes','-o','ConnectTimeout=15','shai-ycfeng','sha256sum',remote]
+-   check=subprocess.run(command,timeout=60,check=True,capture_output=True,text=True)
++   check=subprocess.run(command,timeout=600,check=True,capture_output=True,text=True)
+    cloud_hash=check.stdout.split()[0];local_hash=digest(target);assert cloud_hash==local_hash
+    with target.open(newline='') as stream:count=sum(1 for _ in csv.DictReader(stream))
+    expected=package['expected_rows_per_method'] if is_linear else package['expected_cells'][split.split('/')[0]]
+@@ -72,7 +75,7 @@
+  receipt.write_text(json.dumps(r,indent=2)+'\n')
+  print(r['status'],package['run_id'],code,flush=True);return r
+ prior=json.loads((root/'collection_state01.json').read_text())
+-processed={tag:record for tag,record in prior['processed'].items() if not (record.get('status')=='COLLECTION_FAILED_UNVERIFIED' and record.get('error')=='Error: field larger than field limit (131072)')}
++processed={tag:record for tag,record in prior['processed'].items() if not (record.get('status')=='COLLECTION_FAILED_UNVERIFIED' and record.get('error','').startswith('TimeoutExpired:') and 'decode_kernel_only' in tag)}
+ while len(processed)<len(ready['packages']):
+  state=json.loads((root/'submission_state01.json').read_text()); by_id={r['run_id']:r for r in state['packages']}
+  for package in ready['packages']:

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Record original decode transfer timeout and sole compressed continuation; preserve completed analyses and GPU/support lifecycles. |
 | 2026-10-31 | Complete independent support-continuation review with no findings; preserve pending native results. |
 | 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
 | 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
@@ -200,6 +201,10 @@
 This section replaces every plan section below it. The older sections are kept only as history.
 The reasons are in `review_2026-10-25_mainline_reset.md`, and the decisions are D31 in
 `requirements.md`.
+
+**Native completion update (06:08:57UTC):** both original decode packages are Succeeded with personal creator and launcher0; all eight original launchers are now complete. Original supervisor1352257 exited normally. Sole collector3255409/session21905 continues the original CSV transfer and subsequent fit; supportconsumer2504783/session15393 remains waiting. No new GPU job is needed for collection.
+
+**Latest collection state (2026-10-31,06:03UTC).** H20064 original decode is Succeeded/launcher0; H20032 is in held-out capture. The6.06GB H20064 training CSV caused the original600-second scp timeout. After recording the explicit failure and verifying no active child, the main agent replaced only idle CPU collector1468449 with sole collector3255409/session21905, using rsync/zstd append-verify and final original SHA256/row checks. Six completed packages are retained; supervisor1352257 and supportconsumer2504783 remain unchanged. Do not restart either job, repeat completed fits or start another collector. Report:`test_report_2026-10-31_item2b_decode_collection.md`. This latest state supersedes older collector-PID/status instructions below.
 
 **Immediate continuation (2026-10-31).** The current Codex session executes GPU operations directly through the local StepMind Python `RJobBackend` as `i-fengyicheng`; the user explicitly superseded the Pi requirement. Preserve the existing verified packages and original measurements. Source/CPU `16d83e79`, selector `b8600b8a`, 77/77 fidelity and 519/519 cache equality remain complete.
 

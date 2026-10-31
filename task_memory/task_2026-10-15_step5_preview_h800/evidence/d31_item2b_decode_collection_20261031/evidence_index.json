@@ -1,0 +1,37 @@
+[
+  {
+    "name": "collect_completed02.py",
+    "bytes": 7731,
+    "sha256": "916155b530d9dfcf3da741d05d9349f666530fb117c60e6f0c5815d3198ce421"
+  },
+  {
+    "name": "collector_transport02.diff",
+    "bytes": 2296,
+    "sha256": "c0f4f523f343541db59afb49635ebabe3dfa96ee648ee600215ec2dec5f6f222"
+  },
+  {
+    "name": "collector_transport_recovery02.json",
+    "bytes": 22043,
+    "sha256": "c32062e32e5bbcdc17fad453a6dcbb5e64ff737c1a79d1ac497ee0a9410119ac"
+  },
+  {
+    "name": "resume_collector02.py",
+    "bytes": 2329,
+    "sha256": "e10c83e1fb69b29205fa09fe5c0d4ba3bf9cc7a3cd0b38c3e31377a45f2512b2"
+  },
+  {
+    "name": "submission_state01.json",
+    "bytes": 10665,
+    "sha256": "fb0c5bca635ef183181269bde1a3322544efe9fbf0f8ca26277742cada84ea2b"
+  },
+  {
+    "name": "two_decode_current_snapshot04.json",
+    "bytes": 2393,
+    "sha256": "12a5a55abd60153b7d61139ab1b26bb881944f0981320265c2c8725ba8be588a"
+  },
+  {
+    "name": "two_decode_current_snapshot05.json",
+    "bytes": 2576,
+    "sha256": "65df3c620e12fcd646985cb2cae95e669afbf9b3f14944ba967791ec07bb3281"
+  }
+]

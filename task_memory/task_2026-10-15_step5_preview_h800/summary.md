@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Record original decode transfer timeout and sole compressed continuation; preserve completed analyses and GPU/support lifecycles. |
 | 2026-10-31 | Retain the verified 168-file additional cleanup and 802,430,976-byte recovery journal. |
 | 2026-10-31 | Complete independent support-continuation review with no findings; preserve pending native results. |
 | 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
@@ -163,6 +164,11 @@ task. Read these first:
 - `progress.md`: the newest entries are at the top.
 
 ### Status in plain words
+
+**Native completion update (06:08:57UTC):** both original decode packages are Succeeded with personal creator and launcher0; all eight original launchers are now complete. Original supervisor1352257 exited normally. Sole collector3255409/session21905 continues the original CSV transfer and subsequent fit; supportconsumer2504783/session15393 remains waiting. No new GPU job is needed for collection.
+
+**Latest collection state (2026-10-31,06:03UTC).** H20064 original decode is Succeeded/launcher0; H20032 is in held-out capture. The6.06GB H20064 training CSV caused the original600-second scp timeout. After recording the explicit failure and verifying no active child, the main agent replaced only idle CPU collector1468449 with sole collector3255409/session21905, using rsync/zstd append-verify and final original SHA256/row checks. Six completed packages are retained; supervisor1352257 and supportconsumer2504783 remain unchanged. Do not restart either job, repeat completed fits or start another collector. Report:`test_report_2026-10-31_item2b_decode_collection.md`. This latest state supersedes older collector-PID/status instructions below.
+
 
 - **Additional cleanup (October31, 06:02UTC):** 168 archived obsolete ledgers removed;802,430,976allocated bytes freed, with exact restore mappings. All260 protected entries and136 logs remain. This is separate from the preceding408 removals. Report:`test_report_2026-10-31_cleanup_followup.md`.
 

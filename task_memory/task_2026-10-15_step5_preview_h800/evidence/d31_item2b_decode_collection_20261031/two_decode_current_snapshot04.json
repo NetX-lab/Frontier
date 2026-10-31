@@ -1,0 +1,48 @@
+{
+  "queried_at_utc": "2026-10-31T05:59:48.332191+00:00",
+  "source": "local personal StepMind Python API",
+  "jobs": [
+    {
+      "job_name": "exp-1031-120144-070196",
+      "run_id": "item2b_h20032_decode_kernel_only_20261030_01",
+      "phase": "Running",
+      "creator": "i-fengyicheng",
+      "launcher_alive": true,
+      "replicas": [
+        {
+          "name": "exp-1031-120144-070196-cfcd2084",
+          "state": "ReplicaState.RUNNING",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-070196_current_tail04.log",
+          "tail": [
+            "  2%|\u258f         | 12/648 [00:32<08:06,  1.31it/s]USDT:2026-10-31 05:59:35 380:380 SyncActivityProfilerHandler.cpp:52] profiler_start",
+            "USDT:2026-10-31 05:59:35 380:380 SyncActivityProfilerHandler.cpp:59] profiler_stop",
+            "",
+            "  2%|\u258f         | 13/648 [00:33<07:29,  1.41it/s]USDT:2026-10-31 05:59:35 380:380 SyncActivityProfilerHandler.cpp:52] profiler_start",
+            "USDT:2026-10-31 05:59:35 380:380 SyncActivityProfilerHandler.cpp:59] profiler_stop"
+          ]
+        }
+      ]
+    },
+    {
+      "job_name": "exp-1031-120144-176857",
+      "run_id": "item2b_h20064_decode_kernel_only_20261030_01",
+      "phase": "Succeeded",
+      "creator": "i-fengyicheng",
+      "launcher_alive": false,
+      "replicas": [
+        {
+          "name": "exp-1031-120144-176857-cfcd2084",
+          "state": "ReplicaState.SUCCEED",
+          "log": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/exp-1031-120144-176857_current_tail04.log",
+          "tail": [
+            "",
+            "100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1008/1008 [09:02<00:00,  2.51it/s]\u2713 Saved MoE profiling data to: /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+            "",
+            "100%|\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588| 1008/1008 [09:18<00:00,  1.80it/s]",
+            "[rank0]:[W1031 05:53:11.118077839 ProcessGroupNCCL.cpp:1624] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())"
+          ]
+        }
+      ]
+    }
+  ]
+}
