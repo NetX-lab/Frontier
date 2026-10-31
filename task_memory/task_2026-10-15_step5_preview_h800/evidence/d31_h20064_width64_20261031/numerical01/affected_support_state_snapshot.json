@@ -1,0 +1,19 @@
+{
+  "status": "CHECKING_AFFECTED_SUPPORT",
+  "started_at_utc": "2026-10-31T10:11:53.207869+00:00",
+  "consumer_pid": 2916070,
+  "price_publication": false,
+  "routing_switch": false,
+  "command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/check_affected_support01.py"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031",
+  "entry_sha256": "d707be8085371eb5c472f01150bf69b26eb1194c19ce2cceaa01be2caf953900",
+  "support_started_at_utc": "2026-10-31T10:38:54.754405+00:00",
+  "support_pid": 3322822
+}

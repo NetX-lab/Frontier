@@ -1,0 +1,37 @@
+{
+  "state": "REVIEW_COMPLETE",
+  "job_name": "exp-1031-180029-144035",
+  "generated_at_utc": "2026-10-31T10:04:26.102710+00:00",
+  "note": "One existing review execution completed. Main owns the existing affected-support execution, compatible inputs and archive.",
+  "whole_frame_preparation_review": "COMPLETE",
+  "affected_support_review": "READ_ONLY_COMPLETE_CONDITIONAL_PRECONDITION_SATISFIED",
+  "raw_csv_retention": "Independent one-pass review complete; main owns cloud archive/integrity verification and retention. Reviewer performed no deletion.",
+  "previous_wait_for": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/summary.json",
+  "completed_at_utc": "2026-10-31T10:44:23.248605+00:00",
+  "review_checks_pass": true,
+  "consistency_findings": 0,
+  "fitted_partitions": 7,
+  "source_keys_missing": 2,
+  "rejected_observations": {
+    "train": 79,
+    "heldout": 5
+  },
+  "heldout_outcomes": {
+    "total": 168,
+    "predicted": 164,
+    "qualified_with_prediction": 160,
+    "qualified_without_prediction": 3,
+    "unqualified_with_prediction": 4,
+    "unqualified_without_prediction": 1
+  },
+  "report": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/numerical_review01/review.md",
+  "evidence": [
+    "execution.json",
+    "raw_metrics.json",
+    "numerical_metrics.json",
+    "preparation_metrics.json",
+    "checkpoint.md"
+  ],
+  "support_execution": "MAIN_OWNS_EXISTING_RUN",
+  "e2e_admission": false
+}

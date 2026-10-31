@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete independent native-quality and numerical review; preserve source gaps and ongoing affected support. |
 | 2026-10-31 | Submit once and verify Running worker identity; preserve the sole collector and pending numerical admission. |
 | 2026-10-31 | Complete reviewed input selection, fresh stage and both actual dry runs; prepare one native measurement. |
 
@@ -20,8 +21,8 @@ The original complete support identifies20 unmeasured source keys (5810 queries)
 | Ordinary Codex design review | No unresolved issue before build | Goodall accepts seven-partition replacement and34/2 inputs; no narrower legal same-scope merge | PASS |
 | Fresh immutable stage | Correct image,source,resources,inputs | 7731 frozen files; clean359e142a;one non-preemptible H200/step_main | PASS |
 | Existing verify and actual dry runs | All staged identities and exact planned physical cells | Train2448,heldout144;both record_function dry runs pass | PASS |
-| Native numerical quality | Actual20 samples,CV<=5%,count/held-out checks | Not yet collected | PENDING |
-| Affected width64 support | Only admitted new generation; retain residual failures | Not yet measured/fitted | PENDING |
+| Native numerical quality | Actual20 samples,CV<=5%,count/held-out checks | Train2777/2856,heldout163/168 qualified;160 qualified/supported predictions,max9.090909%,count mismatches0 | PASS with retained exclusions |
+| Affected width64 support | Only admitted new generation; retain residual failures | Seven partitions fitted; original2054-group check running | IN PROGRESS |
 
 The selector initially stopped on an invalid network label and subsequently on a two-value unpack of the existing three-value heldout helper. Corrected task-local calls use the canonical DEVICES entry and full return tuple. selection03 completes. No original fit, support prediction, measurement or gate rule was repeated or changed. The34-input selection is the existing heuristic result, not a globally optimal cardinality claim. New held-outs are one independent input plus an order control; finite statistical and feature novelty remain post-measurement checks.
 
@@ -44,7 +45,7 @@ Both build and verify exit0. Verification executes both real planning CLIs with 
 
 Selected source/input/review/stage/command evidence is retained in `evidence/d31_h20064_width64_20261031/`, bound by `stage_evidence_receipt.json`. Stage and original measurements remain under task tmp/cloud paths. The native run ID is `item2b_h20064_decode_width64_20261031_01`; output is `/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01`.
 
-## Single native submission and live verification
+## Single native submission and live verification (historical)
 
 Preflight at09:57:50UTC: PASS, no duplicate or pre-existing package and0 task-owned active H200. The personal account has other-session jobs; none is controlled. Existing verified stage is submitted once at10:00:29UTC as `exp-1031-180029-144035`. Running snapshot10:02:01UTC passes creator i-fengyicheng,1H200,step_main,non-preemptible,imagef037d958 and local NFS source checks. Worker reports NVIDIA H200,torch2.13.0+cu130 and offline dependencies ready3.0.5. This is runtime identity evidence; numerical timing is pending.
 
@@ -59,8 +60,27 @@ export PYTHONPATH=/data/ycfeng/steptron PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/y
 timeout 60s /data/ycfeng/tmp/stepmind-env/bin/python /data/ycfeng/tmp/d31_h20064_width64_20261031_01/inspect_snapshot01.py
 ```
 
-Supervisor2734232/session76077, native launcher2734255 and collector2741538/session81317 are active. Do not replay these commands. Selected exact scripts and JSON receipts are retained in `evidence/d31_h20064_width64_20261031/submission01/`. Collector has no GPU control path; auxiliary collection errors retain unverified evidence without stopping native work. The native job has not reached a terminal status yet.
+The original supervisor2734232/session76077 and launcher2734255 have ended naturally; collector2741538/session81317 completed at10:38:34UTC. Do not replay these commands. Selected exact scripts and JSON receipts are retained in `evidence/d31_h20064_width64_20261031/submission01/`. Collector has no GPU control path; auxiliary collection errors retain unverified evidence without stopping native work. The native job is Succeeded, with launcher exit0.
 
 ## Next and limits
 
-Original terminal/device/source/CSV collection -> seven new width64 fits and finite quality/support review. No price publication, routing switch, new G/E reading or full coverage claim is made. Existing77/77 and519/519 remain; D31.5 and D31.10 are unchanged. Closed source96/PREFILL/L2 diagnostics are not repeated.
+Width64 numerical review is complete. Collect the existing affected-support run, then finish whole-frame compatible inputs and their fresh model evidence. No price publication, routing switch, new G/E reading or full coverage claim is made. Existing77/77 and519/519 remain; D31.5 and D31.10 are unchanged. Closed source96/PREFILL/L2 diagnostics are not repeated.
+
+## Completed numerical review
+
+At10:44:23UTC independent Codex/Ohm review is COMPLETE with zero consistency findings. `numerical01/receipt.json` pins retained report, scripts, logs, compact raw/quality/domain checks, original collection and prediction rows. Python3.10.6 uses numpy2.2.6/sklearn1.7.2. The original review entry executed `timeout 180s <runtime-python> -B numerical_review01/review_raw.py` and then `review_numerical.py`; both exit0. Their one-pass checks were not repeated.
+
+| Population | Actual outcome | Verdict |
+| --- | --- | --- |
+| Physical CSV train/heldout |2448/144 rows; both collector SHA256 values match | PASS |
+| Train operator observations |2777/2856 admitted;79 CV rejects | All rejects retained |
+| Heldout observations |163/168 quality-qualified;164 predictions;160 qualified with predictions | Partial support |
+| Qualified prediction error |mean0.843199%,p90 1.683607%,max9.090909% | Finite numerical evidence |
+| Worst relative error |actual0.002112ms,predicted0.002304ms,absolute0.000192ms |9.090909% |
+| Qualified kernel-count sums |actual1296,predicted1296;zero per-row mismatches | PASS |
+| New histogram predictions |4 values;max actual0.120656ms vs predicted0.1209259411393421ms,absolute0.0002699411393421ms |max0.2237279036% |
+| Independent heldout grouped domain |24/24 partition/vector checks | PASS |
+
+Two missing gating-linear exact keys remain: FP8 physical16/live15 has one training observation withCV5.8895368%; BF16 physical16/live11 has one withCV7.3855133%. The FP8 absence explains all four unsupported heldout rows; three of those pass quality and one fails quality. No rejected source observation is promoted. The previously missing grouped vector is now measured, so it supplies no unseen-vector evidence. The finite heldout remains one independent input plus an order control.
+
+The support consumer started10:38:54UTC against the original balanced-schedule inventory, replacing7 and retaining56 partitions. Its final result is pending. Qualified whole-frame filtering changes source observation subsets and needs its own fresh numerical evidence. This review does not establish complete workload coverage, position-priced coverage, price publication or E2E admission.

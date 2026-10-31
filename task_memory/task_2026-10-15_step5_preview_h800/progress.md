@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete independent width64 numerical review; retain ongoing affected support and qualify the new evaluator. |
 | 2026-10-31 | Continue original width64 measurement and review; validate whole-frame production inputs and archive in parallel. |
 | 2026-10-31 | Remove eight completed CPU-test fixtures in parallel; preserve all native/current inputs. |
 | 2026-10-31 | Verify the sole width64 Running job and preserve its collector; synchronize current execution records. |
@@ -296,6 +297,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## H20064 width64 numerical review complete — 2026-10-31
+
+- completed — Original collector finished at10:38:34UTC, with2448/144 physical train/heldout rows and original cloud/local hashes. All7 partitions fitted. Codex/Ohm independent raw and numerical scripts both exit0, consistency findings0; report completed10:44:23UTC. Training2777/2856 and heldout163/168 operator observations pass20-sample/CV<=5% admission.
+- completed —164 heldout predictions include160 quality-qualified values; maximum relative error9.090909%: `moe_input_quantize` actual0.002112ms,predicted0.002304ms,absolute0.000192ms. Kernel-count mismatches0. Four truly unseen-histogram predictions have maximum error0.223728%; independent domain24/24. Two gating-linear source keys remain absent due CV:FP8 physical16/live15 and BF16 physical16/live11. Preserve all5 heldout quality failures and4 unsupported outcomes.
+- in-progress — Existing affected-support consumer2916070/child3322822 started10:38:54UTC, covering original2054 groups/172536 queries with seven replaced and56 retained partitions. No duplicate job, collector, fit or support run is started. Main owns final support collection.
+- completed — New qualified evaluator imports against clean359e142a and reproduces every original heldout result:1134 rows,1100 exact predictions,32 identical support rejections,2 original unavailable models,60 retained quality failures. Initial executions exposed CSV rank strings such as0.0 and the mapping return type of source_counts; fixes use validated integer conversion and existing contiguous expert-index access. Logs01/02 preserve errors;log03 and original_query_reproduction01.json record PASS. No qualified-model fit has started; independent implementation review remains pending.
+- next — Finish reviewed evaluator execution and H20064 whole-frame assembly using generation-specific heldouts. Existing G/E and77/77 fidelity results are unchanged. Numerical evidence:`evidence/d31_h20064_width64_20261031/numerical01/`; evaluator evidence currently under `/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/`.
 
 ## Qualified input cloud archival and raw cleanup complete — 2026-10-31
 

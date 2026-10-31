@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Record completed width64 numerical review and current nonduplicating continuation. |
 | 2026-10-31 | Complete verified qualified-input cloud archival and obsolete-raw cleanup. |
 | 2026-10-31 | Record the sole affected-support consumer and reviewed qualified-input export/production validation. |
 | 2026-10-31 | Submit the verified width64 measurement directly; record sole live launcher and collector. |
@@ -21,13 +22,15 @@
 | 2026-10-31 | Archive completed L2 attribution and H20064 review; preserve original decode collection. |
 | 2026-10-31 | Complete H20064 follow-up fit/support and apply the L2 execution prerequisite; retain the original decode jobs and their sole collector. |
 
+Current continuation update, October31 after10:44UTC: width64 job Succeeded/launcher0; original collector and all seven fits COMPLETE. Codex/Ohm numerical review has zero consistency findings,160 qualified/supported heldouts,max9.090909%,count mismatches0; FP8 physical16/live15 and BF16 physical16/live11 source keys remain absent. Original support consumer2916070/child3322822 continues2054 groups/172536 queries. Never restart its job,collector or fit. New qualified evaluator has reproduced all1134 original outcomes (1100 exact predictions,32 rejections,2 unavailable); implementation review and new fits are pending. Five existing qualified inputs remain active; H20064 complete width replacement is in preparation. Details: plan.md/progress.md and test_report_2026-10-31_item2b_h20064_width64.md.
+
 ## Current state
 
 **Current verified state (October31, after09:49UTC):** role-specific profiling input binding359e142a is integrated;104 distinct affected checks pass and fresh default fidelity is77/77 identical with519/519 cache-name equality (report commit46cdfaf9). Both original full fits and original P/D support queries are complete; their supervisors, collectors and support consumer ended naturally. Do not restart them.
 
 H20032:63/63 fits,738 qualified/supported held-outs,max4.470881%,count mismatch0; P116/126,D151026/151452,13 existing source gaps. H20064:49/49 fits,1132 qualified/supported held-outs,max4.047990%,count mismatch0; P372/420,D286516/292404,30 unique missing keys. Independent H20064 support review verifies63/63 selected models and every original query count. Its20 width64 source keys were unmeasured in the selected generation (5810 queries); two width96 BF16 gating-linear keys are CV-rejected (8 queries). One missing grouped vector occurs70 times across ranks0/8/16/24 (16/16/16/22), with four deduplicated keys; rank24 is only the retained representative. All evidence concerns the original balanced schedule, not actual position-priced coverage.
 
-**Next:** collect the sole width64 job `exp-1031-180029-144035`, now Succeeded with identity PASS at10:25:56UTC and launcher exit0. The original supervisor/launcher ended naturally; collector2741538 continues raw transfer and the seven-partition fit. Sole affected-support consumer2916070 then checks the original2054 input/mode groups and172536 queries while retaining56 other partitions. An unfitted grouped partition remains UNVERIFIED without partial replay. Ohm owns the independent numerical review; no job or collector is restarted.
+**Width64 numerical result (October31,10:44UTC):** the sole job `exp-1031-180029-144035` is Succeeded/launcher0; collector completed at10:38UTC and all seven partitions are fitted. Independent Codex/Ohm raw and numerical review passes with no consistency findings:2448/144 physical train/heldout rows,79/5 CV-rejected operator observations,160 qualified/supported heldouts and maximum relative error9.090909%,kernel-count mismatch0. Two source keys remain missing:FP8 physical16/live15 and BF16 physical16/live11. The former causes four heldout prediction failures. See `test_report_2026-10-31_item2b_h20064_width64.md`. Original affected-support consumer2916070/child3322822 is running the same2054 groups/172536 queries; collect its final result without restarting.
 
 The five reviewed whole-frame exports are complete and all production consumer checks pass:12480 physical frames,89 selected partitions and14306 applicable observations;1258503630 compressed bytes. All retained CSV fields and original source identity remain unchanged, and no heldout enters training. See `test_report_2026-10-31_item2b_qualified_inputs.md` and `/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/`. H20064 DECODE still awaits the new width64 results. Personal-cloud archival is complete:10 files/1259975257bytes pass remote SHA256. Five obsolete original local training CSVs are removed, freeing6659325952 allocated bytes; exact original-cloud restoration paths remain in the storage01 evidence. Local qualified inputs remain active. Changed source subsets require fresh model evidence; original complete fit/support results cannot be relabeled.
 

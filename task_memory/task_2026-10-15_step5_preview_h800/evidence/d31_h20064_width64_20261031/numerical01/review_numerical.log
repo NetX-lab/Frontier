@@ -1,0 +1,478 @@
+{
+  "review_checks_pass": true,
+  "findings": [],
+  "partition_count": 7,
+  "fitted_partitions": 7,
+  "quality": {
+    "train": {
+      "observations": 2856,
+      "admitted": 2777,
+      "rejected": 79,
+      "maximum_admitted_cv": 0.04990895245048152,
+      "reasons": {
+        "cv": 79
+      },
+      "by_operator": [
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "observations": 136,
+          "admitted": 93
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "observations": 136,
+          "admitted": 103
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "observations": 136,
+          "admitted": 136
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "observations": 136,
+          "admitted": 136
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "observations": 1088,
+          "admitted": 1088
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "observations": 1088,
+          "admitted": 1088
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "observations": 136,
+          "admitted": 133
+        }
+      ]
+    },
+    "heldout": {
+      "observations": 168,
+      "admitted": 163,
+      "rejected": 5,
+      "maximum_admitted_cv": 0.04664421199044973,
+      "reasons": {
+        "cv": 5
+      },
+      "by_operator": [
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "observations": 8,
+          "admitted": 6
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "observations": 8,
+          "admitted": 6
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "observations": 8,
+          "admitted": 8
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "observations": 8,
+          "admitted": 8
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "observations": 64,
+          "admitted": 64
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "observations": 64,
+          "admitted": 64
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "observations": 8,
+          "admitted": 7
+        }
+      ]
+    }
+  },
+  "subsets": {
+    "supported": {
+      "rows": 164,
+      "rows_with_predictions": 164,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.008799831893877542,
+      "p90_relative_error": 0.016919656344941043,
+      "maximum_relative_error": 0.09090909090909086,
+      "maximum_absolute_error_ms": 0.0027546741071428488,
+      "actual_duration_sum_ms": 16.889139500000006,
+      "predicted_duration_sum_ms": 16.88855371792114,
+      "kernel_count_rows": 164,
+      "actual_kernel_count_sum": 1300.0,
+      "predicted_kernel_count_sum": 1300.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_source_order",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_input_quantize",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 3,
+        "moe_ep_rank": null,
+        "actual_ms": 0.002112,
+        "predicted_ms": 0.002304,
+        "recomputed_absolute_error_ms": 0.0001919999999999999,
+        "recomputed_relative_error": 0.09090909090909086,
+        "actual_kernel_count": 1.0,
+        "predicted_kernel_count": 1.0,
+        "observation_admitted": true
+      }
+    },
+    "supported_and_qualified": {
+      "rows": 160,
+      "rows_with_predictions": 160,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.008431990585180495,
+      "p90_relative_error": 0.016836070472397296,
+      "maximum_relative_error": 0.09090909090909086,
+      "maximum_absolute_error_ms": 0.0027546741071428488,
+      "actual_duration_sum_ms": 16.869634500000004,
+      "predicted_duration_sum_ms": 16.86893505542114,
+      "kernel_count_rows": 160,
+      "actual_kernel_count_sum": 1296.0,
+      "predicted_kernel_count_sum": 1296.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_source_order",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_input_quantize",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 3,
+        "moe_ep_rank": null,
+        "actual_ms": 0.002112,
+        "predicted_ms": 0.002304,
+        "recomputed_absolute_error_ms": 0.0001919999999999999,
+        "recomputed_relative_error": 0.09090909090909086,
+        "actual_kernel_count": 1.0,
+        "predicted_kernel_count": 1.0,
+        "observation_admitted": true
+      }
+    },
+    "supported_but_unqualified": {
+      "rows": 4,
+      "rows_with_predictions": 4,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.02351348424175937,
+      "p90_relative_error": 0.05454804919370557,
+      "maximum_relative_error": 0.07437631149452083,
+      "maximum_absolute_error_ms": 0.00015949999999999992,
+      "actual_duration_sum_ms": 0.019505,
+      "predicted_duration_sum_ms": 0.019618662499999998,
+      "kernel_count_rows": 4,
+      "actual_kernel_count_sum": 4.0,
+      "predicted_kernel_count_sum": 4.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_original",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_input_quantize",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 2,
+        "moe_ep_rank": null,
+        "actual_ms": 0.0021445,
+        "predicted_ms": 0.002304,
+        "recomputed_absolute_error_ms": 0.00015949999999999992,
+        "recomputed_relative_error": 0.07437631149452083,
+        "actual_kernel_count": 1.0,
+        "predicted_kernel_count": 1.0,
+        "observation_admitted": false
+      }
+    },
+    "unsupported": {
+      "rows": 4,
+      "rows_with_predictions": 0,
+      "relative_error_undefined": 0,
+      "mean_relative_error": null,
+      "p90_relative_error": null,
+      "maximum_relative_error": null,
+      "maximum_absolute_error_ms": null,
+      "actual_duration_sum_ms": 0,
+      "predicted_duration_sum_ms": 0,
+      "kernel_count_rows": 0,
+      "actual_kernel_count_sum": 0,
+      "predicted_kernel_count_sum": 0,
+      "kernel_count_mismatches": 0,
+      "worst": null
+    },
+    "source_local": {
+      "rows": 36,
+      "rows_with_predictions": 36,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.02147447170722406,
+      "p90_relative_error": 0.07375841237191896,
+      "maximum_relative_error": 0.09090909090909086,
+      "maximum_absolute_error_ms": 0.000500369565217389,
+      "actual_duration_sum_ms": 0.325978,
+      "predicted_duration_sum_ms": 0.32812986739130434,
+      "kernel_count_rows": 36,
+      "actual_kernel_count_sum": 212.0,
+      "predicted_kernel_count_sum": 212.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_source_order",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_input_quantize",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 3,
+        "moe_ep_rank": null,
+        "actual_ms": 0.002112,
+        "predicted_ms": 0.002304,
+        "recomputed_absolute_error_ms": 0.0001919999999999999,
+        "recomputed_relative_error": 0.09090909090909086,
+        "actual_kernel_count": 1.0,
+        "predicted_kernel_count": 1.0,
+        "observation_admitted": true
+      }
+    },
+    "source_local_qualified": {
+      "rows": 32,
+      "rows_with_predictions": 32,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.02121959514040714,
+      "p90_relative_error": 0.07360816048221994,
+      "maximum_relative_error": 0.09090909090909086,
+      "maximum_absolute_error_ms": 0.000500369565217389,
+      "actual_duration_sum_ms": 0.30647299999999994,
+      "predicted_duration_sum_ms": 0.30851120489130435,
+      "kernel_count_rows": 32,
+      "actual_kernel_count_sum": 208.0,
+      "predicted_kernel_count_sum": 208.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_source_order",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_input_quantize",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 3,
+        "moe_ep_rank": null,
+        "actual_ms": 0.002112,
+        "predicted_ms": 0.002304,
+        "recomputed_absolute_error_ms": 0.0001919999999999999,
+        "recomputed_relative_error": 0.09090909090909086,
+        "actual_kernel_count": 1.0,
+        "predicted_kernel_count": 1.0,
+        "observation_admitted": true
+      }
+    },
+    "seen_ordered_counts": {
+      "rows": 120,
+      "rows_with_predictions": 120,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.005493328488538151,
+      "p90_relative_error": 0.016409660720269677,
+      "maximum_relative_error": 0.022851534024253817,
+      "maximum_absolute_error_ms": 0.0027546741071428488,
+      "actual_duration_sum_ms": 15.522933000000004,
+      "predicted_duration_sum_ms": 15.520377943063812,
+      "kernel_count_rows": 120,
+      "actual_kernel_count_sum": 1020.0,
+      "predicted_kernel_count_sum": 1020.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_source_order",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_grouped_gemm",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 1,
+        "moe_ep_rank": 14,
+        "actual_ms": 0.1161115,
+        "predicted_ms": 0.11876482589285715,
+        "recomputed_absolute_error_ms": 0.0026533258928571474,
+        "recomputed_relative_error": 0.022851534024253817,
+        "actual_kernel_count": 11.0,
+        "predicted_kernel_count": 11.0,
+        "observation_admitted": true
+      }
+    },
+    "unseen_ordered_counts": {
+      "rows": 8,
+      "rows_with_predictions": 8,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.0013615038139090565,
+      "p90_relative_error": 0.0027705521914588136,
+      "maximum_relative_error": 0.0040148562213561,
+      "maximum_absolute_error_ms": 0.0004805000000000087,
+      "actual_duration_sum_ms": 1.0402285,
+      "predicted_duration_sum_ms": 1.0400459074660215,
+      "kernel_count_rows": 8,
+      "actual_kernel_count_sum": 68.0,
+      "predicted_kernel_count_sum": 68.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_source_order",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_grouped_gemm",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 1,
+        "moe_ep_rank": 13,
+        "actual_ms": 0.1196805,
+        "predicted_ms": 0.11919999999999999,
+        "recomputed_absolute_error_ms": 0.0004805000000000087,
+        "recomputed_relative_error": 0.0040148562213561,
+        "actual_kernel_count": 11.0,
+        "predicted_kernel_count": 11.0,
+        "observation_admitted": true
+      }
+    },
+    "unseen_counts_exact_feature": {
+      "rows": 4,
+      "rows_with_predictions": 4,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.0015833467450154294,
+      "p90_relative_error": 0.0033898414767855895,
+      "maximum_relative_error": 0.0040148562213561,
+      "maximum_absolute_error_ms": 0.0004805000000000087,
+      "actual_duration_sum_ms": 0.5187234999999999,
+      "predicted_duration_sum_ms": 0.5179560000000001,
+      "kernel_count_rows": 4,
+      "actual_kernel_count_sum": 34.0,
+      "predicted_kernel_count_sum": 34.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_source_order",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_grouped_gemm",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 1,
+        "moe_ep_rank": 13,
+        "actual_ms": 0.1196805,
+        "predicted_ms": 0.11919999999999999,
+        "recomputed_absolute_error_ms": 0.0004805000000000087,
+        "recomputed_relative_error": 0.0040148562213561,
+        "actual_kernel_count": 11.0,
+        "predicted_kernel_count": 11.0,
+        "observation_admitted": true
+      }
+    },
+    "estimated_active": {
+      "rows": 4,
+      "rows_with_predictions": 4,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.0011396608828026836,
+      "p90_relative_error": 0.0020937438211919793,
+      "maximum_relative_error": 0.0022372790357885483,
+      "maximum_absolute_error_ms": 0.00026994113934210306,
+      "actual_duration_sum_ms": 0.5215050000000001,
+      "predicted_duration_sum_ms": 0.5220899074660215,
+      "kernel_count_rows": 4,
+      "actual_kernel_count_sum": 34.0,
+      "predicted_kernel_count_sum": 34.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_original",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_grouped_gemm",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 2,
+        "moe_ep_rank": 18,
+        "actual_ms": 0.120656,
+        "predicted_ms": 0.1209259411393421,
+        "recomputed_absolute_error_ms": 0.00026994113934210306,
+        "recomputed_relative_error": 0.0022372790357885483,
+        "actual_kernel_count": 11.0,
+        "predicted_kernel_count": 11.0,
+        "observation_admitted": true
+      }
+    },
+    "floating_point_only_feature_difference": {
+      "rows": 0,
+      "rows_with_predictions": 0,
+      "relative_error_undefined": 0,
+      "mean_relative_error": null,
+      "p90_relative_error": null,
+      "maximum_relative_error": null,
+      "maximum_absolute_error_ms": null,
+      "actual_duration_sum_ms": 0,
+      "predicted_duration_sum_ms": 0,
+      "kernel_count_rows": 0,
+      "actual_kernel_count_sum": 0,
+      "predicted_kernel_count_sum": 0,
+      "kernel_count_mismatches": 0,
+      "worst": null
+    },
+    "genuinely_unseen_histograms": {
+      "rows": 4,
+      "rows_with_predictions": 4,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.0011396608828026836,
+      "p90_relative_error": 0.0020937438211919793,
+      "maximum_relative_error": 0.0022372790357885483,
+      "maximum_absolute_error_ms": 0.00026994113934210306,
+      "actual_duration_sum_ms": 0.5215050000000001,
+      "predicted_duration_sum_ms": 0.5220899074660215,
+      "kernel_count_rows": 4,
+      "actual_kernel_count_sum": 34.0,
+      "predicted_kernel_count_sum": 34.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_original",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_grouped_gemm",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 2,
+        "moe_ep_rank": 18,
+        "actual_ms": 0.120656,
+        "predicted_ms": 0.1209259411393421,
+        "recomputed_absolute_error_ms": 0.00026994113934210306,
+        "recomputed_relative_error": 0.0022372790357885483,
+        "actual_kernel_count": 11.0,
+        "predicted_kernel_count": 11.0,
+        "observation_admitted": true
+      }
+    },
+    "genuinely_unseen_histograms_qualified": {
+      "rows": 4,
+      "rows_with_predictions": 4,
+      "relative_error_undefined": 0,
+      "mean_relative_error": 0.0011396608828026836,
+      "p90_relative_error": 0.0020937438211919793,
+      "maximum_relative_error": 0.0022372790357885483,
+      "maximum_absolute_error_ms": 0.00026994113934210306,
+      "actual_duration_sum_ms": 0.5215050000000001,
+      "predicted_duration_sum_ms": 0.5220899074660215,
+      "kernel_count_rows": 4,
+      "actual_kernel_count_sum": 34.0,
+      "predicted_kernel_count_sum": 34.0,
+      "kernel_count_mismatches": 0,
+      "worst": {
+        "moe_input_id": "h200_64_decode_02319_heldout_original",
+        "moe_layer_ids": "3-87",
+        "operator": "moe_grouped_gemm",
+        "gathered_physical_rows": 64,
+        "moe_source_lane_id": 2,
+        "moe_ep_rank": 18,
+        "actual_ms": 0.120656,
+        "predicted_ms": 0.1209259411393421,
+        "recomputed_absolute_error_ms": 0.00026994113934210306,
+        "recomputed_relative_error": 0.0022372790357885483,
+        "actual_kernel_count": 11.0,
+        "predicted_kernel_count": 11.0,
+        "observation_admitted": true
+      }
+    }
+  }
+}

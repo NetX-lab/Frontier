@@ -1,0 +1,20 @@
+{
+  "review_checks_pass": true,
+  "findings": [],
+  "physical_cells": {
+    "train": 2448,
+    "heldout": 144
+  },
+  "quality": {
+    "train": {
+      "observations": 2856,
+      "admitted": 2777,
+      "rejected": 79
+    },
+    "heldout": {
+      "observations": 168,
+      "admitted": 163,
+      "rejected": 5
+    }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "generated_at_utc": "2026-10-31T10:04:26.102710+00:00",
+  "state": "PREPARATION_COMPLETE_FINAL_RESULTS_PENDING",
+  "run": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01",
+  "job_name": "exp-1031-180029-144035",
+  "train_inputs": 34,
+  "heldout_inputs": 2,
+  "expected_partitions": 7,
+  "expected_operator_observations_per_input": 84,
+  "expected_train_observations": 2856,
+  "expected_heldout_observations": 168,
+  "expected_train_physical_rows": 2448,
+  "expected_heldout_physical_rows": 144,
+  "physical_cell_formula": "Two layers times (four source lanes plus 32 EP ranks) = 72 per input",
+  "observation_formula": "FP8: 4 lanes x 3 operators + 32 GEMMs; BF16: 4 lanes x 2 operators + 32 GEMMs = 84",
+  "original_heldout_inputs": 14,
+  "overlap_checks": {
+    "new_heldout_input_ids": [],
+    "new_heldout_semantics": [],
+    "new_heldout_position_multisets": [],
+    "original_heldout_input_ids": [],
+    "original_heldout_semantics": [],
+    "original_heldout_position_multisets": []
+  },
+  "training_ordered_vectors": 160,
+  "source_keys": [
+    [
+      16,
+      0,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      1,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      8,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      9,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      10,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      11,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      12,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      13,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      14,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      15,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      16,
+      "standalone_legacy"
+    ]
+  ],
+  "heldout_novel_candidates": [
+    {
+      "moe_input_id": "h200_64_decode_02319_heldout_original",
+      "rank": 13,
+      "ordered_counts": [
+        3,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "ordered_counts_seen": false,
+      "histogram_seen": true
+    },
+    {
+      "moe_input_id": "h200_64_decode_02319_heldout_original",
+      "rank": 18,
+      "ordered_counts": [
+        1,
+        1,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2
+      ],
+      "ordered_counts_seen": false,
+      "histogram_seen": false
+    },
+    {
+      "moe_input_id": "h200_64_decode_02319_heldout_source_order",
+      "rank": 13,
+      "ordered_counts": [
+        3,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "ordered_counts_seen": false,
+      "histogram_seen": true
+    },
+    {
+      "moe_input_id": "h200_64_decode_02319_heldout_source_order",
+      "rank": 18,
+      "ordered_counts": [
+        1,
+        1,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        2
+      ],
+      "ordered_counts_seen": false,
+      "histogram_seen": false
+    }
+  ],
+  "heldout_independent_inputs": 1,
+  "heldout_source_order_controls": 1,
+  "formerly_missing_vector_in_new_training": true,
+  "novelty_limit": "Frozen candidates only. Final review uses admitted per-partition training domains.",
+  "wait_for": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/summary.json",
+  "gpu_actions": false,
+  "fits": false,
+  "support_reruns": false,
+  "file_evidence": {
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031/data/config/models/stepfun-ai__Step-5-Preview.json": "e535c5c9e6385e5c39d55daf346fc0b42dd93496bf5e540ea442168b2524bb63",
+    "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/profile_artifacts/moe_inputs_train.json": "fe55775c2c900b22d5da257ca238a2ea4168d66190c1eda247effc92f16c6a30",
+    "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/profile_artifacts/moe_inputs_heldout.json": "602b16ed6e62d5642a5e243153a30607852ec28531535e48a2c9733cb4581344",
+    "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json": "938cdfde9728e3591e13b0dfef722d754daac7f79c70aa9a96c3d7dedfe5ecc4"
+  }
+}
