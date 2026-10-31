@@ -1481,7 +1481,9 @@ class PredictionFamilyTrainers(KernelCountTraining):
         """Train pipeline parallel communication models for a cluster."""
         models = {}
 
-        _, _, _, send_recv_input_file, _, _ = self._get_input_files_for_config(replica_config, execution_time_predictor_config)
+        _, _, _, send_recv_input_file, _, _ = self._get_input_files_for_config(
+            replica_config, execution_time_predictor_config, cluster_type=cluster_type,
+        )
         
         pp_signature = f"send_recv_{replica_config.network_device}_{replica_config.num_pipeline_stages}_{replica_config.attn_tensor_parallel_size}_family{self._measurement_family_name(self._active_measurement_type)}"
         
@@ -1520,7 +1522,9 @@ class PredictionFamilyTrainers(KernelCountTraining):
         """Train tensor parallel communication models for a cluster."""
         models = {}
 
-        _, _, all_reduce_input_file, _, _, _ = self._get_input_files_for_config(replica_config, execution_time_predictor_config)
+        _, _, all_reduce_input_file, _, _, _ = self._get_input_files_for_config(
+            replica_config, execution_time_predictor_config, cluster_type=cluster_type,
+        )
         
         # Use different tensor parallel size based on cluster type
         tp_size = replica_config.attn_tensor_parallel_size if use_attn_tp else replica_config.moe_tensor_parallel_size
@@ -1570,7 +1574,9 @@ class PredictionFamilyTrainers(KernelCountTraining):
         if execution_time_predictor_config.skip_cpu_overhead_modeling:
             return models
 
-        _, _, _, _, cpu_overhead_input_file, _ = self._get_input_files_for_config(replica_config, execution_time_predictor_config)
+        _, _, _, _, cpu_overhead_input_file, _ = self._get_input_files_for_config(
+            replica_config, execution_time_predictor_config, cluster_type=cluster_type,
+        )
         
         cpu_signature = f"cpu_overhead_{replica_config.network_device}_{replica_config.model_name}_{replica_config.attn_tensor_parallel_size}_family{self._measurement_family_name(self._active_measurement_type)}"
         

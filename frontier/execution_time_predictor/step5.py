@@ -350,6 +350,7 @@ def load_step5_attention_input_union(
             resolved = resolve_measurement_input_paths(
                 config, measurement_type, device=replica.device,
                 model=replica.model_config.get_name(), network_device=replica.network_device,
+                cluster_type=role,
             ).attention
         sources[role] = (replica, scheduler, config, resolved)
     if not sources:

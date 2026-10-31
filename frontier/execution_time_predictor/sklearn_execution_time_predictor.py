@@ -837,6 +837,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             model=self._model_config.get_name(),
             network_device=self._replica_config.network_device,
             overrides=training_file_paths,
+            cluster_type=self._cluster_type,
         )
         for family, suffix in (("eager", ""), ("device_event", "_device_event"), ("kernel_only", "_kernel_only")):
             for name in ("compute", "attention", "moe"):
@@ -860,6 +861,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             device=self._replica_config.device,
             model=self._model_config.get_name(),
             network_device=self._replica_config.network_device,
+            cluster_type=self._cluster_type,
         )
         return (
             paths.compute,

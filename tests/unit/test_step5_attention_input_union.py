@@ -85,13 +85,29 @@ def _runtime_batch(row):
                  request_is_decoding=[row["phase"] == "decode"], num_context_tokens=[context])
 
 
-def test_two_role_inputs_fit_once_and_preserve_both_runtime_queries(declared, tmp_path):
+@pytest.mark.parametrize("role_template", [False, True])
+def test_two_role_inputs_fit_once_and_preserve_both_runtime_queries(declared, tmp_path, role_template):
     configs, rows = declared
+    if role_template:
+        for role, cluster in configs.items():
+            directory = tmp_path / str(role)
+            directory.mkdir()
+            path = _write(directory, rows[role])
+            cluster.execution_time_predictor_config.atten_kernel_only_input_file = str(
+                tmp_path / "{CLUSTER_TYPE}" / path.name
+            )
     manager = _manager(tmp_path / "cache")
     manager._cluster_configs = configs
     signatures = set()
-    models = _fit(manager, configs, ClusterType.PREFILL, signatures)
-    assert _fit(manager, configs, ClusterType.DECODE, signatures) == {}
+    def fit(role):
+        cluster = configs[role]
+        return manager._train_attn_models_for_cluster(
+            role, cluster.replica_config, cluster.execution_time_predictor_config,
+            cluster.replica_scheduler_config, "deliberately_absent_linear_op.csv",
+            manager.get_training_file_paths(role)["attention_kernel_only_input_file"], signatures,
+        )
+    models = fit(ClusterType.PREFILL)
+    assert fit(ClusterType.DECODE) == {}
     root = models["step5_layer_e2e"]
     expected = {tuple(step5_row_features(row)[name] for name in STEP5_FEATURE_COLUMNS)
                 for source in rows.values() for row in source}
@@ -313,7 +329,7 @@ def test_real_manager_initialization_releases_validated_frames(declared, tmp_pat
     cls = ExecutionTimePredictionModelManager
     manager = object.__new__(cls)
     observed = []
-    monkeypatch.setattr(cls, "_uses_two_stream_eager_pricing", lambda *_: False)
+    monkeypatch.setattr(cls, "_uses_two_stream_eager_pricing", lambda *_, **kwargs: False)
     monkeypatch.setattr(cls, "_analyze_cluster_requirements", lambda *_: {})
 
     def training(self):

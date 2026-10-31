@@ -43,7 +43,7 @@ class CurveCoveragePredictor(SklearnMoEExecutionTimePredictor):
         self._config = config
         self.requires_forward_start_agreement = True
         path = resolve_measurement_input_paths(config, self._event_measurement_type_for_replica(),
-            device=replica.device, model=MODEL, network_device=replica.network_device)
+            device=replica.device, model=MODEL, network_device=replica.network_device, cluster_type=role)
         self._two_stream_eager_pricing = uses_two_stream_eager_pricing(
             config, path.cpu_overhead, sys_arch=global_vars.get_sys_arch(), replica_config=replica)
 

@@ -74,7 +74,7 @@ class ExecutionTimePredictionModelManager(
         self._two_stream_eager_clusters = frozenset(
             cluster_type
             for cluster_type, cluster_config in cluster_configs.items()
-            if self._uses_two_stream_eager_pricing(cluster_config)
+            if self._uses_two_stream_eager_pricing(cluster_config, cluster_type=cluster_type)
         )
 
         self._active_measurement_type = MeasurementType.CUDA_EVENT
@@ -175,7 +175,9 @@ class ExecutionTimePredictionModelManager(
             for cluster_config in self._cluster_configs.values()
         )
 
-    def _uses_two_stream_eager_pricing(self, cluster_config: ClusterConfig) -> bool:
+    def _uses_two_stream_eager_pricing(
+        self, cluster_config: ClusterConfig, *, cluster_type: ClusterType | None = None,
+    ) -> bool:
         """Whether the cluster's predictor prices eager steps in two streams."""
         replica_config = cluster_config.replica_config
         execution_time_predictor_config = cluster_config.execution_time_predictor_config
@@ -183,6 +185,7 @@ class ExecutionTimePredictionModelManager(
             replica_config,
             execution_time_predictor_config,
             self._event_measurement_type_for_replica(replica_config),
+            cluster_type=cluster_type,
         )
         return uses_two_stream_eager_pricing(
             execution_time_predictor_config,
@@ -360,7 +363,8 @@ class ExecutionTimePredictionModelManager(
         raise ValueError(f"Unsupported cluster_type={cluster_type!r}")
 
     def _resolve_measurement_input_files_for_config(
-        self, replica_config, execution_time_predictor_config, measurement_type: MeasurementType
+        self, replica_config, execution_time_predictor_config, measurement_type: MeasurementType,
+        *, cluster_type: ClusterType | None = None,
     ) -> Tuple[str, str, str, str, str, str]:
         paths = resolve_measurement_input_paths(
             execution_time_predictor_config,
@@ -368,6 +372,7 @@ class ExecutionTimePredictionModelManager(
             device=replica_config.device,
             model=replica_config.model_config.get_name(),
             network_device=replica_config.network_device,
+            cluster_type=cluster_type,
         )
         return (
             paths.compute,
@@ -378,7 +383,9 @@ class ExecutionTimePredictionModelManager(
             paths.moe,
         )
 
-    def _get_input_files_for_config(self, replica_config, execution_time_predictor_config) -> Tuple[str, str, str, str, str, str]:
+    def _get_input_files_for_config(
+        self, replica_config, execution_time_predictor_config, *, cluster_type: ClusterType | None = None,
+    ) -> Tuple[str, str, str, str, str, str]:
         """
         Get input file paths for a given configuration.
 
@@ -391,6 +398,7 @@ class ExecutionTimePredictionModelManager(
             replica_config,
             execution_time_predictor_config,
             measurement_type,
+            cluster_type=cluster_type,
         )
 
     def _create_estimator_and_params(self, execution_time_predictor_config):
@@ -499,7 +507,8 @@ class ExecutionTimePredictionModelManager(
                 )
                 family_name = self._measurement_family_name(measurement_type)
                 input_files = self._resolve_measurement_input_files_for_config(
-                    replica_config, execution_time_predictor_config, measurement_type
+                    replica_config, execution_time_predictor_config, measurement_type,
+                    cluster_type=cluster_type,
                 )
                 linear_ops_file, attn_file, all_reduce_file, send_recv_file, cpu_overhead_file, moe_file = input_files
 
@@ -636,6 +645,7 @@ class ExecutionTimePredictionModelManager(
             execution_time_predictor_config.gdn_input_file,
             device=replica_config.device,
             model=model_config.get_name(),
+            cluster_type=cluster_type,
         )
         if not os.path.isfile(gdn_file):
             raise FileNotFoundError(
@@ -715,4 +725,5 @@ class ExecutionTimePredictionModelManager(
             device=replica_config.device,
             model=replica_config.model_config.get_name(),
             network_device=replica_config.network_device,
+            cluster_type=cluster_type,
         )

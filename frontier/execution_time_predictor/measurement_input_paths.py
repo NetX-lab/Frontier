@@ -13,7 +13,7 @@ from frontier.profiling.cpu_overhead.schema import (
     CPU_OVERHEAD_FORWARD_LAUNCH_COLUMNS,
     CPU_OVERHEAD_PIPELINE_STAGE_COLUMN,
 )
-from frontier.types import MeasurementType
+from frontier.types import ClusterType, MeasurementType
 
 
 @dataclass(frozen=True)
@@ -40,13 +40,18 @@ def _derive_device_event_path(config: Any, field_name: str, fallback: str) -> st
 
 def substitute_input_path(
     path: str, *, device: str, model: str, network_device: str | None = None,
+    cluster_type: ClusterType | None = None,
 ) -> str:
-    """Bind compute placeholders and, when supplied, the network placeholder."""
+    """Bind device/model placeholders and explicitly supplied network/role values."""
     if not path:
         return ""
     resolved = str(path).replace("{DEVICE}", str(device)).replace("{MODEL}", str(model))
     if network_device is not None:
         resolved = resolved.replace("{NETWORK_DEVICE}", str(network_device))
+    if "{CLUSTER_TYPE}" in resolved:
+        if cluster_type is None:
+            raise ValueError("Profiling path contains {CLUSTER_TYPE} but no cluster_type was supplied")
+        resolved = resolved.replace("{CLUSTER_TYPE}", str(cluster_type))
     return resolved
 
 
@@ -57,6 +62,7 @@ def resolve_measurement_input_paths(
     device: str,
     model: str,
     network_device: str,
+    cluster_type: ClusterType | None = None,
     overrides: Mapping[str, str] | None = None,
 ) -> MeasurementInputPaths:
     """Resolve one canonical set of profiling paths.
@@ -107,6 +113,7 @@ def resolve_measurement_input_paths(
             configured = explicit[alias]
         return substitute_input_path(
             configured, device=device, model=model, network_device=network_device,
+            cluster_type=cluster_type,
         )
 
     def common(name: str) -> str:
@@ -114,6 +121,7 @@ def resolve_measurement_input_paths(
         return substitute_input_path(
             explicit.get(key, getattr(config, key, "")),
             device=device, model=model, network_device=network_device,
+            cluster_type=cluster_type,
         )
 
     return MeasurementInputPaths(
@@ -128,6 +136,7 @@ def resolve_measurement_input_paths(
 
 def resolve_training_file_paths(
     config: Any, *, device: str, model: str, network_device: str,
+    cluster_type: ClusterType | None = None,
     overrides: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
     """Project canonical family paths into the established public dictionary."""
@@ -140,6 +149,7 @@ def resolve_training_file_paths(
         paths = resolve_measurement_input_paths(
             config, measurement_type, device=device, model=model,
             network_device=network_device, overrides=overrides,
+            cluster_type=cluster_type,
         )
         for name in ("compute", "attention", "moe"):
             resolved[f"{name}{suffix}_input_file"] = getattr(paths, name)
@@ -153,7 +163,8 @@ def resolve_training_file_paths(
                  "kernel_gap"):
         key = f"{name}_input_file"
         value = (overrides or {}).get(key, getattr(config, key, ""))
-        resolved[key] = substitute_input_path(value, device=device, model=model, network_device=network_device)
+        resolved[key] = substitute_input_path(value, device=device, model=model,
+                                             network_device=network_device, cluster_type=cluster_type)
     return resolved
 
 
