@@ -1,0 +1,57 @@
+{
+  "checked_at_utc": "2026-10-31T07:00:05.904719+00:00",
+  "result": "PASS_SAMPLE_QUALITY_AUDIT_ONLY",
+  "original_partitions_matched": 10,
+  "expected_full_partitions": 63,
+  "full_fit_complete": false,
+  "full_model_support_checked": false,
+  "original_analyses_repeated": 0,
+  "native_runs_repeated": 0,
+  "quality_function": "unchanged moe_curve_analysis01.observation_quality",
+  "expected_samples": 20,
+  "max_cv": 0.05,
+  "initial_failure": "TypeError: Object of type int64 is not JSON serializable",
+  "recovery": "Convert numpy scalars on JSON serialization and reuse the completed observations.csv; no second raw extraction or fit",
+  "python": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+  "limits": {
+    "virtual_memory_kib": 31457280,
+    "extraction_timeout_s": 180,
+    "summary_resume_timeout_s": 60
+  },
+  "env": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "PYTHONNOUSERSITE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "TMPDIR": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01"
+  },
+  "command": [
+    "timeout",
+    "180s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/audit_decode_quality01.py",
+    "--run",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01",
+    "--output",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/h20032_quality01"
+  ],
+  "resume_additional_args": [
+    "--observations",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/h20032_quality01/observations.csv"
+  ],
+  "evidence_sha256": {
+    "summary.json": "cca6f529b8a02312ea6f8b4f1d0798600435dc5c763fc7cf6217f8d0d0187f6b",
+    "observed_source_gaps.json": "1c993694fccaeff13648c25da84d6785434f09e28f15f32925f1f1b5cb8f7f86",
+    "collection_at_quality.json": "b7b53d6a8ce38a6c7a839ff30f749153bbfc21a08874a8094a7127b5fc7d1b6f",
+    "audit_decode_quality01.py": "3d1b0fcf1d1b20c57b7c37f8fdd95db1b5ab073fb32fb1f530e719a5470a05db",
+    "initial_serialization_error.log": "4a1b059e1404a15f18e9bc801adb90992514c1cb0ad4b15e7245aa40e830c16b",
+    "summary_resume.log": "5e4d7ef1a4be4b423b303f4d49c59fc100191e08e90fc2e91cb57ab20f12dbfc",
+    "observations.csv.gz": "50e3e5abc20ff0bc80db4e6947cc162c9a4fa4ad8926964d0923d4f3e3e80b9e",
+    "completed_partitions_at_quality.json": "6f153cf8dd95dc1640aa328e0c6188bde220ed2c34e2922410faafdf75258f6b"
+  }
+}

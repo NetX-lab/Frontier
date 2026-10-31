@@ -4,10 +4,36 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify complete H20032 collection, raw CV/count admission and independent frozen-input/source-gap review; original fits continue. |
 | 2026-10-31 | Identify small-read cloud latency, preserve lossless hash/compression probes and resume the remaining original files through sole collector04. |
 | 2026-10-31 | Capture the large-file transfer failure and resume the same native CSVs through one collector with compressed, verified continuation. |
 
 ## Current result
+
+**Latest verified state (October 31, 07:01 UTC):** H20032 original decode train/held-out CSVs are fully collected: 12,456/648 rows and 6,545,814,544/340,517,670 bytes, with complete cloud/local SHA256 agreement. Raw operator-quality audit passes 14,354/14,532 training and 738/756 held-out observations; all 196 exclusions are gating-linear CV failures. Independent Codex review confirms eight consumed source keys with no qualified training values, representing 426 source-operator uses across 258 balanced-schedule forward groups. The held-out source keys do not test these gaps. Full model prediction and P/D support are still pending. Sole collector04 PID3634682/session62586 continues the original H20032 fit, then the H20064 collection/fit; support consumer02 PID2504783/session15393 is unchanged. All eight original GPU jobs are terminal; no new submission or repeated fit is needed. See `test_report_2026-10-31_item2b_decode_collection.md` and `review_2026-10-31_item2b_h20032_decode_quality.md`.
+
+## H20032 verified collection and raw sample-quality result
+
+At 06:48:33 UTC, the original collector completed both H20032 files. Full remote/local SHA256 and expected-row checks pass. The training file is 6,545,814,544 bytes / 12,456 physical rows, SHA256 `124e20f0f59e0124ef30e1cc6e6578b35bea1e8db43a9432627be1cd2f4ceab6`; held-out is 340,517,670 bytes / 648 physical rows, SHA256 `ab587f81473b6f92cd5d524ae8c8b1dce8c7439a872293add344864fe4db32bb`. These remain the original native files and source generation.
+
+| Raw operator-quality criterion | Expected | Observed | Result |
+| --- | --- | --- | --- |
+| Complete physical inventory | 346 training / 18 held-out inputs, both routed groups, two source lanes and 16 ranks | 12,456 / 648 exact physical rows; no missing or duplicate operator observations | PASS |
+| Samples and measured count | 20 samples and positive integral count per observation | All 15,288 observations pass | PASS |
+| Within-run CV admission | At most 5%; retain failures | Training14,354/14,532; held-out738/756;196 gating-linear CV exclusions | PARTIAL |
+| Extracted quality matches original fit | Same original train/admitted counts | Primary10/10 completed partitions; independent reviewer7/7 at earlier snapshot | PASS for completed partitions |
+| All consumed source keys available | Qualified training for each requested exact key | Eight keys lack qualified training;426 source-operator uses in258 distinct balanced forwards | FAIL / incomplete support |
+| Full predicted timing/count and P/D support | Completed original fit and existing consumer | Still running / pending | NOT YET VERIFIED |
+
+The paired raw-quality routine is the unchanged `observation_quality` from the original analysis, with `expected_samples=20,max_cv=0.05`. It reads only needed columns from the already verified files. One temporary JSON-serialization failure occurred after complete CSV extraction (`TypeError: Object of type int64 is not JSON serializable`); explicit numpy scalar conversion fixed serialization, and the summary resumed from that extracted CSV. No raw measurement, source row, fit or threshold changed. Full original errors and recovery commands are in `h20032_quality01/verification.json`, `initial_serialization_error.log` and `summary_resume.log` under this report's evidence directory.
+
+Independent Codex review is complete in `review_2026-10-31_item2b_h20032_decode_quality.md`. It verifies the eight-key source join and explains the held-out limits: all75 held-out source operator/layer keys already have qualified training values, so they do not test the gaps; one width80 input is semantically identical across splits despite different IDs; only two new count-histogram candidates remain after distinguishing count-vector order and floating-point reduction differences. This is sample-quality and input-scope evidence, not a new model accuracy or E2E result.
+
+The sole collector04 and consumer02 remain unchanged. The H20032 full fit, actual duration/count predictions and P/D domain results are pending. H20064's complete local training file is retained for the collector's subsequent full verification and held-out collection. No independent collector or fit was started.
+
+Parallel bounded cleanup found no newly unused large files. All12,941,920,118bytes of current raw inputs stay protected. No deletion/upload and no repeat of the576 prior removals occurred.
+
+## Previous collection observations
 
 **Latest execution (06:26UTC onward).** Sole collector04 is PID3634682/session62586. The abandoned checksum's file position was529,629,184bytes after more than3minutes, and its wait channel was `request_wait_answer`. A bounded same-region8MiB comparison returned identical SHA256 in all four cases:32KiB reads took16.558769/15.773120s,8MiB reads1.212947/2.803714s. The collector now computes the complete remote SHA256 with8MiB reads and a3600-second bound. This preserves the algorithm and exact byte coverage. Local full-file hashing and CSV row checks remain unchanged. Actual full-file validation is pending.
 

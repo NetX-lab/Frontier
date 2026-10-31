@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify H20032 complete CSVs, raw-quality totals and independent input/separation review; retain original collector and consumer. |
 | 2026-10-31 | Record original decode transfer timeout and sole compressed continuation; preserve completed analyses and GPU/support lifecycles. |
 | 2026-10-31 | Retain the verified 168-file additional cleanup and 802,430,976-byte recovery journal. |
 | 2026-10-31 | Complete independent support-continuation review with no findings; preserve pending native results. |
@@ -283,6 +284,18 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## H20032 original decode raw-quality review complete — 2026-10-31
+
+**Completed:** both original CSVs have full local/cloud SHA256 and exact 12,456/648 row checks. The unchanged analysis quality routine yields 14,354/14,532 training and 738/756 held-out passes. Every excluded observation is gating-linear CV>5%; all 15,288 record 20 samples. The primary matches the first ten completed fit partitions; independent Codex reviewer Pauli verifies the frozen cell inventory, 126 quality aggregates, the first seven completed partition counts/IDs, and the eight missing source keys. The eight keys appear in 426 source-operator uses across 258 distinct balanced-schedule forwards; the 75 held-out source operator/layer keys have training support and do not cover the gaps. Review also records one exact semantic train/held-out input overlap and the limited genuinely unseen count histograms. No input or price is published.
+
+The small raw-quality audit initially finished extraction but failed to serialize numpy int64 group keys. The correction converts numpy scalars when writing JSON and summarizes the existing extracted observations; the raw scan and fit were not repeated. Evidence, source, error and exact command/environment are retained in `evidence/d31_item2b_decode_collection_20261031/h20032_quality01/`; report and review are the matching October31 decode documents.
+
+**In progress:** sole collector04 PID3634682/session62586 runs the original H20032 analysis (63 expected partitions), then H20064's original files and analysis. Sole consumer02 PID2504783/session15393 waits for completed fits and preserves whole-generation selection and separate P/D reporting. A bounded read-only native-gating investigation checks whether the eight newly observed live-count gaps imply a justified operator-domain correction; no implementation, fit change, native retry or support bypass is authorized by the finding itself.
+
+**Parallel cleanup completed:** reviewer Hume excludes the 576 previously deleted paths and finds no newly eligible unused large file. New 12,941,920,118-byte raw inputs remain active and protected; no deletion, upload or repeated host scan. The original cleanup receipts remain authoritative.
+
+**Next:** finish original fits and actual numerical/support review; resolve only supported consumed-shape issues, then compatible input admission, actual position-priced schedule support, routing review and clean G/E. Existing77/77 fidelity,519/519 cache equality,queue2,cadenceoff,collectiveB and deferred work are unchanged.
 
 ## Original decode compressed collection recovery — 2026-10-31
 

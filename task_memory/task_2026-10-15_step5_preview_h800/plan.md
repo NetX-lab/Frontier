@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete reviewed H20032 raw-quality audit and identify eight consumed source keys; retain original fits and sole support consumer. |
 | 2026-10-31 | Record original decode transfer timeout and sole compressed continuation; preserve completed analyses and GPU/support lifecycles. |
 | 2026-10-31 | Complete independent support-continuation review with no findings; preserve pending native results. |
 | 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
@@ -202,7 +203,7 @@ This section replaces every plan section below it. The older sections are kept o
 The reasons are in `review_2026-10-25_mainline_reset.md`, and the decisions are D31 in
 `requirements.md`.
 
-**Latest collector (06:26UTC):** sole PID3634682/session62586 runs `collect_completed04.py`. The bounded8MiB read experiment returned the same SHA256 four times:32KiB reads took16.56/15.77s,8MiB reads1.21/2.80s. The main agent stopped only the old task-owned CPU collector/checksum and the idle03 handoff. Full remote SHA256 now uses8MiB reads with a3600s limit; rsync uses verified lossless zstd level3. No native source or statistic changes. Original ready-list order now collects remaining H20032 first, then reuses the already complete6.06GB H20064 local train file. Neither has started fitting; six completed analyses are preserved. Supportconsumer2504783 remains unchanged.
+**Latest verified state (October 31, 07:01 UTC):** H20032 original decode train/held-out CSVs are fully collected: 12,456/648 rows and 6,545,814,544/340,517,670 bytes, with complete cloud/local SHA256 agreement. Raw operator-quality audit passes 14,354/14,532 training and 738/756 held-out observations; all 196 exclusions are gating-linear CV failures. Independent Codex review confirms eight consumed source keys with no qualified training values, representing 426 source-operator uses across 258 balanced-schedule forward groups. The held-out source keys do not test these gaps. Full model prediction and P/D support are still pending. Sole collector04 PID3634682/session62586 continues the original H20032 fit, then the H20064 collection/fit; support consumer02 PID2504783/session15393 is unchanged. All eight original GPU jobs are terminal; no new submission or repeated fit is needed. See `test_report_2026-10-31_item2b_decode_collection.md` and `review_2026-10-31_item2b_h20032_decode_quality.md`.
 
 **Native completion update (06:08:57UTC):** both original decode packages are Succeeded with personal creator and launcher0; all eight original launchers are now complete. Original supervisor1352257 exited normally. Sole collector3255409/session21905 continues the original CSV transfer and subsequent fit; supportconsumer2504783/session15393 remains waiting. No new GPU job is needed for collection.
 
