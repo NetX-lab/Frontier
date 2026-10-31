@@ -1,0 +1,7 @@
+trace,name,start_ts_us,duration_us,end_ts_us,relation_to_selected_neighborhoods
+profiler_trace_e344dfd2.json,cudaDeviceSynchronize,2564664011465.060,6.797,2564664011471.857,before
+profiler_trace_e344dfd2.json,cudaDeviceSynchronize,2564664032553.138,8.244,2564664032561.382,after
+profiler_trace_e344dfd2.json,cudaDeviceSynchronize,2564664032578.050,2.868,2564664032580.918,after
+profiler_trace_3d55773b.json,cudaDeviceSynchronize,2564664709785.943,6.972,2564664709792.915,before
+profiler_trace_3d55773b.json,cudaDeviceSynchronize,2564664726761.442,8.754,2564664726770.196,after
+profiler_trace_3d55773b.json,cudaDeviceSynchronize,2564664726785.259,3.023,2564664726788.282,after

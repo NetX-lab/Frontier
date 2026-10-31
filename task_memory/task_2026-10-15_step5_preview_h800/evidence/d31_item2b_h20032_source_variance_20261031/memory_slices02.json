@@ -1,0 +1,988 @@
+{
+  "status": "EXACT_TWO_TRACE_MEMORY_SLICES",
+  "memory_limit_bytes": 32212254720,
+  "traces": [
+    {
+      "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02/diagnostic/h20032_all_dummy_source/profiler_traces/profiler_trace_e344dfd2.json",
+      "sha256": "355ea2ca366b79851aa9a12a65e1df911790d5ba945b59088719bc569daeb492",
+      "bytes": 990270,
+      "device_activity_streams": [
+        "('gpu_memcpy', 0, 7)",
+        "('gpu_memset', 0, 7)",
+        "('kernel', 0, 7)"
+      ],
+      "trace_wait_events": [
+        {
+          "name": "cudaDeviceSynchronize",
+          "cat": "cuda_runtime",
+          "ph": "X",
+          "ts": 2564664011465.06,
+          "dur": 6.797,
+          "pid": 114,
+          "tid": 114,
+          "args": {
+            "cbid": 165,
+            "correlation": 77496
+          }
+        },
+        {
+          "name": "cudaDeviceSynchronize",
+          "cat": "cuda_runtime",
+          "ph": "X",
+          "ts": 2564664032553.138,
+          "dur": 8.244,
+          "pid": 114,
+          "tid": 114,
+          "args": {
+            "cbid": 165,
+            "correlation": 81784
+          }
+        },
+        {
+          "name": "cudaDeviceSynchronize",
+          "cat": "cuda_runtime",
+          "ph": "X",
+          "ts": 2564664032578.05,
+          "dur": 2.868,
+          "pid": 114,
+          "tid": 114,
+          "args": {
+            "cbid": 165,
+            "correlation": 81788
+          }
+        }
+      ],
+      "selected_calls": [
+        {
+          "active_call": 10,
+          "is_outlier": false,
+          "eviction_device_events": [
+            {
+              "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664023381.716,
+              "dur": 277.856,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12849,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79443
+              }
+            },
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664023661.3,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12844,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79454,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005
+              }
+            },
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664023663.668,
+              "dur": 238.144,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12844,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79457
+              }
+            }
+          ],
+          "selected_gpu_memory_events": [
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664023661.3,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12844,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79454,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664024082.675,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12888,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79612,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.04
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664024117.652,
+              "dur": 0.768,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12900,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79631,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.041666666666666664
+              }
+            }
+          ],
+          "device_activities_overlapping_gemm": [
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664023663.668,
+              "dur": 238.144,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12844,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79457
+              }
+            }
+          ],
+          "same_stream_predecessor": {
+            "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+            "cat": "kernel",
+            "ph": "X",
+            "ts": 2564664023663.668,
+            "dur": 238.144,
+            "pid": 0,
+            "tid": 7,
+            "args": {
+              "External id": 12844,
+              "device": 0,
+              "context": 1,
+              "stream": 7,
+              "correlation": 79457
+            }
+          }
+        },
+        {
+          "active_call": 11,
+          "is_outlier": true,
+          "eviction_device_events": [
+            {
+              "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664024174.036,
+              "dur": 277.151,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12910,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79657
+              }
+            },
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664024453.011,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12905,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79668,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005
+              }
+            },
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664024455.379,
+              "dur": 238.624,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12905,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79671
+              }
+            }
+          ],
+          "selected_gpu_memory_events": [
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664024453.011,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12905,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79668,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664024900.883,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12949,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79826,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.04
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664024936.787,
+              "dur": 0.768,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12961,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79845,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.041666666666666664
+              }
+            }
+          ],
+          "device_activities_overlapping_gemm": [
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664024455.379,
+              "dur": 238.624,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12905,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79671
+              }
+            }
+          ],
+          "same_stream_predecessor": {
+            "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+            "cat": "kernel",
+            "ph": "X",
+            "ts": 2564664024455.379,
+            "dur": 238.624,
+            "pid": 0,
+            "tid": 7,
+            "args": {
+              "External id": 12905,
+              "device": 0,
+              "context": 1,
+              "stream": 7,
+              "correlation": 79671
+            }
+          }
+        },
+        {
+          "active_call": 12,
+          "is_outlier": false,
+          "eviction_device_events": [
+            {
+              "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664024994.803,
+              "dur": 276.224,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12971,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79871
+              }
+            },
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664025272.754,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12966,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79882,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005
+              }
+            },
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664025275.09,
+              "dur": 236.896,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12966,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79885
+              }
+            }
+          ],
+          "selected_gpu_memory_events": [
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664025272.754,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12966,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79882,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664025740.754,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 13010,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 80040,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.04
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664025775.954,
+              "dur": 0.768,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 13022,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 80059,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.041666666666666664
+              }
+            }
+          ],
+          "device_activities_overlapping_gemm": [
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664025275.09,
+              "dur": 236.896,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 12966,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 79885
+              }
+            }
+          ],
+          "same_stream_predecessor": {
+            "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+            "cat": "kernel",
+            "ph": "X",
+            "ts": 2564664025275.09,
+            "dur": 236.896,
+            "pid": 0,
+            "tid": 7,
+            "args": {
+              "External id": 12966,
+              "device": 0,
+              "context": 1,
+              "stream": 7,
+              "correlation": 79885
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02/diagnostic/h20032_all_dummy_source/profiler_traces/profiler_trace_3d55773b.json",
+      "sha256": "6ccdd7b20dffc50f8233111909dcb05da2352c888a0d1558335b50c24d406514",
+      "bytes": 989452,
+      "device_activity_streams": [
+        "('gpu_memcpy', 0, 7)",
+        "('gpu_memset', 0, 7)",
+        "('kernel', 0, 7)"
+      ],
+      "trace_wait_events": [
+        {
+          "name": "cudaDeviceSynchronize",
+          "cat": "cuda_runtime",
+          "ph": "X",
+          "ts": 2564664709785.943,
+          "dur": 6.972,
+          "pid": 114,
+          "tid": 114,
+          "args": {
+            "cbid": 165,
+            "correlation": 82137
+          }
+        },
+        {
+          "name": "cudaDeviceSynchronize",
+          "cat": "cuda_runtime",
+          "ph": "X",
+          "ts": 2564664726761.442,
+          "dur": 8.754,
+          "pid": 114,
+          "tid": 114,
+          "args": {
+            "cbid": 165,
+            "correlation": 86421
+          }
+        },
+        {
+          "name": "cudaDeviceSynchronize",
+          "cat": "cuda_runtime",
+          "ph": "X",
+          "ts": 2564664726785.259,
+          "dur": 3.023,
+          "pid": 114,
+          "tid": 114,
+          "args": {
+            "cbid": 165,
+            "correlation": 86425
+          }
+        }
+      ],
+      "selected_calls": [
+        {
+          "active_call": 7,
+          "is_outlier": false,
+          "eviction_device_events": [
+            {
+              "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664715323.01,
+              "dur": 276.416,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14202,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83438
+              }
+            },
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664715601.186,
+              "dur": 0.768,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14197,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83449,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005208333333333333
+              }
+            },
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664715603.522,
+              "dur": 237.408,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14197,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83452
+              }
+            }
+          ],
+          "selected_gpu_memory_events": [
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664715601.186,
+              "dur": 0.768,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14197,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83449,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005208333333333333
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664716109.698,
+              "dur": 0.768,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14241,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83607,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.041666666666666664
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664716144.066,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14253,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83626,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.04
+              }
+            }
+          ],
+          "device_activities_overlapping_gemm": [
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664715603.522,
+              "dur": 237.408,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14197,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83452
+              }
+            }
+          ],
+          "same_stream_predecessor": {
+            "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+            "cat": "kernel",
+            "ph": "X",
+            "ts": 2564664715603.522,
+            "dur": 237.408,
+            "pid": 0,
+            "tid": 7,
+            "args": {
+              "External id": 14197,
+              "device": 0,
+              "context": 1,
+              "stream": 7,
+              "correlation": 83452
+            }
+          }
+        },
+        {
+          "active_call": 8,
+          "is_outlier": true,
+          "eviction_device_events": [
+            {
+              "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664716201.378,
+              "dur": 277.408,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14263,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83652
+              }
+            },
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664716480.45,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14258,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83663,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005
+              }
+            },
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664716482.786,
+              "dur": 234.912,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14258,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83666
+              }
+            }
+          ],
+          "selected_gpu_memory_events": [
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664716480.45,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14258,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83663,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664716934.339,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14302,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83821,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.04
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664716968.322,
+              "dur": 0.768,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14314,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83840,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.041666666666666664
+              }
+            }
+          ],
+          "device_activities_overlapping_gemm": [
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664716482.786,
+              "dur": 234.912,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14258,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83666
+              }
+            }
+          ],
+          "same_stream_predecessor": {
+            "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+            "cat": "kernel",
+            "ph": "X",
+            "ts": 2564664716482.786,
+            "dur": 234.912,
+            "pid": 0,
+            "tid": 7,
+            "args": {
+              "External id": 14258,
+              "device": 0,
+              "context": 1,
+              "stream": 7,
+              "correlation": 83666
+            }
+          }
+        },
+        {
+          "active_call": 9,
+          "is_outlier": false,
+          "eviction_device_events": [
+            {
+              "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::operator()() const::{lambda(long)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664717025.602,
+              "dur": 276.673,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14324,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83866
+              }
+            },
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664717304.003,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14319,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83877,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005
+              }
+            },
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664717306.339,
+              "dur": 238.24,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14319,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83880
+              }
+            }
+          ],
+          "selected_gpu_memory_events": [
+            {
+              "name": "Memset (Device)",
+              "cat": "gpu_memset",
+              "ph": "X",
+              "ts": 2564664717304.003,
+              "dur": 0.8,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14319,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83877,
+                "bytes": 4,
+                "memory bandwidth (GB/s)": 0.005
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664717757.155,
+              "dur": 0.768,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14363,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 84035,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.041666666666666664
+              }
+            },
+            {
+              "name": "Memcpy DtoD (Device -> Device)",
+              "cat": "gpu_memcpy",
+              "ph": "X",
+              "ts": 2564664717792.675,
+              "dur": 0.768,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14375,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 84054,
+                "bytes": 32,
+                "memory bandwidth (GB/s)": 0.041666666666666664
+              }
+            }
+          ],
+          "device_activities_overlapping_gemm": [
+            {
+              "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+              "cat": "kernel",
+              "ph": "X",
+              "ts": 2564664717306.339,
+              "dur": 238.24,
+              "pid": 0,
+              "tid": 7,
+              "args": {
+                "External id": 14319,
+                "device": 0,
+                "context": 1,
+                "stream": 7,
+                "correlation": 83880
+              }
+            }
+          ],
+          "same_stream_predecessor": {
+            "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4> >(at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::TensorIterator&)::{lambda(long, long)#1}>, unsigned int, long, 4, 4>)",
+            "cat": "kernel",
+            "ph": "X",
+            "ts": 2564664717306.339,
+            "dur": 238.24,
+            "pid": 0,
+            "tid": 7,
+            "args": {
+              "External id": 14319,
+              "device": 0,
+              "context": 1,
+              "stream": 7,
+              "correlation": 83880
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

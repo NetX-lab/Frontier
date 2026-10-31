@@ -1,0 +1,37 @@
+{
+  "status": "PASS",
+  "purpose": "Offline evidence derivation only; no trace, SSH, GPU or platform access.",
+  "python_version": "3.10.6",
+  "inputs": [
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_h20032_source_variance_20261031/trace_slices01.json",
+      "sha256": "e175a89525fbb60f74ab6078d60729bea6d58d06b0500e29bc0b2259f195760f"
+    },
+    {
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_h20032_source_variance_20261031/memory_slices02.json",
+      "sha256": "39a3b79ee6084ff3176572347f62cb46853cb8dc453a6808d69390bedadcca57"
+    }
+  ],
+  "trace_count": 2,
+  "selected_call_count": 6,
+  "outlier_call_count": 2,
+  "same_device_context_stream": [
+    0,
+    1,
+    7
+  ],
+  "gemm_kernel_count_per_linear_scope": 1,
+  "selected_kernel_count_per_neighborhood": 15,
+  "routing_kernel_count_per_neighborhood": 12,
+  "recorded_memory_overlap_count": 0,
+  "selected_neighborhood_wait_count": 0,
+  "all_trace_synchronize_count": 6,
+  "all_trace_synchronizes_outside_selected_neighborhoods": true,
+  "timestamp_arithmetic": "Decimal(str(selected JSON number)); ts/dur in microseconds, no displayTimeUnit rescaling.",
+  "formulas": {
+    "eviction_device_span_us": "reduction.ts + reduction.dur - cast.ts",
+    "gemm_start_minus_launch_end_us": "gemm.ts - launch.ts - launch.dur",
+    "gemm_start_minus_reduction_end_us": "gemm.ts - reduction.ts - reduction.dur",
+    "first_routing_kernel_start_minus_gemm_end_us": "first_routing_kernel.ts - gemm.ts - gemm.dur"
+  }
+}

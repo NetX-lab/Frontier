@@ -1,0 +1,21 @@
+{
+  "argv": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=15",
+    "shai-ycfeng",
+    "timeout 60s python3 -B -"
+  ],
+  "stdin_script": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_h20032_source_variance_20261031/read_exact_memory_slices02.py",
+  "stdin_script_sha256": "3b46541caf041e376f6a1df0f7f8f52ddc63c74ae22575a834b691c8af6f1ab7",
+  "started_at_utc": "2026-10-31T04:50:49.755147+00:00",
+  "finished_at_utc": "2026-10-31T04:50:51.317326+00:00",
+  "returncode": 0,
+  "local_python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "local_timeout_seconds": 80,
+  "remote_timeout_seconds": 60,
+  "remote_memory_limit_bytes": 32212254720,
+  "reason": "The first exact slice contains kernels; this bounded follow-up includes gpu_memset/gpu_memcpy before determining overlap."
+}

@@ -1,0 +1,5 @@
+Command: python3 -B task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_h20032_source_variance_20261031/summarize_neighborhoods01.py
+Exit status: 1
+AssertionError at original line 40: the expected kernel symbol omitted the stored return type and argument signature.
+Observed on all six selected calls: void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)
+Resolution: use the exact stored symbol; retain equality validation. No trace or measured value changed.
