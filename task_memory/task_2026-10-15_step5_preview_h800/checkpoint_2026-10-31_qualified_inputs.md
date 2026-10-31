@@ -21,7 +21,7 @@
 | width64 设计、stage 与唯一提交 | PASS | 05027511；10:25:56UTC Succeeded/PASS、launcher0 |
 | width64 新数值与独立 review | PASS | 七分区、160个合格预测、最大9.09%，保留两个source缺口 |
 | width64 受影响 support | TODO | 原consumer处理2054组/172536查询，未重启 |
-| qualified-model 新数值证据 | TODO |1134原查询已复现；实现review和新fit待完成 |
+| qualified-model 新数值证据 | TODO |1134原查询已复现，review/8tests完成；首个7分区fit已完成，其余4份待运行 |
 | qualified-input 导出与生产消费者验证 | PASS | 五份全部通过；12480frames/14306observations |
 | 用户要求的并行归档/清理 | PASS | 十个云端文件哈希一致；本轮原raw清理释放6.202GiB |
 | compatible inputs、实际 position schedule 和 routing review | TODO | 依赖完整可用输入，原 source96/PREFILL/L2 缺口保留 |
@@ -39,7 +39,7 @@
 | D3 支线问题修补 | CLEAR | 归档/清理由用户明确要求，原六项仍暂缓 |
 | D4 可并行任务停滞 | CLEAR | 原support、实现review、H20064组装准备和清理检查并行 |
 | D5 超范围镀金 | CLEAR | 无新 core flag/schema，无重做已通过 fidelity |
-| D6 分析空转 | CLEAR | width64数值review完成，新runner已复现1134查询 |
+| D6 分析空转 | CLEAR | width64数值review完成，新runner已复现1134查询且首个新fit完成 |
 | D7 路线违背 | CLEAR | 本机 personal StepMind，D31.5/D31.10 及资源约束保持 |
 
 **文档检查：** S5：plan/summary仍把已完成width64 collector/fit列为待收集；已按10:44UTC review更新。S1–S4、S6未发现有证据支持的缺陷。

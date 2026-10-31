@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify the qualified-model runner, close identity-retention review and complete the first new fit. |
 | 2026-10-31 | Complete independent width64 numerical review; retain ongoing affected support and qualify the new evaluator. |
 | 2026-10-31 | Continue original width64 measurement and review; validate whole-frame production inputs and archive in parallel. |
 | 2026-10-31 | Remove eight completed CPU-test fixtures in parallel; preserve all native/current inputs. |
@@ -297,6 +298,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Qualified-model evaluator and first fit complete — 2026-10-31
+
+- completed — New production-manager runner preserves original actual/quality and complete measurement/layer identity, uses round-trip parsing and independent copied caches.1134 original-query outcomes reproduce exactly. Independent Codex/Dirac F001 identified identity errors that aborted output; the correction retains explicit unpaired rows and no longer aborts at a missing original fit partition.8 fault regression checks pass in1.44s; targeted review accepts current source0e6665590d8c0d0da361435f98f4eeb122525c1173639f4da73b9e8d3d2d6d9d.
+- completed — Sole first H20032 PREFILL CUDA_EVENT fit finishes10:49:40UTC:7/7 fitted,2 exact full-key cache reuses,84 heldout rows,75 quality-qualified and74 supported/qualified,max4.18937347%,kernel-count mismatches0. Corrected evaluator replays all84 results exactly without refitting. The first fit began before F001 review arrived; executed source and corrected replay evidence are both retained.
+- next — Launch the four remaining qualified inputs once, with isolated caches and the reviewed runner; no original model campaign is repeated. Supervisor source:`/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/run_remaining_models01.py`. H20064 assembly runs separately with49 partitions,11431 physical frames and1176 generation-specific heldout rows; subsequent model-origin extension is still a proposed design.
+- completed — Incremental storage check finds no confirmed-obsolete new large files;0 removed. Keep active raw,qualified inputs and caches.8-test fixtures are small. Report:`/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_followup02/`. Existing77/77 and519/519 remain; no core change.
+- evidence — `test_report_2026-10-31_item2b_qualified_models.md` and `evidence/d31_qualified_moe_inputs_20261031/models01/`.
 
 ## H20064 width64 numerical review complete — 2026-10-31
 

@@ -1,0 +1,72 @@
+[
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_gating_linear_870d9dd6.pkl",
+    "sha256": "606fb0d2da471ce87ed6b44d3738daa40f42abe78d556576e03f82703ec04501",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_linear_870d9dd6.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_gating_linear_fbe5ab54.pkl",
+    "sha256": "95fea296bac92a2f05931a5165dac43dd00a6014d6854ccce4d2ed5a8f920c89",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_linear_fbe5ab54.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_gating_linear_kernel_count_bd3b08e0.pkl",
+    "sha256": "c28f78bc787f4b3340a85d9ea8b9e4d8cadec12e65b8af6ccd541173eda17234",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_linear_kernel_count_bd3b08e0.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_gating_linear_kernel_count_dae86699.pkl",
+    "sha256": "a7ca1fdf155d75e4387d2436d869fde4803a7975ab6a5f6e0d01829540858ed7",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_linear_kernel_count_dae86699.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_gating_routing_topk_8d4c1269.pkl",
+    "sha256": "26701a4f17c130077b1a77d0a8fea3eebefa9ec3aa5420745d94499cc515e05e",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_8d4c1269.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_gating_routing_topk_f45f1b3e.pkl",
+    "sha256": "f7534f8d2a5723de5a3833c04f72d2333dd4ae244f4ecc367a003421817c1033",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_f45f1b3e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_133d690b.pkl",
+    "sha256": "ccea0e8d83e3072ee61a0cc193618222d45dcf5477ece4a63be8c85e0090feb5",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_133d690b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_ce92b9f3.pkl",
+    "sha256": "87bc43354ad5b857f7873915e1e6b6699ca79e896967cd6264b984a3af4d2186",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_ce92b9f3.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_grouped_gemm_0cc0f0e1.pkl",
+    "sha256": "57f9e5d2d9a9d82e9d75e859aaff58c65d111017e2092f4fe44af64b0c984d3c",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_0cc0f0e1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_grouped_gemm_11f090da.pkl",
+    "sha256": "57cf760f4bd30eed0198b256eb0721606a09d443651219e2d78040093864dd4d",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_11f090da.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_53453798.pkl",
+    "sha256": "8763a5661cf74d8d139afbf85e0a2bd27ad6ebbaf8b2ca654e015a0638d396b6",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_53453798.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_6d0f366b.pkl",
+    "sha256": "30ff5eb445a1f49fc921ee7605c1fbca735179b216303c04ed9ea8617355a872",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_6d0f366b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_input_quantize_25ad8ab3.pkl",
+    "sha256": "a6dabcfb8a09022011e55f636cad8f6cc615268ec660a1db48977a5505b9ed7f",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_input_quantize_25ad8ab3.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_input_quantize_kernel_count_bf598363.pkl",
+    "sha256": "74aa048554c60f322523cdec4cdcac5d8d371b26c6c75c3028c630b4ad2e112c",
+    "copy": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_input_quantize_kernel_count_bf598363.pkl"
+  }
+]

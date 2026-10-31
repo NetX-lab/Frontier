@@ -1,0 +1,7 @@
+WARNING 18:43:56 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/verify_original_queries01.py", line 14, in <module>
+    case = runner.load_case(path)
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_qualified_models.py", line 88, in load_case
+    rank = int(row['moe_ep_rank'])
+ValueError: invalid literal for int() with base 10: '0.0'

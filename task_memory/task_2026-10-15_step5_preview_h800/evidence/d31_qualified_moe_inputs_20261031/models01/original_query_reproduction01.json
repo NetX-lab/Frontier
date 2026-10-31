@@ -1,0 +1,50 @@
+{
+  "status": "PASS",
+  "entry": "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/moe_qualified_models.py",
+  "entry_sha256": "762ba495bb41d733f12ba3cad1e2357963125b78c4607ebd5acdbbc01d6b04a8",
+  "cases": [
+    {
+      "receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "rows": 756,
+      "reproduced_predictions": 756,
+      "reproduced_rejections": 0,
+      "unavailable": 0,
+      "quality_rejected": 18
+    },
+    {
+      "receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json",
+      "rows": 84,
+      "reproduced_predictions": 76,
+      "reproduced_rejections": 8,
+      "unavailable": 0,
+      "quality_rejected": 9
+    },
+    {
+      "receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "rows": 42,
+      "reproduced_predictions": 40,
+      "reproduced_rejections": 0,
+      "unavailable": 2,
+      "quality_rejected": 3
+    },
+    {
+      "receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json",
+      "rows": 168,
+      "reproduced_predictions": 144,
+      "reproduced_rejections": 24,
+      "unavailable": 0,
+      "quality_rejected": 27
+    },
+    {
+      "receipt": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "rows": 84,
+      "reproduced_predictions": 84,
+      "reproduced_rejections": 0,
+      "unavailable": 0,
+      "quality_rejected": 3
+    }
+  ],
+  "fitting_performed": false,
+  "exact_prediction_equality": true,
+  "finished_at_utc": "2026-10-31T10:44:51.126120+00:00"
+}

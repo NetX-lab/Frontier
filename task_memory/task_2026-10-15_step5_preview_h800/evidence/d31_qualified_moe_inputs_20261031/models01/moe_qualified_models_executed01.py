@@ -1,0 +1,269 @@
+"""Fit qualified MoE frames and retain every original heldout observation."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+from datetime import datetime, timezone
+import hashlib
+import json
+from pathlib import Path
+import pickle
+import shutil
+from types import SimpleNamespace
+
+import pandas as pd
+
+from frontier.config import MetricsConfig, RandomForrestExecutionTimePredictorConfig, ReplicaConfig
+from frontier.execution_time_predictor.moe_dataset_training import (
+    position_moe_operator_facts, select_moe_operator_features,
+)
+from frontier.execution_time_predictor.prediction_model_identity import _serialize_selected_layer_cache_identity
+from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
+from frontier.execution_time_predictor.step5 import step5_operator_training_rows
+from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
+from frontier.moe_load_imbalance import moe_operator_curve_features
+from frontier.moe_routing_runtime import filter_moe_operator_rows
+from frontier.profiling.moe.inputs import read_routing_profile_inputs
+from frontier.types import ClusterType, MeasurementType
+from tests.integration.step5_pd.frontier_workload import DEVICES, MODEL
+from tests.integration.step5_pd.moe_curve_analysis import cell_keys, errors, observation_quality, query_model
+from tests.integration.step5_pd.moe_curve_coverage import source_counts
+
+
+def read(path):
+    return json.loads(Path(path).read_text())
+
+
+def digest(path):
+    value = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(8 * 1024 * 1024), b''):
+            value.update(block)
+    return value.hexdigest()
+
+
+def partition_key(row):
+    return (row['operator'], row['moe_layer_ids'], int(row['gathered_physical_rows']), row['native_binding'])
+
+
+def load_case(receipt_path):
+    receipt = read(receipt_path)
+    analysis = Path(receipt['observations']).parent
+    collection = read(analysis.parent / 'collection.json')
+    command = collection['analysis_command']
+    assert collection['status'] == 'ANALYSIS_COMPLETE'
+    assert receipt['run_id'] == collection['run_id']
+    assert receipt['status'] == 'EXPORTED_FIELDS_VERIFIED'
+    assert digest(receipt['observations']) == receipt['observation_sha256']
+    inputs_path = Path(command[command.index('--heldout-inputs') + 1])
+    train_path = Path(command[command.index('--train-inputs') + 1])
+    inputs = {x.moe_input_id: x for x in read_routing_profile_inputs(inputs_path)}
+    train_ids = {x.moe_input_id for x in read_routing_profile_inputs(train_path)}
+    assert not train_ids & set(inputs)
+    original = read(analysis / 'summary.json')
+    parts = {partition_key(p): p for p in original['partitions']}
+    assert len(parts) == len(original['partitions'])
+    assert original['measurement_methods'] == [receipt['method']]
+    with (analysis / 'heldout_predictions.csv').open(newline='') as stream:
+        observations = list(csv.DictReader(stream))
+    assert len(observations) == original['heldout_predictions']
+    device, network = DEVICES['H200']
+    dp = 2 if receipt['case'] == 'h200_32' else 4
+    replica = ReplicaConfig(model_name=MODEL, device=device, network_device=network,
+        attn_tensor_parallel_size=8, attn_dp=dp, moe_tensor_parallel_size=1,
+        moe_expert_parallel_size=8 * dp, moe_routing_distribution_type='position_cyclic',
+        moe_all2all_backend='allgather_reducescatter')
+    config = RandomForrestExecutionTimePredictorConfig(**read(command[command.index('--predictor-options') + 1]))
+    seen = set()
+    for row in observations:
+        assert row['method'] == receipt['method'] and partition_key(row) in parts
+        item = inputs[row['moe_input_id']]
+        assert item.gathered_physical_rows == int(row['gathered_physical_rows'])
+        assert len(item.source_frames) == dp
+        lane = int(row['moe_source_lane_id'])
+        assert 0 <= lane < dp and item.source_frames[lane].source_lane_id == lane
+        if row['moe_frame_scope'] == 'dp_gathered':
+            rank_value = float(row['moe_ep_rank'])
+            assert rank_value.is_integer()
+            rank = int(rank_value)
+            assert 0 <= rank < replica.moe_expert_parallel_size and rank // 8 == lane
+        else:
+            assert row['moe_frame_scope'] == 'source_local' and not row['moe_ep_rank']
+        key = (partition_key(row), row['moe_input_id'], row['moe_frame_scope'], lane, row['moe_ep_rank'])
+        assert key not in seen
+        seen.add(key)
+        assert row['observation_admitted'] in {'True', 'False'}
+        assert row['actual_ms'] and row['actual_kernel_count'] and row['observation_cv']
+    return SimpleNamespace(receipt=receipt, receipt_path=Path(receipt_path), analysis=analysis,
+        collection=collection, config=config, replica=replica, inputs=inputs, train_ids=train_ids,
+        parts=parts, observations=observations, method=MeasurementType(receipt['method']),
+        role=ClusterType[receipt['role']], counts={k: source_counts(v, replica) for k, v in inputs.items()},
+        original_models={})
+
+
+def original_model(case, key):
+    part = case.parts[key]
+    if not part['fitted']:
+        return None
+    if key not in case.original_models:
+        path = case.analysis / case.method.value / 'cache' / f"{part['operator']}_{part['model_hash']}.pkl"
+        with path.open('rb') as stream:
+            model = pickle.load(stream)
+        assert model._frontier_model_hash == part['model_hash']
+        assert json.loads(model._frontier_measurement_identity) == part['measurement_identity']
+        case.original_models[key] = model
+    return case.original_models[key]
+
+
+def heldout_query(case, row, model):
+    item = case.inputs[row['moe_input_id']]
+    source = item.source_frames[int(row['moe_source_lane_id'])]
+    identity = json.loads(model._frontier_measurement_identity)
+    if 'gating_runtime_context' in identity:
+        assert identity['gating_runtime_context'] == source.gating_runtime_context
+        name = get_moe_gating_prediction_model_name(row['operator'], requested_context=source.gating_runtime_context)
+        assert getattr(model, '_frontier_cache_model_name', row['operator']) == name
+    counts = None
+    if row['moe_frame_scope'] == 'source_local':
+        features = dict(num_tokens=source.physical_rows, live_routing_token_count=source.live_rows)
+    else:
+        rank = int(float(row['moe_ep_rank']))
+        size = case.replica.total_expert_num // case.replica.moe_expert_parallel_size
+        assert size * case.replica.moe_expert_parallel_size == case.replica.total_expert_num
+        counts = tuple(case.counts[item.moe_input_id][index]
+                       for index in range(rank * size, (rank + 1) * size))
+        dimensions = model._frontier_moe_curve_support._dimensions
+        assert dimensions['hidden_dim'] == case.replica.model_config.embedding_dim
+        assert dimensions['router_topk'] == case.replica.router_topk
+        features = moe_operator_curve_features(physical_rows=item.gathered_physical_rows,
+            expert_token_counts=counts, hidden_dim=dimensions['hidden_dim'],
+            expert_hidden_dim=dimensions['expert_hidden_dim'], router_topk=dimensions['router_topk'])
+    assert set(features) == set(model._frontier_feature_names)
+    ordered_features = {name: float(features[name]) for name in model._frontier_feature_names}
+    query = SimpleNamespace(moe_frame_scope=row['moe_frame_scope'],
+        expert_token_counts=json.dumps(counts), routing_input=json.dumps(item.to_json()),
+        gathered_physical_rows=item.gathered_physical_rows)
+    return query_model(model, query, ordered_features)
+
+
+def fit_case(case, output, training_jobs):
+    output.mkdir(parents=True, exist_ok=False)
+    target = Path(case.receipt['target'])
+    assert digest(target) == case.receipt['target_sha256']
+    frame = pd.read_csv(target, float_precision='round_trip')
+    expected = {tuple(row[1:]) for row in case.receipt['retained_physical_cells']}
+    assert len(frame) == len(expected) and set(cell_keys(frame)) == expected
+    assert set(frame.moe_input_id) <= case.train_ids
+    cache = output / case.method.value / 'cache'
+    cache.mkdir(parents=True)
+    seeded = []
+    for path in sorted((case.analysis / case.method.value / 'cache').glob('*.pkl')):
+        destination = cache / path.name
+        shutil.copyfile(path, destination)
+        assert destination.stat().st_ino != path.stat().st_ino
+        seeded.append(dict(path=str(path), sha256=digest(path), copy=str(destination)))
+    (output / 'cache_sources.json').write_text(json.dumps(seeded, indent=2) + '\n')
+    manager = ExecutionTimePredictionModelManager({}, MetricsConfig(
+        cache_dir=str(cache), output_dir=str(output), write_metrics=False))
+    manager._active_measurement_type = case.method
+    manager._all_dummy_mode = False
+    case.config.num_training_job_threads = training_jobs
+    parts, models = {}, {}
+    for group in position_moe_operator_facts(frame, case.replica):
+        for name, facts in group.items():
+            part = dict(method=case.method.value, operator=facts['spec'].profiling_name(),
+                        **facts['row_metadata'], fitted=False)
+            key = partition_key(part)
+            assert key in case.parts and key not in parts
+            parts[key] = part
+            try:
+                selected = filter_moe_operator_rows(frame, operator_facts=facts,
+                    requested_runtime_path='position_cyclic', source_name=str(target))
+                selected, features = select_moe_operator_features(name, selected, operator_facts=facts)
+                assert all(q['admitted'] for q in observation_quality(selected, part['operator'],
+                           expected_samples=20, max_cv=0.05))
+                context = dict(cluster_type=str(case.role), device=case.replica.device,
+                    model_name=case.replica.model_name, model_arch=case.replica.model_config.get_model_arch(),
+                    model_architecture_profile='step5', input_file=str(target), operator_facts=facts,
+                    step5_generic_compute=case.replica.model_config)
+                _, bound = step5_operator_training_rows(name, selected, context, case.method)[0]
+                old = original_model(case, key)
+                if old is None or bound['measurement_identity'] != case.parts[key]['measurement_identity']:
+                    raise ValueError('Original heldout measurement identity is unavailable or different')
+                if old._frontier_layer_cache_identity != _serialize_selected_layer_cache_identity(facts['layer_contract']):
+                    raise ValueError('Original selected layer identity differs from the qualified input')
+                model = manager._train_single_model(name, selected, features,
+                    f"time_stats.{part['operator']}.median", case.config,
+                    training_context=context, layer_contract=facts['layer_contract'])
+                assert model._frontier_layer_cache_identity == old._frontier_layer_cache_identity
+                assert json.loads(model._frontier_measurement_identity) == case.parts[key]['measurement_identity']
+                models[key] = model
+                part.update(fitted=True, model_hash=model._frontier_model_hash,
+                    measurement_identity=json.loads(model._frontier_measurement_identity),
+                    admitted_train_rows=len(selected), training_input_ids=sorted(selected.moe_input_id.unique()),
+                    reused_exact_cache=model._frontier_model_hash == old._frontier_model_hash)
+            except ValueError as error:
+                part['error'] = str(error)
+            (output / 'fit_progress.json').write_text(json.dumps(dict(partitions=list(parts.values())), indent=2) + '\n')
+            print('PARTITION', len(parts), part['operator'], part['gathered_physical_rows'], part['fitted'], flush=True)
+    for key, old in case.parts.items():
+        if key not in parts:
+            parts[key] = {k: v for k, v in old.items() if k in
+                {'method', 'operator', 'native_binding', 'moe_layer_ids', 'gathered_physical_rows', 'moe_prediction_coverage'}}
+            parts[key].update(fitted=False, error='No jointly qualified training partition')
+    predictions = []
+    prediction_fields = {'domain_membership', 'prediction_error', 'predicted_ms', 'predicted_kernel_count',
+        'exact_feature_lookup', 'exact_ordered_counts', 'launch_kind', 'absolute_error_ms', 'relative_error',
+        'kernel_count_absolute_error', 'kernel_count_relative_error'}
+    for old_row in case.observations:
+        row = {k: v for k, v in old_row.items() if k not in prediction_fields}
+        key = partition_key(row)
+        row.update(domain_membership='unavailable', prediction_error=parts[key].get('error'))
+        model = models.get(key)
+        if model is not None:
+            try:
+                row.update(heldout_query(case, row, model), domain_membership='inside', prediction_error=None)
+                row['absolute_error_ms'], row['relative_error'] = errors(float(row['actual_ms']), row['predicted_ms'])
+                row['kernel_count_absolute_error'], row['kernel_count_relative_error'] = errors(
+                    float(row['actual_kernel_count']), row['predicted_kernel_count'])
+            except ValueError as error:
+                row.update(domain_membership='rejected', prediction_error=str(error))
+        predictions.append(row)
+    columns = list(dict.fromkeys(k for row in predictions for k in row))
+    with (output / 'heldout_predictions.csv').open('w', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=columns)
+        writer.writeheader()
+        writer.writerows(predictions)
+    qualified = [r for r in predictions if r['observation_admitted'] == 'True']
+    supported = [r for r in qualified if r['domain_membership'] == 'inside']
+    result = dict(status='COMPLETE', run_id=case.receipt['run_id'], case=case.receipt['case'],
+        role=case.receipt['role'], method=case.method.value, input_sha256=case.receipt['target_sha256'],
+        original_summary_sha256=digest(case.analysis / 'summary.json'),
+        original_heldout_sha256=digest(case.analysis / 'heldout_predictions.csv'),
+        original_collection_sha256=digest(case.analysis.parent / 'collection.json'),
+        partitions=list(parts.values()), heldout_rows=len(predictions), qualified_heldout_rows=len(qualified),
+        supported_qualified_heldout_rows=len(supported),
+        maximum_qualified_relative_error=max((r['relative_error'] for r in supported), default=None),
+        count_mismatches=sum(r['kernel_count_absolute_error'] != 0 for r in supported),
+        original_quality_verdicts_reused=True, original_quality_reaudited=False,
+        original_actual_fields_preserved=True, heldout_rows_promoted=0,
+        canonical_position_schedule_coverage=False, price_publication=False,
+        finished_at_utc=datetime.now(timezone.utc).isoformat())
+    (output / 'summary.json').write_text(json.dumps(result, indent=2) + '\n')
+    print(json.dumps({k: v for k, v in result.items() if k != 'partitions'}, indent=2), flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--input-receipt', type=Path, required=True)
+    parser.add_argument('--output-dir', type=Path, required=True)
+    parser.add_argument('--training-jobs', type=int, required=True)
+    args = parser.parse_args()
+    if args.training_jobs < 1:
+        parser.error('training-jobs must be positive')
+    fit_case(load_case(args.input_receipt), args.output_dir, args.training_jobs)
+
+
+if __name__ == '__main__':
+    main()
