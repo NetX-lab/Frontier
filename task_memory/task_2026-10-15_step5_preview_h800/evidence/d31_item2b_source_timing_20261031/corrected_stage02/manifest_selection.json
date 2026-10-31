@@ -1,0 +1,242 @@
+{
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "gpu_tag": "H200",
+  "charged_group": "step_main",
+  "gpus": 1,
+  "cpus": 8,
+  "mem_gb": 32,
+  "mounts": [
+    "local_nfs:/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage:/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage",
+    "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
+  ],
+  "source_mount": "/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage",
+  "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02",
+  "timeout_seconds": 14400,
+  "preemptible": false,
+  "credential_env": "/data/ycfeng/tmp/step5_native_pd_r1/stepmind_env.sh",
+  "submit_wrapper_command": "bash /data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage/submit_with_env.sh",
+  "worker_command": "set -euo pipefail\nexport FRONTIER_STEP5_PROFILE_MANIFEST=/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage/manifest.json\nunset VLLM_MOE_ROUTING_SIMULATION_STRATEGY\nexport VLLM_MOE_ROUTING_SIMULATION_STRATEGY=position_cyclic\nexport VLLM_MOE_SKIP_PADDING=1\nexport TMPDIR=/data/ycfeng/tmp/step5_p0_profiles/item2b_source_event_probe_20261031_02\nmkdir -p \"$TMPDIR/model\"\ntest ! -e /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02\nmkdir -p /mnt/codesign-exp/ycfeng/frontier/step5_profiling\nmkdir /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02\ncp data/config/models/stepfun-ai__Step-5-Preview.json \"$TMPDIR/model/config.json\"\nexport PYTHONPATH=\"$PWD/offline_site${PYTHONPATH:+:$PYTHONPATH}\"\nexport VLLM_USE_BREAKABLE_CUDAGRAPH=1\nnvidia-smi -L\n(cd data/processed_traces/canonical_fixed_6144_1024_req128_qps1 && sha256sum -c SHA256SUMS)\nbash tests/integration/step5_profiling/run_on_worker.sh profile_artifacts/event_allocation_probe01.py --h20032-active profile_artifacts/h20032_active.json --h20032-dummy profile_artifacts/h20032_dummy.json --h20064-active profile_artifacts/h20064_active.json --output-dir /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02/diagnostic 2>&1 | tee /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02/worker.log",
+  "submission_command": "/data/ycfeng/tmp/stepmind-env/bin/python -u -B /data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage/tests/integration/step5_profiling/submit_profiling_job.py --job-tag item2b_source_event_probe_20261031_02 --gpus 1 --cpus 8 --mem-gb 32 --gpu-tag H200 --charged-group step_main --timeout-seconds 14400 --image hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee 'set -euo pipefail\nexport FRONTIER_STEP5_PROFILE_MANIFEST=/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage/manifest.json\nunset VLLM_MOE_ROUTING_SIMULATION_STRATEGY\nexport VLLM_MOE_ROUTING_SIMULATION_STRATEGY=position_cyclic\nexport VLLM_MOE_SKIP_PADDING=1\nexport TMPDIR=/data/ycfeng/tmp/step5_p0_profiles/item2b_source_event_probe_20261031_02\nmkdir -p \"$TMPDIR/model\"\ntest ! -e /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02\nmkdir -p /mnt/codesign-exp/ycfeng/frontier/step5_profiling\nmkdir /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02\ncp data/config/models/stepfun-ai__Step-5-Preview.json \"$TMPDIR/model/config.json\"\nexport PYTHONPATH=\"$PWD/offline_site${PYTHONPATH:+:$PYTHONPATH}\"\nexport VLLM_USE_BREAKABLE_CUDAGRAPH=1\nnvidia-smi -L\n(cd data/processed_traces/canonical_fixed_6144_1024_req128_qps1 && sha256sum -c SHA256SUMS)\nbash tests/integration/step5_profiling/run_on_worker.sh profile_artifacts/event_allocation_probe01.py --h20032-active profile_artifacts/h20032_active.json --h20032-dummy profile_artifacts/h20032_dummy.json --h20064-active profile_artifacts/h20064_active.json --output-dir /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02/diagnostic 2>&1 | tee /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02/worker.log'",
+  "native_binding": {
+    "native_runtime_adapter": "step5_position_cyclic",
+    "native_reference": {
+      "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+      "base_image": "a.z01.normandyfunc.com/docker-public/vllm/vllm-openai@sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20",
+      "routing_strategy": "position_cyclic"
+    },
+    "profile_generation": "item2b_source_event_probe_20261031_02",
+    "installed_package": "/usr/local/lib/python3.12/dist-packages/vllm",
+    "installed_source_hashes": {
+      "vllm/config/kv_transfer.py": "6c1aee67cd39507cd52df37725e88ced5baa63037c6912be011c8aa36ca55bfa",
+      "vllm/config/parallel.py": "4b5f3d5938cdb4644367a7c4c33cc657f8834d83a69f8a838ef4168627e12c21",
+      "vllm/distributed/kv_transfer/kv_connector/factory.py": "029202ea640823ac5cf9b0517bcc7d28daafde265ceb40eb4c8dd209093103b6",
+      "vllm/distributed/kv_transfer/kv_connector/utils.py": "69756f0485c60b0df7fa025429a397c8871c962e5b150de44ff75c12552f0060",
+      "vllm/distributed/kv_transfer/kv_connector/v1/metrics.py": "ec2d5250a833d0326b932192aa368506ba19c5e84a3bc728ee6fe82b7aff8d85",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/__init__.py": "cc3145fe3b6d219a267bf40a0f7c0cc9430e4289f94acab2df761b99b671e7ba",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/base_scheduler.py": "5d563a81071b5f51ba8417539f60551c716e24f085d1631f6a55827d790e683e",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/base_worker.py": "845c8810d04a74dbf17937d1766b8c0934ee31cb54d8e9b208413f384f180ae0",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/connector.py": "e8099e902ce07cc1ef0b502629a2d8352ade9d23c39e7eec928f997e783fae0e",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/metadata.py": "11b517d993688152fd6f3396497a93773420e5aefd8c6b7c216d01b1cc5e60b9",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/pull_scheduler.py": "99d01087a209dc292245231a899edecaf66c5f8ef82707f025c6e3f4633a4cc7",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/pull_worker.py": "6985fbd91aed81dc982abaa009d93475a89d0893deb1ff48fce406d62509563a",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/scheduler.py": "09f1bfe7075b926b26a94529480e33b62c3ac273ff826f6c502084f08b1b2a08",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/stats.py": "6698f49258e81ad47f9d0eac7bca578585f7eaef303bc2627e19560e32199d2b",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/tp_mapping.py": "2d43607f98701b2fad6cc0ac2767619a80b7fc2b3a3c2eb6ed0da4fb05dcd8f6",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/utils.py": "26323d314dfe204749f12399c8af940bd52a9518bc0017dbd0bd593d4393ac5d",
+      "vllm/distributed/kv_transfer/kv_connector/v1/nixl/worker.py": "5134a36ac100ce7a64f5311029a37ac12c38d91093f63100f51f7fe53ea7c3ee",
+      "vllm/distributed/parallel_state.py": "0e47cff9a89717183bdce6403f0454961848247f51306a0f1dfbe3d6e1b93336",
+      "vllm/entrypoints/openai/completion/serving.py": "208c4b42373c90be63006adcc4288811b7c3592792a2ee234052516d6d5b81f8",
+      "vllm/envs.py": "6d05d31ea62e752e55b6f569ae48dbb3c4d1aa8fe76b61736abe31e561f45362",
+      "vllm/models/step5/nvidia/model.py": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+      "vllm/models/step5/nvidia/model_state.py": "dbbe19a6cb16febeef564ec0c489b0aa9b4cdcea60902b7e8e429d366703a28b",
+      "vllm/models/step5/nvidia/sparse_attention.py": "9a6bc59a1f7892f89a6fc731b29a77e4886ffa279cb8c3409ff1fd7dcce4f76d",
+      "vllm/models/step5/nvidia/sparse_summary_cache.py": "35d41f0d11d1407f688dd1d0000a73e84195e49e5da9cefb7fde1fb762411047",
+      "vllm/v1/attention/backends/utils.py": "07b2cede9f3f08379792181de65d062fdd949fc794afcbc0038bdd1823758bc3",
+      "vllm/v1/core/block_pool.py": "6d1e0d89b43e3b2ae396906b9c2f0551dbe192b60d05f8c1ca2d93a91bbbeea3",
+      "vllm/v1/core/kv_cache_coordinator.py": "f56ef781309171fb13f7c792ffdac89ba10306b451a8845e1edafa0d55666d58",
+      "vllm/v1/core/kv_cache_manager.py": "595b9fef9a1f5fcf67fb4a6cd4af817c24d411a2d4f8d2cf3bd22cb954703bff",
+      "vllm/v1/core/sched/output.py": "d5356274ea7bf811f3f41b954a39b8074388563b66a6ef9009d70edfc0f6cc2e",
+      "vllm/v1/core/sched/scheduler.py": "1521d0efd48a79f0a8ed1bb6f16a1015e1105ca256cbbc4c864c2113bf2c508e",
+      "vllm/v1/core/single_type_kv_cache_manager.py": "bc2f78ae8c66c0416cf167679c0f424cc228e79ced2bd8aec586b1b521465790",
+      "vllm/v1/engine/core.py": "5a0344942c5af99cd85eb68d9eded7f856df40ff0986bda8de6d2ff22f6d357e",
+      "vllm/v1/engine/core_client.py": "386b528a69029507f80a2df4d6df2a4fa6ba2ba811501dc3449ceea58b5cd90a",
+      "vllm/v1/engine/input_processor.py": "97f66659814177d3f7b72b959f09201cbdd1794de21ec1542fe8970f18a1a2b6",
+      "vllm/v1/kv_cache_interface.py": "79e070a08aa2bdbf8d6e1efa62a2e4b3caa626f25c6487eba7f8a84c8399e188",
+      "vllm/v1/kv_cache_layout.py": "7a32e95b61238e4e2fd8b0c420830565002af3275ca2eded6d78bc60dcaf7df0",
+      "vllm/v1/metrics/loggers.py": "ea496be83251b8baa88ba6e28c648f737d9d22f72f151e955fe887ead6f236b3",
+      "vllm/v1/metrics/stats.py": "6b604c680421cfecb0a36be93513b94ed72623b91d4f975ea17ec1508f56b65a",
+      "vllm/v1/worker/gpu/async_utils.py": "1797a8abdb46bba9d30d0507d725796ec72ad836f6778a1ece4590fd74b911c9",
+      "vllm/v1/worker/gpu/attn_utils.py": "9df264f6d250455632838b93755c95a6f1e70c8317c5da2f32cad4e520e8158a",
+      "vllm/v1/worker/gpu/block_table.py": "822b65f3d7bd4cad47693c101ba5134923876b9c81d5a609afd6bca6dee38ba8",
+      "vllm/v1/worker/gpu/cudagraph_utils.py": "dfa356ffe5b88656945de785945115cc69b99578e77046101dc2611ba89f707d",
+      "vllm/v1/worker/gpu/dp_utils.py": "219dd62d6875117a89e7f36ba18165ed010cf377d239ccfdc34983c4392ca367",
+      "vllm/v1/worker/gpu/input_batch.py": "2e4c2ebdb2c1ce04026d15288f5408624d880f335735636985efa3a3209a56f2",
+      "vllm/v1/worker/gpu/kv_connector.py": "7d9fec7b8b81c09c0bd87e5b9b4e2b829b0231b5805e86111df6a1eef2b4fe97",
+      "vllm/v1/worker/gpu/model_runner.py": "71642a34ca3cee5954ba8834916807810a2252d5e749151369fa31f5bf943624",
+      "vllm/v1/worker/gpu/model_states/default.py": "f1d34d5c8c03be6e5afec8c2a24480ec259ca7c87392462f4e52d6c4eb775733",
+      "vllm/v1/worker/gpu_model_runner.py": "35fc06e949e9ee1f1108082cc37da4743ee62965541e35ff4d3a32d39c806aa5",
+      "vllm/v1/worker/gpu_worker.py": "dc0c35412670477f73200f935a761091fca455489fd21c665afd95e05b1b8f7e",
+      "vllm/v1/worker/utils.py": "64e8f82545c63cd9026e30731d3460f420e623dfafc4ba0e3b63035c96b2856c",
+      "vllm/forward_context.py": "7d9f19ad2797fc8c9fdfdef3f3d739156702d2f6a6d584f4391f7875f7011930",
+      "vllm/model_executor/layers/fused_moe/router/router_factory.py": "c1b24be354a16ad7914725a1e220c4e4113407aa72502e344c5f47295daf8fef",
+      "vllm/model_executor/layers/fused_moe/router/routing_simulator_router.py": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725"
+    },
+    "serving_pin_count": 53,
+    "model_config_revision": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+    "model_config_sha256": "e535c5c9e6385e5c39d55daf346fc0b42dd93496bf5e540ea442168b2524bb63",
+    "native_source_receipt": "profile_artifacts/native_installed_sources.json",
+    "native_derivation_manifest": "profile_artifacts/derivation_manifest.json"
+  },
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "purpose": "D31_SOURCE_EVENT_ALLOCATION_DIAGNOSTIC",
+  "measurement_role": "PREFILL",
+  "measurement_plan": {
+    "case_id": "h200_32_and_64",
+    "model": "stepfun-ai/Step-5-Preview",
+    "serving_topologies_per_role": {
+      "h200_64": {
+        "gpus": 32,
+        "attention_tp": 8,
+        "attention_dp": 4,
+        "expert_parallel": 32,
+        "pipeline_parallel": 1
+      }
+    },
+    "device": "h200",
+    "gpu_tag": "H200",
+    "charged_group": "step_main",
+    "preemptible": false,
+    "timeout_seconds": 14400,
+    "block_size": 16,
+    "max_model_len": 7168,
+    "max_num_seqs": 128,
+    "max_num_batched_tokens": 8192,
+    "cudagraph_capture_sizes": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      24,
+      32,
+      40,
+      48,
+      56,
+      64,
+      72,
+      80,
+      88,
+      96,
+      104,
+      112,
+      120,
+      128,
+      136,
+      144,
+      152,
+      160,
+      168,
+      176,
+      184,
+      192,
+      200,
+      208,
+      216,
+      224,
+      232,
+      240,
+      248,
+      256
+    ],
+    "lengths": {
+      "accepted_prompt": 6144,
+      "observed_prefill_compute_and_transfer": 6128,
+      "decode_prompt_tail": 16,
+      "output": 1024
+    },
+    "roles": {
+      "PREFILL": {
+        "input_file": "frontier/profiling/step5/h200_prefill_inputs.json",
+        "linear_tokens": [
+          1,
+          2,
+          16,
+          6128,
+          6144
+        ],
+        "moe_tokens": [
+          6131
+        ],
+        "moe_input_file": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/prefill_cuda_event/train_inputs.json"
+      }
+    },
+    "native_runner": "MRv2",
+    "serving_dummy_coverage": true,
+    "coverage_limits": [
+      "One source-local timing diagnostic; no predictor input or E2E admission."
+    ],
+    "generation": "item2b_source_event_probe_20261031_02",
+    "vllm_version": "step5_position_cyclic",
+    "source": {
+      "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+      "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+    },
+    "model_config_revision": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+    "model_config_sha256": "e535c5c9e6385e5c39d55daf346fc0b42dd93496bf5e540ea442168b2524bb63",
+    "native_reference": {
+      "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+      "base_image": "a.z01.normandyfunc.com/docker-public/vllm/vllm-openai@sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20",
+      "routing_strategy": "position_cyclic"
+    },
+    "image_paths": {
+      "installed_package": "/usr/local/lib/python3.12/dist-packages/vllm"
+    },
+    "image_source_hashes": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/installed_source_sha256.txt",
+    "native_source_receipt": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/native_installed_sources.json",
+    "native_derivation_manifest": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/derivation_manifest.json"
+  },
+  "producer_commands": [
+    {
+      "family": "source_timing_diagnostic",
+      "arguments": [
+        "profile_artifacts/event_allocation_probe01.py",
+        "--h20032-active",
+        "profile_artifacts/h20032_active.json",
+        "--h20032-dummy",
+        "profile_artifacts/h20032_dummy.json",
+        "--h20064-active",
+        "profile_artifacts/h20064_active.json",
+        "--output-dir",
+        "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02/diagnostic"
+      ]
+    }
+  ],
+  "workload": {
+    "path": "data/processed_traces/canonical_fixed_6144_1024_req128_qps1",
+    "sha256": {
+      "manifest.json": "5c3acb69017a9088ce20179c4a1bbfa99eadb8fbc15f6ced510496edc78c55d3",
+      "SHA256SUMS": "594c3cb671f13dff4804dc269f957820c51fd6fe5af5f841194091c623e013b9"
+    }
+  },
+  "admitted": false,
+  "blocks": [
+    "One source-local timing diagnostic; no predictor input or E2E admission."
+  ],
+  "price_publication": false,
+  "routing_switch": false,
+  "selected_sha256": {
+    "profile_artifacts/derivation_manifest.json": "561c5a87518cd22b02e8ee47ec396860ad0af84548921874c8f3557e170c32ec",
+    "profile_artifacts/event_allocation_probe01.py": "2524dd4623a3b8a7482996678674734cff8e7558eb9f8438cedc10083c3dcce9",
+    "profile_artifacts/h20032_active.json": "2396ccb60ea785dd5c211007f374febeadea304b6495936ae7a4e05436320ce2",
+    "profile_artifacts/h20032_dummy.json": "82c5232b11c3129eac8e4746d52db7f71fe6b141eecce7c1ac13ef89171e921a",
+    "profile_artifacts/h20064_active.json": "1ae4e4ac44650bf41049b7daca9bbf38f1c22723af8875a67373ba4663cf2370",
+    "profile_artifacts/installed_source_pins.txt": "22631c8a194b5f4e91442f82234b8d0ae7a5615eebf6013e9879a012576682a4",
+    "profile_artifacts/native_installed_sources.json": "b99bc33b7e17f1256e970a93be5698544a2b52c11ab0683029b2c75e18f87a09",
+    "profile_artifacts/profile_plan.json": "17cd9ae442d0882b11a8536cddb6c3017a3ef13af4a091e3e6f0876ec8d045f8",
+    "submit.sh": "86e39ff5fae0bf57f44fcb632608f6ce5d9cc84e7763224279405e56a22b3ff3",
+    "submit_with_env.sh": "745e14e832f87c31f4e2af9122cba7c57d79ea5a93f554b95ed4e0ef5cff985f"
+  }
+}

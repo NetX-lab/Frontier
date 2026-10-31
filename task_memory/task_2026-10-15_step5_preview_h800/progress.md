@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete reviewed one-H200 diagnostic: event preparation does not resolve source CV; keep prices and both H20032 retries withheld. |
 | 2026-10-31 | Complete actual L2 trainer consumption and three minimal PREFILL stage preparations; restore original inference context in source diagnostic. |
 | 2026-10-31 | Record reviewed L2 candidates, four PREFILL admission gaps and verified parallel cleanup. |
 | 2026-10-31 | Collect six terminal packages, recover the CSV reader and preserve explicit L2/MoE admission gaps. |
@@ -275,6 +276,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b source timing diagnostic complete — 2026-10-31
+
+- completed — Codex targeted F001 closure confirms inference-only AST correction and exact stage02 bindings. Direct local personal StepMind submits onlyexp-1031-124021-199056; platform/workerSucceeded, launcher0, pinnedimage/NFS/creator/oneH200/non-preemptiblestep_main identityPASS. No Pi, duplicate or stop.
+- completed — Scoped cloud collection preserves10variants/10pairedtraces,320 event and400 paired-operator samples; exact88 unique events perpreparedvariant and20calls/counts/statistics verified. Eleven of20 native duration and18of20 pairedkernel observations passCV<=5%. See test_report_2026-10-31_item2b_source_timing.md and evidence/d31_item2b_source_timing_20261031/corrected_stage02/.
+- completed — Event preparation does not meet the consistent-improvement condition: H20032 dummy-linear baselineCV7.744/42.491%,prepared103.413/118.386%; all-dummyKOlinear9.485/11.866%. H20064 active two original baselines qualify(linear2.604/0.251%,topk2.023/2.056%). No timer repair or price admission. Both H20032 prepared source retries stay withheld.
+- in-progress — Result-disposition review for one unchanged,alreadyverified H20064 active full-source follow-up; local submitroot /data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01. The two originaldecode jobs and unique collector continue; L2 missing-width design and requested cleanup run independently.
+- pending — Finish actual full-source/L2/decode admission and complete position-schedule support before newinputs,routingreview and cleanG/E. Formal numbers remain unchanged; completed77/77 and519/519 are reused.
 
 ## Item 2b trainer consumption, minimal stages and reviewed diagnostic — 2026-10-31
 

@@ -1,0 +1,40 @@
+WARNING 12:37:46 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{
+  "status": "PASS",
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "stage": "/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage",
+  "source_files": 7733,
+  "manifest_sha256": "e0d8f2f0f52e2eb1fbd03b847205ca24d874bd83c2dd760df525f5c2d2f9e498",
+  "command": [
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-B",
+    "profile_artifacts/event_allocation_probe01.py",
+    "--h20032-active",
+    "profile_artifacts/h20032_active.json",
+    "--h20032-dummy",
+    "profile_artifacts/h20032_dummy.json",
+    "--h20064-active",
+    "profile_artifacts/h20064_active.json",
+    "--output-dir",
+    "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02/diagnostic",
+    "--dry-run"
+  ],
+  "dry_run": {
+    "status": "PLANNED",
+    "cases": [
+      "h20032_active_dummy_source",
+      "h20064_active_source",
+      "h20032_all_dummy_source"
+    ],
+    "events": "two scopes, two events, existing warmup+active counts",
+    "price_publication": false,
+    "routing_switch": false
+  },
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "native_timing_verified": false,
+  "platform_operations": 0,
+  "admitted": false
+}

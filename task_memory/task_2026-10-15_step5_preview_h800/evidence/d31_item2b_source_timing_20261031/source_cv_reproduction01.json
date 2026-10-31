@@ -1,0 +1,345 @@
+{
+  "status": "FAIL",
+  "failed_scopes": [
+    {
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "input_id": "h200_32_prefill_00000",
+      "group": "3-87",
+      "lane": "1",
+      "operator": "moe_gating_linear",
+      "cv": 1.3030740932223035,
+      "statistics": {
+        "min": 0.006783999968320131,
+        "max": 0.06844799965620041,
+        "mean": 0.012438399973325432,
+        "median": 0.007071999832987785,
+        "std": 0.016208156766377362,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "input_id": "h200_32_prefill_00000",
+      "group": "3-87",
+      "lane": "1",
+      "operator": "moe_gating_routing_topk",
+      "cv": 0.2248097484744908,
+      "statistics": {
+        "min": 0.15532800555229187,
+        "max": 0.3372800052165985,
+        "mean": 0.20856159999966623,
+        "median": 0.19523199647665024,
+        "std": 0.046886680837362325,
+        "count": 20.0,
+        "kernel_count": 12.0
+      }
+    },
+    {
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "input_id": "h200_32_prefill_00000",
+      "group": "88-90",
+      "lane": "1",
+      "operator": "moe_gating_linear",
+      "cv": 1.4646809755444912,
+      "statistics": {
+        "min": 0.006912000011652708,
+        "max": 0.08700799942016602,
+        "mean": 0.01292639987077564,
+        "median": 0.006991999922320247,
+        "std": 0.01893305197300585,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "input_id": "h200_32_prefill_00000",
+      "group": "88-90",
+      "lane": "1",
+      "operator": "moe_gating_routing_topk",
+      "cv": 0.277349098300038,
+      "statistics": {
+        "min": 0.13808000087738037,
+        "max": 0.36873599886894226,
+        "mean": 0.19355200082063675,
+        "median": 0.17520000040531158,
+        "std": 0.05368147290177182,
+        "count": 20.0,
+        "kernel_count": 12.0
+      }
+    },
+    {
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "input_id": "h200_32_prefill_00001",
+      "group": "3-87",
+      "lane": "0",
+      "operator": "moe_gating_linear",
+      "cv": 0.11260375585465587,
+      "statistics": {
+        "min": 0.002976,
+        "max": 0.00464,
+        "mean": 0.0031679500000000005,
+        "median": 0.003072,
+        "std": 0.0003567230683597571,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "input_id": "h200_32_prefill_00001",
+      "group": "88-90",
+      "lane": "0",
+      "operator": "moe_gating_linear",
+      "cv": 0.12326099488828639,
+      "statistics": {
+        "min": 0.0030080000000000003,
+        "max": 0.0044480000000000006,
+        "mean": 0.00326095,
+        "median": 0.003104,
+        "std": 0.00040194794128095747,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "input_id": "h200_32_prefill_00001",
+      "group": "88-90",
+      "lane": "1",
+      "operator": "moe_gating_linear",
+      "cv": 0.0908724213186018,
+      "statistics": {
+        "min": 0.0030080000000000003,
+        "max": 0.004385,
+        "mean": 0.003168,
+        "median": 0.003104,
+        "std": 0.0002878838307373305,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "3-87",
+      "lane": "1",
+      "operator": "moe_gating_linear",
+      "cv": 1.3586015010936188,
+      "statistics": {
+        "min": 0.00684799998998642,
+        "max": 0.07568000257015228,
+        "mean": 0.015736000169999896,
+        "median": 0.007023999933153391,
+        "std": 0.0213789534521713,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "3-87",
+      "lane": "1",
+      "operator": "moe_gating_routing_topk",
+      "cv": 0.19829807039005268,
+      "statistics": {
+        "min": 0.17827199399471283,
+        "max": 0.35600000619888306,
+        "mean": 0.23520959988236428,
+        "median": 0.21796800196170807,
+        "std": 0.0466416097938892,
+        "count": 20.0,
+        "kernel_count": 12.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "3-87",
+      "lane": "2",
+      "operator": "moe_gating_linear",
+      "cv": 1.8255059446945912,
+      "statistics": {
+        "min": 0.006912000011652708,
+        "max": 0.12064000219106674,
+        "mean": 0.013640000065788627,
+        "median": 0.006991999922320247,
+        "std": 0.024899901205731753,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "3-87",
+      "lane": "2",
+      "operator": "moe_gating_routing_topk",
+      "cv": 0.26450262147537024,
+      "statistics": {
+        "min": 0.18582400679588318,
+        "max": 0.47593599557876587,
+        "mean": 0.24752320051193238,
+        "median": 0.23286399990320206,
+        "std": 0.06547053541137982,
+        "count": 20.0,
+        "kernel_count": 12.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "3-87",
+      "lane": "3",
+      "operator": "moe_gating_linear",
+      "cv": 1.604288669037604,
+      "statistics": {
+        "min": 0.0066559999249875546,
+        "max": 0.08879999816417694,
+        "mean": 0.011110399849712849,
+        "median": 0.006976000033318996,
+        "std": 0.01782428858737142,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "3-87",
+      "lane": "3",
+      "operator": "moe_gating_routing_topk",
+      "cv": 0.24403387226178097,
+      "statistics": {
+        "min": 0.17692799866199493,
+        "max": 0.4498240053653717,
+        "mean": 0.23908480033278465,
+        "median": 0.2269280031323433,
+        "std": 0.058344789624144175,
+        "count": 20.0,
+        "kernel_count": 12.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "88-90",
+      "lane": "0",
+      "operator": "moe_gating_routing_topk",
+      "cv": 1.0859381638540706,
+      "statistics": {
+        "min": 0.044224001467227936,
+        "max": 0.3431360125541687,
+        "mean": 0.05984960068017244,
+        "median": 0.04487999901175499,
+        "std": 0.0649929654700258,
+        "count": 20.0,
+        "kernel_count": 12.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "88-90",
+      "lane": "1",
+      "operator": "moe_gating_linear",
+      "cv": 1.5501532836674992,
+      "statistics": {
+        "min": 0.006688000168651342,
+        "max": 0.0947519987821579,
+        "mean": 0.014183999900706113,
+        "median": 0.006991999922320247,
+        "std": 0.021987374021619065,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "88-90",
+      "lane": "1",
+      "operator": "moe_gating_routing_topk",
+      "cv": 0.15242142059640226,
+      "statistics": {
+        "min": 0.1836480051279068,
+        "max": 0.3178560137748718,
+        "mean": 0.22469439953565598,
+        "median": 0.21956799924373627,
+        "std": 0.03424823957728027,
+        "count": 20.0,
+        "kernel_count": 12.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "88-90",
+      "lane": "2",
+      "operator": "moe_gating_linear",
+      "cv": 1.769292791383942,
+      "statistics": {
+        "min": 0.00684799998998642,
+        "max": 0.16463999450206757,
+        "mean": 0.02284479944501072,
+        "median": 0.006991999922320247,
+        "std": 0.04041913897866935,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "88-90",
+      "lane": "2",
+      "operator": "moe_gating_routing_topk",
+      "cv": 0.21187887659627377,
+      "statistics": {
+        "min": 0.17398400604724884,
+        "max": 0.3579519987106323,
+        "mean": 0.22694880217313768,
+        "median": 0.21084799617528915,
+        "std": 0.048085657249314386,
+        "count": 20.0,
+        "kernel_count": 12.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "88-90",
+      "lane": "3",
+      "operator": "moe_gating_linear",
+      "cv": 1.4057755836844406,
+      "statistics": {
+        "min": 0.00684799998998642,
+        "max": 0.0968639999628067,
+        "mean": 0.020315200043842196,
+        "median": 0.007023999933153391,
+        "std": 0.028558612199298436,
+        "count": 20.0,
+        "kernel_count": 1.0
+      }
+    },
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_20261030_01",
+      "input_id": "h200_64_prefill_00000",
+      "group": "88-90",
+      "lane": "3",
+      "operator": "moe_gating_routing_topk",
+      "cv": 0.19691318548365094,
+      "statistics": {
+        "min": 0.17791999876499176,
+        "max": 0.32441601157188416,
+        "mean": 0.23395999968051912,
+        "median": 0.21067199856042862,
+        "std": 0.046069808812844976,
+        "count": 20.0,
+        "kernel_count": 12.0
+      }
+    }
+  ]
+}

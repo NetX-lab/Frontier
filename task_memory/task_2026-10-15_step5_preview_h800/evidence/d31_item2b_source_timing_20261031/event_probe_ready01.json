@@ -1,0 +1,15 @@
+{
+  "run_id": "item2b_source_event_probe_20261031_01",
+  "stage": "/data/ycfeng/tmp/d31_source_event_probe_20261031_01/stage",
+  "ops": "/data/ycfeng/tmp/d31_source_event_probe_20261031_01/ops",
+  "command": [
+    "bash",
+    "/data/ycfeng/tmp/d31_source_event_probe_20261031_01/stage/submit_with_env.sh"
+  ],
+  "manifest_sha256": "99298cd157bdc3db105c225d43566d40b1c0bb8a664e9cc850e3a06b687cd764",
+  "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_01",
+  "gpus": 1,
+  "preemptible": false,
+  "charged_group": "step_main",
+  "diagnostic_only": true
+}

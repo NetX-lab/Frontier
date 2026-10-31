@@ -1,0 +1,168 @@
+{
+  "status": "INTERVENTION_NOT_SUPPORTED",
+  "cases": [
+    {
+      "case": "h20032_active_dummy_source",
+      "operator": "moe_gating_linear",
+      "baseline_cv": [
+        0.07744084210482209,
+        0.42491066038798697
+      ],
+      "prepared_cv": [
+        1.0341290025056022,
+        1.1838582976544834
+      ],
+      "baseline_median_ms": [
+        0.12043200060725212,
+        0.006976000033318996
+      ],
+      "prepared_median_ms": [
+        0.007007999811321497,
+        0.007023999933153391
+      ],
+      "baseline_kernel_cv": [
+        0.009969971745998393,
+        0.02442725834301936
+      ],
+      "prepared_kernel_cv": [
+        0.019764041028346294,
+        0.017484947580794705
+      ]
+    },
+    {
+      "case": "h20032_active_dummy_source",
+      "operator": "moe_gating_routing_topk",
+      "baseline_cv": [
+        0.04889690344591838,
+        0.18628848276452295
+      ],
+      "prepared_cv": [
+        0.21416210406271272,
+        0.23058167325894177
+      ],
+      "baseline_median_ms": [
+        0.3484639972448349,
+        0.1682240068912506
+      ],
+      "prepared_median_ms": [
+        0.1565600037574768,
+        0.15505599975585938
+      ],
+      "baseline_kernel_cv": [
+        0.019663944005231554,
+        0.024603333357589678
+      ],
+      "prepared_kernel_cv": [
+        0.029137978465727802,
+        0.019767348541895265
+      ]
+    },
+    {
+      "case": "h20064_active_source",
+      "operator": "moe_gating_linear",
+      "baseline_cv": [
+        0.026035307388304604,
+        0.002508546919875587
+      ],
+      "prepared_cv": [
+        0.0032856757843667105,
+        0.0035067459833952926
+      ],
+      "baseline_median_ms": [
+        0.5161599814891815,
+        0.5172480046749115
+      ],
+      "prepared_median_ms": [
+        0.5184320211410522,
+        0.5176959931850433
+      ],
+      "baseline_kernel_cv": [
+        0.004020456049280054,
+        0.002935880273212606
+      ],
+      "prepared_kernel_cv": [
+        0.0025272396255211693,
+        0.0023557754760887245
+      ]
+    },
+    {
+      "case": "h20064_active_source",
+      "operator": "moe_gating_routing_topk",
+      "baseline_cv": [
+        0.02023218640454868,
+        0.02055746655610514
+      ],
+      "prepared_cv": [
+        0.021117051052924486,
+        0.01668210563454251
+      ],
+      "baseline_median_ms": [
+        0.04902400076389313,
+        0.04927999898791313
+      ],
+      "prepared_median_ms": [
+        0.049215998500585556,
+        0.0490880012512207
+      ],
+      "baseline_kernel_cv": [
+        0.009142649823313635,
+        0.009983006720498002
+      ],
+      "prepared_kernel_cv": [
+        0.009126937681907827,
+        0.01339953074601394
+      ]
+    },
+    {
+      "case": "h20032_all_dummy_source",
+      "operator": "moe_gating_linear",
+      "baseline_cv": [
+        0.0948486776472654,
+        0.11866483932842395
+      ],
+      "prepared_cv": [],
+      "baseline_median_ms": [
+        0.0030725,
+        0.0030555
+      ],
+      "prepared_median_ms": [],
+      "baseline_kernel_cv": [
+        0.0948486776472654,
+        0.11866483932842398
+      ],
+      "prepared_kernel_cv": []
+    },
+    {
+      "case": "h20032_all_dummy_source",
+      "operator": "moe_gating_routing_topk",
+      "baseline_cv": [
+        0.014490834593844138,
+        0.01595716527403176
+      ],
+      "prepared_cv": [],
+      "baseline_median_ms": [
+        0.014464500000000002,
+        0.0146245
+      ],
+      "prepared_median_ms": [],
+      "baseline_kernel_cv": [
+        0.014490834593844181,
+        0.01595716527403179
+      ],
+      "prepared_kernel_cv": []
+    }
+  ],
+  "samples_preserved": true,
+  "timer_repair": false,
+  "price_publication": false,
+  "routing_switch": false,
+  "variants": 10,
+  "traces": 10,
+  "event_operator_samples": 320,
+  "paired_operator_samples": 400,
+  "prepared_variants": 4,
+  "events_per_prepared_variant": 88,
+  "qualified_operator_observations": 11,
+  "operator_observations": 20,
+  "paired_kernel_qualified_observations": 18
+}

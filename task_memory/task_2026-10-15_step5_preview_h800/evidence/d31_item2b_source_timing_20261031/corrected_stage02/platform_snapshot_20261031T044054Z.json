@@ -1,0 +1,55 @@
+{
+  "queried_at_utc": "2026-10-31T04:40:54.465542+00:00",
+  "source": "local personal StepMind Python API",
+  "jobs": [
+    {
+      "run_id": "item2b_source_event_probe_20261031_02",
+      "name": "exp-1031-124021-199056",
+      "stage": "/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Running",
+      "platform_status": {
+        "phase": "Running",
+        "reason": "RJobRunning",
+        "message": "Tasks is running: [default]",
+        "taskStatuses": {
+          "default": {
+            "active": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage:/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_source_event_probe_20261031_02cb69b/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-124021-199056-cfcd2084",
+          "state": "ReplicaState.RUNNING",
+          "log": "/data/ycfeng/tmp/d31_source_event_probe_20261031_02/exp-1031-124021-199056_replica.log",
+          "log_lines": 0,
+          "device_lines": []
+        }
+      ],
+      "launcher_alive": true
+    }
+  ]
+}

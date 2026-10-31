@@ -1,0 +1,127 @@
+[
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/build_event_probe02.log",
+    "sha256": "648e749a3adedf10b2694868078f7919af4107700d502084ba651b31da88e416",
+    "bytes": 1718
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/build_event_probe02.py",
+    "sha256": "b2ede8d2e9b7a0b098b563adb19d09bfa57f94c3a112c0e587fc5a18d844bbe4",
+    "bytes": 5083
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/collect_event_results01.py",
+    "sha256": "46f85d20c5e56c59032f1fe1bcf9651d448e31f93a7b84ec593f4133c7119987",
+    "bytes": 1521
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/collection01.log",
+    "sha256": "393a7febc0fa35cf275c7e68724c01ffaa8d912fccde0a0d3e75ea805125bc8e",
+    "bytes": 2251
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/collection01_command.json",
+    "sha256": "4e48f9fb659d73fdd50a03595f951bbc9c7ebe351bb0591b7669e42df2365906",
+    "bytes": 570
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/collection01_stderr.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/dry_run.log",
+    "sha256": "0895f76e9c39ffee8105a13152b79257f3037378d695969d3e93946a55cfc954",
+    "bytes": 648
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/event_allocation_probe01.py",
+    "sha256": "2524dd4623a3b8a7482996678674734cff8e7558eb9f8438cedc10083c3dcce9",
+    "bytes": 6102
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/inspect_event_results_remote01.py",
+    "sha256": "ca7166867c34143cbfdfb4cf514ada14d614a063a33ad8cff702780de2d413bb",
+    "bytes": 4686
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/launch_packages01.py",
+    "sha256": "0a70a4f2913ca0a6c889245c9686f7ba5eab6ad8ad1007037083f28e19f27403",
+    "bytes": 2852
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/manifest_selection.json",
+    "sha256": "88557cb4af640a8be570c30136104fbd40f7da9f7bfc91ceb02938e20134e238",
+    "bytes": 16986
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/outcome01.json",
+    "sha256": "491f1ccac886e5e265d061bdd3a5cfef7f943ab2879d27179122291f389069c8",
+    "bytes": 4001
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/platform_preflight01.json",
+    "sha256": "692bb63dbf9b2a4397e9bf86546e734bb1dfac0db6c7bba71ba4da6815abe0df",
+    "bytes": 2021
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/platform_preflight01.py",
+    "sha256": "5405b13cbaeb2392e405c3096899c4066758ad27990816dc42fd09531653f7e7",
+    "bytes": 3460
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/platform_preflight02.json",
+    "sha256": "dfcca3f8fa917ccff170a5008802745a52757403cb8dabea2e99117c5e619939",
+    "bytes": 2021
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/platform_preflight02.py",
+    "sha256": "c3e8e7b1726519fa547f69f8bd16d081d931fec01894efcfa7828420c830ebd7",
+    "bytes": 3501
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/platform_snapshot_20261031T044054Z.json",
+    "sha256": "ce3a2d7b5065a05ff3d928bebfc34ca141601bbe98f14521b5c4ff82411d44ab",
+    "bytes": 1836
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/platform_snapshot_20261031T044201Z.json",
+    "sha256": "d9435401a3384f931d7b5b5f494b25d97f1d5be14b971fceb87281d43ea95da4",
+    "bytes": 19179
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/profile_plan.json",
+    "sha256": "17cd9ae442d0882b11a8536cddb6c3017a3ef13af4a091e3e6f0876ec8d045f8",
+    "bytes": 2894
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/ready01.json",
+    "sha256": "c54eaa283d83361a648a081c8a0f1879d00f4d9ffcf33c76e907cd67e810ad0d",
+    "bytes": 605
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/ready_packages01.json",
+    "sha256": "550b34127a231b37b928cca91038654dadbf2c62636589820d02ec5109308b18",
+    "bytes": 775
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/results01.json",
+    "sha256": "e4b21360bac9ff8d9b2c59c697fbf97d63b4f9273c46da0a49f2bda158a542f5",
+    "bytes": 2726754
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/submission.json",
+    "sha256": "ac981104720949e02b18c2faeabff103083288691b75205e8a38fc879b522c21",
+    "bytes": 1137
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/submission_state01.json",
+    "sha256": "f280e5585764de766326a4d200aae487d35e4f6ed80bc708464a9419b78c3b6e",
+    "bytes": 1400
+  },
+  {
+    "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_source_timing_20261031/corrected_stage02/verification.json",
+    "sha256": "3252bc80069f077f6d27254d9585c8f1351a2cfb206ac30ebf2fe5d39efe5d2b",
+    "bytes": 1304
+  }
+]

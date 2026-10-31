@@ -1,9 +1,44 @@
+# D31 current execution handoff — October 31, 2026
+
+## Modification History
+
+| Date | Change |
+| --- | --- |
+| 2026-10-31 | Retain actual trainer consumption, verified source stages, successful timing diagnostic and protected original jobs. |
+
+## Current state
+
+Continue the unfinished D31 work from the current branch. The simulator source remains the verified clean commit `16d83e79`; this session has no core change. The completed 77/77 fidelity and 519/519 cache equality must not be repeated. Latest completed commits are `11e632be` (three PREFILL source stages) and `05e85a98` (actual L2 trainer consumption). The diagnostic and cleanup results are ready for their own commits after records are reconciled.
+
+The original supervisor is session58068/PID1352257 and the sole original collector is session7958/PID1468449, under `/data/ycfeng/tmp/d31_direct_profiling_20261031_01`. Preserve decode jobs `exp-1031-120144-070196` and `exp-1031-120144-176857`; do not duplicate or replace them. Read their existing `submission_state01.json` and `collection_state01.json`. Six original packages succeeded. The verified 04:37:56Z snapshot has both decode jobs Running, with training progress3392/12456 and3668/11520.
+
+Actual L2 consumption is complete:101/101 observed-family candidates enter33 duration and22 paired-count models; all55 cache reuses preserve hashes. Queries pass104/144 points(90 exact and14 estimates);28 non-embedding range gaps and12 optional embedding gaps remain. Existing base rows have an incompatible runtime identity and are excluded. Faraday owns the minimal missing-width design. Do not repeat fits or queries, relabel base identities or reinsert rejected observations.
+
+Three CPU-verified PREFILL source stages are under `/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01`; use `ready_packages02.json`. All3 builds,3 verifies and6 actual dry runs are complete. Do not rebuild them. The corrected timing diagnostic at `/data/ycfeng/tmp/d31_source_event_probe_20261031_02` restores the original inference context and closes Codex findingF001. Exact job `exp-1031-124021-199056` succeeded with launcher exit0. Ten variants and ten traces preserve320 raw event samples and400 paired operator samples; all counts and event budgets match. Prepared events do not improve both repeats, so timer repair and diagnostic-price admission are unsupported.
+
+H20032 all-dummy kernel CV remains9.485%/11.866%; both H20032 source stages stay withheld. Parfit now reads the two exact retained trace neighborhoods identified by outcome reviewR003 to attribute the late single-kernel outliers. No new GPU intervention or timer change is justified yet.
+
+Both H20064 original active baselines qualify. The unchanged full-source follow-up is now launched from `/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01`. Its supervisor is session6039; its dedicated collector is session12046. Use the existing local submission record to recover the exact job name. This collector is separate from, and does not replace, the original decode collector. All native rows, applicable source/group/frame identities, counts and CVs still require admission. No input or routing switch is published.
+
+Parallel cleanup removed96 additional archived ledger duplicates from `d31_fidelity_dde`, freeing854,343,680 allocated bytes. The restoration index precedes deletion and all1,065 archive members match. Do not rerun deletion. Current stages, inputs, logs and55 L2 caches remain protected.
+
+## Next actions
+
+1. Collect the original decode jobs and the single H20064 full-source follow-up with their existing collectors; inspect actual native identity, CSV rows, counts, CV and held-out results.
+2. In parallel, finish the minimal L2 missing-width design and H20032 retained-trace attribution. Apply only a reviewed, cause-based correction or measurement; no unchanged H20032 retry merely to seek a pass.
+3. Complete real input admission, then validate the actual position-priced schedule, obtain routing review and run clean G/E.
+
+Formal `w01_q2` results remain G8/14 and E14/14(maximum5.36%, exploratory). D31.10, queue2, cadence off, collectiveB unchanged and all deferred topics remain. Every GPU operation uses current-session local personal StepMind Python, with no Pi dependency. Cloud access stays in the personal ycfeng directory; stops use `rjob_stop.sh` for exact task-owned jobs only. Preserve unrelated position-routing edits, `.pi/`, `.cortexkit/` and `attention_census.py`.
+
+The older handoff below is retained as history.
+
 # Handoff prompt: Step-5-Preview calibration (D31), continue from 2026-10-30
 
 ## Modification History
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Retain trainer/stage completion and exact successful source diagnostic without new pricing. |
 | 2026-10-31 | Record reviewed L2 candidates, four PREFILL admission gaps and verified parallel cleanup. |
 | 2026-10-31 | Collect six terminal packages, recover the CSV reader and preserve explicit L2/MoE admission gaps. |
 | 2026-10-31 | Verify eight direct RJob submissions and keep launchers plus the single result collector alive. |

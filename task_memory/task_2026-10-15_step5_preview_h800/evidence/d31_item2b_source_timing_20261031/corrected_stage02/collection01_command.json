@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "shai-ycfeng",
+    "timeout 60s python3 -"
+  ],
+  "script": "/data/ycfeng/tmp/d31_source_event_probe_20261031_02/inspect_event_results_remote01.py",
+  "script_sha256": "ca7166867c34143cbfdfb4cf514ada14d614a063a33ad8cff702780de2d413bb",
+  "started_at_utc": "2026-10-31T04:42:18.663107+00:00",
+  "finished_at_utc": "2026-10-31T04:42:20.612215+00:00",
+  "exit_code": 0,
+  "cloud_root": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02"
+}

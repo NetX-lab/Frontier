@@ -1,0 +1,21 @@
+COLLECTED 10 variants 10 traces
+h20032_active_dummy_source baseline 0 moe_gating_linear CV=7.74% kernelCV=1.00% median_us=120.432 PASS=False
+h20032_active_dummy_source baseline 0 moe_gating_routing_topk CV=4.89% kernelCV=1.97% median_us=348.464 PASS=True
+h20032_active_dummy_source prepared_events 1 moe_gating_linear CV=103.41% kernelCV=1.98% median_us=7.008 PASS=False
+h20032_active_dummy_source prepared_events 1 moe_gating_routing_topk CV=21.42% kernelCV=2.91% median_us=156.560 PASS=False
+h20032_active_dummy_source prepared_events 2 moe_gating_linear CV=118.39% kernelCV=1.75% median_us=7.024 PASS=False
+h20032_active_dummy_source prepared_events 2 moe_gating_routing_topk CV=23.06% kernelCV=1.98% median_us=155.056 PASS=False
+h20032_active_dummy_source baseline 3 moe_gating_linear CV=42.49% kernelCV=2.44% median_us=6.976 PASS=False
+h20032_active_dummy_source baseline 3 moe_gating_routing_topk CV=18.63% kernelCV=2.46% median_us=168.224 PASS=False
+h20064_active_source baseline 0 moe_gating_linear CV=2.60% kernelCV=0.40% median_us=516.160 PASS=True
+h20064_active_source baseline 0 moe_gating_routing_topk CV=2.02% kernelCV=0.91% median_us=49.024 PASS=True
+h20064_active_source prepared_events 1 moe_gating_linear CV=0.33% kernelCV=0.25% median_us=518.432 PASS=True
+h20064_active_source prepared_events 1 moe_gating_routing_topk CV=2.11% kernelCV=0.91% median_us=49.216 PASS=True
+h20064_active_source prepared_events 2 moe_gating_linear CV=0.35% kernelCV=0.24% median_us=517.696 PASS=True
+h20064_active_source prepared_events 2 moe_gating_routing_topk CV=1.67% kernelCV=1.34% median_us=49.088 PASS=True
+h20064_active_source baseline 3 moe_gating_linear CV=0.25% kernelCV=0.29% median_us=517.248 PASS=True
+h20064_active_source baseline 3 moe_gating_routing_topk CV=2.06% kernelCV=1.00% median_us=49.280 PASS=True
+h20032_all_dummy_source baseline 0 moe_gating_linear CV=9.48% kernelCV=9.48% median_us=3.073 PASS=False
+h20032_all_dummy_source baseline 0 moe_gating_routing_topk CV=1.45% kernelCV=1.45% median_us=14.465 PASS=True
+h20032_all_dummy_source baseline 1 moe_gating_linear CV=11.87% kernelCV=11.87% median_us=3.055 PASS=False
+h20032_all_dummy_source baseline 1 moe_gating_routing_topk CV=1.60% kernelCV=1.60% median_us=14.625 PASS=True

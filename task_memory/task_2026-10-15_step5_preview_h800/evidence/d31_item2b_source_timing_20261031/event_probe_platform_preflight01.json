@@ -1,0 +1,58 @@
+{
+  "queried_at_utc": "2026-10-31T04:33:33.886983+00:00",
+  "host": "kun-workspace-vgen2",
+  "creator_filter": "i-fengyicheng",
+  "pages": 1,
+  "examined_jobs": 287,
+  "duplicate_packages": [],
+  "existing_local_submissions": [],
+  "active_personal_h200_gpus": 2,
+  "active_task_h200_gpus": 2,
+  "requested_gpus": 1,
+  "authorized_gpus": 64,
+  "jobs": [
+    {
+      "name": "exp-1031-120144-176857",
+      "creator": "i-fengyicheng",
+      "phase": "Running",
+      "preemptible": "no",
+      "created_at": "2026-10-31T04:01:44Z",
+      "tasks": [
+        {
+          "name": "default",
+          "experiment_id": "item2b_h20064_decode_kernel_only_20261030_01e6a85/default",
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage:/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "gpus": 1,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        }
+      ]
+    },
+    {
+      "name": "exp-1031-120144-070196",
+      "creator": "i-fengyicheng",
+      "phase": "Running",
+      "preemptible": "no",
+      "created_at": "2026-10-31T04:01:44Z",
+      "tasks": [
+        {
+          "name": "default",
+          "experiment_id": "item2b_h20032_decode_kernel_only_20261030_01a1763/default",
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage:/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "gpus": 1,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        }
+      ]
+    }
+  ],
+  "status": "PASS"
+}

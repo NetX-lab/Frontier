@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "shai-ycfeng",
+    "timeout 60s python3 -"
+  ],
+  "started_at_utc": "2026-10-31T04:28:40.918926+00:00",
+  "finished_at_utc": "2026-10-31T04:28:45.050580+00:00",
+  "exit_code": 0,
+  "script": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/inspect_source_timing_remote01.py"
+}

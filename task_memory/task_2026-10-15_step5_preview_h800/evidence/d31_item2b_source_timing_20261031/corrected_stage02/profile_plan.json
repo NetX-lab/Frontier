@@ -1,0 +1,105 @@
+{
+  "case_id": "h200_32_and_64",
+  "model": "stepfun-ai/Step-5-Preview",
+  "serving_topologies_per_role": {
+    "h200_64": {
+      "gpus": 32,
+      "attention_tp": 8,
+      "attention_dp": 4,
+      "expert_parallel": 32,
+      "pipeline_parallel": 1
+    }
+  },
+  "device": "h200",
+  "gpu_tag": "H200",
+  "charged_group": "step_main",
+  "preemptible": false,
+  "timeout_seconds": 14400,
+  "block_size": 16,
+  "max_model_len": 7168,
+  "max_num_seqs": 128,
+  "max_num_batched_tokens": 8192,
+  "cudagraph_capture_sizes": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    24,
+    32,
+    40,
+    48,
+    56,
+    64,
+    72,
+    80,
+    88,
+    96,
+    104,
+    112,
+    120,
+    128,
+    136,
+    144,
+    152,
+    160,
+    168,
+    176,
+    184,
+    192,
+    200,
+    208,
+    216,
+    224,
+    232,
+    240,
+    248,
+    256
+  ],
+  "lengths": {
+    "accepted_prompt": 6144,
+    "observed_prefill_compute_and_transfer": 6128,
+    "decode_prompt_tail": 16,
+    "output": 1024
+  },
+  "roles": {
+    "PREFILL": {
+      "input_file": "frontier/profiling/step5/h200_prefill_inputs.json",
+      "linear_tokens": [
+        1,
+        2,
+        16,
+        6128,
+        6144
+      ],
+      "moe_tokens": [
+        6131
+      ],
+      "moe_input_file": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/prefill_cuda_event/train_inputs.json"
+    }
+  },
+  "native_runner": "MRv2",
+  "serving_dummy_coverage": true,
+  "coverage_limits": [
+    "One source-local timing diagnostic; no predictor input or E2E admission."
+  ],
+  "generation": "item2b_source_event_probe_20261031_02",
+  "vllm_version": "step5_position_cyclic",
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "model_config_revision": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+  "model_config_sha256": "e535c5c9e6385e5c39d55daf346fc0b42dd93496bf5e540ea442168b2524bb63",
+  "native_reference": {
+    "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "base_image": "a.z01.normandyfunc.com/docker-public/vllm/vllm-openai@sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20",
+    "routing_strategy": "position_cyclic"
+  },
+  "image_paths": {
+    "installed_package": "/usr/local/lib/python3.12/dist-packages/vllm"
+  },
+  "image_source_hashes": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/installed_source_sha256.txt",
+  "native_source_receipt": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/native_installed_sources.json",
+  "native_derivation_manifest": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-22_step5_position_routing/image_publication/derivation_manifest.json"
+}

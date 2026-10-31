@@ -1,0 +1,26 @@
+{
+  "run_id": "item2b_source_event_probe_20261031_02",
+  "label": "source_timing_diagnostic",
+  "stage": "/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage",
+  "manifest_sha256": "e0d8f2f0f52e2eb1fbd03b847205ca24d874bd83c2dd760df525f5c2d2f9e498",
+  "command": [
+    "bash",
+    "/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage/submit_with_env.sh"
+  ],
+  "cwd": "/data/ycfeng/tmp/d31_source_event_probe_20261031_02/stage",
+  "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_probe_20261031_02",
+  "host": "kun-workspace-vgen2",
+  "started_at_utc": "2026-10-31T04:40:17.211244+00:00",
+  "gpus": 1,
+  "charged_group": "step_main",
+  "preemptible": false,
+  "launcher_log": "/data/ycfeng/tmp/d31_source_event_probe_20261031_02/item2b_source_event_probe_20261031_02_launcher.log",
+  "state": "LAUNCHER_FINISHED",
+  "job_name": "exp-1031-124021-199056",
+  "native_timing_verified": false,
+  "admitted": false,
+  "launcher_pid": 1965603,
+  "job_name_observed_at_utc": "2026-10-31T04:40:22.220047+00:00",
+  "launcher_exit_code": 0,
+  "finished_at_utc": "2026-10-31T04:41:42.402964+00:00"
+}
