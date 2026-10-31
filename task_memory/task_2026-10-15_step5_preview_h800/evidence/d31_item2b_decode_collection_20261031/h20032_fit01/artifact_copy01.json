@@ -1,0 +1,58 @@
+{
+  "created_at_utc": "2026-10-31T08:05:35.404926+00:00",
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/collection.json",
+      "evidence": "collection.json",
+      "bytes": 3525
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01.log",
+      "evidence": "analysis01.log.gz",
+      "bytes": 24938,
+      "source_bytes": 523684,
+      "source_sha256": "7742dd9ee2972dceab3d5c2668109297b0a20c3e8a0cf4ca9f3181ac358736ec",
+      "retained_sha256": "ce2ed54a0e46278a3043d2c1624adb1751c6f5b403b57c8b828730d5a6a75e31",
+      "compression": "gzip",
+      "byte_identity_after_decompression": true
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/summary.json",
+      "evidence": "summary.json",
+      "bytes": 4178289
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/observations.csv",
+      "evidence": "observations.csv",
+      "bytes": 2038214
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/heldout_predictions.csv",
+      "evidence": "heldout_predictions.csv",
+      "bytes": 610361
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/predictor_config.json",
+      "evidence": "predictor_config.json",
+      "bytes": 3498
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_result_review_20261031_01/inspect_completed_decode01.py",
+      "evidence": "inspect_completed_decode01.py",
+      "bytes": 5778
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_result_review_20261031_01/h200_32_numerical01.json",
+      "evidence": "h200_32_numerical01.json",
+      "bytes": 57089
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_result_review_20261031_01/h200_32_numerical01.log",
+      "evidence": "h200_32_numerical01.log",
+      "bytes": 1158
+    }
+  ],
+  "byte_copy_check": "PASS",
+  "models_copied": false,
+  "raw_csvs_copied": false
+}

@@ -1,0 +1,467 @@
+{
+  "generated_at_utc": "2026-10-31T08:42:39.244960+00:00",
+  "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32",
+  "receipt_status": "SUPPORT_ANALYSIS_COMPLETE",
+  "domain_status": "INSUFFICIENT_EVIDENCE",
+  "queries": 151578,
+  "supported_queries": 151142,
+  "missing_queries": 436,
+  "missing_unique_queries": 13,
+  "by_role": {
+    "PREFILL": {
+      "queries": 126,
+      "supported": 116,
+      "missing": 10,
+      "missing_unique": 5,
+      "weighted_supported_uses": 54784,
+      "weighted_missing_uses": 3008,
+      "input_modes": 3,
+      "complete_input_modes": 0,
+      "forwards": 1376,
+      "complete_forwards": 0,
+      "incomplete_forwards": 1376
+    },
+    "DECODE": {
+      "queries": 151452,
+      "supported": 151026,
+      "missing": 426,
+      "missing_unique": 8,
+      "weighted_supported_uses": 151446,
+      "weighted_missing_uses": 426,
+      "input_modes": 3606,
+      "complete_input_modes": 3348,
+      "forwards": 3616,
+      "complete_forwards": 3358,
+      "incomplete_forwards": 258
+    }
+  },
+  "by_role_method": [
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "supported": 151026,
+      "missing": 426
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "supported": 76,
+      "missing": 8
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "supported": 40,
+      "missing": 2
+    }
+  ],
+  "reasons": [
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "queries": 426
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "queries": 8
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "reason": "missing_paired_source_operator",
+      "queries": 2
+    }
+  ],
+  "unique_reasons": [
+    {
+      "role": "DECODE",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "count": 8
+    },
+    {
+      "role": "PREFILL",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "count": 4
+    },
+    {
+      "role": "PREFILL",
+      "reason": "missing_paired_source_operator",
+      "count": 1
+    }
+  ],
+  "missing_by_native_key": [
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layer": "3-87",
+      "width": 16,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 8,
+      "live_rows": 4,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 42
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layer": "3-87",
+      "width": 16,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 8,
+      "live_rows": 5,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 168
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layer": "3-87",
+      "width": 32,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 16,
+      "live_rows": 1,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 1
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layer": "3-87",
+      "width": 48,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 24,
+      "live_rows": 2,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 2
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layer": "88-90",
+      "width": 16,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 8,
+      "live_rows": 4,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 42
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layer": "88-90",
+      "width": 16,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 8,
+      "live_rows": 7,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 168
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layer": "88-90",
+      "width": 48,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 24,
+      "live_rows": 4,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 2
+    },
+    {
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "layer": "88-90",
+      "width": 48,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 24,
+      "live_rows": 9,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 1
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "layer": "3-87",
+      "width": 6129,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 1,
+      "live_rows": 0,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 128
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "layer": "3-87",
+      "width": 6129,
+      "scope": "source_local",
+      "operator": "moe_gating_routing_topk",
+      "physical_rows": 1,
+      "live_rows": 0,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 128
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "layer": "88-90",
+      "width": 6129,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 1,
+      "live_rows": 0,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 128
+    },
+    {
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "layer": "88-90",
+      "width": 6129,
+      "scope": "source_local",
+      "operator": "moe_gating_routing_topk",
+      "physical_rows": 1,
+      "live_rows": 0,
+      "gating_context": "standalone_legacy",
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "weighted_uses": 128
+    },
+    {
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "layer": "88-90",
+      "width": 2,
+      "scope": "source_local",
+      "operator": "moe_gating_linear",
+      "physical_rows": 1,
+      "live_rows": 0,
+      "gating_context": "standalone_legacy",
+      "reason": "missing_paired_source_operator",
+      "weighted_uses": 2496
+    }
+  ],
+  "selected_generation_checks": [
+    {
+      "run_id": "item2b_h20032_prefill_cuda_event_20261030_01",
+      "all_partitions": 7,
+      "fitted_partitions": 7,
+      "unfitted_partitions": 0,
+      "summary_sha256_verified": true,
+      "all_fitted_partitions_selected": true,
+      "cached_training_ids_verified": true,
+      "heldout_ids_promoted": 0
+    },
+    {
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "all_partitions": 7,
+      "fitted_partitions": 6,
+      "unfitted_partitions": 1,
+      "summary_sha256_verified": true,
+      "all_fitted_partitions_selected": true,
+      "cached_training_ids_verified": true,
+      "heldout_ids_promoted": 0
+    },
+    {
+      "run_id": "item2b_h20032_decode_kernel_only_20261030_01",
+      "all_partitions": 63,
+      "fitted_partitions": 63,
+      "unfitted_partitions": 0,
+      "summary_sha256_verified": true,
+      "all_fitted_partitions_selected": true,
+      "cached_training_ids_verified": true,
+      "heldout_ids_promoted": 0
+    }
+  ],
+  "selected_models": 76,
+  "models_by_role_method": [
+    {
+      "role": "decode",
+      "method": "KERNEL_ONLY",
+      "models": 63
+    },
+    {
+      "role": "prefill",
+      "method": "CUDA_EVENT",
+      "models": 7
+    },
+    {
+      "role": "prefill",
+      "method": "KERNEL_ONLY",
+      "models": 6
+    }
+  ],
+  "whole_selected_generation_verified": true,
+  "all_selected_cache_hashes_verified": true,
+  "heldout_training_promotion": false,
+  "retained_missing_rows_exactly_match": true,
+  "aggregate_counts_verified": true,
+  "source_inventory_forwards": 4992,
+  "enumeration": {
+    "original_input_mode_groups": 3609,
+    "groups_by_role": {
+      "PREFILL": 3,
+      "DECODE": 3606
+    },
+    "queries_per_group": 42,
+    "source_local_queries_per_group": 10,
+    "gathered_queries_per_group": 32,
+    "all_group_enumerations_verified": true,
+    "expected_total_queries": 151578,
+    "previous_unresolved_partition_total": 129924,
+    "previous_total_is_not_a_resolved_operator_denominator": true
+  },
+  "decode_gap_reconciliation": {
+    "prior_evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_decode_collection_20261031/h20032_quality01/observed_source_gaps.json",
+    "exact_key_set_match": true,
+    "all_input_lane_graph_mode_frequencies_match": true,
+    "new_keys": 0,
+    "retained_keys": 8,
+    "missing_queries": 426,
+    "by_graph_mode": {
+      "PIECEWISE": 6,
+      "FULL": 420
+    },
+    "keys": [
+      {
+        "layer": "3-87",
+        "width": 16,
+        "operator": "moe_gating_linear",
+        "physical_rows": 8,
+        "live_rows": 4,
+        "gating_context": "standalone_legacy",
+        "queries": 42,
+        "weighted_uses": 42,
+        "all_prior_input_lane_mode_uses_match": true
+      },
+      {
+        "layer": "3-87",
+        "width": 16,
+        "operator": "moe_gating_linear",
+        "physical_rows": 8,
+        "live_rows": 5,
+        "gating_context": "standalone_legacy",
+        "queries": 168,
+        "weighted_uses": 168,
+        "all_prior_input_lane_mode_uses_match": true
+      },
+      {
+        "layer": "3-87",
+        "width": 32,
+        "operator": "moe_gating_linear",
+        "physical_rows": 16,
+        "live_rows": 1,
+        "gating_context": "standalone_legacy",
+        "queries": 1,
+        "weighted_uses": 1,
+        "all_prior_input_lane_mode_uses_match": true
+      },
+      {
+        "layer": "3-87",
+        "width": 48,
+        "operator": "moe_gating_linear",
+        "physical_rows": 24,
+        "live_rows": 2,
+        "gating_context": "standalone_legacy",
+        "queries": 2,
+        "weighted_uses": 2,
+        "all_prior_input_lane_mode_uses_match": true
+      },
+      {
+        "layer": "88-90",
+        "width": 16,
+        "operator": "moe_gating_linear",
+        "physical_rows": 8,
+        "live_rows": 4,
+        "gating_context": "standalone_legacy",
+        "queries": 42,
+        "weighted_uses": 42,
+        "all_prior_input_lane_mode_uses_match": true
+      },
+      {
+        "layer": "88-90",
+        "width": 16,
+        "operator": "moe_gating_linear",
+        "physical_rows": 8,
+        "live_rows": 7,
+        "gating_context": "standalone_legacy",
+        "queries": 168,
+        "weighted_uses": 168,
+        "all_prior_input_lane_mode_uses_match": true
+      },
+      {
+        "layer": "88-90",
+        "width": 48,
+        "operator": "moe_gating_linear",
+        "physical_rows": 24,
+        "live_rows": 4,
+        "gating_context": "standalone_legacy",
+        "queries": 2,
+        "weighted_uses": 2,
+        "all_prior_input_lane_mode_uses_match": true
+      },
+      {
+        "layer": "88-90",
+        "width": 48,
+        "operator": "moe_gating_linear",
+        "physical_rows": 24,
+        "live_rows": 9,
+        "gating_context": "standalone_legacy",
+        "queries": 1,
+        "weighted_uses": 1,
+        "all_prior_input_lane_mode_uses_match": true
+      }
+    ]
+  },
+  "prefill_fifth_key": {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "layer": "88-90",
+    "width": 2,
+    "physical_rows": 1,
+    "live_rows": 0,
+    "operator": "moe_gating_linear",
+    "reason": "missing_paired_source_operator",
+    "original_train_rows": 2,
+    "original_admitted_train_rows": 0,
+    "original_partition_fitted": false,
+    "new_blocker": false,
+    "already_accounted_for_by_prior_prefill_quality": true,
+    "original_summary": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/analysis01/summary.json",
+    "prior_review": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/review_2026-10-31_item2b_prefill_admission.md"
+  },
+  "source_schedule": "balanced",
+  "actual_position_priced_schedule_checked": false,
+  "models_fitted_or_queried": false,
+  "raw_native_csvs_read": false,
+  "file_evidence": {
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/command_receipt.json": "1bb58d3dc228b9c3a1114a39540bbb9b1e4da427ad9b3e38e7fbbcac31a56b98",
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_sources.json": "191e42dd60cb4b7d115a94e692535866584bca19f503b41393df53b3a50a6ba8",
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index/summary.json": "9d78fbed0fa2e1a8f94c40cc13ebcb21fe7188b6a9ef1166b3044ec8ec157e02",
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/support01/coverage_summary.json": "6e7a95357a7a5f02fd22f601e81ec45562628a2ac6292906adfd8e5a806fa999",
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/support01/queries.jsonl.gz": "cbee1636bbd5e252de57a2d036d262b4da008728e7a81fd1ecc944688e4d21aa",
+    "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/support01/missing_queries.jsonl.gz": "aa4cdc7cd24b3528f30a131339bd93f8464fc606af399db8aee64c04ee2c9080"
+  }
+}

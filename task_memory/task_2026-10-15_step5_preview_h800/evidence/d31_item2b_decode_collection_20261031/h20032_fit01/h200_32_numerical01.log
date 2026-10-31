@@ -1,0 +1,21 @@
+{
+  "case": "h200_32",
+  "fit_partitions": 63,
+  "fitted_partitions": 63,
+  "quality": {
+    "train": {
+      "observations": 14532,
+      "admitted": 14354
+    },
+    "heldout": {
+      "observations": 756,
+      "admitted": 738
+    }
+  },
+  "heldout_total": 756,
+  "domain_counts": {
+    "inside": 756
+  },
+  "arithmetic_check": "PASS"
+}
+qualified {"count": 738, "max_relative_error": 0.04470880516333464, "kernel_count_mismatches": 0, "worst": {"method": "KERNEL_ONLY", "operator": "moe_gating_routing_topk", "moe_input_id": "h200_32_decode_00416_heldout_original", "moe_layer_ids": "3-87", "gathered_physical_rows": "16", "moe_frame_scope": "source_local", "moe_source_lane_id": "0", "moe_ep_rank": "", "domain_membership": "inside", "observation_admitted": "True", "observation_cv": "0.009953774726276425", "launch_kind": "source_local", "exact_feature_lookup": "True", "exact_ordered_counts": "", "actual_ms": "0.014928", "predicted_ms": "0.01426058695652174", "absolute_error_ms": "0.0006674130434782596", "relative_error": "0.04470880516333464", "actual_kernel_count": "12.0", "predicted_kernel_count": "12.0", "kernel_count_absolute_error": "0.0"}}

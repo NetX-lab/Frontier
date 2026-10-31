@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete reviewed H20032 full-fit/P-D support results; retain original H20064 fit and sole support consumer. |
 | 2026-10-31 | Close reviewed finite gating diagnostic without source admission; retain original42/63 fit progress and sole consumer. |
 | 2026-10-31 | Record finite gating diagnostic preparation after independent design review; retain original fits. |
 | 2026-10-31 | Complete reviewed H20032 raw-quality audit and identify eight consumed source keys; retain original fits and sole support consumer. |
@@ -168,7 +169,7 @@ task. Read these first:
 
 ### Status in plain words
 
-**Gating diagnostic result (October31):** sole1-H200 run is Succeeded; all34 traces/680 samples reconcile. Quality28/34, controlled22/26 and eval6/8; qualified diagnostic reference errors within2.3173%, zero count mismatch. Two physical8 eval points still fail CV. Keep exact source support; no price/domain change or retry. The original diagnostic CSV lacks two Step bundle labels, explicitly retained as a limitation; future helper call passes14 metadata checks. Independent outcome review accepts the diagnostic disposition with no new findings. Original collector04 PID3634682/fitter3996963 continues H20032 (42/63 partitions observed); H20064 remains queued in that collector. Consumer02 PID2504783 is unchanged. Report: `test_report_2026-10-31_item2b_gating_live_domain.md`.
+**Original decode continuation (October 31, 08:44 UTC):** H20032 original full fitting, finite numerical evaluation and complete P/D support review are complete. All 63 partitions fit; all 756 held-out queries are supported, with 738 CV-qualified, maximum duration error 4.470881% and zero kernel-count error. Original balanced-schedule support is PREFILL 116/126 and DECODE 151,026/151,452, totaling 151,142/151,578. The 13 unique missing source keys (P5/D8) are all previously recorded; independent Codex review verifies all 76 selected models, training isolation and exact gap identities, with no new defect. Admission remains INSUFFICIENT_EVIDENCE. Collector04 PID3634682 owns the original H20064 fit PID982724, started at08:05UTC after complete 11,520/1,008-row and cloud/local hash checks. Sole consumer02 PID2504783 waits to inspect that result. H20032 must not be fitted or queried again. The finite gating diagnostic stays closed, with exact source support and withheld L2/source retries unchanged. Cleanup f02c3e53 removed63 completed H20032 intermediates (7.028652GiB). There is no new clean G/E result. This paragraph supersedes all older process/queue snapshots below. See `test_report_2026-10-31_item2b_decode_collection.md` and `review_2026-10-31_item2b_h20032_decode_quality.md`.
 
 **Latest verified state (October 31, 07:01 UTC):** H20032 original decode train/held-out CSVs are fully collected: 12,456/648 rows and 6,545,814,544/340,517,670 bytes, with complete cloud/local SHA256 agreement. Raw operator-quality audit passes 14,354/14,532 training and 738/756 held-out observations; all 196 exclusions are gating-linear CV failures. Independent Codex review confirms eight consumed source keys with no qualified training values, representing 426 source-operator uses across 258 balanced-schedule forward groups. The held-out source keys do not test these gaps. Full model prediction and P/D support are still pending. Sole collector04 PID3634682/session62586 continues the original H20032 fit, then the H20064 collection/fit; support consumer02 PID2504783/session15393 is unchanged. All eight original GPU jobs are terminal; no new submission or repeated fit is needed. See `test_report_2026-10-31_item2b_decode_collection.md` and `review_2026-10-31_item2b_h20032_decode_quality.md`.
 
@@ -364,11 +365,10 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Reuse all eight verified packages; preserve 77/77, 519/519, original inventories and completed coverage. Direct ready list: `/data/ycfeng/tmp/d31_direct_profiling_20261031_01/ready_packages01.json`.
-  2. Preserve supervisor58068/PID1352257 and sole collector7958/PID1468449 while the original two decode jobs run; all eight packages were already submitted once. Four PREFILL analyses and L2 candidate review are complete; do not repeat them.
-  3. Complete separate unchanged L2 trainer/physical-width support; reuse the completed Codex PREFILL review and prepare only its three missing-source input shapes. Then collect decode samples/CV/count/support, review new numerical inputs, establish actual position-priced schedule support, review routing and run cleanG/E. Keep finite BF16 error12.6176%, cadence off, B unchanged and queue2.
-
-  4. Original G/E w02 are collected and E rejects cadence. DP2 probe acceptance, moe_dp4_late_join, seven selector failures, FP8 warning, PREFILL output host time and simulator wall time remain deferred.
+  1. Retain the completed H20032 full-fit/P-D support review: P116/126, D151026/151452,13 existing source keys unresolved. Do not repeat fitting, support queries or the finite gating diagnostic.
+  2. In parallel, preserve collector04 (PID3634682), its original H20064 fitter (PID982724), and consumer02 (PID2504783). Both H20064 CSVs are fully collected and verified; the same consumer checks its P/D support after fitting. All original GPU jobs are terminal.
+  3. Resolve only evidenced consumed-shape gaps, admit compatible inputs, and verify the actual position-priced schedule before routing review and clean G/E. Keep the completed gating diagnostic closed and the unchanged L2/source retries withheld.
+  4. Retain 77/77 fidelity, 519/519 cache equality, queue depth2, cadence off and collectiveB. The six deferred topics remain deferred. Cleanup f02c3e53 removed only the63 completed H20032 training intermediates; current raw inputs and models remain protected.
 
 ### Sub-task directories (`task_memory/`)
 

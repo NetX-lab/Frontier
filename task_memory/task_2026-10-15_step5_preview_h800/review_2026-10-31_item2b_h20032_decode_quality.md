@@ -4,7 +4,24 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete independent full-fit and complete P/D support review with no new defects; retain source gaps and measured-domain limits. |
 | 2026-10-31 | Independently verify original decode quality totals, frozen input separation and eight consumed source-key gaps while the original fit continues. |
+
+## Completed full-fit and P/D support review
+
+Reviewer: independent Codex agent Erdos (`01a190ec-85c3-7f41-bdc0-fd879e281d4b`), completed at2026-10-31T08:44:20Z. This is the subsequent numerical/support phase; the original Pauli raw-quality phase below remains historical evidence. Full review and exact read-only commands are retained in `evidence/d31_item2b_decode_collection_20261031/h20032_review01/`.
+
+**Verdict: accept the measured-domain numerical evidence; retain INSUFFICIENT_EVIDENCE for complete source support. No numerical inconsistency, held-out training promotion, lost unsupported reason or new blocker was found.**
+
+All63 partitions fit. All756 held-out queries are supported;738 qualify under CV≤5%. Maximum duration error is4.4708805163% and count mismatches are0. The two genuinely unseen histograms atwidth48/rank13 andwidth96/rank10 give eight qualified/supported rows, with maximum errors0.2615217724% and0.5751183746%. Nearly equal floating-point feature tuples atwidth32/64 are not extra unseen histograms. All14354 cached training observations match admitted IDs and frozen input content; training/held-out ID sets remain disjoint.
+
+The original complete query stream gives P116/126 and D151026/151452, totaling151142/151578. All3609 input/mode groups contain42 queries. Complete group support is0/3 PREFILL and3348/3606 DECODE; aggregate query support must not imply full-forward coverage. The original76-model index includes all fitted partitions from the three selected generations. The one unfitted PREFILL KERNEL_ONLY BF16 partition is correctly absent.
+
+The13 unique missing keys are exactly the existing P5/D8. All eight decode keys,426 uses and258 affected groups match the earlier audit. The fifth prefill key was already recorded as0/2 qualified training observations and keeps `missing_paired_source_operator`; it is not a new decode-induced blocker. No count-domain gap or generalization claim is added. The finite gating diagnostic remains closed and ordinary L2/source retries remain withheld.
+
+No remediation is needed to original results. The review scripts' two stored-JSON parsing corrections and initial failures are retained beside successful logs; neither original fit nor support query was repeated. Actual position-priced schedule coverage, dispatch-scope validation, routing switch, price publication and clean G/E acceptance remain unverified. Continue the original H20064 fitter and sole consumer; do not redo H20032.
+
+## Earlier raw-quality review
 
 **Verdict: accept the raw-quality audit as partial numerical evidence. Full model admission, source coverage and price publication remain pending.** No extraction inconsistency was found. The original generation has eight consumed gating-linear keys without qualified training observations. The held-out source keys do not test those gaps.
 

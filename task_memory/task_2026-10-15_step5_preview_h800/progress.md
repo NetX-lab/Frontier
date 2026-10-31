@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete original H20032 full-fit/P-D support and independent review; retain original H20064 fitting and all existing admission gaps. |
 | 2026-10-31 | Remove63 verified completed-fit CSV intermediates, preserving original decode models, consumer and H20064 fit. |
 | 2026-10-31 | Close reviewed finite gating diagnostic without source admission; retain original42/63 fit progress and sole consumer. |
 | 2026-10-31 | Verify reviewed finite gating diagnostic stage; retain original decode fits and exact source contracts. |
@@ -287,6 +288,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## H20032 original full-fit and P/D support review complete — 2026-10-31
+
+- completed — Original full fit ended08:04:20.771281UTC, exit0:63/63 partitions,756/756 supported held-outs,738 CV-qualified, maximum duration error4.4708805163%, count mismatches0. The two genuinely unseen histograms give8 qualified predictions, maximum0.5751183746%. No fit or raw-quality extraction was repeated.
+- completed — Original consumer ended08:40:16.864700UTC, exit0: P116/126,D151026/151452,total151142/151578. Thirteen unique source keys (P5/D8) are all existing gaps; D8 reproduce426 uses/258 affected groups. Support remains INSUFFICIENT_EVIDENCE. Complete input/mode support is3348/3609, including0/3 PREFILL; the high query-support percentage is not full-forward coverage.
+- completed — Independent Codex/Erdos review confirms arithmetic, all76 selected models, frozen physical inputs, no held-out training promotion and exact missing reasons. Findings0. Review artifacts and full query streams are retained under `evidence/d31_item2b_decode_collection_20261031/{h20032_fit01,h20032_support01,h20032_review01}/`. Main report: `test_report_2026-10-31_item2b_decode_collection.md`; phase review: `review_2026-10-31_item2b_h20032_decode_quality.md`.
+- completed — The same collector verified H20064 full training/held-out files (11520/1008 rows;6055587904/529908004 bytes) with cloud/local SHA256 agreement. Its original fitter982724 started08:05:27UTC and remains active; collector3634682 and sole consumer2504783 are preserved. No GPU submission/control or input publication occurred.
+- in-progress — Finish original H20064 numerical/support results, then resolve evidenced compatible-input gaps before actual position-priced schedule/routing review and cleanG/E. Do not repeat H20032 fit/support, closed gating diagnosis,77/77 fidelity or519/519 cache equality. G remains8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 are unchanged.
 
 ## Completed H20032 fit intermediate cleanup — 2026-10-31
 

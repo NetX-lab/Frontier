@@ -4,11 +4,89 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete original H20032 fitting, numerical review and full P/D support; preserve H20064 original fitting and sole consumer. |
 | 2026-10-31 | Verify complete H20032 collection, raw CV/count admission and independent frozen-input/source-gap review; original fits continue. |
 | 2026-10-31 | Identify small-read cloud latency, preserve lossless hash/compression probes and resume the remaining original files through sole collector04. |
 | 2026-10-31 | Capture the large-file transfer failure and resume the same native CSVs through one collector with compressed, verified continuation. |
 
 ## Current result
+
+**Full-fit update (October 31, 08:04 UTC):** the original H20032 analysis completed at 08:04:20.771281 UTC with exit 0. All 63 partitions fit. All 756 held-out queries are supported; 738 also pass observation quality. Their maximum absolute relative duration error is **4.470881%**, with zero kernel-count error. The original consumer completed H20032 P/D support at08:40:16.864700UTC, exit0. Independent numerical/support review completed at08:44:20UTC: no new defect, no held-out training promotion and no additional source gap. Support remains INSUFFICIENT_EVIDENCE; this does not release E2E acceptance.
+
+**H20064 collection update (08:05 UTC):** the same collector completed full cloud/local hashes and exact row counts for both original files, then started its original fit at 08:05:27.126434 UTC. Train has 11,520 rows / 6,055,587,904 bytes; held-out has 1,008 rows / 529,908,004 bytes. SHA256 values are `bd5d723121988ee39742366eab24008e2d9ebfc661ca85016d7494bd570df2e1` and `8e66c586073a4ef2088cddc6dfa273788a8f9eaae997a3cfda3b9a04d1be4565`. The live fitter is PID982724 (timeout parent982722), collector04 remains PID3634682, and support consumer02 remains PID2504783. No GPU job or completed fit was repeated.
+
+## H20032 full-fit and finite held-out result
+
+The existing original model analysis consumed only qualified training observations. Its training quality totals remain 14,354/14,532; held-out quality remains 738/756. All 63 partitions fit, and all 756 predictions are inside their recorded domains. The 18 held-out CV failures remain excluded from numerical admission despite supported predictions. A single collected measurement family means cross-family count pairing is NOT_APPLICABLE; the invocation did not request the optional paired-input comparison, so that result remains NOT_COLLECTED.
+
+| Qualified held-out operator | Layers | Observations | Maximum absolute relative duration error | Kernel-count mismatches |
+| --- | --- | ---: | ---: | ---: |
+| Gating linear | 3–87 | 27 | 3.832548% | 0 |
+| Gating linear | 88–90 | 27 | 3.091518% | 0 |
+| Routing kernels | 3–87 | 36 | 4.470881% | 0 |
+| Routing kernels | 88–90 | 36 | 3.736700% | 0 |
+| Grouped GEMM | 3–87 | 288 | 3.367973% | 0 |
+| Grouped GEMM | 88–90 | 288 | 2.906250% | 0 |
+| Input quantization | 3–87 | 36 | 2.409562% | 0 |
+
+The worst qualified row is routing at gathered width16, source lane0, input `h200_32_decode_00416_heldout_original`, layers3–87: measured **0.014928 ms**, predicted **0.014260586956522 ms**, absolute error **0.000667413043478 ms**, relative error **4.470881%**. Both measured and predicted kernel counts are12.
+
+Thirty-six qualified observations have unseen ordered-count vectors, while16 active grouped-GEMM predictions use the estimator rather than exact feature lookup. These are not36 independent unseen histograms: the prior reviewed input audit identifies only two genuinely new histogram cases. Their two source-order variants and two layer groups give eight evaluated rows:
+
+| Gathered width / rank / layers | Measured ms, original / order variant | Predicted ms, both variants | Maximum absolute error ms | Maximum relative error |
+| --- | --- | --- | ---: | ---: |
+| 48 / 13 / 3–87 | 0.200863 / 0.200047 | 0.200337699522241 | 0.000525300477759 | 0.261522% |
+| 48 / 13 / 88–90 | 0.232464 / 0.231840 | 0.231900701524907 | 0.000563298475093 | 0.242316% |
+| 96 / 10 / 3–87 | 0.198400 / 0.199343 | 0.199121946299934 | 0.000721946299934 | 0.363884% |
+| 96 / 10 / 88–90 | 0.227808 / 0.226368 | 0.226497834333279 | 0.001310165666721 | 0.575118% |
+
+These finite cases support the recorded estimator behavior. They do not establish unseen-source accuracy: all held-out source keys have qualified training values, and none tests the eight previously reported consumed gating-linear gaps. The semantic train/held-out overlap at width80 and the nearly equal floating-point feature tuples at widths32/64 remain explicit limits from the prior review.
+
+Verification reads the completed original summaries/observation/prediction CSVs once. It matches the original collection hashes to the fit's recorded raw hashes, verifies final counts, and independently recomputes every supported duration/count absolute and relative error (zero actual values would have undefined relative error). All checks PASS. No raw-quality extraction, fitting or support query is repeated.
+
+```bash
+ulimit -Sv 31457280
+timeout 60s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B \
+  /data/ycfeng/tmp/d31_decode_result_review_20261031_01/inspect_completed_decode01.py \
+  --case h200_32 \
+  --output /data/ycfeng/tmp/d31_decode_result_review_20261031_01/h200_32_numerical01.json
+```
+
+Runtime is Python3.10.6; command CWD is the main `step5-preview` worktree. Nine selected original/result files are retained under `evidence/d31_item2b_decode_collection_20261031/h20032_fit01/` (6922850 bytes; the analysis log is losslessly gzip-compressed). `h20064_collected01/` retains the subsequent collection receipt and transfer logs. Large raw CSVs and models remain in their original locations. Independent numerical/support review is complete as recorded below; no price publication, routing switch or new clean G/E is claimed.
+
+## H20032 complete P/D support and independent review
+
+The sole original consumer completed at2026-10-31T08:40:16.864700Z, exit0, using the whole selected generations and unchanged source-support query. It did not refit any model. The inventory still represents the original balanced-priced schedule; it is not an actual position-priced schedule.
+
+| Role | Supported / total queries | Missing queries | Unique missing keys |
+| --- | ---: | ---: | ---: |
+| PREFILL | 116 / 126 | 10 | 5 |
+| DECODE | 151,026 / 151,452 | 426 | 8 |
+| Total | 151,142 / 151,578 | 436 | 13 |
+
+Independent enumeration agrees with every summary count and retained missing reason. All3609 input/mode groups have42 queries (32 grouped-GEMM ranks plus10 source-local operators);3609×42=151578. The older129924 total counted unresolved native partitions before expansion and is not the denominator for this completed query set. Of the3609 input/mode groups,3348 have all MoE queries supported:0/3 PREFILL and3348/3606 DECODE. These correspond to0/1376 PREFILL and3358/3616 DECODE forward records. A high aggregate query percentage therefore does not establish full-forward coverage.
+
+PREFILL's five keys are unchanged from `test_report_2026-10-31_item2b_prefill_admission.md`: four CUDA_EVENT width6129 physical/live1/0 keys (FP8/BF16 gating-linear and top-k), and KERNEL_ONLY width2 BF16 gating-linear. The latter has0/2 qualified training observations and retains `missing_paired_source_operator`. DECODE's eight exact physical/live gating-linear keys match the earlier raw-quality review, including all426 uses,258 affected groups and420 FULL/6 PIECEWISE uses. No additional grouped-GEMM or ordered-count-domain gap appeared. Neither prepared H20032 source retry is reopened.
+
+The independent Codex reviewer Erdos (`01a190ec-85c3-7f41-bdc0-fd879e281d4b`) verifies all76 selected models:63 DECODE KERNEL_ONLY,7 PREFILL CUDA_EVENT and6 PREFILL KERNEL_ONLY. The unfitted PREFILL partition remains absent. Cached training IDs, frozen physical inputs, role/native/layer/width metadata, model hashes and symlink targets agree with the three complete original generations. Held-out IDs never enter training. The arithmetic, two genuinely new histograms and all missing reasons agree with the primary's reading. Findings requiring correction:0. Admission remains **INSUFFICIENT_EVIDENCE**; canonical position coverage, dispatch-scope validation, price publication and routing switch remain false.
+
+Six completed support artifacts are retained under `evidence/d31_item2b_decode_collection_20261031/h20032_support01/` (1777692 bytes). The complete query stream is retained, not only missing examples. Ten independent review files are retained under `h20032_review01/` (247534 bytes); log files are losslessly gzip-compressed. Each copy has a source/hash record and verifies byte identity after decompression. The review is integrated as a new phase in `review_2026-10-31_item2b_h20032_decode_quality.md`, preserving the earlier raw-quality phase. The reviewer scripts initially stopped on stored JSON text versus parsed objects; explicit decoding corrected only the review scripts. Initial errors and successful logs are retained; original results were unchanged.
+
+The original support command is recorded in `h20032_support01/command_receipt.json`:
+
+```bash
+ulimit -Sv 31457280
+timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B \
+  /data/ycfeng/tmp/d31_decode_support_20261031_01/moe_curve_coverage01.py \
+  --inventory-dir /data/ycfeng/tmp/d31_inventory_20261030/h200_32_source02 \
+  --analysis-dir /data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index \
+  --cache-root /data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_index \
+  --output-dir /data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/support01
+```
+
+This is a completed command for reproducibility; do not rerun it. CWD was clean `step5-d31-curves-16d83e7`, Python3.10.6, NumPy2.2.6, sklearn1.7.2, with single-thread BLAS/OMP. The two independent read-only recomputation commands and environment are recorded in `h20032_review01/metrics.json`; each uses timeout60s and the same clean core. Existing77/77 fidelity and519/519 cache equality are retained because no core changed. Initial `git diff --cached --check` found trailing whitespace in the original analysis log copy; gzip preserves its exact bytes while removing text-diff whitespace errors. The original log is unchanged. Full initial output is retained at `/data/ycfeng/tmp/d31_decode_result_review_20261031_01/staged_diff_check01.log`.
+
+## Earlier raw-quality snapshot
 
 **Latest verified state (October 31, 07:01 UTC):** H20032 original decode train/held-out CSVs are fully collected: 12,456/648 rows and 6,545,814,544/340,517,670 bytes, with complete cloud/local SHA256 agreement. Raw operator-quality audit passes 14,354/14,532 training and 738/756 held-out observations; all 196 exclusions are gating-linear CV failures. Independent Codex review confirms eight consumed source keys with no qualified training values, representing 426 source-operator uses across 258 balanced-schedule forward groups. The held-out source keys do not test these gaps. Full model prediction and P/D support are still pending. Sole collector04 PID3634682/session62586 continues the original H20032 fit, then the H20064 collection/fit; support consumer02 PID2504783/session15393 is unchanged. All eight original GPU jobs are terminal; no new submission or repeated fit is needed. See `test_report_2026-10-31_item2b_decode_collection.md` and `review_2026-10-31_item2b_h20032_decode_quality.md`.
 

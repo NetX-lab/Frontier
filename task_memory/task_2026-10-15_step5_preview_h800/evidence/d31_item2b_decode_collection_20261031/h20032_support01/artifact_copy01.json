@@ -1,0 +1,37 @@
+{
+  "created_at_utc": "2026-10-31T08:41:57.618057+00:00",
+  "copy_verification": "PASS",
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/command_receipt.json",
+      "evidence": "command_receipt.json",
+      "bytes": 2940
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/model_sources.json",
+      "evidence": "model_sources.json",
+      "bytes": 1442
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/support01.log",
+      "evidence": "support01.log",
+      "bytes": 1194
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/support01/coverage_summary.json",
+      "evidence": "coverage_summary.json",
+      "bytes": 155902
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/support01/queries.jsonl.gz",
+      "evidence": "queries.jsonl.gz",
+      "bytes": 1615268
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_decode_support_20261031_01/h200_32/support01/missing_queries.jsonl.gz",
+      "evidence": "missing_queries.jsonl.gz",
+      "bytes": 946
+    }
+  ],
+  "original_support_repeated": false
+}
