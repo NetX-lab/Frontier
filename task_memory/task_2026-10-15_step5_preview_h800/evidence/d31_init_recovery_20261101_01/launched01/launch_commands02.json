@@ -1,0 +1,63 @@
+{
+  "status": "READY_DESIGN_IMPLEMENTATION_ACCEPTED",
+  "recorded_at_utc": "2026-10-31T18:11:01.879216+00:00",
+  "direct_checks": "verification04/result01.json",
+  "launch_entry_sha256": "ec7d3a1b5efcea03f64ee7d5525425d5edfc7fab2734a1be84d108b4d84c8dcd",
+  "commands": [
+    {
+      "case": "h200_32",
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+      "environment": {
+        "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "TMPDIR": "/data/ycfeng/tmp",
+        "FRONTIER_TMP_ROOT": "/data/ycfeng/tmp",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "WANDB_DISABLED": "true",
+        "VIDUR_DISABLE_WANDB": "1"
+      },
+      "virtual_memory_limit_kib": 31457280,
+      "command": [
+        "timeout",
+        "15000s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py",
+        "h200_32"
+      ],
+      "log": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32_launcher01.log"
+    },
+    {
+      "case": "h200_64",
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+      "environment": {
+        "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "TMPDIR": "/data/ycfeng/tmp",
+        "FRONTIER_TMP_ROOT": "/data/ycfeng/tmp",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "WANDB_DISABLED": "true",
+        "VIDUR_DISABLE_WANDB": "1"
+      },
+      "virtual_memory_limit_kib": 31457280,
+      "command": [
+        "timeout",
+        "15000s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py",
+        "h200_64"
+      ],
+      "log": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64_launcher01.log"
+    }
+  ],
+  "implementation_review_sha256": "789c916287da9b241145dbadc84bc1ac8989397203f5442238e7a8d53bab46e1"
+}

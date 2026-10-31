@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Verify both real recovery launches and exact seed consumption; retain the sole per-case launchers for terminal/runtime collection. |
 | 2026-11-01 | Verify the sole launch-evidence P2 correction with nine affected direct checks; normal recovery execution follows. |
 | 2026-11-01 | Preserve original timeout/consumer terminal results and exact completed pickle inventories; prepare recovery without replaying completed fits. |
 | 2026-11-01 | Verify unchanged Simulator setup cache inputs and zero-byte parallel03 cleanup while original initialization continues. |
@@ -308,6 +309,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Two exact-cache recoveries launched; real seed consumption verified — 2026-11-01
+
+- completed — Accepted launchers start once at2026-10-31T18:11:32Z / November1 02:11:32HKT from clean cabcff41. H20032 launcher1614718/tool58151, initializer1614771; H20064 launcher1614717/tool63789, initializer1614770. Outer timeout15000s bounds the two7200s stages. Full command/environment receipts are in launch_commands02.json; no GPU or external action occurs.
+- completed — Real seed receipts PASS for141/146 files, preserving every original name/SHA/size. New normal commands differ only in the two output/cache paths; options/inputs/trace remain exact. Real process address-space limit32212254720bytes and all four BLAS/OMP thread values1 are inspected without printing other environment values. The first76/80 fit/load records are seed loads with zero estimator creation/refit; this is a prefix, not full initialization acceptance. Launch snapshot and selected live receipts are archived in evidence/d31_init_recovery_20261101_01/launched01/.
+- in-progress — Both normal managers are running. No runtime01 output exists yet; the same corresponding launcher alone starts the unchanged observer after actual normal exit0+COMPLETE+seeded_keys_refit0. Preserve these processes/caches and the original timeout results; do not launch another consumer or initializer.
+- next — Consume original recovery outcomes and real Simulator cache loads/rejections. Keep all19/10 missing keys, complete physical timing scope, whole-frame exclusions and prior precision/CV limits. No newG/E or routing admission; original77/77 and519/519 remain unchanged.
 
 ## Exact-cache recovery launch evidence corrected — 2026-11-01
 

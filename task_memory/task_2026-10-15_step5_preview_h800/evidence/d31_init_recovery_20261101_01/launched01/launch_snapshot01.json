@@ -1,0 +1,94 @@
+{
+  "status": "PASS",
+  "recorded_at_utc": "2026-10-31T18:13:08.703988+00:00",
+  "cases": {
+    "h200_32": {
+      "tool_session": 58151,
+      "launcher_pid": 1614718,
+      "initializer_pid": 1614771,
+      "launcher_status": "INITIALIZER_RUNNING",
+      "initializer_status": "RUNNING",
+      "started_at_utc": "2026-10-31T18:11:32.757607+00:00",
+      "seeded_files": 141,
+      "seeded_bytes": 93858701,
+      "completed_calls": 76,
+      "seed_load_calls": 76,
+      "seeded_refit_calls": 0,
+      "estimator_creations_started": 0,
+      "missing_key_fit_calls": 0,
+      "active_fit": null,
+      "runtime_started": false,
+      "actual_environment": {
+        "TMPDIR": "/data/ycfeng/tmp",
+        "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "FRONTIER_TMP_ROOT": "/data/ycfeng/tmp",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "WANDB_DISABLED": "true",
+        "VIDUR_DISABLE_WANDB": "1"
+      },
+      "actual_limit": "Max address space         32212254720          unlimited            bytes     ",
+      "command_differences": [
+        {
+          "index": 118,
+          "before": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/metrics",
+          "after": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/metrics"
+        },
+        {
+          "index": 120,
+          "before": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/normal_init02/cache",
+          "after": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache"
+        }
+      ],
+      "canonical_position_schedule_coverage": false,
+      "new_g_e": false
+    },
+    "h200_64": {
+      "tool_session": 63789,
+      "launcher_pid": 1614717,
+      "initializer_pid": 1614770,
+      "launcher_status": "INITIALIZER_RUNNING",
+      "initializer_status": "RUNNING",
+      "started_at_utc": "2026-10-31T18:11:32.756984+00:00",
+      "seeded_files": 146,
+      "seeded_bytes": 94772399,
+      "completed_calls": 80,
+      "seed_load_calls": 80,
+      "seeded_refit_calls": 0,
+      "estimator_creations_started": 0,
+      "missing_key_fit_calls": 0,
+      "active_fit": null,
+      "runtime_started": false,
+      "actual_environment": {
+        "TMPDIR": "/data/ycfeng/tmp",
+        "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "FRONTIER_TMP_ROOT": "/data/ycfeng/tmp",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "NUMEXPR_NUM_THREADS": "1",
+        "WANDB_DISABLED": "true",
+        "VIDUR_DISABLE_WANDB": "1"
+      },
+      "actual_limit": "Max address space         32212254720          unlimited            bytes     ",
+      "command_differences": [
+        {
+          "index": 118,
+          "before": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/metrics",
+          "after": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/metrics"
+        },
+        {
+          "index": 120,
+          "before": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/normal_init02/cache",
+          "after": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/cache"
+        }
+      ],
+      "canonical_position_schedule_coverage": false,
+      "new_g_e": false
+    }
+  }
+}

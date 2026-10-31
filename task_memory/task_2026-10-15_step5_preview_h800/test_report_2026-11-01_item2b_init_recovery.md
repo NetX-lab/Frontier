@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Verify real141/146 seed copies and initial76/80 cache loads after the two accepted recovery starts. |
 | 2026-11-01 | Close the sole P2 launch-evidence defect with nine affected direct checks; preserve the original review and sources. |
 | 2026-11-01 | Preserve actual exit124 results, completed exact cache inventories and failed original consumer; prepare conditional recovery. |
 
@@ -53,6 +54,23 @@ Command is the same as the earlier direct verification, with `verify_recovery04.
 ## Retention and cleanup
 
 Retained packet `evidence/d31_init_recovery_20261101_01/terminal01/`; `retention_receipt01.json` verifies every selected copied file. Original completed pickles remain at their original paths and are not duplicated into Git. The authorized parallel cleanup04 scanned only the two exited original joblib directories once: both empty,0deletions,0allocatedbytesfreed,0uploads. Original caches/logs/state/options/inputs, recovery and observer are protected.
+
+## Real recovery launch and seed reuse
+
+Both accepted case launchers start once at2026-10-31T18:11:32Z / November1 02:11:32HKT. H20032 tool58151/launcher1614718/initializer1614771; H20064 tool63789/launcher1614717/initializer1614770. Exact command per case, from clean candidate:
+
+```bash
+ulimit -Sv 31457280
+env PYTHONPATH=/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031 \
+  PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp FRONTIER_TMP_ROOT=/data/ycfeng/tmp \
+  OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
+  WANDB_DISABLED=true VIDUR_DISABLE_WANDB=1 \
+  timeout 15000s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B \
+  /data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py <case> \
+  > /data/ycfeng/tmp/d31_init_recovery_20261101_01/<case>_launcher01.log 2>&1
+```
+
+The two7200s child stages use the same interpreter and inherited limits. Actual initializers verify141/146 seed files with exact original names/SHA/sizes. Command comparison finds only two changed output/cache destinations; options/inputs/trace remain identical. Actual `/proc` memory limit is32212254720bytes and all four thread variables are1. The first76/80 observed completed calls are seed loads, with zero estimator creation/refit. PASS for this observed prefix and launch evidence; full normal exit/COMPLETE and actual Simulator remain pending. Selected evidence, source paths and exact inspection time are in `launched01/launch_snapshot01.json`; live states own subsequent outcomes. No additional consumer/observer is launched manually.
 
 ## Limits and next action
 
