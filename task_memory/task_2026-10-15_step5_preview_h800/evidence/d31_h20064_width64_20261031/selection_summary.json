@@ -1,0 +1,175 @@
+{
+  "purpose": "PLANNED_WIDTH64_REPLACEMENT_ONLY",
+  "previous_missing": {
+    "source_keys": [
+      [
+        16,
+        0,
+        "standalone_legacy"
+      ],
+      [
+        16,
+        1,
+        "standalone_legacy"
+      ],
+      [
+        16,
+        15,
+        "standalone_legacy"
+      ],
+      [
+        16,
+        16,
+        "standalone_legacy"
+      ]
+    ],
+    "count_vectors": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        3,
+        3
+      ]
+    ]
+  },
+  "selection": {
+    "required_source_keys": 11,
+    "required_empty_kinds": [],
+    "required_count_vectors": 174,
+    "previous_supported_count_vectors": 0,
+    "new_training_count_vectors": 160,
+    "planned_domain_count_vectors": 160,
+    "selected_reasons": {
+      "h200_64_decode_00030": "exact_source_or_empty_launch",
+      "h200_64_decode_00764": "exact_source_or_empty_launch",
+      "h200_64_decode_00909": "exact_source_or_empty_launch",
+      "h200_64_decode_01105": "exact_source_or_empty_launch",
+      "h200_64_decode_01619": "exact_source_or_empty_launch",
+      "h200_64_decode_01373": "ordered_count_domain",
+      "h200_64_decode_00768": "ordered_count_domain",
+      "h200_64_decode_00900": "ordered_count_domain",
+      "h200_64_decode_00767": "ordered_count_domain",
+      "h200_64_decode_00893": "ordered_count_domain",
+      "h200_64_decode_01217": "ordered_count_domain",
+      "h200_64_decode_01221": "ordered_count_domain",
+      "h200_64_decode_01214": "ordered_count_domain",
+      "h200_64_decode_01218": "ordered_count_domain",
+      "h200_64_decode_01211": "ordered_count_domain",
+      "h200_64_decode_01215": "ordered_count_domain",
+      "h200_64_decode_00828": "ordered_count_domain",
+      "h200_64_decode_01326": "ordered_count_domain",
+      "h200_64_decode_01219": "ordered_count_domain",
+      "h200_64_decode_01379": "ordered_count_domain",
+      "h200_64_decode_00821": "ordered_count_domain",
+      "h200_64_decode_01319": "ordered_count_domain",
+      "h200_64_decode_01212": "ordered_count_domain",
+      "h200_64_decode_01372": "ordered_count_domain",
+      "h200_64_decode_01213": "ordered_count_domain",
+      "h200_64_decode_01220": "ordered_count_domain",
+      "h200_64_decode_01234": "ordered_count_domain",
+      "h200_64_decode_01380": "ordered_count_domain",
+      "h200_64_decode_00820": "ordered_count_domain",
+      "h200_64_decode_01391": "ordered_count_domain",
+      "h200_64_decode_01477": "ordered_count_domain",
+      "h200_64_decode_01398": "ordered_count_domain",
+      "h200_64_decode_01484": "ordered_count_domain",
+      "h200_64_decode_01371": "ordered_count_domain"
+    },
+    "unresolved_launch_keys": 0,
+    "unresolved_count_vectors": 0
+  },
+  "heldout": {
+    "origin_input_id": "h200_64_decode_02319",
+    "original_also_in_training": false,
+    "unseen_ordered_counts_in_new_training": 2,
+    "source_order_variant": true,
+    "nonexact_count_check": "PENDING_NATIVE_LOOKUP_VALIDATION",
+    "source_order_check": "PENDING_NATIVE_MEASUREMENT",
+    "active_heldout_candidates_ready": true,
+    "estimated_operator_accuracy_verified": false
+  },
+  "heldout_pairs": [
+    [
+      "h200_64_decode_02319_heldout_original",
+      "h200_64_decode_02319_heldout_source_order"
+    ]
+  ],
+  "train_inputs": 34,
+  "heldout_inputs": 2,
+  "width": 64,
+  "source_keys": [
+    [
+      16,
+      0,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      1,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      8,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      9,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      10,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      11,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      12,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      13,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      14,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      15,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      16,
+      "standalone_legacy"
+    ]
+  ],
+  "all_consumed_count_vectors": 174,
+  "original_query_count": 292404,
+  "cells": {
+    "train": 2448,
+    "heldout": 144
+  },
+  "reuses_other_widths": true,
+  "mixed_source_receipts": false,
+  "model_fit": false,
+  "price_publication": false,
+  "canonical_position_schedule": false
+}

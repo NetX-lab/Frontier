@@ -1,0 +1,139 @@
+{
+  "original_query_totals": {
+    "decode_kernel_only": 292404,
+    "width64": 172536,
+    "width64_missing": 5880
+  },
+  "width64_input_owners": 2054,
+  "required_source_keys": [
+    [
+      16,
+      0,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      1,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      8,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      9,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      10,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      11,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      12,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      13,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      14,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      15,
+      "standalone_legacy"
+    ],
+    [
+      16,
+      16,
+      "standalone_legacy"
+    ]
+  ],
+  "actual_empty_kinds": [
+    false
+  ],
+  "selected_empty_kinds": [
+    false
+  ],
+  "all_count_vectors": 174,
+  "selected_exact_count_vectors": 160,
+  "native_bindings_per_layer": {
+    "3-87": 1,
+    "88-90": 1
+  },
+  "selected_training_records_equal_original_inputs": true,
+  "training_original_heldout_semantic_overlap": [],
+  "new_heldout_training_semantic_overlap": [],
+  "heldout_origin": "h200_64_decode_02319",
+  "heldout_source_lane_position_multisets_equal": true,
+  "heldout_unseen_ordered_counts": [
+    [
+      1,
+      1,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      2
+    ],
+    [
+      3,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  ],
+  "heldout_unseen_histograms": [
+    [
+      1,
+      1,
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+    ]
+  ],
+  "originally_missing_vector_selected_exactly": true,
+  "originally_missing_vector_training_owners": [
+    "h200_64_decode_01217"
+  ],
+  "expected_physical_cells": {
+    "train": 2448,
+    "heldout": 144
+  },
+  "model_fit": false,
+  "model_support_query": false,
+  "selection_repeated": false,
+  "domain_solver_run": false,
+  "new_heldout_training_position_multiset_overlap": [],
+  "training_original_heldout_position_multiset_overlap": []
+}

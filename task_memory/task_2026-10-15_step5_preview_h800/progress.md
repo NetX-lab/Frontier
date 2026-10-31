@@ -294,6 +294,12 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## H20064 width64 design and stage complete — 2026-10-31
+
+- completed — Ordinary Codex/Goodall review accepts full replacement of seven width64 partitions, retaining other42 DECODE partitions. Same-scope append/source-only mixing cannot preserve complete native-source binding.34 training and2 heldout inputs have no original-heldout semantic overlap; new heldouts include2 unseen ordered vectors and1 histogram.
+- completed — Fresh native01 stage on clean359e142a verifies7731 files and two actual dry runs,2448 train/144 heldout cells. No new core change or repeated fidelity. Report:`test_report_2026-10-31_item2b_h20064_width64.md`.
+- in-progress — Prepare one direct local personal StepMind submission. Task-only duplicate preflight now follows the observed five-hex EXP_ID suffix from stepmind_control.py:391-393. Keep one launcher/collector and unchanged20-sample/CV<=5% admission. All remaining P/source96/L2 limits persist.
+
 ## H20064 original support and role-input integration complete — 2026-10-31
 
 - completed — Original H20064 consumer finished09:41:51.180355Z, exit0; P372/420,D286516/292404,total286888/292824. Independent support review complete09:49:18Z verifies63 selected models and all counts. Source20 are unmeasured in selected generation;source2 are CV-rejected;grouped4 keys span70 queries at ranks0/8/16/24. Final statusINSUFFICIENT_EVIDENCE; actual position-priced coverage false.

@@ -1,0 +1,4643 @@
+{
+  "schema_version": "moe.position_cyclic.inputs.v1",
+  "routing_runtime_path": "position_cyclic",
+  "purpose": "PLANNED_OPERATOR_SUPPLEMENT_ONLY",
+  "inputs": [
+    {
+      "moe_input_id": "h200_64_decode_00030",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1
+          ],
+          "context_lens": [
+            6172
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            16
+          ],
+          "context_lens": [
+            6128
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [],
+          "context_lens": [],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [],
+          "context_lens": [],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_00764",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6906,
+            6787,
+            6677,
+            6578,
+            6481,
+            6396,
+            6311,
+            6227,
+            6144
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6876,
+            6759,
+            6651,
+            6553,
+            6459,
+            6374,
+            6290,
+            6206
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6846,
+            6731,
+            6627,
+            6529,
+            6438,
+            6353,
+            6269,
+            6185
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6818,
+            6704,
+            6602,
+            6505,
+            6417,
+            6332,
+            6248,
+            6165
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_00909",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7051,
+            6932,
+            6822,
+            6723,
+            6626,
+            6541,
+            6456,
+            6372,
+            6289,
+            6216,
+            6144
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7021,
+            6904,
+            6796,
+            6698,
+            6604,
+            6519,
+            6435,
+            6351,
+            6270,
+            6198
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6991,
+            6876,
+            6772,
+            6674,
+            6583,
+            6498,
+            6414,
+            6330,
+            6252,
+            6180
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6963,
+            6849,
+            6747,
+            6650,
+            6562,
+            6477,
+            6393,
+            6310,
+            6234,
+            6162
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01105",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7128,
+            7018,
+            6919,
+            6822,
+            6737,
+            6652,
+            6568,
+            6485,
+            6412,
+            6340,
+            6268,
+            6197
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7100,
+            6992,
+            6894,
+            6800,
+            6715,
+            6631,
+            6547,
+            6466,
+            6394,
+            6322,
+            6251,
+            6179
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7072,
+            6968,
+            6870,
+            6779,
+            6694,
+            6610,
+            6526,
+            6448,
+            6376,
+            6304,
+            6233,
+            6162
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7159,
+            7045,
+            6943,
+            6846,
+            6758,
+            6673,
+            6589,
+            6506,
+            6430,
+            6358,
+            6286,
+            6215,
+            6144
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01619",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7166,
+            7082,
+            6999,
+            6926,
+            6854,
+            6782,
+            6711,
+            6640,
+            6569,
+            6498,
+            6428,
+            6357,
+            6286,
+            6215,
+            6144
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7145,
+            7061,
+            6980,
+            6908,
+            6836,
+            6765,
+            6693,
+            6623,
+            6552,
+            6481,
+            6410,
+            6339,
+            6268,
+            6197
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7124,
+            7040,
+            6962,
+            6890,
+            6818,
+            6747,
+            6676,
+            6605,
+            6534,
+            6463,
+            6392,
+            6321,
+            6250,
+            6179
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7103,
+            7020,
+            6944,
+            6872,
+            6800,
+            6729,
+            6658,
+            6587,
+            6516,
+            6445,
+            6374,
+            6304,
+            6233,
+            6162
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01373",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7090,
+            7005,
+            6920,
+            6836,
+            6753,
+            6680,
+            6608,
+            6536,
+            6465,
+            6394,
+            6323,
+            6252,
+            6182
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7162,
+            7068,
+            6983,
+            6899,
+            6815,
+            6734,
+            6662,
+            6590,
+            6519,
+            6447,
+            6377,
+            6306,
+            6235,
+            6164
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7138,
+            7047,
+            6962,
+            6878,
+            6794,
+            6716,
+            6644,
+            6572,
+            6501,
+            6430,
+            6359,
+            6288,
+            6217,
+            6146
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7114,
+            7026,
+            6941,
+            6857,
+            6774,
+            6698,
+            6626,
+            6554,
+            6483,
+            6412,
+            6341,
+            6270,
+            6199
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_00768",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6910,
+            6791,
+            6681,
+            6582,
+            6485,
+            6400,
+            6315,
+            6231,
+            6148
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6880,
+            6763,
+            6655,
+            6557,
+            6463,
+            6378,
+            6294,
+            6210
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6850,
+            6735,
+            6631,
+            6533,
+            6442,
+            6357,
+            6273,
+            6189
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6822,
+            6708,
+            6606,
+            6509,
+            6421,
+            6336,
+            6252,
+            6169
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_00900",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7042,
+            6923,
+            6813,
+            6714,
+            6617,
+            6532,
+            6447,
+            6363,
+            6280,
+            6207
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7012,
+            6895,
+            6787,
+            6689,
+            6595,
+            6510,
+            6426,
+            6342,
+            6261,
+            6189
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6982,
+            6867,
+            6763,
+            6665,
+            6574,
+            6489,
+            6405,
+            6321,
+            6243,
+            6171
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6954,
+            6840,
+            6738,
+            6641,
+            6553,
+            6468,
+            6384,
+            6301,
+            6225,
+            6153
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_00767",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6909,
+            6790,
+            6680,
+            6581,
+            6484,
+            6399,
+            6314,
+            6230,
+            6147
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6879,
+            6762,
+            6654,
+            6556,
+            6462,
+            6377,
+            6293,
+            6209
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6849,
+            6734,
+            6630,
+            6532,
+            6441,
+            6356,
+            6272,
+            6188
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6821,
+            6707,
+            6605,
+            6508,
+            6420,
+            6335,
+            6251,
+            6168
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_00893",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7035,
+            6916,
+            6806,
+            6707,
+            6610,
+            6525,
+            6440,
+            6356,
+            6273,
+            6200
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7005,
+            6888,
+            6780,
+            6682,
+            6588,
+            6503,
+            6419,
+            6335,
+            6254,
+            6182
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6975,
+            6860,
+            6756,
+            6658,
+            6567,
+            6482,
+            6398,
+            6314,
+            6236,
+            6164
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6947,
+            6833,
+            6731,
+            6634,
+            6546,
+            6461,
+            6377,
+            6294,
+            6218,
+            6146
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01217",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7130,
+            7031,
+            6934,
+            6849,
+            6764,
+            6680,
+            6597,
+            6524,
+            6452,
+            6380,
+            6309,
+            6238,
+            6167
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7104,
+            7006,
+            6912,
+            6827,
+            6743,
+            6659,
+            6578,
+            6506,
+            6434,
+            6363,
+            6291,
+            6221,
+            6150
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7080,
+            6982,
+            6891,
+            6806,
+            6722,
+            6638,
+            6560,
+            6488,
+            6416,
+            6345,
+            6274,
+            6203
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7157,
+            7055,
+            6958,
+            6870,
+            6785,
+            6701,
+            6618,
+            6542,
+            6470,
+            6398,
+            6327,
+            6256,
+            6185
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01221",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7134,
+            7035,
+            6938,
+            6853,
+            6768,
+            6684,
+            6601,
+            6528,
+            6456,
+            6384,
+            6313,
+            6242,
+            6171
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7108,
+            7010,
+            6916,
+            6831,
+            6747,
+            6663,
+            6582,
+            6510,
+            6438,
+            6367,
+            6295,
+            6225,
+            6154
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7084,
+            6986,
+            6895,
+            6810,
+            6726,
+            6642,
+            6564,
+            6492,
+            6420,
+            6349,
+            6278,
+            6207
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7161,
+            7059,
+            6962,
+            6874,
+            6789,
+            6705,
+            6622,
+            6546,
+            6474,
+            6402,
+            6331,
+            6260,
+            6189
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01214",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7127,
+            7028,
+            6931,
+            6846,
+            6761,
+            6677,
+            6594,
+            6521,
+            6449,
+            6377,
+            6306,
+            6235,
+            6164
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7101,
+            7003,
+            6909,
+            6824,
+            6740,
+            6656,
+            6575,
+            6503,
+            6431,
+            6360,
+            6288,
+            6218,
+            6147
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7077,
+            6979,
+            6888,
+            6803,
+            6719,
+            6635,
+            6557,
+            6485,
+            6413,
+            6342,
+            6271,
+            6200
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7154,
+            7052,
+            6955,
+            6867,
+            6782,
+            6698,
+            6615,
+            6539,
+            6467,
+            6395,
+            6324,
+            6253,
+            6182
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01218",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7131,
+            7032,
+            6935,
+            6850,
+            6765,
+            6681,
+            6598,
+            6525,
+            6453,
+            6381,
+            6310,
+            6239,
+            6168
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7105,
+            7007,
+            6913,
+            6828,
+            6744,
+            6660,
+            6579,
+            6507,
+            6435,
+            6364,
+            6292,
+            6222,
+            6151
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7081,
+            6983,
+            6892,
+            6807,
+            6723,
+            6639,
+            6561,
+            6489,
+            6417,
+            6346,
+            6275,
+            6204
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7158,
+            7056,
+            6959,
+            6871,
+            6786,
+            6702,
+            6619,
+            6543,
+            6471,
+            6399,
+            6328,
+            6257,
+            6186
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01211",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7124,
+            7025,
+            6928,
+            6843,
+            6758,
+            6674,
+            6591,
+            6518,
+            6446,
+            6374,
+            6303,
+            6232,
+            6161
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7098,
+            7000,
+            6906,
+            6821,
+            6737,
+            6653,
+            6572,
+            6500,
+            6428,
+            6357,
+            6285,
+            6215,
+            6144
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7074,
+            6976,
+            6885,
+            6800,
+            6716,
+            6632,
+            6554,
+            6482,
+            6410,
+            6339,
+            6268,
+            6197
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7151,
+            7049,
+            6952,
+            6864,
+            6779,
+            6695,
+            6612,
+            6536,
+            6464,
+            6392,
+            6321,
+            6250,
+            6179
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01215",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7128,
+            7029,
+            6932,
+            6847,
+            6762,
+            6678,
+            6595,
+            6522,
+            6450,
+            6378,
+            6307,
+            6236,
+            6165
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7102,
+            7004,
+            6910,
+            6825,
+            6741,
+            6657,
+            6576,
+            6504,
+            6432,
+            6361,
+            6289,
+            6219,
+            6148
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7078,
+            6980,
+            6889,
+            6804,
+            6720,
+            6636,
+            6558,
+            6486,
+            6414,
+            6343,
+            6272,
+            6201
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7155,
+            7053,
+            6956,
+            6868,
+            6783,
+            6699,
+            6616,
+            6540,
+            6468,
+            6396,
+            6325,
+            6254,
+            6183
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_00828",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6970,
+            6851,
+            6741,
+            6642,
+            6545,
+            6460,
+            6375,
+            6291,
+            6208
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6940,
+            6823,
+            6715,
+            6617,
+            6523,
+            6438,
+            6354,
+            6270,
+            6189
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6910,
+            6795,
+            6691,
+            6593,
+            6502,
+            6417,
+            6333,
+            6249,
+            6171
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6882,
+            6768,
+            6666,
+            6569,
+            6481,
+            6396,
+            6312,
+            6229,
+            6153
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01326",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7140,
+            7043,
+            6958,
+            6873,
+            6789,
+            6706,
+            6633,
+            6561,
+            6489,
+            6418,
+            6347,
+            6276,
+            6205
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7115,
+            7021,
+            6936,
+            6852,
+            6768,
+            6687,
+            6615,
+            6543,
+            6472,
+            6400,
+            6330,
+            6259,
+            6188
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7091,
+            7000,
+            6915,
+            6831,
+            6747,
+            6669,
+            6597,
+            6525,
+            6454,
+            6383,
+            6312,
+            6241,
+            6170
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7164,
+            7067,
+            6979,
+            6894,
+            6810,
+            6727,
+            6651,
+            6579,
+            6507,
+            6436,
+            6365,
+            6294,
+            6223,
+            6152
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01219",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7132,
+            7033,
+            6936,
+            6851,
+            6766,
+            6682,
+            6599,
+            6526,
+            6454,
+            6382,
+            6311,
+            6240,
+            6169
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7106,
+            7008,
+            6914,
+            6829,
+            6745,
+            6661,
+            6580,
+            6508,
+            6436,
+            6365,
+            6293,
+            6223,
+            6152
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7082,
+            6984,
+            6893,
+            6808,
+            6724,
+            6640,
+            6562,
+            6490,
+            6418,
+            6347,
+            6276,
+            6205
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7159,
+            7057,
+            6960,
+            6872,
+            6787,
+            6703,
+            6620,
+            6544,
+            6472,
+            6400,
+            6329,
+            6258,
+            6187
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01379",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7096,
+            7011,
+            6926,
+            6842,
+            6759,
+            6686,
+            6614,
+            6542,
+            6471,
+            6400,
+            6329,
+            6258,
+            6188
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7074,
+            6989,
+            6905,
+            6821,
+            6740,
+            6668,
+            6596,
+            6525,
+            6453,
+            6383,
+            6312,
+            6241,
+            6170
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7144,
+            7053,
+            6968,
+            6884,
+            6800,
+            6722,
+            6650,
+            6578,
+            6507,
+            6436,
+            6365,
+            6294,
+            6223,
+            6152
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7120,
+            7032,
+            6947,
+            6863,
+            6780,
+            6704,
+            6632,
+            6560,
+            6489,
+            6418,
+            6347,
+            6276,
+            6205
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_00821",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6963,
+            6844,
+            6734,
+            6635,
+            6538,
+            6453,
+            6368,
+            6284,
+            6201
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6933,
+            6816,
+            6708,
+            6610,
+            6516,
+            6431,
+            6347,
+            6263,
+            6182
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6903,
+            6788,
+            6684,
+            6586,
+            6495,
+            6410,
+            6326,
+            6242,
+            6164
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6875,
+            6761,
+            6659,
+            6562,
+            6474,
+            6389,
+            6305,
+            6222,
+            6146
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01319",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7133,
+            7036,
+            6951,
+            6866,
+            6782,
+            6699,
+            6626,
+            6554,
+            6482,
+            6411,
+            6340,
+            6269,
+            6198
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7108,
+            7014,
+            6929,
+            6845,
+            6761,
+            6680,
+            6608,
+            6536,
+            6465,
+            6393,
+            6323,
+            6252,
+            6181
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7084,
+            6993,
+            6908,
+            6824,
+            6740,
+            6662,
+            6590,
+            6518,
+            6447,
+            6376,
+            6305,
+            6234,
+            6163
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7157,
+            7060,
+            6972,
+            6887,
+            6803,
+            6720,
+            6644,
+            6572,
+            6500,
+            6429,
+            6358,
+            6287,
+            6216,
+            6145
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01212",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7125,
+            7026,
+            6929,
+            6844,
+            6759,
+            6675,
+            6592,
+            6519,
+            6447,
+            6375,
+            6304,
+            6233,
+            6162
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7099,
+            7001,
+            6907,
+            6822,
+            6738,
+            6654,
+            6573,
+            6501,
+            6429,
+            6358,
+            6286,
+            6216,
+            6145
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7075,
+            6977,
+            6886,
+            6801,
+            6717,
+            6633,
+            6555,
+            6483,
+            6411,
+            6340,
+            6269,
+            6198
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7152,
+            7050,
+            6953,
+            6865,
+            6780,
+            6696,
+            6613,
+            6537,
+            6465,
+            6393,
+            6322,
+            6251,
+            6180
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01372",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7089,
+            7004,
+            6919,
+            6835,
+            6752,
+            6679,
+            6607,
+            6535,
+            6464,
+            6393,
+            6322,
+            6251,
+            6181
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7161,
+            7067,
+            6982,
+            6898,
+            6814,
+            6733,
+            6661,
+            6589,
+            6518,
+            6446,
+            6376,
+            6305,
+            6234,
+            6163
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7137,
+            7046,
+            6961,
+            6877,
+            6793,
+            6715,
+            6643,
+            6571,
+            6500,
+            6429,
+            6358,
+            6287,
+            6216,
+            6145
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7113,
+            7025,
+            6940,
+            6856,
+            6773,
+            6697,
+            6625,
+            6553,
+            6482,
+            6411,
+            6340,
+            6269,
+            6198
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01213",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7126,
+            7027,
+            6930,
+            6845,
+            6760,
+            6676,
+            6593,
+            6520,
+            6448,
+            6376,
+            6305,
+            6234,
+            6163
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7100,
+            7002,
+            6908,
+            6823,
+            6739,
+            6655,
+            6574,
+            6502,
+            6430,
+            6359,
+            6287,
+            6217,
+            6146
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7076,
+            6978,
+            6887,
+            6802,
+            6718,
+            6634,
+            6556,
+            6484,
+            6412,
+            6341,
+            6270,
+            6199
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7153,
+            7051,
+            6954,
+            6866,
+            6781,
+            6697,
+            6614,
+            6538,
+            6466,
+            6394,
+            6323,
+            6252,
+            6181
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01220",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7133,
+            7034,
+            6937,
+            6852,
+            6767,
+            6683,
+            6600,
+            6527,
+            6455,
+            6383,
+            6312,
+            6241,
+            6170
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7107,
+            7009,
+            6915,
+            6830,
+            6746,
+            6662,
+            6581,
+            6509,
+            6437,
+            6366,
+            6294,
+            6224,
+            6153
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7083,
+            6985,
+            6894,
+            6809,
+            6725,
+            6641,
+            6563,
+            6491,
+            6419,
+            6348,
+            6277,
+            6206
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7160,
+            7058,
+            6961,
+            6873,
+            6788,
+            6704,
+            6621,
+            6545,
+            6473,
+            6401,
+            6330,
+            6259,
+            6188
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01234",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7147,
+            7048,
+            6951,
+            6866,
+            6781,
+            6697,
+            6614,
+            6541,
+            6469,
+            6397,
+            6326,
+            6255,
+            6184
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7121,
+            7023,
+            6929,
+            6844,
+            6760,
+            6676,
+            6595,
+            6523,
+            6451,
+            6380,
+            6308,
+            6238,
+            6167
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7097,
+            6999,
+            6908,
+            6823,
+            6739,
+            6655,
+            6577,
+            6505,
+            6433,
+            6362,
+            6291,
+            6220,
+            6149
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7072,
+            6975,
+            6887,
+            6802,
+            6718,
+            6635,
+            6559,
+            6487,
+            6415,
+            6344,
+            6273,
+            6202
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01380",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7097,
+            7012,
+            6927,
+            6843,
+            6760,
+            6687,
+            6615,
+            6543,
+            6472,
+            6401,
+            6330,
+            6259,
+            6189
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7075,
+            6990,
+            6906,
+            6822,
+            6741,
+            6669,
+            6597,
+            6526,
+            6454,
+            6384,
+            6313,
+            6242,
+            6171
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7145,
+            7054,
+            6969,
+            6885,
+            6801,
+            6723,
+            6651,
+            6579,
+            6508,
+            6437,
+            6366,
+            6295,
+            6224,
+            6153
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7121,
+            7033,
+            6948,
+            6864,
+            6781,
+            6705,
+            6633,
+            6561,
+            6490,
+            6419,
+            6348,
+            6277,
+            6206
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_00820",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6962,
+            6843,
+            6733,
+            6634,
+            6537,
+            6452,
+            6367,
+            6283,
+            6200
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6932,
+            6815,
+            6707,
+            6609,
+            6515,
+            6430,
+            6346,
+            6262,
+            6181
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6902,
+            6787,
+            6683,
+            6585,
+            6494,
+            6409,
+            6325,
+            6241,
+            6163
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            6874,
+            6760,
+            6658,
+            6561,
+            6473,
+            6388,
+            6304,
+            6221,
+            6145
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01391",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7108,
+            7023,
+            6938,
+            6854,
+            6771,
+            6698,
+            6626,
+            6554,
+            6483,
+            6412,
+            6341,
+            6270,
+            6200
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7086,
+            7001,
+            6917,
+            6833,
+            6752,
+            6680,
+            6608,
+            6537,
+            6465,
+            6395,
+            6324,
+            6253,
+            6182
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7156,
+            7065,
+            6980,
+            6896,
+            6812,
+            6734,
+            6662,
+            6590,
+            6519,
+            6448,
+            6377,
+            6306,
+            6235,
+            6164
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7132,
+            7044,
+            6959,
+            6875,
+            6792,
+            6716,
+            6644,
+            6572,
+            6501,
+            6430,
+            6359,
+            6288,
+            6217,
+            6146
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01477",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7109,
+            7024,
+            6940,
+            6857,
+            6784,
+            6712,
+            6640,
+            6569,
+            6498,
+            6427,
+            6356,
+            6286,
+            6215,
+            6144
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7087,
+            7003,
+            6919,
+            6838,
+            6766,
+            6694,
+            6623,
+            6551,
+            6481,
+            6410,
+            6339,
+            6268,
+            6197
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7151,
+            7066,
+            6982,
+            6898,
+            6820,
+            6748,
+            6676,
+            6605,
+            6534,
+            6463,
+            6392,
+            6321,
+            6250,
+            6179
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7130,
+            7045,
+            6961,
+            6878,
+            6802,
+            6730,
+            6658,
+            6587,
+            6516,
+            6445,
+            6374,
+            6303,
+            6232,
+            6162
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01398",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7115,
+            7030,
+            6945,
+            6861,
+            6778,
+            6705,
+            6633,
+            6561,
+            6490,
+            6419,
+            6348,
+            6277,
+            6207
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7093,
+            7008,
+            6924,
+            6840,
+            6759,
+            6687,
+            6615,
+            6544,
+            6472,
+            6402,
+            6331,
+            6260,
+            6189
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7163,
+            7072,
+            6987,
+            6903,
+            6819,
+            6741,
+            6669,
+            6597,
+            6526,
+            6455,
+            6384,
+            6313,
+            6242,
+            6171
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7139,
+            7051,
+            6966,
+            6882,
+            6799,
+            6723,
+            6651,
+            6579,
+            6508,
+            6437,
+            6366,
+            6295,
+            6224,
+            6153
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01484",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7116,
+            7031,
+            6947,
+            6864,
+            6791,
+            6719,
+            6647,
+            6576,
+            6505,
+            6434,
+            6363,
+            6293,
+            6222,
+            6151
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7094,
+            7010,
+            6926,
+            6845,
+            6773,
+            6701,
+            6630,
+            6558,
+            6488,
+            6417,
+            6346,
+            6275,
+            6204
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7158,
+            7073,
+            6989,
+            6905,
+            6827,
+            6755,
+            6683,
+            6612,
+            6541,
+            6470,
+            6399,
+            6328,
+            6257,
+            6186
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7137,
+            7052,
+            6968,
+            6885,
+            6809,
+            6737,
+            6665,
+            6594,
+            6523,
+            6452,
+            6381,
+            6310,
+            6239,
+            6169
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    },
+    {
+      "moe_input_id": "h200_64_decode_01371",
+      "source_frames": [
+        {
+          "source_lane_id": 0,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7088,
+            7003,
+            6918,
+            6834,
+            6751,
+            6678,
+            6606,
+            6534,
+            6463,
+            6392,
+            6321,
+            6250,
+            6180
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 1,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7160,
+            7066,
+            6981,
+            6897,
+            6813,
+            6732,
+            6660,
+            6588,
+            6517,
+            6445,
+            6375,
+            6304,
+            6233,
+            6162
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 2,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7136,
+            7045,
+            6960,
+            6876,
+            6792,
+            6714,
+            6642,
+            6570,
+            6499,
+            6428,
+            6357,
+            6286,
+            6215,
+            6144
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        },
+        {
+          "source_lane_id": 3,
+          "query_lens": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "context_lens": [
+            7112,
+            7024,
+            6939,
+            6855,
+            6772,
+            6696,
+            6624,
+            6552,
+            6481,
+            6410,
+            6339,
+            6268,
+            6197
+          ],
+          "physical_rows": 16,
+          "gating_runtime_context": "standalone_legacy"
+        }
+      ],
+      "gathered_physical_rows": 64,
+      "moe_prediction_coverage": "operator_curves"
+    }
+  ]
+}

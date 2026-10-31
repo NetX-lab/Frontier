@@ -1,0 +1,39 @@
+{
+  "recorded_at_utc": "2026-10-31T09:57:43.940860+00:00",
+  "purpose": "DIRECT_CODEX_D31_WIDTH64_MEASUREMENT",
+  "total_gpus": 1,
+  "preemptible": false,
+  "packages": [
+    {
+      "label": "h20064_moe_decode_width64",
+      "stage": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage",
+      "run_id": "item2b_h20064_decode_width64_20261031_01",
+      "verification": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/verify01/verification.json",
+      "manifest_sha256": "0bceb3d4a4745c94468d685e56fcd13dc0772c064c500d951938a8e424174eed",
+      "source": {
+        "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-role-inputs-20261031",
+        "commit": "359e142a919d0f785e340ccbd30e97a9bbc0be11"
+      },
+      "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01",
+      "ops": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/ops",
+      "methods": [
+        "record_function"
+      ],
+      "expected_cells": {
+        "train": 2448,
+        "heldout": 144
+      },
+      "gpus": 1,
+      "preemptible": false,
+      "charged_group": "step_main",
+      "native_timing_verified": false,
+      "admitted": false,
+      "stage_manifest": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/manifest.json",
+      "command": [
+        "bash",
+        "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/submit_with_env.sh"
+      ],
+      "cwd": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage"
+    }
+  ]
+}

@@ -24,7 +24,7 @@
 | H20064 original-schedule P/D support | PASS | P372/420,D286516/292404；独立review完成，30keys缺失。 |
 | H20032 original-schedule P/D support | PASS | P116/126,D151026/151452；13source gaps。 |
 | Role-specific input integration | PASS | 359e142a，104 checks；77/77和519/519一致，46cdfaf9记录。 |
-| Width64 missing-input measurement | TODO | 20source keys及一个count vector；来源兼容设计与34/2输入选择进入review。 |
+| Width64 missing-input measurement | TODO | 34/2输入、七分区方案已review；7731-file stage及两条dry run通过，待测量。 |
 | Compatible input and position-routing release | BLOCKED | P/source96/L2及实际position-priced coverage仍未完成。 |
 | Fresh G/E calibration | TODO | G8/14，E14/14,max5.36% exploratory；无新增结果。 |
 | Requested parallel cleanup | PASS | 比较结束后96路径/48inodes删除；427171840 allocated bytes。 |
@@ -32,7 +32,7 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** 5f9940a8至46cdfaf9与本次support归档｜**当前前沿：** width64最小兼容测量设计与输入review。
+**检测窗口：** 5f9940a8至46cdfaf9与本次support归档｜**当前前沿：** width64已通过设计/输入review和stage验证，进入单次测量。
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
@@ -58,7 +58,7 @@
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. width64设计及实际输入review → 原来源兼容、全部目标key、heldout隔离清楚。
+1. 保留完成的width64设计及实际输入review；仅提交已验证的新stage。
 2. review通过后新stage/verify/dry run → 一次1-H200测量 → native质量及有限支持结果；只重建必要width64分区。
 3. 合格兼容inputs → actual position-priced schedule → routing review → cleanG/E；并行及时清理完成的临时大文件。
 
