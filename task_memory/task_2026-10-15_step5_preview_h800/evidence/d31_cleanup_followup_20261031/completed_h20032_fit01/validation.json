@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "timestamp_utc": "2026-10-31T08:09:36.021086+00:00",
+  "candidate_count": 63,
+  "logical_bytes": 7546824997,
+  "allocated_bytes": 7546957824,
+  "stable_interval_seconds": 123.118741,
+  "completed_fit": true,
+  "all_partitions_fitted": true,
+  "expected_partition_paths_match": true,
+  "stable_exact_lstat": true,
+  "single_link_regular_files": 63,
+  "unique_inodes": 63,
+  "source_copies_match": true,
+  "decode_model_symlinks_verified": 63,
+  "original_summary_hash_matches_consumer": true,
+  "prior_deleted_paths_joined": 588,
+  "prior_path_overlap": 0,
+  "protected_path_checks": 150,
+  "only_historical_original_ancestor_overlap": true,
+  "protection_narrowing_from_current_message": true,
+  "deletions": 0,
+  "commands": [
+    "python3 -B /data/ycfeng/tmp/d31_decode_completed_cleanup_20261031_01/completed01/prepare_manifest.py"
+  ],
+  "script": {
+    "path": "/data/ycfeng/tmp/d31_decode_completed_cleanup_20261031_01/completed01/prepare_manifest.py",
+    "device": 64784,
+    "inode": 1681389929,
+    "size": 18657,
+    "allocated_bytes": 20480,
+    "mtime_ns": 1793434162882305648,
+    "ctime_ns": 1793434162882305648,
+    "mode": 33204,
+    "links": 1,
+    "uid": 10250,
+    "gid": 10250,
+    "sha256": "c03d6cfb818284ad5ccc1c2f035170f302c561ab00b360272309a5485d889fa0"
+  }
+}

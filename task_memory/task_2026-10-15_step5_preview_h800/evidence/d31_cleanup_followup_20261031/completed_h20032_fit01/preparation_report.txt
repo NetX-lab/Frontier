@@ -1,0 +1,42 @@
+# Completed original H20032 decode CSV cleanup preparation
+
+**PASS: 63 exact candidates prepared for main-agent review; no deletion executed.** Potential reclaim is **7,546,957,824 allocated bytes (7.028652191 GiB)**. Logical bytes: **7,546,824,997**. This is potential capacity, not a measured free-space increase.
+
+The exact allowlist is `candidate_manifest.json` in this directory. Every row contains an absolute path, device/inode, size, mtime in nanoseconds and UTC, ctime, allocated bytes, mode/link count, role/reason, original partition number/model hash, protected downstream model and symlink paths, and retained reproduction input paths. It is review-only and carries `execution_authorized_by_this_manifest=false`.
+
+The current main-agent follow-up explicitly narrows the earlier root protection for consideration to these completed H20032 intermediates. The parent-directory `candidate_manifest.json` and `report.md` preserve the earlier ANALYZING/blanket-protection decision as historical evidence. This fresh manifest does not treat that earlier decision as an immutable prohibition. All other original-root contents, every cache/PKL, raw CSV, summary, stage, frozen input, consumer file and every H20064 file remain protected. H20064 files were not read or scanned. The current preparation authorizes no deletion.
+
+Plan and result: original-completion/source verification -> {exact candidate metadata, historical deletion-path union, consumer model-link verification} -> finite manifest -> main-agent review. Every preparation check passed; execution remains outside this worker's instruction.
+
+| Check | Expected | Observed | Result |
+| --- | --- | --- | --- |
+| Original completion | ANALYSIS_COMPLETE and exit0 | `analysis_finished_at_utc=2026-10-31T08:04:20.771281+00:00`; exact saved receipt | PASS |
+| Complete fitted inventory | 63/63 fitted partitions | Completed summary and partitions.json agree; every expected filename matches | PASS |
+| Finite scope | Only immediate admitted_*.csv under the exact H20032 KERNEL_ONLY root | 63 paths; no other file/directory candidate | PASS |
+| Stable metadata | Same paths, device/inode, size, allocation, mtime, ctime, ownership and mode | Equal at 2026-10-31T08:07:32.902345+00:00 and 2026-10-31T08:09:36.021086+00:00, interval 123.118741s; handoff recheck equal at 2026-10-31T08:10:53.171905+00:00 | PASS |
+| File identity | 63 unique, regular, single-link files, no symlink path components | 63/63 | PASS |
+| Sole identified consumer | Models remain usable from retained cache paths | All 63 exact decode PKL symlinks target their original caches; all 63 partitions occur in the 76-partition model index | PASS |
+| Summary provenance | Consumer selected the completed original decode generation | Consumer summary hash equals original completed summary hash `0895fcd7691464ab74dc0356e1f9752dd76dc430578cf3bc678fe563ce3b6dc9` | PASS |
+| Prior cleanup exclusion | Exact union of 588 prior deleted paths, zero overlap | Seven journal batches: 96+192+96+12+12+168+12=588 unique paths; candidate overlap0; no old path stat or cleanup replay | PASS |
+| Protected dependencies | Existing source/input/summary/cache/link metadata preserved | 150 captured records rechecked; candidate filenames are distinct and single-link | PASS |
+
+Source proof:
+
+- `tests/integration/step5_pd/moe_curve_analysis.py:145-179` selects the original training rows by partition, applies the recorded 20-sample/CV<=0.05 quality checks, writes each admitted CSV, and trains using the in-memory admitted DataFrame. Lines184-203 use the fitted model for held-out prediction; lines311-335 emit the completed analysis outputs.
+- `frontier/execution_time_predictor/prediction_family_trainers.py:1622-1700` attaches duration/count models and curve support and stores the fitted PKL. `prediction_model_registry.py:341-369` registers in-memory model metadata; lines617-640 load/store cache files. These operations do not reopen an admitted CSV after the completed fit.
+- `/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py:43-103` waits for original successful completion, reads summary.json, and creates model_index symlinks to original PKLs. Its current H20032 receipt uses that model_index for both --analysis-dir and --cache-root. The captured status is `CHECKING_SUPPORT` with support PID971949.
+- `tests/integration/step5_pd/moe_curve_coverage.py:66-90,194` unpickles those cached models and registers them; it does not read admitted CSV files. Source hashes prove the actual analysis/coverage copies and the inspected trainer, registry, curve-support and cache modules match their execution-checkout copies. The main-agent follow-up identifies this as the sole current H20032 consumer.
+
+Reproduction evidence is recorded in the manifest: both original native train/held-out raw CSV paths with receipt SHA256 and recorded cloud paths; frozen train/held-out JSON inventories and their freshly checked hashes; original predictor options and resolved predictor_config.json; the exact original analysis script/hash, command and execution checkout. Raw-file sizes match both completion records and original receipt; the raw CSV bytes and cloud locations were not read. The source supports re-deriving each training intermediate from retained inputs. No fit or byte-exact regeneration was run, and the historical command must not be rerun into its existing output directory.
+
+Environment: `/usr/bin/python3` 3.10.6, `kun-workspace-vgen2`, cwd `/data/ycfeng/Frontier/.worktrees/step5-preview`; no conda/dependency changes. Preparation command:
+
+```sh
+timeout 60s python3 -B /data/ycfeng/tmp/d31_decode_completed_cleanup_20261031_01/completed01/prepare_manifest.py
+```
+
+The initial lstat snapshot and handoff check use only Python stdlib JSON, pathlib/lstat, and SHA256 for small source/JSON/receipt files. The source-inspection ranges above identify the inspected commands' inputs. Candidate CSVs and PKLs were never opened. All substantive inspection was bounded to the declared source/receipt paths, immediate H20032 matches and exact cache/link dependencies. The original collector/fitter/consumer were not controlled; PID3996963's natural exit and H20064 continuation are main-agent observations, not newly probed platform state.
+
+Files: `candidate_manifest.json`, `lstat_before.json`, `completion_receipt.json`, `consumer_evidence.json`, `prior_deletion_exclusion.json`, `validation.json`, `handoff_verification.json`, `prepare_manifest.py`, this report and `check_progress.md`. All are under the requested tmp output directory; no repository document, producer output or source file was edited. The original fit, H20064, support consumer and earlier588 deletions were not repeated or modified.
+
+Limits: metadata stability is point-in-time evidence. No global process/open-file scan or unknown-consumer search was performed; downstream nonuse is established for the identified sole consumer by source and live artifact paths. Potential allocation release may be delayed by an unobserved open handle. The main agent should compare the exact manifest paths/identities again before any separately instructed execution. No deletion command was generated or executed.

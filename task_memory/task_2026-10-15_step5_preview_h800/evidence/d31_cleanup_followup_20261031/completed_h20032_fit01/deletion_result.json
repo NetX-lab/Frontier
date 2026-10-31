@@ -1,0 +1,16 @@
+{
+  "started_at_utc": "2026-10-31T08:13:10.433337+00:00",
+  "finished_at_utc": "2026-10-31T08:13:11.138807+00:00",
+  "status": "PASS",
+  "deleted_files": 63,
+  "removed_allocated_bytes": 7546957824,
+  "removed_logical_bytes": 7546824997,
+  "protected_files_verified": 132,
+  "original_raw_files_retained": true,
+  "models_retained": true,
+  "prior_deleted_files_repeated": 0,
+  "cloud_operations": 0,
+  "gpu_control_operations": 0,
+  "authorization": "User request to directly remove unused task test files; completed-fit intermediates only",
+  "retained_reproduction_manifest": "/data/ycfeng/tmp/d31_decode_completed_cleanup_20261031_01/completed01/candidate_manifest.json"
+}

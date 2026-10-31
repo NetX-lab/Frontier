@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Remove63 verified completed-fit CSV intermediates, preserving original decode models, consumer and H20064 fit. |
 | 2026-10-31 | Close reviewed finite gating diagnostic without source admission; retain original42/63 fit progress and sole consumer. |
 | 2026-10-31 | Verify reviewed finite gating diagnostic stage; retain original decode fits and exact source contracts. |
 | 2026-10-31 | Verify H20032 complete CSVs, raw-quality totals and independent input/separation review; retain original collector and consumer. |
@@ -286,6 +287,11 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Completed H20032 fit intermediate cleanup — 2026-10-31
+
+- completed — Original H20032 fitting ended naturally at08:04:20UTC. Independent Avicenna preparation and main-agent execution remove only63 unused `admitted_*.csv` intermediates at08:13UTC, totaling7,546,957,824 allocated bytes (7.028652GiB). All132 checked raw/config/model/link dependencies and the completion receipt remain unchanged. The588 earlier deleted paths are excluded; the cumulative journal now lists651 distinct paths. Report: `test_report_2026-10-31_cleanup_followup.md`, evidence `completed_h20032_fit01/`.
+- in-progress — Original H20032 finite predictions are now available; the existing P/D support consumer and independent numerical review continue. The same collector completed H20064 train/held-out row/hash checks and started its original fitter PID982724. No new GPU operation, repeated fit or input publication. Cleanup ends here; original support/fitting remain the mainline.
 
 ## Gating live-domain finite result complete — 2026-10-31
 

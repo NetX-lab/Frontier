@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "timestamp_utc": "2026-10-31T08:10:53.171905+00:00",
+  "candidate_count": 63,
+  "exact_manifest_lstat_unchanged": true,
+  "stable_since_first_snapshot_seconds": 200.26956,
+  "completed_collection_receipt_unchanged": true,
+  "prior_paths_count": 588,
+  "prior_path_overlap": 0,
+  "potential_reclaim_bytes": 7546957824,
+  "deleted_files": 0,
+  "manifest_sha256": "3820e9267d04cc4b6480108aab3e452bc3a970797e67e9ac6ab06bafd731278d",
+  "requirements_reread": "requirements.md:119-129; current main-agent scope narrowing applied",
+  "checks": "Parse manifest and evidence, compare candidate totals, join exclusion paths in memory, re-lstat only the 63 candidates, recheck exact model links and original completion receipt."
+}

@@ -4,11 +4,30 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Remove63 completed H20032 fit intermediates, reclaiming7,546,957,824 allocated bytes; retain all raw inputs/models and original H20064/support processes. |
 | 2026-10-31 | Archive eight historical traces and delete twelve obsolete test files; verify853,168,128 allocated bytes reclaimed. |
 | 2026-10-31 | Verify 168 additional archived obsolete ledgers removed, freeing 802,430,976 allocated bytes; preserve the complete recovery journal. |
 | 2026-10-31 | Correct CPU-consumer lifecycle attribution to the main agent; retain the user's explicit cleanup authorization and all deletion evidence. |
 | 2026-10-31 | Remove 12 additional archived wave/transfer ledger duplicates from one completed fidelity root; record deduplication, recovery, process visibility and preservation checks. |
 | 2026-10-31 | Add the newly active decode-support directory and sole CPU consumer 02 to the protection record; no additional deletion or scan. |
+
+## Completed H20032 fit intermediates at 08:13 UTC
+
+**PASS: 63 newly obsolete training CSVs removed**, totaling **7,546,824,997 logical bytes** and **7,546,957,824 allocated bytes (7.028652 GiB)**. These are exactly the immediate `admitted_*.csv` files beneath the original H20032 decode `analysis01/KERNEL_ONLY` directory. They do not overlap any of the588 earlier deletions; this journal now accounts for651 distinct removed paths across the recorded batches. Allocation totals come from each file's checked `st_blocks * 512`, not from the host-wide free-space change.
+
+The original fit completed naturally at08:04:20.771281UTC with63/63 fitted partitions and full held-out outputs. Its old PID3996963 no longer exists. The sole consumer loads retained `.pkl` models through verified model-index symlinks; source inspection confirms it does not reopen these CSVs. All original native CSVs (also retained on the recorded personal cloud paths), frozen input JSONs, predictor configuration, completed summary/observations/predictions and every fitted model remain. No archive upload is needed for these disposable derived files. The exact reconstruction inputs and selection source are in the retained manifest; no regeneration was performed.
+
+Independent worker Avicenna prepared the final allowlist after the main agent narrowed the earlier blanket protection to the63 completed-fit intermediates only. Its initial active-fit exclusion remains historical. The main agent reviewed source use, completion,63 exact paths, stable metadata,63 model links and the588-path exclusion, then executed `remove_completed_csvs.py` at08:13:10–08:13:11UTC under the user's existing direct-cleanup authorization. Before unlinking, it rechecked every path, inode, size, mode/link count and timestamps. The post-check verifies63 absent paths,132 unchanged raw/config/model/link dependencies and the unchanged completion receipt. No directory, H20064 file, active model, job or consumer was removed or controlled.
+
+```bash
+ulimit -Sv 31457280
+timeout 60s python3 -B \
+  /data/ycfeng/tmp/d31_decode_completed_cleanup_20261031_01/completed01/remove_completed_csvs.py
+```
+
+The command ran from the main worktree with Python3.10.6 and returned0/PASS. Durable evidence is `evidence/d31_cleanup_followup_20261031/completed_h20032_fit01/`: exact manifest, preparation checks/source-use evidence, removal script, per-file deletion journal and final result. The original collector PID3634682, H20064 fitter PID982724 and support consumer PID2504783 remain active. Host free space was184GiB after removal; other sessions can also change that host-wide figure.
+
+Mainline self-check: this is the user's requested parallel cleanup, limited to files whose lifecycle just ended. Stop cleanup here and return to the existing H20032 support/numerical review and H20064 original fit. No profiling input, admission threshold, routing policy or E2E result changed.
 
 **Initial batch PASS; completed.** Removed **12 additional files**, totaling **156,973,638 logical bytes** and **156,999,680 allocated bytes** (**149.7265625 MiB**). Allocation is the sum of the immediately rechecked `st_blocks * 512`; each file had one hard link. No directory was removed. Operator profiling, price admission and D31 G/E acceptance are unchanged.
 
