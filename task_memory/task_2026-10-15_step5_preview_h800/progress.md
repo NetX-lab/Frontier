@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete existing gate fidelity, diagnose reserialized duration bytes and clear four finished pytest directories. |
 | 2026-10-31 | Complete gate code/review, original DECODE saved audits and start six seeded candidates plus default fidelity. |
 | 2026-10-31 | Resume both original qualified fits; archive the reviewed width64 support regression and prepare source-feature design review. |
 | 2026-10-31 | Verify the qualified-model runner, close identity-retention review and complete the first new fit. |
@@ -300,6 +301,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Candidate gate fidelity and saved-cache diagnosis — 2026-10-31
+
+- completed — Original clean candidate cabcff41 fidelity finishes77/77 identical with519/519 cache-name equality; no missing/provenance findings. The complete359e142a baseline is reused without rerun. Evidence: `evidence/d31_gate_physical_20261031_01/fidelity01/`; exact command is its run_fidelity01.sh.
+- completed — Four PREFILL first-generation audits fail only19 duration pickle SHA comparisons. Actual cache_sources receipts show17 qualified seeds and2 original-generation seeds. Complete estimator/trees/paired-count/physical/support states compare equal against both actual sources and baseline for19/19; count bytes remain19/19 identical. Runtime reattaches metadata and atomically reserializes loaded durations. Same-process roundtrip bytes still differ; serialization bytes are not a canonical model identity. Second review uses complete state/source checks and retains original failures. No fit, prediction or support query is repeated.
+- completed — Existing H20064 candidate fit ends14:59:27Z,1138/1145 qualified/supported,max7.347796%,count mismatch0. H20032 sole original fit continues; candidate worktree remains fixed and clean atcabcff41.
+- completed — Four precise completed pytest basetemp directories are removed with no active reader and retained passing logs;838938624allocated bytes released. Receipt: `evidence/d31_gate_physical_20261031_01/cleanup02.json`.
+- next — Finish generation02 saved-result review for all six candidates -> candidate support once with full group transitions -> compatible inputs/actual position-priced coverage -> routing review -> cleanG/E. No new E2E reading or pricing admission yet.
 
 ## Physical-gate code integrated; candidate verification started — 2026-10-31
 

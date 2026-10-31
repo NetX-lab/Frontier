@@ -1,0 +1,580 @@
+{
+  "hypothesis": "The runtime reloads estimators and recreates equivalent physical/support metadata before atomic reserialization; copied duration bytes are not stable.",
+  "started_before_test": true,
+  "completed_at_utc": "2026-10-31T14:58:23.693245+00:00",
+  "rows": [
+    {
+      "case": "h200_32",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 6129,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_8d4c1269.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_8d4c1269.pkl",
+      "source": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_cuda_event_20261030_01/analysis01/CUDA_EVENT/cache/moe_gating_routing_topk_8d4c1269.pkl",
+      "candidate_sha256": "96150b8f6f1cb879a156eb59353a6b57a06b9959f0e0fb6f5de1b2f3e32013ba",
+      "baseline_sha256": "03301bf642ab10a52f2cc351e4b75fa1c52341b3389df277050990d1b77eda44",
+      "source_sha256": "26701a4f17c130077b1a77d0a8fea3eebefa9ec3aa5420745d94499cc515e05e",
+      "recorded_source_sha256": "26701a4f17c130077b1a77d0a8fea3eebefa9ec3aa5420745d94499cc515e05e",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "count_source_sha256": "87bc43354ad5b857f7873915e1e6b6699ca79e896967cd6264b984a3af4d2186",
+      "count_candidate_sha256": "87bc43354ad5b857f7873915e1e6b6699ca79e896967cd6264b984a3af4d2186",
+      "count_baseline_sha256": "87bc43354ad5b857f7873915e1e6b6699ca79e896967cd6264b984a3af4d2186",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_32",
+      "method": "CUDA_EVENT",
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 6129,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_input_quantize_0c08334a.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_input_quantize_0c08334a.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_input_quantize_0c08334a.pkl",
+      "candidate_sha256": "6830bf1f28707e677b94371530dd909b902b9effc8302097d85dbdaaf910c105",
+      "baseline_sha256": "983ce161c44be13edbc15ccd7b2894059c37a35d94f92203d510d769b5aaeb35",
+      "source_sha256": "983ce161c44be13edbc15ccd7b2894059c37a35d94f92203d510d769b5aaeb35",
+      "recorded_source_sha256": "983ce161c44be13edbc15ccd7b2894059c37a35d94f92203d510d769b5aaeb35",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1883
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1883
+      },
+      "count_source_sha256": "86641cc6fcc882d04a4bc391bd8e110b105fccf8a883361c64fa260a2fe66dfd",
+      "count_candidate_sha256": "86641cc6fcc882d04a4bc391bd8e110b105fccf8a883361c64fa260a2fe66dfd",
+      "count_baseline_sha256": "86641cc6fcc882d04a4bc391bd8e110b105fccf8a883361c64fa260a2fe66dfd",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_32",
+      "method": "CUDA_EVENT",
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 6129,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_7e599407.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_7e599407.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_7e599407.pkl",
+      "candidate_sha256": "be842b16558b1486f4faedc90f6a2456fcdc89010d9749e33a7ea84e29495e31",
+      "baseline_sha256": "8fc9b39affc900cee82fdd9cc6d38732995a37cefdfa3ca93fca3487dab45617",
+      "source_sha256": "8fc9b39affc900cee82fdd9cc6d38732995a37cefdfa3ca93fca3487dab45617",
+      "recorded_source_sha256": "8fc9b39affc900cee82fdd9cc6d38732995a37cefdfa3ca93fca3487dab45617",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 8562
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 8562
+      },
+      "count_source_sha256": "a506475314b3c3b5642de3a309f5af5aba3085fe675cc3f5bc71b413612d915d",
+      "count_candidate_sha256": "a506475314b3c3b5642de3a309f5af5aba3085fe675cc3f5bc71b413612d915d",
+      "count_baseline_sha256": "a506475314b3c3b5642de3a309f5af5aba3085fe675cc3f5bc71b413612d915d",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_32",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "width": 6129,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_b73bf716.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_b73bf716.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_b73bf716.pkl",
+      "candidate_sha256": "97f206dc04c9ddd42ac07698a7bfcf1b718d06a875957a819dd5a3b22eb72a3b",
+      "baseline_sha256": "d700489f2018c72e8f270f1d2c3c7ee7072446e53296fc269f0ce4d0cc20a99c",
+      "source_sha256": "d700489f2018c72e8f270f1d2c3c7ee7072446e53296fc269f0ce4d0cc20a99c",
+      "recorded_source_sha256": "d700489f2018c72e8f270f1d2c3c7ee7072446e53296fc269f0ce4d0cc20a99c",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "count_source_sha256": "7d03003644aaeec0b2556e1d219243d20ed77a8f4c5d1bfc850b4d0066c5b9d4",
+      "count_candidate_sha256": "7d03003644aaeec0b2556e1d219243d20ed77a8f4c5d1bfc850b4d0066c5b9d4",
+      "count_baseline_sha256": "7d03003644aaeec0b2556e1d219243d20ed77a8f4c5d1bfc850b4d0066c5b9d4",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_32",
+      "method": "CUDA_EVENT",
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "width": 6129,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_5454926d.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_5454926d.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_5454926d.pkl",
+      "candidate_sha256": "c3d8da87c480ffac6668c11e56edb897f2199f5d63198fc09353623410abcae3",
+      "baseline_sha256": "9edace551c7935c22980f2a9dc2b403feb99c7562ac4f367074db899a27da7e5",
+      "source_sha256": "9edace551c7935c22980f2a9dc2b403feb99c7562ac4f367074db899a27da7e5",
+      "recorded_source_sha256": "9edace551c7935c22980f2a9dc2b403feb99c7562ac4f367074db899a27da7e5",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 6562
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 6562
+      },
+      "count_source_sha256": "a9568ac8aca2db89f94957d074f68295a8858abc07a432866a6b2c14d83d1361",
+      "count_candidate_sha256": "a9568ac8aca2db89f94957d074f68295a8858abc07a432866a6b2c14d83d1361",
+      "count_baseline_sha256": "a9568ac8aca2db89f94957d074f68295a8858abc07a432866a6b2c14d83d1361",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_32",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 2,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_bc8f2b89.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_bc8f2b89.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_bc8f2b89.pkl",
+      "candidate_sha256": "17c5509ead2f576ef379ad9fcd1ee833854b45eac1f86e7c2bd29d004221065c",
+      "baseline_sha256": "0eab0490abe2973232aabd620d2bea4326f260cae9eb650f8a460445a5e4d046",
+      "source_sha256": "0eab0490abe2973232aabd620d2bea4326f260cae9eb650f8a460445a5e4d046",
+      "recorded_source_sha256": "0eab0490abe2973232aabd620d2bea4326f260cae9eb650f8a460445a5e4d046",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1882
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1882
+      },
+      "count_source_sha256": "3b076de31bf931a4e646e26587bde73f683a03bd03d00adbbdf67eedb4422562",
+      "count_candidate_sha256": "3b076de31bf931a4e646e26587bde73f683a03bd03d00adbbdf67eedb4422562",
+      "count_baseline_sha256": "3b076de31bf931a4e646e26587bde73f683a03bd03d00adbbdf67eedb4422562",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_32",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 2,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_143abab1.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_143abab1.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_143abab1.pkl",
+      "candidate_sha256": "abfc16a580f37c507c0b89fab62c080ec7d9750a598c3971285268ecd5767aed",
+      "baseline_sha256": "c48792fad78f8dc06e84a9d94eb97565b30dc2cc2569dfe4a690ef1ec94ff1ae",
+      "source_sha256": "c48792fad78f8dc06e84a9d94eb97565b30dc2cc2569dfe4a690ef1ec94ff1ae",
+      "recorded_source_sha256": "c48792fad78f8dc06e84a9d94eb97565b30dc2cc2569dfe4a690ef1ec94ff1ae",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1880
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1880
+      },
+      "count_source_sha256": "c473691e8fe821984954799bd4da7dbf58dab2fcf5db38f8e7c2db1ef90d7cd6",
+      "count_candidate_sha256": "c473691e8fe821984954799bd4da7dbf58dab2fcf5db38f8e7c2db1ef90d7cd6",
+      "count_baseline_sha256": "c473691e8fe821984954799bd4da7dbf58dab2fcf5db38f8e7c2db1ef90d7cd6",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_32",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 2,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_54220a22.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_54220a22.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_54220a22.pkl",
+      "candidate_sha256": "8cdfe47abfb5794c999ef338ddd854aec1e3fa9e5f6be364427ecf29c81ade7f",
+      "baseline_sha256": "c784b5493ff0d99e29abbef4457e244b9e2f28872da341fce952b77949bb2255",
+      "source_sha256": "c784b5493ff0d99e29abbef4457e244b9e2f28872da341fce952b77949bb2255",
+      "recorded_source_sha256": "c784b5493ff0d99e29abbef4457e244b9e2f28872da341fce952b77949bb2255",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4523
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4523
+      },
+      "count_source_sha256": "68578fb1aaf99304ce0cfcc235c7ec77c2165dcf72abbee9bc9039db84c66acd",
+      "count_candidate_sha256": "68578fb1aaf99304ce0cfcc235c7ec77c2165dcf72abbee9bc9039db84c66acd",
+      "count_baseline_sha256": "68578fb1aaf99304ce0cfcc235c7ec77c2165dcf72abbee9bc9039db84c66acd",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_32",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "width": 2,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_9000be78.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_9000be78.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_9000be78.pkl",
+      "candidate_sha256": "dea26a90d357e833549d9636481659da42d588270568f00b08d7e939ea00cb37",
+      "baseline_sha256": "34ee2da510ebc18dced55b1184597c9251faab8adddf161bbf2a2901e0585bae",
+      "source_sha256": "34ee2da510ebc18dced55b1184597c9251faab8adddf161bbf2a2901e0585bae",
+      "recorded_source_sha256": "34ee2da510ebc18dced55b1184597c9251faab8adddf161bbf2a2901e0585bae",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4523
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4523
+      },
+      "count_source_sha256": "186f29c0e8ef8f95c772df16a5c04c85329ff8e2a5806b8b5d43cc63149fd7f1",
+      "count_candidate_sha256": "186f29c0e8ef8f95c772df16a5c04c85329ff8e2a5806b8b5d43cc63149fd7f1",
+      "count_baseline_sha256": "186f29c0e8ef8f95c772df16a5c04c85329ff8e2a5806b8b5d43cc63149fd7f1",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_64",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 6131,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_23f0b441.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_23f0b441.pkl",
+      "source": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/analysis01/CUDA_EVENT/cache/moe_gating_routing_topk_23f0b441.pkl",
+      "candidate_sha256": "233b397e3ef8887ba672a99acf8e7a4b4d5604244d8ff831c0fa57a917d111aa",
+      "baseline_sha256": "0636920755e246fec6c2e9a533f62bbc21cd91f67562db3fb9b5c4ee528f080c",
+      "source_sha256": "224d5bfc86603e3180051d8e4c66e05d639cdb4849571464ab5e514513fc905d",
+      "recorded_source_sha256": "224d5bfc86603e3180051d8e4c66e05d639cdb4849571464ab5e514513fc905d",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "count_source_sha256": "6ec45037ac075d9e2983e5ba08669cfc09240692a6b4c12a1acc56205a708ad0",
+      "count_candidate_sha256": "6ec45037ac075d9e2983e5ba08669cfc09240692a6b4c12a1acc56205a708ad0",
+      "count_baseline_sha256": "6ec45037ac075d9e2983e5ba08669cfc09240692a6b4c12a1acc56205a708ad0",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_64",
+      "method": "CUDA_EVENT",
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 6131,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_input_quantize_4bac57a7.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_input_quantize_4bac57a7.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_input_quantize_4bac57a7.pkl",
+      "candidate_sha256": "2432af37ad564abca4beaa59023302ce29926f14ed7ee63126ab25acc130a1bd",
+      "baseline_sha256": "fa819032bdb89b1f6577c40104c425b54d25e5187fc33ae253739b81b8b5b112",
+      "source_sha256": "fa819032bdb89b1f6577c40104c425b54d25e5187fc33ae253739b81b8b5b112",
+      "recorded_source_sha256": "fa819032bdb89b1f6577c40104c425b54d25e5187fc33ae253739b81b8b5b112",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1883
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1883
+      },
+      "count_source_sha256": "5f34bce04e544a75b824e2775116cad5da3a9703ea30e2106f222f3f5b8faec8",
+      "count_candidate_sha256": "5f34bce04e544a75b824e2775116cad5da3a9703ea30e2106f222f3f5b8faec8",
+      "count_baseline_sha256": "5f34bce04e544a75b824e2775116cad5da3a9703ea30e2106f222f3f5b8faec8",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_64",
+      "method": "CUDA_EVENT",
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 6131,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_020fbe14.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_020fbe14.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_020fbe14.pkl",
+      "candidate_sha256": "ada7ab0ed3cf7de1de25a81d148c94e62f51d70960a343001ef6da6ef8d8d7aa",
+      "baseline_sha256": "c94403fda74b1989819d295274bd19702040169d3c3a8f38b3467dfb87402b8d",
+      "source_sha256": "c94403fda74b1989819d295274bd19702040169d3c3a8f38b3467dfb87402b8d",
+      "recorded_source_sha256": "c94403fda74b1989819d295274bd19702040169d3c3a8f38b3467dfb87402b8d",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4690
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4690
+      },
+      "count_source_sha256": "f2dcf5cb40322edb475179c6045469ddf63ff5edd81bda5d4c2f37a72733def0",
+      "count_candidate_sha256": "f2dcf5cb40322edb475179c6045469ddf63ff5edd81bda5d4c2f37a72733def0",
+      "count_baseline_sha256": "f2dcf5cb40322edb475179c6045469ddf63ff5edd81bda5d4c2f37a72733def0",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_64",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "width": 6131,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_bf6ba53a.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_bf6ba53a.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_gating_routing_topk_bf6ba53a.pkl",
+      "candidate_sha256": "0b8fcc06f727e55f1cc594262ca0cfb3e79c586df203627aa75b5693ce588936",
+      "baseline_sha256": "9ddb96dfacd0c74f297baf4d449f4d57861ce17bb893b79bd2fc3d49a0181e74",
+      "source_sha256": "9ddb96dfacd0c74f297baf4d449f4d57861ce17bb893b79bd2fc3d49a0181e74",
+      "recorded_source_sha256": "9ddb96dfacd0c74f297baf4d449f4d57861ce17bb893b79bd2fc3d49a0181e74",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 1885
+      },
+      "count_source_sha256": "1ef2b7c9e42513e026463fa343219eec37ce644cd4cd55536a5c5835871d50e8",
+      "count_candidate_sha256": "1ef2b7c9e42513e026463fa343219eec37ce644cd4cd55536a5c5835871d50e8",
+      "count_baseline_sha256": "1ef2b7c9e42513e026463fa343219eec37ce644cd4cd55536a5c5835871d50e8",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_64",
+      "method": "CUDA_EVENT",
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "width": 6131,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_fc69ff5f.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_fc69ff5f.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/CUDA_EVENT/CUDA_EVENT/cache/moe_grouped_gemm_fc69ff5f.pkl",
+      "candidate_sha256": "599834ca6511013095958b8f7070292de7beabd37f559d068241e08c1e5cf509",
+      "baseline_sha256": "b12dfef2aca106e2d1a09467d8015f16d25f7c0a97a6b5d5819a510a984c845f",
+      "source_sha256": "b12dfef2aca106e2d1a09467d8015f16d25f7c0a97a6b5d5819a510a984c845f",
+      "recorded_source_sha256": "b12dfef2aca106e2d1a09467d8015f16d25f7c0a97a6b5d5819a510a984c845f",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4689
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4689
+      },
+      "count_source_sha256": "9236b8fb4d13b388d4d245f173ee67866eeafe960538d2204cddeb6cbc8cf95c",
+      "count_candidate_sha256": "9236b8fb4d13b388d4d245f173ee67866eeafe960538d2204cddeb6cbc8cf95c",
+      "count_baseline_sha256": "9236b8fb4d13b388d4d245f173ee67866eeafe960538d2204cddeb6cbc8cf95c",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_64",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "width": 4,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_f01e8a4f.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_f01e8a4f.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_f01e8a4f.pkl",
+      "candidate_sha256": "3d0dc20969c7a67bc2e501ab87251593221661a66799b29b75a280964d684d10",
+      "baseline_sha256": "a031ba761b9aa04ae4696693b9f6b0d9bfb6f4d25d70c838db590cd4f7664559",
+      "source_sha256": "a031ba761b9aa04ae4696693b9f6b0d9bfb6f4d25d70c838db590cd4f7664559",
+      "recorded_source_sha256": "a031ba761b9aa04ae4696693b9f6b0d9bfb6f4d25d70c838db590cd4f7664559",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4286
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4286
+      },
+      "count_source_sha256": "860199d93ee579bf6c8153ac556cebb9620d76409c578b2e7557d80372779512",
+      "count_candidate_sha256": "860199d93ee579bf6c8153ac556cebb9620d76409c578b2e7557d80372779512",
+      "count_baseline_sha256": "860199d93ee579bf6c8153ac556cebb9620d76409c578b2e7557d80372779512",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_64",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "width": 4,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_a98e1581.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_a98e1581.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_a98e1581.pkl",
+      "candidate_sha256": "62281fc3b98a5fc516bb27ad86eea02f64b03934a7791a10bafcd3707ce34be8",
+      "baseline_sha256": "158378c328447153a871c80a6a7239a63861087f8e5002ebc47030be8edade46",
+      "source_sha256": "158378c328447153a871c80a6a7239a63861087f8e5002ebc47030be8edade46",
+      "recorded_source_sha256": "158378c328447153a871c80a6a7239a63861087f8e5002ebc47030be8edade46",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4284
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4284
+      },
+      "count_source_sha256": "9298e4eaccc630880d051522a411b907daeffb0daf9fbd4466f81bf822c2bc67",
+      "count_candidate_sha256": "9298e4eaccc630880d051522a411b907daeffb0daf9fbd4466f81bf822c2bc67",
+      "count_baseline_sha256": "9298e4eaccc630880d051522a411b907daeffb0daf9fbd4466f81bf822c2bc67",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_64",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "width": 4,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_f6ec7091.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_f6ec7091.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_f6ec7091.pkl",
+      "candidate_sha256": "a7dc6edf2b582ac07597ce3168129605268b4674410535aa449ea4363e472493",
+      "baseline_sha256": "d73d90eb96e76c6c1cd746f007bba3da82909b3823bde8c2e3abb2cb17a62eb3",
+      "source_sha256": "d73d90eb96e76c6c1cd746f007bba3da82909b3823bde8c2e3abb2cb17a62eb3",
+      "recorded_source_sha256": "d73d90eb96e76c6c1cd746f007bba3da82909b3823bde8c2e3abb2cb17a62eb3",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4621
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4621
+      },
+      "count_source_sha256": "09ca47e67c040ea337656f2c4293f03f49ae417088a067afac5890848aa0c36f",
+      "count_candidate_sha256": "09ca47e67c040ea337656f2c4293f03f49ae417088a067afac5890848aa0c36f",
+      "count_baseline_sha256": "09ca47e67c040ea337656f2c4293f03f49ae417088a067afac5890848aa0c36f",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_64",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "width": 4,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_ddba86d7.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_ddba86d7.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_ddba86d7.pkl",
+      "candidate_sha256": "3e569fa854e0db73dc02774a432984fa0fd4654fbf970bad5db4c0cf18d90df0",
+      "baseline_sha256": "7b2f1dcd6a806af3b4bdafd145c3d98837a57b47f62d424f65fdd604c5f9ef72",
+      "source_sha256": "7b2f1dcd6a806af3b4bdafd145c3d98837a57b47f62d424f65fdd604c5f9ef72",
+      "recorded_source_sha256": "7b2f1dcd6a806af3b4bdafd145c3d98837a57b47f62d424f65fdd604c5f9ef72",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4289
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 4289
+      },
+      "count_source_sha256": "8a8d9f71d6a151a13b80cab534aa9f82a5ea11153ab881b18b5262727178b64f",
+      "count_candidate_sha256": "8a8d9f71d6a151a13b80cab534aa9f82a5ea11153ab881b18b5262727178b64f",
+      "count_baseline_sha256": "8a8d9f71d6a151a13b80cab534aa9f82a5ea11153ab881b18b5262727178b64f",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    },
+    {
+      "case": "h200_64",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "width": 4,
+      "candidate": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_847982f7.pkl",
+      "baseline": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_847982f7.pkl",
+      "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_847982f7.pkl",
+      "candidate_sha256": "a1f53a5805e39e5fb1b852199fbef85df4ab5381b4abda5a7296b13e5776a98a",
+      "baseline_sha256": "e344d5744dbcb6caafd38ca0351cdb7c1c4ca04e718357e155a88f5c4fb7f4cf",
+      "source_sha256": "e344d5744dbcb6caafd38ca0351cdb7c1c4ca04e718357e155a88f5c4fb7f4cf",
+      "recorded_source_sha256": "e344d5744dbcb6caafd38ca0351cdb7c1c4ca04e718357e155a88f5c4fb7f4cf",
+      "baseline_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 8622
+      },
+      "source_state": {
+        "differences": [],
+        "dictionary_order_differences": [],
+        "state_nodes_compared": 8622
+      },
+      "count_source_sha256": "7249bce976255b5aae86bc5de5068d5b9bba6872983b193a09ffd9d14b57a9b4",
+      "count_candidate_sha256": "7249bce976255b5aae86bc5de5068d5b9bba6872983b193a09ffd9d14b57a9b4",
+      "count_baseline_sha256": "7249bce976255b5aae86bc5de5068d5b9bba6872983b193a09ffd9d14b57a9b4",
+      "duration_count_support_shared": true,
+      "source_receipt_matches": true,
+      "serialized_count_stable": true
+    }
+  ],
+  "baseline_state_differences": 0,
+  "source_state_differences": 0,
+  "python": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python"
+}

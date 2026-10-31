@@ -1,12 +1,12 @@
 [
   {
     "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/numerical_review01/decode_saved_review.py",
-    "retained": "evidence/d31_qualified_moe_inputs_20261031/decode_review01/decode_saved_review.py",
+    "retained": "evidence/d31_qualified_moe_inputs_20261031/decode_review01/decode_saved_review.py.gz",
     "source_sha256": "ea77ad22ce472ef38903e820528a98c805c92955e58297804bd901e1569231db"
   },
   {
     "source": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/numerical_review01/decode_saved_review02.py",
-    "retained": "evidence/d31_qualified_moe_inputs_20261031/decode_review01/decode_saved_review02.py",
+    "retained": "evidence/d31_qualified_moe_inputs_20261031/decode_review01/decode_saved_review02.py.gz",
     "source_sha256": "adbd9422fdbd3499560112e7b101c89e8a027dba1e7301a20980ed9667ca5e43"
   },
   {

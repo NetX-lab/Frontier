@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "baseline_commit": "359e142a919d0f785e340ccbd30e97a9bbc0be11",
+  "cases": 77,
+  "identical": 77,
+  "cache_names_equal": 519,
+  "baseline_reexecuted": false,
+  "candidate_clean_cache": true,
+  "provenance_findings": 0,
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_fidelity_20261031_01/comparison.json",
+      "path": "evidence/d31_gate_physical_20261031_01/fidelity01/comparison.json",
+      "source_sha256": "60cf408c623deddfea1c961a0823f415591478fdbe809aceea0730c7f3fce5f1",
+      "retained_sha256": "60cf408c623deddfea1c961a0823f415591478fdbe809aceea0730c7f3fce5f1"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_fidelity_20261031_01/candidate01/manifest.json",
+      "path": "evidence/d31_gate_physical_20261031_01/fidelity01/candidate_manifest.json",
+      "source_sha256": "bf514c06e3e98e7e4e7dc57b2626f2151add39ec3919a18421a4b8ca619d1fe5",
+      "retained_sha256": "bf514c06e3e98e7e4e7dc57b2626f2151add39ec3919a18421a4b8ca619d1fe5"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_fidelity_20261031_01/candidate01/results.jsonl",
+      "path": "evidence/d31_gate_physical_20261031_01/fidelity01/candidate_results.jsonl",
+      "source_sha256": "22f3c1aae8c1d87b3fcbd97a64a0975357fdd509f6724fb3f4c30a1fa4975468",
+      "retained_sha256": "22f3c1aae8c1d87b3fcbd97a64a0975357fdd509f6724fb3f4c30a1fa4975468"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_fidelity_20261031_01/run_fidelity01.sh",
+      "path": "evidence/d31_gate_physical_20261031_01/fidelity01/run_fidelity01.sh",
+      "source_sha256": "b65dac8bc6e2325883172ca8ade73c0c8c17b49f63eecf5675244f8a3b4d5c12",
+      "retained_sha256": "b65dac8bc6e2325883172ca8ade73c0c8c17b49f63eecf5675244f8a3b4d5c12"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_fidelity_20261031_01/fidelity01.log",
+      "path": "evidence/d31_gate_physical_20261031_01/fidelity01/fidelity01.log.gz",
+      "source_sha256": "c054d05b4e5e0ded34ab5f3473c9faed107869834665e44d5d62c1152be69e55",
+      "retained_sha256": "ba0add001d2c6f5f930815e7a9b3c71a3501371748d9826badbefa73c3335798"
+    }
+  ],
+  "recorded_at_utc": "2026-10-31T15:01:51.397509+00:00"
+}

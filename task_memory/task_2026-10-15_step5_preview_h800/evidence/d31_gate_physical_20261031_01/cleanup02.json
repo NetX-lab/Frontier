@@ -1,0 +1,35 @@
+{
+  "status": "COMPLETE",
+  "authority": "User timely parallel cleanup, 2026-10-31",
+  "paths": [
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_physical01",
+      "files": 66,
+      "allocated_bytes": 73629696
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_physical_runtime01",
+      "files": 831,
+      "allocated_bytes": 281255936
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_physical_regression01",
+      "files": 1249,
+      "allocated_bytes": 434417664
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_pytest/gating_physical_runtime02",
+      "files": 129,
+      "allocated_bytes": 49635328
+    }
+  ],
+  "active_readers": [],
+  "retained_test_logs": [
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_gate_physical_20261031_01/features01.log.gz",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_gate_physical_20261031_01/runtime02.log.gz",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_gate_physical_20261031_01/regression01.log.gz"
+  ],
+  "started_at_utc": "2026-10-31T14:58:00.396265+00:00",
+  "released_allocated_bytes": 838938624,
+  "finished_at_utc": "2026-10-31T14:58:00.621494+00:00"
+}

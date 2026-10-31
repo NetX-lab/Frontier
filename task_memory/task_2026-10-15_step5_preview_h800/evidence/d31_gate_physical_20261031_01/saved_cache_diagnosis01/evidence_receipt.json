@@ -1,0 +1,62 @@
+{
+  "status": "DIAGNOSIS_COMPLETE",
+  "candidate_commit": "cabcff41ad79be34adff4e971288e26a717f5b36",
+  "original_audit_status": "FAIL",
+  "complete_unchanged_estimator_partitions": 19,
+  "state_findings": 0,
+  "source_receipt_findings": 0,
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/pickle_state_review01.py",
+      "path": "pickle_state_review01.py.gz",
+      "source_sha256": "459303f57f2867df206d810af84be166d2d03776f8bc479f0a534bf7458e7e93",
+      "retained_sha256": "c7ba02a24761d24d7f5e2dfbeb52270dd2dadf7ca61dfc890d87f7dcde2fe822"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/pickle_state_review01.json",
+      "path": "pickle_state_review01.json",
+      "source_sha256": "944c216bc0ec5104ed2d1645e2484009c7e10a1d7dd25f8cc2b8b06cb37cf070",
+      "retained_sha256": "944c216bc0ec5104ed2d1645e2484009c7e10a1d7dd25f8cc2b8b06cb37cf070"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/pickle_roundtrip_review01.json",
+      "path": "pickle_roundtrip_review01.json",
+      "source_sha256": "96421f98ee1a76c17db886aa26b4ef5e8a475f01dbdc7a05a5f786e7bb13e122",
+      "retained_sha256": "96421f98ee1a76c17db886aa26b4ef5e8a475f01dbdc7a05a5f786e7bb13e122"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/review_saved_candidate01.py",
+      "path": "review_saved_candidate01.py.gz",
+      "source_sha256": "1c0decd0d4da49a9da4f1ccd95763a970896e8d9ffa4eeaae95e4753ba944e07",
+      "retained_sha256": "f3d19de5d1478ce1fb18a8bfe663d04c28049236ccac30f560fe7825d90bd13a"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review01/h200_32_prefill_cuda_event_review.json",
+      "path": "h200_32_prefill_cuda_event_review.json",
+      "source_sha256": "bf38499e5fb66fd54166085dcf041fd2d94ca34fe4bee115f287f78905908304",
+      "retained_sha256": "bf38499e5fb66fd54166085dcf041fd2d94ca34fe4bee115f287f78905908304"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review01/h200_32_prefill_kernel_only_review.json",
+      "path": "h200_32_prefill_kernel_only_review.json",
+      "source_sha256": "f5a255825ee5f45fd30e84699dbf04f910bd4e5aa5f2347194192c683da31726",
+      "retained_sha256": "f5a255825ee5f45fd30e84699dbf04f910bd4e5aa5f2347194192c683da31726"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review01/h200_64_prefill_cuda_event_review.json",
+      "path": "h200_64_prefill_cuda_event_review.json",
+      "source_sha256": "50c8410a6fd979275be8fd22dffc3d178487642aac35c5671ff177df36fa0246",
+      "retained_sha256": "50c8410a6fd979275be8fd22dffc3d178487642aac35c5671ff177df36fa0246"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/numerical_review01/h200_64_prefill_kernel_only_review.json",
+      "path": "h200_64_prefill_kernel_only_review.json",
+      "source_sha256": "1f1c8ded134dbf115bf09fd69ec9976d020bfa636a81d0b13345187e0a7c3d6a",
+      "retained_sha256": "1f1c8ded134dbf115bf09fd69ec9976d020bfa636a81d0b13345187e0a7c3d6a"
+    }
+  ],
+  "initial_command_failure": "Script path did not inherit the repository import path; ModuleNotFoundError before loading a model. Corrected with explicit candidate PYTHONPATH.",
+  "model_fits_repeated": false,
+  "predictions_repeated": false,
+  "support_queries_repeated": false
+}
