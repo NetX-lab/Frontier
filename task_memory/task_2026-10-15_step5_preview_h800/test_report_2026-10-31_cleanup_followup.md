@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Archive eight historical traces and delete twelve obsolete test files; verify853,168,128 allocated bytes reclaimed. |
 | 2026-10-31 | Verify 168 additional archived obsolete ledgers removed, freeing 802,430,976 allocated bytes; preserve the complete recovery journal. |
 | 2026-10-31 | Correct CPU-consumer lifecycle attribution to the main agent; retain the user's explicit cleanup authorization and all deletion evidence. |
 | 2026-10-31 | Remove 12 additional archived wave/transfer ledger duplicates from one completed fidelity root; record deduplication, recovery, process visibility and preservation checks. |
@@ -104,3 +105,11 @@ Filesystem verification settles this cleanup's criteria; no simulator/pytest/GPU
 The shared-filesystem increase was **156,983,296 bytes**; it is an observation. Exclusive file-allocation accounting is **156,999,680 bytes**. No further root or batch was pursued.
 
 The check-progress self-check covers this explicitly requested sidecar: prior completion/deduplication, fixed candidate/recovery validation, exact deletion/preservation, and report/receipt delivery are complete. **D1–D7: CLEAR; S1–S6: no scoped defect found; Branch A.** The inspection stopped when the bounded batch verified. Main D31 training, collectors and numerical reviews remain independently owned; this record does not assess their completion. No main task-document update or new campaign is required.
+
+## Additional historical test cleanup at07:20UTC
+
+Independent worker Einstein completed the explicitly requested parallel cleanup. The finite selection reuses the original1,203-file inventory and excludes all576 previously deleted paths. Removed12 distinct files:2 old `d31_frontier_b` wave ledgers,6 `d31_kvz_structural01` traces/ledgers and4 disposable CPU-test CSVs. Logical bytes853,144,617; allocated bytes853,168,128(813.64MiB). Parent verification confirms12 unique absent paths, the exact allocation sum and8 archived source mappings. Preservation checks cover261 protected paths and42 retained files. Active raw inputs, collector3634682, fitter3996963, consumer2504783 and the new gating diagnostic remain untouched.
+
+The8 traces are preserved at `/mnt/codesign-exp/ycfeng/step5_archives/d31_cleanup_20261031_151432_900566/historical_test_traces.tar.gz` (SSH `/mnt/ws-jfs/ycfeng/...`). Compressed bytes52,448,729; SHA256 `c677e33463a020c4e82df90876f30f83ce85677054db62b53edbfdf92aa9cf48`. Remote compressed hash and all8 member sizes/hashes match. Exact restoration members remain in `evidence/d31_cleanup_followup_20261031/historical_tests01/candidate_manifest.json`. Archive extraction was not tested. The transient local upload archive was removed and excluded from the reclaimed total.
+
+Commands use `/usr/bin/python3`3.10.6, `ulimit -v2097152` and `timeout60s` with `/data/ycfeng/tmp/d31_cleanup_20261031_151432_900566/cleanup.py {prepare,pack,upload,verify_archive,delete}` and `finish.py`; exact structured commands and receipts are retained in that tmp directory and selected durable evidence. `inspect_processes.py` used root-readable local process inspection:258 processes,0 denied fields,0 candidate references. This is point-in-time local evidence, not remote inactivity proof. An initial read-only journal-schema assertion was resolved by joining `selection_index` to its existing selection; it caused no mutation. No repository code, GPU operation, repeat cleanup or additional test run occurred. PASS; do not repeat the mutation commands.

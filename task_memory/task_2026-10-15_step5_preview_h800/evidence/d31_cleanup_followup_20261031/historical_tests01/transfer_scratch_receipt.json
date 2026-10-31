@@ -1,0 +1,37 @@
+{
+  "path": "/data/ycfeng/tmp/d31_cleanup_20261031_151432_900566/historical_test_traces.tar.gz",
+  "device": 64784,
+  "inode": 201845101,
+  "mode": 33204,
+  "bytes": 52448729,
+  "allocated_bytes": 52449280,
+  "links": 1,
+  "uid": 10250,
+  "gid": 10250,
+  "mtime_ns": 1793431078169371816,
+  "ctime_ns": 1793431078169371816,
+  "task_owner": "This cleanup only; created by cleanup.py pack.",
+  "unused_evidence": "Upload completed, remote compressed hash and all eight member hashes verified; no remaining local consumer.",
+  "archive_evidence": {
+    "host": "shai-ycfeng",
+    "path": "/mnt/ws-jfs/ycfeng/step5_archives/d31_cleanup_20261031_151432_900566/historical_test_traces.tar.gz",
+    "sha256": "c677e33463a020c4e82df90876f30f83ce85677054db62b53edbfdf92aa9cf48",
+    "verification_receipt": "/data/ycfeng/tmp/d31_cleanup_20261031_151432_900566/archive_verification.json"
+  },
+  "status": "deleted_and_verified",
+  "command": [
+    "/bin/rm",
+    "--",
+    "/data/ycfeng/tmp/d31_cleanup_20261031_151432_900566/historical_test_traces.tar.gz"
+  ],
+  "deleted_at_utc": "2026-10-31T07:20:38.408978+00:00",
+  "before": {
+    "timestamp_utc": "2026-10-31T07:20:38.402467+00:00",
+    "available_bytes": 168007577600
+  },
+  "after": {
+    "timestamp_utc": "2026-10-31T07:20:38.408998+00:00",
+    "available_bytes": 168060059648
+  },
+  "accounting": "These temporary bytes were created and removed within this cleanup; excluded from the 853168128 original bytes reclaimed."
+}

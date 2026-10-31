@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "timestamp_utc": "2026-10-31T07:20:38.532086+00:00",
+  "source_files_removed": 12,
+  "source_allocated_bytes_freed": 853168128,
+  "source_logical_bytes_removed": 853144617,
+  "prior_path_overlap": 0,
+  "prior_paths_rechecked": 0,
+  "archive_members_verified": 8,
+  "disposable_cpu_test_tables": 4,
+  "protected_count": 261,
+  "retained_count": 42,
+  "local_transfer_archive_removed": true,
+  "transfer_scratch_bytes_excluded_from_reclaimed_total": 52449280,
+  "evidence_allocated_bytes_before_final_report": 626688,
+  "summary_path": "/data/ycfeng/tmp/d31_cleanup_20261031_151432_900566/summary.md",
+  "manifest_path": "/data/ycfeng/tmp/d31_cleanup_20261031_151432_900566/candidate_manifest.json"
+}

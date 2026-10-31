@@ -1,0 +1,3 @@
+{
+  "initial_ledger_parse": "AssertionError before any write or deletion: followup02 journals selection_index rather than path. Read the schema and joined its 168 deleted records to the existing selection. Exact union is 576."
+}

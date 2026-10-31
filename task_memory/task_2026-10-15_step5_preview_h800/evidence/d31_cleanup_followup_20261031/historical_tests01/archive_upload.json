@@ -1,0 +1,19 @@
+{
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=10",
+    "-o",
+    "ServerAliveCountMax=2",
+    "shai-ycfeng",
+    "ulimit -v 2097152\ntimeout 55s python3 -B -c 'from pathlib import Path\nimport sys,hashlib,json,os\ndirectory=Path('\"'\"'/mnt/ws-jfs/ycfeng/step5_archives/d31_cleanup_20261031_151432_900566'\"'\"')\ndirectory.mkdir(exist_ok=False)\npath=directory/'\"'\"'historical_test_traces.tar.gz'\"'\"'\ndigest=hashlib.sha256()\ncount=0\nwith path.open('\"'\"'xb'\"'\"') as stream:\n for block in iter(lambda:sys.stdin.buffer.read(4194304), b'\"'\"''\"'\"'):\n  stream.write(block); digest.update(block); count+=len(block)\n stream.flush(); os.fsync(stream.fileno())\nprint(json.dumps(dict(path=str(path),bytes=count,sha256=digest.hexdigest())))'"
+  ],
+  "returncode": 0,
+  "stdout": "{\"path\": \"/mnt/ws-jfs/ycfeng/step5_archives/d31_cleanup_20261031_151432_900566/historical_test_traces.tar.gz\", \"bytes\": 52448729, \"sha256\": \"c677e33463a020c4e82df90876f30f83ce85677054db62b53edbfdf92aa9cf48\"}\n",
+  "stderr": "",
+  "timestamp_utc": "2026-10-31T07:18:24.745333+00:00"
+}

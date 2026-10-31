@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "timestamp_utc": "2026-10-31T07:19:39.387935+00:00",
+  "deleted_files": 12,
+  "logical_bytes": 853144617,
+  "allocated_bytes_freed": 853168128,
+  "before": {
+    "timestamp_utc": "2026-10-31T07:19:35.397035+00:00",
+    "available_bytes": 167932391424
+  },
+  "after": {
+    "timestamp_utc": "2026-10-31T07:19:39.307560+00:00",
+    "available_bytes": 168785342464
+  },
+  "observed_available_bytes_delta": 852951040,
+  "protected_unchanged": 261,
+  "retained_unchanged": 42,
+  "prior_deletions_rechecked": 0,
+  "directories_deleted": 0,
+  "repo_writes": false,
+  "gpu_operations": false,
+  "limitation": "Allocated bytes use immediately checked st_blocks * 512 with single-link files and no open references. Shared filesystem delta is not exclusive attribution; active trees were not content-hashed."
+}

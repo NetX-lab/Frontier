@@ -1,0 +1,19 @@
+{
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "-o",
+    "ServerAliveInterval=10",
+    "-o",
+    "ServerAliveCountMax=2",
+    "shai-ycfeng",
+    "ulimit -v 2097152\ntimeout 55s python3 -B -c 'from pathlib import Path\nimport hashlib,json,tarfile\npath=Path('\"'\"'/mnt/ws-jfs/ycfeng/step5_archives/d31_cleanup_20261031_151432_900566/historical_test_traces.tar.gz'\"'\"')\ndigest=hashlib.sha256()\nwith path.open('\"'\"'rb'\"'\"') as stream:\n for block in iter(lambda:stream.read(4194304),b'\"'\"''\"'\"'): digest.update(block)\nmembers=[]\nwith tarfile.open(path,'\"'\"'r:gz'\"'\"') as archive:\n for member in archive:\n  assert member.isfile()\n  body=archive.extractfile(member); value=hashlib.sha256()\n  for block in iter(lambda:body.read(4194304),b'\"'\"''\"'\"'): value.update(block)\n  members.append(dict(member=member.name,bytes=member.size,sha256=value.hexdigest()))\nprint(json.dumps(dict(path=str(path),bytes=path.stat().st_size,sha256=digest.hexdigest(),members=members)))'"
+  ],
+  "returncode": 0,
+  "stdout": "{\"path\": \"/mnt/ws-jfs/ycfeng/step5_archives/d31_cleanup_20261031_151432_900566/historical_test_traces.tar.gz\", \"bytes\": 52448729, \"sha256\": \"c677e33463a020c4e82df90876f30f83ce85677054db62b53edbfdf92aa9cf48\", \"members\": [{\"member\": \"d31_frontier_b/dummy4/metrics/stepfun_ai_step_5_preview/online_serving/dummy4/frontier_ep_wave_lane_ledger.jsonl\", \"bytes\": 389308252, \"sha256\": \"f884b4e028bf3163476f6c33d125e150cfda7737f688371f4a5c32b035ed8375\"}, {\"member\": \"d31_frontier_b/prof1/metrics/stepfun_ai_step_5_preview/online_serving/prof1/frontier_ep_wave_lane_ledger.jsonl\", \"bytes\": 145624753, \"sha256\": \"7f871631195a1e199f478c504fddfa8870da38d858e53d325f0435caa3d088a0\"}, {\"member\": \"d31_kvz_structural01/cases/online-piecewise/metrics/stepfun_ai_step_5_preview/online_serving/online_piecewise/op_traces.jsonl\", \"bytes\": 89889244, \"sha256\": \"dd27f610c9d4f9d5d9958ebf75cc69f64c416e94fb3ba06166cd12277cbb17d5\"}, {\"member\": \"d31_kvz_structural01/cases/offline-full_decode_only/metrics/stepfun_ai_step_5_preview/offline_batch/offline_full_decode_only/op_traces.jsonl\", \"bytes\": 89635814, \"sha256\": \"d6127cb5a61e5bb3890d23358395800ca7b575d5d82e748c7598d3105ed83fee\"}, {\"member\": \"d31_kvz_structural01/cases/offline-none/metrics/stepfun_ai_step_5_preview/offline_batch/offline_none/op_traces.jsonl\", \"bytes\": 89598446, \"sha256\": \"360bb9c09a5e908ce731bcacc71759dd89fb91720f9baabe73f2d457e893c27b\"}, {\"member\": \"d31_kvz_structural01/cases/offline-none/metrics/stepfun_ai_step_5_preview/offline_batch/offline_none/frontier_ep_wave_lane_ledger.jsonl\", \"bytes\": 7213434, \"sha256\": \"481544121e2f095eb7dcbf7ccf86b74a32bf90083632282bee1550c3f56a5d8c\"}, {\"member\": \"d31_kvz_structural01/cases/offline-full_decode_only/metrics/stepfun_ai_step_5_preview/offline_batch/offline_full_decode_only/frontier_ep_wave_lane_ledger.jsonl\", \"bytes\": 7213434, \"sha256\": \"481544121e2f095eb7dcbf7ccf86b74a32bf90083632282bee1550c3f56a5d8c\"}, {\"member\": \"d31_kvz_structural01/cases/online-piecewise/metrics/stepfun_ai_step_5_preview/online_serving/online_piecewise/frontier_ep_wave_lane_ledger.jsonl\", \"bytes\": 7211798, \"sha256\": \"753303ac970f0fdca57e1115a7e741936503b19644035d474c3b564c2d00f9a9\"}]}\n",
+  "stderr": "",
+  "timestamp_utc": "2026-10-31T07:19:18.584167+00:00"
+}
