@@ -1,0 +1,70 @@
+{
+  "base_path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv",
+  "candidate_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv",
+  "comparisons": [
+    {
+      "field": "measurement_type",
+      "identical": true,
+      "base_value_sha256": [
+        "ca2bf980223bcaabea55956bbc94e338c4138ac2d7fdc3a02abc4957bce4248f"
+      ],
+      "candidate_value_sha256": [
+        "ca2bf980223bcaabea55956bbc94e338c4138ac2d7fdc3a02abc4957bce4248f"
+      ]
+    },
+    {
+      "field": "model_architecture_profile",
+      "identical": true,
+      "base_value_sha256": [
+        "541c9d496fd8c3f49a43c85915471a5afce11645cb2f8e0988a88b11f9a29f5c"
+      ],
+      "candidate_value_sha256": [
+        "541c9d496fd8c3f49a43c85915471a5afce11645cb2f8e0988a88b11f9a29f5c"
+      ]
+    },
+    {
+      "field": "profiling_precision",
+      "identical": true,
+      "base_value_sha256": [
+        "b55902d6d1dd9e05b985f15afd806ccd8e70f6f1bbf6843e15dafd6a6734e1ed"
+      ],
+      "candidate_value_sha256": [
+        "b55902d6d1dd9e05b985f15afd806ccd8e70f6f1bbf6843e15dafd6a6734e1ed"
+      ]
+    },
+    {
+      "field": "quant_signature",
+      "identical": true,
+      "base_value_sha256": [
+        "a28404ccacecc9831881e618e3b385a41eb2e2e6819162048715ee829822229a"
+      ],
+      "candidate_value_sha256": [
+        "a28404ccacecc9831881e618e3b385a41eb2e2e6819162048715ee829822229a"
+      ]
+    },
+    {
+      "field": "runtime_stack_signature",
+      "identical": false,
+      "base_value_sha256": [
+        "4d16424a282c7dc9568f1a9f44c18656e370073724f386e6d6206f89e42dcc7e"
+      ],
+      "candidate_value_sha256": [
+        "9f7c10780d91b81f913a72cc668c5cdb34878378c526f13d98856f44c21304fd"
+      ]
+    },
+    {
+      "field": "evidence_kind",
+      "identical": true,
+      "base_value_sha256": [
+        "3c18090f38cf7c267cbfe01ba261245e41e272d6e64ad13008b7b2cde86e1ab6"
+      ],
+      "candidate_value_sha256": [
+        "3c18090f38cf7c267cbfe01ba261245e41e272d6e64ad13008b7b2cde86e1ab6"
+      ]
+    }
+  ],
+  "selector_verdict": "selector_rejected",
+  "traceback": "Traceback (most recent call last):\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/consume_l2.py\", line 203, in main\n    step5_operator_training_rows('input_layernorm', mixed, context, method)\n  File \"/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/step5.py\", line 678, in step5_operator_training_rows\n    raise ValueError(f\"Step {operator_name} mixes incompatible source identity {name}\")\nValueError: Step input_layernorm mixes incompatible source identity runtime_stack_signature\n",
+  "base_rows_in_fit": 0,
+  "reason": "Existing single-row branch needs no extra cross-validation rows; incompatible base is excluded."
+}

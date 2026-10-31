@@ -1,0 +1,25 @@
+{
+  "before": {
+    "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/predictor_options.json": "72bd4e9087cd28f4902dd63e6b6da2838fd2c829bdea99faafe6b36d6c2c37d0",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_step5_kernel_gap_proxy.csv": "ccaba6d835a92deb52de01c81e7fce610c7e752d861b437d1196b7c6c17501dd",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observations.json": "ffbf8b0979b21f141ded09005230a990dd7f9966393c0c1320f28809f2d37d93",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observed_source_widths.json": "ec60fd97867512c4686eb4648db817ab082c149b169695c8bc7e8258974b6b59",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/selection.json": "11bfcc8e9c0ccc516deabe5bbcb1ddb6197b746ee7ecc76ee155e21e87b6f7be",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/prefill/linear_op.csv": "dd6ee03e7d0ed26a6c66a016dc88668ca40f95b627395ff343b77a37e7e50c4d",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/prefill/linear_op_kernel_only.csv": "df2780e577b56dd1bf50e5eab1fb1a7d066b529d424ea9e3dc35d31d988323de",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op.csv": "c440f73e57fe980767f3d462960c1097771763ef4f401795e0e4fae1f6e05741",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv": "a713cecca5ea4a6ea4bde9b8d8640beb6248f7a5d91682411bd55cc7f33d6b98"
+  },
+  "after": {
+    "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/predictor_options.json": "72bd4e9087cd28f4902dd63e6b6da2838fd2c829bdea99faafe6b36d6c2c37d0",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_step5_kernel_gap_proxy.csv": "ccaba6d835a92deb52de01c81e7fce610c7e752d861b437d1196b7c6c17501dd",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observations.json": "ffbf8b0979b21f141ded09005230a990dd7f9966393c0c1320f28809f2d37d93",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observed_source_widths.json": "ec60fd97867512c4686eb4648db817ab082c149b169695c8bc7e8258974b6b59",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/selection.json": "11bfcc8e9c0ccc516deabe5bbcb1ddb6197b746ee7ecc76ee155e21e87b6f7be",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/prefill/linear_op.csv": "dd6ee03e7d0ed26a6c66a016dc88668ca40f95b627395ff343b77a37e7e50c4d",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/prefill/linear_op_kernel_only.csv": "df2780e577b56dd1bf50e5eab1fb1a7d066b529d424ea9e3dc35d31d988323de",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op.csv": "c440f73e57fe980767f3d462960c1097771763ef4f401795e0e4fae1f6e05741",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv": "a713cecca5ea4a6ea4bde9b8d8640beb6248f7a5d91682411bd55cc7f33d6b98"
+  },
+  "unchanged": true
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete actual L2 trainer consumption and three minimal PREFILL stage preparations; restore original inference context in source diagnostic. |
 | 2026-10-31 | Record reviewed L2 candidates, four PREFILL admission gaps and verified parallel cleanup. |
 | 2026-10-31 | Collect six terminal packages, recover the CSV reader and preserve explicit L2/MoE admission gaps. |
 | 2026-10-31 | Verify eight direct RJob submissions and keep launchers plus the single result collector alive. |
@@ -274,6 +275,14 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b trainer consumption, minimal stages and reviewed diagnostic — 2026-10-31
+
+- completed — Actual unchanged L2 trainer consumes101/101 observed-family candidates,33 duration/22 count fits;55/55 cache reuse hashes match.104/144 observed-width queries pass(90 exact,14 within-range estimates);28 non-embedding range gaps and12 optional embeddings remain. Base rows fail the existing runtime identity check and are excluded. No estimates establish numerical accuracy. Report: test_report_2026-10-31_item2b_l2_trainer_consumption.md.
+- completed — Three minimal PREFILL source-followup stages pass3 builds,3 verifies and6 actual CLI dry runs;144 training/252 evaluation-only planned cells, six input files retain original bytes. Use /data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/ready_packages02.json. The failed auxiliary summary01 remains preserved; all three stages are unsubmitted. Report: test_report_2026-10-31_item2b_prefill_source_followup.md.
+- completed — Source timing review F001 identifies the missing original torch.inference_mode() context. Scratch correction wraps source tensors/binding/all variants; fresh /data/ycfeng/tmp/d31_source_event_probe_20261031_02 binds the corrected script and passes7733 hashes, syntax, compile and existing three-case dry run. Original stage01 stays unsubmitted. No core or price change; targeted review closure precedes direct local one-H200 submission.
+- in-progress — Local personal API snapshot2026-10-31T04:37:56Z verifies eight original identities, sixSucceeded/twoRunning; original decode logs reach3392/12456 and3668/11520 training cells. Supervisor1352257 and unique collector1468449 remain alive. New cleanup runs independently under the user's explicit request.
+- pending — Close reviewed diagnostic, use measured result to decide minimal source follow-up, finish original decode admission and L2 range gaps, then new inputs/actual position-priced schedule/routing review/cleanG/E. Existing77/77 and519/519 remain complete. Formal w01_q2 remainsG8/14 andE14/14,max5.36% exploratory.
 
 ## Item 2b PREFILL/L2 admission and parallel storage checkpoint — 2026-10-31
 

@@ -1,0 +1,64 @@
+{
+  "role": "PREFILL",
+  "method": "CUDA_EVENT",
+  "observations": 16,
+  "consumed": 16,
+  "not_consumed": 0,
+  "duration_fits": 11,
+  "count_fits": 0,
+  "calls": [
+    {
+      "name": "isolated_empty_manager_initialization",
+      "status": "PASS",
+      "elapsed_seconds": 0.0005592918023467064
+    },
+    {
+      "name": "input_norm_and_optional_stage_family",
+      "status": "PASS",
+      "elapsed_seconds": 6.477422431111336
+    },
+    {
+      "name": "mixed_layer_dense_mlp_family",
+      "status": "PASS",
+      "elapsed_seconds": 3.3865751959383488
+    },
+    {
+      "name": "shared_family_share_expert_up_proj",
+      "status": "PASS",
+      "elapsed_seconds": 0.3443140061572194
+    },
+    {
+      "name": "shared_family_share_expert_down_proj",
+      "status": "PASS",
+      "elapsed_seconds": 0.3524258299730718
+    },
+    {
+      "name": "shared_family_share_expert_act",
+      "status": "PASS",
+      "elapsed_seconds": 0.3375559556297958
+    },
+    {
+      "name": "nonlayer_post_attention_layernorm",
+      "status": "PASS",
+      "elapsed_seconds": 2.1401430242694914
+    },
+    {
+      "name": "nonlayer_step5_ffn_merge",
+      "status": "PASS",
+      "elapsed_seconds": 0.3507485706359148
+    }
+  ],
+  "errors": [],
+  "input_preserved": true,
+  "base_verdict": "selector_rejected",
+  "publication": false,
+  "routing_switch": false,
+  "full_manager_initialization_exercised": false,
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "versions": {
+    "pandas": "2.3.3",
+    "numpy": "2.2.6",
+    "scikit-learn": "1.7.2",
+    "scipy": "1.15.3"
+  }
+}

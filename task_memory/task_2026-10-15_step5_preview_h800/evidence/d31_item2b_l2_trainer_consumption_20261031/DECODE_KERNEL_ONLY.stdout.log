@@ -1,0 +1,808 @@
+WARNING 12:29:40 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+INFO 12:29:41 shared_prediction_model_manager.py:100] ExecutionTimePredictionModelManager running in DUMMY mode
+INFO 12:29:41 shared_prediction_model_manager.py:101] Skipping all ML model training and caching
+INFO 12:29:41 profiling_dataframe_loaders.py:103] Original linear ops data: 18 rows, 118 columns
+INFO 12:29:41 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:29:41 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 1
+INFO 12:29:41 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:29:41 profiling_dataframe_loaders.py:200] After filtering: 9 rows
+WARNING 12:29:41 prediction_family_trainers.py:1868] 
+WARNING 12:29:41 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:29:41 prediction_family_trainers.py:1868] 
+WARNING 12:29:41 prediction_family_trainers.py:1868]         Model 'input_layernorm' with hash 'ddd2a8ff' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:41 prediction_family_trainers.py:1868] 
+WARNING 12:29:41 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Model Name: input_layernorm
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Cache Hash: ddd2a8ff
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_layernorm_ddd2a8ff.pkl
+WARNING 12:29:41 prediction_family_trainers.py:1868]         
+WARNING 12:29:41 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 1
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:29:41 prediction_family_trainers.py:1868]         - Target Column: time_stats.input_layernorm.median
+WARNING 12:29:41 prediction_family_trainers.py:1868]         
+WARNING 12:29:41 prediction_family_trainers.py:1868] 
+WARNING 12:29:41 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:29:41 prediction_family_trainers.py:1868] 
+WARNING 12:29:41 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:29:41 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:29:41 prediction_family_trainers.py:1868] 
+WARNING 12:29:41 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:29:41 prediction_family_trainers.py:1868] 
+WARNING 12:29:41 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:29:41 prediction_family_trainers.py:1868]         
+INFO 12:29:41 prediction_family_trainers.py:1869] CACHE MISS: Training model 'input_layernorm' with hash 'ddd2a8ff' in real-time...
+INFO 12:29:43 prediction_family_trainers.py:1901] ✓ Trained model input_layernorm with MAPE 0.6340094640588441%
+INFO 12:29:43 prediction_model_registry.py:640] ✓ Saved trained model 'input_layernorm' to cache (hash: ddd2a8ff)
+INFO 12:29:43 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_layernorm_ddd2a8ff.pkl
+WARNING 12:29:43 prediction_family_trainers.py:1868] 
+WARNING 12:29:43 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:29:43 prediction_family_trainers.py:1868] 
+WARNING 12:29:43 prediction_family_trainers.py:1868]         Model 'input_layernorm_kernel_count' with hash 'a81c82da' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:43 prediction_family_trainers.py:1868] 
+WARNING 12:29:43 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Model Name: input_layernorm_kernel_count
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Cache Hash: a81c82da
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_layernorm_kernel_count_a81c82da.pkl
+WARNING 12:29:43 prediction_family_trainers.py:1868]         
+WARNING 12:29:43 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 1
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:29:43 prediction_family_trainers.py:1868]         - Target Column: time_stats.input_layernorm.kernel_count
+WARNING 12:29:43 prediction_family_trainers.py:1868]         
+WARNING 12:29:43 prediction_family_trainers.py:1868] 
+WARNING 12:29:43 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:29:43 prediction_family_trainers.py:1868] 
+WARNING 12:29:43 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:29:43 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:29:43 prediction_family_trainers.py:1868] 
+WARNING 12:29:43 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:29:43 prediction_family_trainers.py:1868] 
+WARNING 12:29:43 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:29:43 prediction_family_trainers.py:1868]         
+INFO 12:29:43 prediction_family_trainers.py:1869] CACHE MISS: Training model 'input_layernorm_kernel_count' with hash 'a81c82da' in real-time...
+INFO 12:29:45 prediction_family_trainers.py:1901] ✓ Trained model input_layernorm_kernel_count with MAPE 0.0%
+INFO 12:29:45 prediction_model_registry.py:640] ✓ Saved trained model 'input_layernorm_kernel_count' to cache (hash: a81c82da)
+INFO 12:29:45 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_layernorm_kernel_count_a81c82da.pkl
+WARNING 12:29:45 prediction_family_trainers.py:1868] 
+WARNING 12:29:45 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:29:45 prediction_family_trainers.py:1868] 
+WARNING 12:29:45 prediction_family_trainers.py:1868]         Model 'input_cast' with hash '6cd0c458' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:45 prediction_family_trainers.py:1868] 
+WARNING 12:29:45 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Model Name: input_cast
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Cache Hash: 6cd0c458
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_cast_6cd0c458.pkl
+WARNING 12:29:45 prediction_family_trainers.py:1868]         
+WARNING 12:29:45 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 1
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:29:45 prediction_family_trainers.py:1868]         - Target Column: time_stats.input_cast.median
+WARNING 12:29:45 prediction_family_trainers.py:1868]         
+WARNING 12:29:45 prediction_family_trainers.py:1868] 
+WARNING 12:29:45 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:29:45 prediction_family_trainers.py:1868] 
+WARNING 12:29:45 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:29:45 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:29:45 prediction_family_trainers.py:1868] 
+WARNING 12:29:45 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:29:45 prediction_family_trainers.py:1868] 
+WARNING 12:29:45 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:29:45 prediction_family_trainers.py:1868]         
+INFO 12:29:45 prediction_family_trainers.py:1869] CACHE MISS: Training model 'input_cast' with hash '6cd0c458' in real-time...
+INFO 12:29:47 prediction_family_trainers.py:1901] ✓ Trained model input_cast with MAPE 0.7639888113947475%
+INFO 12:29:48 prediction_model_registry.py:640] ✓ Saved trained model 'input_cast' to cache (hash: 6cd0c458)
+INFO 12:29:48 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_cast_6cd0c458.pkl
+WARNING 12:29:48 prediction_family_trainers.py:1868] 
+WARNING 12:29:48 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:29:48 prediction_family_trainers.py:1868] 
+WARNING 12:29:48 prediction_family_trainers.py:1868]         Model 'input_cast_kernel_count' with hash '1db76773' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:48 prediction_family_trainers.py:1868] 
+WARNING 12:29:48 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Model Name: input_cast_kernel_count
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Cache Hash: 1db76773
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_cast_kernel_count_1db76773.pkl
+WARNING 12:29:48 prediction_family_trainers.py:1868]         
+WARNING 12:29:48 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 1
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:29:48 prediction_family_trainers.py:1868]         - Target Column: time_stats.input_cast.kernel_count
+WARNING 12:29:48 prediction_family_trainers.py:1868]         
+WARNING 12:29:48 prediction_family_trainers.py:1868] 
+WARNING 12:29:48 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:29:48 prediction_family_trainers.py:1868] 
+WARNING 12:29:48 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:29:48 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:29:48 prediction_family_trainers.py:1868] 
+WARNING 12:29:48 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:29:48 prediction_family_trainers.py:1868] 
+WARNING 12:29:48 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:29:48 prediction_family_trainers.py:1868]         
+INFO 12:29:48 prediction_family_trainers.py:1869] CACHE MISS: Training model 'input_cast_kernel_count' with hash '1db76773' in real-time...
+INFO 12:29:50 prediction_family_trainers.py:1901] ✓ Trained model input_cast_kernel_count with MAPE 0.0%
+INFO 12:29:50 prediction_model_registry.py:640] ✓ Saved trained model 'input_cast_kernel_count' to cache (hash: 1db76773)
+INFO 12:29:50 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_cast_kernel_count_1db76773.pkl
+WARNING 12:29:50 prediction_family_trainers.py:1868] 
+WARNING 12:29:50 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:29:50 prediction_family_trainers.py:1868] 
+WARNING 12:29:50 prediction_family_trainers.py:1868]         Model 'final_residual' with hash '7d028059' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:50 prediction_family_trainers.py:1868] 
+WARNING 12:29:50 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Model Name: final_residual
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Cache Hash: 7d028059
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/final_residual_7d028059.pkl
+WARNING 12:29:50 prediction_family_trainers.py:1868]         
+WARNING 12:29:50 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 1
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:29:50 prediction_family_trainers.py:1868]         - Target Column: time_stats.final_residual.median
+WARNING 12:29:50 prediction_family_trainers.py:1868]         
+WARNING 12:29:50 prediction_family_trainers.py:1868] 
+WARNING 12:29:50 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:29:50 prediction_family_trainers.py:1868] 
+WARNING 12:29:50 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:29:50 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:29:50 prediction_family_trainers.py:1868] 
+WARNING 12:29:50 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:29:50 prediction_family_trainers.py:1868] 
+WARNING 12:29:50 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:29:50 prediction_family_trainers.py:1868]         
+INFO 12:29:50 prediction_family_trainers.py:1869] CACHE MISS: Training model 'final_residual' with hash '7d028059' in real-time...
+INFO 12:29:52 prediction_family_trainers.py:1901] ✓ Trained model final_residual with MAPE 1.3621705001825717%
+INFO 12:29:52 prediction_model_registry.py:640] ✓ Saved trained model 'final_residual' to cache (hash: 7d028059)
+INFO 12:29:52 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/final_residual_7d028059.pkl
+WARNING 12:29:52 prediction_family_trainers.py:1868] 
+WARNING 12:29:52 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:29:52 prediction_family_trainers.py:1868] 
+WARNING 12:29:52 prediction_family_trainers.py:1868]         Model 'final_residual_kernel_count' with hash '67a53f5d' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:52 prediction_family_trainers.py:1868] 
+WARNING 12:29:52 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Model Name: final_residual_kernel_count
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Cache Hash: 67a53f5d
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/final_residual_kernel_count_67a53f5d.pkl
+WARNING 12:29:52 prediction_family_trainers.py:1868]         
+WARNING 12:29:52 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 1
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:29:52 prediction_family_trainers.py:1868]         - Target Column: time_stats.final_residual.kernel_count
+WARNING 12:29:52 prediction_family_trainers.py:1868]         
+WARNING 12:29:52 prediction_family_trainers.py:1868] 
+WARNING 12:29:52 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:29:52 prediction_family_trainers.py:1868] 
+WARNING 12:29:52 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:29:52 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:29:52 prediction_family_trainers.py:1868] 
+WARNING 12:29:52 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:29:52 prediction_family_trainers.py:1868] 
+WARNING 12:29:52 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:29:52 prediction_family_trainers.py:1868]         
+INFO 12:29:52 prediction_family_trainers.py:1869] CACHE MISS: Training model 'final_residual_kernel_count' with hash '67a53f5d' in real-time...
+INFO 12:29:54 prediction_family_trainers.py:1901] ✓ Trained model final_residual_kernel_count with MAPE 0.0%
+INFO 12:29:54 prediction_model_registry.py:640] ✓ Saved trained model 'final_residual_kernel_count' to cache (hash: 67a53f5d)
+INFO 12:29:54 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/final_residual_kernel_count_67a53f5d.pkl
+INFO 12:29:54 prediction_family_trainers.py:636] Loading MLP data for decode from: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+INFO 12:29:54 profiling_dataframe_loaders.py:103] Original linear ops data: 18 rows, 118 columns
+INFO 12:29:55 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:29:55 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 8
+INFO 12:29:55 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:29:55 profiling_dataframe_loaders.py:200] After filtering: 9 rows
+INFO 12:29:55 prediction_family_trainers.py:648] Loaded 9 rows for MLP training
+WARNING 12:29:55 prediction_family_trainers.py:1868] 
+WARNING 12:29:55 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:29:55 prediction_family_trainers.py:1868] 
+WARNING 12:29:55 prediction_family_trainers.py:1868]         Model 'mlp_up_proj' with hash 'c0d8d384' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:55 prediction_family_trainers.py:1868] 
+WARNING 12:29:55 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Model Name: mlp_up_proj
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Cache Hash: c0d8d384
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_up_proj_c0d8d384.pkl
+WARNING 12:29:55 prediction_family_trainers.py:1868]         
+WARNING 12:29:55 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:29:55 prediction_family_trainers.py:1868]         - Target Column: time_stats.mlp_up_proj.median
+WARNING 12:29:55 prediction_family_trainers.py:1868]         
+WARNING 12:29:55 prediction_family_trainers.py:1868] 
+WARNING 12:29:55 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:29:55 prediction_family_trainers.py:1868] 
+WARNING 12:29:55 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:29:55 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:29:55 prediction_family_trainers.py:1868] 
+WARNING 12:29:55 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:29:55 prediction_family_trainers.py:1868] 
+WARNING 12:29:55 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:29:55 prediction_family_trainers.py:1868]         
+INFO 12:29:55 prediction_family_trainers.py:1869] CACHE MISS: Training model 'mlp_up_proj' with hash 'c0d8d384' in real-time...
+INFO 12:29:57 prediction_family_trainers.py:1901] ✓ Trained model mlp_up_proj with MAPE 0.3330101011506655%
+INFO 12:29:57 prediction_model_registry.py:640] ✓ Saved trained model 'mlp_up_proj' to cache (hash: c0d8d384)
+INFO 12:29:57 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_up_proj_c0d8d384.pkl
+WARNING 12:29:57 prediction_family_trainers.py:1868] 
+WARNING 12:29:57 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:29:57 prediction_family_trainers.py:1868] 
+WARNING 12:29:57 prediction_family_trainers.py:1868]         Model 'mlp_up_proj_kernel_count' with hash '75f40e59' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:57 prediction_family_trainers.py:1868] 
+WARNING 12:29:57 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Model Name: mlp_up_proj_kernel_count
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Cache Hash: 75f40e59
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_up_proj_kernel_count_75f40e59.pkl
+WARNING 12:29:57 prediction_family_trainers.py:1868]         
+WARNING 12:29:57 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:29:57 prediction_family_trainers.py:1868]         - Target Column: time_stats.mlp_up_proj.kernel_count
+WARNING 12:29:57 prediction_family_trainers.py:1868]         
+WARNING 12:29:57 prediction_family_trainers.py:1868] 
+WARNING 12:29:57 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:29:57 prediction_family_trainers.py:1868] 
+WARNING 12:29:57 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:29:57 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:29:57 prediction_family_trainers.py:1868] 
+WARNING 12:29:57 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:29:57 prediction_family_trainers.py:1868] 
+WARNING 12:29:57 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:29:57 prediction_family_trainers.py:1868]         
+INFO 12:29:57 prediction_family_trainers.py:1869] CACHE MISS: Training model 'mlp_up_proj_kernel_count' with hash '75f40e59' in real-time...
+INFO 12:29:59 prediction_family_trainers.py:1901] ✓ Trained model mlp_up_proj_kernel_count with MAPE 0.0%
+INFO 12:29:59 prediction_model_registry.py:640] ✓ Saved trained model 'mlp_up_proj_kernel_count' to cache (hash: 75f40e59)
+INFO 12:29:59 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_up_proj_kernel_count_75f40e59.pkl
+INFO 12:29:59 prediction_family_trainers.py:695] Trained mlp_up_proj for decode
+WARNING 12:29:59 prediction_family_trainers.py:1868] 
+WARNING 12:29:59 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:29:59 prediction_family_trainers.py:1868] 
+WARNING 12:29:59 prediction_family_trainers.py:1868]         Model 'mlp_down_proj' with hash '531695e9' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:59 prediction_family_trainers.py:1868] 
+WARNING 12:29:59 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Model Name: mlp_down_proj
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Cache Hash: 531695e9
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_down_proj_531695e9.pkl
+WARNING 12:29:59 prediction_family_trainers.py:1868]         
+WARNING 12:29:59 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:29:59 prediction_family_trainers.py:1868]         - Target Column: time_stats.mlp_down_proj.median
+WARNING 12:29:59 prediction_family_trainers.py:1868]         
+WARNING 12:29:59 prediction_family_trainers.py:1868] 
+WARNING 12:29:59 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:29:59 prediction_family_trainers.py:1868] 
+WARNING 12:29:59 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:29:59 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:29:59 prediction_family_trainers.py:1868] 
+WARNING 12:29:59 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:29:59 prediction_family_trainers.py:1868] 
+WARNING 12:29:59 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:29:59 prediction_family_trainers.py:1868]         
+INFO 12:29:59 prediction_family_trainers.py:1869] CACHE MISS: Training model 'mlp_down_proj' with hash '531695e9' in real-time...
+INFO 12:30:01 prediction_family_trainers.py:1901] ✓ Trained model mlp_down_proj with MAPE 0.7913460878481066%
+INFO 12:30:01 prediction_model_registry.py:640] ✓ Saved trained model 'mlp_down_proj' to cache (hash: 531695e9)
+INFO 12:30:01 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_down_proj_531695e9.pkl
+WARNING 12:30:01 prediction_family_trainers.py:1868] 
+WARNING 12:30:01 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:01 prediction_family_trainers.py:1868] 
+WARNING 12:30:01 prediction_family_trainers.py:1868]         Model 'mlp_down_proj_kernel_count' with hash 'e1aacd4d' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:01 prediction_family_trainers.py:1868] 
+WARNING 12:30:01 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Model Name: mlp_down_proj_kernel_count
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Cache Hash: e1aacd4d
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_down_proj_kernel_count_e1aacd4d.pkl
+WARNING 12:30:01 prediction_family_trainers.py:1868]         
+WARNING 12:30:01 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:01 prediction_family_trainers.py:1868]         - Target Column: time_stats.mlp_down_proj.kernel_count
+WARNING 12:30:01 prediction_family_trainers.py:1868]         
+WARNING 12:30:01 prediction_family_trainers.py:1868] 
+WARNING 12:30:01 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:01 prediction_family_trainers.py:1868] 
+WARNING 12:30:01 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:01 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:01 prediction_family_trainers.py:1868] 
+WARNING 12:30:01 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:01 prediction_family_trainers.py:1868] 
+WARNING 12:30:01 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:01 prediction_family_trainers.py:1868]         
+INFO 12:30:01 prediction_family_trainers.py:1869] CACHE MISS: Training model 'mlp_down_proj_kernel_count' with hash 'e1aacd4d' in real-time...
+INFO 12:30:03 prediction_family_trainers.py:1901] ✓ Trained model mlp_down_proj_kernel_count with MAPE 0.0%
+INFO 12:30:03 prediction_model_registry.py:640] ✓ Saved trained model 'mlp_down_proj_kernel_count' to cache (hash: e1aacd4d)
+INFO 12:30:03 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_down_proj_kernel_count_e1aacd4d.pkl
+INFO 12:30:03 prediction_family_trainers.py:695] Trained mlp_down_proj for decode
+WARNING 12:30:03 prediction_family_trainers.py:1868] 
+WARNING 12:30:03 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:03 prediction_family_trainers.py:1868] 
+WARNING 12:30:03 prediction_family_trainers.py:1868]         Model 'mlp_act' with hash '2ad0f7fa' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:03 prediction_family_trainers.py:1868] 
+WARNING 12:30:03 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Model Name: mlp_act
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Cache Hash: 2ad0f7fa
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_act_2ad0f7fa.pkl
+WARNING 12:30:03 prediction_family_trainers.py:1868]         
+WARNING 12:30:03 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:03 prediction_family_trainers.py:1868]         - Target Column: time_stats.mlp_act.median
+WARNING 12:30:03 prediction_family_trainers.py:1868]         
+WARNING 12:30:03 prediction_family_trainers.py:1868] 
+WARNING 12:30:03 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:03 prediction_family_trainers.py:1868] 
+WARNING 12:30:03 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:03 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:03 prediction_family_trainers.py:1868] 
+WARNING 12:30:03 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:03 prediction_family_trainers.py:1868] 
+WARNING 12:30:03 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:03 prediction_family_trainers.py:1868]         
+INFO 12:30:03 prediction_family_trainers.py:1869] CACHE MISS: Training model 'mlp_act' with hash '2ad0f7fa' in real-time...
+INFO 12:30:05 prediction_family_trainers.py:1901] ✓ Trained model mlp_act with MAPE 1.048479312655015%
+INFO 12:30:05 prediction_model_registry.py:640] ✓ Saved trained model 'mlp_act' to cache (hash: 2ad0f7fa)
+INFO 12:30:05 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_act_2ad0f7fa.pkl
+WARNING 12:30:05 prediction_family_trainers.py:1868] 
+WARNING 12:30:05 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:05 prediction_family_trainers.py:1868] 
+WARNING 12:30:05 prediction_family_trainers.py:1868]         Model 'mlp_act_kernel_count' with hash 'a3137916' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:05 prediction_family_trainers.py:1868] 
+WARNING 12:30:05 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Model Name: mlp_act_kernel_count
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Cache Hash: a3137916
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_act_kernel_count_a3137916.pkl
+WARNING 12:30:05 prediction_family_trainers.py:1868]         
+WARNING 12:30:05 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:05 prediction_family_trainers.py:1868]         - Target Column: time_stats.mlp_act.kernel_count
+WARNING 12:30:05 prediction_family_trainers.py:1868]         
+WARNING 12:30:05 prediction_family_trainers.py:1868] 
+WARNING 12:30:05 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:05 prediction_family_trainers.py:1868] 
+WARNING 12:30:05 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:05 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:05 prediction_family_trainers.py:1868] 
+WARNING 12:30:05 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:05 prediction_family_trainers.py:1868] 
+WARNING 12:30:05 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:05 prediction_family_trainers.py:1868]         
+INFO 12:30:05 prediction_family_trainers.py:1869] CACHE MISS: Training model 'mlp_act_kernel_count' with hash 'a3137916' in real-time...
+INFO 12:30:07 prediction_family_trainers.py:1901] ✓ Trained model mlp_act_kernel_count with MAPE 0.0%
+INFO 12:30:07 prediction_model_registry.py:640] ✓ Saved trained model 'mlp_act_kernel_count' to cache (hash: a3137916)
+INFO 12:30:07 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_act_kernel_count_a3137916.pkl
+INFO 12:30:07 prediction_family_trainers.py:695] Trained mlp_act for decode
+INFO 12:30:07 profiling_dataframe_loaders.py:103] Original linear ops data: 18 rows, 118 columns
+INFO 12:30:07 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:30:07 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 8
+INFO 12:30:07 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:30:07 profiling_dataframe_loaders.py:200] After filtering: 9 rows
+WARNING 12:30:07 prediction_family_trainers.py:1868] 
+WARNING 12:30:07 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:07 prediction_family_trainers.py:1868] 
+WARNING 12:30:07 prediction_family_trainers.py:1868]         Model 'share_expert_up_proj' with hash '5ace325b' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:07 prediction_family_trainers.py:1868] 
+WARNING 12:30:07 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Model Name: share_expert_up_proj
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Cache Hash: 5ace325b
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_up_proj_5ace325b.pkl
+WARNING 12:30:07 prediction_family_trainers.py:1868]         
+WARNING 12:30:07 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:07 prediction_family_trainers.py:1868]         - Target Column: time_stats.share_expert_up_proj.median
+WARNING 12:30:07 prediction_family_trainers.py:1868]         
+WARNING 12:30:07 prediction_family_trainers.py:1868] 
+WARNING 12:30:07 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:07 prediction_family_trainers.py:1868] 
+WARNING 12:30:07 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:07 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:07 prediction_family_trainers.py:1868] 
+WARNING 12:30:07 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:07 prediction_family_trainers.py:1868] 
+WARNING 12:30:07 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:07 prediction_family_trainers.py:1868]         
+INFO 12:30:07 prediction_family_trainers.py:1869] CACHE MISS: Training model 'share_expert_up_proj' with hash '5ace325b' in real-time...
+INFO 12:30:09 prediction_family_trainers.py:1901] ✓ Trained model share_expert_up_proj with MAPE 0.9889001757489587%
+INFO 12:30:09 prediction_model_registry.py:640] ✓ Saved trained model 'share_expert_up_proj' to cache (hash: 5ace325b)
+INFO 12:30:09 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_up_proj_5ace325b.pkl
+WARNING 12:30:09 prediction_family_trainers.py:1868] 
+WARNING 12:30:09 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:09 prediction_family_trainers.py:1868] 
+WARNING 12:30:09 prediction_family_trainers.py:1868]         Model 'share_expert_up_proj_kernel_count' with hash '2c3845d6' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:09 prediction_family_trainers.py:1868] 
+WARNING 12:30:09 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Model Name: share_expert_up_proj_kernel_count
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Cache Hash: 2c3845d6
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_up_proj_kernel_count_2c3845d6.pkl
+WARNING 12:30:09 prediction_family_trainers.py:1868]         
+WARNING 12:30:09 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:09 prediction_family_trainers.py:1868]         - Target Column: time_stats.share_expert_up_proj.kernel_count
+WARNING 12:30:09 prediction_family_trainers.py:1868]         
+WARNING 12:30:09 prediction_family_trainers.py:1868] 
+WARNING 12:30:09 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:09 prediction_family_trainers.py:1868] 
+WARNING 12:30:09 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:09 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:09 prediction_family_trainers.py:1868] 
+WARNING 12:30:09 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:09 prediction_family_trainers.py:1868] 
+WARNING 12:30:09 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:09 prediction_family_trainers.py:1868]         
+INFO 12:30:09 prediction_family_trainers.py:1869] CACHE MISS: Training model 'share_expert_up_proj_kernel_count' with hash '2c3845d6' in real-time...
+INFO 12:30:11 prediction_family_trainers.py:1901] ✓ Trained model share_expert_up_proj_kernel_count with MAPE 0.0%
+INFO 12:30:11 prediction_model_registry.py:640] ✓ Saved trained model 'share_expert_up_proj_kernel_count' to cache (hash: 2c3845d6)
+INFO 12:30:11 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_up_proj_kernel_count_2c3845d6.pkl
+WARNING 12:30:12 prediction_family_trainers.py:1868] 
+WARNING 12:30:12 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:12 prediction_family_trainers.py:1868] 
+WARNING 12:30:12 prediction_family_trainers.py:1868]         Model 'share_expert_down_proj' with hash 'c1490d2c' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:12 prediction_family_trainers.py:1868] 
+WARNING 12:30:12 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Model Name: share_expert_down_proj
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Cache Hash: c1490d2c
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_down_proj_c1490d2c.pkl
+WARNING 12:30:12 prediction_family_trainers.py:1868]         
+WARNING 12:30:12 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:12 prediction_family_trainers.py:1868]         - Target Column: time_stats.share_expert_down_proj.median
+WARNING 12:30:12 prediction_family_trainers.py:1868]         
+WARNING 12:30:12 prediction_family_trainers.py:1868] 
+WARNING 12:30:12 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:12 prediction_family_trainers.py:1868] 
+WARNING 12:30:12 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:12 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:12 prediction_family_trainers.py:1868] 
+WARNING 12:30:12 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:12 prediction_family_trainers.py:1868] 
+WARNING 12:30:12 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:12 prediction_family_trainers.py:1868]         
+INFO 12:30:12 prediction_family_trainers.py:1869] CACHE MISS: Training model 'share_expert_down_proj' with hash 'c1490d2c' in real-time...
+INFO 12:30:13 prediction_family_trainers.py:1901] ✓ Trained model share_expert_down_proj with MAPE 0.38457611787167767%
+INFO 12:30:14 prediction_model_registry.py:640] ✓ Saved trained model 'share_expert_down_proj' to cache (hash: c1490d2c)
+INFO 12:30:14 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_down_proj_c1490d2c.pkl
+WARNING 12:30:14 prediction_family_trainers.py:1868] 
+WARNING 12:30:14 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:14 prediction_family_trainers.py:1868] 
+WARNING 12:30:14 prediction_family_trainers.py:1868]         Model 'share_expert_down_proj_kernel_count' with hash '3a9828b5' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:14 prediction_family_trainers.py:1868] 
+WARNING 12:30:14 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Model Name: share_expert_down_proj_kernel_count
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Cache Hash: 3a9828b5
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_down_proj_kernel_count_3a9828b5.pkl
+WARNING 12:30:14 prediction_family_trainers.py:1868]         
+WARNING 12:30:14 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:14 prediction_family_trainers.py:1868]         - Target Column: time_stats.share_expert_down_proj.kernel_count
+WARNING 12:30:14 prediction_family_trainers.py:1868]         
+WARNING 12:30:14 prediction_family_trainers.py:1868] 
+WARNING 12:30:14 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:14 prediction_family_trainers.py:1868] 
+WARNING 12:30:14 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:14 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:14 prediction_family_trainers.py:1868] 
+WARNING 12:30:14 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:14 prediction_family_trainers.py:1868] 
+WARNING 12:30:14 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:14 prediction_family_trainers.py:1868]         
+INFO 12:30:14 prediction_family_trainers.py:1869] CACHE MISS: Training model 'share_expert_down_proj_kernel_count' with hash '3a9828b5' in real-time...
+INFO 12:30:16 prediction_family_trainers.py:1901] ✓ Trained model share_expert_down_proj_kernel_count with MAPE 0.0%
+INFO 12:30:16 prediction_model_registry.py:640] ✓ Saved trained model 'share_expert_down_proj_kernel_count' to cache (hash: 3a9828b5)
+INFO 12:30:16 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_down_proj_kernel_count_3a9828b5.pkl
+WARNING 12:30:16 prediction_family_trainers.py:1868] 
+WARNING 12:30:16 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:16 prediction_family_trainers.py:1868] 
+WARNING 12:30:16 prediction_family_trainers.py:1868]         Model 'share_expert_act' with hash '1bb7d01c' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:16 prediction_family_trainers.py:1868] 
+WARNING 12:30:16 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Model Name: share_expert_act
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Cache Hash: 1bb7d01c
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_act_1bb7d01c.pkl
+WARNING 12:30:16 prediction_family_trainers.py:1868]         
+WARNING 12:30:16 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:16 prediction_family_trainers.py:1868]         - Target Column: time_stats.share_expert_act.median
+WARNING 12:30:16 prediction_family_trainers.py:1868]         
+WARNING 12:30:16 prediction_family_trainers.py:1868] 
+WARNING 12:30:16 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:16 prediction_family_trainers.py:1868] 
+WARNING 12:30:16 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:16 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:16 prediction_family_trainers.py:1868] 
+WARNING 12:30:16 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:16 prediction_family_trainers.py:1868] 
+WARNING 12:30:16 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:16 prediction_family_trainers.py:1868]         
+INFO 12:30:16 prediction_family_trainers.py:1869] CACHE MISS: Training model 'share_expert_act' with hash '1bb7d01c' in real-time...
+INFO 12:30:18 prediction_family_trainers.py:1901] ✓ Trained model share_expert_act with MAPE 2.0380952380948982%
+INFO 12:30:18 prediction_model_registry.py:640] ✓ Saved trained model 'share_expert_act' to cache (hash: 1bb7d01c)
+INFO 12:30:18 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_act_1bb7d01c.pkl
+WARNING 12:30:18 prediction_family_trainers.py:1868] 
+WARNING 12:30:18 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:18 prediction_family_trainers.py:1868] 
+WARNING 12:30:18 prediction_family_trainers.py:1868]         Model 'share_expert_act_kernel_count' with hash '5909608e' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:18 prediction_family_trainers.py:1868] 
+WARNING 12:30:18 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Model Name: share_expert_act_kernel_count
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Cache Hash: 5909608e
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_act_kernel_count_5909608e.pkl
+WARNING 12:30:18 prediction_family_trainers.py:1868]         
+WARNING 12:30:18 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 8
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:18 prediction_family_trainers.py:1868]         - Target Column: time_stats.share_expert_act.kernel_count
+WARNING 12:30:18 prediction_family_trainers.py:1868]         
+WARNING 12:30:18 prediction_family_trainers.py:1868] 
+WARNING 12:30:18 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:18 prediction_family_trainers.py:1868] 
+WARNING 12:30:18 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:18 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:18 prediction_family_trainers.py:1868] 
+WARNING 12:30:18 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:18 prediction_family_trainers.py:1868] 
+WARNING 12:30:18 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:18 prediction_family_trainers.py:1868]         
+INFO 12:30:18 prediction_family_trainers.py:1869] CACHE MISS: Training model 'share_expert_act_kernel_count' with hash '5909608e' in real-time...
+INFO 12:30:20 prediction_family_trainers.py:1901] ✓ Trained model share_expert_act_kernel_count with MAPE 0.0%
+INFO 12:30:20 prediction_model_registry.py:640] ✓ Saved trained model 'share_expert_act_kernel_count' to cache (hash: 5909608e)
+INFO 12:30:20 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_act_kernel_count_5909608e.pkl
+INFO 12:30:20 profiling_dataframe_loaders.py:103] Original linear ops data: 18 rows, 118 columns
+INFO 12:30:20 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:30:20 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 1
+INFO 12:30:20 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:30:20 profiling_dataframe_loaders.py:200] After filtering: 9 rows
+WARNING 12:30:20 prediction_family_trainers.py:1868] 
+WARNING 12:30:20 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:20 prediction_family_trainers.py:1868] 
+WARNING 12:30:20 prediction_family_trainers.py:1868]         Model 'post_attention_layernorm' with hash 'b10f7545' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:20 prediction_family_trainers.py:1868] 
+WARNING 12:30:20 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Model Name: post_attention_layernorm
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Cache Hash: b10f7545
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/post_attention_layernorm_b10f7545.pkl
+WARNING 12:30:20 prediction_family_trainers.py:1868]         
+WARNING 12:30:20 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 1
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:20 prediction_family_trainers.py:1868]         - Target Column: time_stats.post_attention_layernorm.median
+WARNING 12:30:20 prediction_family_trainers.py:1868]         
+WARNING 12:30:20 prediction_family_trainers.py:1868] 
+WARNING 12:30:20 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:20 prediction_family_trainers.py:1868] 
+WARNING 12:30:20 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:20 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:20 prediction_family_trainers.py:1868] 
+WARNING 12:30:20 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:20 prediction_family_trainers.py:1868] 
+WARNING 12:30:20 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:20 prediction_family_trainers.py:1868]         
+INFO 12:30:20 prediction_family_trainers.py:1869] CACHE MISS: Training model 'post_attention_layernorm' with hash 'b10f7545' in real-time...
+INFO 12:30:22 prediction_family_trainers.py:1901] ✓ Trained model post_attention_layernorm with MAPE 0.7296684894053855%
+INFO 12:30:22 prediction_model_registry.py:640] ✓ Saved trained model 'post_attention_layernorm' to cache (hash: b10f7545)
+INFO 12:30:22 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/post_attention_layernorm_b10f7545.pkl
+WARNING 12:30:22 prediction_family_trainers.py:1868] 
+WARNING 12:30:22 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:22 prediction_family_trainers.py:1868] 
+WARNING 12:30:22 prediction_family_trainers.py:1868]         Model 'post_attention_layernorm_kernel_count' with hash 'de174f61' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:22 prediction_family_trainers.py:1868] 
+WARNING 12:30:22 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Model Name: post_attention_layernorm_kernel_count
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Cache Hash: de174f61
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/post_attention_layernorm_kernel_count_de174f61.pkl
+WARNING 12:30:22 prediction_family_trainers.py:1868]         
+WARNING 12:30:22 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 1
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:22 prediction_family_trainers.py:1868]         - Target Column: time_stats.post_attention_layernorm.kernel_count
+WARNING 12:30:22 prediction_family_trainers.py:1868]         
+WARNING 12:30:22 prediction_family_trainers.py:1868] 
+WARNING 12:30:22 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:22 prediction_family_trainers.py:1868] 
+WARNING 12:30:22 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:22 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:22 prediction_family_trainers.py:1868] 
+WARNING 12:30:22 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:22 prediction_family_trainers.py:1868] 
+WARNING 12:30:22 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:22 prediction_family_trainers.py:1868]         
+INFO 12:30:22 prediction_family_trainers.py:1869] CACHE MISS: Training model 'post_attention_layernorm_kernel_count' with hash 'de174f61' in real-time...
+INFO 12:30:24 prediction_family_trainers.py:1901] ✓ Trained model post_attention_layernorm_kernel_count with MAPE 0.0%
+INFO 12:30:24 prediction_model_registry.py:640] ✓ Saved trained model 'post_attention_layernorm_kernel_count' to cache (hash: de174f61)
+INFO 12:30:24 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/post_attention_layernorm_kernel_count_de174f61.pkl
+WARNING 12:30:24 prediction_family_trainers.py:1868] 
+WARNING 12:30:24 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:24 prediction_family_trainers.py:1868] 
+WARNING 12:30:24 prediction_family_trainers.py:1868]         Model 'step5_ffn_merge' with hash 'a16b0698' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:24 prediction_family_trainers.py:1868] 
+WARNING 12:30:24 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Model Name: step5_ffn_merge
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Cache Hash: a16b0698
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/step5_ffn_merge_a16b0698.pkl
+WARNING 12:30:24 prediction_family_trainers.py:1868]         
+WARNING 12:30:24 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 1
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:24 prediction_family_trainers.py:1868]         - Target Column: time_stats.step5_ffn_merge.median
+WARNING 12:30:24 prediction_family_trainers.py:1868]         
+WARNING 12:30:24 prediction_family_trainers.py:1868] 
+WARNING 12:30:24 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:24 prediction_family_trainers.py:1868] 
+WARNING 12:30:24 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:24 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:24 prediction_family_trainers.py:1868] 
+WARNING 12:30:24 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:24 prediction_family_trainers.py:1868] 
+WARNING 12:30:24 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:24 prediction_family_trainers.py:1868]         
+INFO 12:30:24 prediction_family_trainers.py:1869] CACHE MISS: Training model 'step5_ffn_merge' with hash 'a16b0698' in real-time...
+INFO 12:30:26 prediction_family_trainers.py:1901] ✓ Trained model step5_ffn_merge with MAPE 1.8212936783405986%
+INFO 12:30:26 prediction_model_registry.py:640] ✓ Saved trained model 'step5_ffn_merge' to cache (hash: a16b0698)
+INFO 12:30:26 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/step5_ffn_merge_a16b0698.pkl
+WARNING 12:30:27 prediction_family_trainers.py:1868] 
+WARNING 12:30:27 prediction_family_trainers.py:1868]         ❌ MODEL CACHE MISS ERROR ❌
+WARNING 12:30:27 prediction_family_trainers.py:1868] 
+WARNING 12:30:27 prediction_family_trainers.py:1868]         Model 'step5_ffn_merge_kernel_count' with hash 'dedc74ee' not found in cache directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:27 prediction_family_trainers.py:1868] 
+WARNING 12:30:27 prediction_family_trainers.py:1868]         Configuration Details:
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Model Name: step5_ffn_merge_kernel_count
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Cache Hash: dedc74ee
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Cache Directory: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Expected Cache File: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/step5_ffn_merge_kernel_count_dedc74ee.pkl
+WARNING 12:30:27 prediction_family_trainers.py:1868]         
+WARNING 12:30:27 prediction_family_trainers.py:1868]         Training Context:
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Cluster Type: decode
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Device: h200
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Model Name: stepfun-ai/Step-5-Preview
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Tensor Parallel Size: 1
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Expert Parallel Size: N/A
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Input File: /data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Feature Columns: ['num_tokens']
+WARNING 12:30:27 prediction_family_trainers.py:1868]         - Target Column: time_stats.step5_ffn_merge.kernel_count
+WARNING 12:30:27 prediction_family_trainers.py:1868]         
+WARNING 12:30:27 prediction_family_trainers.py:1868] 
+WARNING 12:30:27 prediction_family_trainers.py:1868]         ⚠️  REQUIRED ACTION ⚠️
+WARNING 12:30:27 prediction_family_trainers.py:1868] 
+WARNING 12:30:27 prediction_family_trainers.py:1868]         This error indicates that the required model has not been pre-trained.
+WARNING 12:30:27 prediction_family_trainers.py:1868]         Please follow the complete workflow:
+WARNING 12:30:27 prediction_family_trainers.py:1868] 
+WARNING 12:30:27 prediction_family_trainers.py:1868]         ============================================================
+WARNING 12:30:27 prediction_family_trainers.py:1868] 
+WARNING 12:30:27 prediction_family_trainers.py:1868]         NOTE: Real-time training is TEMPORARILY ENABLED for cache generation.
+WARNING 12:30:27 prediction_family_trainers.py:1868]         
+INFO 12:30:27 prediction_family_trainers.py:1869] CACHE MISS: Training model 'step5_ffn_merge_kernel_count' with hash 'dedc74ee' in real-time...
+INFO 12:30:28 prediction_family_trainers.py:1901] ✓ Trained model step5_ffn_merge_kernel_count with MAPE 0.0%
+INFO 12:30:29 prediction_model_registry.py:640] ✓ Saved trained model 'step5_ffn_merge_kernel_count' to cache (hash: dedc74ee)
+INFO 12:30:29 prediction_model_registry.py:641]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/step5_ffn_merge_kernel_count_dedc74ee.pkl
+{
+  "role": "DECODE",
+  "method": "KERNEL_ONLY",
+  "observations": 68,
+  "consumed": 68,
+  "not_consumed": 0,
+  "duration_fits": 11,
+  "count_fits": 11,
+  "base_verdict": "selector_rejected"
+}

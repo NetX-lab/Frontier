@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/consume_l2.py", line 203, in main
+    step5_operator_training_rows('input_layernorm', mixed, context, method)
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/step5.py", line 678, in step5_operator_training_rows
+    raise ValueError(f"Step {operator_name} mixes incompatible source identity {name}")
+ValueError: Step input_layernorm mixes incompatible source identity runtime_stack_signature

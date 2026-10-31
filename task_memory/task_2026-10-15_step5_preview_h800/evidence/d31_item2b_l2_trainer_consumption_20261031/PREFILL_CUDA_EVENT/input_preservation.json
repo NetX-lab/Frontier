@@ -1,0 +1,29 @@
+{
+  "before": {
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/prefill/linear_op.csv": "dd6ee03e7d0ed26a6c66a016dc88668ca40f95b627395ff343b77a37e7e50c4d",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv": "030cb0318035c3d3dade8f43c0460e78e5d192036bab05c3f2bc0ca57ad3b950",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/selection.json": "11bfcc8e9c0ccc516deabe5bbcb1ddb6197b746ee7ecc76ee155e21e87b6f7be",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observations.json": "ffbf8b0979b21f141ded09005230a990dd7f9966393c0c1320f28809f2d37d93",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observed_source_widths.json": "ec60fd97867512c4686eb4648db817ab082c149b169695c8bc7e8258974b6b59",
+    "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv": "36c995c95cc2b3b79b8c41fdd25c3144542454bf8156927f4b731ef22fbf2db2",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/prediction_family_trainers.py": "09c45d5152758f29486c05ad37eacbbed2f8259a19db451b521b9cbe34727f5e",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/profiling_dataframe_loaders.py": "5554c39e3c36ede165c2c3b18493ac6b92e8027ec80e4673a3267df338af8488",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/step5.py": "2bbcf73aec9672eddf21c7f227c3139b70a6be9dbc434a548d6becb5fb0cc498",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/shared_prediction_model_manager.py": "133d18580655cc2c7f834ea47939c078b2969ca665a2744aea608d91225a3714",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/prediction_model_registry.py": "f1eaedb9a1d27c7f9d7505a6961f8000ff195248d0ac73305d083ea51cd4ddb0"
+  },
+  "after": {
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/prefill/linear_op.csv": "dd6ee03e7d0ed26a6c66a016dc88668ca40f95b627395ff343b77a37e7e50c4d",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv": "030cb0318035c3d3dade8f43c0460e78e5d192036bab05c3f2bc0ca57ad3b950",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/selection.json": "11bfcc8e9c0ccc516deabe5bbcb1ddb6197b746ee7ecc76ee155e21e87b6f7be",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observations.json": "ffbf8b0979b21f141ded09005230a990dd7f9966393c0c1320f28809f2d37d93",
+    "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/observed_source_widths.json": "ec60fd97867512c4686eb4648db817ab082c149b169695c8bc7e8258974b6b59",
+    "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv": "36c995c95cc2b3b79b8c41fdd25c3144542454bf8156927f4b731ef22fbf2db2",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/prediction_family_trainers.py": "09c45d5152758f29486c05ad37eacbbed2f8259a19db451b521b9cbe34727f5e",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/profiling_dataframe_loaders.py": "5554c39e3c36ede165c2c3b18493ac6b92e8027ec80e4673a3267df338af8488",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/step5.py": "2bbcf73aec9672eddf21c7f227c3139b70a6be9dbc434a548d6becb5fb0cc498",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/shared_prediction_model_manager.py": "133d18580655cc2c7f834ea47939c078b2969ca665a2744aea608d91225a3714",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/prediction_model_registry.py": "f1eaedb9a1d27c7f9d7505a6961f8000ff195248d0ac73305d083ea51cd4ddb0"
+  },
+  "unchanged": true
+}

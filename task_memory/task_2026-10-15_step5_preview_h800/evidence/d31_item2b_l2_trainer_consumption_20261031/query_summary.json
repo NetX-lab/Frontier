@@ -1,0 +1,16 @@
+{
+  "query_count": 144,
+  "passed": 104,
+  "rejected": 40,
+  "exact": 90,
+  "estimated": 14,
+  "cache_hits": 55,
+  "no_refits": true,
+  "full_stage_execution": false,
+  "canonical_position_schedule": false,
+  "numerical_accuracy_verified": false,
+  "publication": false,
+  "routing_switch": false,
+  "kernel_gap_input": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_step5_kernel_gap_proxy.csv",
+  "input_preserved": true
+}

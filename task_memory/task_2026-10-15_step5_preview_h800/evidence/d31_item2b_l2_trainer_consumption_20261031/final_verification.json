@@ -1,0 +1,20 @@
+{
+  "created_at_utc": "2026-10-31T04:36:02.644167+00:00",
+  "candidate_rows": 169,
+  "consumed": 101,
+  "deferred": 68,
+  "initial_models": 55,
+  "cache_hits": 55,
+  "width_queries": 144,
+  "passed": 104,
+  "exact": 90,
+  "estimated": 14,
+  "rejected": 40,
+  "non_embedding_rejections": 28,
+  "positive_duration_and_integral_kernel_counts": true,
+  "all_full_errors_retained": true,
+  "all_eight_frozen_csv_hashes_verified": true,
+  "report_exists": true,
+  "qualification_complete": false,
+  "sidecar_deliverables_complete": true
+}

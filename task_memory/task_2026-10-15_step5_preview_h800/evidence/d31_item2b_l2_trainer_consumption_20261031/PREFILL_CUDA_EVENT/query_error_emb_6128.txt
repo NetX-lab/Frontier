@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py", line 131, in main
+    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 137, in _predict_step5_ffn_operator
+    model, precision = self._step5_ffn_model(model_name, context=context, native_binding=native_binding)
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 132, in _step5_ffn_model
+    raise ValueError(f"Step measured {model_name} {precision.name} layer {metadata.attention_spec.global_layer_id} coverage is unavailable")
+ValueError: Step measured emb BF16 layer 0 coverage is unavailable

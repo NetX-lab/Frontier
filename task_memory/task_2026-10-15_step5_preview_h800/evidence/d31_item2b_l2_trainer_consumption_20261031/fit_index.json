@@ -1,0 +1,1199 @@
+[
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "input_layernorm",
+    "hash": "4a930985",
+    "target": "time_stats.input_layernorm.median",
+    "consumed_indices": [
+      0,
+      1
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/input_layernorm_4a930985.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "6927f1bcb9fc609801de7c800b044f9941389a2d642183fb1f3c6cd3ed0faa53"
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "input_cast",
+    "hash": "d3382137",
+    "target": "time_stats.input_cast.median",
+    "consumed_indices": [
+      0,
+      1
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/input_cast_d3382137.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "91e1e1b55d7ec3ed3614a627474a60247ff499d87485a883b2176d0c50d1782d"
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "final_residual",
+    "hash": "af2a7ffc",
+    "target": "time_stats.final_residual.median",
+    "consumed_indices": [
+      0,
+      1
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/final_residual_af2a7ffc.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "fd06c9d8a9cfbdd6560bfd7b073815313bfeeebbb3d384073120b53cce256d32"
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "mlp_up_proj",
+    "hash": "01cbed3e",
+    "target": "time_stats.mlp_up_proj.median",
+    "consumed_indices": [
+      2,
+      3
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/mlp_up_proj_01cbed3e.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "c9fa8d69d9dd18e4a80e2547c362b6422a2ae723cfd21b91b7afc67969491038"
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "mlp_down_proj",
+    "hash": "88bba333",
+    "target": "time_stats.mlp_down_proj.median",
+    "consumed_indices": [
+      2
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/mlp_down_proj_88bba333.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "e89a21f1465e92c13283fe7b47dc2b1ec052be4cdb83548548546190c52b7dda"
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "mlp_act",
+    "hash": "0e4e6ec0",
+    "target": "time_stats.mlp_act.median",
+    "consumed_indices": [
+      2
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/mlp_act_0e4e6ec0.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "c48774531d5d02c5d78716eee21281e969e48c55f88d547a42df0c55484d6993"
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "share_expert_up_proj",
+    "hash": "cf64afae",
+    "target": "time_stats.share_expert_up_proj.median",
+    "consumed_indices": [
+      2
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/share_expert_up_proj_cf64afae.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "6cd852b1a1cdf65f4ebfabaaf93bd5bc06fc7c2f6a87db0675c2a04901fbde21"
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "share_expert_down_proj",
+    "hash": "79b87aa7",
+    "target": "time_stats.share_expert_down_proj.median",
+    "consumed_indices": [
+      2
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/share_expert_down_proj_79b87aa7.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "0477fb64225516b52e8a1e81d9546110118e1aa1e5b5564e856fe79d3219a5d8"
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "share_expert_act",
+    "hash": "10738602",
+    "target": "time_stats.share_expert_act.median",
+    "consumed_indices": [
+      2
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/share_expert_act_10738602.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "de864ce64436116c30bc4f1e2f5537488a042d2b244b88d0e6cbf9f9df572368"
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "post_attention_layernorm",
+    "hash": "aa7f8e6b",
+    "target": "time_stats.post_attention_layernorm.median",
+    "consumed_indices": [
+      0,
+      1
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/post_attention_layernorm_aa7f8e6b.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "68f5df5eda48cdfe402c60f0e194a9e9e12344b5a464121784c5631f09484172"
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "step5_ffn_merge",
+    "hash": "ce67a908",
+    "target": "time_stats.step5_ffn_merge.median",
+    "consumed_indices": [
+      0
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/step5_ffn_merge_ce67a908.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "2bf68fe97bb4465fc8d5360d654b43b4744f0e943f23cab182f241ca67b7ac29"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_layernorm",
+    "hash": "948d14d7",
+    "target": "time_stats.input_layernorm.median",
+    "consumed_indices": [
+      0
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_layernorm_948d14d7.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "db0d4dd775897855ff2bcb23904aaa122ce51d97db56ec79063fd7758b94b1e4"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_layernorm_kernel_count",
+    "hash": "375a4eb1",
+    "target": "time_stats.input_layernorm.kernel_count",
+    "consumed_indices": [
+      0
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_layernorm_kernel_count_375a4eb1.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "db0d4dd775897855ff2bcb23904aaa122ce51d97db56ec79063fd7758b94b1e4"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_cast",
+    "hash": "89212863",
+    "target": "time_stats.input_cast.median",
+    "consumed_indices": [
+      0,
+      1
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_cast_89212863.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "a407b9fcda29a6a19dcbb4cf5f4c3a3b3af0dd97c0faa1f6d7eea953e1cdd02a"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_cast_kernel_count",
+    "hash": "1752d399",
+    "target": "time_stats.input_cast.kernel_count",
+    "consumed_indices": [
+      0,
+      1
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_cast_kernel_count_1752d399.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "a407b9fcda29a6a19dcbb4cf5f4c3a3b3af0dd97c0faa1f6d7eea953e1cdd02a"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "final_residual",
+    "hash": "5c17451a",
+    "target": "time_stats.final_residual.median",
+    "consumed_indices": [
+      0,
+      1
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/final_residual_5c17451a.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "41547f9d576c597034cd15acb65078789e376b72c8f10827589335c1dbc947c2"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "final_residual_kernel_count",
+    "hash": "69feb739",
+    "target": "time_stats.final_residual.kernel_count",
+    "consumed_indices": [
+      0,
+      1
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/final_residual_kernel_count_69feb739.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "41547f9d576c597034cd15acb65078789e376b72c8f10827589335c1dbc947c2"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_up_proj",
+    "hash": "35c06c86",
+    "target": "time_stats.mlp_up_proj.median",
+    "consumed_indices": [
+      2,
+      3
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_up_proj_35c06c86.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "599a922ac207632eb8ca63a777decc34cc758ea3edba17e91d8cf899013dd77f"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_up_proj_kernel_count",
+    "hash": "1e4b05c1",
+    "target": "time_stats.mlp_up_proj.kernel_count",
+    "consumed_indices": [
+      2,
+      3
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_up_proj_kernel_count_1e4b05c1.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "599a922ac207632eb8ca63a777decc34cc758ea3edba17e91d8cf899013dd77f"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_down_proj",
+    "hash": "9b5cc261",
+    "target": "time_stats.mlp_down_proj.median",
+    "consumed_indices": [
+      2,
+      3
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_down_proj_9b5cc261.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "261809ee9126ce19c468f67340c70930823d3a323f17d4bb87c8e66429ed5870"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_down_proj_kernel_count",
+    "hash": "f95f376c",
+    "target": "time_stats.mlp_down_proj.kernel_count",
+    "consumed_indices": [
+      2,
+      3
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_down_proj_kernel_count_f95f376c.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "261809ee9126ce19c468f67340c70930823d3a323f17d4bb87c8e66429ed5870"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_act",
+    "hash": "86a9ba64",
+    "target": "time_stats.mlp_act.median",
+    "consumed_indices": [
+      2
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_act_86a9ba64.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "5c45d8087e0d9026e278f0882fe86f8a5a61bc40c837f0e0c0f8bc54b2fbda10"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_act_kernel_count",
+    "hash": "8473d893",
+    "target": "time_stats.mlp_act.kernel_count",
+    "consumed_indices": [
+      2
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_act_kernel_count_8473d893.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "5c45d8087e0d9026e278f0882fe86f8a5a61bc40c837f0e0c0f8bc54b2fbda10"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_up_proj",
+    "hash": "19bdbb38",
+    "target": "time_stats.share_expert_up_proj.median",
+    "consumed_indices": [
+      2,
+      3
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_up_proj_19bdbb38.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "801955ff45aecafaa6669deaf4a277086fce4b305bb66842e10c5c70892f1872"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_up_proj_kernel_count",
+    "hash": "a7fc1296",
+    "target": "time_stats.share_expert_up_proj.kernel_count",
+    "consumed_indices": [
+      2,
+      3
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_up_proj_kernel_count_a7fc1296.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "801955ff45aecafaa6669deaf4a277086fce4b305bb66842e10c5c70892f1872"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_down_proj",
+    "hash": "bd298b30",
+    "target": "time_stats.share_expert_down_proj.median",
+    "consumed_indices": [
+      2,
+      3
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_down_proj_bd298b30.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "6621d3514d35d531ba624803af78016e82d35b795e9a066c652b4da394fcb756"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_down_proj_kernel_count",
+    "hash": "6976e148",
+    "target": "time_stats.share_expert_down_proj.kernel_count",
+    "consumed_indices": [
+      2,
+      3
+    ],
+    "consumed_num_tokens": [
+      6128,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_down_proj_kernel_count_6976e148.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "6621d3514d35d531ba624803af78016e82d35b795e9a066c652b4da394fcb756"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_act",
+    "hash": "b47762e9",
+    "target": "time_stats.share_expert_act.median",
+    "consumed_indices": [
+      2
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_act_b47762e9.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "0eb7a08617c6447da946226fd6e7cc9ad24701c8c58385c8c344d22f364fa9ef"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_act_kernel_count",
+    "hash": "b5235140",
+    "target": "time_stats.share_expert_act.kernel_count",
+    "consumed_indices": [
+      2
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_act_kernel_count_b5235140.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "0eb7a08617c6447da946226fd6e7cc9ad24701c8c58385c8c344d22f364fa9ef"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "post_attention_layernorm",
+    "hash": "9adc59ad",
+    "target": "time_stats.post_attention_layernorm.median",
+    "consumed_indices": [
+      0
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/post_attention_layernorm_9adc59ad.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "ca969e3c1927e7b21e7348a974c8af2742bbb416e2f5daeda9e9e4cfb7291719"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "post_attention_layernorm_kernel_count",
+    "hash": "5e027a26",
+    "target": "time_stats.post_attention_layernorm.kernel_count",
+    "consumed_indices": [
+      0
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/post_attention_layernorm_kernel_count_5e027a26.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "ca969e3c1927e7b21e7348a974c8af2742bbb416e2f5daeda9e9e4cfb7291719"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "step5_ffn_merge",
+    "hash": "871e5682",
+    "target": "time_stats.step5_ffn_merge.median",
+    "consumed_indices": [
+      0
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/step5_ffn_merge_871e5682.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "5e47eedf25dfd07f4287f46298a7425cab4ade0496f9cbf24305e33968885965"
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "step5_ffn_merge_kernel_count",
+    "hash": "299291b9",
+    "target": "time_stats.step5_ffn_merge.kernel_count",
+    "consumed_indices": [
+      0
+    ],
+    "consumed_num_tokens": [
+      6128
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/step5_ffn_merge_kernel_count_299291b9.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "5e47eedf25dfd07f4287f46298a7425cab4ade0496f9cbf24305e33968885965"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_layernorm",
+    "hash": "ddd2a8ff",
+    "target": "time_stats.input_layernorm.median",
+    "consumed_indices": [
+      0,
+      2,
+      3,
+      4
+    ],
+    "consumed_num_tokens": [
+      48,
+      32,
+      24,
+      16
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_layernorm_ddd2a8ff.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "db0d4dd775897855ff2bcb23904aaa122ce51d97db56ec79063fd7758b94b1e4"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_layernorm_kernel_count",
+    "hash": "a81c82da",
+    "target": "time_stats.input_layernorm.kernel_count",
+    "consumed_indices": [
+      0,
+      2,
+      3,
+      4
+    ],
+    "consumed_num_tokens": [
+      48,
+      32,
+      24,
+      16
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_layernorm_kernel_count_a81c82da.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "db0d4dd775897855ff2bcb23904aaa122ce51d97db56ec79063fd7758b94b1e4"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_cast",
+    "hash": "6cd0c458",
+    "target": "time_stats.input_cast.median",
+    "consumed_indices": [
+      0,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      24,
+      16,
+      8,
+      4,
+      2
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_cast_6cd0c458.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "a407b9fcda29a6a19dcbb4cf5f4c3a3b3af0dd97c0faa1f6d7eea953e1cdd02a"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_cast_kernel_count",
+    "hash": "1db76773",
+    "target": "time_stats.input_cast.kernel_count",
+    "consumed_indices": [
+      0,
+      1,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      24,
+      16,
+      8,
+      4,
+      2
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_cast_kernel_count_1db76773.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "a407b9fcda29a6a19dcbb4cf5f4c3a3b3af0dd97c0faa1f6d7eea953e1cdd02a"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "final_residual",
+    "hash": "7d028059",
+    "target": "time_stats.final_residual.median",
+    "consumed_indices": [
+      2,
+      4,
+      6
+    ],
+    "consumed_num_tokens": [
+      32,
+      16,
+      4
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/final_residual_7d028059.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "41547f9d576c597034cd15acb65078789e376b72c8f10827589335c1dbc947c2"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "final_residual_kernel_count",
+    "hash": "67a53f5d",
+    "target": "time_stats.final_residual.kernel_count",
+    "consumed_indices": [
+      2,
+      4,
+      6
+    ],
+    "consumed_num_tokens": [
+      32,
+      16,
+      4
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/final_residual_kernel_count_67a53f5d.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "41547f9d576c597034cd15acb65078789e376b72c8f10827589335c1dbc947c2"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_up_proj",
+    "hash": "c0d8d384",
+    "target": "time_stats.mlp_up_proj.median",
+    "consumed_indices": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      32,
+      24,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_up_proj_c0d8d384.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "599a922ac207632eb8ca63a777decc34cc758ea3edba17e91d8cf899013dd77f"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_up_proj_kernel_count",
+    "hash": "75f40e59",
+    "target": "time_stats.mlp_up_proj.kernel_count",
+    "consumed_indices": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      32,
+      24,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_up_proj_kernel_count_75f40e59.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "599a922ac207632eb8ca63a777decc34cc758ea3edba17e91d8cf899013dd77f"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_down_proj",
+    "hash": "531695e9",
+    "target": "time_stats.mlp_down_proj.median",
+    "consumed_indices": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      32,
+      24,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_down_proj_531695e9.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "261809ee9126ce19c468f67340c70930823d3a323f17d4bb87c8e66429ed5870"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_down_proj_kernel_count",
+    "hash": "e1aacd4d",
+    "target": "time_stats.mlp_down_proj.kernel_count",
+    "consumed_indices": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      32,
+      24,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_down_proj_kernel_count_e1aacd4d.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "261809ee9126ce19c468f67340c70930823d3a323f17d4bb87c8e66429ed5870"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_act",
+    "hash": "2ad0f7fa",
+    "target": "time_stats.mlp_act.median",
+    "consumed_indices": [
+      9,
+      11,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "consumed_num_tokens": [
+      48,
+      32,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_act_2ad0f7fa.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "5c45d8087e0d9026e278f0882fe86f8a5a61bc40c837f0e0c0f8bc54b2fbda10"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_act_kernel_count",
+    "hash": "a3137916",
+    "target": "time_stats.mlp_act.kernel_count",
+    "consumed_indices": [
+      9,
+      11,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "consumed_num_tokens": [
+      48,
+      32,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_act_kernel_count_a3137916.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"dense_mlp_hidden_dim\",\"effective_ffn_width\":13824,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"dense\",\"operator_family_id\":\"ffn\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":13824,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "5c45d8087e0d9026e278f0882fe86f8a5a61bc40c837f0e0c0f8bc54b2fbda10"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_up_proj",
+    "hash": "5ace325b",
+    "target": "time_stats.share_expert_up_proj.median",
+    "consumed_indices": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      32,
+      24,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_up_proj_5ace325b.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "801955ff45aecafaa6669deaf4a277086fce4b305bb66842e10c5c70892f1872"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_up_proj_kernel_count",
+    "hash": "2c3845d6",
+    "target": "time_stats.share_expert_up_proj.kernel_count",
+    "consumed_indices": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      32,
+      24,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_up_proj_kernel_count_2c3845d6.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "801955ff45aecafaa6669deaf4a277086fce4b305bb66842e10c5c70892f1872"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_down_proj",
+    "hash": "c1490d2c",
+    "target": "time_stats.share_expert_down_proj.median",
+    "consumed_indices": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      32,
+      24,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_down_proj_c1490d2c.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "6621d3514d35d531ba624803af78016e82d35b795e9a066c652b4da394fcb756"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_down_proj_kernel_count",
+    "hash": "3a9828b5",
+    "target": "time_stats.share_expert_down_proj.kernel_count",
+    "consumed_indices": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      32,
+      24,
+      16,
+      8,
+      4,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_down_proj_kernel_count_3a9828b5.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "6621d3514d35d531ba624803af78016e82d35b795e9a066c652b4da394fcb756"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_act",
+    "hash": "1bb7d01c",
+    "target": "time_stats.share_expert_act.median",
+    "consumed_indices": [
+      10,
+      11,
+      14
+    ],
+    "consumed_num_tokens": [
+      40,
+      32,
+      8
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_act_1bb7d01c.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "0eb7a08617c6447da946226fd6e7cc9ad24701c8c58385c8c344d22f364fa9ef"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_act_kernel_count",
+    "hash": "5909608e",
+    "target": "time_stats.share_expert_act.kernel_count",
+    "consumed_indices": [
+      10,
+      11,
+      14
+    ],
+    "consumed_num_tokens": [
+      40,
+      32,
+      8
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_act_kernel_count_5909608e.pkl",
+    "precision": "BF16",
+    "layer_identity": "{\"dimension_source\":\"share_expert_dim\",\"effective_ffn_width\":1536,\"expert_parallel_mode\":\"off\",\"layer_kind\":\"shared\",\"operator_family_id\":\"share_expert\",\"profile_id\":\"step5\",\"selected_expert_parallel_size\":null,\"selected_padded_ffn_width\":1536,\"selected_tensor_parallel_size\":8,\"tensor_parallel_mode\":\"attention_tp\"}",
+    "measurement_identity_sha256": "0eb7a08617c6447da946226fd6e7cc9ad24701c8c58385c8c344d22f364fa9ef"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "post_attention_layernorm",
+    "hash": "b10f7545",
+    "target": "time_stats.post_attention_layernorm.median",
+    "consumed_indices": [
+      0,
+      2,
+      3,
+      4
+    ],
+    "consumed_num_tokens": [
+      48,
+      32,
+      24,
+      16
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/post_attention_layernorm_b10f7545.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "ca969e3c1927e7b21e7348a974c8af2742bbb416e2f5daeda9e9e4cfb7291719"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "post_attention_layernorm_kernel_count",
+    "hash": "de174f61",
+    "target": "time_stats.post_attention_layernorm.kernel_count",
+    "consumed_indices": [
+      0,
+      2,
+      3,
+      4
+    ],
+    "consumed_num_tokens": [
+      48,
+      32,
+      24,
+      16
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/post_attention_layernorm_kernel_count_de174f61.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "ca969e3c1927e7b21e7348a974c8af2742bbb416e2f5daeda9e9e4cfb7291719"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "step5_ffn_merge",
+    "hash": "a16b0698",
+    "target": "time_stats.step5_ffn_merge.median",
+    "consumed_indices": [
+      0,
+      1,
+      7,
+      8
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/step5_ffn_merge_a16b0698.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "5e47eedf25dfd07f4287f46298a7425cab4ade0496f9cbf24305e33968885965"
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "step5_ffn_merge_kernel_count",
+    "hash": "dedc74ee",
+    "target": "time_stats.step5_ffn_merge.kernel_count",
+    "consumed_indices": [
+      0,
+      1,
+      7,
+      8
+    ],
+    "consumed_num_tokens": [
+      48,
+      40,
+      2,
+      1
+    ],
+    "cache_file": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/step5_ffn_merge_kernel_count_dedc74ee.pkl",
+    "precision": "BF16",
+    "layer_identity": null,
+    "measurement_identity_sha256": "5e47eedf25dfd07f4287f46298a7425cab4ade0496f9cbf24305e33968885965"
+  }
+]

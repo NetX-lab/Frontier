@@ -1,0 +1,90 @@
+[
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/input_layernorm_4a930985.pkl",
+    "sha256": "644c1d58da093348029017544b13d5392140edfd813fe2a891b2f609603399c4",
+    "bytes": 200965,
+    "model_hash": "4a930985",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/input_cast_d3382137.pkl",
+    "sha256": "171984026f368743cdc1781bf11bba90278a2a15a4b545a7456c2c74ad58eb59",
+    "bytes": 201309,
+    "model_hash": "d3382137",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/final_residual_af2a7ffc.pkl",
+    "sha256": "f972d61d0ef3da5c71eb8fb69410c348cbf42223c10e176355e41c412700fb7e",
+    "bytes": 201369,
+    "model_hash": "af2a7ffc",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/mlp_up_proj_01cbed3e.pkl",
+    "sha256": "6603f509114e9a3872bc7e8374039d319a66b7c7ef09610f0539b2cd26006448",
+    "bytes": 201292,
+    "model_hash": "01cbed3e",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/mlp_down_proj_88bba333.pkl",
+    "sha256": "d3ffa083ae29fa92cacd66d86be6c85b363e1df81715087c3801fb37121bf402",
+    "bytes": 139937,
+    "model_hash": "88bba333",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/mlp_act_0e4e6ec0.pkl",
+    "sha256": "2e5052302d71ec1ada1980aef1c13f6d1417357627fab7b98728a8466e1da2fc",
+    "bytes": 139901,
+    "model_hash": "0e4e6ec0",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/share_expert_up_proj_cf64afae.pkl",
+    "sha256": "7728f0be61b0b08b7e527d7e63f4847c7ebd89d4e7ff964d3236220bb8e631e2",
+    "bytes": 139983,
+    "model_hash": "cf64afae",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/share_expert_down_proj_79b87aa7.pkl",
+    "sha256": "74fe565b6cc2761d465bf9560938c3d7915d12667ce7c0f97af53c6e2f4bf82e",
+    "bytes": 139995,
+    "model_hash": "79b87aa7",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/share_expert_act_10738602.pkl",
+    "sha256": "0b9cc57da8469f8b9762c50dde4f615f568c4c6b68a4e217a11d8c1829e96167",
+    "bytes": 139959,
+    "model_hash": "10738602",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/post_attention_layernorm_aa7f8e6b.pkl",
+    "sha256": "2dc17c255097221f06de09e82dd39076a5242eb0cfea22d212e2d13e810fa3e1",
+    "bytes": 201019,
+    "model_hash": "aa7f8e6b",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/step5_ffn_merge_ce67a908.pkl",
+    "sha256": "d4eeca1052951d92b5174d92971a1a329d665283fa6945871b4ae6d473a7f130",
+    "bytes": 139598,
+    "model_hash": "ce67a908",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  }
+]

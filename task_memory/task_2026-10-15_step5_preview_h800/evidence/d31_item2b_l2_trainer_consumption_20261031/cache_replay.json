@@ -1,0 +1,442 @@
+[
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "input_layernorm",
+    "expected_hash": "4a930985",
+    "actual_hash": "4a930985",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "input_cast",
+    "expected_hash": "d3382137",
+    "actual_hash": "d3382137",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "final_residual",
+    "expected_hash": "af2a7ffc",
+    "actual_hash": "af2a7ffc",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "mlp_up_proj",
+    "expected_hash": "01cbed3e",
+    "actual_hash": "01cbed3e",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "mlp_down_proj",
+    "expected_hash": "88bba333",
+    "actual_hash": "88bba333",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "mlp_act",
+    "expected_hash": "0e4e6ec0",
+    "actual_hash": "0e4e6ec0",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "share_expert_up_proj",
+    "expected_hash": "cf64afae",
+    "actual_hash": "cf64afae",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "share_expert_down_proj",
+    "expected_hash": "79b87aa7",
+    "actual_hash": "79b87aa7",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "share_expert_act",
+    "expected_hash": "10738602",
+    "actual_hash": "10738602",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "post_attention_layernorm",
+    "expected_hash": "aa7f8e6b",
+    "actual_hash": "aa7f8e6b",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "model_name": "step5_ffn_merge",
+    "expected_hash": "ce67a908",
+    "actual_hash": "ce67a908",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_layernorm",
+    "expected_hash": "948d14d7",
+    "actual_hash": "948d14d7",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_layernorm_kernel_count",
+    "expected_hash": "375a4eb1",
+    "actual_hash": "375a4eb1",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_cast",
+    "expected_hash": "89212863",
+    "actual_hash": "89212863",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_cast_kernel_count",
+    "expected_hash": "1752d399",
+    "actual_hash": "1752d399",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "final_residual",
+    "expected_hash": "5c17451a",
+    "actual_hash": "5c17451a",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "final_residual_kernel_count",
+    "expected_hash": "69feb739",
+    "actual_hash": "69feb739",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_up_proj",
+    "expected_hash": "35c06c86",
+    "actual_hash": "35c06c86",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_up_proj_kernel_count",
+    "expected_hash": "1e4b05c1",
+    "actual_hash": "1e4b05c1",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_down_proj",
+    "expected_hash": "9b5cc261",
+    "actual_hash": "9b5cc261",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_down_proj_kernel_count",
+    "expected_hash": "f95f376c",
+    "actual_hash": "f95f376c",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_act",
+    "expected_hash": "86a9ba64",
+    "actual_hash": "86a9ba64",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_act_kernel_count",
+    "expected_hash": "8473d893",
+    "actual_hash": "8473d893",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_up_proj",
+    "expected_hash": "19bdbb38",
+    "actual_hash": "19bdbb38",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_up_proj_kernel_count",
+    "expected_hash": "a7fc1296",
+    "actual_hash": "a7fc1296",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_down_proj",
+    "expected_hash": "bd298b30",
+    "actual_hash": "bd298b30",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_down_proj_kernel_count",
+    "expected_hash": "6976e148",
+    "actual_hash": "6976e148",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_act",
+    "expected_hash": "b47762e9",
+    "actual_hash": "b47762e9",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_act_kernel_count",
+    "expected_hash": "b5235140",
+    "actual_hash": "b5235140",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "post_attention_layernorm",
+    "expected_hash": "9adc59ad",
+    "actual_hash": "9adc59ad",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "post_attention_layernorm_kernel_count",
+    "expected_hash": "5e027a26",
+    "actual_hash": "5e027a26",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "step5_ffn_merge",
+    "expected_hash": "871e5682",
+    "actual_hash": "871e5682",
+    "cache_hit": true
+  },
+  {
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "model_name": "step5_ffn_merge_kernel_count",
+    "expected_hash": "299291b9",
+    "actual_hash": "299291b9",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_layernorm",
+    "expected_hash": "ddd2a8ff",
+    "actual_hash": "ddd2a8ff",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_layernorm_kernel_count",
+    "expected_hash": "a81c82da",
+    "actual_hash": "a81c82da",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_cast",
+    "expected_hash": "6cd0c458",
+    "actual_hash": "6cd0c458",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "input_cast_kernel_count",
+    "expected_hash": "1db76773",
+    "actual_hash": "1db76773",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "final_residual",
+    "expected_hash": "7d028059",
+    "actual_hash": "7d028059",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "final_residual_kernel_count",
+    "expected_hash": "67a53f5d",
+    "actual_hash": "67a53f5d",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_up_proj",
+    "expected_hash": "c0d8d384",
+    "actual_hash": "c0d8d384",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_up_proj_kernel_count",
+    "expected_hash": "75f40e59",
+    "actual_hash": "75f40e59",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_down_proj",
+    "expected_hash": "531695e9",
+    "actual_hash": "531695e9",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_down_proj_kernel_count",
+    "expected_hash": "e1aacd4d",
+    "actual_hash": "e1aacd4d",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_act",
+    "expected_hash": "2ad0f7fa",
+    "actual_hash": "2ad0f7fa",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "mlp_act_kernel_count",
+    "expected_hash": "a3137916",
+    "actual_hash": "a3137916",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_up_proj",
+    "expected_hash": "5ace325b",
+    "actual_hash": "5ace325b",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_up_proj_kernel_count",
+    "expected_hash": "2c3845d6",
+    "actual_hash": "2c3845d6",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_down_proj",
+    "expected_hash": "c1490d2c",
+    "actual_hash": "c1490d2c",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_down_proj_kernel_count",
+    "expected_hash": "3a9828b5",
+    "actual_hash": "3a9828b5",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_act",
+    "expected_hash": "1bb7d01c",
+    "actual_hash": "1bb7d01c",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "share_expert_act_kernel_count",
+    "expected_hash": "5909608e",
+    "actual_hash": "5909608e",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "post_attention_layernorm",
+    "expected_hash": "b10f7545",
+    "actual_hash": "b10f7545",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "post_attention_layernorm_kernel_count",
+    "expected_hash": "de174f61",
+    "actual_hash": "de174f61",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "step5_ffn_merge",
+    "expected_hash": "a16b0698",
+    "actual_hash": "a16b0698",
+    "cache_hit": true
+  },
+  {
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "model_name": "step5_ffn_merge_kernel_count",
+    "expected_hash": "dedc74ee",
+    "actual_hash": "dedc74ee",
+    "cache_hit": true
+  }
+]

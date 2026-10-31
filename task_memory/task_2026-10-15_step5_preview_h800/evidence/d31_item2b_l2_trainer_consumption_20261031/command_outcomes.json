@@ -1,0 +1,33 @@
+[
+  {
+    "command": "consume_l2.py --role PREFILL --method CUDA_EVENT",
+    "python_exit": "not captured",
+    "shell_wrapper_exit": 1,
+    "explanation": "Trainer reached its normal final summary; the subsequent shell status=$? assignment failed because zsh reserves status. No fit rerun was performed."
+  },
+  {
+    "command": "consume_l2.py --role PREFILL --method KERNEL_ONLY",
+    "python_exit": 0,
+    "shell_wrapper_exit": 0
+  },
+  {
+    "command": "consume_l2.py --role DECODE --method KERNEL_ONLY",
+    "python_exit": 0,
+    "shell_wrapper_exit": 0
+  },
+  {
+    "command": "query_l2.py",
+    "python_exit": 0,
+    "shell_wrapper_exit": 0
+  },
+  {
+    "command": "initial final evidence audit",
+    "python_exit": 1,
+    "error": "final_verification_error_01.txt",
+    "resolution": "Copy exact completed queries.json and correct retention prefix; no trainer/query rerun."
+  },
+  {
+    "command": "corrected final evidence audit",
+    "python_exit": 0
+  }
+]

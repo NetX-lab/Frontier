@@ -1,0 +1,178 @@
+[
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_layernorm_948d14d7.pkl",
+    "sha256": "1182be45a6aaf7910a12f9e2e1cefb4655884fe8cb95481023053add65167178",
+    "bytes": 139600,
+    "model_hash": "948d14d7",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_layernorm_kernel_count_375a4eb1.pkl",
+    "sha256": "5c671b0ba35cfe61fc1e2d96821fb97f85743d18dd3dc815e1b2cc4fa624d3b1",
+    "bytes": 139619,
+    "model_hash": "375a4eb1",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_cast_89212863.pkl",
+    "sha256": "bb0f46d80b53df204e1875236c3c926549a3c63c3175cc9a8f91356606634cb5",
+    "bytes": 201311,
+    "model_hash": "89212863",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_cast_kernel_count_1752d399.pkl",
+    "sha256": "7ceb1f0b779c73d12129c76ba7a3fee93b31db92dba79812722b0a292433d764",
+    "bytes": 184194,
+    "model_hash": "1752d399",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/final_residual_5c17451a.pkl",
+    "sha256": "8bcb5421360c68bb1c3c515b72e6c0a79cbaedbd61b6d9d5fa4252458ccdf3e8",
+    "bytes": 201371,
+    "model_hash": "5c17451a",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/final_residual_kernel_count_69feb739.pkl",
+    "sha256": "df06be208c2b0342fc211c751ba023145c6b39d8b3e34330dbf8e3ece3dca9b9",
+    "bytes": 184254,
+    "model_hash": "69feb739",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_up_proj_35c06c86.pkl",
+    "sha256": "bf6f5c575d07262a3a195ebef955fd46ee1ef49c39483b102b80eae475fd9637",
+    "bytes": 201294,
+    "model_hash": "35c06c86",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_up_proj_kernel_count_1e4b05c1.pkl",
+    "sha256": "821968c4ccccdd809dea70842c86a8013370f68946032f6b7ec8953cd5c59668",
+    "bytes": 201313,
+    "model_hash": "1e4b05c1",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_down_proj_9b5cc261.pkl",
+    "sha256": "fcccce9036cbe288a10014024d26b01cf46ec5f783bc26c128d747f6f1b49e69",
+    "bytes": 201306,
+    "model_hash": "9b5cc261",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_down_proj_kernel_count_f95f376c.pkl",
+    "sha256": "51deacfe2a941686eb234392ae33d7ba1f16a37a2d568c3ace7f2ac2dbd9e0e6",
+    "bytes": 184189,
+    "model_hash": "f95f376c",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_act_86a9ba64.pkl",
+    "sha256": "c2669317c62e4f7c64b6c72f0d477f641c41bd5070480f96ab9a29ef75ddec62",
+    "bytes": 139903,
+    "model_hash": "86a9ba64",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_act_kernel_count_8473d893.pkl",
+    "sha256": "93ef6c792327a3012f654f97a98209542c4b5354f389996af2f31662255576b6",
+    "bytes": 139922,
+    "model_hash": "8473d893",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_up_proj_19bdbb38.pkl",
+    "sha256": "4270ad339292d5a96dfbbc392a50287475d2df848bd7ed315b0b6a1ddc79bc7a",
+    "bytes": 201352,
+    "model_hash": "19bdbb38",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_up_proj_kernel_count_a7fc1296.pkl",
+    "sha256": "758a6618b715a3fec2d077589ea01ffc3d8b3625801b26053b1148f21569e63b",
+    "bytes": 201371,
+    "model_hash": "a7fc1296",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_down_proj_bd298b30.pkl",
+    "sha256": "116d43e98d67e6135688de062ed5370275913651c6582a49072fde57350954c0",
+    "bytes": 201364,
+    "model_hash": "bd298b30",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_down_proj_kernel_count_6976e148.pkl",
+    "sha256": "67348e6f4d0b07c8f3b1ac87361de23d81cf6d68f55be9c1e53408cc474990e2",
+    "bytes": 184247,
+    "model_hash": "6976e148",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_act_b47762e9.pkl",
+    "sha256": "c8f2cdb66dd0fdc05a25d710e7b83bb07ddfc0fa3d256eb5c425cfeb48e24b53",
+    "bytes": 139961,
+    "model_hash": "b47762e9",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_act_kernel_count_b5235140.pkl",
+    "sha256": "269bf738f97f750cdcfefab84d756432711e4715bf618abb79254c87f36a50e3",
+    "bytes": 139980,
+    "model_hash": "b5235140",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/post_attention_layernorm_9adc59ad.pkl",
+    "sha256": "522198cc60939e60548f5f9d2616335f2982154d225bacb78e70d23deaa37bfb",
+    "bytes": 139654,
+    "model_hash": "9adc59ad",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/post_attention_layernorm_kernel_count_5e027a26.pkl",
+    "sha256": "c47e2d56adebcea5594d3f260415c5c336d6f4bcf5ad4c1fb0ca382fd9008d68",
+    "bytes": 139673,
+    "model_hash": "5e027a26",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/step5_ffn_merge_871e5682.pkl",
+    "sha256": "1fb9120f1979ec391f00b931862d803aa760ebf456902c45af8af6fe4704a630",
+    "bytes": 139600,
+    "model_hash": "871e5682",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/step5_ffn_merge_kernel_count_299291b9.pkl",
+    "sha256": "d3df0df53670758eb1dd245b1daf1fb0bbaa182879fe035585e9a1ed387f33b5",
+    "bytes": 139619,
+    "model_hash": "299291b9",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  }
+]

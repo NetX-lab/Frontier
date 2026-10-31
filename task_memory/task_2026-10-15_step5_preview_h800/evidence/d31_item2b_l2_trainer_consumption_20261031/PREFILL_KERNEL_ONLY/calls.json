@@ -1,0 +1,42 @@
+[
+  {
+    "name": "isolated_empty_manager_initialization",
+    "status": "PASS",
+    "elapsed_seconds": 0.0006996728479862213
+  },
+  {
+    "name": "input_norm_and_optional_stage_family",
+    "status": "PASS",
+    "elapsed_seconds": 9.86676458409056
+  },
+  {
+    "name": "mixed_layer_dense_mlp_family",
+    "status": "PASS",
+    "elapsed_seconds": 9.348234235309064
+  },
+  {
+    "name": "shared_family_share_expert_up_proj",
+    "status": "PASS",
+    "elapsed_seconds": 4.264375883154571
+  },
+  {
+    "name": "shared_family_share_expert_down_proj",
+    "status": "PASS",
+    "elapsed_seconds": 4.362795241642743
+  },
+  {
+    "name": "shared_family_share_expert_act",
+    "status": "PASS",
+    "elapsed_seconds": 0.6716110948473215
+  },
+  {
+    "name": "nonlayer_post_attention_layernorm",
+    "status": "PASS",
+    "elapsed_seconds": 0.698441457003355
+  },
+  {
+    "name": "nonlayer_step5_ffn_merge",
+    "status": "PASS",
+    "elapsed_seconds": 0.8847935469821095
+  }
+]

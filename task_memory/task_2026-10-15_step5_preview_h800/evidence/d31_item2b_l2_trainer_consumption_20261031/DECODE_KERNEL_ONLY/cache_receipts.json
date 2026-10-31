@@ -1,0 +1,178 @@
+[
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_layernorm_ddd2a8ff.pkl",
+    "sha256": "a386197d110a04d3e8a6beabd48f43d620458f3c1379c86bfdfb258d73b4b18e",
+    "bytes": 245800,
+    "model_hash": "ddd2a8ff",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_layernorm_kernel_count_a81c82da.pkl",
+    "sha256": "eefc80c6d809c36df3689074ffbcad6b6602f668f6a2fff9fb68fc8a787ee76c",
+    "bytes": 183890,
+    "model_hash": "a81c82da",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_cast_6cd0c458.pkl",
+    "sha256": "350b7fd0d9cf413eed5abf4ca29ac38e2db4d19000f7560a51d5efc60df8174b",
+    "bytes": 312309,
+    "model_hash": "6cd0c458",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_cast_kernel_count_1db76773.pkl",
+    "sha256": "cfa4598747387928f2e71e4e73c3dcd8af2d2492dbe3ecc0123cdea054a19935",
+    "bytes": 184294,
+    "model_hash": "1db76773",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/final_residual_7d028059.pkl",
+    "sha256": "fe8229d1c62c644bcc4dbc33dce326667ef26b98ee2957d818d19af29480551f",
+    "bytes": 222847,
+    "model_hash": "7d028059",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/final_residual_kernel_count_67a53f5d.pkl",
+    "sha256": "5254e4c1ec0f4ea8ac91398f854bf89d6d5fcadb224354bc563f5b52325870c4",
+    "bytes": 184274,
+    "model_hash": "67a53f5d",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_up_proj_c0d8d384.pkl",
+    "sha256": "1539c4db1a7eeb62daa10bb1fddce31ccd16c8aba1c347ff9f3a932907922299",
+    "bytes": 359420,
+    "model_hash": "c0d8d384",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_up_proj_kernel_count_75f40e59.pkl",
+    "sha256": "f497b8c99e48df0a72395ba1ad8cefcbe709e43a8213682e67342530a34822d8",
+    "bytes": 184317,
+    "model_hash": "75f40e59",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_down_proj_531695e9.pkl",
+    "sha256": "a00f64536f4f2c73ffa1531613bf5f5801bec007ea8f2acea8002970f298c53c",
+    "bytes": 359432,
+    "model_hash": "531695e9",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_down_proj_kernel_count_e1aacd4d.pkl",
+    "sha256": "9ec4a49ddc657917443c9b9a28fcb34b9449ab70f2e14c696554373c465dae86",
+    "bytes": 184329,
+    "model_hash": "e1aacd4d",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_act_2ad0f7fa.pkl",
+    "sha256": "f5c4768cb6394d79acb63528051b6cee6c834dc7ed2134fe3c445bd29dc269c4",
+    "bytes": 313420,
+    "model_hash": "2ad0f7fa",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_act_kernel_count_a3137916.pkl",
+    "sha256": "5cb7c5b0fb2635a62dc1db178678e715d5bba8236b2c681082fb2ac742a67ba0",
+    "bytes": 184253,
+    "model_hash": "a3137916",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_up_proj_5ace325b.pkl",
+    "sha256": "eb9a29ee07719f41324f0851de57ba6c5ec51cf5f73a59edcac23b8ffafc17de",
+    "bytes": 359478,
+    "model_hash": "5ace325b",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_up_proj_kernel_count_2c3845d6.pkl",
+    "sha256": "d640957bfa7f0bb2bb3a347ef9738a49e84f422f921a9da1e1f7f95beae88d3e",
+    "bytes": 184375,
+    "model_hash": "2c3845d6",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_down_proj_c1490d2c.pkl",
+    "sha256": "b2c9164ba6da9623bf36f69a019a8342fb1bec0b1533597b74284fcd981739fb",
+    "bytes": 338034,
+    "model_hash": "c1490d2c",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_down_proj_kernel_count_3a9828b5.pkl",
+    "sha256": "edc1556e4e8ed5d89a294d796b6bbd249bf0ac6a34c3d796383d67e1e45dc8c1",
+    "bytes": 184387,
+    "model_hash": "3a9828b5",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_act_1bb7d01c.pkl",
+    "sha256": "83415ba2b399a9c1a88ddbd029b511810dddd1ae29af3bdfad6766638a35d622",
+    "bytes": 207828,
+    "model_hash": "1bb7d01c",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_act_kernel_count_5909608e.pkl",
+    "sha256": "d4cbe9fa92e148cdff038195e522167e109f3eeb619271245bdb00c35888eb3e",
+    "bytes": 184231,
+    "model_hash": "5909608e",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/post_attention_layernorm_b10f7545.pkl",
+    "sha256": "4921a21b40a0dcf82fcc7263c5dc84778fb85b2f6fa7a7ae49be203cc10ceaf9",
+    "bytes": 238933,
+    "model_hash": "b10f7545",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/post_attention_layernorm_kernel_count_de174f61.pkl",
+    "sha256": "327b052a315cc487f842d076bab9a8efdccb4e2be3dd2d1c604c70190e9c2dd8",
+    "bytes": 183944,
+    "model_hash": "de174f61",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/step5_ffn_merge_a16b0698.pkl",
+    "sha256": "6090f86d66870aaf3e8510c4971bc4c8cdaf9c9c3c2d34683f4571b5427388e2",
+    "bytes": 245800,
+    "model_hash": "a16b0698",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/step5_ffn_merge_kernel_count_dedc74ee.pkl",
+    "sha256": "e77786230dc2a35ad2bb987b6079a9121431618ed8d4696f72f628c0cb8b944f",
+    "bytes": 183890,
+    "model_hash": "dedc74ee",
+    "identity_equal": true,
+    "exact_lookup_equal": true
+  }
+]

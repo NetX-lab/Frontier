@@ -1,0 +1,178 @@
+WARNING 12:31:17 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+INFO 12:31:17 shared_prediction_model_manager.py:100] ExecutionTimePredictionModelManager running in DUMMY mode
+INFO 12:31:17 shared_prediction_model_manager.py:101] Skipping all ML model training and caching
+INFO 12:31:17 profiling_dataframe_loaders.py:103] Original linear ops data: 4 rows, 106 columns
+INFO 12:31:17 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:31:17 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 1
+INFO 12:31:17 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:31:17 profiling_dataframe_loaders.py:200] After filtering: 2 rows
+INFO 12:31:17 profiling_dataframe_loaders.py:103] Original linear ops data: 4 rows, 106 columns
+INFO 12:31:17 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:31:17 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 8
+INFO 12:31:17 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:31:17 profiling_dataframe_loaders.py:200] After filtering: 2 rows
+INFO 12:31:17 profiling_dataframe_loaders.py:103] Original linear ops data: 4 rows, 106 columns
+INFO 12:31:17 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:31:17 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 8
+INFO 12:31:17 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:31:17 profiling_dataframe_loaders.py:200] After filtering: 1 rows
+INFO 12:31:17 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'input_layernorm' from cache (hash: 4a930985)
+INFO 12:31:17 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/input_layernorm_4a930985.pkl
+INFO 12:31:17 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'input_cast' from cache (hash: d3382137)
+INFO 12:31:17 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/input_cast_d3382137.pkl
+INFO 12:31:17 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'final_residual' from cache (hash: af2a7ffc)
+INFO 12:31:17 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/final_residual_af2a7ffc.pkl
+INFO 12:31:18 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_up_proj' from cache (hash: 01cbed3e)
+INFO 12:31:18 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/mlp_up_proj_01cbed3e.pkl
+INFO 12:31:18 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_down_proj' from cache (hash: 88bba333)
+INFO 12:31:18 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/mlp_down_proj_88bba333.pkl
+INFO 12:31:18 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_act' from cache (hash: 0e4e6ec0)
+INFO 12:31:18 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/mlp_act_0e4e6ec0.pkl
+INFO 12:31:18 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_up_proj' from cache (hash: cf64afae)
+INFO 12:31:18 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/share_expert_up_proj_cf64afae.pkl
+INFO 12:31:18 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_down_proj' from cache (hash: 79b87aa7)
+INFO 12:31:18 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/share_expert_down_proj_79b87aa7.pkl
+INFO 12:31:18 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_act' from cache (hash: 10738602)
+INFO 12:31:18 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/share_expert_act_10738602.pkl
+INFO 12:31:18 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'post_attention_layernorm' from cache (hash: aa7f8e6b)
+INFO 12:31:18 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/post_attention_layernorm_aa7f8e6b.pkl
+INFO 12:31:18 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'step5_ffn_merge' from cache (hash: ce67a908)
+INFO 12:31:18 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_CUDA_EVENT/cache/step5_ffn_merge_ce67a908.pkl
+INFO 12:31:18 shared_prediction_model_manager.py:100] ExecutionTimePredictionModelManager running in DUMMY mode
+INFO 12:31:18 shared_prediction_model_manager.py:101] Skipping all ML model training and caching
+INFO 12:31:19 profiling_dataframe_loaders.py:103] Original linear ops data: 4 rows, 118 columns
+INFO 12:31:19 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:31:19 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 1
+INFO 12:31:19 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:31:19 profiling_dataframe_loaders.py:200] After filtering: 2 rows
+INFO 12:31:19 profiling_dataframe_loaders.py:103] Original linear ops data: 4 rows, 118 columns
+INFO 12:31:19 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:31:19 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 8
+INFO 12:31:19 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:31:19 profiling_dataframe_loaders.py:200] After filtering: 2 rows
+INFO 12:31:19 profiling_dataframe_loaders.py:103] Original linear ops data: 4 rows, 118 columns
+INFO 12:31:19 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:31:19 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 8
+INFO 12:31:19 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:31:19 profiling_dataframe_loaders.py:200] After filtering: 2 rows
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'input_layernorm' from cache (hash: 948d14d7)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_layernorm_948d14d7.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'input_layernorm_kernel_count' from cache (hash: 375a4eb1)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_layernorm_kernel_count_375a4eb1.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'input_cast' from cache (hash: 89212863)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_cast_89212863.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'input_cast_kernel_count' from cache (hash: 1752d399)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/input_cast_kernel_count_1752d399.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'final_residual' from cache (hash: 5c17451a)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/final_residual_5c17451a.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'final_residual_kernel_count' from cache (hash: 69feb739)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/final_residual_kernel_count_69feb739.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_up_proj' from cache (hash: 35c06c86)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_up_proj_35c06c86.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_up_proj_kernel_count' from cache (hash: 1e4b05c1)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_up_proj_kernel_count_1e4b05c1.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_down_proj' from cache (hash: 9b5cc261)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_down_proj_9b5cc261.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_down_proj_kernel_count' from cache (hash: f95f376c)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_down_proj_kernel_count_f95f376c.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_act' from cache (hash: 86a9ba64)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_act_86a9ba64.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_act_kernel_count' from cache (hash: 8473d893)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/mlp_act_kernel_count_8473d893.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_up_proj' from cache (hash: 19bdbb38)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_up_proj_19bdbb38.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_up_proj_kernel_count' from cache (hash: a7fc1296)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_up_proj_kernel_count_a7fc1296.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_down_proj' from cache (hash: bd298b30)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_down_proj_bd298b30.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_down_proj_kernel_count' from cache (hash: 6976e148)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_down_proj_kernel_count_6976e148.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_act' from cache (hash: b47762e9)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_act_b47762e9.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_act_kernel_count' from cache (hash: b5235140)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/share_expert_act_kernel_count_b5235140.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'post_attention_layernorm' from cache (hash: 9adc59ad)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/post_attention_layernorm_9adc59ad.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'post_attention_layernorm_kernel_count' from cache (hash: 5e027a26)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/post_attention_layernorm_kernel_count_5e027a26.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'step5_ffn_merge' from cache (hash: 871e5682)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/step5_ffn_merge_871e5682.pkl
+INFO 12:31:19 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'step5_ffn_merge_kernel_count' from cache (hash: 299291b9)
+INFO 12:31:19 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/PREFILL_KERNEL_ONLY/cache/step5_ffn_merge_kernel_count_299291b9.pkl
+INFO 12:31:20 shared_prediction_model_manager.py:100] ExecutionTimePredictionModelManager running in DUMMY mode
+INFO 12:31:20 shared_prediction_model_manager.py:101] Skipping all ML model training and caching
+INFO 12:31:20 profiling_dataframe_loaders.py:103] Original linear ops data: 18 rows, 118 columns
+INFO 12:31:20 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:31:20 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 1
+INFO 12:31:20 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:31:20 profiling_dataframe_loaders.py:200] After filtering: 9 rows
+INFO 12:31:20 profiling_dataframe_loaders.py:103] Original linear ops data: 18 rows, 118 columns
+INFO 12:31:20 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:31:20 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 8
+INFO 12:31:20 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:31:20 profiling_dataframe_loaders.py:200] After filtering: 9 rows
+INFO 12:31:20 profiling_dataframe_loaders.py:103] Original linear ops data: 18 rows, 118 columns
+INFO 12:31:20 profiling_dataframe_loaders.py:151] Filtering conditions:
+INFO 12:31:20 profiling_dataframe_loaders.py:152]   - num_tensor_parallel_workers == 8
+INFO 12:31:20 profiling_dataframe_loaders.py:153]   - Available num_tensor_parallel_workers: [np.int64(1), np.int64(8)]
+INFO 12:31:20 profiling_dataframe_loaders.py:200] After filtering: 9 rows
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'input_layernorm' from cache (hash: ddd2a8ff)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_layernorm_ddd2a8ff.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'input_layernorm_kernel_count' from cache (hash: a81c82da)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_layernorm_kernel_count_a81c82da.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'input_cast' from cache (hash: 6cd0c458)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_cast_6cd0c458.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'input_cast_kernel_count' from cache (hash: 1db76773)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/input_cast_kernel_count_1db76773.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'final_residual' from cache (hash: 7d028059)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/final_residual_7d028059.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'final_residual_kernel_count' from cache (hash: 67a53f5d)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/final_residual_kernel_count_67a53f5d.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_up_proj' from cache (hash: c0d8d384)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_up_proj_c0d8d384.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_up_proj_kernel_count' from cache (hash: 75f40e59)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_up_proj_kernel_count_75f40e59.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_down_proj' from cache (hash: 531695e9)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_down_proj_531695e9.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_down_proj_kernel_count' from cache (hash: e1aacd4d)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_down_proj_kernel_count_e1aacd4d.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_act' from cache (hash: 2ad0f7fa)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_act_2ad0f7fa.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'mlp_act_kernel_count' from cache (hash: a3137916)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/mlp_act_kernel_count_a3137916.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_up_proj' from cache (hash: 5ace325b)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_up_proj_5ace325b.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_up_proj_kernel_count' from cache (hash: 2c3845d6)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_up_proj_kernel_count_2c3845d6.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_down_proj' from cache (hash: c1490d2c)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_down_proj_c1490d2c.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_down_proj_kernel_count' from cache (hash: 3a9828b5)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_down_proj_kernel_count_3a9828b5.pkl
+INFO 12:31:20 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_act' from cache (hash: 1bb7d01c)
+INFO 12:31:20 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_act_1bb7d01c.pkl
+INFO 12:31:21 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'share_expert_act_kernel_count' from cache (hash: 5909608e)
+INFO 12:31:21 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/share_expert_act_kernel_count_5909608e.pkl
+INFO 12:31:21 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'post_attention_layernorm' from cache (hash: b10f7545)
+INFO 12:31:21 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/post_attention_layernorm_b10f7545.pkl
+INFO 12:31:21 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'post_attention_layernorm_kernel_count' from cache (hash: de174f61)
+INFO 12:31:21 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/post_attention_layernorm_kernel_count_de174f61.pkl
+INFO 12:31:21 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'step5_ffn_merge' from cache (hash: a16b0698)
+INFO 12:31:21 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/step5_ffn_merge_a16b0698.pkl
+INFO 12:31:21 prediction_model_registry.py:631] ✓ Loaded pre-trained model 'step5_ffn_merge_kernel_count' from cache (hash: dedc74ee)
+INFO 12:31:21 prediction_model_registry.py:632]   Cache file: /data/ycfeng/tmp/d31_l2_trainer_consumption_20261031_01/DECODE_KERNEL_ONLY/cache/step5_ffn_merge_kernel_count_dedc74ee.pkl
+{
+  "query_count": 144,
+  "passed": 104,
+  "rejected": 40,
+  "exact": 90,
+  "estimated": 14,
+  "cache_hits": 55,
+  "no_refits": true,
+  "full_stage_execution": false,
+  "canonical_position_schedule": false,
+  "numerical_accuracy_verified": false,
+  "publication": false,
+  "routing_switch": false,
+  "kernel_gap_input": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_step5_kernel_gap_proxy.csv",
+  "input_preserved": true
+}

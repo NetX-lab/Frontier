@@ -1,0 +1,46 @@
+[
+  {
+    "source_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+    "source_sha256": "030cb0318035c3d3dade8f43c0460e78e5d192036bab05c3f2bc0ca57ad3b950",
+    "candidate_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/prefill/linear_op.csv",
+    "candidate_sha256": "dd6ee03e7d0ed26a6c66a016dc88668ca40f95b627395ff343b77a37e7e50c4d",
+    "physical_rows": 4,
+    "selected_observations": 16,
+    "verified_candidate_sha256": "dd6ee03e7d0ed26a6c66a016dc88668ca40f95b627395ff343b77a37e7e50c4d",
+    "verified_source_sha256": "030cb0318035c3d3dade8f43c0460e78e5d192036bab05c3f2bc0ca57ad3b950",
+    "unchanged": true
+  },
+  {
+    "source_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_prefill_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+    "source_sha256": "ddff30867b00848f2d4b6856730bcdff7257073b3125f3ccbef624b503d3a8fa",
+    "candidate_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/prefill/linear_op_kernel_only.csv",
+    "candidate_sha256": "df2780e577b56dd1bf50e5eab1fb1a7d066b529d424ea9e3dc35d31d988323de",
+    "physical_rows": 4,
+    "selected_observations": 17,
+    "verified_candidate_sha256": "df2780e577b56dd1bf50e5eab1fb1a7d066b529d424ea9e3dc35d31d988323de",
+    "verified_source_sha256": "ddff30867b00848f2d4b6856730bcdff7257073b3125f3ccbef624b503d3a8fa",
+    "unchanged": true
+  },
+  {
+    "source_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op.csv",
+    "source_sha256": "e9cf5276282522260b6b41acfa594a4f772833d38bd7e2597836ec6d77f37f17",
+    "candidate_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op.csv",
+    "candidate_sha256": "c440f73e57fe980767f3d462960c1097771763ef4f401795e0e4fae1f6e05741",
+    "physical_rows": 18,
+    "selected_observations": 68,
+    "verified_candidate_sha256": "c440f73e57fe980767f3d462960c1097771763ef4f401795e0e4fae1f6e05741",
+    "verified_source_sha256": "e9cf5276282522260b6b41acfa594a4f772833d38bd7e2597836ec6d77f37f17",
+    "unchanged": true
+  },
+  {
+    "source_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_l2_linear_decode_20261030_01/artifacts/linear/compute/h200/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv",
+    "source_sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292",
+    "candidate_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/l2_candidates01/decode/linear_op_kernel_only.csv",
+    "candidate_sha256": "a713cecca5ea4a6ea4bde9b8d8640beb6248f7a5d91682411bd55cc7f33d6b98",
+    "physical_rows": 18,
+    "selected_observations": 68,
+    "verified_candidate_sha256": "a713cecca5ea4a6ea4bde9b8d8640beb6248f7a5d91682411bd55cc7f33d6b98",
+    "verified_source_sha256": "d984f82b8699eca0622be89b6e192497fd1c196cceb15912e888ba8160720292",
+    "unchanged": true
+  }
+]

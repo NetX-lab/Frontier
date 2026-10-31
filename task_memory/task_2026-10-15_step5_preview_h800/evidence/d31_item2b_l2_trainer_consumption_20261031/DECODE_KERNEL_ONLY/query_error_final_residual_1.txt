@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_item2b_l2_trainer_consumption_20261031/query_l2.py", line 131, in main
+    value = predictor._predict_step5_ffn_operator(name, {'num_tokens': width})
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 202, in _predict_step5_ffn_operator
+    value = super()._get_on_demand_prediction(alias, features)
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py", line 4862, in _get_on_demand_prediction
+    raise ValueError(
+ValueError: On-demand prediction feature 'num_tokens' for final_residual:7d028059 is below declared minimum 4.0: 1.0

@@ -1,0 +1,3315 @@
+[
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 0,
+    "operator": "final_residual",
+    "num_tokens": 48,
+    "cv": 0.03610737634948619,
+    "samples": 20.0,
+    "median_ms": 0.005519999889656901,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 0,
+    "operator": "input_cast",
+    "num_tokens": 48,
+    "cv": 0.026630949269072977,
+    "samples": 20.0,
+    "median_ms": 0.006591999903321266,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 0,
+    "operator": "input_layernorm",
+    "num_tokens": 48,
+    "cv": 0.031913392135289674,
+    "samples": 20.0,
+    "median_ms": 0.005839999997988343,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 0,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 48,
+    "cv": 0.04003136717139894,
+    "samples": 20.0,
+    "median_ms": 0.005519999889656901,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 0,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 48,
+    "cv": 0.03363973589529326,
+    "samples": 20.0,
+    "median_ms": 0.048688000068068504,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 1,
+    "operator": "final_residual",
+    "num_tokens": 40,
+    "cv": 0.029933294205323813,
+    "samples": 20.0,
+    "median_ms": 0.005504000000655651,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 1,
+    "operator": "input_cast",
+    "num_tokens": 40,
+    "cv": 0.02734356828998624,
+    "samples": 20.0,
+    "median_ms": 0.006576000014320016,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 1,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 40,
+    "cv": 0.034889268723409715,
+    "samples": 20.0,
+    "median_ms": 0.006016000173985958,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 1,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 40,
+    "cv": 0.03384570973004905,
+    "samples": 20.0,
+    "median_ms": 0.04496000148355961,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "final_residual",
+    "num_tokens": 32,
+    "cv": 0.03071534546550296,
+    "samples": 20.0,
+    "median_ms": 0.005168000003322959,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "input_cast",
+    "num_tokens": 32,
+    "cv": 0.03105434894012687,
+    "samples": 20.0,
+    "median_ms": 0.006624000146985054,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "input_layernorm",
+    "num_tokens": 32,
+    "cv": 0.02749112132105786,
+    "samples": 20.0,
+    "median_ms": 0.005760000087320805,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 32,
+    "cv": 0.028572190665951527,
+    "samples": 20.0,
+    "median_ms": 0.0055680000223219395,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 32,
+    "cv": 0.045777824534360266,
+    "samples": 20.0,
+    "median_ms": 0.04724800027906895,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 3,
+    "operator": "final_residual",
+    "num_tokens": 24,
+    "cv": 0.02666908003919522,
+    "samples": 20.0,
+    "median_ms": 0.005135999992489815,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 3,
+    "operator": "input_cast",
+    "num_tokens": 24,
+    "cv": 0.031043724037657993,
+    "samples": 20.0,
+    "median_ms": 0.00662399991415441,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 3,
+    "operator": "input_layernorm",
+    "num_tokens": 24,
+    "cv": 0.0288306139725089,
+    "samples": 20.0,
+    "median_ms": 0.005743999965488911,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 3,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 24,
+    "cv": 0.022527695423605606,
+    "samples": 20.0,
+    "median_ms": 0.005504000000655651,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 4,
+    "operator": "final_residual",
+    "num_tokens": 16,
+    "cv": 0.02711616350016251,
+    "samples": 20.0,
+    "median_ms": 0.005135999992489815,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 4,
+    "operator": "input_cast",
+    "num_tokens": 16,
+    "cv": 0.029923665808715003,
+    "samples": 20.0,
+    "median_ms": 0.006640000035986304,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 4,
+    "operator": "input_layernorm",
+    "num_tokens": 16,
+    "cv": 0.03266856846594889,
+    "samples": 20.0,
+    "median_ms": 0.005727999843657017,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 4,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 16,
+    "cv": 0.020189919611206416,
+    "samples": 20.0,
+    "median_ms": 0.005439999978989363,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 4,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 16,
+    "cv": 0.03728793783750981,
+    "samples": 20.0,
+    "median_ms": 0.045024000108242035,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 5,
+    "operator": "final_residual",
+    "num_tokens": 8,
+    "cv": 0.02284104566946991,
+    "samples": 20.0,
+    "median_ms": 0.005119999870657921,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 5,
+    "operator": "input_cast",
+    "num_tokens": 8,
+    "cv": 0.026507309564352065,
+    "samples": 20.0,
+    "median_ms": 0.006640000035986304,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 5,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 8,
+    "cv": 0.018762808846916477,
+    "samples": 20.0,
+    "median_ms": 0.005488000111654401,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 5,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 8,
+    "cv": 0.040758366108021256,
+    "samples": 20.0,
+    "median_ms": 0.04654400050640106,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 6,
+    "operator": "final_residual",
+    "num_tokens": 4,
+    "cv": 0.02381945391286419,
+    "samples": 20.0,
+    "median_ms": 0.0050559998489916325,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 6,
+    "operator": "input_cast",
+    "num_tokens": 4,
+    "cv": 0.02961495681842848,
+    "samples": 20.0,
+    "median_ms": 0.006640000035986304,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 6,
+    "operator": "input_layernorm",
+    "num_tokens": 4,
+    "cv": 0.044521781881281024,
+    "samples": 20.0,
+    "median_ms": 0.005615999922156334,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 6,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 4,
+    "cv": 0.024887285133942148,
+    "samples": 20.0,
+    "median_ms": 0.0054240000899881124,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 7,
+    "operator": "final_residual",
+    "num_tokens": 2,
+    "cv": 0.01965896889232187,
+    "samples": 20.0,
+    "median_ms": 0.0050559998489916325,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 7,
+    "operator": "input_cast",
+    "num_tokens": 2,
+    "cv": 0.03792033171864883,
+    "samples": 20.0,
+    "median_ms": 0.006447999970987439,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 7,
+    "operator": "input_layernorm",
+    "num_tokens": 2,
+    "cv": 0.04021112587144128,
+    "samples": 20.0,
+    "median_ms": 0.005775999976322055,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 7,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 2,
+    "cv": 0.026654460261407595,
+    "samples": 20.0,
+    "median_ms": 0.005439999978989363,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 7,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 2,
+    "cv": 0.03765956676442011,
+    "samples": 20.0,
+    "median_ms": 0.04622399993240833,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 8,
+    "operator": "final_residual",
+    "num_tokens": 1,
+    "cv": 0.03238359674033042,
+    "samples": 20.0,
+    "median_ms": 0.00494399992749095,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 8,
+    "operator": "input_cast",
+    "num_tokens": 1,
+    "cv": 0.03279702709298399,
+    "samples": 20.0,
+    "median_ms": 0.006351999938488007,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 8,
+    "operator": "input_layernorm",
+    "num_tokens": 1,
+    "cv": 0.02640853617891651,
+    "samples": 20.0,
+    "median_ms": 0.005647999932989478,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 8,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 1,
+    "cv": 0.032797018430706315,
+    "samples": 20.0,
+    "median_ms": 0.005408000200986862,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 8,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 1,
+    "cv": 0.043875334787038464,
+    "samples": 20.0,
+    "median_ms": 0.045183999463915825,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 9,
+    "operator": "share_expert_act",
+    "num_tokens": 48,
+    "cv": 0.041306217080459916,
+    "samples": 20.0,
+    "median_ms": 0.05945600010454655,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 9,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 48,
+    "cv": 0.02952499998597077,
+    "samples": 20.0,
+    "median_ms": 0.03147200122475624,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 10,
+    "operator": "mlp_up_proj",
+    "num_tokens": 40,
+    "cv": 0.015965457761698547,
+    "samples": 20.0,
+    "median_ms": 0.01708799973130226,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 10,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 40,
+    "cv": 0.027794853569827725,
+    "samples": 20.0,
+    "median_ms": 0.028880000114440918,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 10,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 40,
+    "cv": 0.04300084889191611,
+    "samples": 20.0,
+    "median_ms": 0.030704000033438206,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 11,
+    "operator": "mlp_up_proj",
+    "num_tokens": 32,
+    "cv": 0.015921312287622155,
+    "samples": 20.0,
+    "median_ms": 0.01600000075995922,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 11,
+    "operator": "share_expert_act",
+    "num_tokens": 32,
+    "cv": 0.03225566997013281,
+    "samples": 20.0,
+    "median_ms": 0.055615998804569244,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 11,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 32,
+    "cv": 0.02744062571667729,
+    "samples": 20.0,
+    "median_ms": 0.02879999950528145,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 11,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 32,
+    "cv": 0.020046452501393076,
+    "samples": 20.0,
+    "median_ms": 0.030479999259114265,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 12,
+    "operator": "mlp_up_proj",
+    "num_tokens": 24,
+    "cv": 0.02117477601049074,
+    "samples": 20.0,
+    "median_ms": 0.016047999262809753,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 12,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 24,
+    "cv": 0.02510519931727127,
+    "samples": 20.0,
+    "median_ms": 0.030687999911606312,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 13,
+    "operator": "mlp_up_proj",
+    "num_tokens": 16,
+    "cv": 0.01595679820797915,
+    "samples": 20.0,
+    "median_ms": 0.015327999833971262,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 13,
+    "operator": "share_expert_act",
+    "num_tokens": 16,
+    "cv": 0.04952881512536019,
+    "samples": 20.0,
+    "median_ms": 0.055855998769402504,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 13,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 16,
+    "cv": 0.019822208934023165,
+    "samples": 20.0,
+    "median_ms": 0.029120000079274178,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 13,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 16,
+    "cv": 0.043860612080165624,
+    "samples": 20.0,
+    "median_ms": 0.030432000756263733,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 14,
+    "operator": "mlp_up_proj",
+    "num_tokens": 8,
+    "cv": 0.01752331533153727,
+    "samples": 20.0,
+    "median_ms": 0.01571200042963028,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 14,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 8,
+    "cv": 0.02721328692001361,
+    "samples": 20.0,
+    "median_ms": 0.029439999721944332,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 14,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 8,
+    "cv": 0.026995183396767854,
+    "samples": 20.0,
+    "median_ms": 0.03054399974644184,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 15,
+    "operator": "mlp_act",
+    "num_tokens": 4,
+    "cv": 0.03116498444097011,
+    "samples": 20.0,
+    "median_ms": 0.00508800009265542,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 15,
+    "operator": "mlp_up_proj",
+    "num_tokens": 4,
+    "cv": 0.021240193137964658,
+    "samples": 20.0,
+    "median_ms": 0.015615999698638916,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 15,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 4,
+    "cv": 0.02187400162426487,
+    "samples": 20.0,
+    "median_ms": 0.028063999488949776,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 15,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 4,
+    "cv": 0.03855841088515336,
+    "samples": 20.0,
+    "median_ms": 0.030288000591099262,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 16,
+    "operator": "mlp_up_proj",
+    "num_tokens": 2,
+    "cv": 0.026205673574668294,
+    "samples": 20.0,
+    "median_ms": 0.01563199982047081,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 16,
+    "operator": "share_expert_act",
+    "num_tokens": 2,
+    "cv": 0.04415697911505666,
+    "samples": 20.0,
+    "median_ms": 0.05665599927306175,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 16,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 2,
+    "cv": 0.038896608383267396,
+    "samples": 20.0,
+    "median_ms": 0.028879999183118343,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 17,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 1,
+    "cv": 0.0306791568796418,
+    "samples": 20.0,
+    "median_ms": 0.029055999591946602,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "CUDA_EVENT",
+    "row_index": 17,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 1,
+    "cv": 0.02822495409423461,
+    "samples": 20.0,
+    "median_ms": 0.03015999961644411,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "deferred_unused_role_measurement_family",
+    "duration_models": [],
+    "count_models": [],
+    "reason": "The reviewed original observed path has zero DECODE CUDA_EVENT queries."
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 0,
+    "operator": "input_cast",
+    "num_tokens": 48,
+    "cv": 0.019395362526733916,
+    "samples": 20.0,
+    "median_ms": 0.0029125,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "6cd0c458"
+    ],
+    "count_models": [
+      "1db76773"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 0,
+    "operator": "input_layernorm",
+    "num_tokens": 48,
+    "cv": 0.017303104495498624,
+    "samples": 20.0,
+    "median_ms": 0.0020800000000000003,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "ddd2a8ff"
+    ],
+    "count_models": [
+      "a81c82da"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 0,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 48,
+    "cv": 0.04172834077202854,
+    "samples": 20.0,
+    "median_ms": 0.001824,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "b10f7545"
+    ],
+    "count_models": [
+      "de174f61"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 0,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 48,
+    "cv": 0.04299452970091227,
+    "samples": 20.0,
+    "median_ms": 0.001536,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "a16b0698"
+    ],
+    "count_models": [
+      "dedc74ee"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 1,
+    "operator": "input_cast",
+    "num_tokens": 40,
+    "cv": 0.017822395469154657,
+    "samples": 20.0,
+    "median_ms": 0.0028799999999999997,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "6cd0c458"
+    ],
+    "count_models": [
+      "1db76773"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 1,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 40,
+    "cv": 0.04727906445575511,
+    "samples": 20.0,
+    "median_ms": 0.0015365,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "a16b0698"
+    ],
+    "count_models": [
+      "dedc74ee"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 2,
+    "operator": "final_residual",
+    "num_tokens": 32,
+    "cv": 0.02272838243029469,
+    "samples": 20.0,
+    "median_ms": 0.001408,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "7d028059"
+    ],
+    "count_models": [
+      "67a53f5d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 2,
+    "operator": "input_layernorm",
+    "num_tokens": 32,
+    "cv": 0.016045753693018902,
+    "samples": 20.0,
+    "median_ms": 0.0020165,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "ddd2a8ff"
+    ],
+    "count_models": [
+      "a81c82da"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 2,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 32,
+    "cv": 0.03432970600003823,
+    "samples": 20.0,
+    "median_ms": 0.001792,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "b10f7545"
+    ],
+    "count_models": [
+      "de174f61"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 3,
+    "operator": "input_cast",
+    "num_tokens": 24,
+    "cv": 0.021118474175633988,
+    "samples": 20.0,
+    "median_ms": 0.002864,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "6cd0c458"
+    ],
+    "count_models": [
+      "1db76773"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 3,
+    "operator": "input_layernorm",
+    "num_tokens": 24,
+    "cv": 0.02604732395622043,
+    "samples": 20.0,
+    "median_ms": 0.001984,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "ddd2a8ff"
+    ],
+    "count_models": [
+      "a81c82da"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 3,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 24,
+    "cv": 0.042198371092285296,
+    "samples": 20.0,
+    "median_ms": 0.001824,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "b10f7545"
+    ],
+    "count_models": [
+      "de174f61"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 4,
+    "operator": "final_residual",
+    "num_tokens": 16,
+    "cv": 0.03090772510677699,
+    "samples": 20.0,
+    "median_ms": 0.001328,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "7d028059"
+    ],
+    "count_models": [
+      "67a53f5d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 4,
+    "operator": "input_cast",
+    "num_tokens": 16,
+    "cv": 0.019155328452173718,
+    "samples": 20.0,
+    "median_ms": 0.0029115,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "6cd0c458"
+    ],
+    "count_models": [
+      "1db76773"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 4,
+    "operator": "input_layernorm",
+    "num_tokens": 16,
+    "cv": 0.0371740153021731,
+    "samples": 20.0,
+    "median_ms": 0.001952,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "ddd2a8ff"
+    ],
+    "count_models": [
+      "a81c82da"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 4,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 16,
+    "cv": 0.04642162598939379,
+    "samples": 20.0,
+    "median_ms": 0.00176,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "b10f7545"
+    ],
+    "count_models": [
+      "de174f61"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 5,
+    "operator": "input_cast",
+    "num_tokens": 8,
+    "cv": 0.030262600628386475,
+    "samples": 20.0,
+    "median_ms": 0.0028799999999999997,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "6cd0c458"
+    ],
+    "count_models": [
+      "1db76773"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 6,
+    "operator": "final_residual",
+    "num_tokens": 4,
+    "cv": 0.0300812532775241,
+    "samples": 20.0,
+    "median_ms": 0.00128,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "7d028059"
+    ],
+    "count_models": [
+      "67a53f5d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 6,
+    "operator": "input_cast",
+    "num_tokens": 4,
+    "cv": 0.022135352857296307,
+    "samples": 20.0,
+    "median_ms": 0.002848,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "6cd0c458"
+    ],
+    "count_models": [
+      "1db76773"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 7,
+    "operator": "input_cast",
+    "num_tokens": 2,
+    "cv": 0.024872827372537345,
+    "samples": 20.0,
+    "median_ms": 0.0027040000000000002,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "6cd0c458"
+    ],
+    "count_models": [
+      "1db76773"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 7,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 2,
+    "cv": 0.04476285612967515,
+    "samples": 20.0,
+    "median_ms": 0.0011845,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "a16b0698"
+    ],
+    "count_models": [
+      "dedc74ee"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 8,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 1,
+    "cv": 0.046823443485498384,
+    "samples": 20.0,
+    "median_ms": 0.0011200000000000001,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "a16b0698"
+    ],
+    "count_models": [
+      "dedc74ee"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 9,
+    "operator": "mlp_act",
+    "num_tokens": 48,
+    "cv": 0.026238625165727558,
+    "samples": 20.0,
+    "median_ms": 0.001248,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "2ad0f7fa"
+    ],
+    "count_models": [
+      "a3137916"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 9,
+    "operator": "mlp_down_proj",
+    "num_tokens": 48,
+    "cv": 0.03126784117873566,
+    "samples": 20.0,
+    "median_ms": 0.0069925000000000005,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "531695e9"
+    ],
+    "count_models": [
+      "e1aacd4d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 9,
+    "operator": "mlp_up_proj",
+    "num_tokens": 48,
+    "cv": 0.014733793241725544,
+    "samples": 20.0,
+    "median_ms": 0.012832,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c0d8d384"
+    ],
+    "count_models": [
+      "75f40e59"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 9,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 48,
+    "cv": 0.01811829466743092,
+    "samples": 20.0,
+    "median_ms": 0.0029284999999999997,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c1490d2c"
+    ],
+    "count_models": [
+      "3a9828b5"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 9,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 48,
+    "cv": 0.02014468842751572,
+    "samples": 20.0,
+    "median_ms": 0.007024000000000001,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5ace325b"
+    ],
+    "count_models": [
+      "2c3845d6"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 10,
+    "operator": "mlp_down_proj",
+    "num_tokens": 40,
+    "cv": 0.013983558989711795,
+    "samples": 20.0,
+    "median_ms": 0.006960000000000001,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "531695e9"
+    ],
+    "count_models": [
+      "e1aacd4d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 10,
+    "operator": "mlp_up_proj",
+    "num_tokens": 40,
+    "cv": 0.014049917812164497,
+    "samples": 20.0,
+    "median_ms": 0.012592,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c0d8d384"
+    ],
+    "count_models": [
+      "75f40e59"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 10,
+    "operator": "share_expert_act",
+    "num_tokens": 40,
+    "cv": 0.04564354645876382,
+    "samples": 20.0,
+    "median_ms": 0.0011200000000000001,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "1bb7d01c"
+    ],
+    "count_models": [
+      "5909608e"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 10,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 40,
+    "cv": 0.010187391829875752,
+    "samples": 20.0,
+    "median_ms": 0.0028799999999999997,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c1490d2c"
+    ],
+    "count_models": [
+      "3a9828b5"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 10,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 40,
+    "cv": 0.01680984850917734,
+    "samples": 20.0,
+    "median_ms": 0.0069435,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5ace325b"
+    ],
+    "count_models": [
+      "2c3845d6"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 11,
+    "operator": "mlp_act",
+    "num_tokens": 32,
+    "cv": 0.044828036341531416,
+    "samples": 20.0,
+    "median_ms": 0.001216,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "2ad0f7fa"
+    ],
+    "count_models": [
+      "a3137916"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 11,
+    "operator": "mlp_down_proj",
+    "num_tokens": 32,
+    "cv": 0.01670096593329328,
+    "samples": 20.0,
+    "median_ms": 0.0068319999999999995,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "531695e9"
+    ],
+    "count_models": [
+      "e1aacd4d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 11,
+    "operator": "mlp_up_proj",
+    "num_tokens": 32,
+    "cv": 0.013306376051771703,
+    "samples": 20.0,
+    "median_ms": 0.012256000000000001,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c0d8d384"
+    ],
+    "count_models": [
+      "75f40e59"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 11,
+    "operator": "share_expert_act",
+    "num_tokens": 32,
+    "cv": 0.030226586829955226,
+    "samples": 20.0,
+    "median_ms": 0.0011200000000000001,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "1bb7d01c"
+    ],
+    "count_models": [
+      "5909608e"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 11,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 32,
+    "cv": 0.014961921141185497,
+    "samples": 20.0,
+    "median_ms": 0.002816,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c1490d2c"
+    ],
+    "count_models": [
+      "3a9828b5"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 11,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 32,
+    "cv": 0.024065493610502014,
+    "samples": 20.0,
+    "median_ms": 0.0063679999999999995,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5ace325b"
+    ],
+    "count_models": [
+      "2c3845d6"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 12,
+    "operator": "mlp_down_proj",
+    "num_tokens": 24,
+    "cv": 0.020302849602274832,
+    "samples": 20.0,
+    "median_ms": 0.0064315,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "531695e9"
+    ],
+    "count_models": [
+      "e1aacd4d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 12,
+    "operator": "mlp_up_proj",
+    "num_tokens": 24,
+    "cv": 0.015187562340084386,
+    "samples": 20.0,
+    "median_ms": 0.012208,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c0d8d384"
+    ],
+    "count_models": [
+      "75f40e59"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 12,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 24,
+    "cv": 0.010109935357274587,
+    "samples": 20.0,
+    "median_ms": 0.002816,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c1490d2c"
+    ],
+    "count_models": [
+      "3a9828b5"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 12,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 24,
+    "cv": 0.0169166759486309,
+    "samples": 20.0,
+    "median_ms": 0.0067045,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5ace325b"
+    ],
+    "count_models": [
+      "2c3845d6"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 13,
+    "operator": "mlp_act",
+    "num_tokens": 16,
+    "cv": 0.038151668765724664,
+    "samples": 20.0,
+    "median_ms": 0.001152,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "2ad0f7fa"
+    ],
+    "count_models": [
+      "a3137916"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 13,
+    "operator": "mlp_down_proj",
+    "num_tokens": 16,
+    "cv": 0.01959324073282456,
+    "samples": 20.0,
+    "median_ms": 0.0066885,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "531695e9"
+    ],
+    "count_models": [
+      "e1aacd4d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 13,
+    "operator": "mlp_up_proj",
+    "num_tokens": 16,
+    "cv": 0.0161578868337256,
+    "samples": 20.0,
+    "median_ms": 0.011937,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c0d8d384"
+    ],
+    "count_models": [
+      "75f40e59"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 13,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 16,
+    "cv": 0.012018360029098276,
+    "samples": 20.0,
+    "median_ms": 0.002768,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c1490d2c"
+    ],
+    "count_models": [
+      "3a9828b5"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 13,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 16,
+    "cv": 0.032722480435559385,
+    "samples": 20.0,
+    "median_ms": 0.006304,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5ace325b"
+    ],
+    "count_models": [
+      "2c3845d6"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 14,
+    "operator": "mlp_act",
+    "num_tokens": 8,
+    "cv": 0.046524753589159466,
+    "samples": 20.0,
+    "median_ms": 0.0010880000000000002,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "2ad0f7fa"
+    ],
+    "count_models": [
+      "a3137916"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 14,
+    "operator": "mlp_down_proj",
+    "num_tokens": 8,
+    "cv": 0.029100146508820424,
+    "samples": 20.0,
+    "median_ms": 0.006240000000000001,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "531695e9"
+    ],
+    "count_models": [
+      "e1aacd4d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 14,
+    "operator": "mlp_up_proj",
+    "num_tokens": 8,
+    "cv": 0.023692434207369543,
+    "samples": 20.0,
+    "median_ms": 0.011824000000000001,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c0d8d384"
+    ],
+    "count_models": [
+      "75f40e59"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 14,
+    "operator": "share_expert_act",
+    "num_tokens": 8,
+    "cv": 0.014688293269376778,
+    "samples": 20.0,
+    "median_ms": 0.00096,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "1bb7d01c"
+    ],
+    "count_models": [
+      "5909608e"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 14,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 8,
+    "cv": 0.011257256271658564,
+    "samples": 20.0,
+    "median_ms": 0.00272,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c1490d2c"
+    ],
+    "count_models": [
+      "3a9828b5"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 14,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 8,
+    "cv": 0.025429142861672298,
+    "samples": 20.0,
+    "median_ms": 0.006128,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5ace325b"
+    ],
+    "count_models": [
+      "2c3845d6"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 15,
+    "operator": "mlp_act",
+    "num_tokens": 4,
+    "cv": 0.033456919005072416,
+    "samples": 20.0,
+    "median_ms": 0.001057,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "2ad0f7fa"
+    ],
+    "count_models": [
+      "a3137916"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 15,
+    "operator": "mlp_down_proj",
+    "num_tokens": 4,
+    "cv": 0.022015804864270985,
+    "samples": 20.0,
+    "median_ms": 0.0061765,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "531695e9"
+    ],
+    "count_models": [
+      "e1aacd4d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 15,
+    "operator": "mlp_up_proj",
+    "num_tokens": 4,
+    "cv": 0.01753961738600832,
+    "samples": 20.0,
+    "median_ms": 0.011713,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c0d8d384"
+    ],
+    "count_models": [
+      "75f40e59"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 15,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 4,
+    "cv": 0.008702089571927325,
+    "samples": 20.0,
+    "median_ms": 0.002689,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c1490d2c"
+    ],
+    "count_models": [
+      "3a9828b5"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 15,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 4,
+    "cv": 0.021241051493055024,
+    "samples": 20.0,
+    "median_ms": 0.0060160000000000005,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5ace325b"
+    ],
+    "count_models": [
+      "2c3845d6"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 16,
+    "operator": "mlp_act",
+    "num_tokens": 2,
+    "cv": 0.04242376109237005,
+    "samples": 20.0,
+    "median_ms": 0.0010405,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "2ad0f7fa"
+    ],
+    "count_models": [
+      "a3137916"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 16,
+    "operator": "mlp_down_proj",
+    "num_tokens": 2,
+    "cv": 0.016852917857695996,
+    "samples": 20.0,
+    "median_ms": 0.006128,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "531695e9"
+    ],
+    "count_models": [
+      "e1aacd4d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 16,
+    "operator": "mlp_up_proj",
+    "num_tokens": 2,
+    "cv": 0.020092737494235496,
+    "samples": 20.0,
+    "median_ms": 0.011664500000000001,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c0d8d384"
+    ],
+    "count_models": [
+      "75f40e59"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 16,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 2,
+    "cv": 0.02161257160957595,
+    "samples": 20.0,
+    "median_ms": 0.00272,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c1490d2c"
+    ],
+    "count_models": [
+      "3a9828b5"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 16,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 2,
+    "cv": 0.01665057000189681,
+    "samples": 20.0,
+    "median_ms": 0.005984,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5ace325b"
+    ],
+    "count_models": [
+      "2c3845d6"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 17,
+    "operator": "mlp_act",
+    "num_tokens": 1,
+    "cv": 0.04357434122023241,
+    "samples": 20.0,
+    "median_ms": 0.001056,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "2ad0f7fa"
+    ],
+    "count_models": [
+      "a3137916"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 17,
+    "operator": "mlp_down_proj",
+    "num_tokens": 1,
+    "cv": 0.02739779443193595,
+    "samples": 20.0,
+    "median_ms": 0.00608,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "531695e9"
+    ],
+    "count_models": [
+      "e1aacd4d"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 17,
+    "operator": "mlp_up_proj",
+    "num_tokens": 1,
+    "cv": 0.024437477787585597,
+    "samples": 20.0,
+    "median_ms": 0.0116805,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c0d8d384"
+    ],
+    "count_models": [
+      "75f40e59"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 17,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 1,
+    "cv": 0.015649632057889742,
+    "samples": 20.0,
+    "median_ms": 0.0027355,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "c1490d2c"
+    ],
+    "count_models": [
+      "3a9828b5"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_decode_20261030_01",
+    "role": "DECODE",
+    "method": "KERNEL_ONLY",
+    "row_index": 17,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 1,
+    "cv": 0.011952648118569602,
+    "samples": 20.0,
+    "median_ms": 0.0060155,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5ace325b"
+    ],
+    "count_models": [
+      "2c3845d6"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 0,
+    "operator": "final_residual",
+    "num_tokens": 6128,
+    "cv": 0.0075034857046902634,
+    "samples": 20.0,
+    "median_ms": 0.0796320028603077,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "af2a7ffc"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 0,
+    "operator": "input_cast",
+    "num_tokens": 6128,
+    "cv": 0.005774007514167509,
+    "samples": 20.0,
+    "median_ms": 0.07692799717187881,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "d3382137"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 0,
+    "operator": "input_layernorm",
+    "num_tokens": 6128,
+    "cv": 0.007835365810083173,
+    "samples": 20.0,
+    "median_ms": 0.0897119976580143,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "4a930985"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 0,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 6128,
+    "cv": 0.009486905863503455,
+    "samples": 20.0,
+    "median_ms": 0.0796000026166439,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "aa7f8e6b"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 0,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 6128,
+    "cv": 0.006816374749909598,
+    "samples": 20.0,
+    "median_ms": 0.0676800012588501,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "ce67a908"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 1,
+    "operator": "final_residual",
+    "num_tokens": 1,
+    "cv": 0.02240197560745727,
+    "samples": 20.0,
+    "median_ms": 0.005152000114321709,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "af2a7ffc"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 1,
+    "operator": "input_cast",
+    "num_tokens": 1,
+    "cv": 0.03494792308139173,
+    "samples": 20.0,
+    "median_ms": 0.006719999946653843,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "d3382137"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 1,
+    "operator": "input_layernorm",
+    "num_tokens": 1,
+    "cv": 0.03273759562038934,
+    "samples": 20.0,
+    "median_ms": 0.005904000019654632,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "4a930985"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 1,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 1,
+    "cv": 0.036186561308950475,
+    "samples": 20.0,
+    "median_ms": 0.005663999821990728,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "aa7f8e6b"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "mlp_act",
+    "num_tokens": 6128,
+    "cv": 0.011025036666370025,
+    "samples": 20.0,
+    "median_ms": 0.018848000094294548,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "0e4e6ec0"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "mlp_down_proj",
+    "num_tokens": 6128,
+    "cv": 0.0030459450132568843,
+    "samples": 20.0,
+    "median_ms": 0.1207680031657219,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "88bba333"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "mlp_up_proj",
+    "num_tokens": 6128,
+    "cv": 0.002993974449609215,
+    "samples": 20.0,
+    "median_ms": 0.21910399943590164,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "01cbed3e"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "share_expert_act",
+    "num_tokens": 6128,
+    "cv": 0.012864660344247781,
+    "samples": 20.0,
+    "median_ms": 0.010463999584317207,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "10738602"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 6128,
+    "cv": 0.011316078730241612,
+    "samples": 20.0,
+    "median_ms": 0.027184000238776207,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "79b87aa7"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 2,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 6128,
+    "cv": 0.0118414553455991,
+    "samples": 20.0,
+    "median_ms": 0.03142400085926056,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "cf64afae"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "row_index": 3,
+    "operator": "mlp_up_proj",
+    "num_tokens": 1,
+    "cv": 0.01747189819861393,
+    "samples": 20.0,
+    "median_ms": 0.01550400024279952,
+    "kernel_count": null,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "01cbed3e"
+    ],
+    "count_models": []
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 0,
+    "operator": "final_residual",
+    "num_tokens": 6128,
+    "cv": 0.007758054311890758,
+    "samples": 20.0,
+    "median_ms": 0.07595199999999999,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5c17451a"
+    ],
+    "count_models": [
+      "69feb739"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 0,
+    "operator": "input_cast",
+    "num_tokens": 6128,
+    "cv": 0.007301628351237204,
+    "samples": 20.0,
+    "median_ms": 0.07502349999999999,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "89212863"
+    ],
+    "count_models": [
+      "1752d399"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 0,
+    "operator": "input_layernorm",
+    "num_tokens": 6128,
+    "cv": 0.008285273773588495,
+    "samples": 20.0,
+    "median_ms": 0.0860325,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "948d14d7"
+    ],
+    "count_models": [
+      "375a4eb1"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 0,
+    "operator": "post_attention_layernorm",
+    "num_tokens": 6128,
+    "cv": 0.010654293449853365,
+    "samples": 20.0,
+    "median_ms": 0.0760805,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "9adc59ad"
+    ],
+    "count_models": [
+      "5e027a26"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 0,
+    "operator": "step5_ffn_merge",
+    "num_tokens": 6128,
+    "cv": 0.00947906999908889,
+    "samples": 20.0,
+    "median_ms": 0.06403149999999999,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "871e5682"
+    ],
+    "count_models": [
+      "299291b9"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 1,
+    "operator": "final_residual",
+    "num_tokens": 1,
+    "cv": 0.04866615949040112,
+    "samples": 20.0,
+    "median_ms": 0.001152,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "5c17451a"
+    ],
+    "count_models": [
+      "69feb739"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 1,
+    "operator": "input_cast",
+    "num_tokens": 1,
+    "cv": 0.042783790833851615,
+    "samples": 20.0,
+    "median_ms": 0.0025285000000000004,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "89212863"
+    ],
+    "count_models": [
+      "1752d399"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 2,
+    "operator": "mlp_act",
+    "num_tokens": 6128,
+    "cv": 0.018322931095628006,
+    "samples": 20.0,
+    "median_ms": 0.015392,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "86a9ba64"
+    ],
+    "count_models": [
+      "8473d893"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 2,
+    "operator": "mlp_down_proj",
+    "num_tokens": 6128,
+    "cv": 0.0031579904024536566,
+    "samples": 20.0,
+    "median_ms": 0.11369599999999999,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "9b5cc261"
+    ],
+    "count_models": [
+      "f95f376c"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 2,
+    "operator": "mlp_up_proj",
+    "num_tokens": 6128,
+    "cv": 0.003190895695246555,
+    "samples": 20.0,
+    "median_ms": 0.21294449999999998,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "35c06c86"
+    ],
+    "count_models": [
+      "1e4b05c1"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 2,
+    "operator": "share_expert_act",
+    "num_tokens": 6128,
+    "cv": 0.009695835220144637,
+    "samples": 20.0,
+    "median_ms": 0.006848,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "b47762e9"
+    ],
+    "count_models": [
+      "b5235140"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 2,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 6128,
+    "cv": 0.009218769430902787,
+    "samples": 20.0,
+    "median_ms": 0.021616000000000003,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "bd298b30"
+    ],
+    "count_models": [
+      "6976e148"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 2,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 6128,
+    "cv": 0.014021407598556622,
+    "samples": 20.0,
+    "median_ms": 0.027552,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "19bdbb38"
+    ],
+    "count_models": [
+      "a7fc1296"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 3,
+    "operator": "mlp_down_proj",
+    "num_tokens": 1,
+    "cv": 0.031219133716534665,
+    "samples": 20.0,
+    "median_ms": 0.006032000000000001,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "9b5cc261"
+    ],
+    "count_models": [
+      "f95f376c"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 3,
+    "operator": "mlp_up_proj",
+    "num_tokens": 1,
+    "cv": 0.012730476380646023,
+    "samples": 20.0,
+    "median_ms": 0.011744,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "35c06c86"
+    ],
+    "count_models": [
+      "1e4b05c1"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 3,
+    "operator": "share_expert_down_proj",
+    "num_tokens": 1,
+    "cv": 0.04271956271396589,
+    "samples": 20.0,
+    "median_ms": 0.00272,
+    "kernel_count": 1.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "bd298b30"
+    ],
+    "count_models": [
+      "6976e148"
+    ]
+  },
+  {
+    "run_id": "item2b_l2_linear_prefill_20261030_01",
+    "role": "PREFILL",
+    "method": "KERNEL_ONLY",
+    "row_index": 3,
+    "operator": "share_expert_up_proj",
+    "num_tokens": 1,
+    "cv": 0.015306414724115286,
+    "samples": 20.0,
+    "median_ms": 0.0060160000000000005,
+    "kernel_count": 2.0,
+    "candidate": true,
+    "reasons": [],
+    "disposition": "consumed_duration_and_required_count",
+    "duration_models": [
+      "19bdbb38"
+    ],
+    "count_models": [
+      "a7fc1296"
+    ]
+  }
+]
