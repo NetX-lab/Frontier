@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "verified_at_utc": "2026-10-31T11:20:50.458387+00:00",
+  "deletion_count": 11,
+  "deleted_paths_absent": true,
+  "static_protected_unchanged": 168,
+  "active_cache_files_present": 381,
+  "active_gzip_count": 6,
+  "archive_files_verified": 41,
+  "archive_bytes": 1169520697,
+  "raw_cloud_full_hash_count": 4,
+  "raw_cloud_bytes": 7948419436,
+  "raw_reuploaded": false,
+  "restoration_index_sha256": "eab5deff00ee26b79413401fe57b70f4353f3c0a24350ace05ef6b6830daf44d",
+  "fits": [
+    {
+      "state_file": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_models_state01.json",
+      "status": "RUNNING",
+      "pid": 3799811,
+      "supervisor_exists": true
+    },
+    {
+      "state_file": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/remaining_models_state01.json",
+      "status": "RUNNING",
+      "pid": 3554247,
+      "supervisor_exists": true
+    }
+  ],
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "executable": "/usr/bin/python3"
+}

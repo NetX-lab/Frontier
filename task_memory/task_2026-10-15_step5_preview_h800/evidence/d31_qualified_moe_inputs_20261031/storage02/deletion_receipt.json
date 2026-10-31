@@ -1,0 +1,173 @@
+{
+  "status": "COMPLETE",
+  "finished_at_utc": "2026-10-31T11:19:41.834270+00:00",
+  "deleted": [
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "kind": "raw",
+      "bytes": 6055587904,
+      "allocated_bytes": 6055591936,
+      "deleted_at_utc": "2026-10-31T11:19:41.315563+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+      ],
+      "returncode": 0
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "kind": "raw",
+      "bytes": 529908004,
+      "allocated_bytes": 529911808,
+      "deleted_at_utc": "2026-10-31T11:19:41.387374+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+      ],
+      "returncode": 0
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "kind": "raw",
+      "bytes": 1287191905,
+      "allocated_bytes": 1287192576,
+      "deleted_at_utc": "2026-10-31T11:19:41.506665+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+      ],
+      "returncode": 0
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "kind": "raw",
+      "bytes": 75731623,
+      "allocated_bytes": 75735040,
+      "deleted_at_utc": "2026-10-31T11:19:41.547237+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv"
+      ],
+      "returncode": 0
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_01_moe_gating_linear.csv",
+      "kind": "admitted",
+      "bytes": 49269793,
+      "allocated_bytes": 49270784,
+      "deleted_at_utc": "2026-10-31T11:19:41.574006+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_01_moe_gating_linear.csv"
+      ],
+      "returncode": 0
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_02_moe_gating_routing_topk.csv",
+      "kind": "admitted",
+      "bytes": 72050411,
+      "allocated_bytes": 72052736,
+      "deleted_at_utc": "2026-10-31T11:19:41.589178+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_02_moe_gating_routing_topk.csv"
+      ],
+      "returncode": 0
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_03_moe_input_quantize.csv",
+      "kind": "admitted",
+      "bytes": 70460872,
+      "allocated_bytes": 70463488,
+      "deleted_at_utc": "2026-10-31T11:19:41.609629+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_03_moe_input_quantize.csv"
+      ],
+      "returncode": 0
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_04_moe_grouped_gemm.csv",
+      "kind": "admitted",
+      "bytes": 575446054,
+      "allocated_bytes": 575447040,
+      "deleted_at_utc": "2026-10-31T11:19:41.661521+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_04_moe_grouped_gemm.csv"
+      ],
+      "returncode": 0
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_05_moe_gating_linear.csv",
+      "kind": "admitted",
+      "bytes": 53867549,
+      "allocated_bytes": 53870592,
+      "deleted_at_utc": "2026-10-31T11:19:41.724089+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_05_moe_gating_linear.csv"
+      ],
+      "returncode": 0
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_06_moe_gating_routing_topk.csv",
+      "kind": "admitted",
+      "bytes": 71125168,
+      "allocated_bytes": 71127040,
+      "deleted_at_utc": "2026-10-31T11:19:41.748121+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_06_moe_gating_routing_topk.csv"
+      ],
+      "returncode": 0
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_07_moe_grouped_gemm.csv",
+      "kind": "admitted",
+      "bytes": 568588657,
+      "allocated_bytes": 568590336,
+      "deleted_at_utc": "2026-10-31T11:19:41.808977+00:00",
+      "command": [
+        "/bin/rm",
+        "--",
+        "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/admitted_07_moe_grouped_gemm.csv"
+      ],
+      "returncode": 0
+    }
+  ],
+  "released_logical_bytes": 9409227940,
+  "released_allocated_bytes": 9409253376,
+  "protected_files_unchanged": true,
+  "protected_file_count": 168,
+  "active_cache_files_present": true,
+  "active_cache_file_count": 381,
+  "active_gzip_count_preserved": 6,
+  "restoration_index_sha256": "eab5deff00ee26b79413401fe57b70f4353f3c0a24350ace05ef6b6830daf44d",
+  "process_command": [
+    "timeout",
+    "60s",
+    "sudo",
+    "-n",
+    "/usr/bin/python3",
+    "-B",
+    "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive02/cleanup_followup.py",
+    "inspect"
+  ],
+  "process_snapshot": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/storage_archive02/process_snapshot.json",
+  "before_available_bytes": 179330408448,
+  "after_available_bytes": 188739657728,
+  "released_bytes_basis": "Sum of single-link deleted files st_blocks*512; shared filesystem free-space delta is not the released-byte claim.",
+  "no_gpu_operations": true,
+  "no_repository_edits": true
+}

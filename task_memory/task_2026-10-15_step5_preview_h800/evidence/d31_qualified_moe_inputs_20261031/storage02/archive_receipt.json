@@ -1,0 +1,1241 @@
+{
+  "status": "COMPLETE",
+  "finished_at_utc": "2026-10-31T11:17:28.336505+00:00",
+  "ssh_host": "shai-ycfeng",
+  "remote_root": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01",
+  "files": [
+    {
+      "relative_path": "moe_kernel_only.csv.gz",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz",
+      "kind": "gzip",
+      "bytes": 1152427928,
+      "sha256": "e584e06e00976cb40204e2fe979f29354199a97976192d984ea846bbdab86f14",
+      "expected_sha256": "e584e06e00976cb40204e2fe979f29354199a97976192d984ea846bbdab86f14",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:27.617417+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.gz bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 272964938,
+        "bytes": 1152427928,
+        "mtime_ns": 1793444341584642471,
+        "ctime_ns": 1793444341584642471
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 272964938,
+        "bytes": 1152427928,
+        "mtime_ns": 1793444341584642471,
+        "ctime_ns": 1793444341584642471
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "moe_kernel_only.csv.receipt.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.receipt.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.receipt.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.receipt.json",
+      "kind": "receipt",
+      "bytes": 1344452,
+      "sha256": "5808ad0020eac0ef88fee983d36136a56bd67e6570ce3c2fc0bd47bd2f8fe325",
+      "expected_sha256": "5808ad0020eac0ef88fee983d36136a56bd67e6570ce3c2fc0bd47bd2f8fe325",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:27.979412+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.receipt.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.receipt.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.receipt.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.receipt.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 272964941,
+        "bytes": 1344452,
+        "mtime_ns": 1793444455796672365,
+        "ctime_ns": 1793444455796672365
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 272964941,
+        "bytes": 1344452,
+        "mtime_ns": 1793444455796672365,
+        "ctime_ns": 1793444455796672365
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "moe_kernel_only.csv.consumer.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.consumer.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.consumer.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.consumer.json",
+      "kind": "consumer",
+      "bytes": 23951,
+      "sha256": "3c2939362ebeb7c69071d05472998392a532407adad8f7a4ed0d3f3b97de2144",
+      "expected_sha256": "3c2939362ebeb7c69071d05472998392a532407adad8f7a4ed0d3f3b97de2144",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:28.976301+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.consumer.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.consumer.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.consumer.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h200_64/decode/moe_kernel_only.csv.consumer.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 272964942,
+        "bytes": 23951,
+        "mtime_ns": 1793444658548720656,
+        "ctime_ns": 1793444658548720656
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 272964942,
+        "bytes": 23951,
+        "mtime_ns": 1793444658548720656,
+        "ctime_ns": 1793444658548720656
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "checkpoint.md",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/checkpoint.md",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/checkpoint.md",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/checkpoint.md",
+      "kind": "preparation_evidence",
+      "bytes": 2445,
+      "sha256": "294e5f161a34c881bdf1b22d748ba8d5e61575f074ff919d9068933a8da53ab7",
+      "expected_sha256": "294e5f161a34c881bdf1b22d748ba8d5e61575f074ff919d9068933a8da53ab7",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:30.270104+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/checkpoint.md\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/checkpoint.md\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/checkpoint.md\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/checkpoint.md bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940138,
+        "bytes": 2445,
+        "mtime_ns": 1793444707956733006,
+        "ctime_ns": 1793444707956733006
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940138,
+        "bytes": 2445,
+        "mtime_ns": 1793444707956733006,
+        "ctime_ns": 1793444707956733006
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "completion.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/completion.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/completion.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/completion.json",
+      "kind": "preparation_evidence",
+      "bytes": 1704,
+      "sha256": "959c5f4538c711fedf37d77b20bddb74590219e5a60376d2fa8a2d47ae29130c",
+      "expected_sha256": "959c5f4538c711fedf37d77b20bddb74590219e5a60376d2fa8a2d47ae29130c",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:31.144427+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/completion.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/completion.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/completion.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/completion.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940149,
+        "bytes": 1704,
+        "mtime_ns": 1793444707956733006,
+        "ctime_ns": 1793444707956733006
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940149,
+        "bytes": 1704,
+        "mtime_ns": 1793444707956733006,
+        "ctime_ns": 1793444707956733006
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "consumer.log",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/consumer.log",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/consumer.log",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/consumer.log",
+      "kind": "preparation_evidence",
+      "bytes": 470,
+      "sha256": "4d43852254024f00ec706925d5c02c4333a7ab920adb802eb0a3fb723d8d0eb4",
+      "expected_sha256": "4d43852254024f00ec706925d5c02c4333a7ab920adb802eb0a3fb723d8d0eb4",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:32.063771+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/consumer.log\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/consumer.log\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/consumer.log\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/consumer.log bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940145,
+        "bytes": 470,
+        "mtime_ns": 1793444658548720656,
+        "ctime_ns": 1793444658548720656
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940145,
+        "bytes": 470,
+        "mtime_ns": 1793444658548720656,
+        "ctime_ns": 1793444658548720656
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "execution.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/execution.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/execution.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/execution.json",
+      "kind": "preparation_evidence",
+      "bytes": 3331,
+      "sha256": "1360ed0735322bd6e95d77288c9c0432eadf8f4d1034f27ce3dd803e5c98bdcc",
+      "expected_sha256": "1360ed0735322bd6e95d77288c9c0432eadf8f4d1034f27ce3dd803e5c98bdcc",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:33.321025+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/execution.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/execution.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/execution.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/execution.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940139,
+        "bytes": 3331,
+        "mtime_ns": 1793444707956733006,
+        "ctime_ns": 1793444707956733006
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940139,
+        "bytes": 3331,
+        "mtime_ns": 1793444707956733006,
+        "ctime_ns": 1793444707956733006
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "export.log",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export.log",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export.log",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export.log",
+      "kind": "preparation_evidence",
+      "bytes": 123,
+      "sha256": "8bb4279c3fe2c8203faa298a67afa66553aa5550cd0484b183d037af65980b79",
+      "expected_sha256": "8bb4279c3fe2c8203faa298a67afa66553aa5550cd0484b183d037af65980b79",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:34.340041+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export.log\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export.log\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export.log\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export.log bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940140,
+        "bytes": 123,
+        "mtime_ns": 1793444455796672365,
+        "ctime_ns": 1793444455796672365
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940140,
+        "bytes": 123,
+        "mtime_ns": 1793444455796672365,
+        "ctime_ns": 1793444455796672365
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "export_assembly.py",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py",
+      "kind": "preparation_evidence",
+      "bytes": 5603,
+      "sha256": "a570bf5af2b3af3946ce4a19cfb853459089bfd8ab703aa90acd686fbcd91d76",
+      "expected_sha256": "a570bf5af2b3af3946ce4a19cfb853459089bfd8ab703aa90acd686fbcd91d76",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:35.483327+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/export_assembly.py bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940130,
+        "bytes": 5603,
+        "mtime_ns": 1793443790044491896,
+        "ctime_ns": 1793443790044491896
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940130,
+        "bytes": 5603,
+        "mtime_ns": 1793443790044491896,
+        "ctime_ns": 1793443790044491896
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "manifest.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json",
+      "kind": "preparation_evidence",
+      "bytes": 4096082,
+      "sha256": "c9ef90dba7d3504052e50f9579eabe0cecccc960f3eb088703ff3da6bf7cf074",
+      "expected_sha256": "c9ef90dba7d3504052e50f9579eabe0cecccc960f3eb088703ff3da6bf7cf074",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:36.405050+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/manifest.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940134,
+        "bytes": 4096082,
+        "mtime_ns": 1793443959068530133,
+        "ctime_ns": 1793443959068530133
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940134,
+        "bytes": 4096082,
+        "mtime_ns": 1793443959068530133,
+        "ctime_ns": 1793443959068530133
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "partition_identity.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.json",
+      "kind": "preparation_evidence",
+      "bytes": 492,
+      "sha256": "007e298ba51c6a3437415fd627b29285433d7208d5cade73da7bb52c2205b83a",
+      "expected_sha256": "007e298ba51c6a3437415fd627b29285433d7208d5cade73da7bb52c2205b83a",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:37.242983+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940147,
+        "bytes": 492,
+        "mtime_ns": 1793444659016720852,
+        "ctime_ns": 1793444659016720852
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940147,
+        "bytes": 492,
+        "mtime_ns": 1793444659016720852,
+        "ctime_ns": 1793444659016720852
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "partition_identity.log",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.log",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.log",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.log",
+      "kind": "preparation_evidence",
+      "bytes": 492,
+      "sha256": "007e298ba51c6a3437415fd627b29285433d7208d5cade73da7bb52c2205b83a",
+      "expected_sha256": "007e298ba51c6a3437415fd627b29285433d7208d5cade73da7bb52c2205b83a",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:38.090932+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.log\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.log\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.log\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/partition_identity.log bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940146,
+        "bytes": 492,
+        "mtime_ns": 1793444659016720852,
+        "ctime_ns": 1793444659016720852
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940146,
+        "bytes": 492,
+        "mtime_ns": 1793444659016720852,
+        "ctime_ns": 1793444659016720852
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "preflight_failure01.log",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preflight_failure01.log",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preflight_failure01.log",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preflight_failure01.log",
+      "kind": "preparation_evidence",
+      "bytes": 393,
+      "sha256": "bb93b34c56ebbb317b274c5cb138e3ca31ce1ff357958d49620748b3cc2ed925",
+      "expected_sha256": "bb93b34c56ebbb317b274c5cb138e3ca31ce1ff357958d49620748b3cc2ed925",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:38.968362+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preflight_failure01.log\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preflight_failure01.log\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preflight_failure01.log\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preflight_failure01.log bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940135,
+        "bytes": 393,
+        "mtime_ns": 1793444037168555240,
+        "ctime_ns": 1793444037168555240
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940135,
+        "bytes": 393,
+        "mtime_ns": 1793444037168555240,
+        "ctime_ns": 1793444037168555240
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "preparation.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.json",
+      "kind": "preparation_evidence",
+      "bytes": 3832,
+      "sha256": "69a1a58fe33d1aaef8d80b518e81c30e585764e35bb7094bf3bb70d38b09ffad",
+      "expected_sha256": "69a1a58fe33d1aaef8d80b518e81c30e585764e35bb7094bf3bb70d38b09ffad",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:40.055141+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940136,
+        "bytes": 3832,
+        "mtime_ns": 1793443959084530138,
+        "ctime_ns": 1793443959084530138
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940136,
+        "bytes": 3832,
+        "mtime_ns": 1793443959084530138,
+        "ctime_ns": 1793443959084530138
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "preparation.log",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.log",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.log",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.log",
+      "kind": "preparation_evidence",
+      "bytes": 551,
+      "sha256": "ba691942e7254cf036093a10d17c81ae735813a6a07ef34c1e8718b1432e9f47",
+      "expected_sha256": "ba691942e7254cf036093a10d17c81ae735813a6a07ef34c1e8718b1432e9f47",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:41.067705+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.log\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.log\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.log\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.log bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940132,
+        "bytes": 551,
+        "mtime_ns": 1793443807044495107,
+        "ctime_ns": 1793443807044495107
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940132,
+        "bytes": 551,
+        "mtime_ns": 1793443807044495107,
+        "ctime_ns": 1793443807044495107
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "preparation.md",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.md",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.md",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.md",
+      "kind": "preparation_evidence",
+      "bytes": 4729,
+      "sha256": "9c1600c4f24d93486057b5e251d39cfeb6516e377a16fda458c852949b3c768e",
+      "expected_sha256": "9c1600c4f24d93486057b5e251d39cfeb6516e377a16fda458c852949b3c768e",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:42.005466+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.md\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.md\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.md\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/preparation.md bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940137,
+        "bytes": 4729,
+        "mtime_ns": 1793443959084530138,
+        "ctime_ns": 1793443959084530138
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940137,
+        "bytes": 4729,
+        "mtime_ns": 1793443959084530138,
+        "ctime_ns": 1793443959084530138
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "prepare_assembly.py",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/prepare_assembly.py",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/prepare_assembly.py",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/prepare_assembly.py",
+      "kind": "preparation_evidence",
+      "bytes": 11184,
+      "sha256": "9658a554aeb8319e879d7d85a929d1964c213d30f2200980fe2fce9748b0de05",
+      "expected_sha256": "9658a554aeb8319e879d7d85a929d1964c213d30f2200980fe2fce9748b0de05",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:43.431157+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/prepare_assembly.py\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/prepare_assembly.py\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/prepare_assembly.py\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/prepare_assembly.py bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940129,
+        "bytes": 11184,
+        "mtime_ns": 1793443889472510805,
+        "ctime_ns": 1793443889472510805
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940129,
+        "bytes": 11184,
+        "mtime_ns": 1793443889472510805,
+        "ctime_ns": 1793443889472510805
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "quality_failures.json",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/quality_failures.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/quality_failures.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/quality_failures.json",
+      "kind": "preparation_evidence",
+      "bytes": 272703,
+      "sha256": "ba5090f22ec73c30c0ea1a3c83eaa62f26b8e64fec932d04088d82dc55a11dac",
+      "expected_sha256": "ba5090f22ec73c30c0ea1a3c83eaa62f26b8e64fec932d04088d82dc55a11dac",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:44.248652+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/quality_failures.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/quality_failures.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/quality_failures.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/quality_failures.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940133,
+        "bytes": 272703,
+        "mtime_ns": 1793443806968495094,
+        "ctime_ns": 1793443806968495094
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940133,
+        "bytes": 272703,
+        "mtime_ns": 1793443806968495094,
+        "ctime_ns": 1793443806968495094
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "report.md",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/report.md",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/report.md",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/report.md",
+      "kind": "preparation_evidence",
+      "bytes": 3653,
+      "sha256": "f7d136a3593471e59f8958cc2b402e392da7501da637e672d280717676c0de6c",
+      "expected_sha256": "f7d136a3593471e59f8958cc2b402e392da7501da637e672d280717676c0de6c",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:45.181825+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/report.md\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/report.md\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/report.md\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/report.md bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940150,
+        "bytes": 3653,
+        "mtime_ns": 1793444707956733006,
+        "ctime_ns": 1793444707956733006
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940150,
+        "bytes": 3653,
+        "mtime_ns": 1793444707956733006,
+        "ctime_ns": 1793444707956733006
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "verify_partition_identity.py",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py",
+      "kind": "preparation_evidence",
+      "bytes": 2386,
+      "sha256": "0bea9928e9f25ebe63e8a9eb98fc172e0b3b30455da2b6c8813eaa2f3fc81d0f",
+      "expected_sha256": "0bea9928e9f25ebe63e8a9eb98fc172e0b3b30455da2b6c8813eaa2f3fc81d0f",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:46.063219+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/h20064_decode_preparation01/verify_partition_identity.py bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 402940131,
+        "bytes": 2386,
+        "mtime_ns": 1793443889472510805,
+        "ctime_ns": 1793443889472510805
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 402940131,
+        "bytes": 2386,
+        "mtime_ns": 1793443889472510805,
+        "ctime_ns": 1793443889472510805
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "collection.json",
+      "local_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/collection.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/collection.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/collection.json",
+      "kind": "source_recovery",
+      "bytes": 3526,
+      "sha256": "62553cc9dec8a0ec8148c37484540c41718d20992bf27d5b7539ec7cf585fee6",
+      "expected_sha256": "62553cc9dec8a0ec8148c37484540c41718d20992bf27d5b7539ec7cf585fee6",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:47.038596+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/collection.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/collection.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/collection.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/collection.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1288156662,
+        "bytes": 3526,
+        "mtime_ns": 1793437481987152416,
+        "ctime_ns": 1793437481987152416
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1288156662,
+        "bytes": 3526,
+        "mtime_ns": 1793437481987152416,
+        "ctime_ns": 1793437481987152416
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "summary.json",
+      "local_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/summary.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/summary.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/summary.json",
+      "kind": "source_recovery",
+      "bytes": 3226060,
+      "sha256": "227d3317cc78cf720d0c5142ba79d80fffa0890c75967a1d0641375f7644c4bd",
+      "expected_sha256": "227d3317cc78cf720d0c5142ba79d80fffa0890c75967a1d0641375f7644c4bd",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:48.336281+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/summary.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/summary.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/summary.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/summary.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1230047965,
+        "bytes": 3226060,
+        "mtime_ns": 1793437481463152293,
+        "ctime_ns": 1793437481463152293
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1230047965,
+        "bytes": 3226060,
+        "mtime_ns": 1793437481463152293,
+        "ctime_ns": 1793437481463152293
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "observations.csv",
+      "local_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/observations.csv",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/observations.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/observations.csv",
+      "kind": "source_recovery",
+      "bytes": 1960661,
+      "sha256": "afb22216a2e6c056fce4e0766e41a2dcc2e4dc1f4df518c9e03bd4d4dd6c53c5",
+      "expected_sha256": "afb22216a2e6c056fce4e0766e41a2dcc2e4dc1f4df518c9e03bd4d4dd6c53c5",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:49.714688+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/observations.csv\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/observations.csv\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/observations.csv\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/observations.csv bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1230047961,
+        "bytes": 1960661,
+        "mtime_ns": 1793437480879152169,
+        "ctime_ns": 1793437480879152169
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1230047961,
+        "bytes": 1960661,
+        "mtime_ns": 1793437480879152169,
+        "ctime_ns": 1793437480879152169
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "moe_inputs_train.json",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_train.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_train.json",
+      "kind": "source_recovery",
+      "bytes": 307959,
+      "sha256": "211d6cf9e64b1a8b0f834eef41cb8efa9c3453b3a38267882e3013d465899b69",
+      "expected_sha256": "211d6cf9e64b1a8b0f834eef41cb8efa9c3453b3a38267882e3013d465899b69",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:50.592040+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_train.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_train.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_train.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_train.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1122954651,
+        "bytes": 307959,
+        "mtime_ns": 1793361149882233167,
+        "ctime_ns": 1793361152286234262
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1122954651,
+        "bytes": 307959,
+        "mtime_ns": 1793361149882233167,
+        "ctime_ns": 1793361152286234262
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "moe_inputs_heldout.json",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_heldout.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_heldout.json",
+      "kind": "source_recovery",
+      "bytes": 27614,
+      "sha256": "938cdfde9728e3591e13b0dfef722d754daac7f79c70aa9a96c3d7dedfe5ecc4",
+      "expected_sha256": "938cdfde9728e3591e13b0dfef722d754daac7f79c70aa9a96c3d7dedfe5ecc4",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:51.506508+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_heldout.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_heldout.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_heldout.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_inputs_heldout.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1122954652,
+        "bytes": 27614,
+        "mtime_ns": 1793361149886233169,
+        "ctime_ns": 1793361152286234262
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1122954652,
+        "bytes": 27614,
+        "mtime_ns": 1793361149886233169,
+        "ctime_ns": 1793361152286234262
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "heldout_predictions.csv",
+      "local_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/heldout_predictions.csv",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/heldout_predictions.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/heldout_predictions.csv",
+      "kind": "source_recovery",
+      "bytes": 949904,
+      "sha256": "5559662ae9d5118a3889f65969ec01f5a047ad6e8b3ad2b12cde26036e4a2f3b",
+      "expected_sha256": "5559662ae9d5118a3889f65969ec01f5a047ad6e8b3ad2b12cde26036e4a2f3b",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:52.377108+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/heldout_predictions.csv\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/heldout_predictions.csv\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/heldout_predictions.csv\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/heldout_predictions.csv bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1230047963,
+        "bytes": 949904,
+        "mtime_ns": 1793437480911152175,
+        "ctime_ns": 1793437480911152175
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1230047963,
+        "bytes": 949904,
+        "mtime_ns": 1793437480911152175,
+        "ctime_ns": 1793437480911152175
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "partitions.json",
+      "local_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/partitions.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/partitions.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/partitions.json",
+      "kind": "source_recovery",
+      "bytes": 3212809,
+      "sha256": "48e48ebe56ab849839e74898c2ca57fa4669d606e28dd20c4e682f57aa3364e8",
+      "expected_sha256": "48e48ebe56ab849839e74898c2ca57fa4669d606e28dd20c4e682f57aa3364e8",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:54.399086+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/partitions.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/partitions.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/partitions.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/partitions.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1515841125,
+        "bytes": 3212809,
+        "mtime_ns": 1793437480691152128,
+        "ctime_ns": 1793437480691152128
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1515841125,
+        "bytes": 3212809,
+        "mtime_ns": 1793437480691152128,
+        "ctime_ns": 1793437480691152128
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "predictor_config.json",
+      "local_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/analysis01/predictor_config.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/predictor_config.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/predictor_config.json",
+      "kind": "source_recovery",
+      "bytes": 3498,
+      "sha256": "d575e13ce1f138df46f5dc7dafb420146c8e8e281c6ee29969d93ea57d27304f",
+      "expected_sha256": "d575e13ce1f138df46f5dc7dafb420146c8e8e281c6ee29969d93ea57d27304f",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:56.020630+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/predictor_config.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/predictor_config.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/predictor_config.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/predictor_config.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1209051567,
+        "bytes": 3498,
+        "mtime_ns": 1793433928514273678,
+        "ctime_ns": 1793433928514273678
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1209051567,
+        "bytes": 3498,
+        "mtime_ns": 1793433928514273678,
+        "ctime_ns": 1793433928514273678
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "predictor_options_h200_64_host.json",
+      "local_path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/predictor_options_h200_64_host.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/predictor_options_h200_64_host.json",
+      "kind": "source_recovery",
+      "bytes": 1232,
+      "sha256": "6b5294be6e8b9ecc05c0314b58a66626f3d0d4ca2a7f32f4fe6a36a6f9b01e81",
+      "expected_sha256": "6b5294be6e8b9ecc05c0314b58a66626f3d0d4ca2a7f32f4fe6a36a6f9b01e81",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:57.786269+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/predictor_options_h200_64_host.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/predictor_options_h200_64_host.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/predictor_options_h200_64_host.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/predictor_options_h200_64_host.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 977436983,
+        "bytes": 1232,
+        "mtime_ns": 1793088367939894531,
+        "ctime_ns": 1793088367939894531
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 977436983,
+        "bytes": 1232,
+        "mtime_ns": 1793088367939894531,
+        "ctime_ns": 1793088367939894531
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "moe_curve_analysis01.py",
+      "local_path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/moe_curve_analysis01.py",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_curve_analysis01.py",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_curve_analysis01.py",
+      "kind": "recovery_source",
+      "bytes": 21636,
+      "sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+      "expected_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:16:59.178467+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_curve_analysis01.py\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_curve_analysis01.py\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_curve_analysis01.py\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/original/moe_curve_analysis01.py bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 201792204,
+        "bytes": 21636,
+        "mtime_ns": 1793353840110909725,
+        "ctime_ns": 1793427973316802013
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 201792204,
+        "bytes": 21636,
+        "mtime_ns": 1793353840110909725,
+        "ctime_ns": 1793427973316802013
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "collection.json",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/collection.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/collection.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/collection.json",
+      "kind": "source_recovery",
+      "bytes": 3444,
+      "sha256": "8b5273948f5ad9119fb3b9220d457474f830985130cf123feb4d885f205e5aae",
+      "expected_sha256": "8b5273948f5ad9119fb3b9220d457474f830985130cf123feb4d885f205e5aae",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:01.236258+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/collection.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/collection.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/collection.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/collection.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1746418899,
+        "bytes": 3444,
+        "mtime_ns": 1793443114708370422,
+        "ctime_ns": 1793443114708370422
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1746418899,
+        "bytes": 3444,
+        "mtime_ns": 1793443114708370422,
+        "ctime_ns": 1793443114708370422
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "summary.json",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/summary.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/summary.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/summary.json",
+      "kind": "source_recovery",
+      "bytes": 464247,
+      "sha256": "4718c3d5ae30ad9b4fcd65a751335791a86521ef402856b2f6d991baea421a34",
+      "expected_sha256": "4718c3d5ae30ad9b4fcd65a751335791a86521ef402856b2f6d991baea421a34",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:03.185485+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/summary.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/summary.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/summary.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/summary.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1008764184,
+        "bytes": 464247,
+        "mtime_ns": 1793443114268370315,
+        "ctime_ns": 1793443114268370315
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1008764184,
+        "bytes": 464247,
+        "mtime_ns": 1793443114268370315,
+        "ctime_ns": 1793443114268370315
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "observations.csv",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/observations.csv",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/observations.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/observations.csv",
+      "kind": "source_recovery",
+      "bytes": 404625,
+      "sha256": "bad4a43646f11f158dc26ecd446e8d132c0d3114983fa33de0aeb0839f205e0c",
+      "expected_sha256": "bad4a43646f11f158dc26ecd446e8d132c0d3114983fa33de0aeb0839f205e0c",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:05.153232+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/observations.csv\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/observations.csv\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/observations.csv\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/observations.csv bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1008764181,
+        "bytes": 404625,
+        "mtime_ns": 1793443113740370186,
+        "ctime_ns": 1793443113740370186
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1008764181,
+        "bytes": 404625,
+        "mtime_ns": 1793443113740370186,
+        "ctime_ns": 1793443113740370186
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "moe_inputs_train.json",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/profile_artifacts/moe_inputs_train.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_train.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_train.json",
+      "kind": "source_recovery",
+      "bytes": 88164,
+      "sha256": "fe55775c2c900b22d5da257ca238a2ea4168d66190c1eda247effc92f16c6a30",
+      "expected_sha256": "fe55775c2c900b22d5da257ca238a2ea4168d66190c1eda247effc92f16c6a30",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:07.802287+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_train.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_train.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_train.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_train.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1683641766,
+        "bytes": 88164,
+        "mtime_ns": 1793440251392019980,
+        "ctime_ns": 1793440604284051184
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1683641766,
+        "bytes": 88164,
+        "mtime_ns": 1793440251392019980,
+        "ctime_ns": 1793440604284051184
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "moe_inputs_heldout.json",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/profile_artifacts/moe_inputs_heldout.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_heldout.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_heldout.json",
+      "kind": "source_recovery",
+      "bytes": 6128,
+      "sha256": "602b16ed6e62d5642a5e243153a30607852ec28531535e48a2c9733cb4581344",
+      "expected_sha256": "602b16ed6e62d5642a5e243153a30607852ec28531535e48a2c9733cb4581344",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:10.068325+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_heldout.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_heldout.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_heldout.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_inputs_heldout.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1683641767,
+        "bytes": 6128,
+        "mtime_ns": 1793440251392019980,
+        "ctime_ns": 1793440604284051184
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1683641767,
+        "bytes": 6128,
+        "mtime_ns": 1793440251392019980,
+        "ctime_ns": 1793440604284051184
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "heldout_predictions.csv",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/heldout_predictions.csv",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/heldout_predictions.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/heldout_predictions.csv",
+      "kind": "source_recovery",
+      "bytes": 135982,
+      "sha256": "83e528c771b4effaca1f7e78b70c5933b66d80f018ae6dfb5c0067eedb31b36d",
+      "expected_sha256": "83e528c771b4effaca1f7e78b70c5933b66d80f018ae6dfb5c0067eedb31b36d",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:12.020721+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/heldout_predictions.csv\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/heldout_predictions.csv\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/heldout_predictions.csv\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/heldout_predictions.csv bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1008764182,
+        "bytes": 135982,
+        "mtime_ns": 1793443113744370187,
+        "ctime_ns": 1793443113744370187
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1008764182,
+        "bytes": 135982,
+        "mtime_ns": 1793443113744370187,
+        "ctime_ns": 1793443113744370187
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "partitions.json",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/KERNEL_ONLY/partitions.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/partitions.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/partitions.json",
+      "kind": "source_recovery",
+      "bytes": 461299,
+      "sha256": "55ed3083b11e5c98d6615db932f22ea9d16117d8893b2d3b1587acaff6d41a7a",
+      "expected_sha256": "55ed3083b11e5c98d6615db932f22ea9d16117d8893b2d3b1587acaff6d41a7a",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:14.183848+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/partitions.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/partitions.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/partitions.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/partitions.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1886074718,
+        "bytes": 461299,
+        "mtime_ns": 1793443113704370178,
+        "ctime_ns": 1793443113704370178
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1886074718,
+        "bytes": 461299,
+        "mtime_ns": 1793443113704370178,
+        "ctime_ns": 1793443113704370178
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "predictor_config.json",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/predictor_config.json",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/predictor_config.json",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/predictor_config.json",
+      "kind": "source_recovery",
+      "bytes": 3498,
+      "sha256": "d575e13ce1f138df46f5dc7dafb420146c8e8e281c6ee29969d93ea57d27304f",
+      "expected_sha256": "d575e13ce1f138df46f5dc7dafb420146c8e8e281c6ee29969d93ea57d27304f",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:15.984790+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/predictor_config.json\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/predictor_config.json\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/predictor_config.json\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/predictor_config.json bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1008764179,
+        "bytes": 3498,
+        "mtime_ns": 1793442551940362733,
+        "ctime_ns": 1793442551940362733
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1008764179,
+        "bytes": 3498,
+        "mtime_ns": 1793442551940362733,
+        "ctime_ns": 1793442551940362733
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "moe_curve_analysis01.py",
+      "local_path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/moe_curve_analysis01.py",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_curve_analysis01.py",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_curve_analysis01.py",
+      "kind": "recovery_source",
+      "bytes": 21636,
+      "sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+      "expected_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:17.885989+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_curve_analysis01.py\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_curve_analysis01.py\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_curve_analysis01.py\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/width64/moe_curve_analysis01.py bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1163007,
+        "bytes": 21636,
+        "mtime_ns": 1793438793087711709,
+        "ctime_ns": 1793440857180094313
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1163007,
+        "bytes": 21636,
+        "mtime_ns": 1793438793087711709,
+        "ctime_ns": 1793440857180094313
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "export_qualified_frames01.py",
+      "local_path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/export_qualified_frames01.py",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/export_qualified_frames01.py",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/export_qualified_frames01.py",
+      "kind": "recovery_source",
+      "bytes": 5455,
+      "sha256": "c0edc244b38c58d9aa017c17e3742e353c884d849653c6102ae8da7643706e2b",
+      "expected_sha256": "c0edc244b38c58d9aa017c17e3742e353c884d849653c6102ae8da7643706e2b",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:18.785349+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/export_qualified_frames01.py\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/export_qualified_frames01.py\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/export_qualified_frames01.py\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/export_qualified_frames01.py bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 1554051315,
+        "bytes": 5455,
+        "mtime_ns": 1793441722812286000,
+        "ctime_ns": 1793442260832282611
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 1554051315,
+        "bytes": 5455,
+        "mtime_ns": 1793441722812286000,
+        "ctime_ns": 1793442260832282611
+      },
+      "local_preserved": true
+    },
+    {
+      "relative_path": "verify_consumer01.py",
+      "local_path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/verify_consumer01.py",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/verify_consumer01.py",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/verify_consumer01.py",
+      "kind": "recovery_source",
+      "bytes": 4816,
+      "sha256": "36bc7f4d14684d506e90a37743ec69ba31e38c8fef70455e9c07691133144215",
+      "expected_sha256": "36bc7f4d14684d506e90a37743ec69ba31e38c8fef70455e9c07691133144215",
+      "expected_sha256_source": "Local SHA256 before upload",
+      "status": "SHA256_VERIFIED",
+      "action": "UPLOADED",
+      "verified_at_utc": "2026-10-31T11:17:19.765835+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/verify_consumer01.py\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/verify_consumer01.py\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/verify_consumer01.py\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/d31_qualified_moe_inputs_20261031_01/storage_archive02/recovery/verify_consumer01.py bs=8M status=none | timeout 300s sha256sum",
+      "local_identity_before": {
+        "device": 64784,
+        "inode": 201642977,
+        "bytes": 4816,
+        "mtime_ns": 1793442047756291959,
+        "ctime_ns": 1793442047756291959
+      },
+      "local_identity_after": {
+        "device": 64784,
+        "inode": 201642977,
+        "bytes": 4816,
+        "mtime_ns": 1793442047756291959,
+        "ctime_ns": 1793442047756291959
+      },
+      "local_preserved": true
+    }
+  ],
+  "verified_file_count": 41,
+  "verified_bytes": 1169520697,
+  "local_inputs_preserved": true
+}

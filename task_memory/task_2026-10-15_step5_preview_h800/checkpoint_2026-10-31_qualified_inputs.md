@@ -7,7 +7,7 @@
 | 2026-10-31 | 接续2f5be7cd：两路qualified fit并行，原support复核完成，修正过期生命周期说明。 |
 | 2026-10-31 | 原F001重复入口问题已由12项回归和1176行实际复现关闭。 |
 
-**汇总：** PASS 10｜BLOCKED/FAILED/SKIPPED 1｜TODO 5
+**汇总：** PASS 11｜BLOCKED/FAILED/SKIPPED 1｜TODO 4
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -24,7 +24,7 @@
 | 六份qualified-input导出及consumer | PASS | H20064新增11431frames/49identities验证完成 |
 | 六份qualified模型数值及review | TODO | 四份PREFILL完成；H20032/64各一原fit运行 |
 | gating physical-row设计与评审 | TODO | 源码诊断完成；具体设计已提交独立review |
-| 新第六份输入归档及后续清理 | TODO | 原五份已归档；Hooke并行处理新增文件 |
+| 新第六份输入归档及后续清理 | PASS | 41文件云端hash通过；11个闲置文件删除，释放9409253376allocated bytes |
 | compatible inputs、实际position schedule及routing review | TODO | 原support不能代替新模型或实际position-priced覆盖 |
 | clean E/G最终精度 | TODO | G8/14；E14/14、最大5.36%、exploratory |
 

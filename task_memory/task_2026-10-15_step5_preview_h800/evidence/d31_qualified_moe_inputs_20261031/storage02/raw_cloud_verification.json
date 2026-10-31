@@ -1,0 +1,40 @@
+{
+  "status": "PASS",
+  "files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "bytes": 6055587904,
+      "sha256": "bd5d723121988ee39742366eab24008e2d9ebfc661ca85016d7494bd570df2e1",
+      "verified_at_utc": "2026-10-31T11:16:37.689954+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv bs=8M status=none | timeout 300s sha256sum"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "bytes": 529908004,
+      "sha256": "8e66c586073a4ef2088cddc6dfa273788a8f9eaae997a3cfda3b9a04d1be4565",
+      "verified_at_utc": "2026-10-31T11:16:28.006009+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv bs=8M status=none | timeout 300s sha256sum"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "bytes": 1287191905,
+      "sha256": "581e63b66179317f4cd510f8c60cc661497d5bfacee89857729d0716bdbe1097",
+      "verified_at_utc": "2026-10-31T11:16:30.659847+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv bs=8M status=none | timeout 300s sha256sum"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "remote_path": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "bytes": 75731623,
+      "sha256": "2224778e9a8b976c0ef359af02aed8a2e3e42d41fdab7fa1abc2f23f0d0144ab",
+      "verified_at_utc": "2026-10-31T11:16:31.158497+00:00",
+      "verification_command": "test ! -L /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\ntest -f /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\nstat -c %s -- /mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv\nset -o pipefail\ntimeout 300s dd if=/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv bs=8M status=none | timeout 300s sha256sum"
+    }
+  ],
+  "finished_at_utc": "2026-10-31T11:16:37.690220+00:00",
+  "full_file_hashes": true,
+  "raw_reuploaded": false
+}

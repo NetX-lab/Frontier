@@ -300,6 +300,11 @@
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
 
+## Sixth qualified input archive and inactive raw cleanup complete — 2026-10-31
+
+- completed — Hooke archives41 files/1169520697bytes including the new H20064 gzip and all source recovery dependencies, with matching full remote SHA256. Four original raw cloud copies are verified without reupload. The475269-byte restoration index is archived before deletion; exact paths and hashes are retained in storage02 evidence.
+- completed — Eleven inactive raw/admitted files are removed after a zero-reader, zero-blind-spot process check. Released allocated bytes9409253376; parent verifies exact removal paths and sums. All six active gzip files,168 static records and381 recorded active cache files remain; both original fits continue. Report: `test_report_2026-10-31_qualified_input_storage02.md`.
+
 ## Qualified H20064 fit started; width64 support independently reviewed — 2026-10-31
 
 - completed — Independent Codex/Ohm reviews the original affected-support result at11:12:04UTC:49 checks pass. Query support rises166656 to170797 of172536, while complete groups fall1248 to1012 of2054. This is a net decrease236, not a verified count of individually lost groups; group transition identities are not retained. All1739 failures and both CV source gaps remain. Combined P/D is291029/292824 with2432 complete groups. Retained review and original receipts: `evidence/d31_h20064_width64_20261031/affected_support01/`. No query or fit was repeated.
