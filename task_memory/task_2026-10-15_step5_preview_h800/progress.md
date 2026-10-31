@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Verify the sole width64 Running job and preserve its collector; synchronize current execution records. |
 | 2026-10-31 | Complete original H20064 support and role-input integration; prepare only the evidenced width64 continuation. |
 | 2026-10-31 | Record the reproduced P/D source-input conflict and its reviewed implementation path alongside the original H20064 support. |
 | 2026-10-31 | Complete49-file H20064 intermediate cleanup after original fitting; preserve264 dependencies and the existing support query. |
@@ -293,6 +294,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## H20064 width64 single native submission — 2026-10-31
+
+- completed — Existing personal preflight PASS: no duplicate package, no existing submission and zero task-owned active H200 before this1-GPU submission. Reused the accepted34/2 inputs and7731-file stage; did not rerun selection, verify or dry runs.
+- completed — Local supervisor session76077/PID2734232 launched sole job `exp-1031-180029-144035` at10:00:29UTC. Snapshot10:02:01UTC: Running, creator i-fengyicheng,1H200,step_main,non-preemptible,imagef037d958,current-machine NFS stage mount. Worker reports NVIDIA H200,torch2.13.0+cu130 and offline dependencies ready3.0.5. Launcher PID2734255 is alive.
+- in-progress — Sole collector session81317/PID2741538 waits for natural completion, then verifies original CSV hashes/counts and fits only the seven new width64 partitions. Numerical review runs independently; affected-support preparation and user-requested cleanup continue in parallel. No new price,routing switch or G/E result.
+- completed — Mainline self-check identifies stale Next text in plan/summary/handoff and updates it to the actual live job. It does not alter acceptance or reopen closed diagnostics. Evidence: `evidence/d31_h20064_width64_20261031/submission01/`; report `test_report_2026-10-31_item2b_h20064_width64.md`.
 
 ## H20064 width64 design and stage complete — 2026-10-31
 

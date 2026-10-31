@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Submit the verified width64 measurement directly; record sole live launcher and collector. |
 | 2026-10-31 | Close original support and role-input fidelity; replace terminal-process instructions with the width64 continuation. |
 | 2026-10-31 | Record reviewed role-input candidate359e142a,104 passing checks and ongoing fresh fidelity; preserve original H20064 support. |
 | 2026-10-31 | Complete reviewed H20064 finite fit; preserve the original complete P/D support query and all admission limits. |
@@ -24,7 +25,7 @@
 
 H20032:63/63 fits,738 qualified/supported held-outs,max4.470881%,count mismatch0; P116/126,D151026/151452,13 existing source gaps. H20064:49/49 fits,1132 qualified/supported held-outs,max4.047990%,count mismatch0; P372/420,D286516/292404,30 unique missing keys. Independent H20064 support review verifies63/63 selected models and every original query count. Its20 width64 source keys were unmeasured in the selected generation (5810 queries); two width96 BF16 gating-linear keys are CV-rejected (8 queries). One missing grouped vector occurs70 times across ranks0/8/16/24 (16/16/16/22), with four deduplicated keys; rank24 is only the retained representative. All evidence concerns the original balanced schedule, not actual position-priced coverage.
 
-**Next:** review the smallest compatible H20064 width64 measured generation for the20 source keys and missing ordered vector. The existing selected-scope receipt check prevents appending a different generation into the same width; the proposal replaces only that partition using existing source/domain selection and retains other widths. See `design_2026-10-31_item2b_h20064_width64.md`. Verify the concrete input selection, then a fresh stage and dry runs before any local personal StepMind submission. Keep original held-outs evaluation-only. No ordinary retry of the two CV-rejected DECODE keys, four PREFILL gaps or L2 failures; closed diagnostics and observer search remain closed. Compatible qualified inputs -> actual position-priced schedule support -> routing review -> clean G/E. G remains8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
+**Next:** collect the single reviewed width64 job `exp-1031-180029-144035`, submitted locally through personal StepMind on October 31 at 10:00:29 UTC. At 10:02:01 UTC it is Running with verified identity, pinned image, current-machine NFS source and NVIDIA H200. The 34/2 inputs, seven-partition replacement and fresh stage/dry runs are complete; do not repeat them. Supervisor PID2734232/session76077, launcher PID2734255 and sole collector PID2741538/session81317 remain active under `/data/ycfeng/tmp/d31_h20064_width64_20261031_01`. Preserve them until natural completion. Then review 2448/144 physical cells, unchanged 20-sample/CV<=5% quality, seven new width64 fits and affected support. Keep original held-outs evaluation-only and retain other42 DECODE partitions. No ordinary retry of source96, PREFILL or L2 CV failures. Compatible qualified inputs -> actual position-priced schedule support -> routing review -> clean G/E. G remains8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
 
 Source:359e142a; verification archive:46cdfaf9. Worktree `/data/ycfeng/Frontier/.worktrees/step5-preview`, branch `feat/step5-preview`. Main task directory remains this directory. Preserve position_routing, `.pi/`, `.cortexkit/` and `attention_census.py` changes.
 
@@ -32,9 +33,9 @@ All original GPU/fit/support processes are terminal. The existing candidate fide
 
 ## Next actions
 
-1. Parent prepares concrete width64 inputs in `/data/ycfeng/tmp/d31_h20064_width64_20261031_01`; Goodall reviews the design/source compatibility. This is CPU input planning, no fit or support rerun.
-2. Apply that review before fresh-stage verify/dry-run and any one-H200 non-preemptible step_main measurement. Existing L2/source CV failures are excluded; original held-outs remain evaluation-only.
-3. Qualified compatible input generation -> affected support -> actual position-priced schedule -> routing review -> clean G/E. Keep all independent missing-input gates explicit.
+1. Preserve the sole width64 job and collector recorded above. Inspect the exact existing job before any recovery; never repeat `launch_packages01.py` or blindly restart the collector.
+2. Collect original terminal CSVs with cloud/local hash and2448/144 row agreement, then review the existing collector's seven width64 fits and finite held-outs. Independent numerical reviewer Ohm is assigned; the main session owns affected support and integration.
+3. Qualified compatible inputs -> affected support -> actual position-priced schedule -> routing review -> clean G/E. All source96/PREFILL/L2 limits remain explicit.
 
 GPU operations run directly in this Codex session through local personal StepMind Python; no Pi login. Keep <=64 non-preemptible H200; cloud access only `/mnt/codesign-exp/ycfeng` (`/mnt/ws-jfs/ycfeng` via ssh shai-ycfeng); stop only exact task-owned jobs with rjob_stop.sh. Temporary files use `/data/ycfeng/tmp`; required pytest/fidelity environments and D31.10 remain unchanged.
 

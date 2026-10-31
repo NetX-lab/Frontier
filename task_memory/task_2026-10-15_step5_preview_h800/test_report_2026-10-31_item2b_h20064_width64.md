@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Submit once and verify Running worker identity; preserve the sole collector and pending numerical admission. |
 | 2026-10-31 | Complete reviewed input selection, fresh stage and both actual dry runs; prepare one native measurement. |
 
 ## Scope and acceptance
@@ -43,6 +44,23 @@ Both build and verify exit0. Verification executes both real planning CLIs with 
 
 Selected source/input/review/stage/command evidence is retained in `evidence/d31_h20064_width64_20261031/`, bound by `stage_evidence_receipt.json`. Stage and original measurements remain under task tmp/cloud paths. The native run ID is `item2b_h20064_decode_width64_20261031_01`; output is `/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01`.
 
+## Single native submission and live verification
+
+Preflight at09:57:50UTC: PASS, no duplicate or pre-existing package and0 task-owned active H200. The personal account has other-session jobs; none is controlled. Existing verified stage is submitted once at10:00:29UTC as `exp-1031-180029-144035`. Running snapshot10:02:01UTC passes creator i-fengyicheng,1H200,step_main,non-preemptible,imagef037d958 and local NFS source checks. Worker reports NVIDIA H200,torch2.13.0+cu130 and offline dependencies ready3.0.5. This is runtime identity evidence; numerical timing is pending.
+
+```bash
+ulimit -Sv 31457280
+python3 -u /data/ycfeng/tmp/d31_h20064_width64_20261031_01/launch_packages01.py
+
+# Separate persistent collector and bounded read-only inspection; personal credentials are never printed.
+source /data/ycfeng/tmp/step5_native_pd_r1/stepmind_env.sh
+export PYTHONPATH=/data/ycfeng/steptron PYTHONDONTWRITEBYTECODE=1 TMPDIR=/data/ycfeng/tmp
+/data/ycfeng/tmp/stepmind-env/bin/python -u /data/ycfeng/tmp/d31_h20064_width64_20261031_01/collect_completed01.py
+timeout 60s /data/ycfeng/tmp/stepmind-env/bin/python /data/ycfeng/tmp/d31_h20064_width64_20261031_01/inspect_snapshot01.py
+```
+
+Supervisor2734232/session76077, native launcher2734255 and collector2741538/session81317 are active. Do not replay these commands. Selected exact scripts and JSON receipts are retained in `evidence/d31_h20064_width64_20261031/submission01/`. Collector has no GPU control path; auxiliary collection errors retain unverified evidence without stopping native work. The native job has not reached a terminal status yet.
+
 ## Next and limits
 
-Local personal StepMind preflight -> exact single submission with persistent launcher -> terminal/device/source/CSV collection -> seven new width64 fits and finite quality/support review. Actual worker, count, duration, CV and dispatch evidence remain unverified. No routing switch, new G/E reading or full coverage claim is made. Existing77/77 and519/519 remain; D31.5 and D31.10 are unchanged.
+Original terminal/device/source/CSV collection -> seven new width64 fits and finite quality/support review. No price publication, routing switch, new G/E reading or full coverage claim is made. Existing77/77 and519/519 remain; D31.5 and D31.10 are unchanged. Closed source96/PREFILL/L2 diagnostics are not repeated.

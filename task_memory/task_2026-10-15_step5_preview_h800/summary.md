@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Submit the verified width64 measurement directly; record sole live launcher and collector. |
 | 2026-10-31 | Integrate role-input77/77 fidelity and completed H20064 support; record the remaining measured-input scope. |
 | 2026-10-31 | Record reviewed role-input candidate359e142a,104 passing checks and ongoing fresh fidelity; preserve original H20064 support. |
 | 2026-10-31 | Complete reviewed H20064 finite fit; retain four held-out domain rejections and the original complete P/D support query. |
@@ -176,7 +177,7 @@ task. Read these first:
 
 H20032:63/63 fits,738 qualified/supported held-outs,max4.470881%,count mismatch0; P116/126,D151026/151452,13 existing source gaps. H20064:49/49 fits,1132 qualified/supported held-outs,max4.047990%,count mismatch0; P372/420,D286516/292404,30 unique missing keys. Independent H20064 support review verifies63/63 selected models and every original query count. Its20 width64 source keys were unmeasured in the selected generation (5810 queries); two width96 BF16 gating-linear keys are CV-rejected (8 queries). One missing grouped vector occurs70 times across ranks0/8/16/24 (16/16/16/22), with four deduplicated keys; rank24 is only the retained representative. All evidence concerns the original balanced schedule, not actual position-priced coverage.
 
-**Next:** review the smallest compatible H20064 width64 measured generation for the20 source keys and missing ordered vector. The existing selected-scope receipt check prevents appending a different generation into the same width; the proposal replaces only that partition using existing source/domain selection and retains other widths. See `design_2026-10-31_item2b_h20064_width64.md`. Verify the concrete input selection, then a fresh stage and dry runs before any local personal StepMind submission. Keep original held-outs evaluation-only. No ordinary retry of the two CV-rejected DECODE keys, four PREFILL gaps or L2 failures; closed diagnostics and observer search remain closed. Compatible qualified inputs -> actual position-priced schedule support -> routing review -> clean G/E. G remains8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
+**Next:** collect the single reviewed width64 job `exp-1031-180029-144035`, submitted locally through personal StepMind on October 31 at 10:00:29 UTC. At 10:02:01 UTC it is Running with verified identity, pinned image, current-machine NFS source and NVIDIA H200. The 34/2 inputs, seven-partition replacement and fresh stage/dry runs are complete; do not repeat them. Supervisor PID2734232/session76077, launcher PID2734255 and sole collector PID2741538/session81317 remain active under `/data/ycfeng/tmp/d31_h20064_width64_20261031_01`. Preserve them until natural completion. Then review 2448/144 physical cells, unchanged 20-sample/CV<=5% quality, seven new width64 fits and affected support. Keep original held-outs evaluation-only and retain other42 DECODE partitions. No ordinary retry of source96, PREFILL or L2 CV failures. Compatible qualified inputs -> actual position-priced schedule support -> routing review -> clean G/E. G remains8/14 at10%; E14/14,max5.36%,exploratory. Queue2,cadenceoff,collectiveB and D31.10 remain.
 
 The following dated snapshots are historical; use the current state above and Next below.
 
@@ -374,10 +375,10 @@ Status as of 2026-10-30:
   profiler and predictor; all are fixed (`ae4c9312`, `39a82403`, `dd1f37dc`, `6790f110`,
   `d034202c`).
 - **Next** (handoff: `handoff_prompt.md`).
-  1. Complete the independent width64 measurement design/input review; retain other measured partitions and original held-outs.
-  2. If the concrete compatible input plan passes review, build one new DECODE KERNEL_ONLY stage, verify/dry run, and submit through local personal StepMind under D31 resources.
-  3. Review new native quality and affected support. Resolve remaining admitted-input limitations before actual position-priced schedule, routing review and clean G/E. Do not repeat original fits/support, completed77/77 fidelity or closed L2/source diagnosis.
-  4. Continue exact cleanup of completed task-owned files. The48 restored baseline files and48 staging links have been removed after comparison, freeing427171840 allocated bytes; cloud archive and restore index remain.
+  1. Keep the existing width64 job, supervisor and sole collector alive; collect its original terminal artifacts. Design, selection, stage verification and dry runs are complete.
+  2. Review native quality, seven width64 fits and affected support, retaining every rejection. No original fit/support or completed77/77 rerun.
+  3. Resolve compatible-input limits before actual position-priced schedule, routing review and clean G/E. Closed L2/source diagnostics remain closed.
+  4. Continue exact cleanup of inactive task-owned large files in parallel; preserve active inputs and selected models.
 
 ### Sub-task directories (`task_memory/`)
 

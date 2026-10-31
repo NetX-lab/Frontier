@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | 核对唯一width64测量进入Running，修正过期Next并保留原分析结果。 |
 | 2026-10-31 | Check completed role-input fidelity and original H20064 support; move to the exact width64 measurement slice. |
 
 **汇总：** PASS 14｜BLOCKED/FAILED/SKIPPED 2｜TODO 2
@@ -24,7 +25,7 @@
 | H20064 original-schedule P/D support | PASS | P372/420,D286516/292404；独立review完成，30keys缺失。 |
 | H20032 original-schedule P/D support | PASS | P116/126,D151026/151452；13source gaps。 |
 | Role-specific input integration | PASS | 359e142a，104 checks；77/77和519/519一致，46cdfaf9记录。 |
-| Width64 missing-input measurement | TODO | 34/2输入、七分区方案已review；7731-file stage及两条dry run通过，待测量。 |
+| Width64 missing-input measurement | TODO | 34/2输入及stage已通过；唯一exp-1031-180029-144035 Running，collector2741538保持运行。 |
 | Compatible input and position-routing release | BLOCKED | P/source96/L2及实际position-priced coverage仍未完成。 |
 | Fresh G/E calibration | TODO | G8/14，E14/14,max5.36% exploratory；无新增结果。 |
 | Requested parallel cleanup | PASS | 比较结束后96路径/48inodes删除；427171840 allocated bytes。 |
@@ -32,19 +33,19 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** 5f9940a8至46cdfaf9与本次support归档｜**当前前沿：** width64已通过设计/输入review和stage验证，进入单次测量。
+**检测窗口：** e83b149c至2026-10-31T10:02:01UTC平台核对｜**当前前沿：** 原width64测量、完成后的数值review和受影响支持检查；并行清理。
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1 工具打磨 | CLEAR | 实际P/D来源冲突修复已提交；完整回归后停止扩展。 |
-| D2 细节反复重试 | CLEAR | 原fit/support均只收结果；新CPU选择两次调用错误在生成输入前修正，未重测或换参数试CV。 |
+| D1 工具打磨 | CLEAR | 直接复用已验证stage和collector，无新选择、dry run或fidelity重复。 |
+| D2 细节反复重试 | CLEAR | 唯一提交正常Running；原fit/support保持完成，CV诊断未重启。 |
 | D3 支线问题修补 | CLEAR | 清理由用户要求，精确处理完成的恢复文件。 |
-| D4 可并行任务停滞 | CLEAR | fidelity/support review/cleanup并行；当前width64 review与结果归档并行。 |
+| D4 可并行任务停滞 | CLEAR | GPU测量、数值review准备、受影响支持准备和用户要求的清理并行。 |
 | D5 超范围镀金 | CLEAR | 输入修复无schema/registry/price变化；width64兼容范围须先review。 |
 | D6 分析空转 | CLEAR | 两项TODO已变PASS；下一项直接针对新确定的未测缺口。 |
 | D7 路线违背 | CLEAR | 保留CV<=5%、原heldout隔离、D31.10和routing前置条件。 |
 
-**文档检查：** S5：旧Next/active snapshots仍描述已结束的support与fidelity；本次已更新plan/summary/handoff/progress。S1/S2/S3/S4/S6未发现新缺陷；width64范围由Item2b拥有，缺口及验收明确。
+**文档检查：** S5：plan/summary/handoff的Next仍要求已完成的设计review和stage；本次已按唯一Running job修正。S1/S2/S3/S4/S6未发现新缺陷；width64范围由Item2b拥有，缺口及验收明确。
 **归因：** 无。
 
 ## 3. 纠正建议
@@ -52,14 +53,14 @@
 **分支：** B：当前接续文字过期，已按实际结果修正，不改变验收标准。
 
 **文档更新（先执行）：**
-1. plan/summary/handoff：以两个原support完成和role-input集成为当前状态，历史process snapshots不再作为执行指令（可直接执行，已完成）。
-2. Item2b width64 design：记录同scope来源身份限制和最小新代次，具体34/2输入由review验证（可直接执行，已完成）。
+1. plan/summary/handoff/progress：记录exp-1031-180029-144035、唯一launcher/collector，禁止重新提交或盲目启动collector（可直接执行，已完成）。
+2. width64测试报告：加入实测worker身份和当前验收边界；保留所有原分区及独立CV缺口（可直接执行，已完成）。
 
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. 保留完成的width64设计及实际输入review；仅提交已验证的新stage。
-2. review通过后新stage/verify/dry run → 一次1-H200测量 → native质量及有限支持结果；只重建必要width64分区。
+1. 保持唯一width64 job及collector运行，收集自然终态、原始CSV和20-sample/CV结果。
+2. 并行准备数值review及受影响支持检查；只拟合七个新width64分区，保留其他原结果。
 3. 合格兼容inputs → actual position-priced schedule → routing review → cleanG/E；并行及时清理完成的临时大文件。
 
 **暂缓事项：** source96/PREFILL/L2无干预证据的重复测量，以及原六项deferred，保留plan.md/progress.md。

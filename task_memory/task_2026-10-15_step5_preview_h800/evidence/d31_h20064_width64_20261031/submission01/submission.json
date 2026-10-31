@@ -1,0 +1,24 @@
+{
+  "run_id": "item2b_h20064_decode_width64_20261031_01",
+  "label": "h20064_moe_decode_width64",
+  "stage": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage",
+  "manifest_sha256": "0bceb3d4a4745c94468d685e56fcd13dc0772c064c500d951938a8e424174eed",
+  "command": [
+    "bash",
+    "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/submit_with_env.sh"
+  ],
+  "cwd": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage",
+  "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01",
+  "host": "kun-workspace-vgen2",
+  "started_at_utc": "2026-10-31T10:00:25.187725+00:00",
+  "gpus": 1,
+  "charged_group": "step_main",
+  "preemptible": false,
+  "launcher_log": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/item2b_h20064_decode_width64_20261031_01_launcher.log",
+  "state": "SUBMITTED",
+  "job_name": "exp-1031-180029-144035",
+  "native_timing_verified": false,
+  "admitted": false,
+  "launcher_pid": 2734255,
+  "job_name_observed_at_utc": "2026-10-31T10:00:30.196909+00:00"
+}

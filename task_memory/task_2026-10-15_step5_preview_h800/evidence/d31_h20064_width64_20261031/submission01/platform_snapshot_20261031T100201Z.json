@@ -1,0 +1,59 @@
+{
+  "queried_at_utc": "2026-10-31T10:02:01.830357+00:00",
+  "source": "local personal StepMind Python API",
+  "jobs": [
+    {
+      "run_id": "item2b_h20064_decode_width64_20261031_01",
+      "name": "exp-1031-180029-144035",
+      "stage": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Running",
+      "platform_status": {
+        "phase": "Running",
+        "reason": "RJobRunning",
+        "message": "Tasks is running: [default]",
+        "taskStatuses": {
+          "default": {
+            "active": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage:/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_h20064_decode_width64_20261031_0149891/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-180029-144035-cfcd2084",
+          "state": "ReplicaState.RUNNING",
+          "log": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/exp-1031-180029-144035_replica.log",
+          "log_lines": 39,
+          "device_lines": [
+            "GPU 0: NVIDIA H200 (UUID: GPU-7573bfc4-0583-9353-0b4a-db83954ddfc6)",
+            "OFFLINE_DEPENDENCIES_READY 3.0.5",
+            "WORKER_DEVICE NVIDIA H200 2.13.0+cu130"
+          ]
+        }
+      ],
+      "launcher_alive": true
+    }
+  ]
+}
