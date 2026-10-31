@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Close reviewed finite gating diagnostic without source admission; retain original42/63 fit progress and sole consumer. |
 | 2026-10-31 | Verify reviewed finite gating diagnostic stage; retain original decode fits and exact source contracts. |
 | 2026-10-31 | Verify H20032 complete CSVs, raw-quality totals and independent input/separation review; retain original collector and consumer. |
 | 2026-10-31 | Record original decode transfer timeout and sole compressed continuation; preserve completed analyses and GPU/support lifecycles. |
@@ -285,6 +286,18 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Gating live-domain finite result complete — 2026-10-31
+
+- completed — All34 native traces/680 samples reconcile; kernel/geometry/count, normalized binding, fixed inputs/weights and26 controlled output checks pass. Quality28/34, controlled22/26, fresh eval6/8. Qualified reference errors are within2.3173%, with zero kernel-count mismatch. FP8physical8/live5 CV10.2781% and BF16physical8/live4 CV6.4759% remain rejected. Existing exact physical/live support is retained; no price/domain change or retry.
+- completed — Metadata omission is preserved in the immutable native output and explicitly reported. Future driver uses the original Step helper;14 metadata tests and identical34-call planning CLI pass. Summary-only collection04 completes in1.655s after separating slow per-trace metadata operations; all six disjoint trace batches pass. No original measurement or fit is repeated. Independent Codex/Bernoulli outcome review accepts this disposition with no new findings.
+- completed — The first integration attempt encountered a transient Git index.lock before staging. Read-only follow-up found the lock already gone and a concurrent git status; no lock/process was removed. The verified files are staged only after that condition clears.
+- in-progress — Original H20032 fit and the queued H20064 collection remain with collector04; consumer02 waits for completed generations. Return to original numerical/support review. No new formal G/E result.
+
+## Gating diagnostic native completion and collection recovery — 2026-10-31
+
+- completed — Sole job exp-1031-152314-517625 is Succeeded, launcher0, exact1-H200/non-preemptible/step_main/local-source identity PASS. All34 calls and native artifacts exist. The future diagnostic producer now calls the existing Step bundle metadata helper;14 metadata checks pass. Original sealed stage and CSV remain unchanged.
+- in-progress — Collection01 found the actual CSV omission of runtime_stack_signature/evidence_kind. Actual runtime_versions, fingerprint and native/source facts are retained; no signature is synthesized. Collections02 and03 each reached the60-second remote inspection limit. The34.36MB original row files remain intact. Before collection04, the recorded hypothesis is that the combined summary path's34 per-trace resolve/stat traversals dominate its deadline. The discriminator removes all trace metadata I/O from the summary, records phase elapsed times, and keeps those checks in six disjoint trace batches of at most6 files. Success requires full34-row summary and all34 trace comparisons; no failed prefix counts as completion. This changes collection only, with zero repeated GPU work or original fits.
 
 ## Additional historical test cleanup complete — 2026-10-31
 

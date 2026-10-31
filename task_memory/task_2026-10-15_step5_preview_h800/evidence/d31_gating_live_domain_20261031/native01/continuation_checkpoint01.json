@@ -1,0 +1,14 @@
+{
+  "at_utc": "2026-10-31T07:39:37.939263+00:00",
+  "processes": {
+    "collector04": true,
+    "h20032_fit": true,
+    "consumer02": true
+  },
+  "h20032_completed_partitions": 42,
+  "h20032_expected_partitions": 63,
+  "h20064": "queued in original collector",
+  "gating_job": "exp-1031-152314-517625",
+  "gating_status": "Succeeded; diagnostic not admitted",
+  "new_ge_e2e_results": false
+}

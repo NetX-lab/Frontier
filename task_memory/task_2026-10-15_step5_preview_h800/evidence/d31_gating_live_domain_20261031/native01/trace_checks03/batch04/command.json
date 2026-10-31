@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "shai-ycfeng",
+    "timeout 55s python3 -"
+  ],
+  "script_sha256": "7491f6eb0923b9cbdb9a44d92d97fd971fe7010c22f8f95f37e5d51006264670",
+  "started_at_utc": "2026-10-31T07:34:49.048776+00:00",
+  "finished_at_utc": "2026-10-31T07:35:01.618314+00:00",
+  "exit_code": 0,
+  "expected_traces": 6
+}

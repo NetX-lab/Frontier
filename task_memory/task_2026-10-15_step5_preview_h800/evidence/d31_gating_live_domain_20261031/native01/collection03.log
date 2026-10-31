@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_gating_live_domain_20261031_01/collect_summary03.py", line 13, in <module>
+    if r.returncode: raise RuntimeError(r.stderr[:1200])
+RuntimeError

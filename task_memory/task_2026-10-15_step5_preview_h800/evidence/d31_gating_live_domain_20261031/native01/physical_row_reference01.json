@@ -1,0 +1,2640 @@
+{
+  "status": "EVALUATION_REFERENCE_ONLY",
+  "rule": "unchanged exact-lookup arithmetic mean of qualified active original train row medians, at fixed group/gathered/physical/context",
+  "original_quality_file": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/h20032_quality01/observations.csv",
+  "partitions": [
+    {
+      "partition": "group3-87_g16_p8",
+      "training_rows": 23,
+      "predicted_ms": 0.004100086956521734,
+      "kernel_count": 1,
+      "members": [
+        {
+          "moe_input_id": "h200_32_decode_00326",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 7,
+          "actual_ms": 0.0040955,
+          "cv": 0.0291352425611477
+        },
+        {
+          "moe_input_id": "h200_32_decode_00374",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 7,
+          "actual_ms": 0.004128,
+          "cv": 0.0117563960372892
+        },
+        {
+          "moe_input_id": "h200_32_decode_03312",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004128,
+          "cv": 0.0174014756897064
+        },
+        {
+          "moe_input_id": "h200_32_decode_03309",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004128,
+          "cv": 0.0347372268164219
+        },
+        {
+          "moe_input_id": "h200_32_decode_03309",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004064,
+          "cv": 0.0129838376517707
+        },
+        {
+          "moe_input_id": "h200_32_decode_03306",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004128,
+          "cv": 0.0200620398399726
+        },
+        {
+          "moe_input_id": "h200_32_decode_03303",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004064,
+          "cv": 0.0267934883506837
+        },
+        {
+          "moe_input_id": "h200_32_decode_03303",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0041275,
+          "cv": 0.0125490730437973
+        },
+        {
+          "moe_input_id": "h200_32_decode_03311",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004096,
+          "cv": 0.0285289896511846
+        },
+        {
+          "moe_input_id": "h200_32_decode_03311",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0040955,
+          "cv": 0.0139428918676148
+        },
+        {
+          "moe_input_id": "h200_32_decode_03308",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0040479999999999,
+          "cv": 0.0253117888247228
+        },
+        {
+          "moe_input_id": "h200_32_decode_03305",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004064,
+          "cv": 0.031311839647421
+        },
+        {
+          "moe_input_id": "h200_32_decode_03305",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004128,
+          "cv": 0.015514984337371
+        },
+        {
+          "moe_input_id": "h200_32_decode_03310",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004064,
+          "cv": 0.0294872278936336
+        },
+        {
+          "moe_input_id": "h200_32_decode_00399",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004096,
+          "cv": 0.0230659921441656
+        },
+        {
+          "moe_input_id": "h200_32_decode_00399",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004096,
+          "cv": 0.0199327398114391
+        },
+        {
+          "moe_input_id": "h200_32_decode_03307",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004112,
+          "cv": 0.032276586523281
+        },
+        {
+          "moe_input_id": "h200_32_decode_03307",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004128,
+          "cv": 0.0201137833430693
+        },
+        {
+          "moe_input_id": "h200_32_decode_03304",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004112,
+          "cv": 0.0241085954537805
+        },
+        {
+          "moe_input_id": "h200_32_decode_00309",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 6,
+          "actual_ms": 0.004128,
+          "cv": 0.0243681416954915
+        },
+        {
+          "moe_input_id": "h200_32_decode_00309",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 6,
+          "actual_ms": 0.0040795,
+          "cv": 0.0144916208070857
+        },
+        {
+          "moe_input_id": "h200_32_decode_00312",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 6,
+          "actual_ms": 0.004096,
+          "cv": 0.046231818653723
+        },
+        {
+          "moe_input_id": "h200_32_decode_00312",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 6,
+          "actual_ms": 0.004096,
+          "cv": 0.0180617858522859
+        }
+      ]
+    },
+    {
+      "partition": "group3-87_g32_p16",
+      "training_rows": 98,
+      "predicted_ms": 0.005796877551020386,
+      "kernel_count": 1,
+      "members": [
+        {
+          "moe_input_id": "h200_32_decode_00422",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.005792,
+          "cv": 0.0495600157136085
+        },
+        {
+          "moe_input_id": "h200_32_decode_00509",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.005888,
+          "cv": 0.0361965143383061
+        },
+        {
+          "moe_input_id": "h200_32_decode_00594",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.005792,
+          "cv": 0.0347622451932698
+        },
+        {
+          "moe_input_id": "h200_32_decode_00594",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.005808,
+          "cv": 0.0450712831162361
+        },
+        {
+          "moe_input_id": "h200_32_decode_00679",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 15,
+          "actual_ms": 0.005776,
+          "cv": 0.0474377756473912
+        },
+        {
+          "moe_input_id": "h200_32_decode_00679",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 14,
+          "actual_ms": 0.005808,
+          "cv": 0.0352966472455313
+        },
+        {
+          "moe_input_id": "h200_32_decode_00033",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.005792,
+          "cv": 0.02063911723714
+        },
+        {
+          "moe_input_id": "h200_32_decode_00534",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.005808,
+          "cv": 0.0375411737900314
+        },
+        {
+          "moe_input_id": "h200_32_decode_00534",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.005856,
+          "cv": 0.041543028561672
+        },
+        {
+          "moe_input_id": "h200_32_decode_00575",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.0057285,
+          "cv": 0.0195528814577537
+        },
+        {
+          "moe_input_id": "h200_32_decode_00577",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.005856,
+          "cv": 0.0274686641592915
+        },
+        {
+          "moe_input_id": "h200_32_decode_00618",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.005856,
+          "cv": 0.0329133592351291
+        },
+        {
+          "moe_input_id": "h200_32_decode_00618",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.005808,
+          "cv": 0.0184676315355066
+        },
+        {
+          "moe_input_id": "h200_32_decode_00626",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.005888,
+          "cv": 0.0186440343844064
+        },
+        {
+          "moe_input_id": "h200_32_decode_00626",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.0456805860923182
+        },
+        {
+          "moe_input_id": "h200_32_decode_00623",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.005776,
+          "cv": 0.0284015425289648
+        },
+        {
+          "moe_input_id": "h200_32_decode_00427",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.005824,
+          "cv": 0.0463841409215623
+        },
+        {
+          "moe_input_id": "h200_32_decode_00427",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0058245,
+          "cv": 0.0220260408456714
+        },
+        {
+          "moe_input_id": "h200_32_decode_00424",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0058235,
+          "cv": 0.0472253625677915
+        },
+        {
+          "moe_input_id": "h200_32_decode_03267",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.0058715,
+          "cv": 0.0302848848901389
+        },
+        {
+          "moe_input_id": "h200_32_decode_03267",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.005728,
+          "cv": 0.0339338823887296
+        },
+        {
+          "moe_input_id": "h200_32_decode_00432",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.005824,
+          "cv": 0.0318533317093008
+        },
+        {
+          "moe_input_id": "h200_32_decode_03275",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.0057595,
+          "cv": 0.0439262610917147
+        },
+        {
+          "moe_input_id": "h200_32_decode_03275",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.0057439999999999,
+          "cv": 0.040969824738631
+        },
+        {
+          "moe_input_id": "h200_32_decode_00429",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.005856,
+          "cv": 0.0194615653786619
+        },
+        {
+          "moe_input_id": "h200_32_decode_00426",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.005808,
+          "cv": 0.0273117437592651
+        },
+        {
+          "moe_input_id": "h200_32_decode_00426",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.005824,
+          "cv": 0.0177308963246883
+        },
+        {
+          "moe_input_id": "h200_32_decode_00597",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.005824,
+          "cv": 0.024594699002696
+        },
+        {
+          "moe_input_id": "h200_32_decode_00597",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.005808,
+          "cv": 0.0208305177256952
+        },
+        {
+          "moe_input_id": "h200_32_decode_00726",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0058075,
+          "cv": 0.0300183689280668
+        },
+        {
+          "moe_input_id": "h200_32_decode_00444",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.005728,
+          "cv": 0.0205122507847535
+        },
+        {
+          "moe_input_id": "h200_32_decode_00488",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 10,
+          "actual_ms": 0.005856,
+          "cv": 0.038231424300695
+        },
+        {
+          "moe_input_id": "h200_32_decode_00532",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.0057439999999999,
+          "cv": 0.0170329716519793
+        },
+        {
+          "moe_input_id": "h200_32_decode_00467",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 10,
+          "actual_ms": 0.0059039999999999,
+          "cv": 0.0374393847802996
+        },
+        {
+          "moe_input_id": "h200_32_decode_00467",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.005712,
+          "cv": 0.0202799941346338
+        },
+        {
+          "moe_input_id": "h200_32_decode_03002",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0057915,
+          "cv": 0.0396630093303544
+        },
+        {
+          "moe_input_id": "h200_32_decode_03002",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.0423802969911649
+        },
+        {
+          "moe_input_id": "h200_32_decode_00723",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 15,
+          "actual_ms": 0.005808,
+          "cv": 0.0193665294923552
+        },
+        {
+          "moe_input_id": "h200_32_decode_00452",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.005808,
+          "cv": 0.0219500840150841
+        },
+        {
+          "moe_input_id": "h200_32_decode_00452",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.0057754999999999,
+          "cv": 0.0121016288065159
+        },
+        {
+          "moe_input_id": "h200_32_decode_00496",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 10,
+          "actual_ms": 0.00584,
+          "cv": 0.0457437547558016
+        },
+        {
+          "moe_input_id": "h200_32_decode_00475",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.0057439999999999,
+          "cv": 0.0165542670300164
+        },
+        {
+          "moe_input_id": "h200_32_decode_00602",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.005792,
+          "cv": 0.035948533235836
+        },
+        {
+          "moe_input_id": "h200_32_decode_03001",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.00584,
+          "cv": 0.0434293209370812
+        },
+        {
+          "moe_input_id": "h200_32_decode_03001",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.0176499245122543
+        },
+        {
+          "moe_input_id": "h200_32_decode_00731",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.005808,
+          "cv": 0.0487345949700174
+        },
+        {
+          "moe_input_id": "h200_32_decode_00731",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 15,
+          "actual_ms": 0.0057439999999999,
+          "cv": 0.0495647302759502
+        },
+        {
+          "moe_input_id": "h200_32_decode_03003",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0059039999999999,
+          "cv": 0.0467393775365668
+        },
+        {
+          "moe_input_id": "h200_32_decode_03003",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.005792,
+          "cv": 0.0477042919051148
+        },
+        {
+          "moe_input_id": "h200_32_decode_00667",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 14,
+          "actual_ms": 0.0057439999999999,
+          "cv": 0.0490085985087166
+        },
+        {
+          "moe_input_id": "h200_32_decode_00667",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 14,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.0205914938837954
+        },
+        {
+          "moe_input_id": "h200_32_decode_00732",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 15,
+          "actual_ms": 0.005792,
+          "cv": 0.0401610893213165
+        },
+        {
+          "moe_input_id": "h200_32_decode_03006",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.00584,
+          "cv": 0.0226873828040259
+        },
+        {
+          "moe_input_id": "h200_32_decode_03006",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.005728,
+          "cv": 0.0498961962384809
+        },
+        {
+          "moe_input_id": "h200_32_decode_00454",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.005792,
+          "cv": 0.040495048779942
+        },
+        {
+          "moe_input_id": "h200_32_decode_00454",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.0173806910796032
+        },
+        {
+          "moe_input_id": "h200_32_decode_00724",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0058395,
+          "cv": 0.0233811453634578
+        },
+        {
+          "moe_input_id": "h200_32_decode_00446",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.005792,
+          "cv": 0.0354327845081585
+        },
+        {
+          "moe_input_id": "h200_32_decode_00531",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.0057445,
+          "cv": 0.0475472758353229
+        },
+        {
+          "moe_input_id": "h200_32_decode_00539",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.0058405,
+          "cv": 0.0232611694529274
+        },
+        {
+          "moe_input_id": "h200_32_decode_00539",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.005792,
+          "cv": 0.0339584969596231
+        },
+        {
+          "moe_input_id": "h200_32_decode_00536",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.005792,
+          "cv": 0.0441261266966423
+        },
+        {
+          "moe_input_id": "h200_32_decode_00536",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.014791178810133
+        },
+        {
+          "moe_input_id": "h200_32_decode_00533",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.005792,
+          "cv": 0.0269762519406888
+        },
+        {
+          "moe_input_id": "h200_32_decode_00533",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.0057275,
+          "cv": 0.0171555200292153
+        },
+        {
+          "moe_input_id": "h200_32_decode_00497",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 10,
+          "actual_ms": 0.005792,
+          "cv": 0.0274814431751539
+        },
+        {
+          "moe_input_id": "h200_32_decode_00497",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 10,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.0476243839053609
+        },
+        {
+          "moe_input_id": "h200_32_decode_00554",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.0058565,
+          "cv": 0.0420989426997806
+        },
+        {
+          "moe_input_id": "h200_32_decode_00554",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.0057439999999999,
+          "cv": 0.0421922440687661
+        },
+        {
+          "moe_input_id": "h200_32_decode_00574",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.0057275,
+          "cv": 0.041005752880043
+        },
+        {
+          "moe_input_id": "h200_32_decode_00574",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.005856,
+          "cv": 0.02079135874039
+        },
+        {
+          "moe_input_id": "h200_32_decode_03217",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 10,
+          "actual_ms": 0.005856,
+          "cv": 0.0490049641822602
+        },
+        {
+          "moe_input_id": "h200_32_decode_03217",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.005728,
+          "cv": 0.0446892615965406
+        },
+        {
+          "moe_input_id": "h200_32_decode_00562",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.00584,
+          "cv": 0.0326337407068419
+        },
+        {
+          "moe_input_id": "h200_32_decode_00538",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.00584,
+          "cv": 0.0214116713479766
+        },
+        {
+          "moe_input_id": "h200_32_decode_00538",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.0057285,
+          "cv": 0.0162171659914167
+        },
+        {
+          "moe_input_id": "h200_32_decode_00582",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.0058235,
+          "cv": 0.0390659984148008
+        },
+        {
+          "moe_input_id": "h200_32_decode_00582",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.005728,
+          "cv": 0.017636306269538
+        },
+        {
+          "moe_input_id": "h200_32_decode_00473",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 10,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.0238549488070678
+        },
+        {
+          "moe_input_id": "h200_32_decode_00473",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.0058075,
+          "cv": 0.0436906867386727
+        },
+        {
+          "moe_input_id": "h200_32_decode_00603",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.005856,
+          "cv": 0.0383830503839136
+        },
+        {
+          "moe_input_id": "h200_32_decode_00603",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.0219031201885628
+        },
+        {
+          "moe_input_id": "h200_32_decode_00595",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.0058075,
+          "cv": 0.0250873989484989
+        },
+        {
+          "moe_input_id": "h200_32_decode_00595",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.005808,
+          "cv": 0.0156172603027
+        },
+        {
+          "moe_input_id": "h200_32_decode_00639",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 14,
+          "actual_ms": 0.0058245,
+          "cv": 0.0193751110492717
+        },
+        {
+          "moe_input_id": "h200_32_decode_00639",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.0057125,
+          "cv": 0.0213926372317894
+        },
+        {
+          "moe_input_id": "h200_32_decode_00598",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.005776,
+          "cv": 0.0231854227338994
+        },
+        {
+          "moe_input_id": "h200_32_decode_00598",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.005856,
+          "cv": 0.0392019197726162
+        },
+        {
+          "moe_input_id": "h200_32_decode_00728",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.005824,
+          "cv": 0.0443771570347265
+        },
+        {
+          "moe_input_id": "h200_32_decode_00728",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 15,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.0370415821228602
+        },
+        {
+          "moe_input_id": "h200_32_decode_00537",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.0057439999999999,
+          "cv": 0.0319554348904277
+        },
+        {
+          "moe_input_id": "h200_32_decode_00537",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.0057599999999999,
+          "cv": 0.0180243388581271
+        },
+        {
+          "moe_input_id": "h200_32_decode_00620",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.005856,
+          "cv": 0.0492963423570053
+        },
+        {
+          "moe_input_id": "h200_32_decode_00620",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 13,
+          "actual_ms": 0.005728,
+          "cv": 0.0183395939873257
+        },
+        {
+          "moe_input_id": "h200_32_decode_00535",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.005792,
+          "cv": 0.0239913809948723
+        },
+        {
+          "moe_input_id": "h200_32_decode_00535",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 11,
+          "actual_ms": 0.005856,
+          "cv": 0.0220877521951356
+        },
+        {
+          "moe_input_id": "h200_32_decode_00579",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.005808,
+          "cv": 0.0360177674224432
+        },
+        {
+          "moe_input_id": "h200_32_decode_00579",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 12,
+          "actual_ms": 0.005792,
+          "cv": 0.0296444993021141
+        }
+      ]
+    },
+    {
+      "partition": "group3-87_g48_p24",
+      "training_rows": 115,
+      "predicted_ms": 0.007400469565217389,
+      "kernel_count": 1,
+      "members": [
+        {
+          "moe_input_id": "h200_32_decode_00066",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.007424,
+          "cv": 0.0182616843199133
+        },
+        {
+          "moe_input_id": "h200_32_decode_00066",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 1,
+          "actual_ms": 0.007424,
+          "cv": 0.0207115376322826
+        },
+        {
+          "moe_input_id": "h200_32_decode_00122",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 18,
+          "actual_ms": 0.007472,
+          "cv": 0.040784026174036
+        },
+        {
+          "moe_input_id": "h200_32_decode_00175",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007488,
+          "cv": 0.015641183889285
+        },
+        {
+          "moe_input_id": "h200_32_decode_00175",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 3,
+          "actual_ms": 0.0074075,
+          "cv": 0.0157774435759843
+        },
+        {
+          "moe_input_id": "h200_32_decode_00228",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.007392,
+          "cv": 0.0400869952013731
+        },
+        {
+          "moe_input_id": "h200_32_decode_00228",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 4,
+          "actual_ms": 0.007376,
+          "cv": 0.0381246387991149
+        },
+        {
+          "moe_input_id": "h200_32_decode_00276",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.0074555,
+          "cv": 0.0147610394959801
+        },
+        {
+          "moe_input_id": "h200_32_decode_00276",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 5,
+          "actual_ms": 0.007408,
+          "cv": 0.0345124685457675
+        },
+        {
+          "moe_input_id": "h200_32_decode_00324",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.00736,
+          "cv": 0.0253352372207977
+        },
+        {
+          "moe_input_id": "h200_32_decode_00324",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 6,
+          "actual_ms": 0.0074075,
+          "cv": 0.0471616675839575
+        },
+        {
+          "moe_input_id": "h200_32_decode_00372",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007472,
+          "cv": 0.0149618971969048
+        },
+        {
+          "moe_input_id": "h200_32_decode_00372",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 7,
+          "actual_ms": 0.007376,
+          "cv": 0.0456610807403744
+        },
+        {
+          "moe_input_id": "h200_32_decode_00420",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007472,
+          "cv": 0.0482040732194426
+        },
+        {
+          "moe_input_id": "h200_32_decode_00420",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0073925,
+          "cv": 0.0354838535300196
+        },
+        {
+          "moe_input_id": "h200_32_decode_00442",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 9,
+          "actual_ms": 0.0074405,
+          "cv": 0.0222868892306954
+        },
+        {
+          "moe_input_id": "h200_32_decode_00442",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007376,
+          "cv": 0.034270494901681
+        },
+        {
+          "moe_input_id": "h200_32_decode_00765",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.0074085,
+          "cv": 0.0393300590767252
+        },
+        {
+          "moe_input_id": "h200_32_decode_00765",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0074235,
+          "cv": 0.0357589892509083
+        },
+        {
+          "moe_input_id": "h200_32_decode_00769",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.007488,
+          "cv": 0.01907996467301
+        },
+        {
+          "moe_input_id": "h200_32_decode_00769",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0073925,
+          "cv": 0.0106291591499284
+        },
+        {
+          "moe_input_id": "h200_32_decode_00891",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.0074715,
+          "cv": 0.0314912331459645
+        },
+        {
+          "moe_input_id": "h200_32_decode_00891",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007376,
+          "cv": 0.0126288188246521
+        },
+        {
+          "moe_input_id": "h200_32_decode_00894",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.00744,
+          "cv": 0.0315200727754428
+        },
+        {
+          "moe_input_id": "h200_32_decode_00894",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007344,
+          "cv": 0.0250547716577219
+        },
+        {
+          "moe_input_id": "h200_32_decode_00886",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.00736,
+          "cv": 0.033151396338961
+        },
+        {
+          "moe_input_id": "h200_32_decode_00889",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.007456,
+          "cv": 0.0161110820195346
+        },
+        {
+          "moe_input_id": "h200_32_decode_00889",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007392,
+          "cv": 0.0140169922020721
+        },
+        {
+          "moe_input_id": "h200_32_decode_00766",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.007424,
+          "cv": 0.029982641820551
+        },
+        {
+          "moe_input_id": "h200_32_decode_00766",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0074075,
+          "cv": 0.0134818202114219
+        },
+        {
+          "moe_input_id": "h200_32_decode_00888",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.007392,
+          "cv": 0.042748308041971
+        },
+        {
+          "moe_input_id": "h200_32_decode_00888",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.0073915,
+          "cv": 0.0383150245704432
+        },
+        {
+          "moe_input_id": "h200_32_decode_00885",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.007392,
+          "cv": 0.0349480181833554
+        },
+        {
+          "moe_input_id": "h200_32_decode_00885",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.00736,
+          "cv": 0.0296331865598999
+        },
+        {
+          "moe_input_id": "h200_32_decode_00773",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.0073595,
+          "cv": 0.0133854745035221
+        },
+        {
+          "moe_input_id": "h200_32_decode_00773",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.007344,
+          "cv": 0.0112585119696501
+        },
+        {
+          "moe_input_id": "h200_32_decode_00893",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.00736,
+          "cv": 0.0146037008330184
+        },
+        {
+          "moe_input_id": "h200_32_decode_00949",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007392,
+          "cv": 0.0112829527846188
+        },
+        {
+          "moe_input_id": "h200_32_decode_00946",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.0074235,
+          "cv": 0.0170317623133202
+        },
+        {
+          "moe_input_id": "h200_32_decode_00946",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.00736,
+          "cv": 0.0326451773792176
+        },
+        {
+          "moe_input_id": "h200_32_decode_00846",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007456,
+          "cv": 0.0474424977761403
+        },
+        {
+          "moe_input_id": "h200_32_decode_00846",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 18,
+          "actual_ms": 0.007344,
+          "cv": 0.0122595598588119
+        },
+        {
+          "moe_input_id": "h200_32_decode_00774",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.0074565,
+          "cv": 0.0446855918694846
+        },
+        {
+          "moe_input_id": "h200_32_decode_00774",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.007376,
+          "cv": 0.0452791154671135
+        },
+        {
+          "moe_input_id": "h200_32_decode_01209",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0073915,
+          "cv": 0.0338180671094803
+        },
+        {
+          "moe_input_id": "h200_32_decode_01209",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074085,
+          "cv": 0.0388119732223616
+        },
+        {
+          "moe_input_id": "h200_32_decode_01027",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007408,
+          "cv": 0.0440635052524001
+        },
+        {
+          "moe_input_id": "h200_32_decode_01027",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.0074235,
+          "cv": 0.0491176229810987
+        },
+        {
+          "moe_input_id": "h200_32_decode_00884",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.00744,
+          "cv": 0.0131441891172436
+        },
+        {
+          "moe_input_id": "h200_32_decode_00884",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007392,
+          "cv": 0.0142171394695733
+        },
+        {
+          "moe_input_id": "h200_32_decode_00943",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007456,
+          "cv": 0.0118707621592293
+        },
+        {
+          "moe_input_id": "h200_32_decode_00854",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.0074725,
+          "cv": 0.0171933583676268
+        },
+        {
+          "moe_input_id": "h200_32_decode_00854",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 18,
+          "actual_ms": 0.0073755,
+          "cv": 0.0427488146552329
+        },
+        {
+          "moe_input_id": "h200_32_decode_00771",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.007424,
+          "cv": 0.014729342352498
+        },
+        {
+          "moe_input_id": "h200_32_decode_00771",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.007392,
+          "cv": 0.045533014884919
+        },
+        {
+          "moe_input_id": "h200_32_decode_01206",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074085,
+          "cv": 0.0172267235202578
+        },
+        {
+          "moe_input_id": "h200_32_decode_01206",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.00736,
+          "cv": 0.0108376472376611
+        },
+        {
+          "moe_input_id": "h200_32_decode_01035",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007392,
+          "cv": 0.0324460046216937
+        },
+        {
+          "moe_input_id": "h200_32_decode_01035",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007312,
+          "cv": 0.0155487503512446
+        },
+        {
+          "moe_input_id": "h200_32_decode_00892",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.00744,
+          "cv": 0.0147139776488336
+        },
+        {
+          "moe_input_id": "h200_32_decode_00892",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007408,
+          "cv": 0.0120100380408116
+        },
+        {
+          "moe_input_id": "h200_32_decode_00951",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007392,
+          "cv": 0.0404491502839636
+        },
+        {
+          "moe_input_id": "h200_32_decode_00951",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007328,
+          "cv": 0.0145250214921809
+        },
+        {
+          "moe_input_id": "h200_32_decode_00992",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007392,
+          "cv": 0.0121685502286685
+        },
+        {
+          "moe_input_id": "h200_32_decode_00992",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.0074075,
+          "cv": 0.0486134466156098
+        },
+        {
+          "moe_input_id": "h200_32_decode_00952",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007328,
+          "cv": 0.0184162325391406
+        },
+        {
+          "moe_input_id": "h200_32_decode_00952",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007392,
+          "cv": 0.0321485696978151
+        },
+        {
+          "moe_input_id": "h200_32_decode_00984",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007424,
+          "cv": 0.0435557031214345
+        },
+        {
+          "moe_input_id": "h200_32_decode_00984",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007328,
+          "cv": 0.045273908246986
+        },
+        {
+          "moe_input_id": "h200_32_decode_00944",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007424,
+          "cv": 0.0183724648250641
+        },
+        {
+          "moe_input_id": "h200_32_decode_00944",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007392,
+          "cv": 0.0180006220573676
+        },
+        {
+          "moe_input_id": "h200_32_decode_00768",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.007457,
+          "cv": 0.0127722066825619
+        },
+        {
+          "moe_input_id": "h200_32_decode_00768",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0073124999999999,
+          "cv": 0.0117905319740241
+        },
+        {
+          "moe_input_id": "h200_32_decode_01021",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.0074235,
+          "cv": 0.0427401264478775
+        },
+        {
+          "moe_input_id": "h200_32_decode_01021",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.0073764999999999,
+          "cv": 0.0427270424262249
+        },
+        {
+          "moe_input_id": "h200_32_decode_01029",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007392,
+          "cv": 0.0245951182544021
+        },
+        {
+          "moe_input_id": "h200_32_decode_01029",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007376,
+          "cv": 0.0237538475011706
+        },
+        {
+          "moe_input_id": "h200_32_decode_00770",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.007392,
+          "cv": 0.0191416067770073
+        },
+        {
+          "moe_input_id": "h200_32_decode_01086",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074075,
+          "cv": 0.0399459390680105
+        },
+        {
+          "moe_input_id": "h200_32_decode_01086",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.0073755,
+          "cv": 0.0088523052750877
+        },
+        {
+          "moe_input_id": "h200_32_decode_01083",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007504,
+          "cv": 0.0159897211519765
+        },
+        {
+          "moe_input_id": "h200_32_decode_01083",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007328,
+          "cv": 0.0110357027272795
+        },
+        {
+          "moe_input_id": "h200_32_decode_01082",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007392,
+          "cv": 0.0169876604827233
+        },
+        {
+          "moe_input_id": "h200_32_decode_01082",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007344,
+          "cv": 0.0478401256236506
+        },
+        {
+          "moe_input_id": "h200_32_decode_01080",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.00744,
+          "cv": 0.047472742968595
+        },
+        {
+          "moe_input_id": "h200_32_decode_01080",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.0073755,
+          "cv": 0.0365111679602633
+        },
+        {
+          "moe_input_id": "h200_32_decode_01090",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074245,
+          "cv": 0.0374636919937974
+        },
+        {
+          "moe_input_id": "h200_32_decode_01090",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.0073764999999999,
+          "cv": 0.0180423504716543
+        },
+        {
+          "moe_input_id": "h200_32_decode_01088",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007408,
+          "cv": 0.034915729661709
+        },
+        {
+          "moe_input_id": "h200_32_decode_01088",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007344,
+          "cv": 0.0362946526471812
+        },
+        {
+          "moe_input_id": "h200_32_decode_02704",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.00744,
+          "cv": 0.0349851760771695
+        },
+        {
+          "moe_input_id": "h200_32_decode_02704",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007312,
+          "cv": 0.0131036206215769
+        },
+        {
+          "moe_input_id": "h200_32_decode_02702",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074555,
+          "cv": 0.0304550348262947
+        },
+        {
+          "moe_input_id": "h200_32_decode_00953",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007456,
+          "cv": 0.0479469936526202
+        },
+        {
+          "moe_input_id": "h200_32_decode_00953",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007328,
+          "cv": 0.0358186823570006
+        },
+        {
+          "moe_input_id": "h200_32_decode_01129",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007424,
+          "cv": 0.0403301513648572
+        },
+        {
+          "moe_input_id": "h200_32_decode_01129",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.0074245,
+          "cv": 0.0330299875435836
+        },
+        {
+          "moe_input_id": "h200_32_decode_01089",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007344,
+          "cv": 0.040721341596364
+        },
+        {
+          "moe_input_id": "h200_32_decode_00396",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.007472,
+          "cv": 0.0431347774401676
+        },
+        {
+          "moe_input_id": "h200_32_decode_00396",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.00744,
+          "cv": 0.0122136369284665
+        },
+        {
+          "moe_input_id": "h200_32_decode_02696",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0073595,
+          "cv": 0.0391281433213111
+        },
+        {
+          "moe_input_id": "h200_32_decode_02696",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007344,
+          "cv": 0.0110735897181832
+        },
+        {
+          "moe_input_id": "h200_32_decode_02705",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007456,
+          "cv": 0.0281199361750228
+        },
+        {
+          "moe_input_id": "h200_32_decode_02705",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007344,
+          "cv": 0.014046004683989
+        },
+        {
+          "moe_input_id": "h200_32_decode_01121",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074395,
+          "cv": 0.0181864687453258
+        },
+        {
+          "moe_input_id": "h200_32_decode_01121",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.00744,
+          "cv": 0.0406959785829988
+        },
+        {
+          "moe_input_id": "h200_32_decode_01081",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007392,
+          "cv": 0.0232756774145473
+        },
+        {
+          "moe_input_id": "h200_32_decode_01081",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.0073915,
+          "cv": 0.022235588973492
+        },
+        {
+          "moe_input_id": "h200_32_decode_01100",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007344,
+          "cv": 0.0124272241748431
+        },
+        {
+          "moe_input_id": "h200_32_decode_01087",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007456,
+          "cv": 0.0303080007526952
+        },
+        {
+          "moe_input_id": "h200_32_decode_01087",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007376,
+          "cv": 0.0443428390485952
+        },
+        {
+          "moe_input_id": "h200_32_decode_00925",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007424,
+          "cv": 0.0177429040516746
+        },
+        {
+          "moe_input_id": "h200_32_decode_00925",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.00736,
+          "cv": 0.0138102505611349
+        },
+        {
+          "moe_input_id": "h200_32_decode_01085",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007377,
+          "cv": 0.0154141221457203
+        },
+        {
+          "moe_input_id": "h200_32_decode_01085",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.00736,
+          "cv": 0.0123776588643234
+        }
+      ]
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "training_rows": 17,
+      "predicted_ms": 0.004047970588235282,
+      "kernel_count": 1,
+      "members": [
+        {
+          "moe_input_id": "h200_32_decode_00230",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 5,
+          "actual_ms": 0.004016,
+          "cv": 0.0150840216909824
+        },
+        {
+          "moe_input_id": "h200_32_decode_00326",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 6,
+          "actual_ms": 0.004032,
+          "cv": 0.0173117547569047
+        },
+        {
+          "moe_input_id": "h200_32_decode_03306",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004016,
+          "cv": 0.0312797097767237
+        },
+        {
+          "moe_input_id": "h200_32_decode_03306",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0040325,
+          "cv": 0.0163959198770713
+        },
+        {
+          "moe_input_id": "h200_32_decode_03303",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0040795,
+          "cv": 0.0273452220218678
+        },
+        {
+          "moe_input_id": "h200_32_decode_03303",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004032,
+          "cv": 0.0106574752534149
+        },
+        {
+          "moe_input_id": "h200_32_decode_03311",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004016,
+          "cv": 0.0215000933925807
+        },
+        {
+          "moe_input_id": "h200_32_decode_03311",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004064,
+          "cv": 0.0184014089701818
+        },
+        {
+          "moe_input_id": "h200_32_decode_03308",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004064,
+          "cv": 0.0151059451327772
+        },
+        {
+          "moe_input_id": "h200_32_decode_03305",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0040325,
+          "cv": 0.0115531323157644
+        },
+        {
+          "moe_input_id": "h200_32_decode_03310",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0040475,
+          "cv": 0.024542140357657
+        },
+        {
+          "moe_input_id": "h200_32_decode_00399",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0040479999999999,
+          "cv": 0.0216841121212421
+        },
+        {
+          "moe_input_id": "h200_32_decode_00399",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004032,
+          "cv": 0.0100762722050061
+        },
+        {
+          "moe_input_id": "h200_32_decode_03307",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0040645,
+          "cv": 0.0148629756918199
+        },
+        {
+          "moe_input_id": "h200_32_decode_03304",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.004111,
+          "cv": 0.0211116458893562
+        },
+        {
+          "moe_input_id": "h200_32_decode_00309",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 6,
+          "actual_ms": 0.00408,
+          "cv": 0.047351844668851
+        },
+        {
+          "moe_input_id": "h200_32_decode_00312",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 6,
+          "actual_ms": 0.0040479999999999,
+          "cv": 0.0215307408943977
+        }
+      ]
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "training_rows": 117,
+      "predicted_ms": 0.0074655641025641005,
+      "kernel_count": 1,
+      "members": [
+        {
+          "moe_input_id": "h200_32_decode_00066",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 1,
+          "actual_ms": 0.007456,
+          "cv": 0.0322507833556602
+        },
+        {
+          "moe_input_id": "h200_32_decode_00122",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 18,
+          "actual_ms": 0.007456,
+          "cv": 0.0479966852134197
+        },
+        {
+          "moe_input_id": "h200_32_decode_00122",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 2,
+          "actual_ms": 0.007424,
+          "cv": 0.0195893935829949
+        },
+        {
+          "moe_input_id": "h200_32_decode_00175",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007424,
+          "cv": 0.0123242799377234
+        },
+        {
+          "moe_input_id": "h200_32_decode_00175",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 3,
+          "actual_ms": 0.007456,
+          "cv": 0.0345167784340128
+        },
+        {
+          "moe_input_id": "h200_32_decode_00228",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.00752,
+          "cv": 0.0114752524233243
+        },
+        {
+          "moe_input_id": "h200_32_decode_00276",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007552,
+          "cv": 0.0374079473781468
+        },
+        {
+          "moe_input_id": "h200_32_decode_00276",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 5,
+          "actual_ms": 0.007472,
+          "cv": 0.037629573962001
+        },
+        {
+          "moe_input_id": "h200_32_decode_00324",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007456,
+          "cv": 0.0162685533909336
+        },
+        {
+          "moe_input_id": "h200_32_decode_00324",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 6,
+          "actual_ms": 0.0074405,
+          "cv": 0.0354192088602621
+        },
+        {
+          "moe_input_id": "h200_32_decode_00372",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007456,
+          "cv": 0.0133279099090363
+        },
+        {
+          "moe_input_id": "h200_32_decode_00372",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 7,
+          "actual_ms": 0.007424,
+          "cv": 0.0119295272738878
+        },
+        {
+          "moe_input_id": "h200_32_decode_00420",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007488,
+          "cv": 0.0171008446322298
+        },
+        {
+          "moe_input_id": "h200_32_decode_00442",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.00752,
+          "cv": 0.0351467553150151
+        },
+        {
+          "moe_input_id": "h200_32_decode_00765",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.0074715,
+          "cv": 0.0469034171492377
+        },
+        {
+          "moe_input_id": "h200_32_decode_00765",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.007392,
+          "cv": 0.0161535705378152
+        },
+        {
+          "moe_input_id": "h200_32_decode_00769",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.00752,
+          "cv": 0.0488796087546041
+        },
+        {
+          "moe_input_id": "h200_32_decode_00769",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.007456,
+          "cv": 0.034781263134025
+        },
+        {
+          "moe_input_id": "h200_32_decode_00891",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.00752,
+          "cv": 0.0132677502960566
+        },
+        {
+          "moe_input_id": "h200_32_decode_00891",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007456,
+          "cv": 0.0380230680042319
+        },
+        {
+          "moe_input_id": "h200_32_decode_00894",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.007504,
+          "cv": 0.0463633046335725
+        },
+        {
+          "moe_input_id": "h200_32_decode_00894",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007488,
+          "cv": 0.0450001629594903
+        },
+        {
+          "moe_input_id": "h200_32_decode_00886",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.0074565,
+          "cv": 0.0389688138655429
+        },
+        {
+          "moe_input_id": "h200_32_decode_00886",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007408,
+          "cv": 0.0325330430018956
+        },
+        {
+          "moe_input_id": "h200_32_decode_00889",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.00752,
+          "cv": 0.0146117678325643
+        },
+        {
+          "moe_input_id": "h200_32_decode_00889",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.0075045,
+          "cv": 0.0447738002073572
+        },
+        {
+          "moe_input_id": "h200_32_decode_00766",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.0075675,
+          "cv": 0.0426003047983151
+        },
+        {
+          "moe_input_id": "h200_32_decode_00766",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.00744,
+          "cv": 0.0416713714569859
+        },
+        {
+          "moe_input_id": "h200_32_decode_00888",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.007472,
+          "cv": 0.0337375870482184
+        },
+        {
+          "moe_input_id": "h200_32_decode_00888",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007488,
+          "cv": 0.0380779830002895
+        },
+        {
+          "moe_input_id": "h200_32_decode_00885",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.00752,
+          "cv": 0.009605279452319
+        },
+        {
+          "moe_input_id": "h200_32_decode_00885",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.00744,
+          "cv": 0.0252809877352056
+        },
+        {
+          "moe_input_id": "h200_32_decode_00773",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.0074725,
+          "cv": 0.0149661461069624
+        },
+        {
+          "moe_input_id": "h200_32_decode_00773",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0074565,
+          "cv": 0.0157392168088422
+        },
+        {
+          "moe_input_id": "h200_32_decode_00893",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.0074885,
+          "cv": 0.0353453857684272
+        },
+        {
+          "moe_input_id": "h200_32_decode_00893",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007392,
+          "cv": 0.0189177621906279
+        },
+        {
+          "moe_input_id": "h200_32_decode_00949",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007456,
+          "cv": 0.0420780143974932
+        },
+        {
+          "moe_input_id": "h200_32_decode_00949",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.0074075,
+          "cv": 0.0365533492411783
+        },
+        {
+          "moe_input_id": "h200_32_decode_00946",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007488,
+          "cv": 0.0301959423841906
+        },
+        {
+          "moe_input_id": "h200_32_decode_00946",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007408,
+          "cv": 0.0136943720126453
+        },
+        {
+          "moe_input_id": "h200_32_decode_00846",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007488,
+          "cv": 0.0190381288276603
+        },
+        {
+          "moe_input_id": "h200_32_decode_00846",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 18,
+          "actual_ms": 0.00744,
+          "cv": 0.0171261111844511
+        },
+        {
+          "moe_input_id": "h200_32_decode_00774",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.007456,
+          "cv": 0.0217394965423297
+        },
+        {
+          "moe_input_id": "h200_32_decode_00774",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.00744,
+          "cv": 0.0168655002488928
+        },
+        {
+          "moe_input_id": "h200_32_decode_01209",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074875,
+          "cv": 0.0372525569289864
+        },
+        {
+          "moe_input_id": "h200_32_decode_01209",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074085,
+          "cv": 0.0271131080786251
+        },
+        {
+          "moe_input_id": "h200_32_decode_01027",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.0075045,
+          "cv": 0.0391292702169053
+        },
+        {
+          "moe_input_id": "h200_32_decode_01027",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007392,
+          "cv": 0.0201720775663854
+        },
+        {
+          "moe_input_id": "h200_32_decode_00884",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.0074715,
+          "cv": 0.0170019430069589
+        },
+        {
+          "moe_input_id": "h200_32_decode_00884",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.0074715,
+          "cv": 0.0298019269973643
+        },
+        {
+          "moe_input_id": "h200_32_decode_00943",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007488,
+          "cv": 0.0245647619707948
+        },
+        {
+          "moe_input_id": "h200_32_decode_00943",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.0074555,
+          "cv": 0.0143453044006553
+        },
+        {
+          "moe_input_id": "h200_32_decode_00854",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.00752,
+          "cv": 0.0398883505402565
+        },
+        {
+          "moe_input_id": "h200_32_decode_00854",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 18,
+          "actual_ms": 0.007456,
+          "cv": 0.0361097934475174
+        },
+        {
+          "moe_input_id": "h200_32_decode_00771",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.007488,
+          "cv": 0.0107065156692197
+        },
+        {
+          "moe_input_id": "h200_32_decode_00771",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.007456,
+          "cv": 0.035623203678807
+        },
+        {
+          "moe_input_id": "h200_32_decode_01206",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0075359999999999,
+          "cv": 0.0450477537271661
+        },
+        {
+          "moe_input_id": "h200_32_decode_01206",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007424,
+          "cv": 0.0289906314218356
+        },
+        {
+          "moe_input_id": "h200_32_decode_01035",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.0075045,
+          "cv": 0.0327790275551563
+        },
+        {
+          "moe_input_id": "h200_32_decode_01035",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007552,
+          "cv": 0.033198168247249
+        },
+        {
+          "moe_input_id": "h200_32_decode_00892",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.00752,
+          "cv": 0.0152794440905608
+        },
+        {
+          "moe_input_id": "h200_32_decode_00892",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 19,
+          "actual_ms": 0.007408,
+          "cv": 0.0372482820193594
+        },
+        {
+          "moe_input_id": "h200_32_decode_00951",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007488,
+          "cv": 0.017957681890838
+        },
+        {
+          "moe_input_id": "h200_32_decode_00951",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.0074075,
+          "cv": 0.0149236691807842
+        },
+        {
+          "moe_input_id": "h200_32_decode_00992",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007456,
+          "cv": 0.039601837260213
+        },
+        {
+          "moe_input_id": "h200_32_decode_00992",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007456,
+          "cv": 0.0369122321372135
+        },
+        {
+          "moe_input_id": "h200_32_decode_00952",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.0074725,
+          "cv": 0.0441130199811948
+        },
+        {
+          "moe_input_id": "h200_32_decode_00952",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007488,
+          "cv": 0.0148767317653084
+        },
+        {
+          "moe_input_id": "h200_32_decode_00984",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007552,
+          "cv": 0.0493286872370161
+        },
+        {
+          "moe_input_id": "h200_32_decode_00984",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007344,
+          "cv": 0.0382011950733046
+        },
+        {
+          "moe_input_id": "h200_32_decode_00944",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.007504,
+          "cv": 0.0388705741376799
+        },
+        {
+          "moe_input_id": "h200_32_decode_00944",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.0074715,
+          "cv": 0.0217127215979097
+        },
+        {
+          "moe_input_id": "h200_32_decode_00768",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.0075195,
+          "cv": 0.012435235501188
+        },
+        {
+          "moe_input_id": "h200_32_decode_00768",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 16,
+          "actual_ms": 0.0074725,
+          "cv": 0.0143042677697812
+        },
+        {
+          "moe_input_id": "h200_32_decode_01021",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007424,
+          "cv": 0.0355228372108749
+        },
+        {
+          "moe_input_id": "h200_32_decode_01021",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007376,
+          "cv": 0.0198287544249332
+        },
+        {
+          "moe_input_id": "h200_32_decode_01029",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 22,
+          "actual_ms": 0.007456,
+          "cv": 0.0137698713168975
+        },
+        {
+          "moe_input_id": "h200_32_decode_01029",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007456,
+          "cv": 0.0182077146439129
+        },
+        {
+          "moe_input_id": "h200_32_decode_00770",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 17,
+          "actual_ms": 0.007488,
+          "cv": 0.0159725484168253
+        },
+        {
+          "moe_input_id": "h200_32_decode_01086",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007488,
+          "cv": 0.0291095183078751
+        },
+        {
+          "moe_input_id": "h200_32_decode_01086",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007488,
+          "cv": 0.0352352923297156
+        },
+        {
+          "moe_input_id": "h200_32_decode_01083",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0075359999999999,
+          "cv": 0.0193046391701187
+        },
+        {
+          "moe_input_id": "h200_32_decode_01083",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007328,
+          "cv": 0.0139436534664603
+        },
+        {
+          "moe_input_id": "h200_32_decode_01082",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007488,
+          "cv": 0.0384626108413686
+        },
+        {
+          "moe_input_id": "h200_32_decode_01082",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.00744,
+          "cv": 0.013780092756523
+        },
+        {
+          "moe_input_id": "h200_32_decode_01080",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007456,
+          "cv": 0.0433664505916651
+        },
+        {
+          "moe_input_id": "h200_32_decode_01080",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007456,
+          "cv": 0.013695592635077
+        },
+        {
+          "moe_input_id": "h200_32_decode_01090",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074405,
+          "cv": 0.0359781298091591
+        },
+        {
+          "moe_input_id": "h200_32_decode_01090",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007456,
+          "cv": 0.0355737578089701
+        },
+        {
+          "moe_input_id": "h200_32_decode_01088",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074085,
+          "cv": 0.0347134377608342
+        },
+        {
+          "moe_input_id": "h200_32_decode_01088",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007472,
+          "cv": 0.038206526181952
+        },
+        {
+          "moe_input_id": "h200_32_decode_02704",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074875,
+          "cv": 0.0193615726186046
+        },
+        {
+          "moe_input_id": "h200_32_decode_02704",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074405,
+          "cv": 0.0143128969547506
+        },
+        {
+          "moe_input_id": "h200_32_decode_02702",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007456,
+          "cv": 0.0194374024223789
+        },
+        {
+          "moe_input_id": "h200_32_decode_02702",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0074235,
+          "cv": 0.0452358500623911
+        },
+        {
+          "moe_input_id": "h200_32_decode_00953",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.00744,
+          "cv": 0.0189418738487965
+        },
+        {
+          "moe_input_id": "h200_32_decode_00953",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.0074235,
+          "cv": 0.0131496924586014
+        },
+        {
+          "moe_input_id": "h200_32_decode_01129",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007552,
+          "cv": 0.0381863100077172
+        },
+        {
+          "moe_input_id": "h200_32_decode_01089",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007488,
+          "cv": 0.0153894782585162
+        },
+        {
+          "moe_input_id": "h200_32_decode_01089",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.00744,
+          "cv": 0.0126344502083595
+        },
+        {
+          "moe_input_id": "h200_32_decode_00396",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 8,
+          "actual_ms": 0.0074555,
+          "cv": 0.0399352526321178
+        },
+        {
+          "moe_input_id": "h200_32_decode_00396",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.0074405,
+          "cv": 0.0430118006115983
+        },
+        {
+          "moe_input_id": "h200_32_decode_02696",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.0075355,
+          "cv": 0.0202887176836853
+        },
+        {
+          "moe_input_id": "h200_32_decode_02705",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007488,
+          "cv": 0.0444684664951371
+        },
+        {
+          "moe_input_id": "h200_32_decode_02705",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007456,
+          "cv": 0.0319933604252226
+        },
+        {
+          "moe_input_id": "h200_32_decode_01121",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007488,
+          "cv": 0.0310095651471184
+        },
+        {
+          "moe_input_id": "h200_32_decode_01121",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007455,
+          "cv": 0.014963590561558
+        },
+        {
+          "moe_input_id": "h200_32_decode_01081",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007424,
+          "cv": 0.035543345999424
+        },
+        {
+          "moe_input_id": "h200_32_decode_01081",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007392,
+          "cv": 0.0408054907792112
+        },
+        {
+          "moe_input_id": "h200_32_decode_01100",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007472,
+          "cv": 0.0433180398965089
+        },
+        {
+          "moe_input_id": "h200_32_decode_01100",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007408,
+          "cv": 0.0417952057012082
+        },
+        {
+          "moe_input_id": "h200_32_decode_01087",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007488,
+          "cv": 0.036711062945071
+        },
+        {
+          "moe_input_id": "h200_32_decode_01087",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.00744,
+          "cv": 0.0378147403662858
+        },
+        {
+          "moe_input_id": "h200_32_decode_00925",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 21,
+          "actual_ms": 0.00752,
+          "cv": 0.0142223978480853
+        },
+        {
+          "moe_input_id": "h200_32_decode_00925",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 20,
+          "actual_ms": 0.00752,
+          "cv": 0.0471048176870673
+        },
+        {
+          "moe_input_id": "h200_32_decode_01085",
+          "moe_source_lane_id": 0,
+          "live_routing_token_count": 24,
+          "actual_ms": 0.007488,
+          "cv": 0.0143713357584441
+        },
+        {
+          "moe_input_id": "h200_32_decode_01085",
+          "moe_source_lane_id": 1,
+          "live_routing_token_count": 23,
+          "actual_ms": 0.007456,
+          "cv": 0.0366415279600254
+        }
+      ]
+    }
+  ],
+  "heldout_used": false,
+  "diagnostic_rows_used": false,
+  "price_publication": false
+}

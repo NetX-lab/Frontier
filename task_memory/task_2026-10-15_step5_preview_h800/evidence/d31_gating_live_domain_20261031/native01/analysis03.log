@@ -1,0 +1,51 @@
+{
+  "checks": {
+    "native_binding": true,
+    "within_partition_recorded_identity": true,
+    "same_kernel_dispatch": true,
+    "fixed_inputs_and_weights": true,
+    "controlled_output_equal": true
+  },
+  "quality": {
+    "all_pass": 28,
+    "all_count": 34,
+    "controlled_pass": 22,
+    "controlled_count": 26,
+    "evaluation_pass": 6,
+    "evaluation_count": 8
+  },
+  "failed": [
+    {
+      "name": "forward_group3-87_g16_p8_live5",
+      "cv": 0.11142418474507508
+    },
+    {
+      "name": "forward_group88-90_g16_p8_live5",
+      "cv": 0.08209200298426476
+    },
+    {
+      "name": "reverse_group3-87_g16_p8_live5",
+      "cv": 0.08558835686000255
+    },
+    {
+      "name": "reverse_group3-87_g16_p8_live6",
+      "cv": 0.0747483992227887
+    },
+    {
+      "name": "evaluation_group3-87_g16_p8_live5",
+      "cv": 0.10278121678761203
+    },
+    {
+      "name": "evaluation_group88-90_g16_p8_live4",
+      "cv": 0.06475904871465388
+    }
+  ]
+}
+EVALUATION group3-87_g16_p8 4 CV 1.537 error% -1.44 pass True
+EVALUATION group3-87_g16_p8 5 CV 10.278 error% -2.193 pass False
+EVALUATION group3-87_g32_p16 1 CV 1.273 error% 1.202 pass True
+EVALUATION group3-87_g48_p24 2 CV 4.902 error% -0.317 pass True
+EVALUATION group88-90_g16_p8 4 CV 6.476 error% -2.693 pass False
+EVALUATION group88-90_g16_p8 7 CV 1.928 error% -2.317 pass True
+EVALUATION group88-90_g48_p24 4 CV 3.727 error% 0.56 pass True
+EVALUATION group88-90_g48_p24 9 CV 3.557 error% -0.512 pass True

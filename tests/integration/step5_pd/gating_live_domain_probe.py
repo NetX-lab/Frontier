@@ -74,6 +74,7 @@ def run(plan, calls, output_dir):
     from unittest.mock import patch
 
     from frontier.profiling.common.model_config import ModelConfig
+    from frontier.profiling.common.runtime_identity import step5_measurement_columns
     from frontier.profiling.common.timer_stats_store import TimerStatsStore
     from frontier.profiling.moe.main import (
         _attach_moe_output_metadata,
@@ -177,6 +178,7 @@ def run(plan, calls, output_dir):
         model_arch=_resolve_model_arch_for_metadata(config),
         model_architecture_profile=config.get_model_architecture_profile().profile_id,
         quant_signature=quant, measurement_type="KERNEL_ONLY")
+    df = df.assign(**step5_measurement_columns(json.loads(df["native_facts"].iloc[0])))
     args = argparse.Namespace(source_revision=plan["source_revision"],
                               model_config_revision=plan["model_config_revision"])
     df = _attach_runtime_identity(df, args, plan["model"], quant)

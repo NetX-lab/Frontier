@@ -1,0 +1,669 @@
+{
+  "status": "FINITE_DIAGNOSTIC_ANALYZED_NOT_ADMITTED",
+  "missing_producer_columns": [
+    "runtime_stack_signature",
+    "evidence_kind"
+  ],
+  "identity_limit": "The immutable native CSV omitted Step bundle labels; compare recorded runtime versions, image and 17 original identity fields without synthesizing the absent signature.",
+  "checks": {
+    "native_binding": true,
+    "within_partition_recorded_identity": true,
+    "same_kernel_dispatch": true,
+    "fixed_inputs_and_weights": true,
+    "controlled_output_equal": true
+  },
+  "partitions": [
+    {
+      "partition": "group3-87_g16_p8",
+      "calls": 8,
+      "unequal_identity_fields": [],
+      "normalized_native_binding_equal": true,
+      "single_kernel_signature": true,
+      "geometry_complete": true,
+      "fixed_weights": true,
+      "fixed_hidden": true,
+      "controlled_output_equal": true,
+      "kernel_signatures": [
+        [
+          [
+            "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 8, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+            [
+              352,
+              1,
+              1
+            ],
+            [
+              128,
+              1,
+              1
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "partition": "group3-87_g32_p16",
+      "calls": 5,
+      "unequal_identity_fields": [],
+      "normalized_native_binding_equal": true,
+      "single_kernel_signature": true,
+      "geometry_complete": true,
+      "fixed_weights": true,
+      "fixed_hidden": true,
+      "controlled_output_equal": true,
+      "kernel_signatures": [
+        [
+          [
+            "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 16, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+            [
+              352,
+              1,
+              1
+            ],
+            [
+              128,
+              1,
+              1
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "partition": "group3-87_g48_p24",
+      "calls": 5,
+      "unequal_identity_fields": [],
+      "normalized_native_binding_equal": true,
+      "single_kernel_signature": true,
+      "geometry_complete": true,
+      "fixed_weights": true,
+      "fixed_hidden": true,
+      "controlled_output_equal": true,
+      "kernel_signatures": [
+        [
+          [
+            "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 24, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+            [
+              352,
+              1,
+              1
+            ],
+            [
+              128,
+              1,
+              1
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "calls": 8,
+      "unequal_identity_fields": [],
+      "normalized_native_binding_equal": true,
+      "single_kernel_signature": true,
+      "geometry_complete": true,
+      "fixed_weights": true,
+      "fixed_hidden": true,
+      "controlled_output_equal": true,
+      "kernel_signatures": [
+        [
+          [
+            "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 8, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+            [
+              352,
+              1,
+              1
+            ],
+            [
+              128,
+              1,
+              1
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "calls": 8,
+      "unequal_identity_fields": [],
+      "normalized_native_binding_equal": true,
+      "single_kernel_signature": true,
+      "geometry_complete": true,
+      "fixed_weights": true,
+      "fixed_hidden": true,
+      "controlled_output_equal": true,
+      "kernel_signatures": [
+        [
+          [
+            "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 24, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float const*)",
+            [
+              352,
+              1,
+              1
+            ],
+            [
+              128,
+              1,
+              1
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "quality": {
+    "all_pass": 28,
+    "all_count": 34,
+    "controlled_pass": 22,
+    "controlled_count": 26,
+    "evaluation_pass": 6,
+    "evaluation_count": 8
+  },
+  "paired_targets_vs_controls": [
+    {
+      "partition": "group3-87_g16_p8",
+      "order": "forward",
+      "live_rows": 4,
+      "target_cv": 0.04688771272032335,
+      "control_cv": 0.03315664092504326,
+      "both_quality_pass": true,
+      "predicted_ms": 0.004128,
+      "actual_ms": 0.004144500000000001,
+      "absolute_error_ms": 1.650000000000089e-05,
+      "signed_error_ms": -1.650000000000089e-05,
+      "relative_error": -0.003981179876945573
+    },
+    {
+      "partition": "group3-87_g16_p8",
+      "order": "reverse",
+      "live_rows": 4,
+      "target_cv": 0.026375438176555053,
+      "control_cv": 0.0747483992227887,
+      "both_quality_pass": false,
+      "predicted_ms": 0.004176000000000001,
+      "actual_ms": 0.004128,
+      "absolute_error_ms": 4.800000000000117e-05,
+      "signed_error_ms": 4.800000000000117e-05,
+      "relative_error": 0.011627906976744429
+    },
+    {
+      "partition": "group3-87_g16_p8",
+      "order": "forward",
+      "live_rows": 5,
+      "target_cv": 0.11142418474507508,
+      "control_cv": 0.03315664092504326,
+      "both_quality_pass": false,
+      "predicted_ms": 0.0041600000000000005,
+      "actual_ms": 0.004144500000000001,
+      "absolute_error_ms": 1.549999999999989e-05,
+      "signed_error_ms": 1.549999999999989e-05,
+      "relative_error": 0.003739896248039498
+    },
+    {
+      "partition": "group3-87_g16_p8",
+      "order": "reverse",
+      "live_rows": 5,
+      "target_cv": 0.08558835686000255,
+      "control_cv": 0.0747483992227887,
+      "both_quality_pass": false,
+      "predicted_ms": 0.004128,
+      "actual_ms": 0.004128,
+      "absolute_error_ms": 0.0,
+      "signed_error_ms": 0.0,
+      "relative_error": 0.0
+    },
+    {
+      "partition": "group3-87_g32_p16",
+      "order": "forward",
+      "live_rows": 1,
+      "target_cv": 0.04680300538218952,
+      "control_cv": 0.04499196846335039,
+      "both_quality_pass": true,
+      "predicted_ms": 0.0057599999999999995,
+      "actual_ms": 0.005776,
+      "absolute_error_ms": 1.600000000000039e-05,
+      "signed_error_ms": -1.600000000000039e-05,
+      "relative_error": -0.0027700831024931594
+    },
+    {
+      "partition": "group3-87_g32_p16",
+      "order": "reverse",
+      "live_rows": 1,
+      "target_cv": 0.021862364426330633,
+      "control_cv": 0.049679841410464665,
+      "both_quality_pass": true,
+      "predicted_ms": 0.005823999999999999,
+      "actual_ms": 0.0057915,
+      "absolute_error_ms": 3.249999999999954e-05,
+      "signed_error_ms": 3.249999999999954e-05,
+      "relative_error": 0.0056116722783388084
+    },
+    {
+      "partition": "group3-87_g48_p24",
+      "order": "forward",
+      "live_rows": 2,
+      "target_cv": 0.03768375262533106,
+      "control_cv": 0.04797524282856445,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007376000000000001,
+      "actual_ms": 0.007424,
+      "absolute_error_ms": 4.799999999999943e-05,
+      "signed_error_ms": -4.799999999999943e-05,
+      "relative_error": -0.006465517241379226
+    },
+    {
+      "partition": "group3-87_g48_p24",
+      "order": "reverse",
+      "live_rows": 2,
+      "target_cv": 0.04350833372533749,
+      "control_cv": 0.04429940648936676,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007440500000000001,
+      "actual_ms": 0.007488000000000001,
+      "absolute_error_ms": 4.74999999999998e-05,
+      "signed_error_ms": -4.74999999999998e-05,
+      "relative_error": -0.006343482905982856
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "order": "forward",
+      "live_rows": 4,
+      "target_cv": 0.016608850255795227,
+      "control_cv": 0.08209200298426476,
+      "both_quality_pass": false,
+      "predicted_ms": 0.0041595,
+      "actual_ms": 0.004192,
+      "absolute_error_ms": 3.250000000000041e-05,
+      "signed_error_ms": -3.250000000000041e-05,
+      "relative_error": -0.007752862595419963
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "order": "reverse",
+      "live_rows": 4,
+      "target_cv": 0.015583609774821483,
+      "control_cv": 0.015836542440419637,
+      "both_quality_pass": true,
+      "predicted_ms": 0.0041600000000000005,
+      "actual_ms": 0.004176000000000001,
+      "absolute_error_ms": 1.600000000000039e-05,
+      "signed_error_ms": -1.600000000000039e-05,
+      "relative_error": -0.003831417624521216
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "order": "forward",
+      "live_rows": 7,
+      "target_cv": 0.015578123275247631,
+      "control_cv": 0.08209200298426476,
+      "both_quality_pass": false,
+      "predicted_ms": 0.0041915,
+      "actual_ms": 0.004192,
+      "absolute_error_ms": 5.000000000005e-07,
+      "signed_error_ms": -5.000000000005e-07,
+      "relative_error": -0.00011927480916040789
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "order": "reverse",
+      "live_rows": 7,
+      "target_cv": 0.02424885554610659,
+      "control_cv": 0.015836542440419637,
+      "both_quality_pass": true,
+      "predicted_ms": 0.0041600000000000005,
+      "actual_ms": 0.004176000000000001,
+      "absolute_error_ms": 1.600000000000039e-05,
+      "signed_error_ms": -1.600000000000039e-05,
+      "relative_error": -0.003831417624521216
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "order": "forward",
+      "live_rows": 4,
+      "target_cv": 0.0306407699093618,
+      "control_cv": 0.029083323734393384,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007408,
+      "actual_ms": 0.007472000000000001,
+      "absolute_error_ms": 6.400000000000156e-05,
+      "signed_error_ms": -6.400000000000156e-05,
+      "relative_error": -0.008565310492505529
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "order": "reverse",
+      "live_rows": 4,
+      "target_cv": 0.015224066105295187,
+      "control_cv": 0.039098334012072786,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007520499999999999,
+      "actual_ms": 0.007424,
+      "absolute_error_ms": 9.649999999999936e-05,
+      "signed_error_ms": 9.649999999999936e-05,
+      "relative_error": 0.012998383620689502
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "order": "forward",
+      "live_rows": 9,
+      "target_cv": 0.044226532276073524,
+      "control_cv": 0.029083323734393384,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007328,
+      "actual_ms": 0.007472000000000001,
+      "absolute_error_ms": 0.0001440000000000009,
+      "signed_error_ms": -0.0001440000000000009,
+      "relative_error": -0.01927194860813719
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "order": "reverse",
+      "live_rows": 9,
+      "target_cv": 0.020821722214613557,
+      "control_cv": 0.039098334012072786,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007488000000000001,
+      "actual_ms": 0.007424,
+      "absolute_error_ms": 6.400000000000069e-05,
+      "signed_error_ms": 6.400000000000069e-05,
+      "relative_error": 0.008620689655172598
+    }
+  ],
+  "reverse_vs_forward": [
+    {
+      "partition": "group3-87_g16_p8",
+      "live_rows": 6,
+      "both_quality_pass": false,
+      "predicted_ms": 0.004128,
+      "actual_ms": 0.004144500000000001,
+      "absolute_error_ms": 1.650000000000089e-05,
+      "signed_error_ms": -1.650000000000089e-05,
+      "relative_error": -0.003981179876945573
+    },
+    {
+      "partition": "group3-87_g16_p8",
+      "live_rows": 4,
+      "both_quality_pass": true,
+      "predicted_ms": 0.004176000000000001,
+      "actual_ms": 0.004128,
+      "absolute_error_ms": 4.800000000000117e-05,
+      "signed_error_ms": 4.800000000000117e-05,
+      "relative_error": 0.011627906976744429
+    },
+    {
+      "partition": "group3-87_g16_p8",
+      "live_rows": 5,
+      "both_quality_pass": false,
+      "predicted_ms": 0.004128,
+      "actual_ms": 0.0041600000000000005,
+      "absolute_error_ms": 3.200000000000078e-05,
+      "signed_error_ms": -3.200000000000078e-05,
+      "relative_error": -0.007692307692307887
+    },
+    {
+      "partition": "group3-87_g32_p16",
+      "live_rows": 8,
+      "both_quality_pass": true,
+      "predicted_ms": 0.0057915,
+      "actual_ms": 0.005776,
+      "absolute_error_ms": 1.549999999999989e-05,
+      "signed_error_ms": 1.549999999999989e-05,
+      "relative_error": 0.002683518005540231
+    },
+    {
+      "partition": "group3-87_g32_p16",
+      "live_rows": 1,
+      "both_quality_pass": true,
+      "predicted_ms": 0.005823999999999999,
+      "actual_ms": 0.0057599999999999995,
+      "absolute_error_ms": 6.399999999999982e-05,
+      "signed_error_ms": 6.399999999999982e-05,
+      "relative_error": 0.011111111111111072
+    },
+    {
+      "partition": "group3-87_g48_p24",
+      "live_rows": 1,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007488000000000001,
+      "actual_ms": 0.007424,
+      "absolute_error_ms": 6.400000000000069e-05,
+      "signed_error_ms": 6.400000000000069e-05,
+      "relative_error": 0.008620689655172598
+    },
+    {
+      "partition": "group3-87_g48_p24",
+      "live_rows": 2,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007440500000000001,
+      "actual_ms": 0.007376000000000001,
+      "absolute_error_ms": 6.450000000000032e-05,
+      "signed_error_ms": 6.450000000000032e-05,
+      "relative_error": 0.008744577006507548
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "live_rows": 5,
+      "both_quality_pass": false,
+      "predicted_ms": 0.004176000000000001,
+      "actual_ms": 0.004192,
+      "absolute_error_ms": 1.599999999999952e-05,
+      "signed_error_ms": -1.599999999999952e-05,
+      "relative_error": -0.003816793893129611
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "live_rows": 4,
+      "both_quality_pass": true,
+      "predicted_ms": 0.0041600000000000005,
+      "actual_ms": 0.0041595,
+      "absolute_error_ms": 5.000000000005e-07,
+      "signed_error_ms": 5.000000000005e-07,
+      "relative_error": 0.00012020675561985605
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "live_rows": 7,
+      "both_quality_pass": true,
+      "predicted_ms": 0.0041600000000000005,
+      "actual_ms": 0.0041915,
+      "absolute_error_ms": 3.149999999999941e-05,
+      "signed_error_ms": -3.149999999999941e-05,
+      "relative_error": -0.007515209352260355
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "live_rows": 3,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007424,
+      "actual_ms": 0.007472000000000001,
+      "absolute_error_ms": 4.800000000000117e-05,
+      "signed_error_ms": -4.800000000000117e-05,
+      "relative_error": -0.0064239828693791745
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "live_rows": 4,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007520499999999999,
+      "actual_ms": 0.007408,
+      "absolute_error_ms": 0.00011249999999999975,
+      "signed_error_ms": 0.00011249999999999975,
+      "relative_error": 0.01518628509719222
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "live_rows": 9,
+      "both_quality_pass": true,
+      "predicted_ms": 0.007488000000000001,
+      "actual_ms": 0.007328,
+      "absolute_error_ms": 0.00016000000000000042,
+      "signed_error_ms": 0.00016000000000000042,
+      "relative_error": 0.02183406113537134
+    }
+  ],
+  "evaluation_predictions": [
+    {
+      "partition": "group3-87_g16_p8",
+      "live_rows": 4,
+      "input_id": "h200_32_decode_00230",
+      "source_lane": 1,
+      "training_rows": 23,
+      "cv": 0.015366849969693255,
+      "quality_pass": true,
+      "predicted_kernel_count": 1,
+      "actual_kernel_count": 1,
+      "predicted_ms": 0.004100086956521734,
+      "actual_ms": 0.0041600000000000005,
+      "absolute_error_ms": 5.9913043478266106e-05,
+      "signed_error_ms": -5.9913043478266106e-05,
+      "relative_error": -0.014402173913044769
+    },
+    {
+      "partition": "group3-87_g16_p8",
+      "live_rows": 5,
+      "input_id": "h200_32_decode_00230",
+      "source_lane": 0,
+      "training_rows": 23,
+      "cv": 0.10278121678761203,
+      "quality_pass": false,
+      "predicted_kernel_count": 1,
+      "actual_kernel_count": 1,
+      "predicted_ms": 0.004100086956521734,
+      "actual_ms": 0.004192,
+      "absolute_error_ms": 9.191304347826602e-05,
+      "signed_error_ms": -9.191304347826602e-05,
+      "relative_error": -0.021925821440426096
+    },
+    {
+      "partition": "group3-87_g32_p16",
+      "live_rows": 1,
+      "input_id": "h200_32_decode_00033",
+      "source_lane": 0,
+      "training_rows": 98,
+      "cv": 0.01273277284055094,
+      "quality_pass": true,
+      "predicted_kernel_count": 1,
+      "actual_kernel_count": 1,
+      "predicted_ms": 0.005796877551020386,
+      "actual_ms": 0.005728,
+      "absolute_error_ms": 6.887755102038661e-05,
+      "signed_error_ms": 6.887755102038661e-05,
+      "relative_error": 0.012024712119480974
+    },
+    {
+      "partition": "group3-87_g48_p24",
+      "live_rows": 2,
+      "input_id": "h200_32_decode_00122",
+      "source_lane": 1,
+      "training_rows": 115,
+      "cv": 0.04901774460862439,
+      "quality_pass": true,
+      "predicted_kernel_count": 1,
+      "actual_kernel_count": 1,
+      "predicted_ms": 0.007400469565217389,
+      "actual_ms": 0.007424,
+      "absolute_error_ms": 2.353043478261086e-05,
+      "signed_error_ms": -2.353043478261086e-05,
+      "relative_error": -0.0031695089955025013
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "live_rows": 4,
+      "input_id": "h200_32_decode_00230",
+      "source_lane": 1,
+      "training_rows": 17,
+      "cv": 0.06475904871465388,
+      "quality_pass": false,
+      "predicted_kernel_count": 1,
+      "actual_kernel_count": 1,
+      "predicted_ms": 0.004047970588235282,
+      "actual_ms": 0.0041600000000000005,
+      "absolute_error_ms": 0.00011202941176471828,
+      "signed_error_ms": -0.00011202941176471828,
+      "relative_error": -0.02693014705882646
+    },
+    {
+      "partition": "group88-90_g16_p8",
+      "live_rows": 7,
+      "input_id": "h200_32_decode_00326",
+      "source_lane": 0,
+      "training_rows": 17,
+      "cv": 0.019281529631441828,
+      "quality_pass": true,
+      "predicted_kernel_count": 1,
+      "actual_kernel_count": 1,
+      "predicted_ms": 0.004047970588235282,
+      "actual_ms": 0.004144,
+      "absolute_error_ms": 9.602941176471789e-05,
+      "signed_error_ms": -9.602941176471789e-05,
+      "relative_error": -0.023173120599594088
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "live_rows": 4,
+      "input_id": "h200_32_decode_00228",
+      "source_lane": 1,
+      "training_rows": 117,
+      "cv": 0.03726641072175795,
+      "quality_pass": true,
+      "predicted_kernel_count": 1,
+      "actual_kernel_count": 1,
+      "predicted_ms": 0.0074655641025641005,
+      "actual_ms": 0.007424,
+      "absolute_error_ms": 4.156410256410045e-05,
+      "signed_error_ms": 4.156410256410045e-05,
+      "relative_error": 0.00559861295313846
+    },
+    {
+      "partition": "group88-90_g48_p24",
+      "live_rows": 9,
+      "input_id": "h200_32_decode_00442",
+      "source_lane": 0,
+      "training_rows": 117,
+      "cv": 0.035569055051393246,
+      "quality_pass": true,
+      "predicted_kernel_count": 1,
+      "actual_kernel_count": 1,
+      "predicted_ms": 0.0074655641025641005,
+      "actual_ms": 0.007504,
+      "absolute_error_ms": 3.843589743589976e-05,
+      "signed_error_ms": -3.843589743589976e-05,
+      "relative_error": -0.005122054562353373
+    }
+  ],
+  "failed_quality_calls": [
+    {
+      "name": "forward_group3-87_g16_p8_live5",
+      "cv": 0.11142418474507508
+    },
+    {
+      "name": "forward_group88-90_g16_p8_live5",
+      "cv": 0.08209200298426476
+    },
+    {
+      "name": "reverse_group3-87_g16_p8_live5",
+      "cv": 0.08558835686000255
+    },
+    {
+      "name": "reverse_group3-87_g16_p8_live6",
+      "cv": 0.0747483992227887
+    },
+    {
+      "name": "evaluation_group3-87_g16_p8_live5",
+      "cv": 0.10278121678761203
+    },
+    {
+      "name": "evaluation_group88-90_g16_p8_live4",
+      "cv": 0.06475904871465388
+    }
+  ],
+  "physical_reference_rule": "unchanged exact-lookup arithmetic mean of qualified active original train row medians, at fixed group/gathered/physical/context",
+  "original_fits_changed": false,
+  "price_publication": false,
+  "routing_switch": false,
+  "original_cv_cause": "UNKNOWN",
+  "general_latency_invariance": "NOT_ESTABLISHED"
+}
