@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Verify the sole launch-evidence P2 correction with nine affected direct checks; normal recovery execution follows. |
 | 2026-11-01 | Preserve original timeout/consumer terminal results and exact completed pickle inventories; prepare recovery without replaying completed fits. |
 | 2026-11-01 | Verify unchanged Simulator setup cache inputs and zero-byte parallel03 cleanup while original initialization continues. |
 | 2026-11-01 | Resolve both observer P1 findings; retain 30 direct checks and the sole original-initializer consumer. |
@@ -307,6 +308,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Exact-cache recovery launch evidence corrected — 2026-11-01
+
+- completed — One ordinary implementation review matches the accepted cache/config/observer design and finds one P2 in launcher evidence: runtime_started was saved before Popen. The flag/start timestamp now follow successful Popen with the actual timeout-child PID. Initializer, observer binding and original observer bytes are unchanged.
+- completed — Nine affected direct checks pass with the existing runtime interpreter/memory/thread limits and timeout60s. Runtime log-open/Popen faults now retain runtime_started=false, no timestamp/PID/exit; successful runtime and all normal success/refusal gates remain correct. Original13 checks and both checker-only failures are retained; seed/numerical/support/observer/fidelity work is not repeated. Packet: evidence/d31_init_recovery_20261101_01/accepted01/.
+- in-progress — Primary inspection and Kepler’s bounded follow-up close the sole P2 finding; final verdict ACCEPTED. Two exact recovery command receipts are prepared for the clean candidate. No actual new initializer or Simulator has started at this boundary.
+- next — Start one accepted recovery per case; retain original exact seed copies and zero refit, then consume actual normal exit and the automatically released unchanged observer. Original missing keys and all coverage/admission limits remain.
 
 ## Original initializer timeouts consumed; exact-cache recovery prepared — 2026-11-01
 

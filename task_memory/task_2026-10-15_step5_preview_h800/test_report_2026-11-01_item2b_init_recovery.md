@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Close the sole P2 launch-evidence defect with nine affected direct checks; preserve the original review and sources. |
 | 2026-11-01 | Preserve actual exit124 results, completed exact cache inventories and failed original consumer; prepare conditional recovery. |
 
 Both original exact-config initializers timed out before COMPLETE. Their completed cache files are retained for normal exact-key recovery. Actual recovered manager completion and Simulator execution remain pending. No new G/E result, routing admission or timing publication follows from this record.
@@ -40,6 +41,14 @@ env PYTHONPATH=/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-202610
 ```
 
 Expected release and rejection outcomes pass all 13 checks, exit0. Results and all prepared sources/reviews are retained in `evidence/d31_init_recovery_20261101_01/preparation01/`. Check-progress identifies and corrects stale active-PID instructions (S5); actual recovery execution is the next mainline action.
+
+## Implementation review and launch-evidence correction
+
+Independent Kepler implementation review found one P2: the launcher recorded `runtime_started=true` before exclusive log-open and Popen. The fix moves the flag and its timestamp after successful Popen, alongside the actual child PID; pre-spawn RUNTIME_RUNNING remains for the unchanged observer bootstrap. The initializer and observer-binding files are unchanged. Original review and pre-fix launcher remain evidence.
+
+Nine affected direct checks pass, including successful launch, incomplete/timeout/refit refusal, duplicate refusal, actual runtime failure, and injected runtime log-open/Popen errors. The two startup faults retain `runtime_started=false`, no start timestamp, no runtime child PID and no runtime exit. These expected injected error tracebacks appear in the PASS log; they are fixture outcomes, not real recovery failures. The checks do not repeat seed fitting, numerical support, the original observer checks or fidelity.
+
+Command is the same as the earlier direct verification, with `verify_recovery04.py` and `verification04.log`; runtime Python 3.10.6, timeout60s,30GiB virtual-memory cap and single-thread BLAS/OMP. Exit0,9/9PASS. Packet: `evidence/d31_init_recovery_20261101_01/accepted01/`. The primary verified the exact prescribed remediation; Kepler’s bounded follow-up closes the sole finding, final verdict ACCEPTED, without a second full review. Actual initializer/cache/Simulator results remain pending. Final launcher SHA is `ec7d3a1b5efcea03f64ee7d5525425d5edfc7fab2734a1be84d108b4d84c8dcd`; launch_commands02.json binds that exact source. Check-progress now finds no new drift or document defect and requires actual recovery execution next.
 
 ## Retention and cleanup
 

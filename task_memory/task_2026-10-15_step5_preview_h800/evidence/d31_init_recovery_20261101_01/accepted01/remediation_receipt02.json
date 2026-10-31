@@ -1,0 +1,23 @@
+{
+  "status": "ACCEPTED_AND_VERIFIED_READY_TO_LAUNCH",
+  "recorded_at_utc": "2026-10-31T18:09:53.503527+00:00",
+  "reviewer_report": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/implementation_review01.md",
+  "finding": "runtime_started set before successful Popen",
+  "change": "runtime_started and its timestamp now follow successful Popen",
+  "direct_checks": 9,
+  "direct_result": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification04/result01.json",
+  "scripts": {
+    "run_recovery_init01.py": "4c64e7edab81ae4a2d1b24816b5fc1bafaf28eb1a2a37caa59e1473e080aea67",
+    "observe_recovery01.py": "0d944875b156eb4fc6d2746436039cba750349b864228151ed0039216cf0acc0",
+    "launch_recovery01.py": "ec7d3a1b5efcea03f64ee7d5525425d5edfc7fab2734a1be84d108b4d84c8dcd"
+  },
+  "independent_followup_pending": false,
+  "original_observer_modified": false,
+  "real_initializers_started": 0,
+  "real_simulators_started": 0,
+  "seed_copies_started": false,
+  "final_review": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/implementation_review01.md",
+  "final_review_sha256": "789c916287da9b241145dbadc84bc1ac8989397203f5442238e7a8d53bab46e1",
+  "final_verdict": "ACCEPTED",
+  "launch_commands": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_commands02.json"
+}

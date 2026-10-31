@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py", line 65, in main
+    child = subprocess.Popen(command, cwd=REPO, stdout=stream, stderr=subprocess.STDOUT)
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/verify_recovery04.py", line 138, in __init__
+    raise OSError('Injected runtime Popen failure')
+OSError: Injected runtime Popen failure
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_init_recovery_20261101_01/launch_recovery01.py", line 64, in main
+    with (ROOT / f'{case}_runtime01.log').open('x') as stream:
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/pathlib.py", line 1119, in open
+    return self._accessor.open(self, mode, buffering, encoding, errors,
+FileExistsError: [Errno 17] File exists: '/data/ycfeng/tmp/d31_init_recovery_20261101_01/verification04/launch_log_failure/h200_64_runtime01.log'
+{"status": "PASS", "passed": 9, "failed": 0}
