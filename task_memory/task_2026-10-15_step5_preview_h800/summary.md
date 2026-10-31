@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete independent support-continuation review with no findings; preserve pending native results. |
 | 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
 | 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
 | 2026-10-31 | Archive completed L2 attribution and H20064 review; preserve original decode collection. |
@@ -164,7 +165,7 @@ task. Read these first:
 
 - **Bounded readiness and storage (October 31):** `a3495b77` closes the existing-observer search as NOT_READY; cross-context attribution remains UNKNOWN, and no L2 retest is released. `00b597b9` removes 12 additional archived wave/transfer duplicates, freeing156,999,680allocated bytes; all active stages/models/collector/support paths remain protected. Reports `test_report_2026-10-31_l2_observer_readiness.md` and `test_report_2026-10-31_cleanup_followup.md`.
 
-- **Original decode continuation (October 31):** Both native packages remain in progress, with the original supervisor/collector preserved. Sole CPU consumer session15393/PID2504783 waits for their completed analysis, then checks unchanged source support from complete selected fitted generations. It separates P/D counts, does not refit or publish, and has no result yet. Report `test_report_2026-10-31_item2b_decode_support_continuation.md`; live state `/data/ycfeng/tmp/d31_decode_support_20261031_01/state01.json`.
+- **Original decode continuation (October 31):** Both native packages remain in progress, with the original supervisor/collector preserved. Sole CPU consumer session15393/PID2504783 waits for their completed analysis, then checks unchanged source support from complete selected fitted generations. Independent Codex review finds no indexing/binding issues. It separates P/D counts, does not refit or publish, and has no result yet; actual D caches/support remain unverified. Report `test_report_2026-10-31_item2b_decode_support_continuation.md`; live state `/data/ycfeng/tmp/d31_decode_support_20261031_01/state01.json`.
 
 - **Completed L2 raw attribution (October 31):** `88a30593` retains the reviewed 28-gap mapping and three original raw traces. All 105 statistics reproduce; CVs 18.178474%, 15.556428% and 11.814695% remain rejected. The single recorded kernel duration contains the outlier; fixed names, counts and geometry do not identify the underlying cause. All three L2 invocations remain withheld, with no producer/timer/L2 correction. Read-only observer feasibility is independent of the original decode collector.
 

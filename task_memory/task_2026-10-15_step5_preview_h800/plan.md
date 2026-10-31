@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete independent support-continuation review with no findings; preserve pending native results. |
 | 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
 | 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
 | 2026-10-31 | Archive completed L2 attribution and H20064 review; preserve original decode collection. |
@@ -220,7 +221,7 @@ Observer readiness is complete, `a3495b77`: bounded local environment/image/sour
 
 Cleanup `00b597b9` removes 12 additional archived wave/transfer ledger duplicates from the completed historical d31_fidelity_dfi root and frees 156,999,680 allocated bytes, with exact member restoration mappings and unchanged cloud archive checksum. This is distinct from the earlier 12 stage-batch ledgers. All 260 protected entries, including the live support directory, remain protected; no original job/collector is controlled. Report: `test_report_2026-10-31_cleanup_followup.md`.
 
-The sole CPU support continuation is prepared and running, session15393/PID2504783 at `/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py`. It waits for the original collector's completed analysis receipts, references the whole selected fitted model generations and invokes unchanged `moe_curve_coverage.py` once per case. The CLI checks both roles, and the receipt separates PREFILL/DECODE results so known PREFILL gaps are not mistaken for new decode findings. No collection, fitting, source rebuilding, publication or GPU control occurs here. Actual support is pending. The missing task entry in clean16d83e79 was resolved by copying its original bytes to task tmp; actual clean-CWD imports pass. Report: `test_report_2026-10-31_item2b_decode_support_continuation.md`. Preserve this consumer alongside the original collector; do not start a duplicate.
+The sole CPU support continuation is prepared and running, session15393/PID2504783 at `/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py`. It waits for the original collector's completed analysis receipts, references the whole selected fitted model generations and invokes unchanged `moe_curve_coverage.py` once per case. The CLI checks both roles, and the receipt separates PREFILL/DECODE results so known PREFILL gaps are not mistaken for new decode findings. No collection, fitting, source rebuilding, publication or GPU control occurs here. Independent Codex review is complete with no findings; method registries and canonical native binding retain role/source/width, and the query path checks role and unique width. Actual DECODE cache/support evidence remains pending, so this review does not release numerical admission. See `review_2026-10-31_item2b_decode_support_continuation.md`. Actual support is pending. The missing task entry in clean16d83e79 was resolved by copying its original bytes to task tmp; actual clean-CWD imports pass. Report: `test_report_2026-10-31_item2b_decode_support_continuation.md`. Preserve this consumer alongside the original collector; do not start a duplicate.
 
 **Goal.** Frontier simulates Step-5-Preview in PD disaggregation and is compared with the native
 vLLM run on TTFT, TPOT, E2E latency and throughput. The workload is the frozen fixed-length one:

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Complete independent support-continuation review with no findings; preserve pending native results. |
 | 2026-10-31 | Close the bounded observer readiness check and record 156,999,680 additional allocated bytes freed. |
 | 2026-10-31 | Verify the sole post-collection support consumer, preserving original fits and clean core imports. |
 | 2026-10-31 | Archive completed L2 attribution and H20064 review; preserve original decode collection. |
@@ -27,7 +28,7 @@ Cleanup `986f2929` removed 96 archived duplicates, freeing 854,343,680 allocated
 
 Additional cleanup `00b597b9` removes 12 distinct archived wave/transfer ledger duplicates (156,999,680allocated bytes); the restoration index and260protected entries include the live support root. Do not rerun deletion. Existing-facility report `test_report_2026-10-31_l2_observer_readiness.md` is complete; no executable cross-context diagnostic was found.
 
-Sole subsequent CPU support consumer: session15393/PID2504783, `/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py`. It waits for original ANALYSIS_COMPLETE receipts, then runs unchanged coverage from clean16d83e79 core with original fitted model symlinks. State: WAITING_FOR_ORIGINAL_COLLECTOR. It is not another collector and does not fit, download, control GPUs or publish. Check its existing state and receipts rather than restarting it. `moe_curve_coverage.py` examines both roles; the result receipt explicitly separates PREFILL/DECODE.
+Sole subsequent CPU support consumer: session15393/PID2504783, `/data/ycfeng/tmp/d31_decode_support_20261031_01/continue_support02.py`. It waits for original ANALYSIS_COMPLETE receipts, then runs unchanged coverage from clean16d83e79 core with original fitted model symlinks. State: WAITING_FOR_ORIGINAL_COLLECTOR. Independent review `review_2026-10-31_item2b_decode_support_continuation.md` is complete with no findings. Method/role/source/width bindings remain separate; actual D cache/support still requires inspection. It is not another collector and does not fit, download, control GPUs or publish. Check its existing state and receipts rather than restarting it. `moe_curve_coverage.py` examines both roles; the result receipt explicitly separates PREFILL/DECODE.
 
 ## Next actions
 
