@@ -1,0 +1,34 @@
+{
+  "updated_at_utc": "2026-10-31T04:51:26.746504+00:00",
+  "supervisor_pid": 2069981,
+  "total_packages": 1,
+  "finished_launchers": 1,
+  "packages": [
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+      "label": "h20064_prefill_cuda_event_source_followup_20261031_01",
+      "stage": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage",
+      "manifest_sha256": "7de891447f4540d518ed3db618a11f7bd63eb6fb0b9a44730377a22a8430cf0a",
+      "command": [
+        "bash",
+        "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/submit_with_env.sh"
+      ],
+      "cwd": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage",
+      "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+      "host": "kun-workspace-vgen2",
+      "started_at_utc": "2026-10-31T04:46:56.450778+00:00",
+      "gpus": 1,
+      "charged_group": "step_main",
+      "preemptible": false,
+      "launcher_log": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/item2b_h20064_prefill_cuda_event_source_followup_20261031_01_launcher.log",
+      "state": "LAUNCHER_FINISHED",
+      "job_name": "exp-1031-124700-710254",
+      "native_timing_verified": false,
+      "admitted": false,
+      "launcher_pid": 2069983,
+      "job_name_observed_at_utc": "2026-10-31T04:47:01.470150+00:00",
+      "launcher_exit_code": 0,
+      "finished_at_utc": "2026-10-31T04:51:26.745940+00:00"
+    }
+  ]
+}

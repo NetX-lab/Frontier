@@ -1,0 +1,83 @@
+{
+  "run_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+  "job_name": "exp-1031-124700-710254",
+  "started_at_utc": "2026-10-31T04:51:37.170352+00:00",
+  "status": "ANALYSIS_COMPLETE",
+  "source_entry_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+  "admitted": false,
+  "platform_status": {
+    "phase": "Succeeded",
+    "reason": "RJobSucceeded",
+    "message": "RJob succeeded",
+    "taskStatuses": {
+      "default": {
+        "succeeded": 1,
+        "taskStage": "stepmind-task-stage-1"
+      }
+    },
+    "finishTime": "2026-10-31T04:51:20Z",
+    "taskStage": "stepmind-task-stage-1"
+  },
+  "creator": "i-fengyicheng",
+  "files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "sha256": "95f0db8fc9265d16263654c4319b64fecedd23934deb974501d0e754fc2e4acd",
+      "bytes": 37843390,
+      "rows": 72,
+      "expected_rows": 72,
+      "method": "CUDA_EVENT"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "sha256": "9250e3181bafa273512d8e2d55aae21505eae704b4c281451bc96cb6cd4a9acd",
+      "bytes": 75689870,
+      "rows": 144,
+      "expected_rows": 144,
+      "method": "CUDA_EVENT"
+    }
+  ],
+  "finished_at_utc": "2026-10-31T04:52:04.322067+00:00",
+  "analysis_command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/moe_curve_analysis01.py",
+    "--artifacts-root",
+    "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/artifacts",
+    "--train-inputs",
+    "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_train.json",
+    "--heldout-inputs",
+    "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage/profile_artifacts/moe_inputs_heldout.json",
+    "--predictor-options",
+    "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json",
+    "--output-dir",
+    "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/analysis01",
+    "--device",
+    "h200",
+    "--attention-tp",
+    "8",
+    "--dp-size",
+    "4",
+    "--role",
+    "PREFILL",
+    "--expected-samples",
+    "20",
+    "--max-cv",
+    "0.05",
+    "--training-jobs",
+    "4",
+    "--methods",
+    "CUDA_EVENT"
+  ],
+  "analysis_cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+  "analysis_started_at_utc": "2026-10-31T04:52:04.324970+00:00",
+  "analysis_pid": 2149825,
+  "analysis_exit_code": 0,
+  "analysis_finished_at_utc": "2026-10-31T04:54:22.370572+00:00",
+  "analysis_summary": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/results/item2b_h20064_prefill_cuda_event_source_followup_20261031_01/analysis01/summary.json"
+}

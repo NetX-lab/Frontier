@@ -1,0 +1,58 @@
+{
+  "queried_at_utc": "2026-10-31T04:48:08.948981+00:00",
+  "source": "local personal StepMind Python API",
+  "jobs": [
+    {
+      "run_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_01",
+      "name": "exp-1031-124700-710254",
+      "stage": "/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage",
+      "creator": "i-fengyicheng",
+      "preemptible": "no",
+      "phase": "Running",
+      "platform_status": {
+        "phase": "Running",
+        "reason": "RJobRunning",
+        "message": "Tasks is running: [default]",
+        "taskStatuses": {
+          "default": {
+            "active": 1,
+            "taskStage": "stepmind-task-stage-1"
+          }
+        },
+        "taskStage": "stepmind-task-stage-1"
+      },
+      "tasks": [
+        {
+          "label": "default",
+          "replicas": 1,
+          "gpus": 1,
+          "mount": "100.96.128.195:/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage:/data/ycfeng/tmp/d31_prefill_source_followup_20261031_01/stages/h20064_prefill_cuda_event_source_followup_20261031_01/stage",
+          "image": [
+            "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee"
+          ],
+          "experiment_id": "item2b_h20064_prefill_cuda_event_source_followup_20261031_012a193/default",
+          "quota_labels": {
+            "quotagroup.brainpp.cn/preemptible": "no",
+            "quotagroup.brainpp.cn/quotagroup": "step_main"
+          },
+          "affinity": {},
+          "nodeSelector": {}
+        }
+      ],
+      "identity_status": "PASS",
+      "replicas": [
+        {
+          "name": "exp-1031-124700-710254-cfcd2084",
+          "state": "ReplicaState.RUNNING",
+          "log": "/data/ycfeng/tmp/d31_h20064_source_followup_submit_20261031_01/exp-1031-124700-710254_replica.log",
+          "log_lines": 34,
+          "device_lines": [
+            "GPU 0: NVIDIA H200 (UUID: GPU-fdb76d1f-064c-7f25-0dec-82b3890e45a6)",
+            "OFFLINE_DEPENDENCIES_READY 3.0.5"
+          ]
+        }
+      ],
+      "launcher_alive": true
+    }
+  ]
+}

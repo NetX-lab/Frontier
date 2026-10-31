@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-10-31 | Archive completed L2 attribution and H20064 review; preserve original decode collection. |
+| 2026-10-31 | Complete H20064 follow-up fit/support and apply L2 review; protect both original running decode jobs. |
 | 2026-10-31 | Complete reviewed one-H200 diagnostic: event preparation does not resolve source CV; keep prices and both H20032 retries withheld. |
 | 2026-10-31 | Complete actual L2 trainer consumption and three minimal PREFILL stage preparations; restore original inference context in source diagnostic. |
 | 2026-10-31 | Record reviewed L2 candidates, four PREFILL admission gaps and verified parallel cleanup. |
@@ -276,6 +278,25 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Item 2b completed evidence archived; original decode collection continues — 2026-10-31
+
+- completed — `88a30593` archives the reviewed 28 L2 gap mapping and completed raw attribution. All 24 mapping evidence members and 41 attribution-index entries match; the earlier design index intentionally precedes review F001/F002, and `current_reviewed_artifacts.json` records the current reviewed document hashes. Three recovered original traces reproduce 105 fields. Rejected CVs remain 18.178474%, 15.556428% and 11.814695%, with underlying cause UNKNOWN. All three L2 invocations remain withheld; no measurement or fit is repeated.
+- completed — H20064 outcome review accepts 70 training and 141 validation observations as partial evidence only; all 41 CV failures remain. Existing support03 is 372/420, four CE masked-source keys remain unsupported. No generation is mixed, no held-out row is promoted, no price or routing switch is published, and no G/E result is inferred.
+- in-progress — `inspect_two_decode_current02.py` uses local personal StepMind Python under `ulimit -v 31457280`, `timeout 60s`, Python 3.10.6, existing credentials and the documented proxy. The 05:09:13Z snapshot verifies both original jobs Running, creator i-fengyicheng and live launchers. Last collected training prefixes are 6943/12456 and 7511/11520. The original supervisor and sole collector remain alive. Only retained job status/logs are read; no submit or stop.
+- in-progress — User-requested cleanup and existing read-only observer readiness assessment proceed independently. Original decode collection and role-specific consumed-shape support are the next critical path; PREFILL gaps remain their previously recorded issues. Completed 77/77 and 519/519 checks are reused.
+
+## Item 2b H20064 source follow-up fit and support complete — 2026-10-31
+
+completed: the sole follow-up `exp-1031-124700-710254` is Succeeded, launcher exit 0, with 72 training and 144 evaluation-only held-out CSV rows and matching cloud/local hashes. Its original fit completed at 04:54:22Z and original support check at 04:55:18Z; neither is repeated. Follow-up quality passes are 211/252 (70/84 train, 141/168 held-out). Held-out support is 144/168, with 141 passing both, maximum qualified duration error 7.150439% and zero count mismatch. Preserve the original comparison: 207/252 quality passes, 142/168 support, 136 passing both and maximum 1.9224%. Qualified populations differ: six observations newly pass and two newly fail, while total training quality increases from 69 to 70. This supplies no unseen active-count accuracy or new G/E result.
+
+Original balanced-schedule PREFILL support improves from 368/420 to 372/420, and all four FP8/BF16 CUDA_EVENT/KERNEL_ONLY source initialization groups pass. Four unique CUDA_EVENT physical/live 1/0 dummy-source gating keys remain rejected. The verdict is INSUFFICIENT_EVIDENCE; publication and routing switch remain false. The follow-up experiment is complete, with no identical full-source retry queued. Report: `test_report_2026-10-31_item2b_h20064_source_followup.md`; evidence: `evidence/d31_item2b_h20064_source_followup_20261031/`. A read-only result derivation retains both profile generations and absolute/relative errors. No core, fit, source rebuild, dry run or regression check is repeated.
+
+completed: independent L2 missing-width review accepts the exact 28-gap mapping and three minimum input subsets. F001/F002 are applied: these are previously measured, CV-rejected rows. Raw linear attribution and a recorded discriminator/measurement decision precede all three invocations. Faraday retains the original trace slice. H20032's two exact neighborhoods identify no outlier-specific L2, launch or wait difference; retain unqualified CV 9.485%/11.866%, with no timer or eviction intervention. `design_2026-10-31_item2b_h20032_source_variance.md` records those limits. H20064 outcome review is complete and accepts partial evidence only. Its raw-statistics read confirms all four masked-source gating keys fail CV; it selects no new intervention. The independent review corrects the initially transcribed old split totals to 69/84 training quality and 138/168 held-out quality; the original derived JSON was correct. No fit or support execution is repeated.
+
+completed: parallel cleanup `6cede665` removes another 12 archived historical fidelity ledger duplicates, freeing 749,256,704 allocated bytes. The exact restoration map is preserved, all 259 protected paths pass, and original supervisor/collector start times are unchanged. Prior 288/96-file deletion is not repeated. Report: `test_report_2026-10-31_storage_cleanup_current.md`.
+
+in-progress: the local personal StepMind snapshot at 04:57:59Z confirms both original decode jobs Running, creator i-fengyicheng and live launchers. Training prefixes 5689/12456 (H20032) and 6121/11520 (H20064) are progress only. Supervisor 1352257 and sole collector 1468449 continue; dedicated follow-up supervisor/collector 2069981/2071785 completed. No duplicate, stop or restart. Next: record the completed original linear attribution and H20064 review; inspect feasibility of the proposed read-only diagnostic; collect original decode; admit compatible inputs and verify actual position-priced schedule; routing review; clean G/E. Baseline G remains 8/14, E 14/14 (maximum 5.36%, exploratory). Queue depth 2, cadence off, collective B unchanged, D31.10 and deferred items remain.
 
 ## Timely parallel storage cleanup follow-up — 2026-10-31
 

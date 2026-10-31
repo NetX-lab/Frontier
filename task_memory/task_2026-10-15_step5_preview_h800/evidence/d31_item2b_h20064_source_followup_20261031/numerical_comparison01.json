@@ -1,0 +1,861 @@
+{
+  "queried_at_utc": "2026-10-31T04:58:55.123694+00:00",
+  "read_only_derivation": true,
+  "new": {
+    "observations": 252,
+    "quality_passes": 211,
+    "by_split": {
+      "train": {
+        "observations": 84,
+        "quality_passes": 70
+      },
+      "heldout": {
+        "observations": 168,
+        "quality_passes": 141
+      }
+    },
+    "heldout_queries": 168,
+    "heldout_supported": 144,
+    "heldout_supported_and_quality_passes": 141,
+    "kernel_count_mismatches": 0,
+    "worst_qualified_row": {
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "native_binding": "{\"backend\":\"DEEPGEMM\",\"defer_input_quant\":false,\"experts_class\":\"DeepGemmExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":\"float8_e4m3fn\",\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4},\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"source_scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4}}}",
+      "gathered_physical_rows": "6131",
+      "moe_input_id": "h200_64_prefill_00004_heldout_source_order",
+      "moe_layer_ids": "3-87",
+      "moe_frame_scope": "source_local",
+      "moe_source_lane_id": "2",
+      "moe_ep_rank": "",
+      "actual_ms": "0.04520000144839287",
+      "actual_kernel_count": "12.0",
+      "observation_admitted": "True",
+      "observation_cv": "0.009593813900788787",
+      "domain_membership": "inside",
+      "prediction_error": "",
+      "predicted_ms": "0.04843199998140335",
+      "predicted_kernel_count": "12.0",
+      "exact_feature_lookup": "True",
+      "exact_ordered_counts": "",
+      "launch_kind": "source_local",
+      "absolute_error_ms": "0.003231998533010483",
+      "relative_error": "0.07150439003194765",
+      "kernel_count_absolute_error": "0.0",
+      "kernel_count_relative_error": "0.0"
+    },
+    "rejected_training": [
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.9710307663642308",
+        "actual_ms": "0.007087999954819679",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.7778270217864318",
+        "actual_ms": "0.007071999832987785",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "3",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.1597102886413688",
+        "actual_ms": "0.007071999832987785",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.31653485839068396",
+        "actual_ms": "0.18599999696016312",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.2536369092489617",
+        "actual_ms": "0.17692800611257553",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "3",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.205533215509508",
+        "actual_ms": "0.17350400239229202",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_input_quantize",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.08903169674531078",
+        "actual_ms": "0.06518399715423584",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_input_quantize",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.057712603811630826",
+        "actual_ms": "0.06484799832105637",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.08544146008905",
+        "actual_ms": "0.007104000076651573",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.837022882470323",
+        "actual_ms": "0.007071999832987785",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "3",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.2804784272390404",
+        "actual_ms": "0.007023999933153391",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.2278007255757053",
+        "actual_ms": "0.16862399876117706",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.23844871068394166",
+        "actual_ms": "0.18198399990797043",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "3",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.19697002239024722",
+        "actual_ms": "0.16926399618387222",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      }
+    ],
+    "rejection_reasons": {
+      "['cv']": 41
+    }
+  },
+  "original": {
+    "observations": 252,
+    "quality_passes": 207,
+    "by_split": {
+      "train": {
+        "observations": 84,
+        "quality_passes": 69
+      },
+      "heldout": {
+        "observations": 168,
+        "quality_passes": 138
+      }
+    },
+    "heldout_queries": 168,
+    "heldout_supported": 142,
+    "heldout_supported_and_quality_passes": 136,
+    "kernel_count_mismatches": 0,
+    "worst_qualified_row": {
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "native_binding": "{\"backend\":\"DEEPGEMM\",\"defer_input_quant\":false,\"experts_class\":\"DeepGemmExperts\",\"model_architecture_profile\":\"step5\",\"physical_scope\":\"native_experts_inclusive\",\"quant_dtype\":\"float8_e4m3fn\",\"routing_runtime_path\":\"position_cyclic\",\"tensor_layouts\":{\"activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4},\"source_activation_layout\":{\"columns\":[4096],\"dtype\":\"float8_e4m3fn\",\"element_size\":1},\"source_scale_layout\":{\"columns\":[32],\"dtype\":\"float32\",\"element_size\":4}}}",
+      "gathered_physical_rows": "6131",
+      "moe_input_id": "h200_64_prefill_00004_heldout_source_order",
+      "moe_layer_ids": "3-87",
+      "moe_frame_scope": "source_local",
+      "moe_source_lane_id": "2",
+      "moe_ep_rank": "",
+      "actual_ms": "0.04660800099372864",
+      "actual_kernel_count": "12.0",
+      "observation_admitted": "True",
+      "observation_cv": "0.011349208235957205",
+      "domain_membership": "inside",
+      "prediction_error": "",
+      "predicted_ms": "0.045712001621723175",
+      "predicted_kernel_count": "12.0",
+      "exact_feature_lookup": "True",
+      "exact_ordered_counts": "",
+      "launch_kind": "source_local",
+      "absolute_error_ms": "0.0008959993720054626",
+      "relative_error": "0.01922415364104597",
+      "kernel_count_absolute_error": "0.0",
+      "kernel_count_relative_error": "0.0"
+    },
+    "rejected_training": [
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.3586015010936188",
+        "actual_ms": "0.007023999933153391",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.8255059446945912",
+        "actual_ms": "0.006991999922320247",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "3",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.604288669037604",
+        "actual_ms": "0.006976000033318996",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.19829807039005268",
+        "actual_ms": "0.21796800196170807",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.26450262147537024",
+        "actual_ms": "0.23286399990320206",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "3",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.24403387226178097",
+        "actual_ms": "0.2269280031323433",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_input_quantize",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.05961391840788885",
+        "actual_ms": "0.06985600292682648",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_grouped_gemm",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "3-87",
+        "moe_frame_scope": "dp_gathered",
+        "moe_source_lane_id": "0",
+        "moe_ep_rank": "5.0",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.0763749187905385",
+        "actual_ms": "1.3388960361480713",
+        "actual_kernel_count": "11.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.5501532836674992",
+        "actual_ms": "0.006991999922320247",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.769292791383942",
+        "actual_ms": "0.006991999922320247",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_linear",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "3",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.4057755836844406",
+        "actual_ms": "0.007023999933153391",
+        "actual_kernel_count": "1.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "0",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "1.0859381638540706",
+        "actual_ms": "0.04487999901175499",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "1",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.15242142059640226",
+        "actual_ms": "0.21956799924373627",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "2",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.21187887659627377",
+        "actual_ms": "0.21084799617528915",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      },
+      {
+        "split": "train",
+        "method": "CUDA_EVENT",
+        "operator": "moe_gating_routing_topk",
+        "moe_input_id": "h200_64_prefill_00000",
+        "moe_layer_ids": "88-90",
+        "moe_frame_scope": "source_local",
+        "moe_source_lane_id": "3",
+        "moe_ep_rank": "",
+        "admitted": "False",
+        "reasons": "['cv']",
+        "cv": "0.19691318548365094",
+        "actual_ms": "0.21067199856042862",
+        "actual_kernel_count": "12.0",
+        "samples": "20.0"
+      }
+    ],
+    "rejection_reasons": {
+      "['cv']": 45
+    }
+  },
+  "comparison_limit": "Independent profile generations; qualified populations differ. This is not a paired accuracy improvement test.",
+  "support": {
+    "queried_at_utc": "2026-10-31T04:55:18.091955+00:00",
+    "case": "h200_64",
+    "purpose": "SOURCE_FOLLOWUP_CUDA_EVENT_WITH_ORIGINAL_KERNEL_ONLY_ON_EXISTING_BALANCED_SCHEDULE_ONLY",
+    "source_entry_sha256": "af0138d3923ab28a35e3741c694c6a56733a9aad2f20739ca9775d9dec343b49",
+    "input_rows": 5,
+    "observed_forward_modes": 5,
+    "queries": 420,
+    "supported_queries": 372,
+    "missing_unique_queries": 4,
+    "missing_reasons": {
+      "MoE source-local curve requires an exact physical/live measured key": 4
+    },
+    "paired_source_initialization": [
+      {
+        "method": "CUDA_EVENT",
+        "moe_layer_ids": "3-87",
+        "gathered_width": 6131,
+        "paired_source_valid": true,
+        "error": null
+      },
+      {
+        "method": "CUDA_EVENT",
+        "moe_layer_ids": "88-90",
+        "gathered_width": 6131,
+        "paired_source_valid": true,
+        "error": null
+      },
+      {
+        "method": "KERNEL_ONLY",
+        "moe_layer_ids": "3-87",
+        "gathered_width": 4,
+        "paired_source_valid": true,
+        "error": null
+      },
+      {
+        "method": "KERNEL_ONLY",
+        "moe_layer_ids": "88-90",
+        "gathered_width": 4,
+        "paired_source_valid": true,
+        "error": null
+      }
+    ],
+    "status": "INSUFFICIENT_EVIDENCE",
+    "decode_coverage_checked": false,
+    "position_priced_schedule_checked": false,
+    "price_publication": false,
+    "routing_switch": false
+  },
+  "missing_queries": [
+    {
+      "moe_input_id": "h200_64_prefill_00000",
+      "method": "CUDA_EVENT",
+      "role": "PREFILL",
+      "moe_layer_ids": "3-87",
+      "routed_precision": "FP8",
+      "gathered_physical_rows": 6131,
+      "scope": "source_local",
+      "source_lane": 1,
+      "ep_rank": null,
+      "source_physical_rows": 1,
+      "source_live_rows": 0,
+      "gating_context": "standalone_legacy",
+      "ordered_local_counts": null,
+      "all_dummy": false,
+      "operator": "moe_gating_linear",
+      "supported": false,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "native_binding": {
+        "backend": "DEEPGEMM",
+        "defer_input_quant": false,
+        "experts_class": "DeepGemmExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": "float8_e4m3fn",
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          },
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "source_scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          }
+        }
+      },
+      "forwards": 32,
+      "input_index": 0,
+      "graph_modes": [
+        "NONE",
+        "NONE",
+        "NONE",
+        "NONE"
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_prefill_00000",
+      "method": "CUDA_EVENT",
+      "role": "PREFILL",
+      "moe_layer_ids": "3-87",
+      "routed_precision": "FP8",
+      "gathered_physical_rows": 6131,
+      "scope": "source_local",
+      "source_lane": 1,
+      "ep_rank": null,
+      "source_physical_rows": 1,
+      "source_live_rows": 0,
+      "gating_context": "standalone_legacy",
+      "ordered_local_counts": null,
+      "all_dummy": false,
+      "operator": "moe_gating_routing_topk",
+      "supported": false,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "native_binding": {
+        "backend": "DEEPGEMM",
+        "defer_input_quant": false,
+        "experts_class": "DeepGemmExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": "float8_e4m3fn",
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          },
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "source_scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          }
+        }
+      },
+      "forwards": 32,
+      "input_index": 0,
+      "graph_modes": [
+        "NONE",
+        "NONE",
+        "NONE",
+        "NONE"
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_prefill_00000",
+      "method": "CUDA_EVENT",
+      "role": "PREFILL",
+      "moe_layer_ids": "88-90",
+      "routed_precision": "BF16",
+      "gathered_physical_rows": 6131,
+      "scope": "source_local",
+      "source_lane": 1,
+      "ep_rank": null,
+      "source_physical_rows": 1,
+      "source_live_rows": 0,
+      "gating_context": "standalone_legacy",
+      "ordered_local_counts": null,
+      "all_dummy": false,
+      "operator": "moe_gating_linear",
+      "supported": false,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "native_binding": {
+        "backend": "TRITON",
+        "defer_input_quant": false,
+        "experts_class": "TritonExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": null,
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "scale_layout": null,
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "source_scale_layout": null
+        }
+      },
+      "forwards": 32,
+      "input_index": 0,
+      "graph_modes": [
+        "NONE",
+        "NONE",
+        "NONE",
+        "NONE"
+      ]
+    },
+    {
+      "moe_input_id": "h200_64_prefill_00000",
+      "method": "CUDA_EVENT",
+      "role": "PREFILL",
+      "moe_layer_ids": "88-90",
+      "routed_precision": "BF16",
+      "gathered_physical_rows": 6131,
+      "scope": "source_local",
+      "source_lane": 1,
+      "ep_rank": null,
+      "source_physical_rows": 1,
+      "source_live_rows": 0,
+      "gating_context": "standalone_legacy",
+      "ordered_local_counts": null,
+      "all_dummy": false,
+      "operator": "moe_gating_routing_topk",
+      "supported": false,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "native_binding": {
+        "backend": "TRITON",
+        "defer_input_quant": false,
+        "experts_class": "TritonExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": null,
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "scale_layout": null,
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "bfloat16",
+            "element_size": 2
+          },
+          "source_scale_layout": null
+        }
+      },
+      "forwards": 32,
+      "input_index": 0,
+      "graph_modes": [
+        "NONE",
+        "NONE",
+        "NONE",
+        "NONE"
+      ]
+    }
+  ],
+  "price_publication": false,
+  "routing_switch": false,
+  "new_clean_ge_results": false
+}
