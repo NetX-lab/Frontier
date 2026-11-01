@@ -1,0 +1,78 @@
+{
+  "status": "PASS",
+  "scripts": [
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/archive_evidence01.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/archive_evidence01.py",
+      "sha256": "7b3a011262f1219aef6c2159e49fb4488071d263dd532dca810d693d33b34136"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/check_frame_admission01.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/check_frame_admission01.py",
+      "sha256": "7ee179e6aa3b0058e6f9512410387bdc3603ea5ed8e9b9d3c0e8be83fd95ec24"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/export_assembly.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/export_assembly.py",
+      "sha256": "389c7b9e97c38ffa22c7b3cfe09b7c69f3dad8defebe400178657086d17342e2"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/export_qualified_frames01.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/export_qualified_frames01.py",
+      "sha256": "9fe279de3b459a93a30a9052ef0519532c683f185ee78b77cb9ce1af4a08036d"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/preflight01.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/preflight01.py",
+      "sha256": "caaf72190a8186f38b19931e322bab435db38bf473ba53ea361dc7e4827c5f84"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/prepare_assembly.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/prepare_assembly.py",
+      "sha256": "ef7fdee4c1d5b7fcbfe3b9f6b3dcbfcd6fa1fbf5fc8f315fb8809e2d66f2e35b"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/run_analysis01.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/run_analysis01.py",
+      "sha256": "7134cf7d755a55552d9c957e97333079190af381fdc041a318eff492ecc5c66b"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/run_postprocess01.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/run_postprocess01.py",
+      "sha256": "d2085675af8b6a54cefeffeec5a69402025991e52d787d8d83a6d496342f9e8f"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/run_single_export01.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/run_single_export01.py",
+      "sha256": "71136a1e184a7b2e2103769dd5706f41a428da7b1d1a1d8369535d13da1c4efa"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/verify_analyses01.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/verify_analyses01.py",
+      "sha256": "6b8f5d8a941e8ed39a6b47318945983eb1c9e4b7758b1dabe6544d20f94cda66"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/verify_exports01.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/verify_exports01.py",
+      "sha256": "b5bf80e68c82b4aa2eb6f973101e383b7360c112c6d2ed86951ab8f836e12f88"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/verify_fits01.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/verify_fits01.py",
+      "sha256": "77a30bf82cc078a75a362585fa3bf4a9c81456bfbf34740008a8aa91d40c792c"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/verify_partition_identity.py",
+      "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/verify_partition_identity.py",
+      "sha256": "6dc73f5e4747d46d7af4e8cbbfaae4e100397db67821166e287f9ea9680a148f"
+    }
+  ],
+  "python": "3.10.6",
+  "numpy": "2.2.6",
+  "pandas": "2.3.3",
+  "scipy": "1.15.3",
+  "sklearn": "1.7.2",
+  "frontier_config_import": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild/frontier/config/__init__.py",
+  "clean_git_status": "",
+  "first_probe_error": "TypeError: pathlib.Path(frontier.__file__) received None; frontier is a namespace package. Recheck uses the concrete frontier.config module path; no data or run behavior changed."
+}

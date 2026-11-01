@@ -1,0 +1,108 @@
+WARNING 17:49:47 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{
+  "status": "PASS",
+  "task_id": "D31.11a-native-qualification-h20032-02",
+  "quality_policy": {
+    "max_cv": 0.05,
+    "single_kernel_median_ms": 0.01,
+    "single_kernel_max_std_ms": 0.001
+  },
+  "target": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.gz",
+  "target_sha256": "15b3918adc91254c8af9bd90dc8dfc8796802c72d33389ecd2ca97174e453108",
+  "heldout_rows": 84,
+  "qualified_heldout_rows": 84,
+  "supported_qualified_heldout_rows": 84,
+  "maximum_qualified_relative_error": 0.06703928355933823,
+  "former_cause_a_evidence": {
+    "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_gate_physical_20261031_01/support_entry03/h200_32/missing_keys.json",
+    "sha256": "75c44836da309df8b210c1a996538b6ed17293a8da224edb4dd1e0391027b9f9"
+  },
+  "same_physical_gate_isolation": [
+    {
+      "layer": "3-87",
+      "physical_rows": 1,
+      "idle_key": [
+        1.0,
+        0.0
+      ],
+      "active_same_physical_key": [
+        1.0,
+        1.0
+      ],
+      "active_same_physical_result": "MoE source-local curve requires an exact physical/live measured key",
+      "distinct_exact_keys": true,
+      "one_live_row_is_not_idle": true
+    },
+    {
+      "layer": "88-90",
+      "physical_rows": 1,
+      "idle_key": [
+        1.0,
+        0.0
+      ],
+      "active_same_physical_key": [
+        1.0,
+        1.0
+      ],
+      "active_same_physical_result": "MoE source-local curve requires an exact physical/live measured key",
+      "distinct_exact_keys": true,
+      "one_live_row_is_not_idle": true
+    }
+  ],
+  "exact_lookups_recomputed_from_qualified_native_rows": true,
+  "duration_count_identities_and_prefill_role_verified": true,
+  "heldout_actual_fields_unchanged": true,
+  "zero_actual_relative_error": "undefined (None)",
+  "zero_actual_observations": 0,
+  "count_mismatches": 0,
+  "heldout_rows_promoted": 0,
+  "price_publication": false,
+  "original_estimator_state_unchanged": true,
+  "seed_duration_pickle_byte_changes": [
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_linear_8fc6d84a.pkl",
+      "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_linear_8fc6d84a.pkl",
+      "initial_sha256": "f0c0ace8c9c421e51dba8d0e11622e6adb2903d440de7b681916fc86f88ea265",
+      "final_sha256": "bf89fcd57292c48c494db9833b3134e93b9e130d7372ae5167d1d158a88ac7c9"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_linear_9aeb1a63.pkl",
+      "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_linear_9aeb1a63.pkl",
+      "initial_sha256": "c6544e2c39e48944fff8c8602dbd0eace610bb70acdfa030d770e8c4a2ddcaae",
+      "final_sha256": "a6aeb20da6a7c492e7b759bb5f42bcf602bfb2f6ec0c89b79af8be754c2e2918"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_routing_topk_2872d2da.pkl",
+      "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_2872d2da.pkl",
+      "initial_sha256": "3b5eeb64edde865dc9889ee4ac5cdb1a2a95c6db8cf92862201f5e0ee6566074",
+      "final_sha256": "fc565a469e6221b60c4277267118d81c8f670196e0f60daff5b95b6e5a47f923"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_routing_topk_b1492994.pkl",
+      "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_b1492994.pkl",
+      "initial_sha256": "66505e7cfc7b1881460ccb366dd4677065c68a1117d9cd63150eef6df42bc526",
+      "final_sha256": "351e7946ab36a47fb7aa84e03e89f72908fefb955aeee288205666706a26f49c"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_grouped_gemm_13458187.pkl",
+      "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_13458187.pkl",
+      "initial_sha256": "3dd952c78030a7880b98d20281fe454b9f02bf25d3e8eaf5ced223b092db011e",
+      "final_sha256": "039241c3a2169a5606d65396921dfbc170cc80208adb78dc9693837c86315ad2"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_grouped_gemm_a6479864.pkl",
+      "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_a6479864.pkl",
+      "initial_sha256": "5d5d7062356953480a9ca0beeffef567ea2bd87454ee9bf952d8d84c12a5ab06",
+      "final_sha256": "705c682b6d1dbc6635b71dcaa8f0c77c5e77b7988cbe414a62ce150f1d1ed9da"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_input_quantize_02b44a19.pkl",
+      "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_input_quantize_02b44a19.pkl",
+      "initial_sha256": "63674d979c6bd069aa0247ce81a917d616f8b864971a1419e98528a7341a51bd",
+      "final_sha256": "23f66c981b0c34dca79ade2263c2cefcdff5da414386f23e00209a816d2ff946"
+    }
+  ],
+  "seed_pickle_change_cause": "Existing _train_single_model reattaches paired counts and physical/count support, then persists the duration model (prediction_family_trainers.py:1697-1708); exact estimator state, identity, targets and lookups are verified separately",
+  "canonical_position_schedule_coverage": false,
+  "numerical_admission_owner": "primary + analyzer"
+}

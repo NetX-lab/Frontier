@@ -1,0 +1,106 @@
+{
+  "run_id": "item2b_h20064_decode_width64_20261031_01",
+  "job_name": "exp-1031-180029-144035",
+  "started_at_utc": "2026-10-31T10:25:28.439747+00:00",
+  "status": "ANALYSIS_COMPLETE",
+  "source_entry_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+  "admitted": false,
+  "platform_status": {
+    "phase": "Succeeded",
+    "reason": "RJobSucceeded",
+    "message": "RJob succeeded",
+    "taskStatuses": {
+      "default": {
+        "succeeded": 1,
+        "taskStage": "stepmind-task-stage-1"
+      }
+    },
+    "finishTime": "2026-10-31T10:25:05Z",
+    "taskStage": "stepmind-task-stage-1"
+  },
+  "creator": "i-fengyicheng",
+  "files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20064_decode_width64_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "581e63b66179317f4cd510f8c60cc661497d5bfacee89857729d0716bdbe1097",
+      "bytes": 1287191905,
+      "rows": 2448,
+      "expected_rows": 2448,
+      "method": "KERNEL_ONLY"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20064_decode_width64_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "2224778e9a8b976c0ef359af02aed8a2e3e42d41fdab7fa1abc2f23f0d0144ab",
+      "bytes": 75731623,
+      "rows": 144,
+      "expected_rows": 144,
+      "method": "KERNEL_ONLY"
+    }
+  ],
+  "finished_at_utc": "2026-10-31T10:29:10.547252+00:00",
+  "analysis_command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild/tests/integration/step5_pd/moe_curve_analysis.py",
+    "--artifacts-root",
+    "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20064_decode_width64_20261031_01",
+    "--train-inputs",
+    "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/profile_artifacts/moe_inputs_train.json",
+    "--heldout-inputs",
+    "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/profile_artifacts/moe_inputs_heldout.json",
+    "--predictor-options",
+    "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_64_host.json",
+    "--output-dir",
+    "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20064_decode_width64_20261031_01/analysis01",
+    "--device",
+    "h200",
+    "--attention-tp",
+    "8",
+    "--dp-size",
+    "4",
+    "--role",
+    "DECODE",
+    "--expected-samples",
+    "20",
+    "--max-cv",
+    "0.05",
+    "--single-kernel-median-ms",
+    "0.010",
+    "--single-kernel-max-std-ms",
+    "0.001",
+    "--training-jobs",
+    "4",
+    "--methods",
+    "KERNEL_ONLY"
+  ],
+  "analysis_cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+  "analysis_summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20064_decode_width64_20261031_01/analysis01/summary.json",
+  "rebuild_source_commit": "fb55acce1f0ae735493ceff82967d435dd88baf9",
+  "rebuild_original_collection": {
+    "path": "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01/collection.json",
+    "sha256": "8b5273948f5ad9119fb3b9220d457474f830985130cf123feb4d885f205e5aae",
+    "bytes": 3444,
+    "line_rows": 82
+  },
+  "rebuild_started_at_utc": "2026-11-01T06:43:00.880790+00:00",
+  "analysis_started_at_utc": "2026-11-01T06:43:16.571468+00:00",
+  "analysis_supervisor_pid": 3194040,
+  "analysis_environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+    "TMPDIR": "/data/ycfeng/tmp",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "analysis_virtual_memory_limit_bytes": 32212254720,
+  "analysis_pid": 3194086,
+  "analysis_exit_code": 0,
+  "analysis_wall_seconds": 616.8438985999674,
+  "analysis_finished_at_utc": "2026-11-01T06:53:33.418594+00:00"
+}

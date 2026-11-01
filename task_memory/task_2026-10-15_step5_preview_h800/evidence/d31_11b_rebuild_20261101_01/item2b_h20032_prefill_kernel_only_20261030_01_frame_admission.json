@@ -1,0 +1,26 @@
+{
+  "status": "COMPLETE_READ_ONLY",
+  "purpose": "PUBLIC_CSV_ADMISSION_PREPARATION",
+  "uses_original_quality_reports": true,
+  "native_reruns": 0,
+  "model_fits": 0,
+  "support_queries": 0,
+  "publishes_csv": false,
+  "results": [
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "run_id": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "observations": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_prefill_kernel_only_20261030_01/analysis01/observations.csv",
+      "observation_sha256": "89a569d4526c08fa8389d953937f262e1f9f1c795f15f94a1fb372d658cbf037",
+      "train_inputs": "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/prefill_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+      "physical_cells": 36,
+      "joint_qualified_cells": 36,
+      "joint_rejected_cells": 0,
+      "original_qualified_source_keys": 5,
+      "joint_qualified_source_keys": 5,
+      "source_keys_lost": [],
+      "qualified_observations_removed_by_frame": {}
+    }
+  ]
+}

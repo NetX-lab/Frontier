@@ -1,0 +1,28 @@
+--- accepted_origin
++++ prepared_copy
+@@ -22,9 +22,9 @@
+ from tests.integration.step5_pd.frontier_workload import summarize
+ 
+ ROOT = Path(__file__).resolve().parent
+-INPUT_ROOT = Path('/data/ycfeng/tmp/d31_input_integration_20261031_01')
+-REPO = Path('/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031')
+-COMMIT = 'cabcff41ad79be34adff4e971288e26a717f5b36'
++INPUT_ROOT = ROOT
++REPO = Path('/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify')
++COMMIT = '604385e0447c5d8bbe177ca941439f8b5b8b9a93'
+ 
+ 
+ def stamp():
+@@ -39,9 +39,12 @@
+     assert case in ('h200_32', 'h200_64')
+     assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip() == COMMIT
+     assert not subprocess.check_output(['git', 'status', '--porcelain'], cwd=REPO).strip()
++    assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO / 'frontier/cc_backend/backends/collective-sim', text=True).strip() == '3dac53c544e546574cb6e8078cd14053d0916113'
++    assert not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=REPO / 'frontier/cc_backend/backends/collective-sim', text=True).strip()
+     normal = INPUT_ROOT / case / 'normal_init02'
+     original_state = json.loads((normal / 'state01.json').read_text())
+     assert original_state['status'] == 'COMPLETE' and original_state['normal_initialization_complete']
++    assert original_state['seeded_keys_refit'] == 0
+     assert digest(normal / 'command.json') == original_state['command_sha256']
+     assert digest(INPUT_ROOT / case / 'predictor_options02.json') == original_state['options_sha256']
+     output = ROOT / case / 'runtime01'

@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/run_postprocess01.py", line 71, in <module>
+    print('ALL_FIVE_ANALYSES_COMPLETE', flush=True)
+BrokenPipeError: [Errno 32] Broken pipe

@@ -1,0 +1,21 @@
+/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/Frontier/.worktrees/step5-d31-11a-package/tests/integration/step5_pd/moe_curve_analysis.py --help
+
+/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/Frontier/.worktrees/step5-d31-11a-package/tests/integration/step5_pd/moe_qualified_models.py --help
+
+timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-d31-11a-package/tests/integration/step5_pd/moe_curve_analysis.py --artifacts-root /data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/collected02/h200_32 --train-inputs /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/inputs/moe_inputs_train.json --heldout-inputs /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/inputs/moe_inputs_heldout.json --predictor-options /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/inputs/predictor_options.json --output-dir /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02 --device h200 --attention-tp 8 --dp-size 2 --role PREFILL --expected-samples 20 --max-cv 0.05 --single-kernel-median-ms 0.010 --single-kernel-max-std-ms 0.001 --training-jobs 1 --methods CUDA_EVENT
+
+timeout 300s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/check_frame_admission02.py item2b_h20032_prefill_device_activity_20261101_02
+
+timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/verify_consumer02.py /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.gz
+
+timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/Frontier/.worktrees/step5-d31-11a-package/tests/integration/step5_pd/moe_qualified_models.py --input-receipt /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.receipt.json --output-dir /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02 --training-jobs 1
+
+/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/run_qualification02.py > /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/supervisor02.log 2>&1
+
+/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/audit_candidate02.py > /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate_audit02.log 2>&1  # first audit: failed metadata-byte assumption
+
+/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/audit_candidate02.py > /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate_audit03.log 2>&1  # corrected audit: PASS
+
+/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/archive_evidence02.py > /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/archive_evidence02.log 2>&1  # precreated empty destination: FileExistsError
+
+/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/archive_evidence02.py > /data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/archive_evidence03.log 2>&1  # verified empty destination and existing identical schema artifact

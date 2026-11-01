@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "command": [
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/audit_outputs02.py"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package",
+  "environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package",
+    "TMPDIR": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/tmp",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "virtual_memory_limit_bytes": 32212254720,
+  "started_at_utc": "2026-11-01T09:51:48.964370+00:00",
+  "finished_at_utc": "2026-11-01T09:51:51.964039+00:00",
+  "wall_seconds": 2.9996796809136868
+}

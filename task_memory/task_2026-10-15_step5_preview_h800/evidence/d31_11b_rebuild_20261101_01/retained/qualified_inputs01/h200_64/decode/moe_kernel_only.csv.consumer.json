@@ -1,0 +1,835 @@
+{
+  "status": "PASS",
+  "case": "h200_64",
+  "role": "DECODE",
+  "method": "KERNEL_ONLY",
+  "target": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/decode/moe_kernel_only.csv.gz",
+  "target_sha256": "d2dbd2bfb978931dc87a6d93e17a3fab117dd2306fed4d4d26c75ced1aff3467",
+  "quality_policy": {
+    "max_cv": 0.05,
+    "single_kernel_median_ms": 0.01,
+    "single_kernel_max_std_ms": 0.001
+  },
+  "source_receipt_sha256": "2d10fbb2693d015d1211b92703f9444801a8b038835d22d47f163ba1ace8c094",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "pandas": "2.3.3",
+  "physical_frames": 11808,
+  "applicable_observations": 13776,
+  "single_kernel_std_observations": 383,
+  "partitions": [
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "gathered_width": 4,
+      "selected_rows": 64,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.126733029534431,
+      "single_kernel_std_observations": 32,
+      "measurement_identity_sha256": "b5f3b4c6b368b41786aa2d6f16f459a525f9008726c3799fa70ca178c8df2781"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "gathered_width": 4,
+      "selected_rows": 64,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.030354728138455012,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "7b82642b4d504fd3dfa7f742fc68233074f9bbeb487fefe86c53580b732489b5"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "gathered_width": 4,
+      "selected_rows": 64,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.06662505485143945,
+      "single_kernel_std_observations": 2,
+      "measurement_identity_sha256": "2804c67cb206ba9cc05fbc46ea36bd5c5947da694466903e6bde1b35412a9ae3"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "gathered_width": 4,
+      "selected_rows": 512,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.015598989511236559,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "1a7202de99bd19429a0d8c88728040703ab89fecd88e5dd5b92a07948109fc31"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "gathered_width": 8,
+      "selected_rows": 84,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.12912948042706587,
+      "single_kernel_std_observations": 28,
+      "measurement_identity_sha256": "5edaad7275729476b186409af91d91ca491f5e134b0ddd4351d6ed87d9612563"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "gathered_width": 8,
+      "selected_rows": 84,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.03217686673234963,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "2c60a88521b5f003b9f418ac89e81bb6960e7b06a0126a15ef00994e4d2c3677"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "gathered_width": 8,
+      "selected_rows": 84,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.08651311110392744,
+      "single_kernel_std_observations": 8,
+      "measurement_identity_sha256": "abe368f376cca34e67798aaa6b984190ded2c1facb46e73483764ffae5bfcdb3"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "gathered_width": 8,
+      "selected_rows": 672,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.014724238137375075,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "9b81ce4653ea1d58f0a8815484974ba876c5995cf2064b6d44a61e17d3403ccd"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "gathered_width": 16,
+      "selected_rows": 92,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.1075880802420309,
+      "single_kernel_std_observations": 27,
+      "measurement_identity_sha256": "96d93f9d7c70b99b1d6dab11e428a0b9dce14f0fc0136c3fdc3154c63ad25587"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "gathered_width": 16,
+      "selected_rows": 92,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.03969505453948719,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "29f28f1cc7f7ff5e84635705ab69d792208ff6b24c3245a73f5f160a12eb28ed"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "gathered_width": 16,
+      "selected_rows": 92,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.11207914712179473,
+      "single_kernel_std_observations": 10,
+      "measurement_identity_sha256": "7b988d521ee69d50ba5a52ce59307c036b77f60e244d1f477fd5af3df4b4d03a"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "gathered_width": 16,
+      "selected_rows": 736,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.01589327687345326,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "35f6689d1705648bf75c3d98c7a095fa4fc1a49f7998c762440402ee100afdeb"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "gathered_width": 32,
+      "selected_rows": 88,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.10503033549555733,
+      "single_kernel_std_observations": 38,
+      "measurement_identity_sha256": "d130e4ac526f5007c6504cbdb67e75f518590f3774929c2c6088ae4b5c38515f"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "gathered_width": 32,
+      "selected_rows": 88,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.02926076432673209,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "b0f3cb16765bd951549e30e589318e64c70601dd67ef5d72fa87778a6a08b49b"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "gathered_width": 32,
+      "selected_rows": 88,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.07444546308300858,
+      "single_kernel_std_observations": 6,
+      "measurement_identity_sha256": "89d4f1a5331e1b7b5755bf803887e1e45eff3dbec878c7d971fc347430cded28"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "gathered_width": 32,
+      "selected_rows": 704,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.015797234202217448,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "4bda482b9fedaad971fbc2d7d822c83d79be445686de3d37fdae696de9b27f1d"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "gathered_width": 96,
+      "selected_rows": 68,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.06290651690905619,
+      "single_kernel_std_observations": 4,
+      "measurement_identity_sha256": "b6c3521230574a4975c7599cf2718fc7b5afb2d258fdbda3647c1dc8fc97a63b"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "gathered_width": 96,
+      "selected_rows": 68,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.0358582255046088,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "2dbf20ab0f027709bf3e566109922f76435617f4eb107a33b87e53e41726b57a"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "gathered_width": 96,
+      "selected_rows": 68,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.050849273502772914,
+      "single_kernel_std_observations": 1,
+      "measurement_identity_sha256": "e128a13d41ae0e44ed49c464cc7a41f2c8ac77f59a2baaddbc6d755351c2fc2b"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "gathered_width": 96,
+      "selected_rows": 544,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.013288779989934203,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "9a1e8cd2e48b13f78ec3f0bbe6ea3b456bed6bad37bc061783bcf7a881746b8d"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "gathered_width": 128,
+      "selected_rows": 124,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.05567923723828601,
+      "single_kernel_std_observations": 3,
+      "measurement_identity_sha256": "1e4234915a8cf3e96c491532ccb133618c888c73bf241aa589f210d751f4ea18"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "gathered_width": 128,
+      "selected_rows": 124,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.028144396128692916,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "16c4d3dbee390c0821dafb7f3b85149271ed6b9386b5e77b1767fde5f55b6508"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "gathered_width": 128,
+      "selected_rows": 124,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.07496401934672144,
+      "single_kernel_std_observations": 4,
+      "measurement_identity_sha256": "7de21a94774100ecc3972cf03985125bc67d1e4d238073ad900141e32c5f9a20"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "gathered_width": 128,
+      "selected_rows": 992,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.017177311429003805,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "86bf2cbe4aa82c8223f4f61d59c76899ad2b3d4b49626d9a745a3b87f254452b"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "gathered_width": 4,
+      "selected_rows": 64,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.13407401778183858,
+      "single_kernel_std_observations": 29,
+      "measurement_identity_sha256": "db6401e3871d14af707d2343428ba9ed7066b188908b4ffbeddebf22d92e3490"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "gathered_width": 4,
+      "selected_rows": 64,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.04575931577748615,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "3712d2524913e91f8487b46dccc3eb0a1990a42a297e2c5dca1049449684bcb1"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "gathered_width": 4,
+      "selected_rows": 512,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.03852235437467395,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "90fd3a98ed1b5de2d42357df390d225fe55559c27eedefaf16e4292a0b8e1075"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "gathered_width": 8,
+      "selected_rows": 84,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.12290084568547929,
+      "single_kernel_std_observations": 32,
+      "measurement_identity_sha256": "eaa155e57bf160792b028d1dc8ea92c9298d9ab2a373e31b853b01d376b9a242"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "gathered_width": 8,
+      "selected_rows": 84,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.03531473320931023,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "92f6c8b78ce2147cfe37c5687c82bb82cb7e7c06415b35a6e69c881b33047527"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "gathered_width": 8,
+      "selected_rows": 672,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.029600806776980067,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "a6d1704016ea0868873ced86ee94cb7509edd7388f11ad0d704159800d336be5"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "gathered_width": 16,
+      "selected_rows": 92,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.10886475805534752,
+      "single_kernel_std_observations": 38,
+      "measurement_identity_sha256": "0625607c9cc5791ad8722cdf69b2d74927403cd8f398db67b72b3a56298a053a"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "gathered_width": 16,
+      "selected_rows": 92,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.03092719261704658,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "e65e6e31706d9af917fcb5e0f867e1ff408353cbf77f276999eaf9f1bd65f15a"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "gathered_width": 16,
+      "selected_rows": 736,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.03345946259912763,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "e3d5dbc74053bf787aaa67ac29ad624bebfba39285e75fe4ffdf32f792a36c77"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "gathered_width": 32,
+      "selected_rows": 88,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.09938757090192252,
+      "single_kernel_std_observations": 35,
+      "measurement_identity_sha256": "929e1081809602ef27c46cc82fe5b6907de8a32544a19b62bfdeef307d5c6809"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "gathered_width": 32,
+      "selected_rows": 88,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.031268739493957094,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "32ac23d2fb52fd507fd62bcda53c4dc55db4284246d9df0eec34ef4cba980113"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "gathered_width": 32,
+      "selected_rows": 704,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.02785860938604319,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "e5b1068d50708069793dab4546d8a5e199f6f7794eb4c1e5fa30e6dc784ffdc3"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "gathered_width": 96,
+      "selected_rows": 68,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.06053401054484065,
+      "single_kernel_std_observations": 4,
+      "measurement_identity_sha256": "e4147b58d65caa34e469d05e49702a78f0c3f38adf0b0c238e9f78f06f154e74"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "gathered_width": 96,
+      "selected_rows": 68,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.024375846460553824,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "e61797a165a3e4a5a1f33b68dc29b730a9f380aca86ba0b560cb96c12a24d4cd"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "gathered_width": 96,
+      "selected_rows": 544,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.018406363459349512,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "e1cc4aba3dad2b9c1fa92e015036aace839da3e5bd5f7297486f5417b33651fe"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "gathered_width": 128,
+      "selected_rows": 124,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.05517700362943513,
+      "single_kernel_std_observations": 3,
+      "measurement_identity_sha256": "502610a0bc3f11aea7f434e1d280c1d338c598b9175e28b3977ba929bf78a800"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "gathered_width": 128,
+      "selected_rows": 124,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.036377709843331475,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "ca4071702043044c84b16de7ed9f6d895f5ab53d6827376caa388d07ed03a7c9"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "gathered_width": 128,
+      "selected_rows": 992,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.01330973253190507,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "bde71f52220e73132fa6e5f3d4dcd499ce358a8a1b3942f6c5b7286832606019"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "3-87",
+      "gathered_width": 64,
+      "selected_rows": 136,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.08073568466136621,
+      "single_kernel_std_observations": 43,
+      "measurement_identity_sha256": "0b3944c401fbb0fc3c51c04ba330ca16f5ae08b502933c0787da85ba433c1637"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "3-87",
+      "gathered_width": 64,
+      "selected_rows": 136,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.04223826333711,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "b4f594cea149e542d59b7880026366a2484f8610b9e6a72a1474832baf1d2ef9"
+    },
+    {
+      "operator": "moe_input_quantize",
+      "layer": "3-87",
+      "gathered_width": 64,
+      "selected_rows": 136,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.05959868291809264,
+      "single_kernel_std_observations": 3,
+      "measurement_identity_sha256": "3c3ce83a75fd7948dbba2b87bb251fc100ace34bc5097b5ec5c1aa4d74d19cb1"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "3-87",
+      "gathered_width": 64,
+      "selected_rows": 1088,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.019733692708519057,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "a0d751f974399bdf8297f690d7ca08608e08c98d59f18e18948e4d4b8b9a5d4f"
+    },
+    {
+      "operator": "moe_gating_linear",
+      "layer": "88-90",
+      "gathered_width": 64,
+      "selected_rows": 136,
+      "features": [
+        "num_tokens"
+      ],
+      "maximum_cv": 0.07857563876801625,
+      "single_kernel_std_observations": 33,
+      "measurement_identity_sha256": "1e0e42c33e7c4361640ebc3e265675fd049226a5c75fa4de46d9464208496952"
+    },
+    {
+      "operator": "moe_gating_routing_topk",
+      "layer": "88-90",
+      "gathered_width": 64,
+      "selected_rows": 136,
+      "features": [
+        "num_tokens",
+        "live_routing_token_count"
+      ],
+      "maximum_cv": 0.03162042099437007,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "b2a330acb8c10261c7fe6eeb660f3e5743ec113d93052d387820f32ba06b9447"
+    },
+    {
+      "operator": "moe_grouped_gemm",
+      "layer": "88-90",
+      "gathered_width": 64,
+      "selected_rows": 1088,
+      "features": [
+        "num_tokens",
+        "total_routed_tokens",
+        "num_experts_per_device",
+        "hidden_dim",
+        "expert_hidden_dim",
+        "router_topk",
+        "model_expansion_ratio",
+        "tokens_per_expert_avg",
+        "tokens_to_experts_ratio",
+        "expert_utilization",
+        "min_load_ratio",
+        "load_imbalance_cv",
+        "max_load_ratio",
+        "load_entropy",
+        "load_gini_coefficient"
+      ],
+      "maximum_cv": 0.03257232200469716,
+      "single_kernel_std_observations": 0,
+      "measurement_identity_sha256": "5444d439667157790adde53d24f59f2ec6d5059358fe0d4ef37f883c51c14449"
+    }
+  ],
+  "production_csv_reader": "pandas.read_csv(default arguments)",
+  "complete_physical_contract": true,
+  "heldout_rows_promoted": 0,
+  "models_refitted": false,
+  "original_models_reused": false,
+  "numerical_accuracy_verified": false,
+  "price_publication": false,
+  "canonical_position_schedule_coverage": false,
+  "finished_at_utc": "2026-11-01T08:30:41.781312+00:00"
+}

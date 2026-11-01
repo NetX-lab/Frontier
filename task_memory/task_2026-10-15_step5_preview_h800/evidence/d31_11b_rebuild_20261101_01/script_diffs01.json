@@ -1,0 +1,47 @@
+[
+  {
+    "name": "check_frame_admission01.py",
+    "original": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/check_frame_admission01.py",
+    "original_sha256": "afebbe4666d11dbdc16708287a922875aeac89752f5e0882c8df4e3e08f7ec4f",
+    "rebuild": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/check_frame_admission01.py",
+    "sha256": "7ee179e6aa3b0058e6f9512410387bdc3603ea5ed8e9b9d3c0e8be83fd95ec24",
+    "diff": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/check_frame_admission01.py.diff",
+    "changed_lines": 7
+  },
+  {
+    "name": "export_qualified_frames01.py",
+    "original": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/export_qualified_frames01.py",
+    "original_sha256": "c0edc244b38c58d9aa017c17e3742e353c884d849653c6102ae8da7643706e2b",
+    "rebuild": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/export_qualified_frames01.py",
+    "sha256": "9fe279de3b459a93a30a9052ef0519532c683f185ee78b77cb9ce1af4a08036d",
+    "diff": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/export_qualified_frames01.py.diff",
+    "changed_lines": 7
+  },
+  {
+    "name": "prepare_assembly.py",
+    "original": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/prepare_assembly.py",
+    "original_sha256": "9658a554aeb8319e879d7d85a929d1964c213d30f2200980fe2fce9748b0de05",
+    "rebuild": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/prepare_assembly.py",
+    "sha256": "ef7fdee4c1d5b7fcbfe3b9f6b3dcbfcd6fa1fbf5fc8f315fb8809e2d66f2e35b",
+    "diff": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/prepare_assembly.py.diff",
+    "changed_lines": 25
+  },
+  {
+    "name": "export_assembly.py",
+    "original": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/export_assembly.py",
+    "original_sha256": "a570bf5af2b3af3946ce4a19cfb853459089bfd8ab703aa90acd686fbcd91d76",
+    "rebuild": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/export_assembly.py",
+    "sha256": "389c7b9e97c38ffa22c7b3cfe09b7c69f3dad8defebe400178657086d17342e2",
+    "diff": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/export_assembly.py.diff",
+    "changed_lines": 4
+  },
+  {
+    "name": "verify_partition_identity.py",
+    "original": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/verify_partition_identity.py",
+    "original_sha256": "0bea9928e9f25ebe63e8a9eb98fc172e0b3b30455da2b6c8813eaa2f3fc81d0f",
+    "rebuild": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/verify_partition_identity.py",
+    "sha256": "6dc73f5e4747d46d7af4e8cbbfaae4e100397db67821166e287f9ea9680a148f",
+    "diff": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/verify_partition_identity.py.diff",
+    "changed_lines": 2
+  }
+]

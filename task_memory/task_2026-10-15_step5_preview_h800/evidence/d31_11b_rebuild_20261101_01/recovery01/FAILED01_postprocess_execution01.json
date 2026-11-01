@@ -1,0 +1,13 @@
+{
+  "status": "FAILED",
+  "started_at_utc": "2026-11-01T06:51:34.426885+00:00",
+  "supervisor_pid": 3332872,
+  "commands": [],
+  "waiting_analysis_supervisor_pids": [
+    3194032,
+    3194037,
+    3194040
+  ],
+  "error": "BrokenPipeError(32, 'Broken pipe')",
+  "finished_at_utc": "2026-11-01T08:01:13.552810+00:00"
+}

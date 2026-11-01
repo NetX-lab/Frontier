@@ -1,0 +1,24 @@
+{
+  "status": "PREPARED_AST_ONLY",
+  "recipes": [
+    {
+      "origin": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/run_recovery_init01.py",
+      "origin_sha256": "4c64e7edab81ae4a2d1b24816b5fc1bafaf28eb1a2a37caa59e1473e080aea67",
+      "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/run_recovery_init01.py",
+      "prepared_sha256": "0a931710dedf2a12cd3831934aa99236938ddb1f6db2603a9b281ff824af7319",
+      "changes": "Source pin/submodule checks; immutable final-command/options provenance; explicit verified seed inventory. Original terminal safety checks, exact-copy checks, all fit/load/refit hooks and ordinary missing-key fitting retained."
+    },
+    {
+      "origin": "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py",
+      "origin_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+      "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/observe_runtime01.py",
+      "prepared_sha256": "e57b34fdf9974b4015b25620c825e4e044c3b1c1831e23a080d3becde9ba64f5",
+      "changes": "Root/input/source pin and initialized submodule; same normal-completion checks and zero seeded refit. No-fit refusal, position/operator observation, non-blocking recording and strict-prefix coverage limitation unchanged."
+    }
+  ],
+  "launcher_created": false,
+  "launcher_executed": false,
+  "numerical_admission": false,
+  "runtime_started": false,
+  "pricing_publication": false
+}

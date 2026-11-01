@@ -1,0 +1,33 @@
+{
+  "task_id": "D31.11b-postprocess-recovery01",
+  "status": "COMPLETE",
+  "command": [
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/run_postprocess01.py"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+  "environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+    "TMPDIR": "/data/ycfeng/tmp",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "supervisor_pid": 449451,
+  "launcher_pid": 449433,
+  "output": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/recovery01/postprocess_execution02.log",
+  "launcher_output": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/recovery01/launcher02.log",
+  "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/recovery01/postprocess_execution02.json",
+  "stdout_opened_before_spawn": true,
+  "stderr": "STDOUT",
+  "stdin": "DEVNULL",
+  "start_new_session": true,
+  "source_sha256": "2e66d269f9e59a994455fd9b924fad32e8c8ca159537334c3942e4c1af9ebd45",
+  "failed01_sha256": "ee4d1a836106086b35a7e5b5969099b9886b5ba71bed8623901b8920866711ca",
+  "started_at_utc": "2026-11-01T08:08:01.485388+00:00",
+  "exit_code": 0,
+  "finished_at_utc": "2026-11-01T09:13:11.351471+00:00"
+}

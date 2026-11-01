@@ -1,0 +1,43 @@
+{
+  "status": "OBSERVED",
+  "receipt_scope_counts": [
+    {
+      "case": "h200_32",
+      "role": "prefill",
+      "scopes": {
+        "source_local": 4,
+        "dp_gathered": 32
+      },
+      "non_source_ranks_non_null": true
+    },
+    {
+      "case": "h200_32",
+      "role": "decode",
+      "scopes": {
+        "source_local": 1384,
+        "dp_gathered": 11072
+      },
+      "non_source_ranks_non_null": true
+    },
+    {
+      "case": "h200_64",
+      "role": "prefill",
+      "scopes": {
+        "source_local": 8,
+        "dp_gathered": 64
+      },
+      "non_source_ranks_non_null": true
+    },
+    {
+      "case": "h200_64",
+      "role": "decode",
+      "scopes": {
+        "source_local": 1312,
+        "dp_gathered": 10496
+      },
+      "non_source_ranks_non_null": true
+    }
+  ],
+  "failed_check_wrong_label": "expert_group",
+  "workload_reruns": 0
+}

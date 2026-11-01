@@ -1,0 +1,97 @@
+{
+  "task_id": "D31.11b-admission-cache-confirm02",
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/verify_admission_cache02.py",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/verify_admission_cache02.py",
+      "bytes": 14975,
+      "sha256": "42f0b908f348693de82c0cd979d39b50f04e7987fdc5d3e467c75c3dde22e967"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/run02.sh",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/run02.sh",
+      "bytes": 761,
+      "sha256": "47a0c67793cff76385a3bcef94ac3d05fee44976775c39dddf61b08f18ccc3c4"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/run03.sh",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/run03.sh",
+      "bytes": 819,
+      "sha256": "94f1269374cde7a87bed4d44b887e2fa20c82a2f77509008a7969939204db883"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/execution02.log",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/execution02.log",
+      "bytes": 75,
+      "sha256": "1af8401d77a166acc0d55db812d7b67e1bb70e2f14e34dbba5421cb0a112cd47"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/execution03.log",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/execution03.log",
+      "bytes": 1181,
+      "sha256": "b6fc9b836f2a3861950b520da3c529ba35c95e8c8f7d87d64bcca87ec896d1d5"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/exit02.txt",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/exit02.txt",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/exit03.txt",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/exit03.txt",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/started02.txt",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/started02.txt",
+      "bytes": 21,
+      "sha256": "b0f169ba5814f5f0fcf6049c9ccc1e7fccebed6f1c20b9e464709d4d81096cd1"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/started03.txt",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/started03.txt",
+      "bytes": 21,
+      "sha256": "d1b86da93565c140875c1e742a090c03e0dba868057cbac84d725749f19692e1"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/finished02.txt",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/finished02.txt",
+      "bytes": 21,
+      "sha256": "b0f169ba5814f5f0fcf6049c9ccc1e7fccebed6f1c20b9e464709d4d81096cd1"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/finished03.txt",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/finished03.txt",
+      "bytes": 21,
+      "sha256": "c82b6d95d3a75da43707de9281d7b0581a183d123078ca8f8848e4374a3f6bbc"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/result02.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/result02.json",
+      "bytes": 268980,
+      "sha256": "9d06647aeabd602743c40349b6cd207b3c814a523a2b01a22b04196e98218701"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/verify_heldout03.py",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/verify_heldout03.py",
+      "bytes": 3419,
+      "sha256": "3f9ade13d3ef5aab2ae39da8ea3b04eff28f685d4c40c444280929ea658cef3a"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/numerical_check03.json",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/numerical_check03.json",
+      "bytes": 2640,
+      "sha256": "77890a7b75512aa199c8fd4edaef9e807bdfdf1c383717bfcd8fea53019a9bec"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_admission_cache_confirm_20261101_01/numerical_check03.log",
+      "retained": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/admission_cache_confirm02/numerical_check03.log",
+      "bytes": 2640,
+      "sha256": "77890a7b75512aa199c8fd4edaef9e807bdfdf1c383717bfcd8fea53019a9bec"
+    }
+  ],
+  "final_clean604_git_status": "empty",
+  "sampled_cache_sha256_unchanged": true
+}

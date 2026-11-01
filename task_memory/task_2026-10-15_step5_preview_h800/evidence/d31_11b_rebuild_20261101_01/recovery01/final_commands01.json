@@ -1,0 +1,76 @@
+{
+  "task_id": "D31.11b-postprocess-recovery01",
+  "status": "RECORDED",
+  "commands": [
+    {
+      "name": "final_preservation01",
+      "argv": [
+        "timeout",
+        "300s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "-"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+      "stdin": "from pathlib import Path\nfrom datetime import datetime,timezone\nimport hashlib,json,subprocess\nn=Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01');r=Path('/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01');clean=Path('/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild')\ndef digest(p):\n h=hashlib.sha256()\n with p.open('rb') as f:\n  for b in iter(lambda:f.read(8*1024*1024),b''):h.update(b)\n return h.hexdigest()\npre=json.loads((r/'artifact_preflight01.json').read_text());protected=[]\nfor row in pre['completed_prefill_and_analysis_protected']:\n p=Path(row['path']);assert p.stat().st_size==row['bytes'] and digest(p)==row['sha256'];protected.append(row)\nraw=[]\nfor g in json.loads((n/'preflight01.json').read_text())['generations']:\n c=json.loads((n/'results'/g['generation']/'collection.json').read_text())\n for row in c['files']:\n  p=Path(row['path']);assert p.is_symlink();assert p.stat().st_size==row['bytes'];assert digest(p)==row['sha256'];raw.append(dict(path=str(p),resolved=str(p.resolve()),sha256=row['sha256'],bytes=row['bytes'],status='PASS'))\nfailed=n/'postprocess_execution01.json';assert failed.read_bytes()==(r/'FAILED01_postprocess_execution01.json').read_bytes()\nstate=json.loads((n/'recovery01/postprocess_execution02.json').read_text());launch=json.loads((n/'recovery01/launch02.json').read_text());assert state['status']==launch['status']=='COMPLETE' and launch['exit_code']==0 and all(c['exit_code']==0 for c in state['commands'])\npids=sorted({449433,449451,3332872,3194032,3194037,3194040,*[c['pid'] for c in state['commands']]});assert not any((Path('/proc')/str(pid)).exists() for pid in pids)\nassert subprocess.check_output(['git','rev-parse','HEAD'],cwd=clean,text=True).strip()==pre['clean_head'] and not subprocess.check_output(['git','status','--porcelain'],cwd=clean,text=True).strip()\nresult=dict(task_id='D31.11b-postprocess-recovery01',status='PASS',checked_at_utc=datetime.now(timezone.utc).isoformat(),protected_files=len(protected),protected_prefill_and_analysis_unchanged=True,raw_files_sha_verified=len(raw),raw_bytes_sha_verified=sum(x['bytes'] for x in raw),raw=raw,failed01_unchanged=True,failed01_sha256=digest(failed),all_recorded_commands_exit_zero=True,original_and_recovery_processes_terminal=True,terminal_pids=pids,clean_head=pre['clean_head'],clean_worktree_unchanged=True,analysis_restarts=0,prefill_restarts=0)\nwith (r/'final_preservation01.json').open('x') as f:json.dump(result,f,indent=2);f.write('\\n')\nprint(json.dumps({k:v for k,v in result.items() if k!='raw'},indent=2))\n",
+      "explicit_environment": {},
+      "expected": "PASS on saved artifacts; no workload execution",
+      "actual_exit_code": 0,
+      "result_artifact": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/final_preservation01.json"
+    },
+    {
+      "name": "cache_verification03",
+      "argv": [
+        "timeout",
+        "60s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "-"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+      "stdin": "from pathlib import Path\nfrom collections import Counter\nimport hashlib,json,pickle,resource\nn=Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01');r=Path('/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01');resource.setrlimit(resource.RLIMIT_AS,(31457280*1024,31457280*1024));records=[]\ndef sha(p):\n h=hashlib.sha256()\n with p.open('rb') as f:\n  for b in iter(lambda:f.read(8*1024*1024),b''):h.update(b)\n return h.hexdigest()\nfor b in json.loads((n/'baseline01.json').read_text()):\n out=n/'models01'/b['case']/b['role'].lower()/'KERNEL_ONLY';summary=json.loads((out/'summary.json').read_text());seeds={Path(x['copy']).name:x for x in json.loads((out/'cache_sources.json').read_text())};cache=out/'KERNEL_ONLY/cache';counts=Counter();origins=Counter()\n for p in summary['partitions']:\n  path,=cache.glob('*_'+p['model_hash']+'.pkl')\n  with path.open('rb') as f:model=pickle.load(f)\n  count=model._frontier_kernel_count_model;cp=cache/(count._frontier_cache_model_name+'_'+count._frontier_model_hash+'.pkl');pair=[]\n  for kind,target in (('duration',path),('count',cp)):\n   seed=seeds.get(target.name);counts[kind+'_hash_hits' if seed else kind+'_hash_misses']+=1;pair.append(seed is not None)\n   if seed:\n    counts[kind+'_bytes_match_seed']+=sha(target)==seed['sha256'];origins[kind+':'+('rebuilt_analysis' if seed['path'].startswith(str(n/'results')+'/') else 'prior_qualified')]+=1\n   counts[kind+'_hash_available_prior']+=(Path(b['seed_cache'])/target.name).exists()\n  counts['paired_hash_hits']+=all(pair);del model,count\n records.append(dict(case=b['case'],role=b['role'],partitions=len(summary['partitions']),counts=dict(counts),selected_seed_origins=dict(origins),status='PASS'))\nresult=dict(task_id='D31.11b-postprocess-recovery01',status='PASS',families=records,note='Hash hits are cache loads; selected copied pickle bytes can be rewritten after metadata/support pairing. Original seed SHA preservation was verified separately. No refit is executed by this check.',workload_reruns=0,source_reference='frontier/execution_time_predictor/prediction_family_trainers.py:1791-1821 and 1688-1703 at fb55acce')\nwith (r/'cache_verification03.json').open('x') as f:json.dump(result,f,indent=2);f.write('\\n')\nprint(json.dumps(result,indent=2))\n",
+      "explicit_environment": {
+        "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1"
+      },
+      "expected": "PASS on saved artifacts; no workload execution",
+      "actual_exit_code": 0,
+      "result_artifact": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/cache_verification03.json"
+    },
+    {
+      "name": "scope_populations04",
+      "argv": [
+        "timeout",
+        "30s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "-"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+      "stdin": "from pathlib import Path\nfrom collections import Counter\nimport csv,json\nn=Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01');r=Path('/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01');raw,selected=Counter(),Counter();gens=[]\nfor g in json.loads((n/'preflight01.json').read_text())['generations']:\n widths={split:{x['moe_input_id']:x['gathered_physical_rows'] for x in json.loads(Path(g['inputs'][split]['path']).read_text())['inputs']} for split in ('train','heldout')};counts=Counter()\n with (n/'results'/g['generation']/'analysis01/observations.csv').open(newline='') as f:\n  for row in csv.DictReader(f):\n   assert row['method']=='KERNEL_ONLY';key=row['split']+':'+row['moe_frame_scope'];raw[key]+=1;counts[key]+=1\n   chosen=not(g['case']=='h200_64' and g['role']=='DECODE') or (widths[row['split']][row['moe_input_id']]==64)==('width64' in g['generation'])\n   if chosen:selected[key]+=1\n gens.append(dict(generation=g['generation'],case=g['case'],role=g['role'],counts=dict(counts)))\nresult=dict(status='PASS',method='KERNEL_ONLY',raw_five_generation_counts=dict(raw),selected_four_family_counts=dict(selected),generations=gens,reason='Explicitly classify source_local operator-observation denominators rather than using all-row totals.',workload_reruns=0)\nwith (r/'scope_populations04.json').open('x') as f:json.dump(result,f,indent=2);f.write('\\n')\nprint(json.dumps({k:v for k,v in result.items() if k!='generations'},indent=2))\nfor g in json.loads((r/'final_acceptance02.json').read_text())['generations']:print('GEN_STD',g['generation'],json.dumps(g['actual_std_ms']), 'GEN_MEDIAN',json.dumps(g['median_ms']))\n",
+      "explicit_environment": {},
+      "expected": "PASS on saved artifacts; no workload execution",
+      "actual_exit_code": 0,
+      "result_artifact": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/scope_populations04.json"
+    },
+    {
+      "name": "admission_stats05",
+      "argv": [
+        "timeout",
+        "30s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "-"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+      "stdin": "from pathlib import Path\nfrom collections import defaultdict\nimport csv,importlib.util,json\nn=Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01');r=Path('/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01');spec=importlib.util.spec_from_file_location('saved_stats',r/'final_acceptance01.py');stats=importlib.util.module_from_spec(spec);spec.loader.exec_module(stats);groups=defaultdict(list);rows=[]\nfor g in json.loads((n/'preflight01.json').read_text())['generations']:\n widths={split:{x['moe_input_id']:x['gathered_physical_rows'] for x in json.loads(Path(g['inputs'][split]['path']).read_text())['inputs']} for split in ('train','heldout')}\n with (n/'results'/g['generation']/'analysis01/observations.csv').open(newline='') as f:\n  for old in csv.DictReader(f):\n   if old['admission']!='single_kernel_std':continue\n   assert old['method']=='KERNEL_ONLY' and old['moe_frame_scope']=='source_local'\n   row={k:old[k] for k in ('split','operator','method','moe_frame_scope','moe_input_id','moe_layer_ids','moe_source_lane_id','moe_ep_rank','actual_ms','actual_mean_ms','actual_std_ms','cv','actual_kernel_count','samples')};row.update(generation=g['generation'],case=g['case'],role=g['role'],selected_native_generation=stats.chosen(g,widths[old['split']][old['moe_input_id']]));rows.append(row);groups[(g['case'],g['role'],old['split'],old['operator'])].append(row)\nrecords=[]\nfor (case,role,split,operator),items in sorted(groups.items()):\n records.append(dict(case=case,role=role,split=split,method='KERNEL_ONLY',scope='source_local',operator=operator,rows=len(items),selected_native_rows=sum(x['selected_native_generation'] for x in items),actual_std_ms=stats.distribution([float(x['actual_std_ms']) for x in items]),actual_median_ms=stats.distribution([float(x['actual_ms']) for x in items]),kernel_counts=[1]))\nresult=dict(status='PASS',method='KERNEL_ONLY',scope='source_local',population='Only newly admitted operator-observation rows; separate train and heldout statistics.',raw_train=stats.distribution([float(x['actual_std_ms']) for x in rows if x['split']=='train']),raw_heldout=stats.distribution([float(x['actual_std_ms']) for x in rows if x['split']=='heldout']),groups=records,rows_csv=str(r/'newly_admitted_rows05.csv'),workload_reruns=0)\nwith (r/'newly_admitted_rows05.csv').open('x',newline='') as f:\n writer=csv.DictWriter(f,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)\nwith (r/'admission_stats05.json').open('x') as f:json.dump(result,f,indent=2);f.write('\\n')\nprint('SPLIT_STD',json.dumps(result['raw_train']),json.dumps(result['raw_heldout']))\nfor record in records:\n if record['split']=='train':print('TRAIN_GROUP',record['case'],record['role'],record['operator'],record['rows'],record['selected_native_rows'],json.dumps(record['actual_std_ms']))\n",
+      "explicit_environment": {},
+      "expected": "PASS on saved artifacts; no workload execution",
+      "actual_exit_code": 0,
+      "result_artifact": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/admission_stats05.json"
+    }
+  ],
+  "note": "Exact executed stdin programs and argv retained from the preceding bounded shell calls. This archive writer does not re-execute them."
+}

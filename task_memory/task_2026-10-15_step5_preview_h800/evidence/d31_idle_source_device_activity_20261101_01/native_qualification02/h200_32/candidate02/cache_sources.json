@@ -1,0 +1,72 @@
+[
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_linear_8fc6d84a.pkl",
+    "sha256": "f0c0ace8c9c421e51dba8d0e11622e6adb2903d440de7b681916fc86f88ea265",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_linear_8fc6d84a.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_linear_9aeb1a63.pkl",
+    "sha256": "c6544e2c39e48944fff8c8602dbd0eace610bb70acdfa030d770e8c4a2ddcaae",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_linear_9aeb1a63.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_linear_kernel_count_5269dce0.pkl",
+    "sha256": "c34330e615c690fb8c252646e3f5715e818fffff712e10e639956303f31dbed1",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_linear_kernel_count_5269dce0.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_linear_kernel_count_b155ceca.pkl",
+    "sha256": "8042d47af7e5da3d21277b2cf280a829b7819a4979f61b36ea122e1fa036656f",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_linear_kernel_count_b155ceca.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_routing_topk_2872d2da.pkl",
+    "sha256": "3b5eeb64edde865dc9889ee4ac5cdb1a2a95c6db8cf92862201f5e0ee6566074",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_2872d2da.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_routing_topk_b1492994.pkl",
+    "sha256": "66505e7cfc7b1881460ccb366dd4677065c68a1117d9cd63150eef6df42bc526",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_b1492994.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_ab42e3d3.pkl",
+    "sha256": "711af0a7527659aab93bc2c9da93f63cdb60affc27dfe06ead23f28a728bc1d9",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_ab42e3d3.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_f6d7805b.pkl",
+    "sha256": "72c98180f7510ee6414bc23b783a2cea8433fd0a4be542aa09c5afe9f291d85d",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_f6d7805b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_grouped_gemm_13458187.pkl",
+    "sha256": "3dd952c78030a7880b98d20281fe454b9f02bf25d3e8eaf5ced223b092db011e",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_13458187.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_grouped_gemm_a6479864.pkl",
+    "sha256": "5d5d7062356953480a9ca0beeffef567ea2bd87454ee9bf952d8d84c12a5ab06",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_a6479864.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_b71a60a6.pkl",
+    "sha256": "53b22388affea63d30c407b2873b5a8298046abe3552894bca566823fe6f477e",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_b71a60a6.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_c0966220.pkl",
+    "sha256": "36a01f957237007a92ee3e8fe46cfb1145d45c546f6596698a1e86aa422bcba9",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_c0966220.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_input_quantize_02b44a19.pkl",
+    "sha256": "63674d979c6bd069aa0247ce81a917d616f8b864971a1419e98528a7341a51bd",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_input_quantize_02b44a19.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/cache/moe_input_quantize_kernel_count_40420ae0.pkl",
+    "sha256": "727567f6f54061ff84465ae5787576e36ef7e4d69faac9f27c9ee4986dc922f9",
+    "copy": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/CUDA_EVENT/cache/moe_input_quantize_kernel_count_40420ae0.pkl"
+  }
+]

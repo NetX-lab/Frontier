@@ -1,0 +1,187 @@
+{
+  "status": "COMPLETE",
+  "task_id": "D31.11b-postprocess-recovery01",
+  "recovery_of": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/postprocess_execution01.json",
+  "started_at_utc": "2026-11-01T08:08:01.531401+00:00",
+  "supervisor_pid": 449451,
+  "commands": [
+    {
+      "command": [
+        "timeout",
+        "1800s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/verify_analyses01.py"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/verify_analyses01.log",
+      "started_at_utc": "2026-11-01T08:08:01.534632+00:00",
+      "pid": 449477,
+      "exit_code": 0,
+      "wall_seconds": 105.68417968507856
+    },
+    {
+      "command": [
+        "timeout",
+        "300s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/check_frame_admission01.py"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/frame_admission01.log",
+      "started_at_utc": "2026-11-01T08:09:47.219361+00:00",
+      "pid": 477064,
+      "exit_code": 0,
+      "wall_seconds": 0.3078595856204629
+    },
+    {
+      "command": [
+        "timeout",
+        "7200s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/decode/moe_kernel_only.csv.gz"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/h200_32_decode_consumer01.log",
+      "started_at_utc": "2026-11-01T08:16:21.915382+00:00",
+      "pid": 583895,
+      "exit_code": 0,
+      "wall_seconds": 253.68427200289443
+    },
+    {
+      "command": [
+        "timeout",
+        "1800s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/prepare_assembly.py"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/prepare_assembly01.log",
+      "started_at_utc": "2026-11-01T08:20:35.600413+00:00",
+      "pid": 651531,
+      "exit_code": 0,
+      "wall_seconds": 3.1148310410790145
+    },
+    {
+      "command": [
+        "timeout",
+        "7200s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/export_assembly.py"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/export_assembly01.log",
+      "started_at_utc": "2026-11-01T08:20:38.715951+00:00",
+      "pid": 652375,
+      "exit_code": 0,
+      "wall_seconds": 391.80269078630954
+    },
+    {
+      "command": [
+        "timeout",
+        "7200s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/decode/moe_kernel_only.csv.gz"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/h200_64_decode_consumer01.log",
+      "started_at_utc": "2026-11-01T08:27:10.519251+00:00",
+      "pid": 757358,
+      "exit_code": 0,
+      "wall_seconds": 211.4615514180623
+    },
+    {
+      "command": [
+        "timeout",
+        "300s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/verify_partition_identity.py"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/partition_identity01.log",
+      "started_at_utc": "2026-11-01T08:30:41.981401+00:00",
+      "pid": 815477,
+      "exit_code": 0,
+      "wall_seconds": 0.11260181805118918
+    },
+    {
+      "command": [
+        "timeout",
+        "300s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/verify_exports01.py"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/verify_exports01.log",
+      "started_at_utc": "2026-11-01T08:30:42.094553+00:00",
+      "pid": 815493,
+      "exit_code": 0,
+      "wall_seconds": 0.159725580830127
+    },
+    {
+      "command": [
+        "timeout",
+        "7200s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild/tests/integration/step5_pd/moe_qualified_models.py",
+        "--input-receipt",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY",
+        "--training-jobs",
+        "4",
+        "--seed-cache",
+        "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/h200_32_decode_fit01.log",
+      "pid": 815526,
+      "started_at_utc": "2026-11-01T08:30:42.260506+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-11-01T08:37:18.429423+00:00"
+    },
+    {
+      "command": [
+        "timeout",
+        "7200s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild/tests/integration/step5_pd/moe_qualified_models.py",
+        "--input-receipt",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/decode/moe_kernel_only.csv.receipt.json",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_64/decode/KERNEL_ONLY",
+        "--training-jobs",
+        "4",
+        "--seed-cache",
+        "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/decode/KERNEL_ONLY/KERNEL_ONLY/cache"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/h200_64_decode_fit01.log",
+      "pid": 815529,
+      "started_at_utc": "2026-11-01T08:30:42.263610+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-11-01T09:13:02.729938+00:00"
+    },
+    {
+      "command": [
+        "timeout",
+        "1800s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts/verify_fits01.py"
+      ],
+      "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/verify_fits01.log",
+      "started_at_utc": "2026-11-01T09:13:02.730936+00:00",
+      "pid": 1403847,
+      "exit_code": 0,
+      "wall_seconds": 8.604935255367309
+    }
+  ],
+  "waiting_analysis_supervisor_pids": [],
+  "finished_at_utc": "2026-11-01T09:13:11.336559+00:00"
+}

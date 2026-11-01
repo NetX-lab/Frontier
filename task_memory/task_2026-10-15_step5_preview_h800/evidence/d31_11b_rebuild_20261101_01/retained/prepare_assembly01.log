@@ -1,0 +1,17 @@
+{
+  "status": "PREPARED_NOT_EXPORTED",
+  "counts": {
+    "raw_physical_frames": 13968,
+    "candidate_physical_frames": 11808,
+    "retained_physical_frames": 11808,
+    "rejected_physical_frames": 0,
+    "retained_observations": 13776,
+    "quality_rejected_observations": 0,
+    "qualified_observations_removed": 0,
+    "replaced_physical_frames": 2160
+  },
+  "selected_partitions": 49,
+  "selected_heldout_rows": 1176,
+  "selected_heldout_quality_rejected": 0,
+  "all_preserved_quality_failures": {}
+}

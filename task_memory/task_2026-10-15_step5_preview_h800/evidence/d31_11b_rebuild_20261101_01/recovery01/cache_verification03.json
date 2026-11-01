@@ -1,0 +1,87 @@
+{
+  "task_id": "D31.11b-postprocess-recovery01",
+  "status": "PASS",
+  "families": [
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "partitions": 7,
+      "counts": {
+        "duration_hash_hits": 7,
+        "duration_bytes_match_seed": 0,
+        "duration_hash_available_prior": 5,
+        "count_hash_hits": 7,
+        "count_bytes_match_seed": 7,
+        "count_hash_available_prior": 5,
+        "paired_hash_hits": 7
+      },
+      "selected_seed_origins": {
+        "duration:rebuilt_analysis": 7,
+        "count:rebuilt_analysis": 7
+      },
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "partitions": 63,
+      "counts": {
+        "duration_hash_hits": 63,
+        "duration_bytes_match_seed": 0,
+        "duration_hash_available_prior": 45,
+        "count_hash_hits": 63,
+        "count_bytes_match_seed": 63,
+        "count_hash_available_prior": 45,
+        "paired_hash_hits": 63
+      },
+      "selected_seed_origins": {
+        "duration:rebuilt_analysis": 63,
+        "count:rebuilt_analysis": 63
+      },
+      "status": "PASS"
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "partitions": 7,
+      "counts": {
+        "duration_hash_hits": 7,
+        "duration_bytes_match_seed": 0,
+        "duration_hash_available_prior": 5,
+        "count_hash_hits": 7,
+        "count_bytes_match_seed": 7,
+        "count_hash_available_prior": 5,
+        "paired_hash_hits": 7
+      },
+      "selected_seed_origins": {
+        "duration:rebuilt_analysis": 7,
+        "count:rebuilt_analysis": 7
+      },
+      "status": "PASS"
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "partitions": 49,
+      "counts": {
+        "duration_hash_hits": 16,
+        "duration_bytes_match_seed": 0,
+        "duration_hash_available_prior": 8,
+        "count_hash_hits": 16,
+        "count_bytes_match_seed": 16,
+        "count_hash_available_prior": 8,
+        "paired_hash_hits": 16,
+        "duration_hash_misses": 33,
+        "count_hash_misses": 33
+      },
+      "selected_seed_origins": {
+        "duration:rebuilt_analysis": 16,
+        "count:rebuilt_analysis": 16
+      },
+      "status": "PASS"
+    }
+  ],
+  "note": "Hash hits are cache loads; selected copied pickle bytes can be rewritten after metadata/support pairing. Original seed SHA preservation was verified separately. No refit is executed by this check.",
+  "workload_reruns": 0,
+  "source_reference": "frontier/execution_time_predictor/prediction_family_trainers.py:1791-1821 and 1688-1703 at fb55acce"
+}

@@ -1,0 +1,258 @@
+{
+  "task_id": "D31.11a-native-admission-confirm02",
+  "status": "PASS",
+  "combined_verdict": "CONFIRM",
+  "cases": {
+    "h200_32": {
+      "verdict": "CONFIRM",
+      "target_sha256": "15b3918adc91254c8af9bd90dc8dfc8796802c72d33389ecd2ca97174e453108",
+      "branches": {
+        "train": {
+          "cv": 42,
+          "raw_admitted": 37
+        },
+        "heldout": {
+          "single_kernel_std": 3,
+          "raw_admitted": 74,
+          "cv": 81
+        }
+      },
+      "joint_frames": {
+        "train": 36,
+        "heldout": 72
+      },
+      "heldout_retained": 84,
+      "heldout_supported": 84,
+      "heldout_qualified": 84,
+      "partitions": 7,
+      "duration_count_files": 14,
+      "heldout_training_rows": 0,
+      "worst_qualified_by_operator": {
+        "moe_gating_linear": {
+          "operator": "moe_gating_linear",
+          "cell": [
+            "h200_32_prefill_00002_heldout_original",
+            "88-90",
+            "source_local",
+            "1",
+            ""
+          ],
+          "actual_ms": 0.5128639936447144,
+          "predicted_ms": 0.5155839920043945,
+          "absolute_error_ms": 0.0027199983596801758,
+          "relative_error": 0.005303547126305868
+        },
+        "moe_gating_routing_topk": {
+          "operator": "moe_gating_routing_topk",
+          "cell": [
+            "h200_32_prefill_00002_heldout_original",
+            "88-90",
+            "source_local",
+            "0",
+            ""
+          ],
+          "actual_ms": 0.0157445,
+          "predicted_ms": 0.016800000000000002,
+          "absolute_error_ms": 0.0010555000000000009,
+          "relative_error": 0.06703928355933823
+        },
+        "moe_input_quantize": {
+          "operator": "moe_input_quantize",
+          "cell": [
+            "h200_32_prefill_00002_heldout_original",
+            "3-87",
+            "source_local",
+            "0",
+            ""
+          ],
+          "actual_ms": 0.0020965000000000003,
+          "predicted_ms": 0.0020324999999999996,
+          "absolute_error_ms": 6.400000000000069e-05,
+          "relative_error": 0.030527068924398132
+        },
+        "moe_grouped_gemm": {
+          "operator": "moe_grouped_gemm",
+          "cell": [
+            "h200_32_prefill_00002_heldout_original",
+            "3-87",
+            "dp_gathered",
+            "0",
+            "4.0"
+          ],
+          "actual_ms": 1.3975200057029724,
+          "predicted_ms": 1.4097599983215332,
+          "absolute_error_ms": 0.012239992618560791,
+          "relative_error": 0.008758366655655781
+        }
+      },
+      "rejected_heldout_rows": [],
+      "measured_source_keys": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          6128.0,
+          6128.0
+        ]
+      ],
+      "candidate_file_sha256": {
+        "moe_gating_linear_8fc6d84a.pkl": "bf89fcd57292c48c494db9833b3134e93b9e130d7372ae5167d1d158a88ac7c9",
+        "moe_gating_linear_9aeb1a63.pkl": "a6aeb20da6a7c492e7b759bb5f42bcf602bfb2f6ec0c89b79af8be754c2e2918",
+        "moe_gating_linear_kernel_count_5269dce0.pkl": "c34330e615c690fb8c252646e3f5715e818fffff712e10e639956303f31dbed1",
+        "moe_gating_linear_kernel_count_b155ceca.pkl": "8042d47af7e5da3d21277b2cf280a829b7819a4979f61b36ea122e1fa036656f",
+        "moe_gating_routing_topk_2872d2da.pkl": "fc565a469e6221b60c4277267118d81c8f670196e0f60daff5b95b6e5a47f923",
+        "moe_gating_routing_topk_b1492994.pkl": "351e7946ab36a47fb7aa84e03e89f72908fefb955aeee288205666706a26f49c",
+        "moe_gating_routing_topk_kernel_count_ab42e3d3.pkl": "711af0a7527659aab93bc2c9da93f63cdb60affc27dfe06ead23f28a728bc1d9",
+        "moe_gating_routing_topk_kernel_count_f6d7805b.pkl": "72c98180f7510ee6414bc23b783a2cea8433fd0a4be542aa09c5afe9f291d85d",
+        "moe_grouped_gemm_13458187.pkl": "039241c3a2169a5606d65396921dfbc170cc80208adb78dc9693837c86315ad2",
+        "moe_grouped_gemm_a6479864.pkl": "705c682b6d1dbc6635b71dcaa8f0c77c5e77b7988cbe414a62ce150f1d1ed9da",
+        "moe_grouped_gemm_kernel_count_b71a60a6.pkl": "53b22388affea63d30c407b2873b5a8298046abe3552894bca566823fe6f477e",
+        "moe_grouped_gemm_kernel_count_c0966220.pkl": "36a01f957237007a92ee3e8fe46cfb1145d45c546f6596698a1e86aa422bcba9",
+        "moe_input_quantize_02b44a19.pkl": "23f66c981b0c34dca79ade2263c2cefcdff5da414386f23e00209a816d2ff946",
+        "moe_input_quantize_kernel_count_40420ae0.pkl": "727567f6f54061ff84465ae5787576e36ef7e4d69faac9f27c9ee4986dc922f9"
+      }
+    },
+    "h200_64": {
+      "verdict": "CONFIRM",
+      "target_sha256": "9b0d9a7e59a0f6dfc57c35bdf7e9cc79294c97f25d4dcf0f61573d45148b3a40",
+      "branches": {
+        "train": {
+          "cv": 83,
+          "raw_admitted": 69,
+          "single_kernel_std": 1
+        },
+        "heldout": {
+          "cv": 162,
+          "raw_admitted": 141,
+          "single_kernel_std": 5,
+          "rejected": 1
+        }
+      },
+      "joint_frames": {
+        "train": 72,
+        "heldout": 143
+      },
+      "heldout_retained": 168,
+      "heldout_supported": 168,
+      "heldout_qualified": 167,
+      "partitions": 7,
+      "duration_count_files": 14,
+      "heldout_training_rows": 0,
+      "worst_qualified_by_operator": {
+        "moe_gating_linear": {
+          "operator": "moe_gating_linear",
+          "cell": [
+            "h200_64_prefill_00004_heldout_original",
+            "3-87",
+            "source_local",
+            "1",
+            ""
+          ],
+          "actual_ms": 0.00304,
+          "predicted_ms": 0.0030826666666666663,
+          "absolute_error_ms": 4.2666666666666114e-05,
+          "relative_error": 0.014035087719298064
+        },
+        "moe_gating_routing_topk": {
+          "operator": "moe_gating_routing_topk",
+          "cell": [
+            "h200_64_prefill_00004_heldout_source_order",
+            "88-90",
+            "source_local",
+            "2",
+            ""
+          ],
+          "actual_ms": 0.04708800092339516,
+          "predicted_ms": 0.045104000717401505,
+          "absolute_error_ms": 0.0019840002059936523,
+          "relative_error": 0.04213388054467022
+        },
+        "moe_input_quantize": {
+          "operator": "moe_input_quantize",
+          "cell": [
+            "h200_64_prefill_00004_heldout_original",
+            "3-87",
+            "source_local",
+            "0",
+            ""
+          ],
+          "actual_ms": 0.001984,
+          "predicted_ms": 0.002074666666666667,
+          "absolute_error_ms": 9.066666666666685e-05,
+          "relative_error": 0.04569892473118289
+        },
+        "moe_grouped_gemm": {
+          "operator": "moe_grouped_gemm",
+          "cell": [
+            "h200_64_prefill_00004_heldout_original",
+            "3-87",
+            "dp_gathered",
+            "1",
+            "9.0"
+          ],
+          "actual_ms": 1.3280959725379944,
+          "predicted_ms": 1.3370608661485754,
+          "absolute_error_ms": 0.00896489361058106,
+          "relative_error": 0.006750185073936432
+        }
+      },
+      "rejected_heldout_rows": [
+        {
+          "operator": "moe_gating_routing_topk",
+          "cell": [
+            "h200_64_prefill_00004_heldout_original",
+            "88-90",
+            "source_local",
+            "3",
+            ""
+          ],
+          "actual_ms": 0.04713600128889084,
+          "predicted_ms": 0.045104000717401505,
+          "absolute_error_ms": 0.002032000571489334,
+          "relative_error": 0.04310931169225512,
+          "cv": 0.13066789306923968,
+          "std_ms": 0.006346069147219129,
+          "kernels": 12.0,
+          "domain_membership": "inside",
+          "qualified": false
+        }
+      ],
+      "measured_source_keys": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          6128.0,
+          6128.0
+        ]
+      ],
+      "candidate_file_sha256": {
+        "moe_gating_linear_0b73869f.pkl": "22146fbb1820f5432008c116dac243116be990c9ffab889eaf749582a8733227",
+        "moe_gating_linear_de24ae45.pkl": "d91259f9937dbe40a156ee2f9c46b43de6d60f80ce6b70094f29facaba9b2277",
+        "moe_gating_linear_kernel_count_498f9a86.pkl": "207c5551f841e226c0fb829e1e0305ef81aff5846052232f33f9003d6735b71b",
+        "moe_gating_linear_kernel_count_8f0aec6d.pkl": "feca7644521e9734daa7aa44bfbfd9b3672b5c9708bef85b4409425d3bbb7778",
+        "moe_gating_routing_topk_641d4ec3.pkl": "4554ced52aaa8cbd973ccc4a3892e65d55dffc9c4c4ae7d3059d66bd94e81ddb",
+        "moe_gating_routing_topk_c095ebe9.pkl": "983c31570553906ed476e5ccc964179652532f1455560cb832282452e652c7a9",
+        "moe_gating_routing_topk_kernel_count_243f421e.pkl": "0fe6504c82d7f41dcbf52cdb9d76565c1a9927404ef752e20f27f63966590bde",
+        "moe_gating_routing_topk_kernel_count_64fbeaaa.pkl": "4c5fb6858bb1e5f0e9703608c3e3e9cf14d5a7fb94e0417d62046985d796ec2e",
+        "moe_grouped_gemm_2259c0ed.pkl": "cfb49d7ef4dcd08f59e4d8916db03f795db097014541a9cdf52a5b86271fad12",
+        "moe_grouped_gemm_d3343dab.pkl": "62181553da75d2cd97680efdc67009df036a6d1fc6fcad4d4fe089c03886dfd0",
+        "moe_grouped_gemm_kernel_count_1dec3f08.pkl": "bfa1ac0d5cd24feaab676459add29cbdbc20cc069c862824a699fe04714e2087",
+        "moe_grouped_gemm_kernel_count_91772e75.pkl": "a2617b86928f876bba54e454b8767eeac333de4b54099108e99d2967265dca2c",
+        "moe_input_quantize_9ab72419.pkl": "c1ff7594b2a9fffc12768255e7bb9818507ce4a3204d9f1b221d783cc7ef1e9f",
+        "moe_input_quantize_kernel_count_a868308f.pkl": "3b71ca426e2a38c632d46bf811d8641eb1455263c6c2877f019232654f3ed874"
+      }
+    }
+  },
+  "protected_author_files": 78,
+  "protected_author_files_unchanged": true,
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "started_at_utc": "2026-11-01T10:03:32.138989+00:00",
+  "finished_at_utc": "2026-11-01T10:03:34.170085+00:00",
+  "evidence_tier": "Saved raw/export/observation/prediction tables and completed audit receipts; no estimator execution",
+  "runtime_publication": false,
+  "routing_acceptance": false,
+  "clean_ge_acceptance": false
+}

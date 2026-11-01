@@ -1,0 +1,42 @@
+{
+  "task_id": "D31.11-runtime-preparation02",
+  "status": "PASS_STATIC_PREPARATION_ONLY",
+  "checked_at_utc": "2026-11-01T10:13:09.303060+00:00",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "python_executable": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "clean_source": true,
+  "initialized_clean_submodule": true,
+  "source_sha_files": 469,
+  "input_links": 6,
+  "receipt_links": 6,
+  "preserved_hook_asts": 9,
+  "original_runs_closed": [
+    {
+      "case": "h200_32",
+      "original_timeout_pid_absent": true,
+      "prior_runtime_exit": 1,
+      "original_completed_files": 141
+    },
+    {
+      "case": "h200_64",
+      "original_timeout_pid_absent": true,
+      "prior_runtime_exit": 1,
+      "original_completed_files": 146
+    }
+  ],
+  "formal_diagnostics_off": [
+    "--no-metrics_config_store_frontier_stage_batch_ledger",
+    "--no-metrics_config_enable_op_level_tracing",
+    "--no-metrics_config_enable_chrome_trace"
+  ],
+  "seed_files": 0,
+  "normal_init_output_absent": true,
+  "runtime_output_absent": true,
+  "numerical_admission": false,
+  "runtime_started": false,
+  "pricing_publication": false,
+  "estimator_creation": 0,
+  "fits": 0,
+  "cache_writes": 0,
+  "limit": "AST/path/hash and four KO plus one non-MoE key checks only; no executable normal-init/observer validation."
+}

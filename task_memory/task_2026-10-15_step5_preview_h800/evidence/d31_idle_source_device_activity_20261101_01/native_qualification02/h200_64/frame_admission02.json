@@ -1,0 +1,10 @@
+{
+  "case": "h200_64",
+  "role": "PREFILL",
+  "run_id": "item2b_h20064_prefill_device_activity_20261101_02",
+  "observations": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/observations.csv",
+  "observation_sha256": "c8fe4c75bb526e4f22c5dff0880dfd34ed2834d5d1d3645f23039631ca5e4fd2",
+  "physical_cells": 72,
+  "joint_qualified_cells": 72,
+  "excluded_frames": []
+}

@@ -1,0 +1,7 @@
+WARNING 17:48:50 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/audit_candidate02.py", line 204, in <module>
+    main()
+  File "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/audit_candidate02.py", line 72, in main
+    assert all(digest(seed['path']) == seed['sha256'] == digest(seed['copy']) for seed in seeds)
+AssertionError

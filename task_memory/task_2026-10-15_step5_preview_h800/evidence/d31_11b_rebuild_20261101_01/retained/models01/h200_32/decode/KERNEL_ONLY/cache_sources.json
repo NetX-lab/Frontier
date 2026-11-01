@@ -1,0 +1,1622 @@
+[
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_1a959939.pkl",
+    "sha256": "b34901d1a7c8e5ecac8b55198a99da54f7d4252dea0031652f481fcffa428ae8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_1a959939.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_3c43cc6d.pkl",
+    "sha256": "68d688de574398cc2978dd8b6f9f241756232fc7ed2bc2443a575347fecee07e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_3c43cc6d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_424030a0.pkl",
+    "sha256": "b7104203c854a90260e5ecf638fc634d956a342fe87f2ff76e7ff5ed322722bd",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_424030a0.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_4d3b7f4f.pkl",
+    "sha256": "e2e5dbc29d16580cd7a1d8202f0ff3b3b7604bdb80ca07b9de8208841f959e81",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_4d3b7f4f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_5430eb0d.pkl",
+    "sha256": "001d4c92df3b09ce9e7ff9d81d13f4c2f6e13a761d7cade243d2bca4e957bfb4",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_5430eb0d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_68178874.pkl",
+    "sha256": "4d48c581ac1dc78345ab3a3b1b553925ef563acac03b8c4cf7f1bf4e97727b8c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_68178874.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_6fe9bbfe.pkl",
+    "sha256": "954d9d8155785f2442718e386bd7b9e1b4a3f0989a71e56b092cdfcbd8b471b7",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_6fe9bbfe.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_771bf260.pkl",
+    "sha256": "11d6bdaf527678b33d51a0915d267dacb1c53f9ceade4faafad750ce7f6f4eef",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_771bf260.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_92a155ef.pkl",
+    "sha256": "c63cacc4283f753b3aa5c216e003dc964f7eaf2a90929d1e41fb34c2dfd3cd62",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_92a155ef.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_93208184.pkl",
+    "sha256": "3ac30814e0a7ad22941b666c7553be82798a1a10618672e2f9d3f3940a416346",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_93208184.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_9ab1a39e.pkl",
+    "sha256": "a9e792e27b70d78ffadeddfd65fbcffa4454a5d8953e2a0facc7ca3060a21b88",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_9ab1a39e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_af05ae53.pkl",
+    "sha256": "f80f917e0c045d4e7a624fe6cd22cebcf215d34c87c215c70a529ec3e8de3c2e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_af05ae53.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_b50fffdd.pkl",
+    "sha256": "380d17c10646a6d3194ca9a17de9d556ec062ea00a653043f8f591c91271952c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_b50fffdd.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_b957b488.pkl",
+    "sha256": "7f569f23cd495f530a155e48b1384959088fbe4e022b162b0a104253757db46f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_b957b488.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_bd26988a.pkl",
+    "sha256": "5b90f44439b8ed1366ec0b54d58d9ca3fd214fe64aedf8a1d5dbc2ea53cff759",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_bd26988a.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_e844e802.pkl",
+    "sha256": "e0639a8b61b5a168344e5527d831db1107b169f87dea7355fbba81ce4e72ee3f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_e844e802.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_ef51ab0d.pkl",
+    "sha256": "e4adbb71788d6560fb1b19890f7fd9d2cdde89828b5461e0988e27cc7d1a69d2",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_ef51ab0d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_f8a7455d.pkl",
+    "sha256": "a691bf12bee9fb9dd54e00aa9ac468c7f4b33339066e0ae576a20bcbcbf215cc",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_f8a7455d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_12eece88.pkl",
+    "sha256": "17444f60f3c6010bec91f55634bf683dcadb2be6765daaab7ab0ef0b6dcfc39c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_12eece88.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_207fa20b.pkl",
+    "sha256": "6030b3a8add03cf652b1d8d6420111b6aeca79590dad8ad3844a1c62c3b54ea5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_207fa20b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_210846f8.pkl",
+    "sha256": "99fabe762423745afb83ae1059b04d75e797de819824c10dd62674b656070963",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_210846f8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_29a5eccb.pkl",
+    "sha256": "1146834c9786cbfb32f385f52d4a3cccbc74d38e17eeca8768aa052a2064e3c2",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_29a5eccb.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_2dbb2852.pkl",
+    "sha256": "37c4fc5ed5350fca72be77493f5f75f6d6350b4355cc2094384b23867f980c09",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_2dbb2852.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_4bbb63e6.pkl",
+    "sha256": "3ecde84a9832e379c3f255255316371c69e48865a43bf64452c083874e462c7a",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_4bbb63e6.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_62f664b7.pkl",
+    "sha256": "d8a5315281c69cefa06546ee95d26ce9ace87e52cb17f2bd6091a5c820fd3096",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_62f664b7.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_6634ff40.pkl",
+    "sha256": "15832d67623fe52a0ec41953bc9a17cbae6794b16e7c29780135c7bf4cf2d02b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_6634ff40.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_7bb93ab6.pkl",
+    "sha256": "55d2636066458a0397b7228bfdc45c3b2c0e3b13063a92fdc714a4db40415370",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_7bb93ab6.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_826e8d9c.pkl",
+    "sha256": "16b207ca9ed09eab1760a2b53476c01b8010b8fa6df279cb315abdd2c678e8a9",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_826e8d9c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_832257f1.pkl",
+    "sha256": "dc0c8db8134181f2e5eea9f156cadcfc609dd63a1d0461edc178498b11ec5844",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_832257f1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_8585db76.pkl",
+    "sha256": "2fa963365ea176eb6231ae9852989c75e8b1dcf983fd396f6c53dc83ed65b581",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_8585db76.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_962a5255.pkl",
+    "sha256": "9753bcbcd0bcbd00c83762c5c3f2655600d400c28c6d0697e865ffb01da7d99a",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_962a5255.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_a168034f.pkl",
+    "sha256": "53762359d8049d934c10730acae7b48ff19cb7657d6000847b86d7462aebd56e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_a168034f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_b80eb9da.pkl",
+    "sha256": "66f989eca40b1c2af4f54b1bffab437b79c12032999421aef415c327735711e7",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_b80eb9da.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_bb5980e8.pkl",
+    "sha256": "21f495d0eb84b62359887332f0263ccb2c6d6fbc4ba1995e51ac8f3a68069782",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_bb5980e8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_d0219794.pkl",
+    "sha256": "de2a6e6fac7a44a55bb34f174c483db90bbf40345601eaceb7c6e58d257e5680",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_d0219794.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_dcabf04d.pkl",
+    "sha256": "18f17969ad25a2ecf4a564adc424ea408ce5b73c2c88aa4f50a7cc0e23138f5f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_dcabf04d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_095a5c1e.pkl",
+    "sha256": "73cea5e83654b347334b35e268566160af053e36ce3ca8a8f9a349d4c884bb35",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_095a5c1e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_2be335fc.pkl",
+    "sha256": "ebc586476f40532e41f72acadad1d1ebe0af4d8758eccdd55a8ddaf3348921c0",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_2be335fc.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_32b34ebf.pkl",
+    "sha256": "60c91169f0a8995c66aee567d11ab1b07397a5e4124927e2b2671dd382e880ff",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_32b34ebf.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_32fbfbeb.pkl",
+    "sha256": "649ffd8b1aa6e59aa3450d9895d7732c300076e5bd0614aecab928951b82d142",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_32fbfbeb.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_58202b31.pkl",
+    "sha256": "5d870a8297b9cc27460f29ae2fa721e8219aec746056f36c1ef555f200154b06",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_58202b31.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_61b4bce0.pkl",
+    "sha256": "c260b03e854a7c20a6dfc6258d1aab4c54fa80087d6ba99984e2884b59bc2197",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_61b4bce0.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_647a7251.pkl",
+    "sha256": "7826a4eff9699e05d27826eb3740ae529c872835a58fccddf6b24dd894f4f8d1",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_647a7251.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_64a601bb.pkl",
+    "sha256": "e572be4e5d48ead2fd63f664816d5308997be9e9c9b35d1476e28962644e45d2",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_64a601bb.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_6e76dfde.pkl",
+    "sha256": "08325b45576a147b05e91f7da11e6c864ffe2cd480e8ca4da5aab1a2caf50337",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_6e76dfde.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_71319f75.pkl",
+    "sha256": "447328751d31c652b3ae194c730b072aad1c8831caa5c239d0aa394d89e61ce1",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_71319f75.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_899c6251.pkl",
+    "sha256": "d9e29cd6e66496bb89932d3b72152938e092b16174ece86a4582250383c5bb0c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_899c6251.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_a48d97e9.pkl",
+    "sha256": "b9bf68508d88180fc73ff1423568b8afb0882202efc73388ca428590153c8888",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_a48d97e9.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_aa64a7ef.pkl",
+    "sha256": "df250e63fd2248caa53cb06c62e28f4d21c077f2625d2e8c27de046f3392031d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_aa64a7ef.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_b9b41c16.pkl",
+    "sha256": "796067e369ee7de80ece20a5c03d5c4aaaf84e4df23f73b765ac30e0cf6f4d0a",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_b9b41c16.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_e47c9e57.pkl",
+    "sha256": "3b5d2faf925cc8cadde82514af5438e5aca761b6517085cf1735d423504fc5b7",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_e47c9e57.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_ea16d34b.pkl",
+    "sha256": "d4157a61dfb9915cee01c525d82d94a4335355e983173a428054db6a3d287359",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_ea16d34b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_eaeeb541.pkl",
+    "sha256": "1a0c5b4c368b3a2f0edf4c02fca600d07f1a3dedafc7e2d5a435f223bc5fd913",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_eaeeb541.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_ffedf357.pkl",
+    "sha256": "a821576ad2a488df825611dfcb05bee9836bf741962c372d526bca420d995f96",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_ffedf357.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_015235da.pkl",
+    "sha256": "997f7319c25c0c61eaa125928b5dfd3a482666ba73fdded112ccb947b6d892ff",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_015235da.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_06bb97ff.pkl",
+    "sha256": "5f9a7aed438ebe45272aa6f24228a06c4f5ad2cdd3e5ae8e1376b839e579f53f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_06bb97ff.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_0d2076bb.pkl",
+    "sha256": "338b4b4690018ebbef2413bd859d1b9a9eb5fce746c651a14282cf560c990f3b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_0d2076bb.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_18e38116.pkl",
+    "sha256": "f3104ccc8575def65097332c61cf4c9c84b9424f4c73cc3cb96687a0c187c9a0",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_18e38116.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_18e4f029.pkl",
+    "sha256": "55ec2a7d07068b1141cfc669002e6518df4132c50d932fe4e92cd335e18537b9",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_18e4f029.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_2a867542.pkl",
+    "sha256": "193ad6c3b31a7715c728f5492244f89ffbaff4697783126f70887342fff49e45",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_2a867542.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_2bca0e4c.pkl",
+    "sha256": "8e1f3570475002c8c1a88bcb8c56335b88683e00c0ab85ba5d3477b74bd3d830",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_2bca0e4c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_5108a54a.pkl",
+    "sha256": "26a040995acdea6b93f9dc61f67caead3dc33f95df53b513a3b30e837a134ddc",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_5108a54a.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_54be74df.pkl",
+    "sha256": "11cf04a9776586862334108821ea5c40bcddbd2f67ac94301b622b5beb64ff70",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_54be74df.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_60df96eb.pkl",
+    "sha256": "e62f4daf93d722a7f4cb18c4480e9db2e6805a5226c590dbbaa33f9dbeb9d934",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_60df96eb.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_6d9ae64a.pkl",
+    "sha256": "09d4393243f67124e1c9d650b725ade7b326e5d30e65fa2fd73af8d5bf1199fd",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_6d9ae64a.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_7e86a3de.pkl",
+    "sha256": "7d112936ed2ae29cd53c724053d797bd1eb9639483794d0ffd5cddd2eb96d814",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_7e86a3de.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_858965b5.pkl",
+    "sha256": "9ca847c59a505edc9fafd41fc492a4e361424618e1ca2d1df37bc9e66fa9d7d2",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_858965b5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_980bebb8.pkl",
+    "sha256": "765aaf969497073ccc76b3e3353040e947c1b75d98c958cfb4478a00b6986074",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_980bebb8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_99c687d1.pkl",
+    "sha256": "960a061c76539d8ec7766cad1d75c3e41c951e87dae203f1a382637746666202",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_99c687d1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_c890e86a.pkl",
+    "sha256": "49079922894039bd02723a7bad707fd523516a0510dab8d9d1867ef293c0369f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_c890e86a.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_e9beae66.pkl",
+    "sha256": "ab18c32e2a24b23d8b9ce1441296f35e18ebb8d5913697943a73eb3ddad094e3",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_e9beae66.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_fce98b0b.pkl",
+    "sha256": "cc616b64126bddee2e4bd2e4572acaa1f1a376cd9af34bf637774a1dd70e4c69",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_fce98b0b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_11dc00fa.pkl",
+    "sha256": "edf7b90bdc6532ea969d297f375d63dc9d6850abcc82c73dd5f23059b654e619",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_11dc00fa.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_3f5f2a7f.pkl",
+    "sha256": "2bbce6c37d41547e69824b44bc0be0808faaec5e2182050613fd1f54f528492d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_3f5f2a7f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_4a6e3a61.pkl",
+    "sha256": "c6ed0ee1f31387824f2519f4bd99ee1f5de23985c6e723c9533b96bc100ca08c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_4a6e3a61.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_58000e40.pkl",
+    "sha256": "4cf370188cd6df5475478baf92b614b7e9e8b56c0e7df2d4f6c832f60e1ecbc1",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_58000e40.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_5adc0c0b.pkl",
+    "sha256": "8cdf2b696648dc187ad82fc592aa1b595d7bf2c0af0dfb3ffad3f3715d083651",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_5adc0c0b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_78975310.pkl",
+    "sha256": "5265488b091fa13965b1d80989db989eb3a2e2ca7f0d0b1c2d729bcf11d31cd3",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_78975310.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_9098bf88.pkl",
+    "sha256": "ac6173f5a9e983472bc9f4e1eb521d947725f3e4e9364faae01208c5b4c935f5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_9098bf88.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_be7e232b.pkl",
+    "sha256": "9e9975aaf73a90cf2c47d63362a4190251cfc4ea8f4c8af7f8600f61a4eb0db0",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_be7e232b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_ca4117a9.pkl",
+    "sha256": "0e0a22b9b0f857bda538cae46a5791f948b8cd2c95b46581f2bfc2f900186728",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_ca4117a9.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_cb22ec46.pkl",
+    "sha256": "595bfdbcde5be1cf8d19712f8eb103975d1d904663284ab81d4e7fd50ce9c817",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_cb22ec46.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_cf87fec5.pkl",
+    "sha256": "261d96cc47fd74b1b3e5c4fda2d754f5cf911697b7699a5afc137ad5d8c90223",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_cf87fec5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_d76470c0.pkl",
+    "sha256": "f06fd4c162c04b07e393aa4686bce1c4f3e579db80ff15e6b91a9a65324723d3",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_d76470c0.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_db20f4e5.pkl",
+    "sha256": "51a0cb4c23fd15980574ff7092dba9075c5509b47ff7a8ab526944c2edae84b5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_db20f4e5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_dbee4dc8.pkl",
+    "sha256": "cebfc73c92b995c2656a7bc04e0414aa7dcf9b776d99dc90f7cd72d698d56a04",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_dbee4dc8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_dcfa01fd.pkl",
+    "sha256": "df7e9b9c178f5c27cce16f69fe4374c64143f61ed697d377af42617f9791d03c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_dcfa01fd.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_de00da9e.pkl",
+    "sha256": "4c958addda96707930a716d0a97175fd00be334cabedd641d72d566e21de1d08",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_de00da9e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_e5f3d1da.pkl",
+    "sha256": "4cb352cb483aa670fcc68376ec3a3dd00ac21ec5b58dcf60992fef499d2d6f84",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_e5f3d1da.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_f1b5113f.pkl",
+    "sha256": "24d0e0c7c0e5e384c7dafdcb594607a8466c1d237b25badd928e3b6f2c209a1b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_f1b5113f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_14e54a1c.pkl",
+    "sha256": "2cfe65612cefe2cb4a7b59a7db3413e01bb1e4eef0c485ef216761afc6c9511b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_14e54a1c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_2c114a65.pkl",
+    "sha256": "8de26f6351f0234d9e7599ec59dbe5c31251f9fad6b398728204981f75996d70",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_2c114a65.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_35294b97.pkl",
+    "sha256": "0cc1001a98fd0bce8c6d958861f12196c10f95577bef837258ffd28663b27d98",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_35294b97.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_4bcb55b4.pkl",
+    "sha256": "10e8202ab6f2bcbfce2b1f37053dd38cee184730b648ec3539bfde951807db13",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_4bcb55b4.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_535a6e86.pkl",
+    "sha256": "b77c4b8f1b27c1f989f606bc4af4a6f58a67655ea727a6103e0e23687ffd7ab8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_535a6e86.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_5b7dbca8.pkl",
+    "sha256": "5aa4319deea937afd2e36ad87d8f44d2417d1ca92de26f48205be7ef0056cd5f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_5b7dbca8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_7b63e17c.pkl",
+    "sha256": "91b879afb02a389e3cad6b3f108dd28a796479188863d17f6cdd30cc69c20a5e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_7b63e17c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_7de5bc34.pkl",
+    "sha256": "a707c1237fea228b02f231b36dd09c4cf0caa87e9c8236693750042ee83f6033",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_7de5bc34.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_8ffbd38f.pkl",
+    "sha256": "f09d3cc42e6eaab072e6d570c0c47327a2a1407236672fc7437d68c2d348de79",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_8ffbd38f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_91fbfd03.pkl",
+    "sha256": "debe142354df8df8fd79c6752a950bff0ec7563d3caba16d9c337efa741b352e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_91fbfd03.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_970e1915.pkl",
+    "sha256": "2b0436b4bb16d1a9333d8452c823e948392703a0c31159e849748af5619cac5e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_970e1915.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_97660242.pkl",
+    "sha256": "affa29b06eeb9d24e5e8d1d04c5091dd40cc7f6a58d3b6b63421c71342b1c714",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_97660242.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_9a4c7712.pkl",
+    "sha256": "d0bb7912db55bd60dc05ba19f389a728d32c97f68ab980012531dd0d4c5d5e73",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_9a4c7712.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_9c0910e3.pkl",
+    "sha256": "0b5162887c9da0e14611e3244ffaf5081b8210ed3c546d3b21876ad05e0560b5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_9c0910e3.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_b038167d.pkl",
+    "sha256": "c73339f8b1ddff63dbfae9f592001a99260a3a78a456cd2d7109c2f989762985",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_b038167d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_c248771e.pkl",
+    "sha256": "e9ce431f2560750e05ff1ef5bac14663aa705b2eb2bb79e9f3731ce80af13847",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_c248771e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_cf69af9c.pkl",
+    "sha256": "2cb57c2029785f015d8688af4b1414d0f760f1bdc80a0841774f621bc7f5afbf",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_cf69af9c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_d249b1a8.pkl",
+    "sha256": "ebaa0351f3499f31e1ac30a3c78a1c97aea9dff98bdbfe4b30de97f8699cf223",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_d249b1a8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_132bd629.pkl",
+    "sha256": "07005aea8557c0c0ad49582fba29099447754d99a20384e256f3dcd5017adc0d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_132bd629.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_1717dea5.pkl",
+    "sha256": "65fd5d75a8ff6f590baff80ac32dae2d10a093a7ffa8636b17184ef635d0bf93",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_1717dea5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_484a4a67.pkl",
+    "sha256": "3da041f715f77570a238d9396a33874981925f3e49050baf3a087787b512d59b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_484a4a67.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_50745cc7.pkl",
+    "sha256": "dbd6f18de7ac2f71b5f2882fb4c97cb883506785487f3601aef7fc042fda3d29",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_50745cc7.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_6243ce18.pkl",
+    "sha256": "db9c5581b7b6a9bf23949f32e0de9fbdfadd7dc0bb6cf6f3e2c4f153ab4780cc",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_6243ce18.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_668628e4.pkl",
+    "sha256": "dd4c194cd251cabf27f52199b2b440cd9f894920ebd9fc2e776bc6f4f76153ef",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_668628e4.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_c5139574.pkl",
+    "sha256": "f3c3112b7b941976085017d1b313bb97c6442d2579ac64436111ce971b467b67",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_c5139574.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_cc9b8af1.pkl",
+    "sha256": "e36abd7fc8753dbce61aa8d53cdb6c07c95b167f2cc64af07c01b0011c9f37ad",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_cc9b8af1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_d2184379.pkl",
+    "sha256": "60f98d1b0d93c3011644e2286d19f2d314cbe6499ed9cf76263db44e2ab043e8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_d2184379.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_00cbfbf1.pkl",
+    "sha256": "876f15e0ffcddcbffb5c93e6f4bd96bd4d22758f51cd268e5bf310932841fbc9",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_00cbfbf1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_059d4141.pkl",
+    "sha256": "bd7fcb6652661787986e7f6e05dfc14e7a6c1c18af4ec6d9b5638d8f283bc017",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_059d4141.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_2ccff586.pkl",
+    "sha256": "39f4e7362aa1034c68cdcc5a7e0ed8c46e75933189bf554ea2569c0a28e298c5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_2ccff586.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_475e786e.pkl",
+    "sha256": "1716d6a36b4bd634c6ede17bb337dddb81683ef6e1fd1ddfbb8f3238addf4a7b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_475e786e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_59c823c6.pkl",
+    "sha256": "b4d932ed0ac0742328dffcf25e9edda85d8f72079ac35382704fa5ea8da75736",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_59c823c6.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_6d5c3b75.pkl",
+    "sha256": "28a1fdb4a0074a90a230ed9066dbc9695f59fdc765ec2cb66d6efa5bc7833d3e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_6d5c3b75.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_9756f67b.pkl",
+    "sha256": "97a51bdca2702726d57a8367d3af59f354bee9fa9dd5bcc3d9305a3183e366db",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_9756f67b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_a55496e9.pkl",
+    "sha256": "881bfec4b6b4b43626bbb2d1b0fbce61be85960c62d0ca92e5525eae6a5dad57",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_a55496e9.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_b0907496.pkl",
+    "sha256": "09ff47b33110ae5fb3d9d95d27f16a8d53fc253413afa5a48f8c4bde88b4c2ec",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_b0907496.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_0173b53e.pkl",
+    "sha256": "213d35ee2cef6e04205dd9531c072d4e21342d7e307f9fd2471166c8884533d5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_0173b53e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_0354951d.pkl",
+    "sha256": "71f6ef99747dc4fb760a81c9c76e033d6d1d2f1c2b3a75ab289a2f60fd0383f8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_0354951d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_04097360.pkl",
+    "sha256": "ad41749c6fa5c76d4628547e411a1ba7d705f2d50d793092b704f4c01c677a3f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_04097360.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_07cb6fd3.pkl",
+    "sha256": "4d44169e1715433343741830092f6d1e45d63b1c27424bb3705e4ea500d9bb4f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_07cb6fd3.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_0dd69e29.pkl",
+    "sha256": "6b35df612ee203b1369047fa701f6c31eaaccb5e5f29448648e106c60b72b853",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_0dd69e29.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_0e0a3650.pkl",
+    "sha256": "f116b4e13c9f091b8f68a9002fd0aaab8562ce79f0fbb09a9fa2c47febb5c081",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_0e0a3650.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_203d316b.pkl",
+    "sha256": "f5486c897078a8412cf91bbb082912bc1197d7a6f3e52833840d7c2bcbcc3658",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_203d316b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_2b93a4ea.pkl",
+    "sha256": "f9d8f9056469da6461ad45158288cddd6bf5561a09d5fa214993738083fb3782",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_2b93a4ea.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_2bc4afee.pkl",
+    "sha256": "2ed60d290a4db92e28e85978efcc6b4f181e43f7d1269e328626782d61dce842",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_2bc4afee.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_31b1c5de.pkl",
+    "sha256": "3c0a2193a43b81a0de9e79fd76c0d772a3200c9f23df4a97534270e23acc885b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_31b1c5de.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_3313d0db.pkl",
+    "sha256": "ff44b42b232098f11a18729fe32647c1ae62fb2bd834c82162eae4a7c4f36784",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_3313d0db.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_34068bf6.pkl",
+    "sha256": "d01852bd13ac75a13c6d19243567ac642d09ecfccdb0fa49085098de188da6d5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_34068bf6.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_395859e9.pkl",
+    "sha256": "c6d9994131c650014ce0ea7f2b2592d460ff1491d3686516f56869d41e359d88",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_395859e9.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_3db24ad2.pkl",
+    "sha256": "8f7e5c37ddb9b8f9fd9800d787e2c00969ffd3eaf8399f8a15cbfc88d53abdfc",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_3db24ad2.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_3f8aefd5.pkl",
+    "sha256": "812cbdb42cfd2755a1ef7fa3834c8fe0d540069a50065e987f553044bcced44d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_3f8aefd5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_451742ba.pkl",
+    "sha256": "f2b8a9b337bef86e03c60437f8126d47a293f598df556aa0caae1a03bb54cbf8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_451742ba.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_4760aa74.pkl",
+    "sha256": "35c2d4c60b65f3505af722b3f60127c2962e09886b6bd64147ca7f993d3d495a",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_4760aa74.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_4abdb5da.pkl",
+    "sha256": "03867d8ffca152d0dad5409050117ca7793de40064f2e2437d3b1beb6ebf9ec7",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_4abdb5da.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_5571b86e.pkl",
+    "sha256": "6799843e17a167b38ba829ffaac52e937c0287d621a26902a003d722d972ef77",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_5571b86e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_58830b19.pkl",
+    "sha256": "5113b9d62556c8a03b891273e308b95cc1e6de141d5b5bf9c15b07974c21aad8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_58830b19.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_5badafd8.pkl",
+    "sha256": "3797b2c99c3c8a570fb90625f1ac6e5b289cc2a746a5357659e84794d0285db0",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_5badafd8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_60e4969c.pkl",
+    "sha256": "b3f9863eaef21c7c748b05dea062b1fd9e0419ad062003f0a73a14c72ecee75a",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_60e4969c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_6131a768.pkl",
+    "sha256": "5464c17c61b6626105ce88e2a901e6def7aaed4f45a7d5f813d9ac5e8fa991f5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_6131a768.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_61c6cbbb.pkl",
+    "sha256": "d43f6f7ab8d92adc3f153383e364be6e56da1da16aa2e6e1dc8f3699d883fa2d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_61c6cbbb.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_62fe4406.pkl",
+    "sha256": "5ea83645fc3565c2e25aa06d55bc1c1ae001a960664f38e8025e707208c8b6e2",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_62fe4406.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_643f627f.pkl",
+    "sha256": "2587a71bce305c69f48ec596eba97af1188c2108b1260dcaa1f59f76d3953d93",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_643f627f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_6586641c.pkl",
+    "sha256": "fd09e4d5d37f6d78cf5647a76255e59b28476554c391c25982d0034e333ec2aa",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_6586641c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_66c93d79.pkl",
+    "sha256": "a9ddbbc3b8e2017df5323c37ab3b5658a3e7168a039269cc80358de4cfaddc56",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_66c93d79.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_6f12389e.pkl",
+    "sha256": "1ca9b2fb93bedc0d42758973d0a641776fb56b70c8c5e4d26777a265b179a446",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_6f12389e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_84ede858.pkl",
+    "sha256": "5049a7166020479aacf41dd13fed8a0bcb525deb833f5ecd821bb50aa14f5daa",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_84ede858.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_8822f8da.pkl",
+    "sha256": "a3245802373ab7af9e45d73f728be86b69be83d7cf3c33fca93be7857ca65032",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_8822f8da.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_8ad286f6.pkl",
+    "sha256": "825de324e5f1953f74d2793eb9d5a8229a1ab0291eb35fd7855e725ba10691d2",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_8ad286f6.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_9248e28c.pkl",
+    "sha256": "9a38fa6bfef75b7fac03906cc08c19b658a16db1ffb1aa2bb3157a9315eedfaf",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_9248e28c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_96c5013f.pkl",
+    "sha256": "f77c2377e0c32199fdc26fdd289c07f4366f5964b0ca4e0c31eaaa4cd9df891c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_96c5013f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_9d8461e1.pkl",
+    "sha256": "3141df5507d16ae796baf053b299813a6df045fca5c9b54a788bf97bcc7aea3c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_9d8461e1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_a0e1cade.pkl",
+    "sha256": "e0ed68e027c4bfcb9485e64171e15ab54e9f46f11360544600b6b6caa9d5fc08",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_a0e1cade.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_a26f5fd8.pkl",
+    "sha256": "2180843d1bce42790e3775a1433a1f70382d06af21ccf6c058917eedf90d289e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_a26f5fd8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_a2d63151.pkl",
+    "sha256": "15a8a3ad4b9ada70fa8a4e8e50ffd8293a188adc54ed4bb38add0cb48bd42cf9",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_a2d63151.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_a46aa623.pkl",
+    "sha256": "8992ad5711134fdca1f397c33526585f636140ce76da13537f741a0f308cec58",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_a46aa623.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_a9c5157c.pkl",
+    "sha256": "943779aefaa1f6ea8ec18d3dde42416c34ba63aa4e792f5de48ce9516eb3bce1",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_a9c5157c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_acfa95b5.pkl",
+    "sha256": "5e9591c0c83258cef038c5daa05fae0c7c3423728df1e54a50512ae38f2c1804",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_acfa95b5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_afede3dd.pkl",
+    "sha256": "8f20b9cf315925e0931137f0eea05b46370f20732e8152c3e1c9614d253c622e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_afede3dd.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_b9c471ff.pkl",
+    "sha256": "589ada43ea32295c352a26fa0a71515b4d2d232877bee658ffecb51b8452a502",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_b9c471ff.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_bd6c6702.pkl",
+    "sha256": "4ba3a5824e3bf081b791802f598b7872becba10db384bf57b7c67983c6854269",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_bd6c6702.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_c332bc35.pkl",
+    "sha256": "5487ae3ac8183d40aeb8af8813db0d2aaec8c02bc7628c87c1460e01abc77fbd",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_c332bc35.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_cb568021.pkl",
+    "sha256": "a7fb4087dfea738ced7ca7f483c50f7ddf4e8af93ef450f60b8b914343cb2663",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_cb568021.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_d0fba098.pkl",
+    "sha256": "24d8dedf474b3960c21ef9936be662acd918cf0c7894cf89869c303454a21f6b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_d0fba098.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_df4a1bc1.pkl",
+    "sha256": "aab6d604412823546e3926addc2fbb53974ff38ef305c39655aa02527b40f16a",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_df4a1bc1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_ef94bbdd.pkl",
+    "sha256": "c8e2b3c0fddc20ee9bb2c3da53667b0036035216832e05f9b4af071be0e82200",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_ef94bbdd.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_f0845d14.pkl",
+    "sha256": "2f2c27f89ae6e0e8ee4801d3f8e7253b94f08b4a0054407340388001c70a2454",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_f0845d14.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_f3c40e86.pkl",
+    "sha256": "0c0d1e0c0fbf8aa0d68dab4f814f8e6c1b6171dd879d966c98b4fef73d976799",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_f3c40e86.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_f3ec73e0.pkl",
+    "sha256": "42adf1aab7f6d0c82aa11b4cb2d84e29baa03cde75050f08b78b6e01ccaf487d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_f3ec73e0.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_f8905cd2.pkl",
+    "sha256": "f2eaa2c4c0c4cc1dae3afbf660053e7b89a8bef64aa2f68b0855480dc8551a2d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_f8905cd2.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_fffdfdca.pkl",
+    "sha256": "b923fc370229775edcb6e021d56cbd462e99542b94240278d231f5844997c128",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_fffdfdca.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_02845ce9.pkl",
+    "sha256": "fdab5009e5f808f5c0d59ea9d1ae052e18a1692ff5db432d1a14f158fce0f90c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_02845ce9.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_02a0c58f.pkl",
+    "sha256": "b501636a50d5006abbae63015d44ce2b86e71c491c1a34ef1f1f8aac7c4b349b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_02a0c58f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_067123d5.pkl",
+    "sha256": "7941fb1503f9ed55b29cbb6a5459a9ee342c7f33d9de7cbbc6092ed7c57b105f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_067123d5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_137a98fa.pkl",
+    "sha256": "8a55bf51b3550481e53aa5d8d5ffb1da5a25e8c80f700589437e3472efd7cf88",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_137a98fa.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_15333729.pkl",
+    "sha256": "073d277db73a15e721016df1474843d336b863b28177ef38249713baf227cc06",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_15333729.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_29ce6437.pkl",
+    "sha256": "f9ccc65f85832a8f05e6b3d29719455067afd60ae17106e1fa71abf5136848d7",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_29ce6437.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_33bcd989.pkl",
+    "sha256": "5e2bce016fd8c80ebd29246ff288b3ca0cd9d12cd523e615d10801ff312f970c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_33bcd989.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_3afe2306.pkl",
+    "sha256": "eca731a996221a4bb0e398efbb7b55754cee5331fb2b5146a7733e1f788f6dae",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_3afe2306.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_3f6d8fd7.pkl",
+    "sha256": "6d60e06fde95d4eb9228bfd2abe6f534610f29a78d73a389912ba1138a0084ae",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_3f6d8fd7.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_410d1da8.pkl",
+    "sha256": "98125d6673f4ef3ca36de7db6ae2a87a653e342afed7fddc0f276d2652aea9ef",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_410d1da8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_41fe9302.pkl",
+    "sha256": "694115600df2eb4dd3090c43dbd9ff0290f6fabae1268c3bae9778025ea47a7d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_41fe9302.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_430a642b.pkl",
+    "sha256": "b98a7f117386f62ca4b384776a929d1bc614d66325ebaee387a91a91cccfd1f2",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_430a642b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_438a51f2.pkl",
+    "sha256": "dbf925673d10839a1c0a00962488eb81a5bf73ad5c1e0d8082e56d1aa3d5a919",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_438a51f2.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_49e69a41.pkl",
+    "sha256": "d2e01182c268d50aae701ead382303e2795819e4c350e7f31133cae10e56fd5f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_49e69a41.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_4ea92333.pkl",
+    "sha256": "348076086dc4e7f2173861a34fd4aa674f30329651ee3fd2e2dfc135838eab2d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_4ea92333.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_4fb5acbc.pkl",
+    "sha256": "85e658fee452e229261b2dae754a2afc9ce3cdbfba9b2938dce3b08252cf709b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_4fb5acbc.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_71b7c060.pkl",
+    "sha256": "ca3b8d5c6b055281851e48118e671f0d537cbab13dcbec71c27af8477e3f11a5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_71b7c060.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_75c6c6f0.pkl",
+    "sha256": "b2abf227b42c262121040686f43ae113de9365eaa0ff7fed0b57a7279515a7a0",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_75c6c6f0.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_7746ed6f.pkl",
+    "sha256": "4c63a6a156ff1086e1396d42cddc9c7a1850b5feff94caf79f40706a123e55ed",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_7746ed6f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_7d687dcc.pkl",
+    "sha256": "504fc4f523ce7939ef1980bf9e5fc47f1b284b7d5c2117bb1a9ee0f5509e42a0",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_7d687dcc.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_7ef3c6c7.pkl",
+    "sha256": "76362fd0f63dead9c524f025932a63bc3b29aa32cbc2283d45e63bd2f23fbb1d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_7ef3c6c7.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_8051c078.pkl",
+    "sha256": "6f7e702fc774227c2ebdc8738da3b07d3a35896a2df0629aacc189cd863c0fa6",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_8051c078.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_80a7e77f.pkl",
+    "sha256": "f0f7bcb02ec397ad5676a35ec6333254ad60e9f694b5ba26c6bf40a5fd2c42d8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_80a7e77f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_85b0244b.pkl",
+    "sha256": "a6ec3f2d71b08a440af8f894866f34f250fe6a3824861d8b26e30a404388efdc",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_85b0244b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_8821ea55.pkl",
+    "sha256": "542ff69a7d69e8079f126b853519cb011b2df63aeca9c7e543fc3d56f98de166",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_8821ea55.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_897b6607.pkl",
+    "sha256": "a76b20b9aa2e8e8934d7d169310f7668ad98e44a365e444dab2fe26ed287c12e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_897b6607.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_8ac90e05.pkl",
+    "sha256": "fda295ab76ddc94dc7d4388a13ad706e7c953dd1da43365ef74bbab8d9e5654c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_8ac90e05.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_8fcda12f.pkl",
+    "sha256": "cdfcd68d441e9738f3981f2a6cb4c1ff13f5a34296a32a81d808ed5164840d33",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_8fcda12f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_914c1cb9.pkl",
+    "sha256": "0487416dfc38400f21e90839e7c9b6bffc5c369d767468675a1a775d5b9a8fc6",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_914c1cb9.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_985f9f86.pkl",
+    "sha256": "d24d52809ddf8d6bb6e11ac5359cbf2b70fc9297923d624b3be69ccbd6f6bac2",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_985f9f86.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_989216a8.pkl",
+    "sha256": "4a8f4a089d3e9f03524baedf8b9a649fcafd5efe27ed97bd154c1492158f1583",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_989216a8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_990554c1.pkl",
+    "sha256": "f78cf7e5db931f8d89153a492feac1ba10587c151cbd1cb63b251dedb08d2a40",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_990554c1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_9aefbe8f.pkl",
+    "sha256": "455d484be3d6469a1b5e18d39d49bbd2344551722f8ffe5aa38b4fd7c7bf2f67",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_9aefbe8f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_a38f9dc2.pkl",
+    "sha256": "753718f3015816b454fb1dd92ae62cd5c8d28c6a41aaaa2675c0c06e6e9ad2aa",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_a38f9dc2.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_a78f0d86.pkl",
+    "sha256": "2f51f0b408b6a14c3111a801ed2235bd3b2cb1fbed6971ef78ab4225d6e9fa2a",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_a78f0d86.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_af97b089.pkl",
+    "sha256": "b3316a6d2dd2a32bfe6825aa5b400c7ad2ea9d02860df2f17dcdedc4d7fafd07",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_af97b089.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_b0f0d883.pkl",
+    "sha256": "f5c799bcd01a672a38b0b315a24d64b7df892d6668937ac0f96595c926c64d18",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_b0f0d883.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_b6b0f5de.pkl",
+    "sha256": "bfa4efe17504d753986d1c310c5a3e343a3326b37466387b36675a0d04f7cb39",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_b6b0f5de.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_ba0194e2.pkl",
+    "sha256": "d4b20fd00a2fc1765d01db48bef24d56feb2fc7822555a7c6bd0aa96ffa61197",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_ba0194e2.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_baed3282.pkl",
+    "sha256": "8e6335c304a793254631cc08a844cf02b9e8de89e31a6d3c93e42be6a9ad5ecb",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_baed3282.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_bbf9aa6c.pkl",
+    "sha256": "5e59d900ae13f7c3c3dc200162d355b0b0e6a02f1745afb7604d843ea5b5c48c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_bbf9aa6c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_c57fcfe6.pkl",
+    "sha256": "8e803f2ad6b3addf7369bd1b9b33ee972c58aaf839f0dfdbee7542d3898b20c6",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_c57fcfe6.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_c58bcba1.pkl",
+    "sha256": "0ea7463d66838be081cd19bbf6c6a61db26f159ce6f33881ccf959bdcca2c767",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_c58bcba1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_c6ccf37d.pkl",
+    "sha256": "9e4d357947a796ca0590581b4b325280ed432f56eac2be52abf6f3e69100bbc0",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_c6ccf37d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_cc0bec63.pkl",
+    "sha256": "f3c54f8dece5f64e13cfd25c63e0a373a1070443bf79771a0447786dc08243ef",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_cc0bec63.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_d58443b5.pkl",
+    "sha256": "1ba62a3cb639b1f69e99bcc9592511bde8efa8789f49cdd570cb906bb3be156c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_d58443b5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_d8c47e72.pkl",
+    "sha256": "2fe6f7979d5cc97310c3962bd9fd38bd3df797dc5c10f312e4e9983415b111e6",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_d8c47e72.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_de2e7d7f.pkl",
+    "sha256": "0362340cbe7015d32c754faca6136a197a3b71e8fd8a044937f7ae71b81b5a67",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_de2e7d7f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_df1aa36d.pkl",
+    "sha256": "f0b69d7b8769ab1b4b39752cb6adb8f30fad82d46910c5170bb9657d0aa33955",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_df1aa36d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_e8ed5cef.pkl",
+    "sha256": "e4cfe7d34f8afdef15d94b8b4bc95860ff84983cbd83adbe6d23caef36988834",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_e8ed5cef.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_e9b8d78c.pkl",
+    "sha256": "3ca96e0e154990b815a42ba1e24c29c6023d87f5f7e95f70def5c67cb4c11610",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_e9b8d78c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_f2633cb3.pkl",
+    "sha256": "37580ec973d7c00dc35f47b15f641641e6e2b1f4b31ffea57102b281d7f5b270",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_f2633cb3.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_f3228d24.pkl",
+    "sha256": "d9bf956c57ccd3f8203cfe10d82b89ce5d1d8348f60dff1255a18a4cafbf9d27",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_f3228d24.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_fa4b554f.pkl",
+    "sha256": "a2b60e6f13f8cfa27440b271f4a4603601195ba9cbba20d3004214ee9ecfd2f9",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_linear_kernel_count_fa4b554f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_1eef7321.pkl",
+    "sha256": "70feab43a507af4c7ae4750a858c5c7291890926dd77a4ede635568c52c02171",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_1eef7321.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_1f66295c.pkl",
+    "sha256": "1671b57faca35f5f2106af6e493f862030a34ce1c54a73e5bea3a5bf0934621d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_1f66295c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_3119d0da.pkl",
+    "sha256": "8f1a7c5d330f2a5d7d579666402ce010bbce384addbf21fb8e702e07fa722969",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_3119d0da.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_33571bd3.pkl",
+    "sha256": "e0700b9d8d51795ba3b8455604add423f4e5f9248c764e5f6faee5c4aaa79966",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_33571bd3.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_3bba0e27.pkl",
+    "sha256": "0227b74c229e7706af716d577a25bafc3e270b81bace53cd837bca037bec6c15",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_3bba0e27.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_4311a514.pkl",
+    "sha256": "944142772cb11f54004bae304985925fe06372e72fefeeb4ea8f09a184ccfadc",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_4311a514.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_7750f39b.pkl",
+    "sha256": "ab7567d9c8fa9d924a29252b01f8040ca7c71d7048d5a71a37aaa4e08e5631ee",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_7750f39b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_7f011711.pkl",
+    "sha256": "86e30c1b9217a2064bd31662f397efdde70288895d72f7165cda07b8f9d68258",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_7f011711.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_862aea84.pkl",
+    "sha256": "912a1e32dc6d2b73e20547018666b577603ed073ee02cba986156de5fe25522f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_862aea84.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_95da5485.pkl",
+    "sha256": "e248d07c5ae5e5b2462e8c27038d3a3ba6262342300a1234ceaae1ee2b510fce",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_95da5485.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_976e2267.pkl",
+    "sha256": "86e8abc94a0444da849dd9ac935f7b2fd67e37058be9aec0ebaf47b3a910a4f8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_976e2267.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_9c5dc092.pkl",
+    "sha256": "2b2afacd6235d6664813b28ab77617d14f4f8ca841485b38fef3b706d836e30c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_9c5dc092.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_9fb126dc.pkl",
+    "sha256": "2739dd5a076739da75e206d5ca50c947c1368eeaac8229906f97e4920984b2c2",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_9fb126dc.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_ae388671.pkl",
+    "sha256": "a5e4f12b4042ca4fa6ec6ef3cf2710c4042712ac83c0ad55607be5f88b85a1d8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_ae388671.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_be441989.pkl",
+    "sha256": "170568b82fc587c720329c963fb61118f9a5ea9e57038b89fd03d646ad95be87",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_be441989.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_c581423c.pkl",
+    "sha256": "a91757df21e5ab84c6aae678458c16b3a80bd09e04c6cd0e3782361638cb5f16",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_c581423c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_cc78f00d.pkl",
+    "sha256": "68a7635ecdc2021825e31d41828e7f4115af593918481a5e05ec829f96f50bf7",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_cc78f00d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_ed3187a5.pkl",
+    "sha256": "8ac065c7eaf1a01156e942a67dde53f4a21517c8194a740ed1e772367a59c2ea",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_ed3187a5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_07d7485b.pkl",
+    "sha256": "130b669ef8558e45156cc280c7d7acdaa6461c937f84287074a9816d510fb663",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_07d7485b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_2366c667.pkl",
+    "sha256": "c04176ac73f46e4a241e02ab8d99bcb6dd4df6d8fc898e5e977f4bce25a91656",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_2366c667.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_31e850e1.pkl",
+    "sha256": "4b129c3860fed65183517b4f31aa0f15d98ba128c71e1b1dbad3866ff9ca52d8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_31e850e1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_4fb3b810.pkl",
+    "sha256": "89d267e3653f6a8ed40f53c572cf78c76e2d368b844c9a1cd13c937f0de8f96f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_4fb3b810.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_54e541f6.pkl",
+    "sha256": "ceaacc70459aafbd958b916818604275de31404c01d95b1bfec41cb3b78026d9",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_54e541f6.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_64c39a56.pkl",
+    "sha256": "6d34fbadd936c5b6c24b2949abcaed9506f59cca0e93388a7b77558570d1ceac",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_64c39a56.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_712c1839.pkl",
+    "sha256": "8dd578240db1b882520da50e2cc23e1816458edc9553501ccf2d4716ac1a29ec",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_712c1839.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_75a42ae2.pkl",
+    "sha256": "8dc5cedd9485c960c86f7faf4e19309db4ff85caae2f1eb25bfce7aca0f5a01f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_75a42ae2.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_86e1bb71.pkl",
+    "sha256": "463529a42c31befe5cf8c2387c9a3341a72343ed66c3d88bdda466f7850b821b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_86e1bb71.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_8b102003.pkl",
+    "sha256": "b5db0997034706b633a13bb94ae307f090e448b78520523f57b46ab1ff0cdfd4",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_8b102003.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_b03d3791.pkl",
+    "sha256": "2660e00ebd08041d06f928d533da4f4a2dac3d8569e7629602260fc70d3a4638",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_b03d3791.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_c400bc4c.pkl",
+    "sha256": "6594e1254733e849e410239945baf8080ff3fda1de4feaefa5262c9cfd157fae",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_c400bc4c.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_cd63d401.pkl",
+    "sha256": "09d06a128e8b61ebd667470c8231098049395f9ac40110faa9880a6b8d2b0e86",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_cd63d401.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_d87f04da.pkl",
+    "sha256": "ae459082e258b17ab75fcdf21236b2f81aae31c52cfb6fcaff5a688a1e37d08a",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_d87f04da.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_db742f40.pkl",
+    "sha256": "2d38f763fa00f4a842eae152a9f8c9b2f677ee0453d6169b562701e4389058b9",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_db742f40.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_e858476d.pkl",
+    "sha256": "467f06977ddfad7b783321c211f8551e11c5ab277a2d07b20fe73e3f24b2bb42",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_e858476d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_e971e776.pkl",
+    "sha256": "b290a58b097601180beccf8089d2fac9930034dff280c4b1772044e7bd0f1797",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_e971e776.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_f3be2a16.pkl",
+    "sha256": "5f8e169f1bede34b58733ae753e777b4adbdf29bff98424b3cc139b37d3aa7ea",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_gating_routing_topk_kernel_count_f3be2a16.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_0830b1d1.pkl",
+    "sha256": "02a8fef9c7c9854180b3aec5b723be3cdd3cfb24e33075e832e333b7a7ef9d5b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_0830b1d1.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_2204a9ed.pkl",
+    "sha256": "5c4ebb2c63b7c740daa25271aa2094d69e539fbb0280200bd9d73247e6ec816a",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_2204a9ed.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_26d17701.pkl",
+    "sha256": "419bc8fb45c34c6bb6aa5a49373625708701da3f31b3235893ebcc26ce93345a",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_26d17701.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_33747046.pkl",
+    "sha256": "d71b3942aebba7b9273d8ba4c775508a46e2cb99e74e69846d65a66d45a1c12d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_33747046.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_3f4851de.pkl",
+    "sha256": "0c99b1f0ae38feb039e0f16f7d02448d1be6151a70dbb2c9e5cdb70c554151a8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_3f4851de.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_41bd9811.pkl",
+    "sha256": "c48a468d72d4edb319186d6e2c3f562d2a3fe304b3ecc1740ff0777ddba93544",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_41bd9811.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_44e61259.pkl",
+    "sha256": "02057737cd500e28a62fb0d2cadd768540a34317adcbac0cb57d1adfabf72888",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_44e61259.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_46837846.pkl",
+    "sha256": "692bfcce8174bfe344322f23cf51b37ec91a6dff6d3446d46b5b3a5507d118e4",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_46837846.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_6bbad915.pkl",
+    "sha256": "537edd6ae28fbff26704ec14c41dabedb4be826462e3c3dd303e7e14c9f79b2b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_6bbad915.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_873c7dfb.pkl",
+    "sha256": "b79327b7253d45bae9ebd5699279ec1f5719c307a0c906b321c3d782059336de",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_873c7dfb.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_91a3aec5.pkl",
+    "sha256": "8eb808b6b45a006f3ad3bf33c1f0d3e908e6d47e0e7802128b2bfa95d6a8d3f8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_91a3aec5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_9927d496.pkl",
+    "sha256": "9c2c0b96574a34a121a7b2f1d1cb9f0024afc6bdcb78e32a2129e2a7e2b7871f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_9927d496.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_ba3c3d9f.pkl",
+    "sha256": "b1659d583ef1809894c3635f773f6cb791941fb3d6194f8287d53ee17e62f45d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_ba3c3d9f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_e1ea77b2.pkl",
+    "sha256": "7f04016113078b4b95a62a903b8aa5c3bbb73f432b572476551a723d02daf5cf",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_e1ea77b2.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_e5fdb501.pkl",
+    "sha256": "6ebee91a420efd1ea290f9727edc3bd87dccbca6ab4f7d164c88ac82913ec9b7",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_e5fdb501.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_f3f74c9f.pkl",
+    "sha256": "7b8dd2b26c49469acd1b100e21276780945ed10d6a47b6cfac2b9771699119a8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_f3f74c9f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_f592ab9a.pkl",
+    "sha256": "ecfd47e666705cb8d11d71735e0caf29c26b351238b5d32ed9e9490598773923",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_f592ab9a.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_fda56df5.pkl",
+    "sha256": "d1ea7291c32848bd10bbd5ea6ca717c1c69accc73d65abd87fa1e04418f30be8",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_fda56df5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_1e74a8ec.pkl",
+    "sha256": "32588e7c376e23b83ad9bff88c1ac1a24c49f26ae09f7979d2d1455fc4be3489",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_1e74a8ec.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_26b2f834.pkl",
+    "sha256": "38098b93c2c1a31bf6238116897c6524446afb36e64d5a73e3bb5783e388b3a3",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_26b2f834.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_2c1e9bc7.pkl",
+    "sha256": "859b01efef708a6d84169e89c0375e225451a50dee446dea2b6d78d9559e2218",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_2c1e9bc7.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_5855ab1d.pkl",
+    "sha256": "1be65b3acdcea6d3b23bc0ad0e0da9759790e1cabe3c4de2b60d2eb64e003a73",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_5855ab1d.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_58e656a4.pkl",
+    "sha256": "dd4d09d0eb719282a540e6562e61c6ea342373198dbeef03061ee95e5255c029",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_58e656a4.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_715b6e6e.pkl",
+    "sha256": "963282322f579ceb1cb323ca57a888f64072034858b69dbd4f18ab716c1087b3",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_715b6e6e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_8956eaf5.pkl",
+    "sha256": "89947a0c8bab7c0eae30efbb6c4faf4fed81e984b2408e29a2564357bf4ed6d9",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_8956eaf5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_9230400f.pkl",
+    "sha256": "33dd8765b2a24c8d21d23be84d061fa5a4d0e6cbafb9d2abbcc2e75b6f84952c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_9230400f.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_a48238c2.pkl",
+    "sha256": "0ca7aa7a109189b1f308609b590b13ed673c25bee50dc3d22ece15867dd53d1e",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_a48238c2.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_a5d08eaa.pkl",
+    "sha256": "8ebf11d8deb7833737195f5a8e21d3206f24988f1a56064ab88383b40c90b066",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_a5d08eaa.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_aafbcdd4.pkl",
+    "sha256": "9fd6699dd1f68829f77ad377b7e3217f50e8260a0d68499a0e4adbddd84c6501",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_aafbcdd4.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_afff613a.pkl",
+    "sha256": "f27eba865bb0a512552f0c7dc6b365a46aa76b8e0b8e2c383880dbb4496f8101",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_afff613a.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_b91571b9.pkl",
+    "sha256": "20e0771c2139182f52f3d83c75df47b7e83e4158066a704e6c83e561fbef60cf",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_b91571b9.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_c6372eff.pkl",
+    "sha256": "688cf209e739d03c609d6079b87205be7fba0fe5d5d2a2ea8de58c7d9a075a96",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_c6372eff.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_d6e0ab82.pkl",
+    "sha256": "9681eba1dd62975e08eb3b86f9dba7829454388191f41c41c337b01da203252d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_d6e0ab82.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_e27dc83e.pkl",
+    "sha256": "a964acba68d73caafbbe58f042fd07001f89e14f08c5dcd2bce6a9d7461364e4",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_e27dc83e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_ed185294.pkl",
+    "sha256": "ef5fee5a70b384ab6fa698519e67719ce18288815f040b9755baba86c605a043",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_ed185294.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_efb7b2e5.pkl",
+    "sha256": "374e5bfa92967dde8d60701a384096e39fbae226563ef68cf6da9caf5d3ace1c",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_grouped_gemm_kernel_count_efb7b2e5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_02aba304.pkl",
+    "sha256": "0d3fd88ccf2d71cd72cc0f992560bc3de6434dd7794af8bf8a55f7dddbd7e750",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_02aba304.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_1142452b.pkl",
+    "sha256": "befb4b8a3e03ba2e82eb314fc414b87ead6bc3a64c8f7316e2df452c0e7fa7a2",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_1142452b.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_1ca8a0a3.pkl",
+    "sha256": "2034a5d1bae3cd2c9a3ff3dd9721d55b599ccaaa7c5603e2bfd3054f81813425",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_1ca8a0a3.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_2b8047cd.pkl",
+    "sha256": "308599a8952625e2785940faf4f766670fbb692b4a037e94349f038e2b6990d5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_2b8047cd.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_48791b1e.pkl",
+    "sha256": "bb04d1359d6608e99acb8b0084aa645026a240ef32f2d25da7745b4be36ba7dc",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_48791b1e.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_49bd77c5.pkl",
+    "sha256": "d9e04691ffdb01aa6e84398f0786dcf2cc9e38416dcb69d873036d9221fbb4c5",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_49bd77c5.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_50d6d4b4.pkl",
+    "sha256": "95d279790943928259353374838905768356c44149e4525138e770e90901197d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_50d6d4b4.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_6237eec8.pkl",
+    "sha256": "0975322513bb8de403016ff23893288a4d74970d638d3a83ad482cebd8543945",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_6237eec8.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_c59210df.pkl",
+    "sha256": "d59944a34b8ba67e044c7e966e3972dc73817435d28b9b12bcfcf5b7bf67bd09",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_c59210df.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_06d133d4.pkl",
+    "sha256": "a174739ca481155f408779d43a4a3208b62e28f05f25291b95f45717f48241a3",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_06d133d4.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_267b9256.pkl",
+    "sha256": "9bb1f61e69b3e4b23c670b79731be015d6ac72599c0a0a0c255682dd7f164fa6",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_267b9256.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_33637476.pkl",
+    "sha256": "e0de2106a3dfb3a342b54fa23eae94507fabd697f43060b17589b7142fa6840d",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_33637476.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_3c934b60.pkl",
+    "sha256": "267c87e80d3989085b35e4a9130b3199e14f5d23f147470be9569e7c173d1e3f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_3c934b60.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_44bb64b4.pkl",
+    "sha256": "a86d902d1ea07ea0608eda6bbcfc41f72148b5d3cba8f7b0b8d6a30b9b962475",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_44bb64b4.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_4a336a91.pkl",
+    "sha256": "6c9d9894fac7bacda7993b0bd6ed6987a8986cbc33bd8966525b718f51dbc355",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_4a336a91.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_4a50b0ee.pkl",
+    "sha256": "737fd09fd747ddf340f219fff6224afee584d0bd30c352db98498e0176cce95f",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_4a50b0ee.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_55dada2a.pkl",
+    "sha256": "fe0fd10c4f22ac7d26cc2bdc639d96c7fb0aa2177a149fe5ce7dc2d6a312903b",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_55dada2a.pkl"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_cf450702.pkl",
+    "sha256": "c3dfcebeb3b0fb213601fb80715d5847c4b61b083f75242a490f3a7bbecdeb58",
+    "copy": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache/moe_input_quantize_kernel_count_cf450702.pkl"
+  }
+]

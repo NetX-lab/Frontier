@@ -1,0 +1,208 @@
+[
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_linear_0b73869f.pkl",
+    "sha256": "22146fbb1820f5432008c116dac243116be990c9ffab889eaf749582a8733227",
+    "model_hash": "0b73869f",
+    "target": "time_stats.moe_gating_linear.source_pricing_median",
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "measurement_identity_sha256": "7b659643f7f3c59d1832972e42f93373cc933ee12082d368d27b579af1fb6078"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_linear_kernel_count_498f9a86.pkl",
+    "sha256": "207c5551f841e226c0fb829e1e0305ef81aff5846052232f33f9003d6735b71b",
+    "model_hash": "498f9a86",
+    "target": "time_stats.moe_gating_linear.kernel_count",
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "measurement_identity_sha256": "7b659643f7f3c59d1832972e42f93373cc933ee12082d368d27b579af1fb6078"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_c095ebe9.pkl",
+    "sha256": "983c31570553906ed476e5ccc964179652532f1455560cb832282452e652c7a9",
+    "model_hash": "c095ebe9",
+    "target": "time_stats.moe_gating_routing_topk.source_pricing_median",
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "measurement_identity_sha256": "468cfa495175743939c91cebba44b77f88e18b31194a909ee8f9951ae6bf1523"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_64fbeaaa.pkl",
+    "sha256": "4c5fb6858bb1e5f0e9703608c3e3e9cf14d5a7fb94e0417d62046985d796ec2e",
+    "model_hash": "64fbeaaa",
+    "target": "time_stats.moe_gating_routing_topk.kernel_count",
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "measurement_identity_sha256": "468cfa495175743939c91cebba44b77f88e18b31194a909ee8f9951ae6bf1523"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_input_quantize_9ab72419.pkl",
+    "sha256": "c1ff7594b2a9fffc12768255e7bb9818507ce4a3204d9f1b221d783cc7ef1e9f",
+    "model_hash": "9ab72419",
+    "target": "time_stats.moe_input_quantize.source_pricing_median",
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "measurement_identity_sha256": "273c7d48b7724c8319444f99f6c34609c67ed1169a99865daa88247b062a436d"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_input_quantize_kernel_count_a868308f.pkl",
+    "sha256": "3b71ca426e2a38c632d46bf811d8641eb1455263c6c2877f019232654f3ed874",
+    "model_hash": "a868308f",
+    "target": "time_stats.moe_input_quantize.kernel_count",
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "measurement_identity_sha256": "273c7d48b7724c8319444f99f6c34609c67ed1169a99865daa88247b062a436d"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_d3343dab.pkl",
+    "sha256": "62181553da75d2cd97680efdc67009df036a6d1fc6fcad4d4fe089c03886dfd0",
+    "model_hash": "d3343dab",
+    "target": "time_stats.moe_grouped_gemm.median",
+    "features": [
+      "num_tokens",
+      "total_routed_tokens",
+      "num_experts_per_device",
+      "hidden_dim",
+      "expert_hidden_dim",
+      "router_topk",
+      "model_expansion_ratio",
+      "tokens_per_expert_avg",
+      "tokens_to_experts_ratio",
+      "expert_utilization",
+      "min_load_ratio",
+      "load_imbalance_cv",
+      "max_load_ratio",
+      "load_entropy",
+      "load_gini_coefficient"
+    ],
+    "measurement_identity_sha256": "e89768e574df6a59064377f7c23cb409d27bc2cdc0e5d692b33dd7bc39bf1e19"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_91772e75.pkl",
+    "sha256": "a2617b86928f876bba54e454b8767eeac333de4b54099108e99d2967265dca2c",
+    "model_hash": "91772e75",
+    "target": "time_stats.moe_grouped_gemm.kernel_count",
+    "features": [
+      "num_tokens",
+      "total_routed_tokens",
+      "num_experts_per_device",
+      "hidden_dim",
+      "expert_hidden_dim",
+      "router_topk",
+      "model_expansion_ratio",
+      "tokens_per_expert_avg",
+      "tokens_to_experts_ratio",
+      "expert_utilization",
+      "min_load_ratio",
+      "load_imbalance_cv",
+      "max_load_ratio",
+      "load_entropy",
+      "load_gini_coefficient"
+    ],
+    "measurement_identity_sha256": "e89768e574df6a59064377f7c23cb409d27bc2cdc0e5d692b33dd7bc39bf1e19"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_linear_de24ae45.pkl",
+    "sha256": "d91259f9937dbe40a156ee2f9c46b43de6d60f80ce6b70094f29facaba9b2277",
+    "model_hash": "de24ae45",
+    "target": "time_stats.moe_gating_linear.source_pricing_median",
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "measurement_identity_sha256": "f131a1b70cfb1540b42a6f87819ec1d8040680f670f53704daa3d4e11a7dba65"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_linear_kernel_count_8f0aec6d.pkl",
+    "sha256": "feca7644521e9734daa7aa44bfbfd9b3672b5c9708bef85b4409425d3bbb7778",
+    "model_hash": "8f0aec6d",
+    "target": "time_stats.moe_gating_linear.kernel_count",
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "measurement_identity_sha256": "f131a1b70cfb1540b42a6f87819ec1d8040680f670f53704daa3d4e11a7dba65"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_641d4ec3.pkl",
+    "sha256": "4554ced52aaa8cbd973ccc4a3892e65d55dffc9c4c4ae7d3059d66bd94e81ddb",
+    "model_hash": "641d4ec3",
+    "target": "time_stats.moe_gating_routing_topk.source_pricing_median",
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "measurement_identity_sha256": "e5c59f3b98d15f14a31fc3af7d48e7ba8435d5639ebce044caed8cdb675d2c9a"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_243f421e.pkl",
+    "sha256": "0fe6504c82d7f41dcbf52cdb9d76565c1a9927404ef752e20f27f63966590bde",
+    "model_hash": "243f421e",
+    "target": "time_stats.moe_gating_routing_topk.kernel_count",
+    "features": [
+      "num_tokens",
+      "live_routing_token_count"
+    ],
+    "measurement_identity_sha256": "e5c59f3b98d15f14a31fc3af7d48e7ba8435d5639ebce044caed8cdb675d2c9a"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_2259c0ed.pkl",
+    "sha256": "cfb49d7ef4dcd08f59e4d8916db03f795db097014541a9cdf52a5b86271fad12",
+    "model_hash": "2259c0ed",
+    "target": "time_stats.moe_grouped_gemm.median",
+    "features": [
+      "num_tokens",
+      "total_routed_tokens",
+      "num_experts_per_device",
+      "hidden_dim",
+      "expert_hidden_dim",
+      "router_topk",
+      "model_expansion_ratio",
+      "tokens_per_expert_avg",
+      "tokens_to_experts_ratio",
+      "expert_utilization",
+      "min_load_ratio",
+      "load_imbalance_cv",
+      "max_load_ratio",
+      "load_entropy",
+      "load_gini_coefficient"
+    ],
+    "measurement_identity_sha256": "22a0c24f1a48b996e454f42640b1dac097c16c4f86d9f1e76295ed7e00795764"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_1dec3f08.pkl",
+    "sha256": "bfa1ac0d5cd24feaab676459add29cbdbc20cc069c862824a699fe04714e2087",
+    "model_hash": "1dec3f08",
+    "target": "time_stats.moe_grouped_gemm.kernel_count",
+    "features": [
+      "num_tokens",
+      "total_routed_tokens",
+      "num_experts_per_device",
+      "hidden_dim",
+      "expert_hidden_dim",
+      "router_topk",
+      "model_expansion_ratio",
+      "tokens_per_expert_avg",
+      "tokens_to_experts_ratio",
+      "expert_utilization",
+      "min_load_ratio",
+      "load_imbalance_cv",
+      "max_load_ratio",
+      "load_entropy",
+      "load_gini_coefficient"
+    ],
+    "measurement_identity_sha256": "22a0c24f1a48b996e454f42640b1dac097c16c4f86d9f1e76295ed7e00795764"
+  }
+]

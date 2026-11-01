@@ -1,0 +1,11 @@
+--- /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/verify_partition_identity.py
++++ /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/verify_partition_identity.py
+@@ -3,7 +3,7 @@
+ import json
+ from pathlib import Path
+ 
+-OUT = Path(__file__).resolve().parent
++OUT = Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h20064_decode_preparation01')
+ 
+ 
+ def main():

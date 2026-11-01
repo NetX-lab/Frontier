@@ -1,0 +1,72 @@
+{
+  "task_id": "D31.11b-admission-cache-confirm02",
+  "status": "PASS",
+  "finished_at_utc": "2026-11-01T09:58:20.560265+00:00",
+  "families": [
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "observations": 42,
+      "maximum_relative_error": 0.015158227848101174,
+      "worst_actual_ms": 0.0108625,
+      "worst_prediction_ms": 0.01102715625,
+      "worst_absolute_error_ms": 0.000164656249999999,
+      "operator": "moe_grouped_gemm",
+      "input_id": "h200_32_prefill_00001_heldout_original",
+      "source": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/prefill/KERNEL_ONLY/heldout_predictions.csv",
+      "count_mismatches": 0
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "observations": 756,
+      "maximum_relative_error": 0.04470880516333464,
+      "worst_actual_ms": 0.014928,
+      "worst_prediction_ms": 0.01426058695652174,
+      "worst_absolute_error_ms": 0.0006674130434782596,
+      "operator": "moe_gating_routing_topk",
+      "input_id": "h200_32_decode_00416_heldout_original",
+      "source": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/heldout_predictions.csv",
+      "count_mismatches": 0
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "observations": 84,
+      "maximum_relative_error": 0.025965435241316885,
+      "worst_actual_ms": 0.014928499999999999,
+      "worst_prediction_ms": 0.014540875,
+      "worst_absolute_error_ms": 0.0003876249999999991,
+      "operator": "moe_gating_routing_topk",
+      "input_id": "h200_64_prefill_00001_heldout_original",
+      "source": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_64/prefill/KERNEL_ONLY/heldout_predictions.csv",
+      "count_mismatches": 0
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "observations": 1176,
+      "maximum_relative_error": 0.09090909090909086,
+      "worst_actual_ms": 0.002112,
+      "worst_prediction_ms": 0.002304,
+      "worst_absolute_error_ms": 0.0001919999999999999,
+      "operator": "moe_input_quantize",
+      "input_id": "h200_64_decode_02319_heldout_source_order",
+      "source": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_64/decode/KERNEL_ONLY/heldout_predictions.csv",
+      "count_mismatches": 0
+    }
+  ],
+  "cause_b_keys": {
+    "h200_64": 5,
+    "h200_32": 14
+  },
+  "cause_b_recovered_keys": 19,
+  "cause_a_new_keys": 0,
+  "cause_a_unchanged_keys": 10,
+  "relative_error_undefined_for_zero_actual": true,
+  "global_actual_position_coverage": "UNVERIFIED",
+  "wall_seconds": 0.05747363530099392,
+  "fits": 0,
+  "cache_writes": 0,
+  "raw_csv_reads": 0
+}

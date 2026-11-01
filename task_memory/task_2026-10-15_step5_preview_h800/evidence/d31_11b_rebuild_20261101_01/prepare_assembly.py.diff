@@ -1,0 +1,59 @@
+--- /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/prepare_assembly.py
++++ /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/prepare_assembly.py
+@@ -9,13 +9,15 @@
+ from pathlib import Path
+ import pickle
+ 
+-OUT = Path(__file__).resolve().parent
+-EVIDENCE = Path('/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031')
++OUT = Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h20064_decode_preparation01')
++EVIDENCE = Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts')
+ RUNS = (
+-    ('original', Path('/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_decode_kernel_only_20261030_01')),
+-    ('width64', Path('/data/ycfeng/tmp/d31_h20064_width64_20261031_01/results/item2b_h20064_decode_width64_20261031_01')),
++    ('original', Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20064_decode_kernel_only_20261030_01')),
++    ('width64', Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20064_decode_width64_20261031_01')),
+ )
+ TARGET = OUT.parent / 'h200_64/decode/moe_kernel_only.csv.gz'
++EXPECTED = json.loads(Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/assembly_expected01.json').read_text())['new']
++CONSUMER = Path('/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py')
+ 
+ 
+ def record(path):
+@@ -49,6 +51,7 @@
+         assert float(command[command.index('--max-cv') + 1]) == 0.05
+         analysis = run / 'analysis01'
+         summary, summary_ref = load_json(analysis / 'summary.json')
++        assert summary['quality_policy'] == EXPECTED['quality_policy']
+         train, train_ref = load_json(Path(command[command.index('--train-inputs') + 1]))
+         heldout, heldout_ref = load_json(Path(command[command.index('--heldout-inputs') + 1]))
+         inputs = {x['moe_input_id']: x for x in train['inputs']}
+@@ -153,11 +156,11 @@
+         total.update(counts)
+     assert not selected_train_ids & all_heldout_ids
+     keys = {tuple(x['key']) for x in partitions}
+-    assert len(partitions) == len(keys) == 49
+-    assert len(replaced) == 7 and {tuple(x['key']) for x in replaced} == {tuple(x['key']) for x in partitions if x['source'] == 'width64'}
+-    assert len(global_cells) == total['retained_physical_frames'] == 11431
+-    assert total['retained_observations'] == 12819
+-    assert sum(x['heldout_rows'] for x in partitions) == 1176
++    assert len(partitions) == len(keys) == EXPECTED['partitions']
++    assert len(replaced) == EXPECTED['replaced_partitions'] and {tuple(x['key']) for x in replaced} == {tuple(x['key']) for x in partitions if x['source'] == 'width64'}
++    assert len(global_cells) == total['retained_physical_frames'] == EXPECTED['retained_physical_frames']
++    assert total['retained_observations'] == EXPECTED['retained_observations']
++    assert sum(x['heldout_rows'] for x in partitions) == EXPECTED['heldout_rows']
+     rejected = dict(status='PRESERVED_ORIGINAL_VERDICTS', observations=failures,
+         counts=dict(Counter(x['observation']['split'] for x in failures)), quality_recomputed=False)
+     with (OUT / 'quality_failures.json').open('x') as stream:
+@@ -166,9 +169,9 @@
+     manifest = dict(status='PREPARED_NOT_EXPORTED', case='h200_64', role='DECODE', method='KERNEL_ONLY',
+         target=str(TARGET), sources=sources, partitions=partitions, replaced_partitions=replaced,
+         counts=dict(total), quality_failures=record(OUT / 'quality_failures.json')[1],
+-        quality_policy=dict(samples=20, maximum_cv=0.05, admission='All applicable operator observations in a complete physical frame'),
++        quality_policy=summary['quality_policy'],
+         exporter_reference=record(EVIDENCE / 'export_qualified_frames01.py')[1],
+-        consumer_verifier=record(OUT.parent / 'verify_consumer01.py')[1],
++        consumer_verifier=record(CONSUMER)[1],
+         baseline_cache_policy='Identity references only; no original models reused or queried',
+         heldout_rows_promoted=0, raw_csv_rows_scanned=0, raw_headers_only=True,
+         original_fits=0, support_queries=0, native_runs=0, created_at_utc=datetime.now(timezone.utc).isoformat())

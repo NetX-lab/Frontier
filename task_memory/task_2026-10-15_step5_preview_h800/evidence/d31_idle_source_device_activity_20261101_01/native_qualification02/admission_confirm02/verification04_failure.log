@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/admission_confirm02/verify_saved_artifacts02.py", line 189, in <module>
+    main()
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/admission_confirm02/verify_saved_artifacts02.py", line 179, in main
+    "h200_64": verify_case("h200_64", 6131, 72, 144, 84, 168, 167)}
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/admission_confirm02/verify_saved_artifacts02.py", line 72, in verify_case
+    assert summary["method"] == "CUDA_EVENT" and receipt["frontier_commit"] == SOURCE
+KeyError: 'frontier_commit'

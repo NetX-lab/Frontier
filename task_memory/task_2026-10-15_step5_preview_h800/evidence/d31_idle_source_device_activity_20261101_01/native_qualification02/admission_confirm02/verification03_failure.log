@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/admission_confirm02/verify_saved_artifacts02.py", line 186, in <module>
+    main()
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/admission_confirm02/verify_saved_artifacts02.py", line 175, in main
+    results = {"h200_32": verify_case("h200_32", 6129, 36, 72, 42, 84, 84),
+  File "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/admission_confirm02/verify_saved_artifacts02.py", line 153, in verify_case
+    assert identity["feature_columns"] == partition["feature_columns"]
+KeyError: 'feature_columns'

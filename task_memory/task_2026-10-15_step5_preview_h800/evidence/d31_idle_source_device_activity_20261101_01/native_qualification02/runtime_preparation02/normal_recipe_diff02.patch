@@ -1,0 +1,90 @@
+--- accepted_origin
++++ prepared_copy
+@@ -13,8 +13,8 @@
+ from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
+ 
+ ROOT = Path(__file__).resolve().parent
+-REPO = Path('/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031')
+-COMMIT = 'cabcff41ad79be34adff4e971288e26a717f5b36'
++REPO = Path('/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify')
++COMMIT = '604385e0447c5d8bbe177ca941439f8b5b8b9a93'
+ ORIGINAL_ROOT = Path('/data/ycfeng/tmp/d31_input_integration_20261031_01')
+ 
+ 
+@@ -33,23 +33,34 @@
+ def main(case):
+     assert case in ('h200_32', 'h200_64')
+     assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip() == COMMIT
+-    assert not subprocess.check_output(['git', 'status', '--porcelain'], cwd=REPO, text=True).strip()
+-    terminal = json.loads((ROOT / 'terminal01' / 'receipt01.json').read_text())['originals'][case]
++    assert not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none'], cwd=REPO, text=True).strip()
++    assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO / 'frontier/cc_backend/backends/collective-sim', text=True).strip() == '3dac53c544e546574cb6e8078cd14053d0916113'
++    assert not subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=REPO / 'frontier/cc_backend/backends/collective-sim', text=True).strip()
++    terminal = json.loads((Path('/data/ycfeng/tmp/d31_init_recovery_20261101_01') / 'terminal01/receipt01.json').read_text())['originals'][case]
++    assert digest(ROOT / 'frozen_manifest02.json') == '01c0473efe7c50451f0d2b9478a5a4425a46518679f8b366f5575fadc7230fd2'
++    frozen = json.loads((ROOT / 'frozen_manifest02.json').read_text())
++    prepared = next(item for item in frozen['configurations'] if item['case'] == case)
++    assert digest(ROOT / case / 'predictor_options02.json') == prepared['options_sha256']
++    assert digest(ROOT / case / 'commands02/normal_command.json') == prepared['commands']['normal_init02']['sha256']
++    seeds = json.loads((ROOT / case / 'seed_manifest02.json').read_text())
++    assert digest(ROOT / case / 'seed_manifest02.json') == {'h200_32': '35bddc412a4d24f723f65b3eed83e5baa64ef774252e8004593e5119a174974e', 'h200_64': '728bb21fbaa82e1576962372a8d49f08736350e7153decf871464c24de834b51'}[case]
++    assert seeds['status'] == 'PREPARED' and seeds['no_relabeling']
++    assert digest(seeds['inventory']) == seeds['inventory_sha256']
+     assert terminal['status'] == 'TIMED_OUT' and terminal['actual_exit_code'] == 124
+     assert not Path(f"/proc/{terminal['original_pid']}").exists()
+     original = ORIGINAL_ROOT / case / 'normal_init02'
+     original_state = json.loads((original / 'state01.json').read_text())
+     assert not original_state['normal_initialization_complete']
+     assert digest(original / 'command.json') == original_state['command_sha256']
+-    assert digest(ROOT / case / 'predictor_options02.json') == original_state['options_sha256']
++    assert digest(ORIGINAL_ROOT / case / 'predictor_options02.json') == original_state['options_sha256']
+     out = ROOT / case / 'normal_init02'
+     out.mkdir(exist_ok=False)
+     cache = out / 'cache'
+     cache.mkdir()
+     seed_copies = []
+-    for item in terminal['models']:
+-        source = Path(item['path'])
+-        assert source.parent == original / 'cache'
++    for item in seeds['copies']:
++        source = Path(item['source'])
++        assert not (cache / item['name']).exists()
+         assert source.name == item['name'] and source.stat().st_size == item['bytes']
+         assert digest(source) == item['sha256']
+         destination = cache / item['name']
+@@ -59,14 +70,14 @@
+         seed_copies.append(dict(source=str(source), destination=str(destination),
+             name=item['name'], sha256=item['sha256'], bytes=item['bytes']))
+     seeded_names = {item['name'] for item in seed_copies}
+-    assert len(seeded_names) == terminal['completed_pickle_files']
++    assert len(seeded_names) == seeds['selected_seed_files']
+     (out / 'seed_receipt01.json').write_text(json.dumps(dict(status='PASS',
+         original_exit_code=terminal['actual_exit_code'], original_cache_preserved=True,
+         copied_files=len(seed_copies), copies=seed_copies), indent=2) + '\n')
+     joblib = out / 'joblib'
+     joblib.mkdir()
+     os.environ['JOBLIB_TEMP_FOLDER'] = str(joblib)
+-    source = original / 'command.json'
++    source = ROOT / case / 'commands02/normal_command.json'
+     argv = json.loads(source.read_text())
+     assert argv[:4] == [sys.executable, '-B', '-m', 'frontier.main']
+     for flag, value in (('--metrics_config_output_dir', str(out / 'metrics')),
+@@ -76,15 +87,15 @@
+     assert thread_flag in argv and argv[argv.index(thread_flag) + 1] == '4'
+     (out / 'command.json').write_text(json.dumps(argv, indent=2) + '\n')
+     sys.argv = argv[3:]
+-    state = dict(status='RUNNING', purpose='RECOVER_EXACT_CONFIG_WITH_COMPLETED_ORIGINAL_CACHE',
++    state = dict(status='RUNNING', purpose='NORMAL_EXACT_CONFIG_WITH_VERIFIED_FINAL_KEY_SEEDS',
+                  case=case, pid=os.getpid(), started_at_utc=stamp(), candidate_commit=COMMIT,
+                  cwd=str(REPO), python=sys.version, python_executable=sys.executable,
+                  source_command=str(source), source_command_sha256=digest(source),
+                  command=str(out / 'command.json'), command_sha256=digest(out / 'command.json'),
+                  options=str(ROOT / case / 'predictor_options02.json'),
+                  options_sha256=digest(ROOT / case / 'predictor_options02.json'),
+-                 entry_sha256=digest(__file__), cache=str(cache), fresh_cache=False,
+-                 model_relabeling=False, cache_seeded=True, finite_fit_replayed=False,
++                 entry_sha256=digest(__file__), cache=str(cache), fresh_cache=True,
++                 model_relabeling=False, cache_seeded=bool(seeded_names), finite_fit_replayed=False,
+                  completed_original_estimators_restarted=False, seeded_cache_load_calls=0,
+                  missing_key_fit_calls=0, seeded_keys_refit=0,
+                  original_exit_code=terminal['actual_exit_code'],

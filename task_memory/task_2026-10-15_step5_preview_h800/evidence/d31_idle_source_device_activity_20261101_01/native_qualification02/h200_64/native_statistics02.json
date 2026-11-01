@@ -1,0 +1,5546 @@
+[
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.510207,
+      "max": 0.518175,
+      "mean": 0.5136071,
+      "median": 0.5136155,
+      "std": 0.0018137991867899878,
+      "count": 20
+    },
+    "kernel_count": 2,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_b661190d.json",
+    "trace_sha256": "e090d62fca755a0cd2a526fc2e3c104c444f40661eae92c202487e03df98b4bd"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.028384999999999997,
+      "max": 0.029632000000000002,
+      "mean": 0.02899715,
+      "median": 0.029026,
+      "std": 0.00035585351972405817,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_b661190d.json",
+    "trace_sha256": "e090d62fca755a0cd2a526fc2e3c104c444f40661eae92c202487e03df98b4bd"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.033854999999999996,
+      "max": 0.034688000000000004,
+      "mean": 0.034081600000000004,
+      "median": 0.033935999999999994,
+      "std": 0.00026136419035514467,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_b661190d.json",
+    "trace_sha256": "e090d62fca755a0cd2a526fc2e3c104c444f40661eae92c202487e03df98b4bd"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.002976,
+      "max": 0.004128,
+      "mean": 0.0031473,
+      "median": 0.003072,
+      "std": 0.00024776846046258586,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_a464673c.json",
+    "trace_sha256": "fdcc25164a14e724627311b820d0ca3ff105af5d3d8c8a56ae7e9bacfdaa57de"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.01603,
+      "max": 0.017728000000000004,
+      "mean": 0.01658365,
+      "median": 0.016495,
+      "std": 0.00042690142597559967,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_a464673c.json",
+    "trace_sha256": "fdcc25164a14e724627311b820d0ca3ff105af5d3d8c8a56ae7e9bacfdaa57de"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.001984,
+      "max": 0.002176,
+      "mean": 0.00206715,
+      "median": 0.0020800000000000003,
+      "std": 4.897068000344699e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_a464673c.json",
+    "trace_sha256": "fdcc25164a14e724627311b820d0ca3ff105af5d3d8c8a56ae7e9bacfdaa57de"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.002976,
+      "max": 0.0032,
+      "mean": 0.0030813,
+      "median": 0.003072,
+      "std": 5.4525315221463905e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_0fde0410.json",
+    "trace_sha256": "98a70e88acc3181a3797b936b132585e3f997aada78dcfc604965fb06611249d"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.015937,
+      "max": 0.017024,
+      "mean": 0.016435799999999997,
+      "median": 0.016434,
+      "std": 0.00029499874576004685,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_0fde0410.json",
+    "trace_sha256": "98a70e88acc3181a3797b936b132585e3f997aada78dcfc604965fb06611249d"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.001984,
+      "max": 0.002113,
+      "mean": 0.0020560999999999995,
+      "median": 0.002064,
+      "std": 3.917511965520975e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_0fde0410.json",
+    "trace_sha256": "98a70e88acc3181a3797b936b132585e3f997aada78dcfc604965fb06611249d"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.003008,
+      "max": 0.003296,
+      "mean": 0.003104,
+      "median": 0.003104,
+      "std": 7.642054697527358e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_f2f045cf.json",
+    "trace_sha256": "5e5b2508aff80b95b0b9be57dd49933673446ab4ca16ddaf9e9b1298d79cde62"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.015903999999999998,
+      "max": 0.016991,
+      "mean": 0.01643495,
+      "median": 0.016384000000000003,
+      "std": 0.00027765292633069805,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_f2f045cf.json",
+    "trace_sha256": "5e5b2508aff80b95b0b9be57dd49933673446ab4ca16ddaf9e9b1298d79cde62"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.001952,
+      "max": 0.002112,
+      "mean": 0.0020624000000000003,
+      "median": 0.0020800000000000003,
+      "std": 4.3533205717015686e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_f2f045cf.json",
+    "trace_sha256": "5e5b2508aff80b95b0b9be57dd49933673446ab4ca16ddaf9e9b1298d79cde62"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      0.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3160979999999998,
+      "max": 1.343682,
+      "mean": 1.3305919,
+      "median": 1.330642,
+      "std": 0.00789630554689976,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_04fa542c.json",
+    "trace_sha256": "319ec36b5b6860f1256fe1097627808d666089b866d3b42b905cab06f3a137b0"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      1.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.307138,
+      "max": 1.3406380000000002,
+      "mean": 1.3294690499999997,
+      "median": 1.330752,
+      "std": 0.00852131141594417,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_9e6a37e3.json",
+    "trace_sha256": "674f0c4589a7b0ec062558002e4e148e97e9f3485fae82a75ca79bc13800d13a"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      2.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.31837,
+      "max": 1.3432650000000002,
+      "mean": 1.3324302,
+      "median": 1.3313920000000001,
+      "std": 0.006760749770550594,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_4752987c.json",
+    "trace_sha256": "27a25f717fefa0577e30c8dba89586b1ea8b534131d919a01734377afed679e4"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      3.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3173139999999999,
+      "max": 1.347456,
+      "mean": 1.3317457000000001,
+      "median": 1.331006,
+      "std": 0.006806706987229619,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_ca9d588b.json",
+    "trace_sha256": "39e04803d500e87c9c7bec6d4588332bca778db09a1c8d1c61b2b90ba6a21bea"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      4.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3183699999999998,
+      "max": 1.349665,
+      "mean": 1.33245375,
+      "median": 1.3324645,
+      "std": 0.008579827783090962,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_ec5ec6e1.json",
+    "trace_sha256": "b621288354b30ae0b30a4df94ea1dbf44cc4485ab57ca6aab25fbe13457633fb"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      5.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3179859999999999,
+      "max": 1.355843,
+      "mean": 1.33498845,
+      "median": 1.333489,
+      "std": 0.009137652315967183,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_61efeb1e.json",
+    "trace_sha256": "c889b7a16011c22282af6e17b5167a5ef89785b0ce66c446b12cd07e72bb96e2"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      6.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.311424,
+      "max": 1.345441,
+      "mean": 1.32877805,
+      "median": 1.3268645000000001,
+      "std": 0.009172087692968293,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_2d697361.json",
+    "trace_sha256": "45713a87773a1bb07e2f026b13d2c2a0784698e6fba5dc6f188cd1ec6dc43052"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      0,
+      7.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.320993,
+      "max": 1.3481589999999999,
+      "mean": 1.3345638999999998,
+      "median": 1.333408,
+      "std": 0.007892088797650475,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_766c0e35.json",
+    "trace_sha256": "64dd2335c44fbb782ca9d709da8f514b8e49e27e1e4b7f73b5aaeab2609b2340"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      8.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.321282,
+      "max": 1.3508170000000002,
+      "mean": 1.3353750500000001,
+      "median": 1.335825,
+      "std": 0.006803556683639824,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_5953f511.json",
+    "trace_sha256": "e91ec246c1d92595b9a7c85e37bc6e06da622e93d1de2f2dd5b8f4f1ed446158"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      9.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.319524,
+      "max": 1.3456039999999998,
+      "mean": 1.3312522999999998,
+      "median": 1.328514,
+      "std": 0.007678333941031724,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_fda31d1c.json",
+    "trace_sha256": "f097f76a5a1cc012266689029ee111db45b7c418e3a1c42497f9c8401f2fa3b4"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      10.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3219239999999999,
+      "max": 1.3508489999999997,
+      "mean": 1.3360974,
+      "median": 1.3363049999999999,
+      "std": 0.008043173455794694,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_586fa0c8.json",
+    "trace_sha256": "aea4e81536792f0ec411e636ed5a02502c887b73b8b0b10a3a87145503290040"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      11.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.318594,
+      "max": 1.3536030000000001,
+      "mean": 1.3326760500000003,
+      "median": 1.3310240000000002,
+      "std": 0.0076010676518170695,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_3d778768.json",
+    "trace_sha256": "edb9df4d5dbbf4df3346119a4da5c5415b6cf84c69e14d1412f0063e19d8bf0f"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      12.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3165120000000001,
+      "max": 1.3510080000000002,
+      "mean": 1.3327262000000002,
+      "median": 1.333681,
+      "std": 0.008800989555726111,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_2ad69808.json",
+    "trace_sha256": "ab9df6c4f0014c5786e03b91312f6b323f49cb9b074a650b8d49baa20561bef2"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      13.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3121930000000002,
+      "max": 1.3439370000000002,
+      "mean": 1.33133195,
+      "median": 1.3338079999999999,
+      "std": 0.008265852021872872,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_60ad7a2a.json",
+    "trace_sha256": "6a5a6c719887701ea9cb0149cc811e6ad12c62f68f651966ef6c2f2727479514"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      14.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.309472,
+      "max": 1.3435519999999999,
+      "mean": 1.330872,
+      "median": 1.332048,
+      "std": 0.008937532640499835,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_bac533d8.json",
+    "trace_sha256": "dad7daac6f1fb8bfcd9f6dd62eba7109c7b6aab86e00f57aa02e8a3b7ec5c658"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      1,
+      15.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3221780000000003,
+      "max": 1.346433,
+      "mean": 1.3339425,
+      "median": 1.3339705,
+      "std": 0.006360266971597971,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_ee3c416e.json",
+    "trace_sha256": "02b83609e5caf2995066d039d625b5d07c658fbb0349f0ca493904da2d5db9f7"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      2,
+      16.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.311965,
+      "max": 1.343004,
+      "mean": 1.3320749999999997,
+      "median": 1.3336965,
+      "std": 0.007606791741595187,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_7791ef6a.json",
+    "trace_sha256": "f8b8d4e2d81e3236932276e1d78630742944db09053ed5f108e6750bc977a29a"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      2,
+      17.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.318591,
+      "max": 1.348801,
+      "mean": 1.33299135,
+      "median": 1.3326405,
+      "std": 0.00939960117917245,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_a251b89e.json",
+    "trace_sha256": "21e90484f92b8475851138caa9c9403ba9503dc6f10cdc0f3e8dbf65f6719b3c"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      2,
+      18.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3188149999999998,
+      "max": 1.3528980000000002,
+      "mean": 1.3339209000000003,
+      "median": 1.332369,
+      "std": 0.007842995645160106,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_bb9d15f5.json",
+    "trace_sha256": "f959cba2daa38170ee5414462d42f830a00367b0320b3b83f0a703994239abe4"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      2,
+      19.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.320321,
+      "max": 1.347681,
+      "mean": 1.3338714,
+      "median": 1.3348010000000001,
+      "std": 0.006821724946082197,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_cd75bd51.json",
+    "trace_sha256": "1c03b50dfe1b30b7e64eef3cba7a98c1970e9999599ce00870ec4cc06c12b1db"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      2,
+      20.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.312642,
+      "max": 1.346112,
+      "mean": 1.3320551999999999,
+      "median": 1.3314875000000002,
+      "std": 0.008332066980047606,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_5769a494.json",
+    "trace_sha256": "eeacc5e010a01c8519a13cafc69ec55d523785742d07fae3382e8f54c2f1b0de"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      2,
+      21.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3150080000000002,
+      "max": 1.349634,
+      "mean": 1.3354927499999998,
+      "median": 1.3352489999999997,
+      "std": 0.008729230372003006,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_126dd8dd.json",
+    "trace_sha256": "06237161f78ada5251d73fee9779ebaf01c68cbfef0fe29b9a4ea7707fb93248"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      2,
+      22.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.318337,
+      "max": 1.343105,
+      "mean": 1.3311082,
+      "median": 1.3286735000000003,
+      "std": 0.0076172592485749206,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_a97be085.json",
+    "trace_sha256": "b0f115af6ce741cf16aaa6eea727a5c35f65a01df9835a46fa7267aef32c75a2"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      2,
+      23.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3221779999999999,
+      "max": 1.350527,
+      "mean": 1.3342012000000003,
+      "median": 1.332833,
+      "std": 0.00788387874462818,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_ceb12f44.json",
+    "trace_sha256": "eb71e4215a9de8c698f45e12acdbca7001ad3298b07542c9b2d857b1115f1527"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      3,
+      24.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.318273,
+      "max": 1.3462109999999998,
+      "mean": 1.33282095,
+      "median": 1.3316975,
+      "std": 0.008043870800025322,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_0051a215.json",
+    "trace_sha256": "b892f7a59aeb1f6e757d5808e5eeeffb983caf02fb3284cdcbc9ebfaca60e81b"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      3,
+      25.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3105259999999999,
+      "max": 1.3441599999999998,
+      "mean": 1.3311986,
+      "median": 1.3307685,
+      "std": 0.007761975434127573,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_e632a557.json",
+    "trace_sha256": "7869354396b09e5b2ea7937016ebde2b0db0a74d1c7d2cc6c3bd6f11a3afac09"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      3,
+      26.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3236180000000002,
+      "max": 1.34864,
+      "mean": 1.3344226999999997,
+      "median": 1.334207,
+      "std": 0.007679059187817209,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_cf1dbc29.json",
+    "trace_sha256": "57e416ac0bbd06373957d55666aa333bd415054e1bef17f283a3eb9a4776c7d4"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      3,
+      27.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3147210000000003,
+      "max": 1.33773,
+      "mean": 1.3288039499999997,
+      "median": 1.3295529999999998,
+      "std": 0.00646368942226491,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_b79829fd.json",
+    "trace_sha256": "997889d5bc1fed377966ffe57fe2a267ebd54f4f4dfa676fafb21ed572ee60e2"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      3,
+      28.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.31517,
+      "max": 1.34368,
+      "mean": 1.3318526,
+      "median": 1.3325779999999998,
+      "std": 0.0078445985327485,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_7e8cdb63.json",
+    "trace_sha256": "d695192b21792e7b5868b452ddf613b7ed65146650751a3ee64a382b01233863"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      3,
+      29.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3222420000000001,
+      "max": 1.346209,
+      "mean": 1.3322824999999998,
+      "median": 1.3318075,
+      "std": 0.006174889120461983,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_36912e34.json",
+    "trace_sha256": "a4c3eb002541b63e2877d90931afd04c187d5f13c775c2aa034542ac3fb4f5ec"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      3,
+      30.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3106589999999998,
+      "max": 1.346881,
+      "mean": 1.3291461999999998,
+      "median": 1.32933,
+      "std": 0.008975515860383755,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_8a7eba2c.json",
+    "trace_sha256": "09a1849348328df80cdb7626352cf5cba66a74699e7666de15118f3e5976b3e3"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "3-87",
+      "dp_gathered",
+      3,
+      31.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3271039999999998,
+      "max": 1.347233,
+      "mean": 1.3361258,
+      "median": 1.335698,
+      "std": 0.006078963082631765,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_16bfb0a2.json",
+    "trace_sha256": "93d5566e3a58edc274e8622632d1fccd11db9a28945e4328fdb10d7241b7bed1"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.510912,
+      "max": 0.515489,
+      "mean": 0.513402,
+      "median": 0.5134405,
+      "std": 0.0013271236943103717,
+      "count": 20
+    },
+    "kernel_count": 2,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_f364797e.json",
+    "trace_sha256": "48a1abb47e12ebb3355d6fc0a8c5937da89585e898202e9b83a0c1adce774214"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.028288,
+      "max": 0.029632000000000002,
+      "mean": 0.028832199999999995,
+      "median": 0.028720500000000003,
+      "std": 0.00038836382426791485,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_f364797e.json",
+    "trace_sha256": "48a1abb47e12ebb3355d6fc0a8c5937da89585e898202e9b83a0c1adce774214"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.002976,
+      "max": 0.003296,
+      "mean": 0.00308955,
+      "median": 0.003072,
+      "std": 6.596474437152015e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_d203e6de.json",
+    "trace_sha256": "0b4de1e5e679548dd0b15726de52f4dde8d38fdd1a2a18cbfd648138e27a81c9"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016191999999999998,
+      "max": 0.017533,
+      "mean": 0.016738799999999998,
+      "median": 0.016688,
+      "std": 0.00032732027129403403,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_d203e6de.json",
+    "trace_sha256": "0b4de1e5e679548dd0b15726de52f4dde8d38fdd1a2a18cbfd648138e27a81c9"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.00304,
+      "max": 0.003169,
+      "mean": 0.00308805,
+      "median": 0.003072,
+      "std": 3.589077179443205e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_381c831c.json",
+    "trace_sha256": "4e43d310e0421d72bbb38f408e6928957a0c2e755ee070dca74aa4871e03d808"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016188,
+      "max": 0.017407999999999996,
+      "mean": 0.0166365,
+      "median": 0.016509000000000003,
+      "std": 0.0003354008795456564,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_381c831c.json",
+    "trace_sha256": "4e43d310e0421d72bbb38f408e6928957a0c2e755ee070dca74aa4871e03d808"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.00304,
+      "max": 0.0032,
+      "mean": 0.0030847,
+      "median": 0.003072,
+      "std": 4.340057603304362e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_46a44aa8.json",
+    "trace_sha256": "c0d9acaa31cc7520d01638d1caf8455b0f4fd2c98ee9bcd8f02d482887332b57"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016098999999999995,
+      "max": 0.017376,
+      "mean": 0.016558699999999996,
+      "median": 0.016495999999999997,
+      "std": 0.0003369805780753544,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_46a44aa8.json",
+    "trace_sha256": "c0d9acaa31cc7520d01638d1caf8455b0f4fd2c98ee9bcd8f02d482887332b57"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      0.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423552,
+      "max": 0.428222,
+      "mean": 0.42567520000000003,
+      "median": 0.4253285,
+      "std": 0.0014610479321363898,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_29c95879.json",
+    "trace_sha256": "67579dd3721673baa2171a7d973cade05ada2d601dc2dbaafa1c68b021ab39d7"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      1.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42368000000000006,
+      "max": 0.428451,
+      "mean": 0.42586785000000005,
+      "median": 0.4257115,
+      "std": 0.0014493546934756863,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_38c70d1d.json",
+    "trace_sha256": "727d0d9f7185059253eb3864e15dda7e0809e447697f0ead697d8c7f6511cded"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      2.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.424192,
+      "max": 0.427904,
+      "mean": 0.42636804999999994,
+      "median": 0.426464,
+      "std": 0.0010766320854869592,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_1f7a0371.json",
+    "trace_sha256": "5f4a7dfc4aadbf1964f84211401ce147a610b66bf43d95b1f59dfa89857fc32b"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      3.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422847,
+      "max": 0.427521,
+      "mean": 0.4253313,
+      "median": 0.4253755,
+      "std": 0.0014601466398961246,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_ebe46b0e.json",
+    "trace_sha256": "bdae4fc151020dfc76441cfb62512a48415762a2759ec05db20490671d1c6a4f"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      4.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42368,
+      "max": 0.428258,
+      "mean": 0.4256999,
+      "median": 0.4257615,
+      "std": 0.0013724180813440223,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_48fd1b80.json",
+    "trace_sha256": "f551206babe65ac8a8a142f63df688d6ce68de6039faf9f9d8aa856845988354"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      5.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423361,
+      "max": 0.429182,
+      "mean": 0.42638619999999994,
+      "median": 0.426288,
+      "std": 0.001576304336097575,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_661154c9.json",
+    "trace_sha256": "678016f6f489ac9cd7254c2745bbb9892cf1f4f1d9ec23a1a2bef5f87fe26537"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      6.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42384299999999997,
+      "max": 0.428735,
+      "mean": 0.4255060499999999,
+      "median": 0.42504149999999996,
+      "std": 0.0013133069509829046,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_3d49e973.json",
+    "trace_sha256": "8fc5937adaecdcf7918dacfc08047580c4107176e5155ae194886c924ae2c713"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      0,
+      7.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42444799999999994,
+      "max": 0.428096,
+      "mean": 0.42612359999999994,
+      "median": 0.42614450000000004,
+      "std": 0.0011952671416884198,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_8a6f917e.json",
+    "trace_sha256": "b01fd53e67025c9ce835523d3ef640b4f6052cad5fd55bcac5856d74da6dfdb9"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      8.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42390399999999995,
+      "max": 0.42860999999999994,
+      "mean": 0.4262888,
+      "median": 0.42630599999999996,
+      "std": 0.0015065313338925247,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_690ed9fa.json",
+    "trace_sha256": "f0606ffd2c916c7bd6780b8bec6edbafe878b7386e02e4e2dfec428ef1182edd"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      9.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42201799999999995,
+      "max": 0.42736,
+      "mean": 0.4248247500000001,
+      "median": 0.4246085,
+      "std": 0.0015190080932964193,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_3c0cfc74.json",
+    "trace_sha256": "8d7835f8b587a7e5cc0bfb961edc4d5904d94dc16f5660b8f9d765a0ecb0fc75"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      10.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42352,
+      "max": 0.42796800000000007,
+      "mean": 0.4257919,
+      "median": 0.42591999999999997,
+      "std": 0.0013636141279702353,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_8a8af2c6.json",
+    "trace_sha256": "ed1d9e6a34c4049252d71de03567ea0d078759802fb6796a3efec46fa807d0c8"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      11.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42316899999999996,
+      "max": 0.42803199999999997,
+      "mean": 0.42516365,
+      "median": 0.425137,
+      "std": 0.0012847235607320276,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_86925e84.json",
+    "trace_sha256": "43221c3f40771be6fca12f028d2dd7897500f89f0a41e0d0900ce4f632a06989"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      12.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42367999999999995,
+      "max": 0.42793800000000004,
+      "mean": 0.4258482,
+      "median": 0.42532800000000004,
+      "std": 0.0012994956175378246,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_affde180.json",
+    "trace_sha256": "7a4aaea466bd052e8c7570bf468ffd3a0247b2927190cf1202f5676cf3981b7f"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      13.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.424128,
+      "max": 0.42851200000000006,
+      "mean": 0.42614074999999996,
+      "median": 0.42624,
+      "std": 0.0013051357352781437,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_6f1a5fe3.json",
+    "trace_sha256": "7662f62a22a144ac14bb3de85769f13d04af4bed87e124d8f042249c6f37d24a"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      14.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423169,
+      "max": 0.42800099999999996,
+      "mean": 0.42526544999999993,
+      "median": 0.42502549999999995,
+      "std": 0.001391473408836832,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_cac69db4.json",
+    "trace_sha256": "bba5f5ce2e876045dfcea4a375edb3571efa8b688f27c681dbef3e5982f0d220"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      1,
+      15.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42313700000000004,
+      "max": 0.42848,
+      "mean": 0.4254045000000001,
+      "median": 0.42491199999999996,
+      "std": 0.0015833801028180268,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_552f5be1.json",
+    "trace_sha256": "f5900f2b92f04357d42883cedd8b6cc59301a0677e4d84d930b830366e1c8286"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      2,
+      16.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42301,
+      "max": 0.428641,
+      "mean": 0.42545075,
+      "median": 0.425698,
+      "std": 0.0015007896879643049,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_c2850507.json",
+    "trace_sha256": "7e8478e642331b30fe4aee1c30279e34cbedb1c18038adb1f4177aad9372e742"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      2,
+      17.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422209,
+      "max": 0.427362,
+      "mean": 0.4247016,
+      "median": 0.4244165,
+      "std": 0.0015510540093755674,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_ac55d676.json",
+    "trace_sha256": "ccf606ee5beb34364a0903abd978e5c3c6204c6ab44a24cefff397752a661380"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      2,
+      18.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423775,
+      "max": 0.42783799999999994,
+      "mean": 0.42561849999999996,
+      "median": 0.4252955,
+      "std": 0.0011746147666362734,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_e93348fb.json",
+    "trace_sha256": "dd259bbf7282b061faee5d51d4530f0bc8011864c2c1282940f536d277088740"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      2,
+      19.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423265,
+      "max": 0.428031,
+      "mean": 0.4258228,
+      "median": 0.4258890000000001,
+      "std": 0.001339778959380987,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_e26cbcee.json",
+    "trace_sha256": "f18cef6ce509e743ec3ac10382fa78902b6c0d8b04d0e0cba236975c036c3d44"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      2,
+      20.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.425025,
+      "max": 0.428833,
+      "mean": 0.42692689999999994,
+      "median": 0.426928,
+      "std": 0.001207929712359126,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_56a6a2ee.json",
+    "trace_sha256": "e02d0b3daa9e291bab8b01738fce9c0f655b2c0686f523a7011f69f3c91acb94"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      2,
+      21.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422945,
+      "max": 0.42816099999999996,
+      "mean": 0.4255768999999999,
+      "median": 0.42566449999999995,
+      "std": 0.001615356149584354,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_91c6fa2a.json",
+    "trace_sha256": "29af8118c2fd5a1fbd32a81a1a54c635da20fc1f5688f7c8356923d4d5b7b732"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      2,
+      22.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42240099999999997,
+      "max": 0.427232,
+      "mean": 0.4247965000000001,
+      "median": 0.4248655,
+      "std": 0.0013480426736568912,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_61829112.json",
+    "trace_sha256": "651399c21fb49b14c748703fd9c2f9179564077f46ff4b17c0f3a6de8a69dd22"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      2,
+      23.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423936,
+      "max": 0.42832000000000003,
+      "mean": 0.42582229999999993,
+      "median": 0.42552,
+      "std": 0.0011272313915075378,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_84680879.json",
+    "trace_sha256": "be912ca7b69504cd7c177eb19a7329dd559f1ccf6be5319387947970c314c832"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      3,
+      24.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42323200000000005,
+      "max": 0.42755099999999996,
+      "mean": 0.42533475000000004,
+      "median": 0.425264,
+      "std": 0.0011659056511999593,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_50b49977.json",
+    "trace_sha256": "2319a374d419ce5e1dcaf68e129ca98cc772d2a23a4458e3b7213d34349deea9"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      3,
+      25.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422691,
+      "max": 0.427072,
+      "mean": 0.42472724999999995,
+      "median": 0.4246725,
+      "std": 0.0012820355640542865,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_2d8bc68d.json",
+    "trace_sha256": "304c3763b02ca9a4934a19eb37c7e268105d4a05fd053d49e549da8a9dedb1d0"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      3,
+      26.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42416100000000007,
+      "max": 0.42780799999999997,
+      "mean": 0.42605365000000006,
+      "median": 0.4259855,
+      "std": 0.0011781495352882715,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_4af8465d.json",
+    "trace_sha256": "b07d5c4f29acadf5d0ad6e6526675b780684cba221c1ce5d8f6a9f833df9d3b8"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      3,
+      27.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423424,
+      "max": 0.426977,
+      "mean": 0.4250128,
+      "median": 0.424752,
+      "std": 0.0012620274402721967,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_4e726537.json",
+    "trace_sha256": "29aef02bcc4ca260c1fd0a3d7124ac9631b9f320cf9d5881d88fb7131b824f1f"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      3,
+      28.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42326400000000003,
+      "max": 0.427072,
+      "mean": 0.42499225,
+      "median": 0.4249285,
+      "std": 0.0009840411005135952,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_073f6ebe.json",
+    "trace_sha256": "2d0c52301013db88dd697f7c1bd6a18f2f9d4758967647fdefb88c19cf70e3b5"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      3,
+      29.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42371499999999995,
+      "max": 0.428707,
+      "mean": 0.4264618499999999,
+      "median": 0.4260975,
+      "std": 0.001443801900365843,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_a9c29040.json",
+    "trace_sha256": "2e757b74283ab7d88dd368447f62755f31d9aeed8ca0298159e8688b0014957c"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      3,
+      30.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42310400000000004,
+      "max": 0.428257,
+      "mean": 0.42510125,
+      "median": 0.42475300000000005,
+      "std": 0.0014024714212774497,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_292a7033.json",
+    "trace_sha256": "6bdc7fd83703f78b9df083a284b75c5c94ee20450d60299ae09ac4e30a4d2a9d"
+  },
+  {
+    "split": "train",
+    "physical_cell": [
+      "h200_64_prefill_00000",
+      "88-90",
+      "dp_gathered",
+      3,
+      31.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42349,
+      "max": 0.427777,
+      "mean": 0.42525530000000006,
+      "median": 0.424815,
+      "std": 0.0012861987832368707,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "train/moe/profiler_traces/profiler_trace_3e7b7160.json",
+    "trace_sha256": "6e5669a9586f4bd44dba04ad41e1cf813a0097c331009bcf7af63910773cd7a8"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.003008,
+      "max": 0.0031680000000000002,
+      "mean": 0.003084800000000001,
+      "median": 0.0031030000000000003,
+      "std": 4.464594046495162e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_b984b92f.json",
+    "trace_sha256": "ad39620c06445d5cea96b6d82d1fd346c2d60484b6c549b4773846b892ba1305"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016059,
+      "max": 0.017055999999999998,
+      "mean": 0.016573650000000002,
+      "median": 0.016576,
+      "std": 0.0002133476681381821,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_b984b92f.json",
+    "trace_sha256": "ad39620c06445d5cea96b6d82d1fd346c2d60484b6c549b4773846b892ba1305"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.001952,
+      "max": 0.002048,
+      "mean": 0.0019761000000000006,
+      "median": 0.001984,
+      "std": 2.6564826368715476e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_b984b92f.json",
+    "trace_sha256": "ad39620c06445d5cea96b6d82d1fd346c2d60484b6c549b4773846b892ba1305"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.003008,
+      "max": 0.003263,
+      "mean": 0.0030815,
+      "median": 0.00304,
+      "std": 7.425058922325127e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_87b704e0.json",
+    "trace_sha256": "555e4a516662b566111b8c7bc4c6cb779dc3f29dce31095e0047b1e9ee17dd5e"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016096,
+      "max": 0.017472,
+      "mean": 0.0166749,
+      "median": 0.016607,
+      "std": 0.00036694276120397907,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_87b704e0.json",
+    "trace_sha256": "555e4a516662b566111b8c7bc4c6cb779dc3f29dce31095e0047b1e9ee17dd5e"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.001984,
+      "max": 0.002144,
+      "mean": 0.0020128999999999998,
+      "median": 0.001984,
+      "std": 4.160877311337116e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_87b704e0.json",
+    "trace_sha256": "555e4a516662b566111b8c7bc4c6cb779dc3f29dce31095e0047b1e9ee17dd5e"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.003008,
+      "max": 0.003232,
+      "mean": 0.0030752,
+      "median": 0.003072,
+      "std": 6.227326874349865e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_01723e62.json",
+    "trace_sha256": "fcff6256e09eb759fd4b08ac58ea61900fabdd3cfaaee53c81f90cc762555be7"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016191,
+      "max": 0.017248000000000003,
+      "mean": 0.016631800000000002,
+      "median": 0.0165765,
+      "std": 0.00026049541262755503,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_01723e62.json",
+    "trace_sha256": "fcff6256e09eb759fd4b08ac58ea61900fabdd3cfaaee53c81f90cc762555be7"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.001952,
+      "max": 0.002176,
+      "mean": 0.0019984000000000004,
+      "median": 0.001984,
+      "std": 5.307391072834185e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_01723e62.json",
+    "trace_sha256": "fcff6256e09eb759fd4b08ac58ea61900fabdd3cfaaee53c81f90cc762555be7"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.509344,
+      "max": 0.5171209999999999,
+      "mean": 0.5123655,
+      "median": 0.5122885,
+      "std": 0.0019460345449143408,
+      "count": 20
+    },
+    "kernel_count": 2,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ddaffdac.json",
+    "trace_sha256": "34f539fbd83a7b151fde28533783fde308c1b633cb178e7349032c65945e3453"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.028478999999999994,
+      "max": 0.029537000000000004,
+      "mean": 0.028971200000000003,
+      "median": 0.028943000000000003,
+      "std": 0.0002866870419115606,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ddaffdac.json",
+    "trace_sha256": "34f539fbd83a7b151fde28533783fde308c1b633cb178e7349032c65945e3453"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.033568,
+      "max": 0.0344,
+      "mean": 0.03380494999999999,
+      "median": 0.033648,
+      "std": 0.0002880092837045361,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ddaffdac.json",
+    "trace_sha256": "34f539fbd83a7b151fde28533783fde308c1b633cb178e7349032c65945e3453"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      0,
+      0.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.317668,
+      "max": 1.347806,
+      "mean": 1.3343013,
+      "median": 1.3356485,
+      "std": 0.00837116837185823,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_73b1a534.json",
+    "trace_sha256": "c4f241b89fee25f3293d062ac5bdbb7139544db7b3f7aca0d0a2e76fe6ce1567"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      0,
+      1.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3153290000000002,
+      "max": 1.346337,
+      "mean": 1.3303194499999997,
+      "median": 1.3283369999999999,
+      "std": 0.008823263837577335,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_5022a3b9.json",
+    "trace_sha256": "3f97ed394212f77dacd1dd2c965fba5b1c7f925ff3b6d69622762ca85fe89e54"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      0,
+      2.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.320738,
+      "max": 1.3489289999999998,
+      "mean": 1.3337373499999998,
+      "median": 1.3336164999999998,
+      "std": 0.008435568648733762,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_50e96936.json",
+    "trace_sha256": "27852fe4f037c1951f5061924fd8f3dc4f4b9fe0ea2959b2ca5ed9b98960a975"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      0,
+      3.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.322304,
+      "max": 1.3458259999999997,
+      "mean": 1.33290905,
+      "median": 1.3333115,
+      "std": 0.006162301521955869,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_d83cb172.json",
+    "trace_sha256": "a8cdc7c01ed600130e8cf96fcbf7b9bc0046c8902da88c86a1eb75187f81d4b8"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      0,
+      4.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.317664,
+      "max": 1.344894,
+      "mean": 1.3319443000000002,
+      "median": 1.3327045,
+      "std": 0.006917795111883577,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_1410beda.json",
+    "trace_sha256": "07a02b2486ee49bc92b15e8f1df82db3ea21fd5c62821e3db2752b4998dd9901"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      0,
+      5.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.315873,
+      "max": 1.349246,
+      "mean": 1.3317287499999997,
+      "median": 1.3336804999999998,
+      "std": 0.008575738259036354,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_0650e9a2.json",
+    "trace_sha256": "74beaedc4b75aa1d330ef38f058a4cfda1a034c4c5ec856d651d315e1aeb01c0"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      0,
+      6.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.308096,
+      "max": 1.3477119999999998,
+      "mean": 1.3295121,
+      "median": 1.3329274999999998,
+      "std": 0.009908414090559552,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_cf12db9b.json",
+    "trace_sha256": "3cf4dfa65a08dceae25b52553e9278ed8c9f0123a1eb5acaece9604be07756eb"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      0,
+      7.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.319968,
+      "max": 1.347201,
+      "mean": 1.3336823,
+      "median": 1.3334889999999997,
+      "std": 0.007444470895234961,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_2748b481.json",
+    "trace_sha256": "88ebeb6a8908892bca6de074696b4409fe32acd63c6e88262dc2b1d7a082bae2"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      1,
+      8.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3127700000000002,
+      "max": 1.353732,
+      "mean": 1.33010275,
+      "median": 1.3316985,
+      "std": 0.010002327968403118,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_401f9dca.json",
+    "trace_sha256": "bd9faae08d425fcb7d7856f397188270708f4877ce4918ed1668f7da954230ec"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      1,
+      9.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.310529,
+      "max": 1.343457,
+      "mean": 1.3273975500000001,
+      "median": 1.3269915,
+      "std": 0.00864857720943161,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_77164ee0.json",
+    "trace_sha256": "316f28c3090b55d01d561b1d094bf6c58851b3b9046c57e7e74222ef321399b2"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      1,
+      10.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.326403,
+      "max": 1.355971,
+      "mean": 1.3365871500000002,
+      "median": 1.3345295,
+      "std": 0.007354257408297598,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_a551c2dd.json",
+    "trace_sha256": "518af7ac14dcd86a077add55e21cc7bb49c79e8730d32a038b83fd40e66f1fcf"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      1,
+      11.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.316705,
+      "max": 1.343745,
+      "mean": 1.33061075,
+      "median": 1.3313135000000003,
+      "std": 0.006785690383999251,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_d9c46607.json",
+    "trace_sha256": "67ad51fc66915764daeb96cb66d2f47913387097b375a52bd12fe295995e797f"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      1,
+      12.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.310304,
+      "max": 1.3467219999999998,
+      "mean": 1.3268064,
+      "median": 1.324851,
+      "std": 0.007748347807113451,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_9437703c.json",
+    "trace_sha256": "19d6f73d9fa776f859cc09c992eb4413e5bfd07b00aa32c86b335c9917da6221"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      1,
+      13.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.317313,
+      "max": 1.344964,
+      "mean": 1.3327241,
+      "median": 1.3339850000000002,
+      "std": 0.0074891835930226604,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_5111d1aa.json",
+    "trace_sha256": "e83520d877db27fcda8cfb015d0169c40e242b0efdd50575bde9cd7221b5e016"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      1,
+      14.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3195839999999999,
+      "max": 1.342528,
+      "mean": 1.33052035,
+      "median": 1.3298885,
+      "std": 0.0067406421376231115,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_af462720.json",
+    "trace_sha256": "5313721f5e15e34bce26d3aadaf33ba4ec1a77bce5fc9a21c2ec9a19c1cfa709"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      1,
+      15.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.313601,
+      "max": 1.344546,
+      "mean": 1.3299069500000003,
+      "median": 1.3290739999999999,
+      "std": 0.008453367728160173,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_34ed9b70.json",
+    "trace_sha256": "1c0d0cec404da8df7cce007a8d8c442d1e03a3fe4ffa36146fa08b2b5b528f43"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      2,
+      16.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.317601,
+      "max": 1.346498,
+      "mean": 1.3325727499999998,
+      "median": 1.333537,
+      "std": 0.008139195850174648,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ef6f9493.json",
+    "trace_sha256": "d6af240e824badd35b1c5c21e837eb7d288c358d203bf1dca886204110788908"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      2,
+      17.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3151359999999999,
+      "max": 1.3452160000000002,
+      "mean": 1.32944195,
+      "median": 1.32896,
+      "std": 0.006152805729705773,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_11eaf711.json",
+    "trace_sha256": "6d9128cab729547be21584960298808509fe371c08bc18815ae288a5560638bd"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      2,
+      18.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.311041,
+      "max": 1.3496000000000001,
+      "mean": 1.3326688,
+      "median": 1.33213,
+      "std": 0.009893055001363399,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_cf33188f.json",
+    "trace_sha256": "05fbc92ad13199ba12281c4674e22bb26f03e9232361b46d32c5ef2f8bc3410f"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      2,
+      19.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.312962,
+      "max": 1.34877,
+      "mean": 1.33216385,
+      "median": 1.332386,
+      "std": 0.009319973467102753,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_f78b42d6.json",
+    "trace_sha256": "de95c7b07a62c8e87ba3671aeedeb218438e12db9bc4c3633cc0563b67d8bf55"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      2,
+      20.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3152,
+      "max": 1.3465660000000002,
+      "mean": 1.3299264000000002,
+      "median": 1.329826,
+      "std": 0.007103007035052137,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_4f93d2de.json",
+    "trace_sha256": "88a8b228059fcf3c1c4f5c9410dd5367a2289f6281e037dbc47fb80924b724a1"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      2,
+      21.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.31792,
+      "max": 1.348002,
+      "mean": 1.3328559,
+      "median": 1.3333914999999998,
+      "std": 0.008635956205887103,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_8bec1306.json",
+    "trace_sha256": "8a1221708d8583f644a1f0ecaed23fea6fcfe9b6d2ba2cfbc242983e3a1db821"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      2,
+      22.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.311009,
+      "max": 1.3459860000000001,
+      "mean": 1.3269661,
+      "median": 1.3242415,
+      "std": 0.008199017897894853,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_9097ebfb.json",
+    "trace_sha256": "5ee53d7a30fcf43e257952786b537542d6d3071078672f04bb0e29ba00229c7e"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      2,
+      23.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.31597,
+      "max": 1.3415069999999998,
+      "mean": 1.3295060499999998,
+      "median": 1.328514,
+      "std": 0.007167096291211643,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_41e59a86.json",
+    "trace_sha256": "a3b20027757839b25e69e874f4b4b5856068d2d3ae0900d8508735b2a62de0a4"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      3,
+      24.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3118750000000001,
+      "max": 1.34717,
+      "mean": 1.3317043499999999,
+      "median": 1.3306745,
+      "std": 0.00925540831230586,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_2a011c85.json",
+    "trace_sha256": "241e7b029417d345202cfbf8e19636ca7cf6a1d516b66458c5a880b24f5c9c59"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      3,
+      25.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.31181,
+      "max": 1.3385320000000003,
+      "mean": 1.3288717,
+      "median": 1.329874,
+      "std": 0.006709234487629773,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_8f6f09d8.json",
+    "trace_sha256": "21c148ea846993d387e08d771f65361060384b45fc30b8a5448e8bf3ba3160d1"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      3,
+      26.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.317888,
+      "max": 1.351007,
+      "mean": 1.329429,
+      "median": 1.3287680000000002,
+      "std": 0.008051258497899578,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_0e886ea0.json",
+    "trace_sha256": "816115b3c8cd44d9bae9f6b84d10668e2351d354d92927d49a0ca431403dda3e"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      3,
+      27.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.317952,
+      "max": 1.3477780000000001,
+      "mean": 1.3295705999999998,
+      "median": 1.327937,
+      "std": 0.007835008707078771,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_bdbb4b54.json",
+    "trace_sha256": "4bf0d14d14cc8fc1f58c5eee192615be3e3e07530ca056a2d4400e6cfb8f098d"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      3,
+      28.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.316226,
+      "max": 1.340097,
+      "mean": 1.3278977,
+      "median": 1.327553,
+      "std": 0.00639684820907922,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_88afafc7.json",
+    "trace_sha256": "d03a45a86b76fadddcfef99b559e96deba08d230452d18ad5a7f6548c0d86fcf"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      3,
+      29.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.318527,
+      "max": 1.3468799999999999,
+      "mean": 1.3335898,
+      "median": 1.3351709999999999,
+      "std": 0.007629862977799788,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_852eda2a.json",
+    "trace_sha256": "83e58bdbd2f359e46a63b4064f7ddb309b4061af568b80bf33159fff1db62845"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      3,
+      30.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.310306,
+      "max": 1.3472330000000001,
+      "mean": 1.3288245,
+      "median": 1.329362,
+      "std": 0.008249410491059315,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ee2ddf3d.json",
+    "trace_sha256": "98d6fe73987cd65625df57cdd4ec4b7953c0a7a39d3b0bd02621655142d33f30"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "3-87",
+      "dp_gathered",
+      3,
+      31.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.315202,
+      "max": 1.348898,
+      "mean": 1.3351429500000003,
+      "median": 1.3351215,
+      "std": 0.009764824332649304,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ce1b4e3b.json",
+    "trace_sha256": "5ca8bcabf2e746cf78da67ddd68efc577de4eee68e2a894283f3570f682edba3"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.003008,
+      "max": 0.004256,
+      "mean": 0.00318725,
+      "median": 0.0030724999999999997,
+      "std": 0.00034763786833427697,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_91712ca6.json",
+    "trace_sha256": "0e3740c8f7ed4a23b420405d6ed921f07f61a3163e17f6dd9c5815ce4d4f30b1"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016128,
+      "max": 0.017598999999999997,
+      "mean": 0.01678015,
+      "median": 0.016753,
+      "std": 0.0003641920200937957,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_91712ca6.json",
+    "trace_sha256": "0e3740c8f7ed4a23b420405d6ed921f07f61a3163e17f6dd9c5815ce4d4f30b1"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.001952,
+      "max": 0.002177,
+      "mean": 0.0019970000000000005,
+      "median": 0.001984,
+      "std": 6.672330927044913e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_91712ca6.json",
+    "trace_sha256": "0e3740c8f7ed4a23b420405d6ed921f07f61a3163e17f6dd9c5815ce4d4f30b1"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.002976,
+      "max": 0.0041600000000000005,
+      "mean": 0.00317915,
+      "median": 0.003088,
+      "std": 0.000286843210656972,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ae9ff536.json",
+    "trace_sha256": "83ac05623621ff8335788506263e402597de409af71afb5ca71999b4bed3537a"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.01635,
+      "max": 0.017376,
+      "mean": 0.01680005,
+      "median": 0.0167545,
+      "std": 0.00028905474827443966,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ae9ff536.json",
+    "trace_sha256": "83ac05623621ff8335788506263e402597de409af71afb5ca71999b4bed3537a"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.001952,
+      "max": 0.002048,
+      "mean": 0.0019935499999999997,
+      "median": 0.001984,
+      "std": 2.4886693231524345e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ae9ff536.json",
+    "trace_sha256": "83ac05623621ff8335788506263e402597de409af71afb5ca71999b4bed3537a"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.47001699999999996,
+      "max": 0.510273,
+      "mean": 0.50277165,
+      "median": 0.508305,
+      "std": 0.013666465176756579,
+      "count": 20
+    },
+    "kernel_count": 2,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_9cde974a.json",
+    "trace_sha256": "248736ebe5445d42377f4c25b4d559f6012087181973a8af8daf000112b3c0c8"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.028417,
+      "max": 0.029792000000000003,
+      "mean": 0.02902035,
+      "median": 0.028912,
+      "std": 0.00038376624069868387,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_9cde974a.json",
+    "trace_sha256": "248736ebe5445d42377f4c25b4d559f6012087181973a8af8daf000112b3c0c8"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.033568,
+      "max": 0.034688000000000004,
+      "mean": 0.03382085,
+      "median": 0.0337445,
+      "std": 0.00029753626249585106,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_9cde974a.json",
+    "trace_sha256": "248736ebe5445d42377f4c25b4d559f6012087181973a8af8daf000112b3c0c8"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.003009,
+      "max": 0.004320999999999999,
+      "mean": 0.0031490500000000005,
+      "median": 0.003072,
+      "std": 0.0002790146008724273,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_0dc5fcbf.json",
+    "trace_sha256": "f0f4140bd409a7c5af5598533cb3eb51eda09b2c73204bcaba5de78cfce69d9d"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016288,
+      "max": 0.017818999999999998,
+      "mean": 0.0170252,
+      "median": 0.0169745,
+      "std": 0.0004172647361088633,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_0dc5fcbf.json",
+    "trace_sha256": "f0f4140bd409a7c5af5598533cb3eb51eda09b2c73204bcaba5de78cfce69d9d"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_input_quantize",
+    "exact_device_statistics": {
+      "min": 0.001983,
+      "max": 0.002176,
+      "mean": 0.00202405,
+      "median": 0.002016,
+      "std": 5.8890979784683474e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_0dc5fcbf.json",
+    "trace_sha256": "f0f4140bd409a7c5af5598533cb3eb51eda09b2c73204bcaba5de78cfce69d9d"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      0,
+      0.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.318211,
+      "max": 1.3510719999999998,
+      "mean": 1.33311485,
+      "median": 1.3344015000000002,
+      "std": 0.007571176304082442,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_98d86b18.json",
+    "trace_sha256": "cfb8754e5c0695dff8cdf3f044dc82e4c9217822cc0b20365d47082641359d3d"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      0,
+      1.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3169019999999998,
+      "max": 1.34477,
+      "mean": 1.3306567,
+      "median": 1.3312645,
+      "std": 0.007739441479202512,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_9e24cf85.json",
+    "trace_sha256": "48a062d886c6a585fa73fad600197598034db2cbe707f043247961986b8ab7d1"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      0,
+      2.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3192300000000001,
+      "max": 1.34947,
+      "mean": 1.33096105,
+      "median": 1.3302565,
+      "std": 0.007750544280726338,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_4ad0597e.json",
+    "trace_sha256": "e60e1459aa455ac1ec7543e173e2762d0363bdb06ac663dc45b44f149d6528de"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      0,
+      3.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.320192,
+      "max": 1.3489969999999998,
+      "mean": 1.3320192,
+      "median": 1.3300490000000003,
+      "std": 0.007202838784812515,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_bfd6931e.json",
+    "trace_sha256": "11b8a13363ea045bfdc84578146062f652624de358b9f6ead70a21208ed51088"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      0,
+      4.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.315458,
+      "max": 1.341601,
+      "mean": 1.3300699,
+      "median": 1.3289279999999999,
+      "std": 0.006623074798762307,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_a872155c.json",
+    "trace_sha256": "8d91487300a0b5c6624490135b7fae10f5e16e27463ce43a6dde599c14804f27"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      0,
+      5.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.318498,
+      "max": 1.348898,
+      "mean": 1.3331148,
+      "median": 1.331826,
+      "std": 0.009293136809495471,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_adf06e6e.json",
+    "trace_sha256": "3a4afd0400571cff507d7a9e50abff6c6d786e364de483cc9ebd3ceeda84f361"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      0,
+      6.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.314111,
+      "max": 1.3424329999999998,
+      "mean": 1.3307109000000001,
+      "median": 1.3315685,
+      "std": 0.00838326339738885,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_1506477b.json",
+    "trace_sha256": "178ecc96c2ca229713877f277d0ef24907c920c82f6bb7689355048dcd18f711"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      0,
+      7.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.310368,
+      "max": 1.344673,
+      "mean": 1.3288769500000002,
+      "median": 1.3286095,
+      "std": 0.00844028186422114,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ec841a34.json",
+    "trace_sha256": "ea789af3c065bc5f2f6b3968d14fb7e9eff70b48d205bb2616c8f67ac5842e26"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      1,
+      8.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3230089999999999,
+      "max": 1.3424009999999997,
+      "mean": 1.3331531499999998,
+      "median": 1.332834,
+      "std": 0.005730504334480498,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_e6c13ecb.json",
+    "trace_sha256": "b6065a6a4a023f0394cbf282914ed56e02fc7c0d4c173c296c30fe3d7f6b2a80"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      1,
+      9.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3108160000000002,
+      "max": 1.340289,
+      "mean": 1.3279462,
+      "median": 1.3282734999999999,
+      "std": 0.008128753173765327,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_949d470f.json",
+    "trace_sha256": "4bff52df7e583a12b565905f963137a5fb0061d8e46ae33c5dc7c8b2dd82fe35"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      1,
+      10.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.317729,
+      "max": 1.344418,
+      "mean": 1.3323886999999999,
+      "median": 1.3322269999999998,
+      "std": 0.0063127928930069984,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_4010d649.json",
+    "trace_sha256": "305b7a2c55f21f9e126b1ea0eaf8953851dd9e95c17c495fb7eeed42e12ac669"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      1,
+      11.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3146259999999999,
+      "max": 1.348193,
+      "mean": 1.3318872000000002,
+      "median": 1.3312985,
+      "std": 0.008912633878938373,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_d4bc5782.json",
+    "trace_sha256": "17c389fffa17efb22d45dee6da005f7c9288247998df4ebed056682188b6a58a"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      1,
+      12.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3096020000000002,
+      "max": 1.3451199999999999,
+      "mean": 1.3291736499999998,
+      "median": 1.3289119999999999,
+      "std": 0.009448957488924355,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_4487e401.json",
+    "trace_sha256": "aa5be099552db8b8047fd4618177284f4a709ffc229e3dc8b038d32a9ff0e663"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      1,
+      13.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3206419999999999,
+      "max": 1.348611,
+      "mean": 1.33155425,
+      "median": 1.331985,
+      "std": 0.007527198116663312,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_a09b2e37.json",
+    "trace_sha256": "763d6cf4e5cdcc080723ef13046a851d53116b2072b6db6ee51c31a39737be56"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      1,
+      14.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3163230000000001,
+      "max": 1.344253,
+      "mean": 1.3273476499999997,
+      "median": 1.325425,
+      "std": 0.007264341073180673,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_529286e9.json",
+    "trace_sha256": "e5ca59206455173a799ed72063e577fbecccf33a156262e602e55646540f5249"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      1,
+      15.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3176009999999998,
+      "max": 1.353602,
+      "mean": 1.3354744,
+      "median": 1.3372815,
+      "std": 0.01002084576969431,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_4dc3fb6e.json",
+    "trace_sha256": "f6114e050c561e9ba442b36a11d173ad6d2160ec266b403acb524d1f16ba9eee"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      2,
+      16.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.315872,
+      "max": 1.3496959999999998,
+      "mean": 1.3317359999999998,
+      "median": 1.333568,
+      "std": 0.010401896653976108,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_4961150c.json",
+    "trace_sha256": "5a752cbafcd087555803e7d4afff3152e9d1571ed25d1979d1e7db036905f46d"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      2,
+      17.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.312514,
+      "max": 1.3551060000000001,
+      "mean": 1.3307220499999999,
+      "median": 1.330306,
+      "std": 0.010444297695273715,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ed7dbb21.json",
+    "trace_sha256": "e3b71134578fbe7dcd13ef9abd73aeeb91b3167980c4d153edc446deb8249dfa"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      2,
+      18.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.321792,
+      "max": 1.353762,
+      "mean": 1.33563955,
+      "median": 1.3339855,
+      "std": 0.008860560244561276,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_051e5361.json",
+    "trace_sha256": "9dd80d87006547e22299ccff2b331d68a3bf0e5855f930276230d171dd8d9714"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      2,
+      19.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.316642,
+      "max": 1.351074,
+      "mean": 1.3320441500000002,
+      "median": 1.3319704999999997,
+      "std": 0.008505186384054165,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_1bc86234.json",
+    "trace_sha256": "1f01860dfbb4acfdb08f5dfa7a198d55124214fe1088798262432a65188e2239"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      2,
+      20.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.321697,
+      "max": 1.3392950000000001,
+      "mean": 1.330707,
+      "median": 1.3299844999999997,
+      "std": 0.006321111452901304,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_66237ed2.json",
+    "trace_sha256": "a5dbc826b7abdc9d5e1ff094c07a218b78e8b0994e7471a74c3bf89af274fcba"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      2,
+      21.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3194259999999998,
+      "max": 1.345569,
+      "mean": 1.33353515,
+      "median": 1.334641,
+      "std": 0.007331247337765925,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_aab14a5d.json",
+    "trace_sha256": "46243330c36230250122b670ceaca79fddc27c2599f15703353acb74b0a0e356"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      2,
+      22.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3107559999999998,
+      "max": 1.339812,
+      "mean": 1.32881705,
+      "median": 1.3305145,
+      "std": 0.007149241900194786,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ca171c91.json",
+    "trace_sha256": "9ebc8a56df1d6186433df22f5c90bc2eecb522708d95768c1c55d713f8a728bd"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      2,
+      23.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.313538,
+      "max": 1.3482910000000001,
+      "mean": 1.3342716,
+      "median": 1.3358245000000002,
+      "std": 0.008508621488819439,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_a64f9d14.json",
+    "trace_sha256": "6fe85b15caeeac08f4bb9a0f53e2dd26a0186cc9f88a6e954d02927fab14eaa0"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      3,
+      24.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.308897,
+      "max": 1.355518,
+      "mean": 1.3324201500000001,
+      "median": 1.33464,
+      "std": 0.011296389552750922,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_1ac1a29e.json",
+    "trace_sha256": "955e92832350af1ad7d866f2e66c7ff86553e9936eb816fead8f3a1a039d7b6b"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      3,
+      25.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3157130000000001,
+      "max": 1.3386879999999999,
+      "mean": 1.3275208499999998,
+      "median": 1.3276169999999996,
+      "std": 0.006669775283133593,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_9f1d2c93.json",
+    "trace_sha256": "571a0084a0ac1eb1f22c1e8ff43132e0c067ae7c6728bf402d1b9b7b57a3bf66"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      3,
+      26.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3212810000000001,
+      "max": 1.346049,
+      "mean": 1.3323170500000001,
+      "median": 1.332064,
+      "std": 0.007359922068031709,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_262e979e.json",
+    "trace_sha256": "ad664c92cc8669acea82ed6979c85db1034d52225e77722d2e94c45c5afabafb"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      3,
+      27.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.307488,
+      "max": 1.3473,
+      "mean": 1.3320821,
+      "median": 1.3345310000000001,
+      "std": 0.010253843230223497,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_3a80b76f.json",
+    "trace_sha256": "ce4ced8f9791c3810467c23360ddd89fd037c4422c16c5e270dde5872c15e416"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      3,
+      28.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.315233,
+      "max": 1.3480649999999998,
+      "mean": 1.3293997000000002,
+      "median": 1.3280820000000002,
+      "std": 0.00874679393320772,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_c9d9d5d7.json",
+    "trace_sha256": "daa91038ca7a9be97fbfec34124600591841f05531aefb44794233dc3e23a3a2"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      3,
+      29.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.319747,
+      "max": 1.353954,
+      "mean": 1.3374418499999998,
+      "median": 1.3373135,
+      "std": 0.009555771513985671,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_8a444902.json",
+    "trace_sha256": "09b6de1ce908e3ad72ef42eea9e199884f28e2e2c554ffa4b7a1b09ae67e8a55"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      3,
+      30.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.3125149999999999,
+      "max": 1.348549,
+      "mean": 1.3309756,
+      "median": 1.3299720000000002,
+      "std": 0.008640541304802633,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_11e50dc3.json",
+    "trace_sha256": "6177b0c793f1fd5ccc4521e32c62d2f334fd4508ed996cff6187963bc11028c1"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "3-87",
+      "dp_gathered",
+      3,
+      31.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 1.320928,
+      "max": 1.348001,
+      "mean": 1.3341037000000002,
+      "median": 1.3345135,
+      "std": 0.008592782710507672,
+      "count": 20
+    },
+    "kernel_count": 11,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_978834e8.json",
+    "trace_sha256": "8517fa73068986ffaa5495b6d89e939c4a36588047b15c1d80a78f8ca74ee5bf"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.002976,
+      "max": 0.0031360000000000003,
+      "mean": 0.00305905,
+      "median": 0.003072,
+      "std": 3.699253303032933e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_0259b7c5.json",
+    "trace_sha256": "af37d99b788a129a39e64e62991b9f5a32cacc60d485959cdc8ba73def364358"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016187,
+      "max": 0.016992,
+      "mean": 0.01658765,
+      "median": 0.01661,
+      "std": 0.0002241714243609116,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_0259b7c5.json",
+    "trace_sha256": "af37d99b788a129a39e64e62991b9f5a32cacc60d485959cdc8ba73def364358"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.003009,
+      "max": 0.004543999999999999,
+      "mean": 0.00323045,
+      "median": 0.003104,
+      "std": 0.00038068694159374555,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_10fd93fd.json",
+    "trace_sha256": "d8d9c8249f9d47cfbaa5ed702266e54b1342df0cbecc63dc777720bff73e322f"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016096,
+      "max": 0.017472,
+      "mean": 0.016592299999999997,
+      "median": 0.016564,
+      "std": 0.00028646240591044455,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_10fd93fd.json",
+    "trace_sha256": "d8d9c8249f9d47cfbaa5ed702266e54b1342df0cbecc63dc777720bff73e322f"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.002975,
+      "max": 0.003776,
+      "mean": 0.0031408499999999997,
+      "median": 0.003072,
+      "std": 0.00020108288713861254,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_95a6f5eb.json",
+    "trace_sha256": "23583df1dec430ef43192bb769d38d2cdd2d96ba6d30276f067b25a37c4db61c"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016032,
+      "max": 0.017408,
+      "mean": 0.01660915,
+      "median": 0.016560000000000002,
+      "std": 0.00032636640069100254,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_95a6f5eb.json",
+    "trace_sha256": "23583df1dec430ef43192bb769d38d2cdd2d96ba6d30276f067b25a37c4db61c"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.477312,
+      "max": 0.515424,
+      "mean": 0.51054085,
+      "median": 0.512416,
+      "std": 0.007832587811668628,
+      "count": 20
+    },
+    "kernel_count": 2,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_35932510.json",
+    "trace_sha256": "db732c33b8995c06d7b79246fd5ea2e1ba1732886baa13a1f71d0988ab822488"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.028320000000000005,
+      "max": 0.029411000000000003,
+      "mean": 0.028848400000000003,
+      "median": 0.028832000000000003,
+      "std": 0.0003100647351763821,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_35932510.json",
+    "trace_sha256": "db732c33b8995c06d7b79246fd5ea2e1ba1732886baa13a1f71d0988ab822488"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      0,
+      0.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.424128,
+      "max": 0.42790400000000006,
+      "mean": 0.42575605000000005,
+      "median": 0.42555249999999994,
+      "std": 0.0011952407487615237,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_7885c0e8.json",
+    "trace_sha256": "9e1ec092e312d7b76643f4475729d8b203405415cd066b20be90e9120f973b0e"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      0,
+      1.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422751,
+      "max": 0.427745,
+      "mean": 0.42485350000000005,
+      "median": 0.42467299999999997,
+      "std": 0.0012864026391453016,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_cf93f920.json",
+    "trace_sha256": "33e0261c31dadbde736fa8b3e35978dd6deedf774f4bca19c494c208f726933d"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      0,
+      2.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423776,
+      "max": 0.42780799999999997,
+      "mean": 0.42575085,
+      "median": 0.425746,
+      "std": 0.001296878956379497,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_7dd1a831.json",
+    "trace_sha256": "b7c64ce6209983332a8f68c8006a038dfa8a5bcb679aa2b1eee95fa0f60a5ff3"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      0,
+      3.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423809,
+      "max": 0.42889900000000003,
+      "mean": 0.4263851999999999,
+      "median": 0.4263045,
+      "std": 0.0012629746078207597,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_7cc3a1ae.json",
+    "trace_sha256": "439e186565905a2a44d5ec6657301160ae9a3e570b41c0bd01d8a935b3767dfe"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      0,
+      4.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42367999999999995,
+      "max": 0.42816199999999993,
+      "mean": 0.42579625,
+      "median": 0.42590600000000006,
+      "std": 0.001310569833126039,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_054b603a.json",
+    "trace_sha256": "3efe74b81565d508599a2525afa0b83e5092f1d054b7bc016b907ff1a98d14ce"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      0,
+      5.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42393800000000004,
+      "max": 0.428064,
+      "mean": 0.42598,
+      "median": 0.42592050000000004,
+      "std": 0.001228825089262102,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_de3d7bb9.json",
+    "trace_sha256": "a3dca63a070ac16c26c3229f5cdf183f882924818ece18b8a37a1ef27d23b2cc"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      0,
+      6.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42335999999999996,
+      "max": 0.427872,
+      "mean": 0.4255313500000001,
+      "median": 0.4256475,
+      "std": 0.0012174433159289131,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_26866acb.json",
+    "trace_sha256": "b738ea6cdb8bb81145d1cc141f377ae1f8d8b0d54ee50226d24489560e0452c6"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      0,
+      7.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42355299999999996,
+      "max": 0.42816200000000004,
+      "mean": 0.4256506,
+      "median": 0.42524949999999995,
+      "std": 0.0012550184620156103,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_381b0759.json",
+    "trace_sha256": "98e56dbdf82b8e04eccaf2138ae8fee64537b85aaa74981f80e93393d8718af0"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      1,
+      8.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42319999999999997,
+      "max": 0.427871,
+      "mean": 0.4252276499999999,
+      "median": 0.4249925,
+      "std": 0.0013158809701109013,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_d90b2541.json",
+    "trace_sha256": "e974a64409ac2a70d755cae7d723b69992519a992a02aef3c5ac56eeac51c4e0"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      1,
+      9.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42191999999999996,
+      "max": 0.426688,
+      "mean": 0.42449925000000005,
+      "median": 0.42406449999999996,
+      "std": 0.0014183950392961755,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_68b273fe.json",
+    "trace_sha256": "64210e46662f6c4a4ed4e6d9a195ca6621955130868ea7e4e6f2a19135f33a01"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      1,
+      10.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423458,
+      "max": 0.42752200000000007,
+      "mean": 0.42535605,
+      "median": 0.4252655000000001,
+      "std": 0.0012665748487554935,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_3198170a.json",
+    "trace_sha256": "6ddfdf9c130278dd6bf51bdc33b29a9d686fefa78d81d58a606b4165310f70f4"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      1,
+      11.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422528,
+      "max": 0.427933,
+      "mean": 0.4247179000000001,
+      "median": 0.424256,
+      "std": 0.0014793061515453764,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_623d3da8.json",
+    "trace_sha256": "25d025ad04ee4a6f867cf255fed46de6934eaed58749e9eeadecaa49fc2d1673"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      1,
+      12.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42281599999999997,
+      "max": 0.427393,
+      "mean": 0.4250003500000001,
+      "median": 0.4248655,
+      "std": 0.001397123196965828,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_99a4e03d.json",
+    "trace_sha256": "ed319b86a782c20bce0d2909bef7aa042ba7a6a134ba56543299454fad6588ec"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      1,
+      13.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42393800000000004,
+      "max": 0.428383,
+      "mean": 0.42589050000000006,
+      "median": 0.42582549999999997,
+      "std": 0.0013329132942543592,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_2e0803f9.json",
+    "trace_sha256": "b2349f69d4cead80dfbd4b7bcb5ee782723f585795071592a427e3fe8f3e94ec"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      1,
+      14.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.421952,
+      "max": 0.426242,
+      "mean": 0.42428265,
+      "median": 0.4242560000000001,
+      "std": 0.0012379139822701864,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_7345b689.json",
+    "trace_sha256": "ae79daf0275ce41d581b3d28cd8673f523cc2a05fe7afb8199dc8b6dd1fdabe8"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      1,
+      15.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42358599999999996,
+      "max": 0.42796899999999993,
+      "mean": 0.42575799999999997,
+      "median": 0.425826,
+      "std": 0.0013560277652024564,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_a5a3d780.json",
+    "trace_sha256": "98fca3546aa49839cbe52ae86fd62f434a5b77dc2afcdd13d288b65205edd7bf"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      2,
+      16.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423168,
+      "max": 0.427711,
+      "mean": 0.42530634999999994,
+      "median": 0.42494550000000003,
+      "std": 0.001358439703299336,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_1bbfecb5.json",
+    "trace_sha256": "577c36e5f81c0e68481b5d24d648c6de9a34d7a8607714cbd2d9675ee373065a"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      2,
+      17.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423136,
+      "max": 0.427233,
+      "mean": 0.42506505,
+      "median": 0.4252165,
+      "std": 0.0012112670834708626,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_5792ca32.json",
+    "trace_sha256": "594c3aba54fbed7d6fae12db8ea8f90f468da46b0653b7e4a5b8252748558bc6"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      2,
+      18.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42441700000000004,
+      "max": 0.429504,
+      "mean": 0.42688695,
+      "median": 0.4269285,
+      "std": 0.0013552166422753167,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_74e0a33c.json",
+    "trace_sha256": "dc7ae15b84989ca636d86c355540f2e43c5ca03d512b1a1f3f145480ae84310a"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      2,
+      19.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42223999999999995,
+      "max": 0.426786,
+      "mean": 0.4244563,
+      "median": 0.4240955,
+      "std": 0.0014761331274651503,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_95399db9.json",
+    "trace_sha256": "aad1399e8af1c00564ee9cbcbc0bbd93cb4e6d9979cb6d517412400695697de2"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      2,
+      20.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423105,
+      "max": 0.428417,
+      "mean": 0.42501630000000007,
+      "median": 0.42452900000000005,
+      "std": 0.0014315094166648097,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_f63e1e3b.json",
+    "trace_sha256": "f88a3d59cfd713557b11b8b54b16aa664d1cdbdecac15d961403b3ea3908b654"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      2,
+      21.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423585,
+      "max": 0.427105,
+      "mean": 0.42519904999999997,
+      "median": 0.42504149999999996,
+      "std": 0.0010767366193735696,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_5acda624.json",
+    "trace_sha256": "be3471a2717e68b12ea7d26a800bf2a9ff3bc2f12131ca8f252475ec9f92db80"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      2,
+      22.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422174,
+      "max": 0.426751,
+      "mean": 0.42438225,
+      "median": 0.42422400000000005,
+      "std": 0.0013183385329648808,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_a6acf1a5.json",
+    "trace_sha256": "a35cfb0a9d56747fd223463a1e7642c7489bd8617d697338800effead6ce12e1"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      2,
+      23.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42464100000000005,
+      "max": 0.42934700000000003,
+      "mean": 0.42669065,
+      "median": 0.4265605,
+      "std": 0.0012739967925783837,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_ec00d19a.json",
+    "trace_sha256": "b47be65da5e00f456c3f4bc93d74b9f0d1315f67c1553873caafbe8652a14807"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      3,
+      24.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42304,
+      "max": 0.42832000000000003,
+      "mean": 0.42538735,
+      "median": 0.425232,
+      "std": 0.001433033016891106,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_9741e275.json",
+    "trace_sha256": "eea878f57ea375cd3f64b53074dd0ef61b48e73345dc66e7b844bd3c6b88b40e"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      3,
+      25.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42275199999999996,
+      "max": 0.427232,
+      "mean": 0.4249409,
+      "median": 0.4248805,
+      "std": 0.0012993944705130902,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_d00190d8.json",
+    "trace_sha256": "db419865d43919421b9cd43bd3a01440e06076ea4c639d15b9bf4e08446fb9dd"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      3,
+      26.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42316799999999993,
+      "max": 0.428576,
+      "mean": 0.4256449,
+      "median": 0.425569,
+      "std": 0.0015664666578002937,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_57b2dee1.json",
+    "trace_sha256": "96ea059030f9e46ca5d13f6127abfc05971f1f5a431d4c101ae3b6fec8863962"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      3,
+      27.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42281799999999997,
+      "max": 0.426977,
+      "mean": 0.42466795000000007,
+      "median": 0.424513,
+      "std": 0.0014405945812406798,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_b6aea4ce.json",
+    "trace_sha256": "c4efc28198f3bb2d3952dd346742fb1653990cd17dea0741c199830ca3dfda39"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      3,
+      28.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.4233930000000001,
+      "max": 0.428032,
+      "mean": 0.4255605,
+      "median": 0.425408,
+      "std": 0.0012816636649293,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_8d3d5848.json",
+    "trace_sha256": "1813deac4eed2155cb8a505cb1a31c47c46f4f954b4f055834d667f69937d4c8"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      3,
+      29.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.4230400000000001,
+      "max": 0.427487,
+      "mean": 0.4253636,
+      "median": 0.42564900000000006,
+      "std": 0.0014000962966881953,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_caad8bc0.json",
+    "trace_sha256": "3d96b6b933199bcad49699bb50510d69ecf45fe856d6626c93a9752716c9bcec"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      3,
+      30.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422527,
+      "max": 0.427296,
+      "mean": 0.42489745,
+      "median": 0.425056,
+      "std": 0.0014404649067228249,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_e3238da5.json",
+    "trace_sha256": "7da09352f1176f67a229007f5de5b060c2e5076ad22ebf9de8aa0281f6bbff84"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_original",
+      "88-90",
+      "dp_gathered",
+      3,
+      31.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.424033,
+      "max": 0.427936,
+      "mean": 0.42604995000000007,
+      "median": 0.4263205,
+      "std": 0.0012856253915896334,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_041a29db.json",
+    "trace_sha256": "d0864f54508655be550b7ba06cc6918f3188fd1a3c99a8705dfc97b335e238a8"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.002976,
+      "max": 0.003263,
+      "mean": 0.00309915,
+      "median": 0.003104,
+      "std": 6.249981999974085e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_b986295f.json",
+    "trace_sha256": "51cfe7c0cb7be05376802822c62b0965dcbc126fbc972bd31187c3e28e8bca06"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "source_local",
+      0,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.016385,
+      "max": 0.017727,
+      "mean": 0.01680135,
+      "median": 0.0167355,
+      "std": 0.00029043902544251883,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_b986295f.json",
+    "trace_sha256": "51cfe7c0cb7be05376802822c62b0965dcbc126fbc972bd31187c3e28e8bca06"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.003008,
+      "max": 0.003232,
+      "mean": 0.0030959499999999997,
+      "median": 0.0030875,
+      "std": 6.31391122839085e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_59f3c572.json",
+    "trace_sha256": "a1c789c1c2402ec214ac78cff82b9ab0ca27bdaf9d1df491266359e99d8a4536"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "source_local",
+      1,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.015806999999999998,
+      "max": 0.017277,
+      "mean": 0.0162784,
+      "median": 0.016080499999999998,
+      "std": 0.0004232924993429482,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_59f3c572.json",
+    "trace_sha256": "a1c789c1c2402ec214ac78cff82b9ab0ca27bdaf9d1df491266359e99d8a4536"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.509025,
+      "max": 0.5162249999999999,
+      "mean": 0.51349045,
+      "median": 0.5139055,
+      "std": 0.0018414897902242105,
+      "count": 20
+    },
+    "kernel_count": 2,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_8de51c44.json",
+    "trace_sha256": "836cc9a89c3330503203adb4a21505c1503dc6c70a4ebd9783c4cf6c5addf229"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "source_local",
+      2,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.028448,
+      "max": 0.029855000000000003,
+      "mean": 0.0290271,
+      "median": 0.028993000000000005,
+      "std": 0.0003596100526959729,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_8de51c44.json",
+    "trace_sha256": "836cc9a89c3330503203adb4a21505c1503dc6c70a4ebd9783c4cf6c5addf229"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_linear",
+    "exact_device_statistics": {
+      "min": 0.002976,
+      "max": 0.003263,
+      "mean": 0.0030769,
+      "median": 0.003072,
+      "std": 6.164568111392719e-05,
+      "count": 20
+    },
+    "kernel_count": 1,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_7549aa49.json",
+    "trace_sha256": "e17736081a3435483f3f7fcb74fb201747070f3669a97149d62558fac43803ed"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "source_local",
+      3,
+      null
+    ],
+    "operator": "moe_gating_routing_topk",
+    "exact_device_statistics": {
+      "min": 0.015774,
+      "max": 0.016768,
+      "mean": 0.016301299999999998,
+      "median": 0.0163525,
+      "std": 0.00030016763649667514,
+      "count": 20
+    },
+    "kernel_count": 12,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_7549aa49.json",
+    "trace_sha256": "e17736081a3435483f3f7fcb74fb201747070f3669a97149d62558fac43803ed"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      0,
+      0.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423295,
+      "max": 0.428768,
+      "mean": 0.42518859999999997,
+      "median": 0.4250235,
+      "std": 0.001401943379741138,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_52f0bb53.json",
+    "trace_sha256": "953da02a594fdc7f8ddca3c9cadb86aa6ecaa90c5a04585f9991e0704b2c0edb"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      0,
+      1.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423041,
+      "max": 0.42809699999999995,
+      "mean": 0.4256840499999999,
+      "median": 0.42542599999999997,
+      "std": 0.0015239820036667083,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_181c715c.json",
+    "trace_sha256": "3ad64eeba0ea13b65b4eedcf29d117a9752c9edee26dc960153e06e8ebf962ac"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      0,
+      2.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423649,
+      "max": 0.427425,
+      "mean": 0.4254891499999999,
+      "median": 0.42582450000000005,
+      "std": 0.00124343364418854,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_86e995eb.json",
+    "trace_sha256": "b9b490a3a8363d0c236697078dd2184b69d866d70e7f1cc90dfa797c238860e7"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      0,
+      3.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42313599999999996,
+      "max": 0.42726499999999995,
+      "mean": 0.42546485,
+      "median": 0.4254245,
+      "std": 0.0013637822874271392,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_57e1e151.json",
+    "trace_sha256": "0f8659078681178b70747f4bf6119388cbfb844c6d74d00dd069782da2a4f641"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      0,
+      4.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422977,
+      "max": 0.428161,
+      "mean": 0.4252408,
+      "median": 0.42510450000000005,
+      "std": 0.0014058132379516231,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_a0154869.json",
+    "trace_sha256": "c8750ef8f80e3dd7ceec54e19e28dab51ce8a5ad3cc7420e5440ff77499c2d30"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      0,
+      5.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.424512,
+      "max": 0.42889700000000003,
+      "mean": 0.42699425,
+      "median": 0.42718599999999995,
+      "std": 0.001322965678882111,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_2798a731.json",
+    "trace_sha256": "4a6be0460230214ea36408852f5bc7932fddd81ddcdc86e8c3ac42b08a870a6c"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      0,
+      6.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42207999999999996,
+      "max": 0.427456,
+      "mean": 0.42437900000000006,
+      "median": 0.424224,
+      "std": 0.0015937411333086793,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_2e2d7736.json",
+    "trace_sha256": "2b652479f49bb48bc112d014477d0a3fbbf22f2e4c2070adebba44f5109ced49"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      0,
+      7.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.4242230000000001,
+      "max": 0.428448,
+      "mean": 0.4262557,
+      "median": 0.42577600000000004,
+      "std": 0.0014399425023243159,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_b6fa52c6.json",
+    "trace_sha256": "a33e79e7bbfce8dc3ae30f105152a8b756f2c34db36e1d30030e75f833112134"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      1,
+      8.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423426,
+      "max": 0.42765,
+      "mean": 0.42511730000000003,
+      "median": 0.4248165,
+      "std": 0.0012682045221493322,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_74e67a7f.json",
+    "trace_sha256": "d1104157413a519dd5170000e195ff4f4b0070918eddba41cd69562684fe46fb"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      1,
+      9.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42269,
+      "max": 0.426976,
+      "mean": 0.4244465,
+      "median": 0.423937,
+      "std": 0.0014571354604154053,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_9de4e478.json",
+    "trace_sha256": "f7c075e8e6d317aff2eefc4d14a577b007fa1f09bc0b87b529a0741ebde6e19a"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      1,
+      10.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423744,
+      "max": 0.42745599999999995,
+      "mean": 0.42543255,
+      "median": 0.4249115,
+      "std": 0.0012326130161165823,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_bdcf1936.json",
+    "trace_sha256": "800dcaf418229f8d5b282dd44f6e52291b2024f1b0c1c341d092518e0d8a4a5f"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      1,
+      11.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42259300000000005,
+      "max": 0.42822600000000005,
+      "mean": 0.42561240000000006,
+      "median": 0.425633,
+      "std": 0.0015101455029234768,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_dbaf9db8.json",
+    "trace_sha256": "606ec09ff68b2d1d6bdbce9e9c859b0fa50486091b97904d838e5bbd1b7b8ec5"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      1,
+      12.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42335999999999996,
+      "max": 0.426818,
+      "mean": 0.42530935000000003,
+      "median": 0.425231,
+      "std": 0.0010864420037443264,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_40779c15.json",
+    "trace_sha256": "359ddcb19471154c0f3e0bcfcf4cab87da0ecb6429c30ba08dc61fcf8d43ca5d"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      1,
+      13.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.424,
+      "max": 0.429282,
+      "mean": 0.42601320000000004,
+      "median": 0.42558399999999996,
+      "std": 0.0013191389464343754,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_5137f27c.json",
+    "trace_sha256": "635cc259fffae1353867b0a51a134743f67ea499154056131db247be91e05c8c"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      1,
+      14.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.421952,
+      "max": 0.42707199999999995,
+      "mean": 0.4243173499999999,
+      "median": 0.4240485,
+      "std": 0.0015865314454809767,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_8289eef3.json",
+    "trace_sha256": "7084beb68ae69d515e423e552af2614c2e802ddd16e0299d91e40811f94a3a1f"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      1,
+      15.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422977,
+      "max": 0.428384,
+      "mean": 0.42523869999999997,
+      "median": 0.42473649999999996,
+      "std": 0.0015956674183550804,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_5cb43411.json",
+    "trace_sha256": "3fc052234ce7945b7fad1c838b29c59433be3347c93f78e0268be3ed4cd3da1c"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      2,
+      16.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.424001,
+      "max": 0.429216,
+      "mean": 0.4263922,
+      "median": 0.426177,
+      "std": 0.001424919036296447,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_c48db017.json",
+    "trace_sha256": "9629abc773516bc237bcb97dc2eb577973fc1a05b166fb71099e6e8e476e9745"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      2,
+      17.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.421662,
+      "max": 0.425854,
+      "mean": 0.42362455,
+      "median": 0.4234875,
+      "std": 0.0013046144823280318,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_5bd5d494.json",
+    "trace_sha256": "979808a610abfb16672d712062eab633bc80d64172b8bac1ac057a703d397c22"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      2,
+      18.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42320300000000005,
+      "max": 0.42787200000000003,
+      "mean": 0.4256581,
+      "median": 0.425824,
+      "std": 0.0013118823460966378,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_c286e474.json",
+    "trace_sha256": "7130f47ae6485bb53297c3263d3d7a639e8b7118d2c4109a08ad130dc53f18b1"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      2,
+      19.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422655,
+      "max": 0.42700899999999997,
+      "mean": 0.4246874000000001,
+      "median": 0.424736,
+      "std": 0.0013161077235545756,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_11d42e76.json",
+    "trace_sha256": "19d796ea0b41c502d3a10f2e00845c0affce3aa8b74b8f2ca83cc9adea68699a"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      2,
+      20.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423072,
+      "max": 0.42755200000000004,
+      "mean": 0.42500030000000005,
+      "median": 0.42499149999999997,
+      "std": 0.00123614599056908,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_cf3b8c93.json",
+    "trace_sha256": "0f693c85184216102929df2958ca42083820329501cb05cfe6c612aea8e285e1"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      2,
+      21.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.424384,
+      "max": 0.42864,
+      "mean": 0.42618740000000005,
+      "median": 0.4260005,
+      "std": 0.0014153326605431005,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_5bc75801.json",
+    "trace_sha256": "7df45cf3a0e1a6f9c19bb641d6d9b0dbde950f787580ec71c3dce27a6c090660"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      2,
+      22.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422369,
+      "max": 0.42793600000000004,
+      "mean": 0.4249205,
+      "median": 0.4250885,
+      "std": 0.0015101858660443144,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_e001a784.json",
+    "trace_sha256": "a2d48d071cb256eb767314aa56df3d3ed4e7995994de346a3143b95e222e97fe"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      2,
+      23.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42320299999999994,
+      "max": 0.428131,
+      "mean": 0.4254344499999999,
+      "median": 0.425633,
+      "std": 0.001457893222256012,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_b774ae77.json",
+    "trace_sha256": "81209e342c5cf53acfb95b57f8c7e99065f748a11ab4905e414977e3a6a574e3"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      3,
+      24.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42307200000000006,
+      "max": 0.427743,
+      "mean": 0.42531745,
+      "median": 0.42488100000000006,
+      "std": 0.0014586614231890747,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_29115d5a.json",
+    "trace_sha256": "0b529dc2bb7cf5c19ccad31a6dc570d95f1192722d3ba9049854e7e5da7f1e40"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      3,
+      25.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42336100000000004,
+      "max": 0.42767900000000003,
+      "mean": 0.42533165000000006,
+      "median": 0.42500799999999994,
+      "std": 0.0011872196205841624,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_9fdb7d95.json",
+    "trace_sha256": "080cc7ee0db76422f7b0969e7e97e5794dddf86149a566193921ed6fa83329b7"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      3,
+      26.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423265,
+      "max": 0.428124,
+      "mean": 0.4254498000000001,
+      "median": 0.425295,
+      "std": 0.001564151226704121,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_c8fdf56d.json",
+    "trace_sha256": "db34dee3d7ecfa33fe812af959d4abe0ffc0b0830422b7734144e0070eecf2ce"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      3,
+      27.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42320100000000005,
+      "max": 0.42915200000000003,
+      "mean": 0.42576040000000004,
+      "median": 0.42568,
+      "std": 0.00151237678506382,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_d821d928.json",
+    "trace_sha256": "c190c7cccca66a448dafac8d7716bfa5b1155401adfa7de160b1e822bf91a7ba"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      3,
+      28.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422753,
+      "max": 0.427489,
+      "mean": 0.42508395,
+      "median": 0.4248965,
+      "std": 0.001324213029500918,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_63e81a24.json",
+    "trace_sha256": "0d5a0337a0bf514c81b4426961a01c618ca8b9aa3b5f6dd209d56b925e1804de"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      3,
+      29.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.423742,
+      "max": 0.42813,
+      "mean": 0.425768,
+      "median": 0.425824,
+      "std": 0.001293776101185988,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_f26e9c7b.json",
+    "trace_sha256": "18ea8a26cacb519e4df44466fb31f69811805b2024197083977c1a0ec68d27b3"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      3,
+      30.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.422977,
+      "max": 0.42726499999999995,
+      "mean": 0.42508994999999994,
+      "median": 0.42524850000000003,
+      "std": 0.001303668802840664,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_83b438f1.json",
+    "trace_sha256": "8f81906ab998e0926a6a4d524e910cd27f793cc4058168ea9356b4076e21c910"
+  },
+  {
+    "split": "heldout",
+    "physical_cell": [
+      "h200_64_prefill_00004_heldout_source_order",
+      "88-90",
+      "dp_gathered",
+      3,
+      31.0
+    ],
+    "operator": "moe_grouped_gemm",
+    "exact_device_statistics": {
+      "min": 0.42278399999999994,
+      "max": 0.42854300000000006,
+      "mean": 0.42520535,
+      "median": 0.425088,
+      "std": 0.0014659015408614758,
+      "count": 20
+    },
+    "kernel_count": 6,
+    "trace_file": "heldout/moe/profiler_traces/profiler_trace_c45e5bd4.json",
+    "trace_sha256": "cf2887d7b61efc8fa3b436d29871b167a1cbfb96918a952923c5f3dcb9839ec7"
+  }
+]

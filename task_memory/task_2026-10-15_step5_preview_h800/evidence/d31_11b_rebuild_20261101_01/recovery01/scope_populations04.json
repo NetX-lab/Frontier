@@ -1,0 +1,75 @@
+{
+  "status": "PASS",
+  "method": "KERNEL_ONLY",
+  "raw_five_generation_counts": {
+    "train:source_local": 7370,
+    "heldout:source_local": 530,
+    "train:dp_gathered": 23584,
+    "heldout:dp_gathered": 1696
+  },
+  "selected_four_family_counts": {
+    "train:source_local": 6770,
+    "heldout:source_local": 490,
+    "train:dp_gathered": 21664,
+    "heldout:dp_gathered": 1568
+  },
+  "generations": [
+    {
+      "generation": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "case": "h200_32",
+      "role": "PREFILL",
+      "counts": {
+        "train:source_local": 10,
+        "heldout:source_local": 10,
+        "train:dp_gathered": 32,
+        "heldout:dp_gathered": 32
+      }
+    },
+    {
+      "generation": "item2b_h20032_decode_kernel_only_20261030_01",
+      "case": "h200_32",
+      "role": "DECODE",
+      "counts": {
+        "train:source_local": 3460,
+        "heldout:source_local": 180,
+        "train:dp_gathered": 11072,
+        "heldout:dp_gathered": 576
+      }
+    },
+    {
+      "generation": "item2b_h20064_prefill_kernel_only_20261030_01",
+      "case": "h200_64",
+      "role": "PREFILL",
+      "counts": {
+        "train:source_local": 20,
+        "heldout:source_local": 20,
+        "train:dp_gathered": 64,
+        "heldout:dp_gathered": 64
+      }
+    },
+    {
+      "generation": "item2b_h20064_decode_kernel_only_20261030_01",
+      "case": "h200_64",
+      "role": "DECODE",
+      "counts": {
+        "train:source_local": 3200,
+        "heldout:source_local": 280,
+        "train:dp_gathered": 10240,
+        "heldout:dp_gathered": 896
+      }
+    },
+    {
+      "generation": "item2b_h20064_decode_width64_20261031_01",
+      "case": "h200_64",
+      "role": "DECODE",
+      "counts": {
+        "train:source_local": 680,
+        "heldout:source_local": 40,
+        "train:dp_gathered": 2176,
+        "heldout:dp_gathered": 128
+      }
+    }
+  ],
+  "reason": "Explicitly classify source_local operator-observation denominators rather than using all-row totals.",
+  "workload_reruns": 0
+}

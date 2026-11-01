@@ -1,0 +1,156 @@
+[
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_gating_linear_0b73869f.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_linear_0b73869f.pkl",
+    "source_sha256": "1e69860ba777959d9df16f5aa56d3956f3b7ca3c91ca3ed5f4fe6ff5446912f0",
+    "candidate_sha256": "22146fbb1820f5432008c116dac243116be990c9ffab889eaf749582a8733227",
+    "bytes_identical": false,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [
+      "_frontier_kernel_count_model"
+    ],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_gating_linear_de24ae45.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_linear_de24ae45.pkl",
+    "source_sha256": "0645b74a4eebb5425414c4220163cdd70e54bdcc5df47d1cf84ac9a99bd2935f",
+    "candidate_sha256": "d91259f9937dbe40a156ee2f9c46b43de6d60f80ce6b70094f29facaba9b2277",
+    "bytes_identical": false,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [
+      "_frontier_kernel_count_model"
+    ],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_gating_linear_kernel_count_498f9a86.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_linear_kernel_count_498f9a86.pkl",
+    "source_sha256": "207c5551f841e226c0fb829e1e0305ef81aff5846052232f33f9003d6735b71b",
+    "candidate_sha256": "207c5551f841e226c0fb829e1e0305ef81aff5846052232f33f9003d6735b71b",
+    "bytes_identical": true,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_gating_linear_kernel_count_8f0aec6d.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_linear_kernel_count_8f0aec6d.pkl",
+    "source_sha256": "feca7644521e9734daa7aa44bfbfd9b3672b5c9708bef85b4409425d3bbb7778",
+    "candidate_sha256": "feca7644521e9734daa7aa44bfbfd9b3672b5c9708bef85b4409425d3bbb7778",
+    "bytes_identical": true,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_gating_routing_topk_641d4ec3.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_641d4ec3.pkl",
+    "source_sha256": "94d7c716c2d350ca847206989a6eea1df3af2ca4045688a98175918dce59e294",
+    "candidate_sha256": "4554ced52aaa8cbd973ccc4a3892e65d55dffc9c4c4ae7d3059d66bd94e81ddb",
+    "bytes_identical": false,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [
+      "_frontier_kernel_count_model"
+    ],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_gating_routing_topk_c095ebe9.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_c095ebe9.pkl",
+    "source_sha256": "b7d2ef7008fe32917d7900d9be22552d08fb28fb211a54d900ad622176de1d72",
+    "candidate_sha256": "983c31570553906ed476e5ccc964179652532f1455560cb832282452e652c7a9",
+    "bytes_identical": false,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [
+      "_frontier_kernel_count_model"
+    ],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_243f421e.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_243f421e.pkl",
+    "source_sha256": "0fe6504c82d7f41dcbf52cdb9d76565c1a9927404ef752e20f27f63966590bde",
+    "candidate_sha256": "0fe6504c82d7f41dcbf52cdb9d76565c1a9927404ef752e20f27f63966590bde",
+    "bytes_identical": true,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_64fbeaaa.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_gating_routing_topk_kernel_count_64fbeaaa.pkl",
+    "source_sha256": "4c5fb6858bb1e5f0e9703608c3e3e9cf14d5a7fb94e0417d62046985d796ec2e",
+    "candidate_sha256": "4c5fb6858bb1e5f0e9703608c3e3e9cf14d5a7fb94e0417d62046985d796ec2e",
+    "bytes_identical": true,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_grouped_gemm_2259c0ed.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_2259c0ed.pkl",
+    "source_sha256": "4c8be6a4eb12ccb3fe261b08d8bc0aa5b07e7c96ae86fd43cfd78743cce6adba",
+    "candidate_sha256": "cfb49d7ef4dcd08f59e4d8916db03f795db097014541a9cdf52a5b86271fad12",
+    "bytes_identical": false,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [
+      "_frontier_kernel_count_model"
+    ],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_grouped_gemm_d3343dab.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_d3343dab.pkl",
+    "source_sha256": "d1752b9e714250dbfac13066647d61b78151fba271aa0bb351ff18ef35c0b03d",
+    "candidate_sha256": "62181553da75d2cd97680efdc67009df036a6d1fc6fcad4d4fe089c03886dfd0",
+    "bytes_identical": false,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [
+      "_frontier_kernel_count_model"
+    ],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_1dec3f08.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_1dec3f08.pkl",
+    "source_sha256": "bfa1ac0d5cd24feaab676459add29cbdbc20cc069c862824a699fe04714e2087",
+    "candidate_sha256": "bfa1ac0d5cd24feaab676459add29cbdbc20cc069c862824a699fe04714e2087",
+    "bytes_identical": true,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_91772e75.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_grouped_gemm_kernel_count_91772e75.pkl",
+    "source_sha256": "a2617b86928f876bba54e454b8767eeac333de4b54099108e99d2967265dca2c",
+    "candidate_sha256": "a2617b86928f876bba54e454b8767eeac333de4b54099108e99d2967265dca2c",
+    "bytes_identical": true,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_input_quantize_9ab72419.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_input_quantize_9ab72419.pkl",
+    "source_sha256": "43db9c87fa8253cf392e36ab01e9863010b7cfa4daf409036e2552d6a65f0dfd",
+    "candidate_sha256": "c1ff7594b2a9fffc12768255e7bb9818507ce4a3204d9f1b221d783cc7ef1e9f",
+    "bytes_identical": false,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [
+      "_frontier_kernel_count_model"
+    ],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/analysis02/CUDA_EVENT/cache/moe_input_quantize_kernel_count_a868308f.pkl",
+    "candidate": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/candidate02/CUDA_EVENT/cache/moe_input_quantize_kernel_count_a868308f.pkl",
+    "source_sha256": "3b71ca426e2a38c632d46bf811d8641eb1455263c6c2877f019232654f3ed874",
+    "candidate_sha256": "3b71ca426e2a38c632d46bf811d8641eb1455263c6c2877f019232654f3ed874",
+    "bytes_identical": true,
+    "independently_serialized_attributes_equal": true,
+    "differing_embedded_object_serialization": [],
+    "existing_pair_rebinding_writer": "prediction_family_trainers.py:1698-1708"
+  }
+]

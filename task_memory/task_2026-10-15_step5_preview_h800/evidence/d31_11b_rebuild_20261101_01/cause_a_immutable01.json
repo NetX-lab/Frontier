@@ -1,0 +1,18 @@
+[
+  {
+    "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.receipt.json",
+    "sha256": "66de1f223c3932b77d0754b98db2b2ddd53bd825de15aae566e2a28b64a0c8c2"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_32/prefill/moe.csv.consumer.json",
+    "sha256": "584b02579efe5794b6084023520446ba38baad047bcc0ade4bde4d565da845a7"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.receipt.json",
+    "sha256": "9f7d738dcb16c68f01a465e5e8fa07aaf3c4c4fdced70fc8ba2365d074451168"
+  },
+  {
+    "path": "/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01/h200_64/prefill/moe.csv.consumer.json",
+    "sha256": "4753bc37818a73f2e148899983b4d515fec2dcef7d9bbada5d0917a0f1185b29"
+  }
+]

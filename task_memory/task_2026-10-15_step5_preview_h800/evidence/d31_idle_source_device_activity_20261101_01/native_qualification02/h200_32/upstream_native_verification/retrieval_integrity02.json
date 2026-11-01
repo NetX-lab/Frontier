@@ -1,0 +1,77 @@
+{
+  "status": "PASS",
+  "local_files": [
+    {
+      "case": "h200_32",
+      "path": "train_cuda_event_worker.log",
+      "bytes": 181366,
+      "sha256": "91ca62d5b79e799a1e27b92f893ab736daa7af82dabffbf709e94c5311416305"
+    },
+    {
+      "case": "h200_32",
+      "path": "heldout_cuda_event_worker.log",
+      "bytes": 189498,
+      "sha256": "92ce7bd39f379b3214a44157bf1b173580485411c8957bc80862ca3cb3c2cfad"
+    },
+    {
+      "case": "h200_32",
+      "path": "train/moe/compute/h200/moe_config.yaml",
+      "bytes": 989,
+      "sha256": "bb16718196b77b91029f2442e95a8472d3dd889d92588427d526718bbc39f030"
+    },
+    {
+      "case": "h200_32",
+      "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 19075611,
+      "sha256": "dfd7ae8d46e6d7c17a4725154346cf3f0d4d7ec32e025308083b39ed1e70db1e"
+    },
+    {
+      "case": "h200_32",
+      "path": "heldout/moe/compute/h200/moe_config.yaml",
+      "bytes": 993,
+      "sha256": "38365cd17fb8a6763a262118c8f796fe7c14f19df15d961256f69e42002d58a8"
+    },
+    {
+      "case": "h200_32",
+      "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 38151960,
+      "sha256": "087248e0524b2c81a248dff345dbb8f429b4cb26d9abf76a4926d8155989d8ea"
+    },
+    {
+      "case": "h200_64",
+      "path": "train_cuda_event_worker.log",
+      "bytes": 189494,
+      "sha256": "e10c5e7d07529506c3788e9c77added3f266ecbad917d441c0261bd15f42a916"
+    },
+    {
+      "case": "h200_64",
+      "path": "heldout_cuda_event_worker.log",
+      "bytes": 205948,
+      "sha256": "a91cfac7445b40d770bc9cd55e74b76cc48dbc3b56b7c4a84e9076fb882b4a2c"
+    },
+    {
+      "case": "h200_64",
+      "path": "train/moe/compute/h200/moe_config.yaml",
+      "bytes": 989,
+      "sha256": "43300b19fa05fd03c8a953b8e8f90bcfc393f870b623b81b4b1e1a380b96d1c3"
+    },
+    {
+      "case": "h200_64",
+      "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 38182398,
+      "sha256": "893790e81e0218ee41fbdd35d392463f9a97abf883fb1c03c1807585900e6ed6"
+    },
+    {
+      "case": "h200_64",
+      "path": "heldout/moe/compute/h200/moe_config.yaml",
+      "bytes": 993,
+      "sha256": "ba1734ca5fb79dac227d7263e1636e8a31517575a783cbdeada7b74f3770411e"
+    },
+    {
+      "case": "h200_64",
+      "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "bytes": 76367576,
+      "sha256": "bd5a849bfe742f732e57a29d354045714908c25f215c12a27cdf8a3bee4278b3"
+    }
+  ]
+}

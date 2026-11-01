@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "source_sha256": "2e66d269f9e59a994455fd9b924fad32e8c8ca159537334c3942e4c1af9ebd45",
+  "original_sha256": "d2085675af8b6a54cefeffeec5a69402025991e52d787d8d83a6d496342f9e8f",
+  "launcher_sha256": "0c036cc7cd2dc655f4142533b93548dc83d904101642615de550691de1f32a41",
+  "changes": "Execution receipt/final evidence path and recovery metadata only; no exception/retry handling added",
+  "memory": "               total        used        free      shared  buff/cache   available\nMem:             131          26           4           0         101         103\nSwap:              0           0           0\n"
+}

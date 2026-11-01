@@ -2,47 +2,51 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | A/B local chains and analyzer numerical admissions complete; correct conditional cache reuse and advance to frozen runtime configuration. |
 | 2026-11-01 | Native terminal/324 receipts pass;two CPUcandidate qualification lines start, numerical decision remainsopen. |
 | 2026-11-01 | Native CPU recovery and two direct submissions complete; current frontier is real GPU outputs and final KO acceptance. |
 | 2026-11-01 | Check route after verified source promotion; retain native pricing and runtime gates. |
 
 ## 1. 规划完成情况
 
-**汇总：** PASS9｜BLOCKED3｜TODO2
+**汇总：** PASS13｜BLOCKED3｜TODO1
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
 | D31.11/analyzer方案 | PASS | requirements.md；final CONFIRM |
 | R2实现 | PASS | fb55acce |
 | 五组KO原分析 | PASS | recovery01确认全部成功，不重跑 |
-| cause-B后处理/19keys | TODO | 原449451 continuation |
+| cause-B后处理/19keys | PASS | 11命令exit0；712精确R2train行，19/19keys、2058/2058heldouts、126pairs |
 | cause-A core修正 | PASS | P1/P2回归及analyzer确认 |
 | qualification修正 | PASS | quantize RED2→GREEN2，98 tests |
 | source reviews | PASS | 原finding保留、修正完成；新Spec PASS |
 | clean verification/代码汇合 | PASS | 345/36、77/519、083f exact21 blobs |
 | 完整CE包/提交 | PASS | 324 cells/4dryruns，个人API两作业/本机挂载确认 |
 | 完整native输出/receipts | PASS | 两平台/replicaSucceeded；324cells/6480samples/324traces/12SHA通过 |
-| 新数值资格/keys | TODO | H20032‖H20064候选分析/导出/consumer/fit正在执行；待analyzer |
-| actual position coverage | BLOCKED | 等新合格输入 |
+| 两组A本地资格/keys | PASS | 36/72完整train frames；84/168supported heldouts；10/10former keys |
+| B analyzer数值准入 | PASS | CONFIRM；9.090909%witness保留，不改变R2 |
+| A analyzer数值准入 | PASS | 双CONFIRM；H64只167/168observations、143/144frames jointly qualified；1/1拒绝保留 |
+| final runtime配置/keys准备 | TODO | 原options05四pairs吻合；换paths四durationhash均改变，需freeze最终配置后检查 |
+| actual position coverage | BLOCKED | 等final配置与正常init；local keys不代替完整coverage |
 | routing review | BLOCKED | 等actual coverage |
 | clean G/E | BLOCKED | 等routing review |
 
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** checkpoint04至native终态及retention检查｜**当前前沿：** 两个CPU候选资格链、KO final acceptance
+**检测窗口：** native终态至A/B numerical decisions｜**当前前沿：** final runtime配置/keys、正常init准备
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1工具打磨 | CLEAR | 布局修复后完整stager已通过；不改stager/validator，已进入真实worker |
-| D2细节反复重试 | CLEAR | corrected604一次完整PASS，未重跑baseline |
+| D1工具打磨 | CLEAR | native/candidate链已完成；不改stager、hash算法或新增兼容层 |
+| D2细节反复重试 | CLEAR | 不重跑baseline/分析/fit；pathmiss交现有normal init，不强迫命中 |
 | D3支线问题修补 | CLEAR | 只清除已有source/rebuild/验证 blocker |
-| D4可并行任务停滞 | CLEAR | 两个native CPU资格链‖KO final acceptance；主代理只做必要归档/下一gate准备 |
+| D4可并行任务停滞 | CLEAR | A/B analyzer并行完成；runtime准备同时推进，已用实际hash反例steer原session |
 | D5超范围镀金 | CLEAR | exact21已验证文件；无额外source改动 |
-| D6分析空转 | CLEAR | 完整结果与source commit083f是新完成项 |
-| D7路线违背 | CLEAR | CPU source不当native admission；无提前routing/G-E |
+| D6分析空转 | CLEAR | 六候选和两numericaldecisions完成；有真实四partition/key与path反例 |
+| D7路线违背 | CLEAR | numerical admission不当fullcoverage；H64拒绝行/未测1/1与下游gates保留 |
 
-**文档检查：** S5：同步Running为Succeeded/receiptsPASS；不把数值资格标通过。S1–S4、S6未发现明显缺陷。
+**文档检查：** S5：更新本地pipeline和A/B numerical为完成，改正无条件cache reuse断言；不能把它们写成actualcoverage或G/E通过。S1–S4、S6未发现明显缺陷。
 **归因：** 无。
 
 ## 3. 纠正建议
@@ -50,17 +54,17 @@
 **分支：** B：同步状态，不改变范围。
 
 **文档更新（先执行）：**
-1. plan.md/progress/native报告：写明两实际Succeeded、324receipts/6480samples与CPU候选inprogress；numeric/position/G-E gates保留（可直接执行，已应用）。
+1. plan.md/progress/seam note：写明六候选与A/B数值准入完成、H64一拒绝行保留，cache reuse需精确final配置/indices/identity；actualposition/routing/G-E未通过（已应用）。
 
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. 并行：两native候选资格链‖KO final exactstd/19keys/cache/isolation；不轮询tool完成、不重跑完成项。
-2. 消费完整CPU证据后，analyzer确认数值准入；不达标保持未准入，不替换输入或抬阈值。
-3. Numerical/source admission→actual position coverage→routing review→clean G/E。
+1. 冻结最终runtime inputs/options/command一次，再检查实际keys；不得为warm命中改名pkl、改hash或覆写旧inputs。
+2. 数值准入已通过，准备完成后走现有normal init；真实matchingseeds加载，configurationmisses正常拟合，记录开销与结果。
+3. 正常init→complete actualpositioncoverage→analyzer routingreview→cleanG/E。真实必需query超出support才阻断该query/run；不为未证实必需的1/1另开GPU波次。
 
 ## 4. 最值得关注的 3 点
 
-1. 代码083f已汇合，21 blobs等于clean604；345/36和77/519是真正fresh结果。
-2. 36 skips保持验证限度；完整worker/receiptPASS不代替数值资格与实际coverage。
-3. 两个native CPU资格链与KO final checks独立；不重复分析/baseline/旧runtime，不扩大GPU预算。
+1. 六候选和A/B analyzer数值准入均完成；36skips仍是source验证限制，local29keys不等于globalcoverage。
+2. allprofilingpaths参与modelhash；新配置会正常miss，需freeze一次，不能为省refit改变既有hash语义。
+3. H64 active topk仍拒绝、未测1/1仍拒绝；normalinit/actualcoverage/routing/G-E单独验收，不再采样或重跑已完成项。

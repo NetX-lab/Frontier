@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/archive_evidence02.py", line 279, in <module>
+    main()
+  File "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/archive_evidence02.py", line 73, in main
+    EVIDENCE.mkdir(parents=True, exist_ok=False)
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/pathlib.py", line 1175, in mkdir
+    self._accessor.mkdir(self, mode)
+FileExistsError: [Errno 17] File exists: '/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32'

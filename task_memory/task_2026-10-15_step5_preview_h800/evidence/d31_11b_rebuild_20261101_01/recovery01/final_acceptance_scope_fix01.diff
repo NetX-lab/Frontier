@@ -1,0 +1,20 @@
+--- final_acceptance01_failed_source.py
++++ final_acceptance01.py
+@@ -118,7 +118,7 @@
+             if scope == 'source_local':
+                 assert item['source_frames'][lane]['source_lane_id'] == lane
+             else:
+-                assert scope == 'expert_group' and rank is not None
++                assert scope == 'dp_gathered' and rank is not None
+             assert item['gathered_physical_rows'] == sum(frame['physical_rows'] for frame in item['source_frames'])
+         selected_train = [r for r in branches[family] if r['split'] == 'train']
+         assert all(cell(row) in retained for row in selected_train)
+@@ -200,7 +200,7 @@
+         unverified=['global_actual_position_coverage', 'runtime_routing', 'clean_G_E', 'cause_A_native_gates'],
+         targeted_read_only_check=True, workload_reruns=0, wall_seconds=time.monotonic()-started,
+         peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+-    with (ROOT / 'final_acceptance01.json').open('x') as stream:
++    with (ROOT / 'final_acceptance02.json').open('x') as stream:
+         json.dump(result, stream, indent=2)
+         stream.write('\n')
+     print(json.dumps({key: value for key, value in result.items() if key not in ('generations', 'families')}, indent=2))

@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "task_id": "D31.11b-postprocess-recovery01",
+  "supervisor_pid": 449451,
+  "launcher_pid": 449433,
+  "fd": {
+    "0": "/dev/null",
+    "1": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/recovery01/postprocess_execution02.log",
+    "2": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/recovery01/postprocess_execution02.log"
+  },
+  "first_status_write_retained": true,
+  "failed01_unchanged": true,
+  "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/recovery01/postprocess_execution02.json",
+  "log": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/recovery01/postprocess_execution02.log"
+}

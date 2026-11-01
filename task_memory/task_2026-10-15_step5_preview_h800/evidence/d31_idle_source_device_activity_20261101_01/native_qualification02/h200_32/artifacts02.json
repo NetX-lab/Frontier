@@ -1,0 +1,202 @@
+{
+  "status": "LOCAL_CPU_QUALIFICATION_COMPLETE_AWAITING_NUMERICAL_ADMISSION",
+  "task_id": "D31.11a-native-qualification-h20032-02",
+  "frontier_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "source_clean": true,
+  "evidence_dir": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32",
+  "report": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/test_report_2026-11-01_d31_11a_h20032_native_qualification02.md",
+  "physical_train_cells": 36,
+  "physical_heldout_cells": 72,
+  "train_observations": 42,
+  "heldout_observations": 84,
+  "heldout_supported": 84,
+  "maximum_heldout_relative_error": 0.06703928355933823,
+  "count_mismatches": 0,
+  "former_cause_a_unique_keys_supported": 5,
+  "numerical_admission": false,
+  "price_publication": false,
+  "runtime_promotion": false,
+  "archive_artifacts": [
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/execution02.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/execution02.json",
+      "sha256": "303aab3a64ed6d8b0a9aab56ec0406c211e2528f8d39c10670446061bef98049",
+      "bytes": 9733
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/observation_audit02.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/observation_audit02.json",
+      "sha256": "e3003742c3796830676473e20da74970dbff448d5ab18525bd636a19af97d836",
+      "bytes": 263633
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate_audit02.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/candidate_audit02.json",
+      "sha256": "f31c665511a9d289a917071d7e89a7a17f199272fe2d9d021bab74dd8751893b",
+      "bytes": 510697
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/schema_audit02.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/schema_audit02.json",
+      "sha256": "fa284311092482026e0d37b13927eaba1bce929808c2bd72e7a0571f9f62dd10",
+      "bytes": 5147
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/run_qualification02.py",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/run_qualification02.py",
+      "sha256": "fd95ea6fe8d87c908b99e4847a73f68afbd545693a8d2b47ea47678db0a8f435",
+      "bytes": 15493
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/audit_candidate02.py",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/audit_candidate02.py",
+      "sha256": "17eca160bb5a4fb55dcab0fa317db8bab5ab1d5da13c1aa4a707e2f6b2d57050",
+      "bytes": 14716
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/archive_evidence02.py",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/archive_evidence02.py",
+      "sha256": "c57d71de409d309ea476b2ef7c76752d08b19adaa5b2bb69925a34ca67d33949",
+      "bytes": 21512
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02.log",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/analysis02.log",
+      "sha256": "ac7f24b5c6c9af313e4c954367635a1959b6e60a3406515a527e9cabb45a16a1",
+      "bytes": 56976
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/frame_admission02.log",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/frame_admission02.log",
+      "sha256": "5ff81ca006cf10f477c7584bbb2419865b2fb1a8b2322e054e7b6741b185b2d7",
+      "bytes": 97
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/consumer02.log",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/consumer02.log",
+      "sha256": "24e57e345f66af3ffd7948fe3cefd23eb78d411ed799f288f5b25a6c96d629e7",
+      "bytes": 463
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate_fit02.log",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/candidate_fit02.log",
+      "sha256": "5facd45dd6838496bb7a909d99da1e67fe4044251f1dabbeb78aa11be0ebd639",
+      "bytes": 9122
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate_audit02.log",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/candidate_audit02.log",
+      "sha256": "162349d83b7c901e3d410fb187fd2d8d1dc13aec2c1d7af954d645b7ffa28515",
+      "bytes": 805
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate_audit03.log",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/candidate_audit03.log",
+      "sha256": "bc5ccdf180a809c557996c641e6fa7a2a105c7fae515623a9a65d5fe6dac3212",
+      "bytes": 6256
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/supervisor02.log",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/supervisor02.log",
+      "sha256": "4f5f7cd2febabe8b16c0504fcf4c89cbe2d81b3091e3454f073c412aa5025dac",
+      "bytes": 391
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/archive_evidence02.log",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/archive_evidence02.log",
+      "sha256": "9cd9b3d2d20380e58cb678ebbd3115deb41285bfd1b10d02504202368dbc6437",
+      "bytes": 703
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/inputs/moe_inputs_train.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/inputs/moe_inputs_train.json",
+      "sha256": "2396ccb60ea785dd5c211007f374febeadea304b6495936ae7a4e05436320ce2",
+      "bytes": 798
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/inputs/moe_inputs_heldout.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/inputs/moe_inputs_heldout.json",
+      "sha256": "89d1cdf36780c1a6144a7a22f79d2dfbe7f3ec156fc46ea5e6add6bad06a8f89",
+      "bytes": 1466
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/inputs/predictor_options.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/inputs/predictor_options.json",
+      "sha256": "4359ad58cbad460cfdd2a6a7a99c4ffc2e8dba53a0c20f57608b36c58c6445a8",
+      "bytes": 1232
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/check_frame_admission02.py",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/scripts/check_frame_admission02.py",
+      "sha256": "78b0b19b32d1a884129a63fdcc8b839d61b482eaf2618fe33e93f6cfca098c06",
+      "bytes": 3623
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/export_qualified_frames02.py",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/scripts/export_qualified_frames02.py",
+      "sha256": "cceedf34ade2246e287511d6cf03fb87ff539a51d9f0a40e450a9187fe9f8741",
+      "bytes": 5658
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/verify_consumer02.py",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/scripts/verify_consumer02.py",
+      "sha256": "5d1a8f9e1c7618e010ec0a16bf34dc1a64457e23bfb7dbb3c51d41fe7bdf9102",
+      "bytes": 5573
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/frame_admission02.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/scripts/frame_admission02.json",
+      "sha256": "602e5de38281584d98c3056decd3c3b9be5c8bd0e66326b0b00fdea16fb9c24b",
+      "bytes": 967
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02/CUDA_EVENT/partitions.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/analysis02/CUDA_EVENT/partitions.json",
+      "sha256": "dc606c8e37363d0e982de71683a7a9c731f83d9778896772931521d7f5e6f316",
+      "bytes": 458176
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/summary.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/candidate02/summary.json",
+      "sha256": "e3db0b090bdf68599dcc7a434097f21997ddf31b9a5a5a901ac5a11258f3b171",
+      "bytes": 461775
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/cache_sources.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/candidate02/cache_sources.json",
+      "sha256": "1ecc3d6bc444cb701eae8795d0287089af7682434fe8cb4f0fece80b7117c5b8",
+      "bytes": 5423
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.receipt.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.receipt.json",
+      "sha256": "625eba94e9ffa21e06e18bb7c9358dcda1f15cea996e3b3bd3de8b1b98ac54e4",
+      "bytes": 463767
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.consumer.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.consumer.json",
+      "sha256": "3d91d22e16782cbaeef598e481c1bf489150d7210e46fdf7f800870d62ac6eb1",
+      "bytes": 269984
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/native_receipt_verification02.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/upstream_native_verification/native_receipt_verification02.json",
+      "sha256": "46882eef7d461c94fe5d8de52fd14e647038ee1521447a5f203763569161bc7e",
+      "bytes": 113105
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/retrieval_integrity02.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/upstream_native_verification/retrieval_integrity02.json",
+      "sha256": "d2b4405c3a0958bd116e28be098e6371ed7e7d21fd6076b443aac16b063f343f",
+      "bytes": 2482
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/cloud_sha25602.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/upstream_native_verification/cloud_sha25602.json",
+      "sha256": "d1fc61dc55f7891b9736656272968e29fb5bfefd8e66041fee02fe76121dddcc",
+      "bytes": 68463
+    }
+  ],
+  "finished_at_utc": "2026-11-01T09:55:11.110862+00:00"
+}

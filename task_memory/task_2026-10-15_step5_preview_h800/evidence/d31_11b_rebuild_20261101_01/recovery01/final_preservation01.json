@@ -1,0 +1,108 @@
+{
+  "task_id": "D31.11b-postprocess-recovery01",
+  "status": "PASS",
+  "checked_at_utc": "2026-11-01T09:16:33.275545+00:00",
+  "protected_files": 126,
+  "protected_prefill_and_analysis_unchanged": true,
+  "raw_files_sha_verified": 10,
+  "raw_bytes_sha_verified": 14948240228,
+  "raw": [
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "resolved": "/data/ycfeng/tmp/d31_raw_restore_20261101_01/raw/frontier/step5_profiling/item2b_h20032_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "c989b57431b722ba776c33b5d672f7a7523d22ec1a3012912a9c32428c4ec883",
+      "bytes": 18909305,
+      "status": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20032_prefill_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "resolved": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_prefill_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "f9b8b19994d50def8491b7b56651017191fd958daf6e82a0020ba6596557fcab",
+      "bytes": 18910615,
+      "status": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "resolved": "/data/ycfeng/tmp/d31_raw_restore_20261101_01/raw/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "124e20f0f59e0124ef30e1cc6e6578b35bea1e8db43a9432627be1cd2f4ceab6",
+      "bytes": 6545814544,
+      "status": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "resolved": "/data/ycfeng/tmp/d31_raw_restore_20261101_01/raw/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "ab587f81473b6f92cd5d524ae8c8b1dce8c7439a872293add344864fe4db32bb",
+      "bytes": 340517670,
+      "status": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20064_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "resolved": "/data/ycfeng/tmp/d31_raw_restore_20261101_01/raw/frontier/step5_profiling/item2b_h20064_prefill_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "0ac2c202fa14bcdb4511375674b3067a415b6145c964a392a5a126639797bfe2",
+      "bytes": 37833159,
+      "status": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20064_prefill_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "resolved": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20064_prefill_kernel_only_20261030_01/artifacts/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "8769b0fd46fecada2546faa0e1715197357a2dc587c1a5b71eb5d102d82f3a46",
+      "bytes": 37835499,
+      "status": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20064_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "resolved": "/data/ycfeng/tmp/d31_raw_restore_20261101_01/raw/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "bd5d723121988ee39742366eab24008e2d9ebfc661ca85016d7494bd570df2e1",
+      "bytes": 6055587904,
+      "status": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20064_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "resolved": "/data/ycfeng/tmp/d31_raw_restore_20261101_01/raw/frontier/step5_profiling/item2b_h20064_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "8e66c586073a4ef2088cddc6dfa273788a8f9eaae997a3cfda3b9a04d1be4565",
+      "bytes": 529908004,
+      "status": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20064_decode_width64_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "resolved": "/data/ycfeng/tmp/d31_raw_restore_20261101_01/raw/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "581e63b66179317f4cd510f8c60cc661497d5bfacee89857729d0716bdbe1097",
+      "bytes": 1287191905,
+      "status": "PASS"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20064_decode_width64_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "resolved": "/data/ycfeng/tmp/d31_raw_restore_20261101_01/raw/frontier/step5_profiling/item2b_h20064_decode_width64_20261031_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "2224778e9a8b976c0ef359af02aed8a2e3e42d41fdab7fa1abc2f23f0d0144ab",
+      "bytes": 75731623,
+      "status": "PASS"
+    }
+  ],
+  "failed01_unchanged": true,
+  "failed01_sha256": "ee4d1a836106086b35a7e5b5969099b9886b5ba71bed8623901b8920866711ca",
+  "all_recorded_commands_exit_zero": true,
+  "original_and_recovery_processes_terminal": true,
+  "terminal_pids": [
+    449433,
+    449451,
+    449477,
+    477064,
+    583895,
+    651531,
+    652375,
+    757358,
+    815477,
+    815493,
+    815526,
+    815529,
+    1403847,
+    3194032,
+    3194037,
+    3194040,
+    3332872
+  ],
+  "clean_head": "fb55acce1f0ae735493ceff82967d435dd88baf9",
+  "clean_worktree_unchanged": true,
+  "analysis_restarts": 0,
+  "prefill_restarts": 0
+}

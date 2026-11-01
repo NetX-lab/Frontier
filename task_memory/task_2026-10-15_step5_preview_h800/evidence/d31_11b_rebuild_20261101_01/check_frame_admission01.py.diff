@@ -1,0 +1,20 @@
+--- /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/check_frame_admission01.py
++++ /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/check_frame_admission01.py
+@@ -4,12 +4,15 @@
+ import csv
+ import hashlib
+ import json
++import sys
+ 
+-ROOT = Path(__file__).resolve().parent
++ROOT = Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts')
+ result = []
+ for case in ('h200_32', 'h200_64'):
+-    selected = Path('/data/ycfeng/tmp/d31_decode_support_20261031_01') / case / 'model_sources.json'
++    selected = Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/model_sources01') / case / 'model_sources.json'
+     for source in json.loads(selected.read_text())['sources']:
++        if sys.argv[1:] and source['run_id'] not in sys.argv[1:]:
++            continue
+         analysis = Path(source['summary']).parent
+         collection = json.loads((analysis.parent / 'collection.json').read_text())
+         command = collection['analysis_command']

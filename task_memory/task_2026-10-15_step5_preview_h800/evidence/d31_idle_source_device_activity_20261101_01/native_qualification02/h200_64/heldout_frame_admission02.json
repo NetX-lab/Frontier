@@ -1,0 +1,25 @@
+{
+  "status": "COMPLETE",
+  "physical_cells": 144,
+  "joint_qualified_cells": 143,
+  "joint_rejected_frames": [
+    {
+      "physical_cell": [
+        "h200_64_prefill_00004_heldout_original",
+        "88-90",
+        "source_local",
+        3,
+        null
+      ],
+      "rejected_operators": [
+        "moe_gating_routing_topk"
+      ],
+      "other_operator_verdicts_preserved": [
+        "moe_gating_linear"
+      ]
+    }
+  ],
+  "heldout_rows_removed": 0,
+  "original_operator_verdicts_changed": 0,
+  "heldout_training_rows": 0
+}

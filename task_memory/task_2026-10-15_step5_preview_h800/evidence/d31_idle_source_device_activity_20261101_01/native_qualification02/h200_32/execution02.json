@@ -1,0 +1,222 @@
+{
+  "task_id": "D31.11a-native-qualification-h20032-02",
+  "status": "QUALIFICATION_COMPLETE_PENDING_AUDIT",
+  "started_at_utc": "2026-11-01T09:39:08.371291+00:00",
+  "commands": [
+    {
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package/tests/integration/step5_pd/moe_curve_analysis.py",
+        "--help"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package",
+      "log": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis_help02.log",
+      "started_at_utc": "2026-11-01T09:39:09.294517+00:00",
+      "pid": 1818432,
+      "exit_code": 0,
+      "wall_seconds": 1.6791634587571025,
+      "finished_at_utc": "2026-11-01T09:39:10.974630+00:00"
+    },
+    {
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package/tests/integration/step5_pd/moe_qualified_models.py",
+        "--help"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package",
+      "log": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/fit_help02.log",
+      "started_at_utc": "2026-11-01T09:39:10.975274+00:00",
+      "pid": 1818900,
+      "exit_code": 0,
+      "wall_seconds": 1.7526281219907105,
+      "finished_at_utc": "2026-11-01T09:39:12.744884+00:00"
+    },
+    {
+      "command": [
+        "timeout",
+        "7200s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package/tests/integration/step5_pd/moe_curve_analysis.py",
+        "--artifacts-root",
+        "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/collected02/h200_32",
+        "--train-inputs",
+        "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/inputs/moe_inputs_train.json",
+        "--heldout-inputs",
+        "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/inputs/moe_inputs_heldout.json",
+        "--predictor-options",
+        "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/inputs/predictor_options.json",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02",
+        "--device",
+        "h200",
+        "--attention-tp",
+        "8",
+        "--dp-size",
+        "2",
+        "--role",
+        "PREFILL",
+        "--expected-samples",
+        "20",
+        "--max-cv",
+        "0.05",
+        "--single-kernel-median-ms",
+        "0.010",
+        "--single-kernel-max-std-ms",
+        "0.001",
+        "--training-jobs",
+        "1",
+        "--methods",
+        "CUDA_EVENT"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package",
+      "log": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/analysis02.log",
+      "started_at_utc": "2026-11-01T09:39:12.745784+00:00",
+      "pid": 1819406,
+      "exit_code": 0,
+      "wall_seconds": 560.1943908953108,
+      "finished_at_utc": "2026-11-01T09:48:32.959735+00:00"
+    },
+    {
+      "command": [
+        "timeout",
+        "300s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/check_frame_admission02.py",
+        "item2b_h20032_prefill_device_activity_20261101_02"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package",
+      "log": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/frame_admission02.log",
+      "started_at_utc": "2026-11-01T09:48:33.448613+00:00",
+      "pid": 1965604,
+      "exit_code": 0,
+      "wall_seconds": 0.05309537285938859,
+      "finished_at_utc": "2026-11-01T09:48:33.502167+00:00"
+    },
+    {
+      "command": [
+        "timeout",
+        "7200s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/verify_consumer02.py",
+        "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.gz"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package",
+      "log": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/consumer02.log",
+      "started_at_utc": "2026-11-01T09:48:34.676140+00:00",
+      "pid": 1965917,
+      "exit_code": 0,
+      "wall_seconds": 2.701318381819874,
+      "finished_at_utc": "2026-11-01T09:48:37.390956+00:00"
+    },
+    {
+      "command": [
+        "timeout",
+        "7200s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package/tests/integration/step5_pd/moe_qualified_models.py",
+        "--input-receipt",
+        "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.receipt.json",
+        "--output-dir",
+        "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02",
+        "--training-jobs",
+        "1"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package",
+      "log": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate_fit02.log",
+      "started_at_utc": "2026-11-01T09:48:37.391744+00:00",
+      "pid": 1966612,
+      "exit_code": 0,
+      "wall_seconds": 4.274628586135805,
+      "finished_at_utc": "2026-11-01T09:48:41.667833+00:00"
+    }
+  ],
+  "frontier_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "dirty_paths": [],
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-package",
+    "TMPDIR": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/tmp",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "BLIS_NUM_THREADS": "1"
+  },
+  "virtual_memory_limit_bytes": 32212254720,
+  "versions": {
+    "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scipy": "1.15.3",
+    "sklearn": "1.7.2"
+  },
+  "predictor_options_origin": {
+    "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_32_host.json",
+    "sha256": "4359ad58cbad460cfdd2a6a7a99c4ffc2e8dba53a0c20f57608b36c58c6445a8"
+  },
+  "native_reference": {
+    "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "base_image": "a.z01.normandyfunc.com/docker-public/vllm/vllm-openai@sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20",
+    "routing_strategy": "position_cyclic"
+  },
+  "raw_csvs": [
+    {
+      "path": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/collected02/h200_32/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "sha256": "dfd7ae8d46e6d7c17a4725154346cf3f0d4d7ec32e025308083b39ed1e70db1e",
+      "bytes": 19075611,
+      "method": "CUDA_EVENT"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/collected02/h200_32/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+      "sha256": "087248e0524b2c81a248dff345dbb8f429b4cb26d9abf76a4926d8155989d8ea",
+      "bytes": 38151960,
+      "method": "CUDA_EVENT"
+    }
+  ],
+  "upstream_native_verification": {
+    "native_receipt_verification02.json": {
+      "path": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/native_receipt_verification02.json",
+      "sha256": "46882eef7d461c94fe5d8de52fd14e647038ee1521447a5f203763569161bc7e"
+    },
+    "retrieval_integrity02.json": {
+      "path": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/retrieval_integrity02.json",
+      "sha256": "d2b4405c3a0958bd116e28be098e6371ed7e7d21fd6076b443aac16b063f343f"
+    },
+    "cloud_sha25602.json": {
+      "path": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/cloud_sha25602.json",
+      "sha256": "d1fc61dc55f7891b9736656272968e29fb5bfefd8e66041fee02fe76121dddcc"
+    }
+  },
+  "adapted_scripts": [
+    {
+      "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/check_frame_admission02.py",
+      "sha256": "78b0b19b32d1a884129a63fdcc8b839d61b482eaf2618fe33e93f6cfca098c06"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/export_qualified_frames02.py",
+      "sha256": "cceedf34ade2246e287511d6cf03fb87ff539a51d9f0a40e450a9187fe9f8741"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/scripts/verify_consumer02.py",
+      "sha256": "5d1a8f9e1c7618e010ec0a16bf34dc1a64457e23bfb7dbb3c51d41fe7bdf9102"
+    }
+  ],
+  "consumer_origin": {
+    "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py",
+    "sha256": "5d1a8f9e1c7618e010ec0a16bf34dc1a64457e23bfb7dbb3c51d41fe7bdf9102"
+  },
+  "target": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.gz",
+  "receipt": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.receipt.json",
+  "candidate_summary": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/candidate02/summary.json",
+  "finished_at_utc": "2026-11-01T09:48:41.668633+00:00"
+}

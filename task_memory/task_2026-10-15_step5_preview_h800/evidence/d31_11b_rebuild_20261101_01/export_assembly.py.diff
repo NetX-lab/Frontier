@@ -1,0 +1,27 @@
+--- /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/h20064_assembly01/export_assembly.py
++++ /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/export_assembly.py
+@@ -8,7 +8,7 @@
+ from pathlib import Path
+ import sys
+ 
+-OUT = Path(__file__).resolve().parent
++OUT = Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h20064_decode_preparation01')
+ csv.field_size_limit(sys.maxsize)
+ 
+ 
+@@ -37,6 +37,7 @@
+         for name in ('collection', 'summary', 'observations', 'train_inputs', 'heldout_inputs', 'heldout_predictions'):
+             ref = source[name]
+             assert digest(Path(ref['path'])) == ref['sha256'], (source['name'], name)
++        assert json.loads(Path(source['summary']['path']).read_text())['quality_policy'] == manifest['quality_policy']
+         raw = source['raw_train']
+         assert Path(raw['path']).stat().st_size == raw['bytes']
+         with Path(source['observations']['path']).open(newline='') as stream:
+@@ -90,6 +91,7 @@
+     assert actual_fields.hexdigest() == expected_fields.hexdigest() and read_keys == retained
+     assert len(retained) == len(set(retained)) == manifest['counts']['retained_physical_frames']
+     result = dict(status='EXPORTED_FIELDS_VERIFIED', case='h200_64', role='DECODE', method='KERNEL_ONLY',
++        quality_policy=manifest['quality_policy'],
+         target=str(target), target_sha256=digest(target), compressed_bytes=target.stat().st_size,
+         manifest=dict(path=str(manifest_path), sha256=digest(manifest_path)),
+         source_generations=raw_results, retained_rows=len(retained), retained_physical_cells=retained,

@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "derivation": "Independent grouping of rebuilt train observation verdicts; width64 substitution unchanged",
+  "old": {
+    "raw_physical_frames": 13968,
+    "candidate_physical_frames": 11808,
+    "retained_physical_frames": 11431,
+    "rejected_physical_frames": 377,
+    "retained_observations": 12819,
+    "quality_rejected_observations": 383,
+    "qualified_observations_removed": 574,
+    "replaced_physical_frames": 2160,
+    "partitions": 49,
+    "replaced_partitions": 7,
+    "heldout_rows": 1176
+  },
+  "new": {
+    "candidate_physical_frames": 11808,
+    "retained_physical_frames": 11808,
+    "retained_observations": 13776,
+    "partitions": 49,
+    "replaced_partitions": 7,
+    "heldout_rows": 1176,
+    "quality_policy": {
+      "max_cv": 0.05,
+      "single_kernel_median_ms": 0.01,
+      "single_kernel_max_std_ms": 0.001
+    }
+  }
+}

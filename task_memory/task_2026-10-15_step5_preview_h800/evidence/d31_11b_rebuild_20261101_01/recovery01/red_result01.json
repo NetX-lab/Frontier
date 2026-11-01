@@ -1,0 +1,45 @@
+{
+  "task_id": "D31.11b-postprocess-recovery01",
+  "mode": "red",
+  "verdict": "FAIL_EXACT_BROKEN_PIPE",
+  "original_source": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/run_postprocess01.py",
+  "source_sha256": "d2085675af8b6a54cefeffeec5a69402025991e52d787d8d83a6d496342f9e8f",
+  "source_line": 71,
+  "exact_statement": "print('ALL_FIVE_ANALYSES_COMPLETE', flush=True)",
+  "command": [
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "-c",
+    "exec(compile(\"\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n\\nprint('ALL_FIVE_ANALYSES_COMPLETE', flush=True)\", '/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/run_postprocess01.py', 'exec'))"
+  ],
+  "iterations": [
+    {
+      "iteration": 1,
+      "pid": 385547,
+      "exit_code": 1,
+      "stderr": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/red1.stderr.log",
+      "stdout": null,
+      "exact_broken_pipe": true
+    },
+    {
+      "iteration": 2,
+      "pid": 385548,
+      "exit_code": 1,
+      "stderr": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/red2.stderr.log",
+      "stdout": null,
+      "exact_broken_pipe": true
+    },
+    {
+      "iteration": 3,
+      "pid": 385549,
+      "exit_code": 1,
+      "stderr": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/red3.stderr.log",
+      "stdout": null,
+      "exact_broken_pipe": true
+    }
+  ],
+  "workload_analyses": 0,
+  "workload_fits": 0,
+  "changed_variable": "stdout destination only"
+}

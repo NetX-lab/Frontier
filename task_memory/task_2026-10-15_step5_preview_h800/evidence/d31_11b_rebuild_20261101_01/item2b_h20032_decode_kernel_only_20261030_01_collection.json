@@ -1,0 +1,106 @@
+{
+  "run_id": "item2b_h20032_decode_kernel_only_20261030_01",
+  "job_name": "exp-1031-120144-070196",
+  "started_at_utc": "2026-10-31T06:26:13.321394+00:00",
+  "status": "ANALYSIS_COMPLETE",
+  "source_entry_sha256": "fb9dbbd239810d024d14ff87f1deb1915f564bde392c81ae37ab9e0b0dcb231c",
+  "admitted": false,
+  "platform_status": {
+    "phase": "Succeeded",
+    "reason": "RJobSucceeded",
+    "message": "RJob succeeded",
+    "taskStatuses": {
+      "default": {
+        "succeeded": 1,
+        "taskStage": "stepmind-task-stage-1"
+      }
+    },
+    "finishTime": "2026-10-31T06:07:59Z",
+    "taskStage": "stepmind-task-stage-1"
+  },
+  "creator": "i-fengyicheng",
+  "files": [
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "124e20f0f59e0124ef30e1cc6e6578b35bea1e8db43a9432627be1cd2f4ceab6",
+      "bytes": 6545814544,
+      "rows": 12456,
+      "expected_rows": 12456,
+      "method": "KERNEL_ONLY"
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "cloud_path": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_decode_kernel_only_20261030_01/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe_kernel_only.csv",
+      "sha256": "ab587f81473b6f92cd5d524ae8c8b1dce8c7439a872293add344864fe4db32bb",
+      "bytes": 340517670,
+      "rows": 648,
+      "expected_rows": 648,
+      "method": "KERNEL_ONLY"
+    }
+  ],
+  "finished_at_utc": "2026-10-31T06:48:33.232730+00:00",
+  "analysis_command": [
+    "timeout",
+    "7200s",
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-u",
+    "-B",
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild/tests/integration/step5_pd/moe_curve_analysis.py",
+    "--artifacts-root",
+    "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/artifacts/item2b_h20032_decode_kernel_only_20261030_01",
+    "--train-inputs",
+    "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_train.json",
+    "--heldout-inputs",
+    "/data/ycfeng/tmp/d31_h20032_supplement_20261030_01/stages/decode_kernel_only/stage/profile_artifacts/moe_inputs_heldout.json",
+    "--predictor-options",
+    "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_32_host.json",
+    "--output-dir",
+    "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01",
+    "--device",
+    "h200",
+    "--attention-tp",
+    "8",
+    "--dp-size",
+    "2",
+    "--role",
+    "DECODE",
+    "--expected-samples",
+    "20",
+    "--max-cv",
+    "0.05",
+    "--single-kernel-median-ms",
+    "0.010",
+    "--single-kernel-max-std-ms",
+    "0.001",
+    "--training-jobs",
+    "4",
+    "--methods",
+    "KERNEL_ONLY"
+  ],
+  "analysis_cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+  "analysis_summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/analysis01/summary.json",
+  "rebuild_source_commit": "fb55acce1f0ae735493ceff82967d435dd88baf9",
+  "rebuild_original_collection": {
+    "path": "/data/ycfeng/tmp/d31_direct_profiling_20261031_01/results/item2b_h20032_decode_kernel_only_20261030_01/collection.json",
+    "sha256": "34919979ac7fed4c17263f4b990d5596fbf4246d43fa3b8e8fae79c766e5fb7c",
+    "bytes": 3525,
+    "line_rows": 82
+  },
+  "rebuild_started_at_utc": "2026-11-01T06:42:43.354418+00:00",
+  "analysis_started_at_utc": "2026-11-01T06:43:16.533471+00:00",
+  "analysis_supervisor_pid": 3194032,
+  "analysis_environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild",
+    "TMPDIR": "/data/ycfeng/tmp",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "analysis_virtual_memory_limit_bytes": 32212254720,
+  "analysis_pid": 3194045,
+  "analysis_exit_code": 0,
+  "analysis_wall_seconds": 4677.011115165893,
+  "analysis_finished_at_utc": "2026-11-01T08:01:13.544947+00:00"
+}

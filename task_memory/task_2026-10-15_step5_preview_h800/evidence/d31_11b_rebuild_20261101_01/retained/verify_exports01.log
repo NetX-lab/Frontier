@@ -1,0 +1,344 @@
+{
+  "status": "PASS",
+  "exports": [
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "old_cells": 33,
+      "new_cells": 36,
+      "added_cells": 3,
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "consumer": "PASS",
+      "single_kernel_std_observations": 3
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "old_cells": 12278,
+      "new_cells": 12456,
+      "added_cells": 178,
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "consumer": "PASS",
+      "single_kernel_std_observations": 178
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "old_cells": 69,
+      "new_cells": 72,
+      "added_cells": 3,
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "consumer": "PASS",
+      "single_kernel_std_observations": 3
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "old_cells": 11431,
+      "new_cells": 11808,
+      "added_cells": 377,
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/decode/moe_kernel_only.csv.receipt.json",
+      "consumer": "PASS",
+      "single_kernel_std_observations": 383
+    }
+  ],
+  "cause_b_keys": [
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 96,
+      "physical_live": [
+        24,
+        18
+      ],
+      "whole_cells": [
+        "h200_64_decode_00229/88-90/source_local/0/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 96,
+      "physical_live": [
+        24,
+        20
+      ],
+      "whole_cells": [
+        "h200_64_decode_00425/88-90/source_local/0/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 64,
+      "physical_live": [
+        16,
+        11
+      ],
+      "whole_cells": [
+        "h200_64_decode_00909/88-90/source_local/0/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 64,
+      "physical_live": [
+        16,
+        15
+      ],
+      "whole_cells": [
+        "h200_64_decode_01619/3-87/source_local/0/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 64,
+      "physical_live": [
+        16,
+        15
+      ],
+      "whole_cells": [
+        "h200_64_decode_01619/3-87/source_local/0/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "operator": "moe_gating_linear",
+      "group": "88-90",
+      "gathered": 2,
+      "physical_live": [
+        1,
+        0
+      ],
+      "whole_cells": [
+        "h200_32_prefill_00001/88-90/source_local/0/None",
+        "h200_32_prefill_00001/88-90/source_local/1/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 2,
+      "physical_live": [
+        1,
+        0
+      ],
+      "whole_cells": [
+        "h200_32_prefill_00001/88-90/source_local/0/None",
+        "h200_32_prefill_00001/88-90/source_local/1/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 32,
+      "physical_live": [
+        16,
+        1
+      ],
+      "whole_cells": [
+        "h200_32_decode_00033/3-87/source_local/0/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 32,
+      "physical_live": [
+        16,
+        1
+      ],
+      "whole_cells": [
+        "h200_32_decode_00033/3-87/source_local/0/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 48,
+      "physical_live": [
+        24,
+        2
+      ],
+      "whole_cells": [
+        "h200_32_decode_00122/3-87/source_local/1/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 48,
+      "physical_live": [
+        24,
+        2
+      ],
+      "whole_cells": [
+        "h200_32_decode_00122/3-87/source_local/1/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 48,
+      "physical_live": [
+        24,
+        4
+      ],
+      "whole_cells": [
+        "h200_32_decode_00228/88-90/source_local/1/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        5
+      ],
+      "whole_cells": [
+        "h200_32_decode_00230/3-87/source_local/0/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        5
+      ],
+      "whole_cells": [
+        "h200_32_decode_00230/3-87/source_local/0/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        4
+      ],
+      "whole_cells": [
+        "h200_32_decode_00230/3-87/source_local/1/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        4
+      ],
+      "whole_cells": [
+        "h200_32_decode_00230/3-87/source_local/1/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        4
+      ],
+      "whole_cells": [
+        "h200_32_decode_00230/88-90/source_local/1/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        7
+      ],
+      "whole_cells": [
+        "h200_32_decode_00326/88-90/source_local/0/None",
+        "h200_32_decode_00374/88-90/source_local/1/None"
+      ],
+      "status": "PASS"
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 48,
+      "physical_live": [
+        24,
+        9
+      ],
+      "whole_cells": [
+        "h200_32_decode_00442/88-90/source_local/0/None"
+      ],
+      "status": "PASS"
+    }
+  ],
+  "cause_b_key_counts": {
+    "h200_64": 5,
+    "h200_32": 14
+  },
+  "cause_a_keys_in_scope": 0,
+  "cause_a_keys_untouched": 10,
+  "old_cuda_event_receipts_unchanged": true,
+  "heldout_rows_promoted": 0,
+  "all_old_cells_preserved": true
+}

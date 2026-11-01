@@ -1,0 +1,30 @@
+--- /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/export_qualified_frames01.py
++++ /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/export_qualified_frames01.py
+@@ -9,8 +9,8 @@
+ from datetime import datetime, timezone
+ 
+ csv.field_size_limit(sys.maxsize)
+-ROOT = Path(__file__).resolve().parent
+-OUT = Path('/data/ycfeng/tmp/d31_qualified_moe_inputs_20261031_01')
++ROOT = Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/scripts')
++OUT = Path('/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01')
+ 
+ 
+ def cell(row, method_key):
+@@ -27,6 +27,7 @@
+ def export(result):
+     analysis = Path(result['observations']).parent
+     collection = json.loads((analysis.parent / 'collection.json').read_text())
++    quality_policy = json.loads((analysis / 'summary.json').read_text())['quality_policy']
+     command = collection['analysis_command']
+     train_path = Path(command[command.index('--train-inputs') + 1])
+     heldout_path = Path(command[command.index('--heldout-inputs') + 1])
+@@ -85,7 +86,7 @@
+     assert read_hash.hexdigest() == field_hash.hexdigest() and read_keys == retained
+     output_hash = hashlib.sha256(target.read_bytes()).hexdigest()
+     record = dict(case=result['case'], role=result['role'], method=method, run_id=result['run_id'],
+-        status='EXPORTED_FIELDS_VERIFIED', raw_source=source, observations=result['observations'],
++        status='EXPORTED_FIELDS_VERIFIED', quality_policy=quality_policy, raw_source=source, observations=result['observations'],
+         observation_sha256=result['observation_sha256'], target=str(target), target_sha256=output_hash,
+         compressed_bytes=target.stat().st_size, source_rows=len(seen), retained_rows=len(retained),
+         rejected_rows=len(seen)-len(retained), retained_field_sequence_sha256=field_hash.hexdigest(),

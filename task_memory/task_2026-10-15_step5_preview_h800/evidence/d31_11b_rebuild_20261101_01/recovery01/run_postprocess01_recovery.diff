@@ -1,0 +1,22 @@
+--- run_postprocess01_original.py
++++ run_postprocess01.py
+@@ -13,8 +13,8 @@
+ CLEAN = Path('/data/ycfeng/Frontier/.worktrees/step5-d31-11b-rebuild')
+ EVIDENCE = Path('/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01')
+ PY = '/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python'
+-STATE = NEW / 'postprocess_execution01.json'
+-state = dict(status='RUNNING', started_at_utc=datetime.now(timezone.utc).isoformat(), supervisor_pid=os.getpid(), commands=[])
++STATE = NEW / 'recovery01/postprocess_execution02.json'
++state = dict(status='RUNNING', task_id='D31.11b-postprocess-recovery01', recovery_of=str(NEW / 'postprocess_execution01.json'), started_at_utc=datetime.now(timezone.utc).isoformat(), supervisor_pid=os.getpid(), commands=[])
+ 
+ 
+ def save():
+@@ -127,7 +127,7 @@
+     run(['timeout', '1800s', PY, '-B', str(NEW / 'scripts/verify_fits01.py')], NEW / 'verify_fits01.log')
+     state.update(status='COMPLETE', finished_at_utc=datetime.now(timezone.utc).isoformat())
+     save()
+-    (EVIDENCE / 'postprocess_execution01.json').write_text(json.dumps(state, indent=2) + '\n')
++    (EVIDENCE / 'recovery01/postprocess_execution02.json').write_text(json.dumps(state, indent=2) + '\n')
+     print('D31_11B_REBUILD_COMPLETE', NEW, flush=True)
+ 
+ 

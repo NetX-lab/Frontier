@@ -1,0 +1,91 @@
+{
+  "task_id": "D31.11b-postprocess-recovery01",
+  "captured_at_utc": "2026-11-01T08:03:03.173914+00:00",
+  "failed_state": {
+    "status": "FAILED",
+    "started_at_utc": "2026-11-01T06:51:34.426885+00:00",
+    "supervisor_pid": 3332872,
+    "commands": [],
+    "waiting_analysis_supervisor_pids": [
+      3194032,
+      3194037,
+      3194040
+    ],
+    "error": "BrokenPipeError(32, 'Broken pipe')",
+    "finished_at_utc": "2026-11-01T08:01:13.552810+00:00"
+  },
+  "preserved": [
+    {
+      "source": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/postprocess_execution01.json",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/FAILED01_postprocess_execution01.json",
+      "sha256": "ee4d1a836106086b35a7e5b5969099b9886b5ba71bed8623901b8920866711ca",
+      "bytes": 317
+    },
+    {
+      "source": "/home/brainpp/.opencode-v2/xdg/data/opencode/shell/1e16c1414e84507ddac054d99fb4b6d4b0d5aa0f/sh_195e0b61b001YWZWJDW530x5sp.out",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/sh_195e0b61b001YWZWJDW530x5sp.out",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/home/brainpp/.opencode-v2/xdg/data/opencode/shell/1e16c1414e84507ddac054d99fb4b6d4b0d5aa0f/sh_195d91d83002tF78HtH3PkmvDM.out",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/sh_195d91d83002tF78HtH3PkmvDM.out",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "source": "/home/brainpp/.opencode-v2/xdg/data/opencode/shell/1e16c1414e84507ddac054d99fb4b6d4b0d5aa0f/sh_195d91da6001oonnawqdqZ1SR0.out",
+      "archive": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_11b_rebuild_20261101_01/recovery01/sh_195d91da6001oonnawqdqZ1SR0.out",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ],
+  "collections": [
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_decode_kernel_only_20261030_01/collection.json",
+      "generation": "item2b_h20032_decode_kernel_only_20261030_01",
+      "status": "ANALYSIS_COMPLETE",
+      "exit_code": 0,
+      "supervisor_pid": 3194032,
+      "analysis_pid": 3194045,
+      "wall_seconds": 4677.011115165893
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20032_prefill_kernel_only_20261030_01/collection.json",
+      "generation": "item2b_h20032_prefill_kernel_only_20261030_01",
+      "status": "ANALYSIS_COMPLETE",
+      "exit_code": 0,
+      "supervisor_pid": 3194030,
+      "analysis_pid": 3194034,
+      "wall_seconds": 194.94701233971864
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20064_decode_kernel_only_20261030_01/collection.json",
+      "generation": "item2b_h20064_decode_kernel_only_20261030_01",
+      "status": "ANALYSIS_COMPLETE",
+      "exit_code": 0,
+      "supervisor_pid": 3194037,
+      "analysis_pid": 3194069,
+      "wall_seconds": 3671.7783925877884
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20064_decode_width64_20261031_01/collection.json",
+      "generation": "item2b_h20064_decode_width64_20261031_01",
+      "status": "ANALYSIS_COMPLETE",
+      "exit_code": 0,
+      "supervisor_pid": 3194040,
+      "analysis_pid": 3194086,
+      "wall_seconds": 616.8438985999674
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/results/item2b_h20064_prefill_kernel_only_20261030_01/collection.json",
+      "generation": "item2b_h20064_prefill_kernel_only_20261030_01",
+      "status": "ANALYSIS_COMPLETE",
+      "exit_code": 0,
+      "supervisor_pid": 3194031,
+      "analysis_pid": 3194043,
+      "wall_seconds": 259.31373111717403
+    }
+  ],
+  "matching_live_processes": []
+}

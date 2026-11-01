@@ -1,0 +1,1250 @@
+{
+  "status": "PASS",
+  "fits": [
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "status": "PASS",
+      "summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/prefill/KERNEL_ONLY/summary.json",
+      "partitions": 7,
+      "fitted_partitions": 7,
+      "exact_cache_partitions": 7,
+      "exact_prior_cache_duration_and_count_partitions": 0,
+      "prior_cache": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/prefill/KERNEL_ONLY/KERNEL_ONLY/cache",
+      "cache_partitions": [
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 2,
+          "model_hash": "4e59ef57",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 2,
+          "model_hash": "1d4e732a",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 2,
+          "model_hash": "ebd90a39",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 2,
+          "model_hash": "347fe99e",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 2,
+          "model_hash": "54b8f54d",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 2,
+          "model_hash": "3c7c1ce9",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 2,
+          "model_hash": "95bbaa13",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        }
+      ],
+      "heldout_rows": 42,
+      "old_qualified_heldout_rows": 39,
+      "new_qualified_heldout_rows": 42,
+      "old_supported_qualified_heldout_rows": 37,
+      "new_supported_qualified_heldout_rows": 42,
+      "old_maximum_qualified_relative_error": 0.015158227848101174,
+      "new_maximum_qualified_relative_error": 0.015158227848101174,
+      "maximum_all_supported_relative_error": 0.015158227848101174,
+      "rejected_or_unavailable_heldout_rows": 0,
+      "unpaired_heldout_rows": 0,
+      "count_mismatches": 0,
+      "actual_fields_unchanged": true,
+      "heldout_rows_promoted": 0
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "status": "PASS",
+      "summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/summary.json",
+      "partitions": 63,
+      "fitted_partitions": 63,
+      "exact_cache_partitions": 63,
+      "exact_prior_cache_duration_and_count_partitions": 0,
+      "prior_cache": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_32/decode/KERNEL_ONLY/KERNEL_ONLY/cache",
+      "cache_partitions": [
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 2,
+          "model_hash": "ef51ab0d",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 2,
+          "model_hash": "647a7251",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 2,
+          "model_hash": "484a4a67",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 2,
+          "model_hash": "d76470c0",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "e844e802",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "6e76dfde",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "d2184379",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "de00da9e",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 8,
+          "model_hash": "92a155ef",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 8,
+          "model_hash": "095a5c1e",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 8,
+          "model_hash": "1717dea5",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 8,
+          "model_hash": "4a6e3a61",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 16,
+          "model_hash": "68178874",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 16,
+          "model_hash": "ea16d34b",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 16,
+          "model_hash": "6243ce18",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 16,
+          "model_hash": "db20f4e5",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 32,
+          "model_hash": "93208184",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 32,
+          "model_hash": "32b34ebf",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 32,
+          "model_hash": "132bd629",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 32,
+          "model_hash": "ca4117a9",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 48,
+          "model_hash": "af05ae53",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 48,
+          "model_hash": "ffedf357",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 48,
+          "model_hash": "668628e4",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 48,
+          "model_hash": "3f5f2a7f",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 64,
+          "model_hash": "3c43cc6d",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 64,
+          "model_hash": "aa64a7ef",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 64,
+          "model_hash": "c5139574",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 64,
+          "model_hash": "58000e40",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 80,
+          "model_hash": "f8a7455d",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 80,
+          "model_hash": "899c6251",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 80,
+          "model_hash": "50745cc7",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 80,
+          "model_hash": "cb22ec46",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 96,
+          "model_hash": "5430eb0d",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 96,
+          "model_hash": "58202b31",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 96,
+          "model_hash": "cc9b8af1",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 96,
+          "model_hash": "be7e232b",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 2,
+          "model_hash": "4d3b7f4f",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 2,
+          "model_hash": "b9b41c16",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 2,
+          "model_hash": "5adc0c0b",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 4,
+          "model_hash": "771bf260",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 4,
+          "model_hash": "2be335fc",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 4,
+          "model_hash": "dcfa01fd",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 8,
+          "model_hash": "9ab1a39e",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 8,
+          "model_hash": "71319f75",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 8,
+          "model_hash": "11dc00fa",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 16,
+          "model_hash": "bd26988a",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 16,
+          "model_hash": "32fbfbeb",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 16,
+          "model_hash": "9098bf88",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 32,
+          "model_hash": "b957b488",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 32,
+          "model_hash": "a48d97e9",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 32,
+          "model_hash": "f1b5113f",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 48,
+          "model_hash": "6fe9bbfe",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 48,
+          "model_hash": "64a601bb",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 48,
+          "model_hash": "cf87fec5",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 64,
+          "model_hash": "424030a0",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 64,
+          "model_hash": "eaeeb541",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 64,
+          "model_hash": "78975310",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 80,
+          "model_hash": "1a959939",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 80,
+          "model_hash": "61b4bce0",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 80,
+          "model_hash": "dbee4dc8",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 96,
+          "model_hash": "b50fffdd",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 96,
+          "model_hash": "e47c9e57",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 96,
+          "model_hash": "e5f3d1da",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        }
+      ],
+      "heldout_rows": 756,
+      "old_qualified_heldout_rows": 738,
+      "new_qualified_heldout_rows": 756,
+      "old_supported_qualified_heldout_rows": 738,
+      "new_supported_qualified_heldout_rows": 756,
+      "old_maximum_qualified_relative_error": 0.04543967908706876,
+      "new_maximum_qualified_relative_error": 0.04470880516333464,
+      "maximum_all_supported_relative_error": 0.04470880516333464,
+      "rejected_or_unavailable_heldout_rows": 0,
+      "unpaired_heldout_rows": 0,
+      "count_mismatches": 0,
+      "actual_fields_unchanged": true,
+      "heldout_rows_promoted": 0
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "status": "PASS",
+      "summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_64/prefill/KERNEL_ONLY/summary.json",
+      "partitions": 7,
+      "fitted_partitions": 7,
+      "exact_cache_partitions": 7,
+      "exact_prior_cache_duration_and_count_partitions": 0,
+      "prior_cache": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/prefill/KERNEL_ONLY/KERNEL_ONLY/cache",
+      "cache_partitions": [
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "1c15e2fd",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "3630975a",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "14b03c85",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "189e86bd",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 4,
+          "model_hash": "13d21183",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 4,
+          "model_hash": "eefd96b2",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 4,
+          "model_hash": "aa559e61",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        }
+      ],
+      "heldout_rows": 84,
+      "old_qualified_heldout_rows": 81,
+      "new_qualified_heldout_rows": 84,
+      "old_supported_qualified_heldout_rows": 81,
+      "new_supported_qualified_heldout_rows": 84,
+      "old_maximum_qualified_relative_error": 0.03109265275591418,
+      "new_maximum_qualified_relative_error": 0.025965435241316885,
+      "maximum_all_supported_relative_error": 0.025965435241316885,
+      "rejected_or_unavailable_heldout_rows": 0,
+      "unpaired_heldout_rows": 0,
+      "count_mismatches": 0,
+      "actual_fields_unchanged": true,
+      "heldout_rows_promoted": 0
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "status": "PASS",
+      "summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_64/decode/KERNEL_ONLY/summary.json",
+      "partitions": 49,
+      "fitted_partitions": 49,
+      "exact_cache_partitions": 16,
+      "exact_prior_cache_duration_and_count_partitions": 0,
+      "prior_cache": "/data/ycfeng/tmp/d31_gate_physical_20261031_01/models01/h200_64/decode/KERNEL_ONLY/KERNEL_ONLY/cache",
+      "cache_partitions": [
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "e5c11e95",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "400cc909",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "486905d7",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 4,
+          "model_hash": "0687f83e",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 8,
+          "model_hash": "e7c08cc4",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 8,
+          "model_hash": "06354e35",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 8,
+          "model_hash": "baa70d6a",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 8,
+          "model_hash": "1b98a8e2",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 16,
+          "model_hash": "e4385b03",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 16,
+          "model_hash": "0e477606",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 16,
+          "model_hash": "23307421",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 16,
+          "model_hash": "b3931282",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 32,
+          "model_hash": "de4030a0",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 32,
+          "model_hash": "4911686f",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 32,
+          "model_hash": "48fac317",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 32,
+          "model_hash": "654befb3",
+          "reused_exact_cache": true,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": true
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 96,
+          "model_hash": "058f0982",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 96,
+          "model_hash": "a2c0556c",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 96,
+          "model_hash": "8331d10d",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 96,
+          "model_hash": "223726e3",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 128,
+          "model_hash": "909f706f",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 128,
+          "model_hash": "3506e511",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 128,
+          "model_hash": "20523efb",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 128,
+          "model_hash": "f3db5648",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 4,
+          "model_hash": "e26039a5",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 4,
+          "model_hash": "5106f670",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 4,
+          "model_hash": "85452935",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 8,
+          "model_hash": "57c6783e",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 8,
+          "model_hash": "13f6b69b",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 8,
+          "model_hash": "2eb00c8c",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 16,
+          "model_hash": "0b3a3f2f",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 16,
+          "model_hash": "8d425e13",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 16,
+          "model_hash": "4b79f573",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 32,
+          "model_hash": "9b570f6a",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 32,
+          "model_hash": "5f3b7b85",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 32,
+          "model_hash": "629b076d",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 96,
+          "model_hash": "ecbdd144",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 96,
+          "model_hash": "3f228bd3",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 96,
+          "model_hash": "26156654",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 128,
+          "model_hash": "e4600515",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 128,
+          "model_hash": "8cc28657",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 128,
+          "model_hash": "b014fe0d",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "3-87",
+          "width": 64,
+          "model_hash": "c348d5e8",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "3-87",
+          "width": 64,
+          "model_hash": "ba88c6a9",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_input_quantize",
+          "layer": "3-87",
+          "width": 64,
+          "model_hash": "73f78cea",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "3-87",
+          "width": 64,
+          "model_hash": "334a72a9",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_linear",
+          "layer": "88-90",
+          "width": 64,
+          "model_hash": "58a20668",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_gating_routing_topk",
+          "layer": "88-90",
+          "width": 64,
+          "model_hash": "8adc5ae6",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        },
+        {
+          "operator": "moe_grouped_gemm",
+          "layer": "88-90",
+          "width": 64,
+          "model_hash": "40eb45e0",
+          "reused_exact_cache": false,
+          "duration_matches_prior_bytes": false,
+          "count_matches_prior_bytes": false
+        }
+      ],
+      "heldout_rows": 1176,
+      "old_qualified_heldout_rows": 1145,
+      "new_qualified_heldout_rows": 1176,
+      "old_supported_qualified_heldout_rows": 1138,
+      "new_supported_qualified_heldout_rows": 1176,
+      "old_maximum_qualified_relative_error": 0.07347795661301613,
+      "new_maximum_qualified_relative_error": 0.09090909090909086,
+      "maximum_all_supported_relative_error": 0.09090909090909086,
+      "rejected_or_unavailable_heldout_rows": 0,
+      "unpaired_heldout_rows": 0,
+      "count_mismatches": 0,
+      "actual_fields_unchanged": true,
+      "heldout_rows_promoted": 0
+    }
+  ],
+  "quality_policy": {
+    "max_cv": 0.05,
+    "single_kernel_median_ms": 0.01,
+    "single_kernel_max_std_ms": 0.001
+  },
+  "preserved_heldout_rows": 2058,
+  "note": "Qualified maximum compares each policy-admitted population; the population can expand. No runtime/G/E claim."
+}

@@ -1,0 +1,15 @@
+{
+  "task_id": "D31.11b-postprocess-recovery01",
+  "status": "PASS",
+  "mirror_files_reverified": 151,
+  "checkpoint_mirrored": true,
+  "clean_head": "fb55acce1f0ae735493ceff82967d435dd88baf9",
+  "clean_worktree_unchanged": true,
+  "in_scope_unfinished": 0,
+  "unverified": [
+    "global_actual_position_coverage",
+    "runtime_routing",
+    "clean_G_E",
+    "cause_A_native_gates"
+  ]
+}

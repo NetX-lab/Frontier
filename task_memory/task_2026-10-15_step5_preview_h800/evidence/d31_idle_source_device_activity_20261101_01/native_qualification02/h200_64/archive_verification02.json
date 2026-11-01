@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "indexed_artifacts": 42,
+  "original_raw_csv_unchanged": 2,
+  "source_clean": true,
+  "source_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "preflight_copies_unchanged": 8,
+  "archived_csv_bytes_exact": true,
+  "qualified_target_sha256": "9b0d9a7e59a0f6dfc57c35bdf7e9cc79294c97f25d4dcf0f61573d45148b3a40",
+  "report": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_64/test_report_2026-11-01_h20064_native_qualification02.md",
+  "report_sha256": "9a8209d239adf18cc91f0d840fd1f98c9f045ae13b28ea377845b14f4ab522fa",
+  "index_sha256": "fcef9f21a2db0e3a3a002dd8c2526a9a8212831d81041f3992c1ed59f4de090a"
+}

@@ -1,0 +1,6 @@
+WARNING 17:57:16 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{"case": "h200_32", "role": "PREFILL", "duration_hash": "54b8f54d", "count_hash": "47257137", "prior_normal_init_duration_hash": "4680de73", "status": "PASS"}
+{"case": "h200_32", "role": "DECODE", "duration_hash": "4d3b7f4f", "count_hash": "8585db76", "prior_normal_init_duration_hash": "bf6aab29", "status": "PASS"}
+{"case": "h200_64", "role": "PREFILL", "duration_hash": "13d21183", "count_hash": "99fb5b17", "prior_normal_init_duration_hash": "be6307b8", "status": "PASS"}
+{"case": "h200_64", "role": "DECODE", "duration_hash": "58a20668", "count_hash": "3df536c5", "prior_normal_init_duration_hash": "afb28c95", "status": "PASS"}
+{"status": "PASS", "wall_seconds": 7.479981476906687, "peak_rss_kib": 363260, "estimator_creation": 0, "fits": 0, "cache_writes": 0}
