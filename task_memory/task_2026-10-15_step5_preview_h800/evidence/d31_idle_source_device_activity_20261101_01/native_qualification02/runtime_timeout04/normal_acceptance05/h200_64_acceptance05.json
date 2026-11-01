@@ -1,0 +1,170 @@
+{
+ "case": "h200_64",
+ "verdict": "PASS",
+ "checks": [
+  {
+   "name": "external_exit_0",
+   "passed": true,
+   "observed": 0
+  },
+  {
+   "name": "native_complete",
+   "passed": true,
+   "observed": "COMPLETE"
+  },
+  {
+   "name": "registered_prefill_decode",
+   "passed": true,
+   "observed": [
+    "prefill",
+    "decode"
+   ]
+  },
+  {
+   "name": "source_identity",
+   "passed": true,
+   "observed": "604385e0447c5d8bbe177ca941439f8b5b8b9a93"
+  },
+  {
+   "name": "entry_identity",
+   "passed": true,
+   "observed": "f3081930d4848283cd12d2648e0c1dc3fa5059e386c310ceed88eb7eed6af126"
+  },
+  {
+   "name": "options_identity",
+   "passed": true,
+   "observed": "afc3db7759ff0fea14b4d00f878da05fabefaa0b1e328d84a61d00e9e4636d15"
+  },
+  {
+   "name": "command_identity",
+   "passed": true,
+   "observed": 181
+  },
+  {
+   "name": "launch_command",
+   "passed": true,
+   "observed": [
+    "timeout",
+    "7200s"
+   ]
+  },
+  {
+   "name": "terminal_matches_launch",
+   "passed": true,
+   "observed": [
+    963475,
+    963501
+   ]
+  },
+  {
+   "name": "launch_log_equals_terminal",
+   "passed": true,
+   "observed": 198
+  },
+  {
+   "name": "seed_count_143",
+   "passed": true,
+   "observed": 143
+  },
+  {
+   "name": "seeded_keys_refit_0",
+   "passed": true,
+   "observed": 0
+  },
+  {
+   "name": "call_counts",
+   "passed": true,
+   "observed": {
+    "calls": 318,
+    "new": 20,
+    "seed": 298,
+    "reuse": 0
+   }
+  },
+  {
+   "name": "estimator_creations_in_0_1",
+   "passed": true,
+   "observed": [
+    0,
+    1
+   ]
+  },
+  {
+   "name": "call_timing",
+   "passed": true,
+   "observed": {
+    "wall_s": 4631.218403,
+    "call_s": 792.7
+   }
+  },
+  {
+   "name": "cache_equals_calls",
+   "passed": true,
+   "observed": {
+    "pkl": 163,
+    "unique_call_keys": 163,
+    "other_files": 171,
+    "only_cache": [],
+    "only_calls": []
+   }
+  },
+  {
+   "name": "created_lists_final_cache",
+   "passed": true,
+   "observed": {
+    "listed": 163,
+    "new_beyond_seeds": 20,
+    "only_listed": [],
+    "only_cache": []
+   }
+  },
+  {
+   "name": "seed_rewrites_only_moe_duration",
+   "passed": true,
+   "observed": {
+    "changed": 53,
+    "unchanged": 90
+   }
+  },
+  {
+   "name": "duration_count_adjacent",
+   "passed": true,
+   "observed": {
+    "paired": {
+     "CUDA_EVENT": 8,
+     "KERNEL_ONLY": 143
+    },
+    "orphans": {},
+    "ko_duration": 143,
+    "ko_count": 143
+   }
+  },
+  {
+   "name": "log_tail_matches_state",
+   "passed": true,
+   "observed": "COMPLETE"
+  }
+ ],
+ "wall_s": 4631.218403,
+ "calls": 318,
+ "new": 20,
+ "seed_loads": 298,
+ "reuse": 0,
+ "unique_keys": 163,
+ "per_cluster_method": {
+  "decode/KERNEL_ONLY": {
+   "calls": 238,
+   "seconds": 789.5
+  },
+  "prefill/CUDA_EVENT": {
+   "calls": 32,
+   "seconds": 1.4
+  },
+  "prefill/KERNEL_ONLY": {
+   "calls": 48,
+   "seconds": 1.8
+  }
+ },
+ "rlimit_as": null,
+ "process_tree_exit": "not_checked_by_this_script"
+}

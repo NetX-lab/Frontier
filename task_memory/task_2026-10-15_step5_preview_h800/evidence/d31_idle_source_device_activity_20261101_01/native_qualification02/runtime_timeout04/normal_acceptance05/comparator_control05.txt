@@ -1,0 +1,9 @@
+self []
+different_key_model_detected 20
+type RandomForestRegressor ['_frontier_feature_names', '_frontier_target_col', '_frontier_model_hash', '_frontier_layer_cache_identity', '_frontier_measurement_identity', '_frontier_parsed_measurement_identity', '_frontier_cache_model_name', '_frontier_feature_bounds', '_frontier_exact_lookup', '_frontier_kernel_count_model', '_frontier_moe_physical_rows', '_frontier_moe_curve_support']
+tree Tree dict
+tree_value_perturbation_detected [("model<state>['values']", 'array bytes differ')]
+marker_perturbation_detected [("model.['_frontier_target_col']", "value 'time_stats.moe_grouped_gemm.median' vs 'time_stats.moe_grouped_gemm.medianx'")]
+lookup_perturbation_detected [("model.['_frontier_exact_lookup'][(32.0, 0.0, 11.0, 4096.0, 1536.0, 8.0, 0.375, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)]", 'value 0.0412841275 vs -1.0')]
+count_perturbation_detected [("model.['_frontier_kernel_count_model'].['_frontier_target_col']", "value 'time_stats.moe_grouped_gemm.kernel_count' vs 'time_stats.moe_grouped_gemm.kernel_countx'")]
+shared_objects_with_count_model old/new 173 144 bytes file old/new 4165370 4189452 redump old/new 4184906 4208978

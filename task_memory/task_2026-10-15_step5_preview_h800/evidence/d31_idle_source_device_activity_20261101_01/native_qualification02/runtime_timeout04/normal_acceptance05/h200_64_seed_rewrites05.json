@@ -1,0 +1,335 @@
+{
+ "case": "h200_64",
+ "rewritten": 53,
+ "rewritten_with_differences": 0,
+ "byte_growth": [
+  6620,
+  15123,
+  15170,
+  24466,
+  24475,
+  27538
+ ],
+ "moe_duration_models": 63,
+ "marker_problems": [],
+ "rewrites": [
+  {
+   "name": "moe_gating_linear_16d3dc20.pkl",
+   "source_bytes": 417420,
+   "current_bytes": 432543,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_1c17ba30.pkl",
+   "source_bytes": 548316,
+   "current_bytes": 563943,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_33384c50.pkl",
+   "source_bytes": 620901,
+   "current_bytes": 636552,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_39efc17e.pkl",
+   "source_bytes": 580524,
+   "current_bytes": 596007,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_64e34586.pkl",
+   "source_bytes": 590175,
+   "current_bytes": 605802,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_6fcc0a2f.pkl",
+   "source_bytes": 607639,
+   "current_bytes": 614259,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_7a881a0a.pkl",
+   "source_bytes": 561163,
+   "current_bytes": 576286,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_862bd2d5.pkl",
+   "source_bytes": 627381,
+   "current_bytes": 642888,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_8b34167e.pkl",
+   "source_bytes": 533353,
+   "current_bytes": 549196,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_91348fcc.pkl",
+   "source_bytes": 437048,
+   "current_bytes": 452555,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_a3c6f42f.pkl",
+   "source_bytes": 453504,
+   "current_bytes": 468987,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_aefc3c21.pkl",
+   "source_bytes": 512767,
+   "current_bytes": 528370,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_bc39d252.pkl",
+   "source_bytes": 602224,
+   "current_bytes": 608844,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_c63b7987.pkl",
+   "source_bytes": 515742,
+   "current_bytes": 531393,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_linear_ced092f7.pkl",
+   "source_bytes": 470894,
+   "current_bytes": 486497,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_02c0352e.pkl",
+   "source_bytes": 616522,
+   "current_bytes": 632172,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_1882ef9c.pkl",
+   "source_bytes": 1347769,
+   "current_bytes": 1363323,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_1b70fea7.pkl",
+   "source_bytes": 981904,
+   "current_bytes": 997578,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_1ce0c878.pkl",
+   "source_bytes": 602272,
+   "current_bytes": 608892,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_4663be5c.pkl",
+   "source_bytes": 604707,
+   "current_bytes": 620381,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_555a2ee0.pkl",
+   "source_bytes": 659927,
+   "current_bytes": 675625,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_5d02013d.pkl",
+   "source_bytes": 607687,
+   "current_bytes": 614307,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_bede8ed3.pkl",
+   "source_bytes": 414193,
+   "current_bytes": 429363,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_cfdb12df.pkl",
+   "source_bytes": 546058,
+   "current_bytes": 561756,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_d4bcd263.pkl",
+   "source_bytes": 475366,
+   "current_bytes": 491016,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_d6e49888.pkl",
+   "source_bytes": 564488,
+   "current_bytes": 579658,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_df4c65f6.pkl",
+   "source_bytes": 1578160,
+   "current_bytes": 1594050,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_e227eaae.pkl",
+   "source_bytes": 708650,
+   "current_bytes": 724180,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_e88e4623.pkl",
+   "source_bytes": 469614,
+   "current_bytes": 485144,
+   "differences": []
+  },
+  {
+   "name": "moe_gating_routing_topk_f97a6230.pkl",
+   "source_bytes": 1527265,
+   "current_bytes": 1542819,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_05a0c1ba.pkl",
+   "source_bytes": 4165370,
+   "current_bytes": 4189452,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_557c2923.pkl",
+   "source_bytes": 496553,
+   "current_bytes": 512571,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_84e845b5.pkl",
+   "source_bytes": 1641195,
+   "current_bytes": 1665670,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_855b761a.pkl",
+   "source_bytes": 423627,
+   "current_bytes": 439645,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_8c6f916b.pkl",
+   "source_bytes": 1985287,
+   "current_bytes": 2009369,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_8cabaaf4.pkl",
+   "source_bytes": 567374,
+   "current_bytes": 583392,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_90d924a9.pkl",
+   "source_bytes": 1560810,
+   "current_bytes": 1584508,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_adf2ce00.pkl",
+   "source_bytes": 1052777,
+   "current_bytes": 1074555,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_afda9c44.pkl",
+   "source_bytes": 746026,
+   "current_bytes": 762044,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_bac2562f.pkl",
+   "source_bytes": 1672750,
+   "current_bytes": 1696448,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_cefabfdf.pkl",
+   "source_bytes": 2098308,
+   "current_bytes": 2120479,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_d1ec49df.pkl",
+   "source_bytes": 3838219,
+   "current_bytes": 3865757,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_ef06c4be.pkl",
+   "source_bytes": 2615389,
+   "current_bytes": 2637551,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_ef8f8b39.pkl",
+   "source_bytes": 3134434,
+   "current_bytes": 3158900,
+   "differences": []
+  },
+  {
+   "name": "moe_grouped_gemm_fdea28b7.pkl",
+   "source_bytes": 2370290,
+   "current_bytes": 2392077,
+   "differences": []
+  },
+  {
+   "name": "moe_input_quantize_2f1fbfa3.pkl",
+   "source_bytes": 564264,
+   "current_bytes": 579434,
+   "differences": []
+  },
+  {
+   "name": "moe_input_quantize_781750d1.pkl",
+   "source_bytes": 572833,
+   "current_bytes": 588507,
+   "differences": []
+  },
+  {
+   "name": "moe_input_quantize_7a0b2598.pkl",
+   "source_bytes": 659703,
+   "current_bytes": 675401,
+   "differences": []
+  },
+  {
+   "name": "moe_input_quantize_7dc1d498.pkl",
+   "source_bytes": 695023,
+   "current_bytes": 710577,
+   "differences": []
+  },
+  {
+   "name": "moe_input_quantize_ac962d58.pkl",
+   "source_bytes": 607463,
+   "current_bytes": 614083,
+   "differences": []
+  },
+  {
+   "name": "moe_input_quantize_e0b19815.pkl",
+   "source_bytes": 469390,
+   "current_bytes": 484920,
+   "differences": []
+  },
+  {
+   "name": "moe_input_quantize_f937915a.pkl",
+   "source_bytes": 584661,
+   "current_bytes": 600311,
+   "differences": []
+  },
+  {
+   "name": "moe_input_quantize_fe822897.pkl",
+   "source_bytes": 1379909,
+   "current_bytes": 1395799,
+   "differences": []
+  }
+ ]
+}

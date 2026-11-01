@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Accept H200_64 normal initialization, explain 53 rewritten seed files by content equality, start its observer once; H200_32 running; coverage audit delegated. |
 | 2026-11-01 | Accept 16 preparation checks and independently verify current provenance; launch both seeded recoveries once and record 80 initial cache hits per case with zero refits. |
 | 2026-11-01 | Adopt analyzer's corrected 18/14-group inventory and one current-cache recovery per case; prepare current terminal provenance and reuse the init-only supervisor. |
 | 2026-11-01 | Consume both cold normal exit124 results; preserve partial caches, verify process exit, and investigate recovery with separate cache/cost analyses. |
@@ -4676,3 +4677,12 @@ The user supplied `/data/ycfeng/Frontier/.local-draft/step5-preview/calibration.
 Read-only verification found GLM/V4's explicit YC-confirmed D-FIXED-WORKLOAD agrees with D17 on128 requests,6144/1024 tokens,QPS1,16 warmups,three repeats,64-H200 topology and four metric definitions. Parent independently compared128 formal plus16 warmup rows: zero differences; GLM4/4 and Step7/7 checksums pass. Their native streaming/repetition consumer is already merged at4dcd6c4. Its stable-template and repeat-qualified IDs are implemented; a preliminary lower-level-only subagent finding to the contrary was rejected after caller inspection.
 
 Differences are artifact schemas/IDs, further-resolved GLM runtime settings (7168/8192/128), and the intentionally different measured-CC versus collective_sim backend. Our doc asks GLM to adopt our package while their handoff asks us to adopt68f891b. Recommendation: adopt their already integrated package in a subsequent scoped Step change, keep D17's numerical case, and avoid further workload redesign. No package/backend/runtime change was made in this audit. Evidence: `test_report_2026-10-21_cross_session_workload_check.md`. Exploration and primary verification are complete; actual common-artifact adoption and formal H200 qualification remain pending.
+
+## D31.11 H200_64 normal acceptance and observer start — 2026-11-01
+
+- **completed:** H200_64 normal PASS: external exit 0, COMPLETE, 318 calls = 20 new + 298 seed loads, 0 seeded refits, 163 cache files equal to call keys, wall 4631.2 s. Report: `evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/normal_acceptance05/test_report_2026-11-01_normal_acceptance05.md`.
+- **Reason, expectation, method, result for the seed check:** expected seed files to be byte-identical; 53 of 143 changed. Source shows the warm path saves MoE duration models again after attaching the count model. Recursive comparison with the source pickles found 0 differences, and perturbation controls were detected. Accepted as known rewriting, not refitting.
+- **in-progress:** H200_64 observer started once at 14:35:33Z (supervisor PID 4889 in this session's process namespace). H200_32 normal initialization still running, cap ends 15:12:14Z.
+- **in-progress:** Codex request `982150b4-dd01-46a3-85ee-9d3d39383dd6` implements the read-only terminal coverage audit defined by `runtime_execution03/observer_decision04.md`. Its write scope is `tests/integration/step5_pd` and `normal_acceptance05/coverage_audit`. Review pending.
+- **limit:** this Claude Code session is in an isolated process namespace, so the host PID and start-tick exit checks were not run.
+- **pending:** H200_32 terminal acceptance and observer; coverage audit per case; analyzer routing review; clean G/E. G/E results unchanged.
