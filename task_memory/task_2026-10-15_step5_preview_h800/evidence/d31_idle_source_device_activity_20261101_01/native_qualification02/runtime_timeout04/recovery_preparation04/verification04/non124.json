@@ -1,0 +1,9 @@
+{
+  "case": "h200_32",
+  "actual_exit_code": 0,
+  "finished_at_utc": "2026-11-01T12:34:37.177574+00:00",
+  "supervisor_pid": 2683641,
+  "timeout_pid": 2683646,
+  "runtime_started": false,
+  "automatic_retry": false
+}

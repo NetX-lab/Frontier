@@ -2,6 +2,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Recovery preparation and startup complete; both current-seeded initializers run concurrently with80 observed seed hits per case and zero refits. |
+| 2026-11-01 | Current cache and analyzer recovery decision are accepted; prepare one same-cap seeded attempt, correcting the invalid group-count forecast. |
 | 2026-11-01 | Both cold attempts terminate at7200s/exit124; shift frontier to parallel cache/cost checks and a concrete recovery decision, with no repeat launch. |
 | 2026-11-01 | Adopt analyzer CONFIRM for the unchanged observer after normal acceptance; terminal-check and observer preparations are complete. |
 | 2026-11-01 | Terminal acceptance reuse map is complete; current cache evidence still awaits termination and observer analysis remains pending. |
@@ -15,7 +17,7 @@
 
 ## 1. 规划完成情况
 
-**汇总：** PASS15｜BLOCKED3 / FAILED1｜TODO1
+**汇总：** PASS17｜BLOCKED3 / FAILED1｜TODO1
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -35,7 +37,9 @@
 | final runtime配置/keys | PASS | 六组输入、options、命令、clean604 已冻结；实际抽查 keys miss，seeds=0 |
 | 终态验收与 observer 准备 | PASS | 复用检查已核对；analyzer CONFIRM，observer 不需修改 |
 | cold normal initialization | FAILED | 两案真实 exit124；258/268 completed calls、各143个缓存文件；进程均结束 |
-| 当前缓存核验/恢复决定 | TODO | 缓存审计与耗时分解并行；随后由 primary 与 analyzer 确认下一步 |
+| 当前缓存核验/恢复决定 | PASS | 286文件验证通过；analyzer确认实际18/14组，选择一次相同上限的seeded恢复 |
+| 新入口验证与恢复启动 | PASS | 准备16/16；主会话preflight通过；两案真实启动、80 seed hits/案 |
+| seeded normal completion | TODO | 两案RUNNING；143 seeds/案，等待真实exit及当前cache/pair验收 |
 | actual position coverage | BLOCKED | 执行等待对应 normal init 通过；observer 合同已确认 |
 | routing review | BLOCKED | 等actual coverage |
 | clean G/E | BLOCKED | 等routing review |
@@ -43,34 +47,34 @@
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** `cef0904e` 一次性启动至本次消费真实超时结果｜**当前前沿：** 当前 partial cache 核验 ‖ 耗时归因 → analyzer 恢复决定
+**检测窗口：** 前次恢复决定checkpoint至今｜**当前前沿：** H32恢复终态验收 ‖ H64恢复终态验收
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1工具打磨 | CLEAR | 终态/observer 准备已停止；只核验下一步恢复需要的当前文件 |
-| D2细节反复重试 | CLEAR | 原两次尝试均已消费；依次检验 preparation/fit/wait 三个耗时假设，没有盲目重跑 |
-| D3支线问题修补 | CLEAR | 当前缓存与耗时任务直接处理正常初始化失败，不修复无关代码 |
-| D4可并行任务停滞 | CLEAR | 缓存审计与耗时分解并行；primary 核对既有 exact-cache 恢复机制 |
+| D1工具打磨 | CLEAR | 当前provenance修正和16项检查已用于真实启动；验证后停止扩展harness |
+| D2细节反复重试 | CLEAR | 原失败已消费，当前143 seeds有效；历史warm完成支持一次不同于cold的恢复，无自动第三次 |
+| D3支线问题修补 | CLEAR | 已否定立即修改core的必要性，重复CSV读取未作为新支线修复 |
+| D4可并行任务停滞 | CLEAR | H32/H64已并行运行，各案独立通过即可解锁对应observer |
 | D5超范围镀金 | CLEAR | 源码、冻结配置和准入范围未改变 |
-| D6分析空转 | CLEAR | 真实终态已改为 FAILED；调查限定为是否及如何保留已完成模型继续运行 |
+| D6分析空转 | CLEAR | 决定已落到实际运行；已观察到80次真实缓存复用/案 |
 | D7路线违背 | CLEAR | observer 等待 normal 验收；拒绝行和 routing/G-E 门槛保留 |
 
-**文档检查：** S1–S6 均未发现当前明显缺陷。前次 S5 已在 `89c768ae` 修正；本次 plan/progress/handoff 已同步真实 exit124，历史 RUNNING 快照保留。
+**文档检查：** S1–S6 均未发现当前明显缺陷。plan/progress/handoff已同步新root和实际PID，原exit124与历史快照保留；requirements D31.11和ticket10验收范围未变。
 **归因：** 无。
 
 ## 3. 纠正建议
 
-**分支：** A：spec/tickets 合理，无需改动；真实失败已同步当前执行记录。
+**分支：** A：spec/tickets 合理，无需改动。
 
 **需停止的偏离行为：** 无。
 
 **接下去的路线：**
-1. 并行：当前缓存审计 ‖ retained logs/calls 耗时分解 → 完成标志：可恢复文件名单/身份与实际耗时依据明确，失败证据完整保留。
-2. Primary 与 analyzer 确认最小恢复方案；冻结原 profiling paths/config、精确文件名及原始证据，不自动增加时限或再次 cold 启动。
-3. 每案 normal 验收后执行一次原 observer，核对完整128请求、全部 reached groups 和29-key dispositions，再做 routing review 和 clean G/E；必需 query 超出支持范围时保留实际缺口。
+1. 并行消费H32/H64原恢复进程的退出通知 → 完成标志：实际exit0、COMPLETE、双role、zero seeded refits、冻结身份及当前cache/pairs一致；失败保留且不自动第三次。
+2. 每案normal验收后执行一次原observer → 完成标志：完整128请求、全部reached groups及29-key dispositions；必需query不支持时保留真实缺口。
+3. 覆盖通过后进入analyzer routing review，再执行独立clean G/E验收。
 
 ## 4. 最值得关注的 3 点
 
-1. 两路在7200秒均超时；没有 normal COMPLETE，observer 不能启动。
-2. 各143个已发布文件仍保留；完整性、实际节省与剩余代价核验决定恢复方式，不能把文件数当完成比例。
+1. 两路恢复均已真实运行；最初80 calls/案全部seed hit，zero estimator creations/refits，不代表normal COMPLETE。
+2. 原cold exit124完整保留；当前仍限7200秒且无自动第三次，不提前承诺完成。
 3. 候选29个 keys 恢复不代表实际覆盖；H64拒绝行、未测1/1和后续门槛继续保留。

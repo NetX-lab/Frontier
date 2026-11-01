@@ -1,0 +1,54 @@
+{
+  "task_id": "D31.11-current-cache-recovery-prepare04",
+  "status": "PREPARED_NOT_RUN",
+  "primary_launch_only": true,
+  "initializer_attempts_per_case": 1,
+  "automatic_observer": false,
+  "automatic_retry": false,
+  "supervisor": {
+    "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_execution03/start_normal_init03.sh",
+    "bytes": 2958,
+    "sha256": "3737b8344933ecec290424da3d039e32184e7ed020bfb9c5bfa3b9929bebf4e1"
+  },
+  "supervisor_root_substitution_only": true,
+  "environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "TMPDIR": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04",
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "WANDB_DISABLED": "true",
+    "VIDUR_DISABLE_WANDB": "1"
+  },
+  "RLIMIT_AS_bytes": 32212254720,
+  "cases": {
+    "h200_32": {
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+      "shell_command": "sed 's#/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01#/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04#g' /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_execution03/start_normal_init03.sh | bash -s -- h200_32",
+      "child_argv": [
+        "timeout",
+        "7200s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py",
+        "h200_32"
+      ]
+    },
+    "h200_64": {
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+      "shell_command": "sed 's#/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01#/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04#g' /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_execution03/start_normal_init03.sh | bash -s -- h200_64",
+      "child_argv": [
+        "timeout",
+        "7200s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py",
+        "h200_64"
+      ]
+    }
+  }
+}

@@ -1,0 +1,426 @@
+{
+  "task_id": "D31.11-current-cache-recovery-prepare04",
+  "recorded_at_utc": "2026-11-01T13:07:26.859774+00:00",
+  "status": "PASS",
+  "passed": 16,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "syntax_all_new_code",
+      "status": "PASS",
+      "detail": [
+        "observe_runtime01.py",
+        "prepare_recovery04.py",
+        "run_recovery_init01.py",
+        "verify_recovery04.py"
+      ]
+    },
+    {
+      "name": "current_source_and_unlaunched_supervisor_contract",
+      "status": "PASS",
+      "detail": "Actual source604/submodule3dac clean; init-only supervisor SHA/environment/7200s/30GiB preserved"
+    },
+    {
+      "name": "protected_original_AST_identity",
+      "status": "PASS",
+      "detail": "record_fit, record_create, complete manager try/except/finally and seed copy loop AST identical"
+    },
+    {
+      "name": "frozen_identity_and_real_current_terminal_h200_32",
+      "status": "PASS",
+      "detail": {
+        "command_sha256": "4ca89567d5627ebca397f2abfd67c3d02eacdbc462736d0664eee2c0fd668f35",
+        "options_sha256": "789383ed9b1a708573f0d479287ed5df5832aebeb5db54a28a36fac3bb55e7d9",
+        "argv_length": 181,
+        "changed_value_indexes": [
+          118,
+          120
+        ],
+        "selected_seeds": 143,
+        "nominal_MoE_pairs": 53,
+        "nominal_generic_pairs": 13,
+        "actual_original_exit_code": 124,
+        "current_completed_calls": 258,
+        "original_pid": 2683648,
+        "original_start_ticks": 399361490,
+        "process_exit_checks": [
+          {
+            "original": {
+              "pid": 2683641,
+              "start_ticks": 399361486
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2683646,
+              "start_ticks": 399361490
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2683648,
+              "start_ticks": 399361490
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684282,
+              "start_ticks": 399361708
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684285,
+              "start_ticks": 399361709
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684287,
+              "start_ticks": 399361709
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684288,
+              "start_ticks": 399361709
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684289,
+              "start_ticks": 399361709
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684291,
+              "start_ticks": 399361709
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2683752,
+              "start_ticks": 399361530
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2683756,
+              "start_ticks": 399361533
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2683758,
+              "start_ticks": 399361533
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684431,
+              "start_ticks": 399361742
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684434,
+              "start_ticks": 399361742
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684435,
+              "start_ticks": 399361742
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684436,
+              "start_ticks": 399361742
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684437,
+              "start_ticks": 399361743
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684439,
+              "start_ticks": 399361743
+            },
+            "current": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "frozen_identity_and_real_current_terminal_h200_64",
+      "status": "PASS",
+      "detail": {
+        "command_sha256": "2b7688d1b3c3afa2e6b46c7e8ac8f84d92d69d6570b854e3dd2165b53b972079",
+        "options_sha256": "afc3db7759ff0fea14b4d00f878da05fabefaa0b1e328d84a61d00e9e4636d15",
+        "argv_length": 181,
+        "changed_value_indexes": [
+          118,
+          120
+        ],
+        "selected_seeds": 143,
+        "nominal_MoE_pairs": 53,
+        "nominal_generic_pairs": 13,
+        "actual_original_exit_code": 124,
+        "current_completed_calls": 268,
+        "original_pid": 2683758,
+        "original_start_ticks": 399361533,
+        "process_exit_checks": [
+          {
+            "original": {
+              "pid": 2683641,
+              "start_ticks": 399361486
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2683646,
+              "start_ticks": 399361490
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2683648,
+              "start_ticks": 399361490
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684282,
+              "start_ticks": 399361708
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684285,
+              "start_ticks": 399361709
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684287,
+              "start_ticks": 399361709
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684288,
+              "start_ticks": 399361709
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684289,
+              "start_ticks": 399361709
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684291,
+              "start_ticks": 399361709
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2683752,
+              "start_ticks": 399361530
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2683756,
+              "start_ticks": 399361533
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2683758,
+              "start_ticks": 399361533
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684431,
+              "start_ticks": 399361742
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684434,
+              "start_ticks": 399361742
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684435,
+              "start_ticks": 399361742
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684436,
+              "start_ticks": 399361742
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684437,
+              "start_ticks": 399361743
+            },
+            "current": null
+          },
+          {
+            "original": {
+              "pid": 2684439,
+              "start_ticks": 399361743
+            },
+            "current": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "observer_byte_identity",
+      "status": "PASS",
+      "detail": true
+    },
+    {
+      "name": "external_non124_rejected",
+      "status": "PASS",
+      "detail": "Expected rejection observed"
+    },
+    {
+      "name": "external_wrong_timeout_PID_rejected",
+      "status": "PASS",
+      "detail": "Expected rejection observed"
+    },
+    {
+      "name": "current_start_timestamp_mismatch_rejected",
+      "status": "PASS",
+      "detail": "Expected rejection observed"
+    },
+    {
+      "name": "current_start_ticks_mismatch_rejected",
+      "status": "PASS",
+      "detail": "Expected rejection observed"
+    },
+    {
+      "name": "native_complete_does_not_replace_current_incomplete_origin",
+      "status": "PASS",
+      "detail": "Expected rejection observed"
+    },
+    {
+      "name": "stat_parenthesized_comm_parsing",
+      "status": "PASS",
+      "detail": true
+    },
+    {
+      "name": "live_original_start_identity_rejected",
+      "status": "PASS",
+      "detail": "Expected rejection observed"
+    },
+    {
+      "name": "PID_reuse_with_different_start_ticks_allowed",
+      "status": "PASS",
+      "detail": [
+        {
+          "original": {
+            "pid": 12345,
+            "start_ticks": 4242
+          },
+          "current": {
+            "pid": 12345,
+            "start_ticks": 4243,
+            "process_group": 77
+          }
+        }
+      ]
+    },
+    {
+      "name": "live_original_group_rejected_even_reused_PID",
+      "status": "PASS",
+      "detail": "Expected rejection observed"
+    },
+    {
+      "name": "original_preserved_and_no_launch_fit_copy",
+      "status": "PASS",
+      "detail": "Original records/cache stat unchanged; no pickle opens, manager imports or launched outputs"
+    }
+  ],
+  "command": [
+    "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/verify_recovery04.py"
+  ],
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "executable": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "source_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "submodule": "3dac53c544e546574cb6e8078cd14053d0916113",
+  "actual_initializers_launched": 0,
+  "actual_model_fits": 0,
+  "actual_manager_imports": 0,
+  "actual_Simulator_runs": 0,
+  "pickle_reads": 0,
+  "pickle_copies": 0,
+  "forbidden_operations": [],
+  "script_SHA": {
+    "observe_runtime01.py": "e57b34fdf9974b4015b25620c825e4e044c3b1c1831e23a080d3becde9ba64f5",
+    "prepare_recovery04.py": "764826e345354e42ce48e77ebc1a94469158dde07807751304908ed87eee8ec2",
+    "run_recovery_init01.py": "f3081930d4848283cd12d2648e0c1dc3fa5059e386c310ceed88eb7eed6af126",
+    "verify_recovery04.py": "79aec70b1f7a03b3b0bd3531ef5948a67a1e6c5df3824ccb0cddc442d07ccd92"
+  },
+  "preparation_SHA": {
+    "frozen_manifest02.json": "78e637ad3cef215df9ad2ea603cfb07cb26107f40932457213cd86570ee0aa12",
+    "launch_commands04.json": "74763160b07c44260a65f51ea8b3597a7c85dbc3b28d920cab6d7fd0e6247a68",
+    "preflight_pins04.json": "8cd0b840a49c1f032a14cbd2e065a6b1569149fb2770ac95a86e813ed3686a06"
+  },
+  "entry_diff": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/entry_diff04.patch",
+  "entry_diff_sha256": "a53313f62688b840ed5fdf89ff18acd4fb7a71ece5030eaad7bac34c67114c54",
+  "limitations": [
+    "No manager/fit/Simulator execution; current terminal validation is not normal completion.",
+    "Seed eligibility/pair integrity is accepted from the retained independent audit; no pickle reread.",
+    "Only newly changed terminal/process boundaries are fault-tested; old fit suite is not duplicated.",
+    "Process fixture checks test /proc parsing and identity semantics, not kernel PID reuse timing."
+  ]
+}

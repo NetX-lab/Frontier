@@ -1,0 +1,291 @@
+{
+  "recorded_at_utc": "2026-11-01T13:13:15.673541+00:00",
+  "scope": "one-time actual startup and resource verification; not completion",
+  "root": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04",
+  "cases": [
+    {
+      "case": "h200_32",
+      "launch": {
+        "case": "h200_32",
+        "started_at_utc": "2026-11-01T13:12:12.499499+00:00",
+        "command": [
+          "timeout",
+          "7200s",
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-u",
+          "-B",
+          "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py",
+          "h200_32"
+        ],
+        "supervisor": {
+          "pid": 963466,
+          "live_at_snapshot": true,
+          "start_ticks": 400307041,
+          "command": "/usr/bin/python3 -u -B - h200_32 /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04 ",
+          "cgroup": "10:memory:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n9:cpu,cpuacct:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n8:perf_event:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n7:devices:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n6:freezer:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n5:blkio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n4:net_cls,net_prio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n3:pids:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n2:cpuset:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n1:name=systemd:/user.slice/user-10250.slice/session-c1382.scope\n0::/user.slice/user-10250.slice/session-c1382.scope\n"
+        },
+        "timeout": {
+          "pid": 963478,
+          "live_at_snapshot": true,
+          "start_ticks": 400307045,
+          "command": "timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py h200_32 ",
+          "cgroup": "10:memory:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n9:cpu,cpuacct:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n8:perf_event:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n7:devices:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n6:freezer:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n5:blkio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n4:net_cls,net_prio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n3:pids:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n2:cpuset:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n1:name=systemd:/user.slice/user-10250.slice/session-c1382.scope\n0::/user.slice/user-10250.slice/session-c1382.scope\n"
+        },
+        "address_space_limit_bytes": 32212254720,
+        "runtime_started": false,
+        "automatic_retry": false
+      },
+      "normal_state_at_start": {
+        "status": "RUNNING",
+        "purpose": "NORMAL_EXACT_CONFIG_WITH_VERIFIED_FINAL_KEY_SEEDS",
+        "case": "h200_32",
+        "pid": 963498,
+        "started_at_utc": "2026-11-01T13:12:14.378167+00:00",
+        "candidate_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+        "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+        "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+        "python_executable": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "source_command": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/commands02/normal_command.json",
+        "source_command_sha256": "4ca89567d5627ebca397f2abfd67c3d02eacdbc462736d0664eee2c0fd668f35",
+        "command": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/normal_init02/command.json",
+        "command_sha256": "4ca89567d5627ebca397f2abfd67c3d02eacdbc462736d0664eee2c0fd668f35",
+        "options": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/predictor_options02.json",
+        "options_sha256": "789383ed9b1a708573f0d479287ed5df5832aebeb5db54a28a36fac3bb55e7d9",
+        "entry_sha256": "f3081930d4848283cd12d2648e0c1dc3fa5059e386c310ceed88eb7eed6af126",
+        "cache": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/normal_init02/cache",
+        "fresh_cache": true,
+        "model_relabeling": false,
+        "cache_seeded": true,
+        "finite_fit_replayed": false,
+        "completed_original_estimators_restarted": false,
+        "seeded_cache_load_calls": 80,
+        "missing_key_fit_calls": 0,
+        "seeded_keys_refit": 0,
+        "original_exit_code": 124,
+        "original_completed_calls": 258,
+        "original_root": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01",
+        "original_pid": 2683648,
+        "original_start_ticks": 399361490,
+        "preflight_pins_sha256": "8cd0b840a49c1f032a14cbd2e065a6b1569149fb2770ac95a86e813ed3686a06",
+        "seeded_model_files": 143,
+        "normal_initialization_complete": false,
+        "estimator_fits_started": 0,
+        "completed_fit_calls": 80,
+        "position_prices_executed": false,
+        "canonical_position_schedule_coverage": false,
+        "routing_admission": false,
+        "price_publication": false,
+        "roles": [
+          "prefill",
+          "decode"
+        ],
+        "configuration_parsed": true
+      },
+      "process_tree": [
+        {
+          "pid": 963466,
+          "ppid": 963464,
+          "process_group": 963466,
+          "state": "S",
+          "start_ticks": 400307041,
+          "command": "/usr/bin/python3 -u -B - h200_32 /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04 ",
+          "cgroup": "10:memory:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n9:cpu,cpuacct:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n8:perf_event:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n7:devices:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n6:freezer:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n5:blkio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n4:net_cls,net_prio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n3:pids:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n2:cpuset:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n1:name=systemd:/user.slice/user-10250.slice/session-c1382.scope\n0::/user.slice/user-10250.slice/session-c1382.scope\n",
+          "limits": "Limit                     Soft Limit           Hard Limit           Units     \nMax cpu time              unlimited            unlimited            seconds   \nMax file size             unlimited            unlimited            bytes     \nMax data size             unlimited            unlimited            bytes     \nMax stack size            8388608              unlimited            bytes     \nMax core file size        0                    unlimited            bytes     \nMax resident set          unlimited            unlimited            bytes     \nMax processes             15654                15654                processes \nMax open files            524288               524288               files     \nMax locked memory         10647019520          10647019520          bytes     \nMax address space         32212254720          unlimited            bytes     \nMax file locks            unlimited            unlimited            locks     \nMax pending signals       15654                15654                signals   \nMax msgqueue size         819200               819200               bytes     \nMax nice priority         0                    0                    \nMax realtime priority     0                    0                    \nMax realtime timeout      unlimited            unlimited            us        \n",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "NUMEXPR_NUM_THREADS": "1",
+            "TMPDIR": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04",
+            "WANDB_DISABLED": "true",
+            "VIDUR_DISABLE_WANDB": "1"
+          }
+        },
+        {
+          "pid": 963478,
+          "ppid": 963466,
+          "process_group": 963478,
+          "state": "S",
+          "start_ticks": 400307045,
+          "command": "timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py h200_32 ",
+          "cgroup": "10:memory:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n9:cpu,cpuacct:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n8:perf_event:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n7:devices:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n6:freezer:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n5:blkio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n4:net_cls,net_prio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n3:pids:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n2:cpuset:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n1:name=systemd:/user.slice/user-10250.slice/session-c1382.scope\n0::/user.slice/user-10250.slice/session-c1382.scope\n",
+          "limits": "Limit                     Soft Limit           Hard Limit           Units     \nMax cpu time              unlimited            unlimited            seconds   \nMax file size             unlimited            unlimited            bytes     \nMax data size             unlimited            unlimited            bytes     \nMax stack size            8388608              unlimited            bytes     \nMax core file size        0                    unlimited            bytes     \nMax resident set          unlimited            unlimited            bytes     \nMax processes             15654                15654                processes \nMax open files            524288               524288               files     \nMax locked memory         10647019520          10647019520          bytes     \nMax address space         32212254720          unlimited            bytes     \nMax file locks            unlimited            unlimited            locks     \nMax pending signals       15654                15654                signals   \nMax msgqueue size         819200               819200               bytes     \nMax nice priority         0                    0                    \nMax realtime priority     0                    0                    \nMax realtime timeout      unlimited            unlimited            us        \n",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "NUMEXPR_NUM_THREADS": "1",
+            "TMPDIR": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04",
+            "WANDB_DISABLED": "true",
+            "VIDUR_DISABLE_WANDB": "1"
+          }
+        },
+        {
+          "pid": 963498,
+          "ppid": 963478,
+          "process_group": 963478,
+          "state": "R",
+          "start_ticks": 400307045,
+          "command": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py h200_32 ",
+          "cgroup": "10:memory:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n9:cpu,cpuacct:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n8:perf_event:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n7:devices:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n6:freezer:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n5:blkio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n4:net_cls,net_prio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n3:pids:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n2:cpuset:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n1:name=systemd:/user.slice/user-10250.slice/session-c1382.scope\n0::/user.slice/user-10250.slice/session-c1382.scope\n",
+          "limits": "Limit                     Soft Limit           Hard Limit           Units     \nMax cpu time              unlimited            unlimited            seconds   \nMax file size             unlimited            unlimited            bytes     \nMax data size             unlimited            unlimited            bytes     \nMax stack size            8388608              unlimited            bytes     \nMax core file size        0                    unlimited            bytes     \nMax resident set          unlimited            unlimited            bytes     \nMax processes             15654                15654                processes \nMax open files            524288               524288               files     \nMax locked memory         10647019520          10647019520          bytes     \nMax address space         32212254720          unlimited            bytes     \nMax file locks            unlimited            unlimited            locks     \nMax pending signals       15654                15654                signals   \nMax msgqueue size         819200               819200               bytes     \nMax nice priority         0                    0                    \nMax realtime priority     0                    0                    \nMax realtime timeout      unlimited            unlimited            us        \n",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "NUMEXPR_NUM_THREADS": "1",
+            "TMPDIR": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04",
+            "WANDB_DISABLED": "true",
+            "VIDUR_DISABLE_WANDB": "1"
+          }
+        }
+      ],
+      "seed_receipt_sha256": "c9637644ff090d02afa593e269edf95efcfb1fd093e6694010ff542ea42b84c8",
+      "seed_copy_count": 143,
+      "cache_pickles_read": false
+    },
+    {
+      "case": "h200_64",
+      "launch": {
+        "case": "h200_64",
+        "started_at_utc": "2026-11-01T13:12:12.523150+00:00",
+        "command": [
+          "timeout",
+          "7200s",
+          "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+          "-u",
+          "-B",
+          "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py",
+          "h200_64"
+        ],
+        "supervisor": {
+          "pid": 963475,
+          "live_at_snapshot": true,
+          "start_ticks": 400307044,
+          "command": "/usr/bin/python3 -u -B - h200_64 /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04 ",
+          "cgroup": "10:memory:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n9:cpu,cpuacct:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n8:perf_event:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n7:devices:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n6:freezer:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n5:blkio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n4:net_cls,net_prio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n3:pids:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n2:cpuset:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n1:name=systemd:/user.slice/user-10250.slice/session-c1382.scope\n0::/user.slice/user-10250.slice/session-c1382.scope\n"
+        },
+        "timeout": {
+          "pid": 963501,
+          "live_at_snapshot": true,
+          "start_ticks": 400307047,
+          "command": "timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py h200_64 ",
+          "cgroup": "10:memory:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n9:cpu,cpuacct:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n8:perf_event:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n7:devices:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n6:freezer:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n5:blkio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n4:net_cls,net_prio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n3:pids:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n2:cpuset:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n1:name=systemd:/user.slice/user-10250.slice/session-c1382.scope\n0::/user.slice/user-10250.slice/session-c1382.scope\n"
+        },
+        "address_space_limit_bytes": 32212254720,
+        "runtime_started": false,
+        "automatic_retry": false
+      },
+      "normal_state_at_start": {
+        "status": "RUNNING",
+        "purpose": "NORMAL_EXACT_CONFIG_WITH_VERIFIED_FINAL_KEY_SEEDS",
+        "case": "h200_64",
+        "pid": 963503,
+        "started_at_utc": "2026-11-01T13:12:14.487698+00:00",
+        "candidate_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+        "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+        "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+        "python_executable": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "source_command": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_64/commands02/normal_command.json",
+        "source_command_sha256": "2b7688d1b3c3afa2e6b46c7e8ac8f84d92d69d6570b854e3dd2165b53b972079",
+        "command": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_64/normal_init02/command.json",
+        "command_sha256": "2b7688d1b3c3afa2e6b46c7e8ac8f84d92d69d6570b854e3dd2165b53b972079",
+        "options": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_64/predictor_options02.json",
+        "options_sha256": "afc3db7759ff0fea14b4d00f878da05fabefaa0b1e328d84a61d00e9e4636d15",
+        "entry_sha256": "f3081930d4848283cd12d2648e0c1dc3fa5059e386c310ceed88eb7eed6af126",
+        "cache": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_64/normal_init02/cache",
+        "fresh_cache": true,
+        "model_relabeling": false,
+        "cache_seeded": true,
+        "finite_fit_replayed": false,
+        "completed_original_estimators_restarted": false,
+        "seeded_cache_load_calls": 80,
+        "missing_key_fit_calls": 0,
+        "seeded_keys_refit": 0,
+        "original_exit_code": 124,
+        "original_completed_calls": 268,
+        "original_root": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01",
+        "original_pid": 2683758,
+        "original_start_ticks": 399361533,
+        "preflight_pins_sha256": "8cd0b840a49c1f032a14cbd2e065a6b1569149fb2770ac95a86e813ed3686a06",
+        "seeded_model_files": 143,
+        "normal_initialization_complete": false,
+        "estimator_fits_started": 0,
+        "completed_fit_calls": 80,
+        "position_prices_executed": false,
+        "canonical_position_schedule_coverage": false,
+        "routing_admission": false,
+        "price_publication": false,
+        "roles": [
+          "prefill",
+          "decode"
+        ],
+        "configuration_parsed": true
+      },
+      "process_tree": [
+        {
+          "pid": 963475,
+          "ppid": 963470,
+          "process_group": 963475,
+          "state": "S",
+          "start_ticks": 400307044,
+          "command": "/usr/bin/python3 -u -B - h200_64 /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04 ",
+          "cgroup": "10:memory:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n9:cpu,cpuacct:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n8:perf_event:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n7:devices:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n6:freezer:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n5:blkio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n4:net_cls,net_prio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n3:pids:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n2:cpuset:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n1:name=systemd:/user.slice/user-10250.slice/session-c1382.scope\n0::/user.slice/user-10250.slice/session-c1382.scope\n",
+          "limits": "Limit                     Soft Limit           Hard Limit           Units     \nMax cpu time              unlimited            unlimited            seconds   \nMax file size             unlimited            unlimited            bytes     \nMax data size             unlimited            unlimited            bytes     \nMax stack size            8388608              unlimited            bytes     \nMax core file size        0                    unlimited            bytes     \nMax resident set          unlimited            unlimited            bytes     \nMax processes             15654                15654                processes \nMax open files            524288               524288               files     \nMax locked memory         10647019520          10647019520          bytes     \nMax address space         32212254720          unlimited            bytes     \nMax file locks            unlimited            unlimited            locks     \nMax pending signals       15654                15654                signals   \nMax msgqueue size         819200               819200               bytes     \nMax nice priority         0                    0                    \nMax realtime priority     0                    0                    \nMax realtime timeout      unlimited            unlimited            us        \n",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "NUMEXPR_NUM_THREADS": "1",
+            "TMPDIR": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04",
+            "WANDB_DISABLED": "true",
+            "VIDUR_DISABLE_WANDB": "1"
+          }
+        },
+        {
+          "pid": 963501,
+          "ppid": 963475,
+          "process_group": 963501,
+          "state": "S",
+          "start_ticks": 400307047,
+          "command": "timeout 7200s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py h200_64 ",
+          "cgroup": "10:memory:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n9:cpu,cpuacct:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n8:perf_event:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n7:devices:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n6:freezer:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n5:blkio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n4:net_cls,net_prio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n3:pids:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n2:cpuset:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n1:name=systemd:/user.slice/user-10250.slice/session-c1382.scope\n0::/user.slice/user-10250.slice/session-c1382.scope\n",
+          "limits": "Limit                     Soft Limit           Hard Limit           Units     \nMax cpu time              unlimited            unlimited            seconds   \nMax file size             unlimited            unlimited            bytes     \nMax data size             unlimited            unlimited            bytes     \nMax stack size            8388608              unlimited            bytes     \nMax core file size        0                    unlimited            bytes     \nMax resident set          unlimited            unlimited            bytes     \nMax processes             15654                15654                processes \nMax open files            524288               524288               files     \nMax locked memory         10647019520          10647019520          bytes     \nMax address space         32212254720          unlimited            bytes     \nMax file locks            unlimited            unlimited            locks     \nMax pending signals       15654                15654                signals   \nMax msgqueue size         819200               819200               bytes     \nMax nice priority         0                    0                    \nMax realtime priority     0                    0                    \nMax realtime timeout      unlimited            unlimited            us        \n",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "NUMEXPR_NUM_THREADS": "1",
+            "TMPDIR": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04",
+            "WANDB_DISABLED": "true",
+            "VIDUR_DISABLE_WANDB": "1"
+          }
+        },
+        {
+          "pid": 963503,
+          "ppid": 963501,
+          "process_group": 963501,
+          "state": "R",
+          "start_ticks": 400307047,
+          "command": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -u -B /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py h200_64 ",
+          "cgroup": "10:memory:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n9:cpu,cpuacct:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n8:perf_event:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n7:devices:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n6:freezer:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n5:blkio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice\n4:net_cls,net_prio:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n3:pids:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c/user.slice/user-10250.slice/session-c1382.scope\n2:cpuset:/kubepods/pod400bc24a-eb35-4b98-a633-874cf06f0c55/469bf31f8ee47ac9501e8996659ba8811dd9d159b63d38c1b300b175357e484c\n1:name=systemd:/user.slice/user-10250.slice/session-c1382.scope\n0::/user.slice/user-10250.slice/session-c1382.scope\n",
+          "limits": "Limit                     Soft Limit           Hard Limit           Units     \nMax cpu time              unlimited            unlimited            seconds   \nMax file size             unlimited            unlimited            bytes     \nMax data size             unlimited            unlimited            bytes     \nMax stack size            8388608              unlimited            bytes     \nMax core file size        0                    unlimited            bytes     \nMax resident set          unlimited            unlimited            bytes     \nMax processes             15654                15654                processes \nMax open files            524288               524288               files     \nMax locked memory         10647019520          10647019520          bytes     \nMax address space         32212254720          unlimited            bytes     \nMax file locks            unlimited            unlimited            locks     \nMax pending signals       15654                15654                signals   \nMax msgqueue size         819200               819200               bytes     \nMax nice priority         0                    0                    \nMax realtime priority     0                    0                    \nMax realtime timeout      unlimited            unlimited            us        \n",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1",
+            "NUMEXPR_NUM_THREADS": "1",
+            "TMPDIR": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04",
+            "WANDB_DISABLED": "true",
+            "VIDUR_DISABLE_WANDB": "1"
+          }
+        }
+      ],
+      "seed_receipt_sha256": "e14f23156692e5b102c22f0dd1b0f9f0b88ae8713a803fbac46c9d00228fe882",
+      "seed_copy_count": 143,
+      "cache_pickles_read": false
+    }
+  ],
+  "automatic_observer": false,
+  "automatic_third_attempt": false
+}

@@ -1,0 +1,205 @@
+{
+  "task_id": "D31.11-current-cache-recovery-prepare04",
+  "frozen_at_utc": "2026-11-01T13:04:56.267743+00:00",
+  "root": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04",
+  "original_root": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01",
+  "runtime_source": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+  "source_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "initialized_submodule": "3dac53c544e546574cb6e8078cd14053d0916113",
+  "original_frozen": {
+    "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/frozen_manifest02.json",
+    "bytes": 99895,
+    "sha256": "01c0473efe7c50451f0d2b9478a5a4425a46518679f8b366f5575fadc7230fd2"
+  },
+  "original_entry": {
+    "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/run_recovery_init01.py",
+    "bytes": 10539,
+    "sha256": "0a931710dedf2a12cd3831934aa99236938ddb1f6db2603a9b281ff824af7319"
+  },
+  "startup": {
+    "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_execution03/startup_telemetry03.json",
+    "bytes": 44669,
+    "sha256": "a868542f499bcffa5079ce19534dd430d595fa4245c853803f5643cb20fc3ea9"
+  },
+  "accepted_current_audit": {
+    "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/cache_audit/verification_report04.json",
+    "bytes": 23283,
+    "sha256": "80289c7cdb79291bfc47f9350d9ecfafc8ff3666f9338d73a38aefe7782fa112"
+  },
+  "decision": {
+    "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_decision04.md",
+    "bytes": 20151,
+    "sha256": "aa2c455d8a8c880445cb013ce4aa063c58a51ea71d9882f8f10a57f9d02396d0"
+  },
+  "configurations": [
+    {
+      "case": "h200_32",
+      "options": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/predictor_options02.json",
+      "options_sha256": "789383ed9b1a708573f0d479287ed5df5832aebeb5db54a28a36fac3bb55e7d9",
+      "original_actual_command": {
+        "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/command.json",
+        "bytes": 6552,
+        "sha256": "616f724872a4bb5fda82c6d2273dead35222ccfd4fb0c551b9011b738267622e"
+      },
+      "commands": {
+        "normal_init02": {
+          "path": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/commands02/normal_command.json",
+          "bytes": 6546,
+          "sha256": "4ca89567d5627ebca397f2abfd67c3d02eacdbc462736d0664eee2c0fd668f35"
+        }
+      },
+      "argv_length": 181,
+      "changed_value_indexes": [
+        118,
+        120
+      ],
+      "seed_manifest": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/seed_manifest02.json",
+      "seed_manifest_sha256": "194f137b5c779f7a25c3ade30c75934ac20dd2675b632bd5841bfe6cfcb46571",
+      "selected_seed_files": 143,
+      "current_completed_calls": 258,
+      "original_actual_exit_code": 124,
+      "structural_expected_calls": 386,
+      "structural_expected_unique_keys": 191
+    },
+    {
+      "case": "h200_64",
+      "options": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_64/predictor_options02.json",
+      "options_sha256": "afc3db7759ff0fea14b4d00f878da05fabefaa0b1e328d84a61d00e9e4636d15",
+      "original_actual_command": {
+        "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/normal_init02/command.json",
+        "bytes": 6552,
+        "sha256": "3354cdb4dce71a4343eeacb7111c95a957cc14543ee426d4c069672f97ec0414"
+      },
+      "commands": {
+        "normal_init02": {
+          "path": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_64/commands02/normal_command.json",
+          "bytes": 6546,
+          "sha256": "2b7688d1b3c3afa2e6b46c7e8ac8f84d92d69d6570b854e3dd2165b53b972079"
+        }
+      },
+      "argv_length": 181,
+      "changed_value_indexes": [
+        118,
+        120
+      ],
+      "seed_manifest": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_64/seed_manifest02.json",
+      "seed_manifest_sha256": "fd7faa14cac6e337e50fa46fee30a4685ce45a060af217ea3b11960292322210",
+      "selected_seed_files": 143,
+      "current_completed_calls": 268,
+      "original_actual_exit_code": 124,
+      "structural_expected_calls": 318,
+      "structural_expected_unique_keys": 163
+    }
+  ],
+  "input_mappings": [
+    {
+      "case": "h200_32",
+      "role": "prefill",
+      "method": "CUDA_EVENT",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/prefill/moe.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/prefill/moe.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.receipt.json",
+      "receipt_sha256": "625eba94e9ffa21e06e18bb7c9358dcda1f15cea996e3b3bd3de8b1b98ac54e4",
+      "target_sha256": "15b3918adc91254c8af9bd90dc8dfc8796802c72d33389ecd2ca97174e453108",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 3650362,
+      "retained_rows": 36,
+      "candidate_summary": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/candidate02/summary.json",
+      "candidate_summary_sha256": "e3db0b090bdf68599dcc7a434097f21997ddf31b9a5a5a901ac5a11258f3b171"
+    },
+    {
+      "case": "h200_32",
+      "role": "prefill",
+      "method": "KERNEL_ONLY",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/prefill/moe_kernel_only.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/prefill/moe_kernel_only.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/prefill/moe_kernel_only.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "receipt_sha256": "16469b9fe9e8735b2ff7a8bd2a7dc432f962847a4fd4f56f09059c0a9323a6c9",
+      "target_sha256": "5a0b69cb613ae848fa0e4244ab1b9800e32b14cfec841f28596ee3aaf2b007aa",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 3625049,
+      "retained_rows": 36,
+      "candidate_summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/prefill/KERNEL_ONLY/summary.json",
+      "candidate_summary_sha256": "ac5e0e88e23029514e37cfd5a255f6e0102864fbe1f02986b947d56c3645a280"
+    },
+    {
+      "case": "h200_32",
+      "role": "decode",
+      "method": "KERNEL_ONLY",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/decode/moe_kernel_only.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/decode/moe_kernel_only.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/decode/moe_kernel_only.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "receipt_sha256": "7af5f16114af39de3175bc6432679b763b58970a5c7fdcdc86dfcbdd8bf867d8",
+      "target_sha256": "3f978f25214b5e85d0d9197ea632459377e6e62e64b909436b3e476d22bec75e",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 1256095392,
+      "retained_rows": 12456,
+      "candidate_summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/summary.json",
+      "candidate_summary_sha256": "2729aa71e06d523cd7c4fa41f61acfcaaaad95ca276226a07d1d06ae3d2e02b6"
+    },
+    {
+      "case": "h200_64",
+      "role": "prefill",
+      "method": "CUDA_EVENT",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/prefill/moe.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/qualified/h200_64/prefill/moe.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/prefill/moe.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/qualified/h200_64/prefill/moe.csv.receipt.json",
+      "receipt_sha256": "5238f69ab183820f3df2961e59447c90e01f410ce23ec8ce80cd456ddf4761bc",
+      "target_sha256": "9b0d9a7e59a0f6dfc57c35bdf7e9cc79294c97f25d4dcf0f61573d45148b3a40",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 7300391,
+      "retained_rows": 72,
+      "candidate_summary": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_64/candidate02/summary.json",
+      "candidate_summary_sha256": "8d2566c2ef43cf79bfe5c100e6305c6a2cf06d89647db66faf465f2c33e65e77"
+    },
+    {
+      "case": "h200_64",
+      "role": "prefill",
+      "method": "KERNEL_ONLY",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/prefill/moe_kernel_only.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/prefill/moe_kernel_only.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/prefill/moe_kernel_only.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "receipt_sha256": "0897549ea2197cf6cf83c6bcadd29e1ad019ff6cf785f4fd1911b85b437952cd",
+      "target_sha256": "4e075eba3cc3bfd21861f76c1a7641d10de9a7300dd8342118b1b643e9060eb3",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 7250061,
+      "retained_rows": 72,
+      "candidate_summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_64/prefill/KERNEL_ONLY/summary.json",
+      "candidate_summary_sha256": "bf492f563475b14cb8ca47fffd3acc7ad4be6868924fd655e993a90591bad2da"
+    },
+    {
+      "case": "h200_64",
+      "role": "decode",
+      "method": "KERNEL_ONLY",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/decode/moe_kernel_only.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/decode/moe_kernel_only.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/decode/moe_kernel_only.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/decode/moe_kernel_only.csv.receipt.json",
+      "receipt_sha256": "2d10fbb2693d015d1211b92703f9444801a8b038835d22d47f163ba1ace8c094",
+      "target_sha256": "d2dbd2bfb978931dc87a6d93e17a3fab117dd2306fed4d4d26c75ced1aff3467",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 1190444946,
+      "retained_rows": 11808,
+      "candidate_summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_64/decode/KERNEL_ONLY/summary.json",
+      "candidate_summary_sha256": "21f40a8e603a2ffe1d1c44a0a107ec1dc167fb282d7be0f81b89582806610eb2"
+    }
+  ],
+  "observer": {
+    "path": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/observe_runtime01.py",
+    "bytes": 17545,
+    "sha256": "e57b34fdf9974b4015b25620c825e4e044c3b1c1831e23a080d3becde9ba64f5"
+  },
+  "observer_automatic_chain": false,
+  "planned_timeout_seconds": 7200,
+  "planned_RLIMIT_AS_bytes": 32212254720,
+  "planned_training_workers": 4,
+  "planned_BLAS_OMP_threads": 1,
+  "recovery_launched": false,
+  "pickle_copies_during_preparation": 0,
+  "scope": "Prepared normal initializer only; no completion, fit, Simulator, coverage, routing or G/E claim"
+}

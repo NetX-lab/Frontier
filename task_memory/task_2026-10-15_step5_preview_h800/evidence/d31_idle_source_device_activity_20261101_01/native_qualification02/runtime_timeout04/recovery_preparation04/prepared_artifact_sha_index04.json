@@ -1,0 +1,80 @@
+[
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/frozen_manifest02.json",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/frozen_manifest02.json",
+    "bytes": 12305,
+    "sha256": "78e637ad3cef215df9ad2ea603cfb07cb26107f40932457213cd86570ee0aa12"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/commands02/normal_command.json",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/h200_32/commands02/normal_command.json",
+    "bytes": 6546,
+    "sha256": "4ca89567d5627ebca397f2abfd67c3d02eacdbc462736d0664eee2c0fd668f35"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/predictor_options02.json",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/h200_32/predictor_options02.json",
+    "bytes": 1307,
+    "sha256": "789383ed9b1a708573f0d479287ed5df5832aebeb5db54a28a36fac3bb55e7d9"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/seed_manifest02.json",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/h200_32/seed_manifest02.json",
+    "bytes": 66845,
+    "sha256": "194f137b5c779f7a25c3ade30c75934ac20dd2675b632bd5841bfe6cfcb46571"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_64/commands02/normal_command.json",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/h200_64/commands02/normal_command.json",
+    "bytes": 6546,
+    "sha256": "2b7688d1b3c3afa2e6b46c7e8ac8f84d92d69d6570b854e3dd2165b53b972079"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_64/predictor_options02.json",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/h200_64/predictor_options02.json",
+    "bytes": 1307,
+    "sha256": "afc3db7759ff0fea14b4d00f878da05fabefaa0b1e328d84a61d00e9e4636d15"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_64/seed_manifest02.json",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/h200_64/seed_manifest02.json",
+    "bytes": 66860,
+    "sha256": "fd7faa14cac6e337e50fa46fee30a4685ce45a060af217ea3b11960292322210"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/launch_commands04.json",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/launch_commands04.json",
+    "bytes": 2549,
+    "sha256": "74763160b07c44260a65f51ea8b3597a7c85dbc3b28d920cab6d7fd0e6247a68"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/observe_runtime01.py",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/observe_runtime01.py",
+    "bytes": 17545,
+    "sha256": "e57b34fdf9974b4015b25620c825e4e044c3b1c1831e23a080d3becde9ba64f5"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/preflight_pins04.json",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/preflight_pins04.json",
+    "bytes": 6125,
+    "sha256": "8cd0b840a49c1f032a14cbd2e065a6b1569149fb2770ac95a86e813ed3686a06"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/prepare_recovery04.py",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/prepare_recovery04.py",
+    "bytes": 9964,
+    "sha256": "764826e345354e42ce48e77ebc1a94469158dde07807751304908ed87eee8ec2"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/run_recovery_init01.py",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/run_recovery_init01.py",
+    "bytes": 16754,
+    "sha256": "f3081930d4848283cd12d2648e0c1dc3fa5059e386c310ceed88eb7eed6af126"
+  },
+  {
+    "source": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/verify_recovery04.py",
+    "snapshot": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/prepared_snapshot04/verify_recovery04.py",
+    "bytes": 15988,
+    "sha256": "79aec70b1f7a03b3b0bd3531ef5948a67a1e6c5df3824ccb0cddc442d07ccd92"
+  }
+]

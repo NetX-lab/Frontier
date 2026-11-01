@@ -1,0 +1,11 @@
+{
+  "status": "PREPARED_NOT_RUN",
+  "preflight_pins_sha256": "8cd0b840a49c1f032a14cbd2e065a6b1569149fb2770ac95a86e813ed3686a06",
+  "commands": {
+    "h200_32": "4ca89567d5627ebca397f2abfd67c3d02eacdbc462736d0664eee2c0fd668f35",
+    "h200_64": "2b7688d1b3c3afa2e6b46c7e8ac8f84d92d69d6570b854e3dd2165b53b972079"
+  },
+  "pickle_reads": 0,
+  "pickle_copies": 0,
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]"
+}

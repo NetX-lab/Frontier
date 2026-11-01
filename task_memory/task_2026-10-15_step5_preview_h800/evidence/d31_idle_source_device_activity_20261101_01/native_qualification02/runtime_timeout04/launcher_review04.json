@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "original": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_execution03/start_normal_init03.sh",
+  "candidate": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/start_recovery04.sh",
+  "original_sha256": "3737b8344933ecec290424da3d039e32184e7ed020bfb9c5bfa3b9929bebf4e1",
+  "candidate_sha256": "83eb3dac256d5ffc7606f6af357079d5b82a521eed91c2f7a3bdf849209872e1",
+  "changes": [
+    "TMPDIR",
+    "ROOT"
+  ],
+  "embedded_python_ast_identical": true,
+  "bash_syntax": "PASS",
+  "python_compile": "PASS",
+  "executed_initializer": false,
+  "receipts_keep_existing_names_in_new_root": true
+}

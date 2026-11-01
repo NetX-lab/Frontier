@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "passed": 16,
+  "failed": 0,
+  "entry_sha256": "f3081930d4848283cd12d2648e0c1dc3fa5059e386c310ceed88eb7eed6af126",
+  "result": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/recovery_preparation04/verification04/result04.json"
+}

@@ -1,0 +1,103 @@
+{
+  "recorded_at_utc": "2026-11-01T13:11:57.453804+00:00",
+  "status": "PASS",
+  "source": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+  "entry_sha256": "f3081930d4848283cd12d2648e0c1dc3fa5059e386c310ceed88eb7eed6af126",
+  "reviewed_entry_diff": "recovery_preparation04/entry_diff04.patch",
+  "preparation_checks": [
+    [
+      "syntax_all_new_code",
+      "PASS"
+    ],
+    [
+      "current_source_and_unlaunched_supervisor_contract",
+      "PASS"
+    ],
+    [
+      "protected_original_AST_identity",
+      "PASS"
+    ],
+    [
+      "frozen_identity_and_real_current_terminal_h200_32",
+      "PASS"
+    ],
+    [
+      "frozen_identity_and_real_current_terminal_h200_64",
+      "PASS"
+    ],
+    [
+      "observer_byte_identity",
+      "PASS"
+    ],
+    [
+      "external_non124_rejected",
+      "PASS"
+    ],
+    [
+      "external_wrong_timeout_PID_rejected",
+      "PASS"
+    ],
+    [
+      "current_start_timestamp_mismatch_rejected",
+      "PASS"
+    ],
+    [
+      "current_start_ticks_mismatch_rejected",
+      "PASS"
+    ],
+    [
+      "native_complete_does_not_replace_current_incomplete_origin",
+      "PASS"
+    ],
+    [
+      "stat_parenthesized_comm_parsing",
+      "PASS"
+    ],
+    [
+      "live_original_start_identity_rejected",
+      "PASS"
+    ],
+    [
+      "PID_reuse_with_different_start_ticks_allowed",
+      "PASS"
+    ],
+    [
+      "live_original_group_rejected_even_reused_PID",
+      "PASS"
+    ],
+    [
+      "original_preserved_and_no_launch_fit_copy",
+      "PASS"
+    ]
+  ],
+  "actual_preflight_checks": [
+    {
+      "case": "h200_32",
+      "original_exit": 124,
+      "original_completed_calls": 258,
+      "selected_seeds": 143,
+      "old_processes_absent_or_reused": true,
+      "outputs_absent": true,
+      "command_sha256": "4ca89567d5627ebca397f2abfd67c3d02eacdbc462736d0664eee2c0fd668f35"
+    },
+    {
+      "case": "h200_64",
+      "original_exit": 124,
+      "original_completed_calls": 268,
+      "selected_seeds": 143,
+      "old_processes_absent_or_reused": true,
+      "outputs_absent": true,
+      "command_sha256": "2b7688d1b3c3afa2e6b46c7e8ac8f84d92d69d6570b854e3dd2165b53b972079"
+    }
+  ],
+  "input_links_verified": 6,
+  "cpu_affinity": 64,
+  "loadavg": [
+    5.958984375,
+    6.123046875,
+    6.97607421875
+  ],
+  "original_pickles_read_or_copied": 0,
+  "initializer_started": false,
+  "primary_decision": "ACCEPT_PREPARED_ENTRY_FOR_ONCE_ONLY_RECOVERY"
+}

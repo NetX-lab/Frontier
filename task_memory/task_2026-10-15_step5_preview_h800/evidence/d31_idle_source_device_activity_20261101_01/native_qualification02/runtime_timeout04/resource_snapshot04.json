@@ -1,0 +1,23 @@
+{
+  "recorded_at_utc": "2026-11-01T13:06:42.476804+00:00",
+  "cpu_affinity_count": 64,
+  "loadavg": [
+    6.865234375,
+    7.02490234375,
+    7.54541015625
+  ],
+  "memory_bytes": {
+    "MemTotal": 141547618304,
+    "MemAvailable": 110587797504,
+    "SwapFree": 0
+  },
+  "disk_free_bytes": 120058347520,
+  "shared_cgroup_values": {
+    "/sys/fs/cgroup/memory/memory.limit_in_bytes": "137438953472",
+    "/sys/fs/cgroup/memory/memory.usage_in_bytes": "119936364544",
+    "/sys/fs/cgroup/cpu/cpu.cfs_quota_us": "6400000",
+    "/sys/fs/cgroup/cpu/cpu.cfs_period_us": "100000"
+  },
+  "resource_reservation": false,
+  "scope": "one pre-launch resource snapshot; not workload polling"
+}
