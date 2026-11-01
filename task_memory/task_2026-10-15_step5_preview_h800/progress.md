@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Accept the coverage audit tool and H200_32 normal initialization; start the H200_32 observer once. |
 | 2026-11-01 | Accept H200_64 normal initialization, explain 53 rewritten seed files by content equality, start its observer once; H200_32 running; coverage audit delegated. |
 | 2026-11-01 | Accept 16 preparation checks and independently verify current provenance; launch both seeded recoveries once and record 80 initial cache hits per case with zero refits. |
 | 2026-11-01 | Adopt analyzer's corrected 18/14-group inventory and one current-cache recovery per case; prepare current terminal provenance and reuse the init-only supervisor. |
@@ -4682,7 +4683,9 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
 
 - **completed:** H200_64 normal PASS: external exit 0, COMPLETE, 318 calls = 20 new + 298 seed loads, 0 seeded refits, 163 cache files equal to call keys, wall 4631.2 s. Report: `evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/normal_acceptance05/test_report_2026-11-01_normal_acceptance05.md`.
 - **Reason, expectation, method, result for the seed check:** expected seed files to be byte-identical; 53 of 143 changed. Source shows the warm path saves MoE duration models again after attaching the count model. Recursive comparison with the source pickles found 0 differences, and perturbation controls were detected. Accepted as known rewriting, not refitting.
-- **in-progress:** H200_64 observer started once at 14:35:33Z (supervisor PID 4889 in this session's process namespace). H200_32 normal initialization still running, cap ends 15:12:14Z.
-- **in-progress:** Codex request `982150b4-dd01-46a3-85ee-9d3d39383dd6` implements the read-only terminal coverage audit defined by `runtime_execution03/observer_decision04.md`. Its write scope is `tests/integration/step5_pd` and `normal_acceptance05/coverage_audit`. Review pending.
+- **in-progress:** H200_64 observer started once at 14:35:33Z (supervisor PID 4889 in this session's process namespace).
+- **completed:** H200_32 normal PASS: external exit 0, COMPLETE, 386 calls = 48 new + 338 seed loads, 0 seeded refits, 191 cache files equal to call keys, wall 6856.4 s (344 s below the cap); 53 rewritten seed files with 0 content differences.
+- **in-progress:** H200_32 observer started once at 15:07:06Z (supervisor PID 27283 in this session's process namespace).
+- **completed:** Coverage audit tool accepted (commit `6021bb0f`, Codex request `982150b4-dd01-46a3-85ee-9d3d39383dd6`). Review evidence is in the report above: 18 tests rerun, real command parsing correct, and 3 of 4 real retained MoE queries equal to reconstruction, with the fourth explained by `b0698bbd`. Layers 88-90 and DECODE have no real retained rows, so an unmatched demand in the terminal audit must be diagnosed first.
 - **limit:** this Claude Code session is in an isolated process namespace, so the host PID and start-tick exit checks were not run.
-- **pending:** H200_32 terminal acceptance and observer; coverage audit per case; analyzer routing review; clean G/E. G/E results unchanged.
+- **pending:** both observer terminals; coverage audit per case; analyzer routing review; clean G/E. G/E results unchanged.

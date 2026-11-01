@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | H200_32 normal accepted and its observer started once; coverage audit tool accepted; both observers running. |
 | 2026-11-01 | H200_64 normal accepted and its observer started once; H200_32 still running; coverage audit delegated. |
 | 2026-11-01 | Both current-cache recoveries actually start once; retain PID/start records, 143 seeds and 80 observed seed hits per case, with no observer autochain. |
 | 2026-11-01 | Accept the partial caches and analyzer's same-cap recovery decision; prepare the new current-provenance entry without launching. |
@@ -24,7 +25,7 @@
 
 The two complete PREFILL packages succeeded: 324 cells, 6480 paired samples and retained raw traces passed integrity checks. All 10 former A keys and 19 B keys have candidate support. A heldouts: H32 84/84 qualified, maximum error 6.70393%; H64 168/168 supported, 167/168 qualified, maximum qualified error 4.56989%. Keep the H64 active topk rejection and unsupported physical/live `(1,1)` queries. B: 712 new training and 69 heldout rows satisfy exact R2; 2058/2058 selected heldouts are supported, maximum error 9.090909%, with 126 valid duration/count pairs. Candidate support does not establish the actual runtime schedule's coverage.
 
-**Update 14:40Z:** H200_64 normal is accepted (`runtime_timeout04/normal_acceptance05/`), and its observer started once at 14:35:33Z; do not restart it. Check `h200_64/observer_terminal05.json`. H200_32 acceptance uses `accept_normal05.py`, `compare_seed_rewrites05.py` and `start_observer05.py` in the same directory. The session now runs in Claude Code, inside an isolated process namespace where host PIDs are invisible; GPU jobs go through `ds4-exec`, and Codex work through `codex-implement` (coverage audit request `982150b4-dd01-46a3-85ee-9d3d39383dd6`).
+**Update 15:08Z:** both normal initializers are accepted (`runtime_timeout04/normal_acceptance05/`): H200_64 wall 4631.2 s, H200_32 wall 6856.4 s. Each observer started once, H200_64 at 14:35:33Z and H200_32 at 15:07:06Z; do not restart either. Check `<case>/observer_terminal05.json`. The terminal coverage audit is accepted as `tests/integration/step5_pd/position_coverage_audit.py` (commit `6021bb0f`); run it per case from the frozen source after each observer ends, with the command in the task report. The session now runs in Claude Code, inside an isolated process namespace where host PIDs are invisible; GPU jobs go through `ds4-exec`, and Codex work through `codex-implement`.
 
 **Both current-cache recoveries started once at 2026-11-01T13:12:14Z.** Root: `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04`. Supervisor/timeout/Python PIDs are H32 `963466/963478/963498` and H64 `963475/963501/963503`. Each copied 143 audited seeds and, at startup, completed 80 actual seeded loads with zero estimator creations/refits. Entry 16/16 and primary checks pass. Keep 7200 s, four workers, single-thread BLAS/OMP and 30 GiB. Source remains clean `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify` at `604385e0`, with collective-sim `3dac53c5`. Original cold exit124 evidence and 258/268 calls at `/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01` remain unchanged. Current startup/provenance/decision records are under `native_qualification02/runtime_timeout04/`. Do not relaunch either original or new command.
 

@@ -5,6 +5,7 @@
 | Date | Change |
 | --- | --- |
 | 2026-11-01 | Accept H200_64 normal initialization and start its observer once; H200_32 still running. |
+| 2026-11-01 | Accept H200_32 normal initialization and start its observer once. |
 | 2026-11-01 | Accept the coverage audit tool after source review, the regression test rerun and a control against real retained queries. |
 
 Root: `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04`. Source: `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify`, clean `604385e0`, collective-sim `3dac53c5`. Checks adapt `runtime_execution03/acceptance_readiness04.md` to the 143 seeds of this generation.
@@ -37,6 +38,14 @@ Runtime Python 3.10.6. Results: `h200_64_acceptance05.json`, `h200_64_seed_rewri
 | Stored MoE markers | hash, target, features, identity, exact keys, attached count model | 63 duration models, 0 problems | PASS |
 
 Wall 4631.2 s of the 7200 s cap. Completed calls account for 792.7 s; decode KERNEL_ONLY accounts for 789.5 s of that.
+
+## H200_32 result: PASS
+
+20 of 20 checks pass in `h200_32_acceptance05.json`; the same commands as H200_64 apply. Exit 0 at 15:06:31Z, state COMPLETE, wall 6856.4 s against the 7200 s cap (344 s margin). 386 calls = 48 new fits + 338 seed loads + 0 reuse; 191 cache files equal the 191 unique call keys; 0 seeded refits. Pairs: KERNEL_ONLY 177, CUDA_EVENT 8, 0 orphans.
+
+As in H200_64, 53 of 143 seed files changed bytes, growing 6608-33298 bytes. The deep comparison in `h200_32_seed_rewrites05.json` finds 0 content differences and 0 marker problems across 77 MoE duration models.
+
+Observer: started once at 15:07:06Z with observer SHA `e57b34fd`, 191 cached models, frozen source clean. RUNNING with 80 cache loads and no rejection at 15:07:50Z.
 
 ## Observation: 53 seed files changed bytes
 
