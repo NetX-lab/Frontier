@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Record the H200_64 observer exit 124, its retained prefix, terminal audit FAIL and measured position-pricing rate. |
 | 2026-11-01 | Accept the coverage audit tool and H200_32 normal initialization; start the H200_32 observer once. |
 | 2026-11-01 | Accept H200_64 normal initialization, explain 53 rewritten seed files by content equality, start its observer once; H200_32 running; coverage audit delegated. |
 | 2026-11-01 | Accept 16 preparation checks and independently verify current provenance; launch both seeded recoveries once and record 80 initial cache hits per case with zero refits. |
@@ -4700,4 +4701,9 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
   ```
 
   `V` is `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify`, `P` is this worktree, `T` is this task directory and `A` is `normal_acceptance05`.
-- **pending:** both observer terminals; coverage audit per case; independent routing review; clean G/E. G/E results unchanged.
+- **risk (written before the rate was measured; superseded below):** both observers may reach the 7200 s cap inside `Simulator.run`. The old balanced `w01_q2` runs spent about 17,200 s (G) and 12,500 s (E) after about 15 minutes of initialization, while each observer needs about 4,600-5,000 s of initialization first. The position path has no per-layer or per-group memoization. A timeout sends SIGTERM, which skips the observer's `finally`, so the two input exports would not be written and the audit would report UNVERIFIED. Measure `observed_forward_groups` rate after initialization.
+- **completed / H200_64 observer terminal:** exit 124 at 16:35:33Z (7200 s cap). Simulator construction finished about 16:33:01, about 6446 s after start: model loads end 15:43:48, then decode MoE metadata scans until 16:11:07. Retained prefix: 5 forward groups, 8480 position calls, 77616 operator calls, 2284 unique supported queries, 0 rejections, `observation_verified=true`. SIGTERM skipped the observer `finally`, so both input exports are missing and the two streams are truncated.
+- **completed / H200_64 terminal audit:** FAIL with no coverage claim (`$A/coverage_audit/h200_64_terminal/`). Failed strict checks: external exit, status, runtime and request identity. All 29 historical keys read `not-reached` only because the exports are missing. Cache: 318/318 loads reconcile; 10 known MoE duration rewrites; 20 added ordinary-operator `*_predictions.pkl` tables; no model added or removed.
+- **measured rate:** about 90 position calls/s and about 30 s per H64 forward group, from a 95 s window (`$A/coverage_audit/observer_rate.jsonl`). Inference: about 3,200 decode steps in the old balanced G run implies on the order of 27 hours for a full H64 position-priced run. No single 7200 s run can finish; a new run, cap change or source change needs user approval.
+- **corrections:** my earlier H64 construction estimate (15:52) was wrong, actual about 16:33, because normal initialization excludes Simulator construction. A timeout yields audit FAIL, not UNVERIFIED.
+- **pending:** H200_32 observer terminal (cap ends 17:07:06Z) and its audit; user decision on how to obtain a complete position-priced run; then routing review and clean G/E. G/E results unchanged.

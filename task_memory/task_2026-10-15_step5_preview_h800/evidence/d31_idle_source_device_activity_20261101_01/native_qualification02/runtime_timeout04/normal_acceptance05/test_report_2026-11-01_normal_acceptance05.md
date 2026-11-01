@@ -7,6 +7,7 @@
 | 2026-11-01 | Accept H200_64 normal initialization and start its observer once; H200_32 still running. |
 | 2026-11-01 | Accept H200_32 normal initialization and start its observer once. |
 | 2026-11-01 | Accept the coverage audit tool after source review, the regression test rerun and a control against real retained queries. |
+| 2026-11-01 | Record the H200_64 observer exit 124, its retained prefix, terminal audit FAIL and measured rate. |
 
 Root: `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04`. Source: `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify`, clean `604385e0`, collective-sim `3dac53c5`. Checks adapt `runtime_execution03/acceptance_readiness04.md` to the 143 seeds of this generation.
 
@@ -65,7 +66,33 @@ Inference, sampled on one file: the growth comes from lost object sharing inside
 
 ## Observer
 
-H200_64 observer started once at 2026-11-01T14:35:33Z through `start_observer05.py`, with unchanged SHA `e57b34fd...64f5`, 7200 s, 30 GiB and single-thread BLAS/OMP. Receipts: `h200_64/observer_start05.json`, `cache_sha_before_observer05.json`; the terminal result will be `observer_terminal05.json`. Not yet terminal. H200_32 normal initialization is still running and not accepted.
+H200_64 observer started once at 2026-11-01T14:35:33Z through `start_observer05.py`, with unchanged SHA `e57b34fd...64f5`, 7200 s, 30 GiB and single-thread BLAS/OMP. Receipts: `h200_64/observer_start05.json`, `cache_sha_before_observer05.json`, `observer_terminal05.json`.
+
+### H200_64 observer result: exit 124, no coverage claim
+
+The observer hit the 7200 s cap: `actual_exit_code=124` at 16:35:33Z. `state01.json` stays `RUNNING` because SIGTERM from `timeout` skips the observer's `finally`, so `prefill_inputs.json.gz` and `decode_inputs.json.gz` were never written and both query streams end without a gzip end marker.
+
+Timeline (UTC), from file times, metadata log lines and `$O/observer_rate.jsonl`:
+
+| Time | Event |
+| --- | --- |
+| 14:35:33 | Start |
+| 15:43:48 | 318th and last cache load (equal to normal initialization) |
+| 15:46-16:11 | Decode `moe_kernel_only.csv.gz` metadata scans; last one for `moe_grouped_gemm` at 16:11:07 |
+| about 16:33:01 | Simulator construction complete, first forward group (about 6446 s after start) |
+| 16:33:21 | 3 groups, 2848 position calls |
+| 16:34:36 | 5 groups, 8480 position calls, 77616 operator calls |
+| 16:35:33 | Exit 124 |
+
+Retained prefix, read with a zlib reader that tolerates the missing end marker: 5 forward groups (PREFILL 0 with 6131 gathered rows and graph mode NONE; PREFILL 1, PREFILL 2, DECODE 0 and DECODE 1 with 4 rows and graph mode FULL), 2284 unique query rows (PREFILL 2214, DECODE 70), all supported, 0 rejections, `observation_verified=true`, no recording failures.
+
+Coverage audit, same command as the tool review with `--case h200_64`, output `coverage_audit/h200_64_terminal/`: **FAIL, no coverage claim**, as designed for an incomplete run. Failed strict checks: `external_exit_zero`, `status_complete`, `runtime_complete`, `request_identity_verified`. The 9 input errors are the two missing exports, the two truncated streams and the five retained groups that cannot be joined to inputs. All 29 historical keys read `not-reached`; this only reflects the missing exports and is **not** evidence that those keys are unused.
+
+Cache: 318 observer loads reconcile with the 318 normal calls. 10 MoE duration files changed bytes, the known warm-pair rewrite. 20 files were added, all ordinary-operator prediction tables (`*_predictions.pkl` for layer norms and shared-expert operators) written during Simulator construction; no model file was added or removed.
+
+Rate: about 90 position calls per second, about 30 s per forward group, measured over only 95 s. Inference, not measured: the old balanced G run reached about 177 s of simulated time, roughly 3,200 decode steps, so a full H64 position-priced run would need on the order of 27 hours after construction. The 7200 s cap could not cover this; the earlier risk note under-estimated it.
+
+Corrections to earlier statements: the H64 construction estimate of 15:52 was wrong (actual about 16:33), because normal initialization ends at model loading and excludes Simulator construction; a timeout gives FAIL, not UNVERIFIED.
 
 ## Coverage audit tool review: ACCEPTED
 
