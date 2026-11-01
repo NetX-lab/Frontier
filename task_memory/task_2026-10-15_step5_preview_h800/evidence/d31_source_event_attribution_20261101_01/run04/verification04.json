@@ -1,0 +1,96 @@
+{
+  "status": "PASS",
+  "source": {
+    "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7",
+    "commit": "16d83e797ec6f8d6c2041f97455a94a1e8f3212e"
+  },
+  "stage": "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/stage04",
+  "source_files": 7733,
+  "manifest_sha256": "20f418eec720fb02642aec2ead538fdda6abba9947ac5065effb586782f74297",
+  "command": [
+    "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "-B",
+    "profile_artifacts/source_event_attribution01.py",
+    "--producer-command",
+    "profile_artifacts/producer_command_train.json",
+    "--routing-input",
+    "profile_artifacts/moe_inputs_train.json",
+    "--output-dir",
+    "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_attribution_20261101_04/diagnostic",
+    "--dry-run"
+  ],
+  "dry_run": {
+    "status": "PLANNED",
+    "input_id": "h200_64_prefill_00000",
+    "source_lane": 1,
+    "groups": [
+      "3-87",
+      "88-90"
+    ],
+    "variants": [
+      "baseline",
+      "traced",
+      "traced",
+      "baseline"
+    ],
+    "producer_argv": [
+      "--disable_ray",
+      "--num_gpus",
+      "1",
+      "--models",
+      "stepfun-ai/Step-5-Preview",
+      "--num_tensor_parallel_workers",
+      "1",
+      "--expert_parallel_sizes",
+      "32",
+      "--num_tokens_list",
+      "6131",
+      "--max_tokens",
+      "6131",
+      "--precision",
+      "BF16",
+      "--profile_method",
+      "cuda_event",
+      "--device",
+      "h200",
+      "--load_distributions",
+      "balanced",
+      "--num_samples_per_distribution",
+      "1",
+      "--routing_runtime_path",
+      "position_cyclic",
+      "--output_dir",
+      "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_attribution_20261101_04/diagnostic/producer_output",
+      "--yes",
+      "--source_revision",
+      "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+      "--model_config_revision",
+      "16d83e797ec6f8d6c2041f97455a94a1e8f3212e",
+      "--routing_input_file",
+      "profile_artifacts/moe_inputs_train.json"
+    ],
+    "wrapper_kwargs": {
+      "num_tensor_parallel_workers": 1,
+      "expert_parallel_size": 32,
+      "profile_method": "cuda_event",
+      "rank": 0,
+      "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_attribution_20261101_04/diagnostic/producer_output",
+      "use_vllm_kernel": true,
+      "use_fp8": true,
+      "per_channel_quant": false,
+      "block_shape": [
+        128,
+        128
+      ],
+      "routing_runtime_path": "position_cyclic",
+      "gating_runtime_context": "standalone_legacy"
+    },
+    "price_publication": false,
+    "routing_switch": false,
+    "admitted": false
+  },
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "native_timing_verified": false,
+  "platform_operations": 0,
+  "admitted": false
+}

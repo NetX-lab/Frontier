@@ -1,0 +1,241 @@
+{
+  "queried_at_utc": "2026-11-01T05:30:48.732251+00:00",
+  "host": "kun-workspace-vgen2",
+  "creator_filter": "i-fengyicheng",
+  "pages": 1,
+  "examined_jobs": 357,
+  "duplicate_packages": [],
+  "existing_local_submissions": [],
+  "active_personal_h200_gpus": 280,
+  "active_task_h200_gpus": 0,
+  "requested_gpus": 1,
+  "authorized_gpus": 64,
+  "jobs": [
+    {
+      "name": "exp-1031-165358-400417",
+      "creator": "i-fengyicheng",
+      "phase": "Starting",
+      "preemptible": "yes",
+      "created_at": "2026-10-31T08:53:59Z",
+      "tasks": [
+        {
+          "name": "default",
+          "experiment_id": "br-tb-full-fixedlr-1031c107f6/default",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+          ],
+          "gpus": 48,
+          "replicas": 6,
+          "nodeSelector": {},
+          "charged_group": null
+        },
+        {
+          "name": "inference",
+          "experiment_id": "br-tb-full-fixedlr-1031c107f6/inference",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.stepfun-inc.com/stepcast/stepcast:2026-08-06-server-vllm-0.19.0.post20-71edaeac"
+          ],
+          "gpus": 8,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        },
+        {
+          "name": "inference-launcher",
+          "experiment_id": "br-tb-full-fixedlr-1031c107f6/inference-launcher",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+          ],
+          "gpus": 0,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        }
+      ]
+    },
+    {
+      "name": "exp-1031-165414-892398",
+      "creator": "i-fengyicheng",
+      "phase": "Starting",
+      "preemptible": "yes",
+      "created_at": "2026-10-31T08:54:15Z",
+      "tasks": [
+        {
+          "name": "default",
+          "experiment_id": "br-tb-r256-fixedlr-1031c27051/default",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+          ],
+          "gpus": 48,
+          "replicas": 6,
+          "nodeSelector": {},
+          "charged_group": null
+        },
+        {
+          "name": "inference",
+          "experiment_id": "br-tb-r256-fixedlr-1031c27051/inference",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.stepfun-inc.com/stepcast/stepcast:2026-08-06-server-vllm-0.19.0.post20-71edaeac"
+          ],
+          "gpus": 8,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        },
+        {
+          "name": "inference-launcher",
+          "experiment_id": "br-tb-r256-fixedlr-1031c27051/inference-launcher",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+          ],
+          "gpus": 0,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        }
+      ]
+    },
+    {
+      "name": "exp-1031-165342-167440",
+      "creator": "i-fengyicheng",
+      "phase": "Starting",
+      "preemptible": "yes",
+      "created_at": "2026-10-31T08:53:42Z",
+      "tasks": [
+        {
+          "name": "default",
+          "experiment_id": "br-swe-r256-fixedlr-1031ca95d1/default",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+          ],
+          "gpus": 48,
+          "replicas": 6,
+          "nodeSelector": {},
+          "charged_group": null
+        },
+        {
+          "name": "inference",
+          "experiment_id": "br-swe-r256-fixedlr-1031ca95d1/inference",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.stepfun-inc.com/stepcast/stepcast:2026-08-06-server-vllm-0.19.0.post20-71edaeac"
+          ],
+          "gpus": 8,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        },
+        {
+          "name": "inference-launcher",
+          "experiment_id": "br-swe-r256-fixedlr-1031ca95d1/inference-launcher",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+          ],
+          "gpus": 0,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        }
+      ]
+    },
+    {
+      "name": "exp-1101-021359-590049",
+      "creator": "i-fengyicheng",
+      "phase": "Starting",
+      "preemptible": "yes",
+      "created_at": "2026-10-31T18:14:00Z",
+      "tasks": [
+        {
+          "name": "default",
+          "experiment_id": "br-swe-full-fixedlr-1101a9036a/default",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+          ],
+          "gpus": 48,
+          "replicas": 6,
+          "nodeSelector": {},
+          "charged_group": null
+        },
+        {
+          "name": "inference",
+          "experiment_id": "br-swe-full-fixedlr-1101a9036a/inference",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.stepfun-inc.com/stepcast/stepcast:2026-08-06-server-vllm-0.19.0.post20-71edaeac"
+          ],
+          "gpus": 8,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        },
+        {
+          "name": "inference-launcher",
+          "experiment_id": "br-swe-full-fixedlr-1101a9036a/inference-launcher",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+          ],
+          "gpus": 0,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        }
+      ]
+    },
+    {
+      "name": "exp-1101-015004-312402",
+      "creator": "i-fengyicheng",
+      "phase": "Starting",
+      "preemptible": "yes",
+      "created_at": "2026-10-31T17:50:05Z",
+      "tasks": [
+        {
+          "name": "default",
+          "experiment_id": "br-stem-full-fixedlr-1101b6110a/default",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+          ],
+          "gpus": 48,
+          "replicas": 6,
+          "nodeSelector": {},
+          "charged_group": null
+        },
+        {
+          "name": "inference",
+          "experiment_id": "br-stem-full-fixedlr-1101b6110a/inference",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.stepfun-inc.com/stepcast/stepcast:2026-08-06-server-vllm-0.19.0.post20-71edaeac"
+          ],
+          "gpus": 8,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        },
+        {
+          "name": "inference-launcher",
+          "experiment_id": "br-stem-full-fixedlr-1101b6110a/inference-launcher",
+          "mount": "100.96.128.195:/data/ycfeng/steptron:/data/ycfeng/steptron",
+          "image": [
+            "hub.i.basemind.com/stepmind/megatron-step:test-optimus-3.24.0-stepccl-0.0.5.post5-vllm-0.11.0.post37-20260817-2733176"
+          ],
+          "gpus": 0,
+          "replicas": 1,
+          "nodeSelector": {},
+          "charged_group": null
+        }
+      ]
+    }
+  ],
+  "status": "PASS"
+}

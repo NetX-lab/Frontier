@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "rows": 730,
+  "kernel_only": 712,
+  "cuda_event": 18,
+  "original_raw_read_failures": 7,
+  "exact_std": "UNAVAILABLE",
+  "r1_counts": [
+    704,
+    710,
+    712
+  ],
+  "r2_count": 712,
+  "r3_count": 712,
+  "cause_b_keys_resolved": 19,
+  "cause_a_keys_resolved": 0
+}

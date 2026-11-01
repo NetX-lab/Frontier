@@ -1,0 +1,113 @@
+{
+  "started_at_utc": "2026-11-01T05:36:45.338722+00:00",
+  "remote": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_source_event_attribution_20261101_04",
+  "files": {
+    "worker.log": {
+      "returncode": 0,
+      "stderr": "",
+      "path": "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/results04/worker.log",
+      "bytes": 176501,
+      "sha256": "eae43241969300c6eb07bd4036f75b350f3df75fd38bd41ed7f6afb6e045489b",
+      "remote_sha256": "eae43241969300c6eb07bd4036f75b350f3df75fd38bd41ed7f6afb6e045489b",
+      "hash_match": true
+    },
+    "diagnostic/observations.json": {
+      "returncode": 0,
+      "stderr": "",
+      "path": "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/results04/observations.json",
+      "bytes": 3827147,
+      "sha256": "ab8c197de12058ffb4909b00c202cc83989d02fbe57834284f7cc2092e6650b1",
+      "remote_sha256": "ab8c197de12058ffb4909b00c202cc83989d02fbe57834284f7cc2092e6650b1",
+      "hash_match": true
+    },
+    "diagnostic/attribution.json": {
+      "returncode": 0,
+      "stderr": "",
+      "path": "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/results04/attribution.json",
+      "bytes": 711130,
+      "sha256": "57bdab2b280b9122564b8a6f56422f6dc496ded010ace940d12e27d97db8546b",
+      "remote_sha256": "57bdab2b280b9122564b8a6f56422f6dc496ded010ace940d12e27d97db8546b",
+      "hash_match": true
+    },
+    "diagnostic/COMPLETE": {
+      "returncode": 0,
+      "stderr": "",
+      "path": "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/results04/COMPLETE",
+      "bytes": 54,
+      "sha256": "e0eba15fcef0ab1d83655425ca345df607e1b8f1cea4a2a2f72c355d9e542d7e",
+      "remote_sha256": "e0eba15fcef0ab1d83655425ca345df607e1b8f1cea4a2a2f72c355d9e542d7e",
+      "hash_match": true
+    }
+  },
+  "listing": {
+    "returncode": 0,
+    "stderr": "",
+    "files": [
+      [
+        "diagnostic/COMPLETE",
+        "54"
+      ],
+      [
+        "diagnostic/attribution.json",
+        "711130"
+      ],
+      [
+        "diagnostic/group_3-87/1_traced/profiler_traces/profiler_trace_bf97d7fa.json",
+        "1210690"
+      ],
+      [
+        "diagnostic/group_3-87/2_traced/profiler_traces/profiler_trace_1620d7f2.json",
+        "1211698"
+      ],
+      [
+        "diagnostic/group_88-90/1_traced/profiler_traces/profiler_trace_f7749e22.json",
+        "1100865"
+      ],
+      [
+        "diagnostic/group_88-90/2_traced/profiler_traces/profiler_trace_64d7a2c9.json",
+        "1100986"
+      ],
+      [
+        "diagnostic/observations.json",
+        "3827147"
+      ],
+      [
+        "diagnostic/producer_output/profiler_traces/profiler_trace_38dff0d0.json",
+        "1041714"
+      ],
+      [
+        "diagnostic/producer_output/profiler_traces/profiler_trace_39526621.json",
+        "1045204"
+      ],
+      [
+        "diagnostic/producer_output/profiler_traces/profiler_trace_7668f1bc.json",
+        "988397"
+      ],
+      [
+        "diagnostic/producer_output/profiler_traces/profiler_trace_a177636b.json",
+        "989791"
+      ],
+      [
+        "diagnostic/producer_output/profiler_traces/profiler_trace_d821a385.json",
+        "1045261"
+      ],
+      [
+        "diagnostic/producer_output/profiler_traces/profiler_trace_e5979313.json",
+        "1045266"
+      ],
+      [
+        "diagnostic/producer_output/profiler_traces/profiler_trace_ee18fcce.json",
+        "989407"
+      ],
+      [
+        "diagnostic/producer_output/profiler_traces/profiler_trace_f1f4df71.json",
+        "989970"
+      ],
+      [
+        "worker.log",
+        "176501"
+      ]
+    ]
+  },
+  "finished_at_utc": "2026-11-01T05:36:50.460512+00:00"
+}

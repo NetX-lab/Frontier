@@ -1,0 +1,34 @@
+{
+  "updated_at_utc": "2026-11-01T05:35:59.655128+00:00",
+  "supervisor_pid": 1902845,
+  "total_packages": 1,
+  "finished_launchers": 1,
+  "packages": [
+    {
+      "run_id": "item2b_source_event_attribution_20261101_04",
+      "label": "source_event_attribution_diagnostic",
+      "stage": "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/stage04",
+      "manifest_sha256": "20f418eec720fb02642aec2ead538fdda6abba9947ac5065effb586782f74297",
+      "command": [
+        "bash",
+        "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/stage04/submit_with_env.sh"
+      ],
+      "cwd": "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/stage04",
+      "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_attribution_20261101_04",
+      "host": "kun-workspace-vgen2",
+      "started_at_utc": "2026-11-01T05:31:04.108152+00:00",
+      "gpus": 1,
+      "charged_group": "step_main",
+      "preemptible": false,
+      "launcher_log": "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/item2b_source_event_attribution_20261101_04_launcher.log",
+      "state": "LAUNCHER_FINISHED",
+      "job_name": "exp-1101-133108-318346",
+      "native_timing_verified": false,
+      "admitted": false,
+      "launcher_pid": 1902852,
+      "job_name_observed_at_utc": "2026-11-01T05:31:09.117456+00:00",
+      "launcher_exit_code": 0,
+      "finished_at_utc": "2026-11-01T05:35:59.654554+00:00"
+    }
+  ]
+}

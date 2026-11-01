@@ -1,0 +1,2168 @@
+{
+ "moe_gating_linear": [
+  {
+   "variant": "group_3-87_1_traced",
+   "samples": 20,
+   "median_abs_error_us": 0.09586905129253864,
+   "max_abs_error_us": 0.6716282218694687,
+   "within_2us": 20,
+   "backlogged_at_start": 18,
+   "event_median_backlogged": 7.6320001389831305,
+   "event_median_idle": 103.19999977946281,
+   "host_record_to_launch_median_us": 49.269775390625,
+   "previous_names": [
+    "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<"
+   ],
+   "rows": [
+    {
+     "ordinal": 0,
+     "event_us": 115.68000167608261,
+     "predicted_us": 115.33251953125,
+     "error_us": 0.3474821448326111,
+     "backlog_us": -104.5380859375,
+     "host_record_to_launch_us": 72.4560546875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -28.86376953125
+    },
+    {
+     "ordinal": 1,
+     "event_us": 80.32000064849854,
+     "predicted_us": 80.228515625,
+     "error_us": 0.09148502349853516,
+     "backlog_us": 16.95068359375,
+     "host_record_to_launch_us": 58.671875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -23.42822265625
+    },
+    {
+     "ordinal": 2,
+     "event_us": 27.55199931561947,
+     "predicted_us": 26.88037109375,
+     "error_us": 0.6716282218694687,
+     "backlog_us": 57.65576171875,
+     "host_record_to_launch_us": 49.90625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -20.09619140625
+    },
+    {
+     "ordinal": 3,
+     "event_us": 34.432001411914825,
+     "predicted_us": 34.2392578125,
+     "error_us": 0.19274359941482544,
+     "backlog_us": 51.89208984375,
+     "host_record_to_launch_us": 50.9228515625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -22.55908203125
+    },
+    {
+     "ordinal": 4,
+     "event_us": 90.71999788284302,
+     "predicted_us": 90.7998046875,
+     "error_us": -0.07980680465698242,
+     "backlog_us": -64.16357421875,
+     "host_record_to_launch_us": 52.06494140625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -23.86083984375
+    },
+    {
+     "ordinal": 5,
+     "event_us": 30.14400042593479,
+     "predicted_us": 29.8857421875,
+     "error_us": 0.25825823843479156,
+     "backlog_us": 56.03515625,
+     "host_record_to_launch_us": 50.97314453125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -22.14208984375
+    },
+    {
+     "ordinal": 6,
+     "event_us": 13.791999779641628,
+     "predicted_us": 13.19775390625,
+     "error_us": 0.5942458733916283,
+     "backlog_us": 71.83056640625,
+     "host_record_to_launch_us": 48.76416015625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -5.86962890625
+    },
+    {
+     "ordinal": 7,
+     "event_us": 7.135999854654074,
+     "predicted_us": 7.16796875,
+     "error_us": -0.031968895345926285,
+     "backlog_us": 88.791015625,
+     "host_record_to_launch_us": 48.0927734375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 14.11083984375
+    },
+    {
+     "ordinal": 8,
+     "event_us": 42.399998754262924,
+     "predicted_us": 42.39111328125,
+     "error_us": 0.008885473012924194,
+     "backlog_us": 47.7216796875,
+     "host_record_to_launch_us": 52.5888671875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -23.06298828125
+    },
+    {
+     "ordinal": 9,
+     "event_us": 7.007999811321497,
+     "predicted_us": 7.03955078125,
+     "error_us": -0.031550969928503036,
+     "backlog_us": 89.58837890625,
+     "host_record_to_launch_us": 48.529296875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 13.3125
+    },
+    {
+     "ordinal": 10,
+     "event_us": 8.128000423312187,
+     "predicted_us": 7.732421875,
+     "error_us": 0.3955785483121872,
+     "backlog_us": 73.5654296875,
+     "host_record_to_launch_us": 47.88720703125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -0.56494140625
+    },
+    {
+     "ordinal": 11,
+     "event_us": 6.976000033318996,
+     "predicted_us": 7.07177734375,
+     "error_us": -0.09577731043100357,
+     "backlog_us": 100.7578125,
+     "host_record_to_launch_us": 46.22509765625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 29.28759765625
+    },
+    {
+     "ordinal": 12,
+     "event_us": 7.071999832987785,
+     "predicted_us": 7.23193359375,
+     "error_us": -0.15993376076221466,
+     "backlog_us": 81.27490234375,
+     "host_record_to_launch_us": 48.8857421875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 6.6201171875
+    },
+    {
+     "ordinal": 13,
+     "event_us": 19.7759997099638,
+     "predicted_us": 19.583984375,
+     "error_us": 0.19201533496379852,
+     "backlog_us": 64.88916015625,
+     "host_record_to_launch_us": 49.65380859375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -12.57666015625
+    },
+    {
+     "ordinal": 14,
+     "event_us": 7.135999854654074,
+     "predicted_us": 7.19970703125,
+     "error_us": -0.06370717659592628,
+     "backlog_us": 88.7890625,
+     "host_record_to_launch_us": 47.5439453125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 13.59765625
+    },
+    {
+     "ordinal": 15,
+     "event_us": 31.90400078892708,
+     "predicted_us": 31.84521484375,
+     "error_us": 0.05878594517707825,
+     "backlog_us": 53.30908203125,
+     "host_record_to_launch_us": 49.96923828125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -21.50927734375
+    },
+    {
+     "ordinal": 16,
+     "event_us": 7.007999811321497,
+     "predicted_us": 7.1357421875,
+     "error_us": -0.12774237617850304,
+     "backlog_us": 84.57861328125,
+     "host_record_to_launch_us": 50.0517578125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 5.98681640625
+    },
+    {
+     "ordinal": 17,
+     "event_us": 7.071999832987785,
+     "predicted_us": 7.072265625,
+     "error_us": -0.00026579201221466064,
+     "backlog_us": 81.83203125,
+     "host_record_to_launch_us": 47.083984375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 9.033203125
+    },
+    {
+     "ordinal": 18,
+     "event_us": 7.071999832987785,
+     "predicted_us": 7.0400390625,
+     "error_us": 0.03196077048778534,
+     "backlog_us": 87.77294921875,
+     "host_record_to_launch_us": 48.85302734375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 11.01708984375
+    },
+    {
+     "ordinal": 19,
+     "event_us": 7.135999854654074,
+     "predicted_us": 7.0400390625,
+     "error_us": 0.09596079215407372,
+     "backlog_us": 90.2197265625,
+     "host_record_to_launch_us": 47.44775390625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 16.19873046875
+    }
+   ]
+  },
+  {
+   "variant": "group_3-87_2_traced",
+   "samples": 20,
+   "median_abs_error_us": 0.14038176089525223,
+   "max_abs_error_us": 0.5372744202613831,
+   "within_2us": 20,
+   "backlogged_at_start": 17,
+   "event_median_backlogged": 11.359999887645245,
+   "event_median_idle": 97.47199714183807,
+   "host_record_to_launch_median_us": 49.24560546875,
+   "previous_names": [
+    "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<"
+   ],
+   "rows": [
+    {
+     "ordinal": 0,
+     "event_us": 112.64000087976456,
+     "predicted_us": 112.51904296875,
+     "error_us": 0.12095791101455688,
+     "backlog_us": -56.80419921875,
+     "host_record_to_launch_us": 69.52099609375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -28.4912109375
+    },
+    {
+     "ordinal": 1,
+     "event_us": 23.360000923275948,
+     "predicted_us": 23.2001953125,
+     "error_us": 0.15980561077594757,
+     "backlog_us": 60.85302734375,
+     "host_record_to_launch_us": 50.02734375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -16.1923828125
+    },
+    {
+     "ordinal": 2,
+     "event_us": 39.39199820160866,
+     "predicted_us": 39.44384765625,
+     "error_us": -0.05184945464134216,
+     "backlog_us": 52.9228515625,
+     "host_record_to_launch_us": 53.30322265625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -23.98779296875
+    },
+    {
+     "ordinal": 3,
+     "event_us": 7.007999811321497,
+     "predicted_us": 6.94384765625,
+     "error_us": 0.06415215507149696,
+     "backlog_us": 83.56396484375,
+     "host_record_to_launch_us": 48.138671875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 6.79296875
+    },
+    {
+     "ordinal": 4,
+     "event_us": 94.52799707651138,
+     "predicted_us": 93.99072265625,
+     "error_us": 0.5372744202613831,
+     "backlog_us": -54.68505859375,
+     "host_record_to_launch_us": 54.6298828125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -24.89990234375
+    },
+    {
+     "ordinal": 5,
+     "event_us": 14.14399966597557,
+     "predicted_us": 13.63818359375,
+     "error_us": 0.5058160722255707,
+     "backlog_us": 83.0390625,
+     "host_record_to_launch_us": 49.0751953125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -6.56640625
+    },
+    {
+     "ordinal": 6,
+     "event_us": 17.56799966096878,
+     "predicted_us": 17.3271484375,
+     "error_us": 0.24085122346878052,
+     "backlog_us": 67.24072265625,
+     "host_record_to_launch_us": 49.2041015625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -10.1591796875
+    },
+    {
+     "ordinal": 7,
+     "event_us": 7.104000076651573,
+     "predicted_us": 7.10400390625,
+     "error_us": -3.829598426818848e-06,
+     "backlog_us": 90.65380859375,
+     "host_record_to_launch_us": 47.02490234375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 16.97119140625
+    },
+    {
+     "ordinal": 8,
+     "event_us": 13.75999953597784,
+     "predicted_us": 13.26708984375,
+     "error_us": 0.4929096922278404,
+     "backlog_us": 69.83837890625,
+     "host_record_to_launch_us": 49.1025390625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -6.322265625
+    },
+    {
+     "ordinal": 9,
+     "event_us": 26.784000918269157,
+     "predicted_us": 26.73779296875,
+     "error_us": 0.04620794951915741,
+     "backlog_us": 61.2724609375,
+     "host_record_to_launch_us": 51.82421875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -19.6337890625
+    },
+    {
+     "ordinal": 10,
+     "event_us": 7.199999876320362,
+     "predicted_us": 6.751953125,
+     "error_us": 0.4480467513203621,
+     "backlog_us": 104.3408203125,
+     "host_record_to_launch_us": 46.81689453125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 31.34716796875
+    },
+    {
+     "ordinal": 11,
+     "event_us": 8.415999822318554,
+     "predicted_us": 8.44921875,
+     "error_us": -0.033218927681446075,
+     "backlog_us": 105.88427734375,
+     "host_record_to_launch_us": 49.55126953125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 30.34228515625
+    },
+    {
+     "ordinal": 12,
+     "event_us": 16.063999384641647,
+     "predicted_us": 15.56591796875,
+     "error_us": 0.49808141589164734,
+     "backlog_us": 70.353515625,
+     "host_record_to_launch_us": 50.349609375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -8.62158203125
+    },
+    {
+     "ordinal": 13,
+     "event_us": 97.47199714183807,
+     "predicted_us": 97.375,
+     "error_us": 0.09699714183807373,
+     "backlog_us": -95.26025390625,
+     "host_record_to_launch_us": 57.19287109375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -24.57177734375
+    },
+    {
+     "ordinal": 14,
+     "event_us": 11.359999887645245,
+     "predicted_us": 11.05078125,
+     "error_us": 0.3092186376452446,
+     "backlog_us": 70.162109375,
+     "host_record_to_launch_us": 48.39501953125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -4.13916015625
+    },
+    {
+     "ordinal": 15,
+     "event_us": 13.632000423967838,
+     "predicted_us": 13.59521484375,
+     "error_us": 0.03678558021783829,
+     "backlog_us": 71.65576171875,
+     "host_record_to_launch_us": 49.287109375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -6.55517578125
+    },
+    {
+     "ordinal": 16,
+     "event_us": 6.912000011652708,
+     "predicted_us": 6.5595703125,
+     "error_us": 0.35242969915270805,
+     "backlog_us": 91.60205078125,
+     "host_record_to_launch_us": 48.31005859375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 16.48193359375
+    },
+    {
+     "ordinal": 17,
+     "event_us": 7.007999811321497,
+     "predicted_us": 6.912109375,
+     "error_us": 0.09589043632149696,
+     "backlog_us": 89.18798828125,
+     "host_record_to_launch_us": 50.35595703125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 8.18994140625
+    },
+    {
+     "ordinal": 18,
+     "event_us": 7.135999854654074,
+     "predicted_us": 6.65673828125,
+     "error_us": 0.4792615734040737,
+     "backlog_us": 96.64794921875,
+     "host_record_to_launch_us": 47.6396484375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 22.75390625
+    },
+    {
+     "ordinal": 19,
+     "event_us": 7.135999854654074,
+     "predicted_us": 7.0400390625,
+     "error_us": 0.09596079215407372,
+     "backlog_us": 94.7451171875,
+     "host_record_to_launch_us": 47.93017578125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 18.0400390625
+    }
+   ]
+  },
+  {
+   "variant": "group_88-90_1_traced",
+   "samples": 20,
+   "median_abs_error_us": 0.09597861394286156,
+   "max_abs_error_us": 0.5027028173208237,
+   "within_2us": 20,
+   "backlogged_at_start": 18,
+   "event_median_backlogged": 13.824000488966703,
+   "event_median_idle": 100.71999952197075,
+   "host_record_to_launch_median_us": 51.124267578125,
+   "previous_names": [
+    "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<"
+   ],
+   "rows": [
+    {
+     "ordinal": 0,
+     "event_us": 104.032002389431,
+     "predicted_us": 103.95263671875,
+     "error_us": 0.07936567068099976,
+     "backlog_us": -29.14892578125,
+     "host_record_to_launch_us": 63.53955078125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -25.9990234375
+    },
+    {
+     "ordinal": 1,
+     "event_us": 22.08000048995018,
+     "predicted_us": 21.6142578125,
+     "error_us": 0.46574267745018005,
+     "backlog_us": 65.60400390625,
+     "host_record_to_launch_us": 52.08203125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -14.63818359375
+    },
+    {
+     "ordinal": 2,
+     "event_us": 17.632000148296356,
+     "predicted_us": 17.470703125,
+     "error_us": 0.1612970232963562,
+     "backlog_us": 69.47412109375,
+     "host_record_to_launch_us": 51.11083984375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -10.3671875
+    },
+    {
+     "ordinal": 3,
+     "event_us": 26.75200067460537,
+     "predicted_us": 26.4404296875,
+     "error_us": 0.31157098710536957,
+     "backlog_us": 60.435546875,
+     "host_record_to_launch_us": 51.8154296875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -19.2080078125
+    },
+    {
+     "ordinal": 4,
+     "event_us": 115.23199826478958,
+     "predicted_us": 115.2470703125,
+     "error_us": -0.015072047710418701,
+     "backlog_us": 92.40087890625,
+     "host_record_to_launch_us": 164.177734375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -28.97509765625
+    },
+    {
+     "ordinal": 5,
+     "event_us": 20.255999639630318,
+     "predicted_us": 20.02734375,
+     "error_us": 0.2286558896303177,
+     "backlog_us": 65.3759765625,
+     "host_record_to_launch_us": 50.98095703125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -12.92431640625
+    },
+    {
+     "ordinal": 6,
+     "event_us": 25.151999667286873,
+     "predicted_us": 25.02783203125,
+     "error_us": 0.12416763603687286,
+     "backlog_us": 64.89599609375,
+     "host_record_to_launch_us": 53.60498046875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -17.79443359375
+    },
+    {
+     "ordinal": 7,
+     "event_us": 17.216000705957413,
+     "predicted_us": 16.95703125,
+     "error_us": 0.2589694559574127,
+     "backlog_us": 66.763671875,
+     "host_record_to_launch_us": 49.18310546875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -9.78857421875
+    },
+    {
+     "ordinal": 8,
+     "event_us": 7.104000076651573,
+     "predicted_us": 7.0400390625,
+     "error_us": 0.06396101415157318,
+     "backlog_us": 91.53076171875,
+     "host_record_to_launch_us": 48.0966796875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 16.68408203125
+    },
+    {
+     "ordinal": 9,
+     "event_us": 10.432000271975994,
+     "predicted_us": 10.11279296875,
+     "error_us": 0.3192073032259941,
+     "backlog_us": 76.30615234375,
+     "host_record_to_launch_us": 51.1376953125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -2.97705078125
+    },
+    {
+     "ordinal": 10,
+     "event_us": 7.104000076651573,
+     "predicted_us": 7.00830078125,
+     "error_us": 0.09569929540157318,
+     "backlog_us": 82.263671875,
+     "host_record_to_launch_us": 49.72607421875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 4.37939453125
+    },
+    {
+     "ordinal": 11,
+     "event_us": 7.040000054985285,
+     "predicted_us": 7.10400390625,
+     "error_us": -0.0640038512647152,
+     "backlog_us": 83.552734375,
+     "host_record_to_launch_us": 51.57470703125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 3.220703125
+    },
+    {
+     "ordinal": 12,
+     "event_us": 8.063999935984612,
+     "predicted_us": 8.03125,
+     "error_us": 0.03274993598461151,
+     "backlog_us": 95.068359375,
+     "host_record_to_launch_us": 50.25390625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 18.12060546875
+    },
+    {
+     "ordinal": 13,
+     "event_us": 97.4079966545105,
+     "predicted_us": 97.3212890625,
+     "error_us": 0.08670759201049805,
+     "backlog_us": -59.06201171875,
+     "host_record_to_launch_us": 56.26708984375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -25.984375
+    },
+    {
+     "ordinal": 14,
+     "event_us": 17.72800087928772,
+     "predicted_us": 17.7060546875,
+     "error_us": 0.021946191787719727,
+     "backlog_us": 70.05029296875,
+     "host_record_to_launch_us": 52.14111328125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -10.44189453125
+    },
+    {
+     "ordinal": 15,
+     "event_us": 8.031999692320824,
+     "predicted_us": 7.529296875,
+     "error_us": 0.5027028173208237,
+     "backlog_us": 78.890625,
+     "host_record_to_launch_us": 50.1689453125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -0.39306640625
+    },
+    {
+     "ordinal": 16,
+     "event_us": 7.071999832987785,
+     "predicted_us": 7.0400390625,
+     "error_us": 0.03196077048778534,
+     "backlog_us": 96.0390625,
+     "host_record_to_launch_us": 48.44482421875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 19.77587890625
+    },
+    {
+     "ordinal": 17,
+     "event_us": 7.199999876320362,
+     "predicted_us": 6.81640625,
+     "error_us": 0.3835936263203621,
+     "backlog_us": 115.5654296875,
+     "host_record_to_launch_us": 49.6650390625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 38.89013671875
+    },
+    {
+     "ordinal": 18,
+     "event_us": 83.39200168848038,
+     "predicted_us": 83.4033203125,
+     "error_us": -0.011318624019622803,
+     "backlog_us": 12.28515625,
+     "host_record_to_launch_us": 56.9482421875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -23.85107421875
+    },
+    {
+     "ordinal": 19,
+     "event_us": 7.23200011998415,
+     "predicted_us": 7.1357421875,
+     "error_us": 0.09625793248414993,
+     "backlog_us": 82.76611328125,
+     "host_record_to_launch_us": 50.3740234375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 4.8017578125
+    }
+   ]
+  },
+  {
+   "variant": "group_88-90_2_traced",
+   "samples": 20,
+   "median_abs_error_us": 0.222841314971447,
+   "max_abs_error_us": 0.6724140904843807,
+   "within_2us": 20,
+   "backlogged_at_start": 17,
+   "event_median_backlogged": 8.287999778985977,
+   "event_median_idle": 96.99200093746185,
+   "host_record_to_launch_median_us": 51.400390625,
+   "previous_names": [
+    "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<"
+   ],
+   "rows": [
+    {
+     "ordinal": 0,
+     "event_us": 114.62400108575821,
+     "predicted_us": 114.18701171875,
+     "error_us": 0.43698936700820923,
+     "backlog_us": -95.71630859375,
+     "host_record_to_launch_us": 70.43212890625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -28.27099609375
+    },
+    {
+     "ordinal": 1,
+     "event_us": 38.84800150990486,
+     "predicted_us": 38.765625,
+     "error_us": 0.08237650990486145,
+     "backlog_us": 54.6650390625,
+     "host_record_to_launch_us": 56.01220703125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -22.8935546875
+    },
+    {
+     "ordinal": 2,
+     "event_us": 12.575999833643436,
+     "predicted_us": 12.28759765625,
+     "error_us": 0.28840217739343643,
+     "backlog_us": 74.5029296875,
+     "host_record_to_launch_us": 50.14453125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -5.24755859375
+    },
+    {
+     "ordinal": 3,
+     "event_us": 10.33599954098463,
+     "predicted_us": 9.92919921875,
+     "error_us": 0.4068003222346306,
+     "backlog_us": 78.35400390625,
+     "host_record_to_launch_us": 52.4599609375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -2.7607421875
+    },
+    {
+     "ordinal": 4,
+     "event_us": 7.648000027984381,
+     "predicted_us": 6.9755859375,
+     "error_us": 0.6724140904843807,
+     "backlog_us": 79.92431640625,
+     "host_record_to_launch_us": 51.05615234375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 0.7294921875
+    },
+    {
+     "ordinal": 5,
+     "event_us": 96.99200093746185,
+     "predicted_us": 97.05810546875,
+     "error_us": -0.06610453128814697,
+     "backlog_us": -50.27392578125,
+     "host_record_to_launch_us": 56.06103515625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -25.76416015625
+    },
+    {
+     "ordinal": 6,
+     "event_us": 10.27199998497963,
+     "predicted_us": 9.98486328125,
+     "error_us": 0.2871367037296295,
+     "backlog_us": 76.86279296875,
+     "host_record_to_launch_us": 51.7138671875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -2.94482421875
+    },
+    {
+     "ordinal": 7,
+     "event_us": 10.400000028312206,
+     "predicted_us": 10.04833984375,
+     "error_us": 0.35166018456220627,
+     "backlog_us": 84.537109375,
+     "host_record_to_launch_us": 58.251953125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -2.78466796875
+    },
+    {
+     "ordinal": 8,
+     "event_us": 35.77600046992302,
+     "predicted_us": 35.78076171875,
+     "error_us": -0.004761248826980591,
+     "backlog_us": 54.1240234375,
+     "host_record_to_launch_us": 53.10888671875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -22.982421875
+    },
+    {
+     "ordinal": 9,
+     "event_us": 7.135999854654074,
+     "predicted_us": 6.56005859375,
+     "error_us": 0.5759412609040737,
+     "backlog_us": 94.9248046875,
+     "host_record_to_launch_us": 48.7822265625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 17.9150390625
+    },
+    {
+     "ordinal": 10,
+     "event_us": 7.071999832987785,
+     "predicted_us": 7.19970703125,
+     "error_us": -0.12770719826221466,
+     "backlog_us": 95.0888671875,
+     "host_record_to_launch_us": 49.0869140625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 17.4951171875
+    },
+    {
+     "ordinal": 11,
+     "event_us": 7.040000054985285,
+     "predicted_us": 7.13623046875,
+     "error_us": -0.0962304137647152,
+     "backlog_us": 89.3359375,
+     "host_record_to_launch_us": 48.85205078125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 14.08984375
+    },
+    {
+     "ordinal": 12,
+     "event_us": 6.976000033318996,
+     "predicted_us": 6.97607421875,
+     "error_us": -7.418543100357056e-05,
+     "backlog_us": 94.98779296875,
+     "host_record_to_launch_us": 49.74609375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 14.35693359375
+    },
+    {
+     "ordinal": 13,
+     "event_us": 7.007999811321497,
+     "predicted_us": 7.16796875,
+     "error_us": -0.15996893867850304,
+     "backlog_us": 79.13427734375,
+     "host_record_to_launch_us": 47.99658203125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 3.23876953125
+    },
+    {
+     "ordinal": 14,
+     "event_us": 95.551997423172,
+     "predicted_us": 95.81103515625,
+     "error_us": -0.25903773307800293,
+     "backlog_us": -53.8388671875,
+     "host_record_to_launch_us": 55.6748046875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -25.619140625
+    },
+    {
+     "ordinal": 15,
+     "event_us": 7.135999854654074,
+     "predicted_us": 7.03955078125,
+     "error_us": 0.09644907340407372,
+     "backlog_us": 93.46484375,
+     "host_record_to_launch_us": 50.15966796875,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 14.900390625
+    },
+    {
+     "ordinal": 16,
+     "event_us": 23.77600036561489,
+     "predicted_us": 23.58935546875,
+     "error_us": 0.18664489686489105,
+     "backlog_us": 67.02099609375,
+     "host_record_to_launch_us": 53.595703125,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -16.38916015625
+    },
+    {
+     "ordinal": 17,
+     "event_us": 8.287999778985977,
+     "predicted_us": 7.99951171875,
+     "error_us": 0.2884880602359772,
+     "backlog_us": 94.7373046875,
+     "host_record_to_launch_us": 51.0869140625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 17.12158203125
+    },
+    {
+     "ordinal": 18,
+     "event_us": 7.104000076651573,
+     "predicted_us": 7.16796875,
+     "error_us": -0.06396867334842682,
+     "backlog_us": 107.2470703125,
+     "host_record_to_launch_us": 57.7900390625,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": 15.30126953125
+    },
+    {
+     "ordinal": 19,
+     "event_us": 9.535999968647957,
+     "predicted_us": 9.25830078125,
+     "error_us": 0.27769918739795685,
+     "backlog_us": 73.35205078125,
+     "host_record_to_launch_us": 49.01708984375,
+     "previous": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<",
+     "kernel_end_vs_end_record_us": -2.2822265625
+    }
+   ]
+  }
+ ],
+ "moe_gating_routing_topk": [
+  {
+   "variant": "group_3-87_1_traced",
+   "samples": 20,
+   "median_abs_error_us": 0.1320791244506836,
+   "max_abs_error_us": 0.38616156578063965,
+   "within_2us": 20,
+   "backlogged_at_start": 0,
+   "event_median_backlogged": null,
+   "event_median_idle": 356.7359894514084,
+   "host_record_to_launch_median_us": 60.759521484375,
+   "previous_names": [
+    "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, "
+   ],
+   "rows": [
+    {
+     "ordinal": 0,
+     "event_us": 412.60799765586853,
+     "predicted_us": 412.68017578125,
+     "error_us": -0.07217812538146973,
+     "backlog_us": -90.46728515625,
+     "host_record_to_launch_us": 74.77392578125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -32.97216796875
+    },
+    {
+     "ordinal": 1,
+     "event_us": 380.5440068244934,
+     "predicted_us": 380.68603515625,
+     "error_us": -0.1420283317565918,
+     "backlog_us": -76.80078125,
+     "host_record_to_launch_us": 66.98291015625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.40087890625
+    },
+    {
+     "ordinal": 2,
+     "event_us": 349.8240113258362,
+     "predicted_us": 349.64208984375,
+     "error_us": 0.18192148208618164,
+     "backlog_us": -70.119140625,
+     "host_record_to_launch_us": 59.39306640625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.1630859375
+    },
+    {
+     "ordinal": 3,
+     "event_us": 355.29598593711853,
+     "predicted_us": 355.32275390625,
+     "error_us": -0.026767969131469727,
+     "backlog_us": -74.65966796875,
+     "host_record_to_launch_us": 60.3642578125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.2568359375
+    },
+    {
+     "ordinal": 4,
+     "event_us": 382.4000060558319,
+     "predicted_us": 382.5830078125,
+     "error_us": -0.18300175666809082,
+     "backlog_us": -79.39404296875,
+     "host_record_to_launch_us": 76.13427734375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -30.3935546875
+    },
+    {
+     "ordinal": 5,
+     "event_us": 352.6720106601715,
+     "predicted_us": 352.71533203125,
+     "error_us": -0.04332137107849121,
+     "backlog_us": -73.95654296875,
+     "host_record_to_launch_us": 61.6015625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.12060546875
+    },
+    {
+     "ordinal": 6,
+     "event_us": 355.00800609588623,
+     "predicted_us": 354.77099609375,
+     "error_us": 0.23701000213623047,
+     "backlog_us": -57.177734375,
+     "host_record_to_launch_us": 61.4169921875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.39794921875
+    },
+    {
+     "ordinal": 7,
+     "event_us": 362.2399866580963,
+     "predicted_us": 362.427734375,
+     "error_us": -0.18774771690368652,
+     "backlog_us": -34.18115234375,
+     "host_record_to_launch_us": 58.57568359375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.23388671875
+    },
+    {
+     "ordinal": 8,
+     "event_us": 367.5839900970459,
+     "predicted_us": 367.63671875,
+     "error_us": -0.05272865295410156,
+     "backlog_us": -77.58544921875,
+     "host_record_to_launch_us": 64.47998046875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -29.06298828125
+    },
+    {
+     "ordinal": 9,
+     "event_us": 352.09599137306213,
+     "predicted_us": 352.42724609375,
+     "error_us": -0.3312547206878662,
+     "backlog_us": -37.1884765625,
+     "host_record_to_launch_us": 60.85693359375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.51220703125
+    },
+    {
+     "ordinal": 10,
+     "event_us": 340.7039940357208,
+     "predicted_us": 340.67041015625,
+     "error_us": 0.033583879470825195,
+     "backlog_us": -47.8740234375,
+     "host_record_to_launch_us": 57.38623046875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -25.88916015625
+    },
+    {
+     "ordinal": 11,
+     "event_us": 365.119993686676,
+     "predicted_us": 365.34814453125,
+     "error_us": -0.2281508445739746,
+     "backlog_us": -16.9873046875,
+     "host_record_to_launch_us": 55.73193359375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.06396484375
+    },
+    {
+     "ordinal": 12,
+     "event_us": 497.44001030921936,
+     "predicted_us": 497.826171875,
+     "error_us": -0.38616156578063965,
+     "backlog_us": -43.02685546875,
+     "host_record_to_launch_us": 60.662109375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -34.45361328125
+    },
+    {
+     "ordinal": 13,
+     "event_us": 349.5999872684479,
+     "predicted_us": 349.7939453125,
+     "error_us": -0.19395804405212402,
+     "backlog_us": -64.25830078125,
+     "host_record_to_launch_us": 61.93017578125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.34228515625
+    },
+    {
+     "ordinal": 14,
+     "event_us": 348.57600927352905,
+     "predicted_us": 348.5078125,
+     "error_us": 0.06819677352905273,
+     "backlog_us": -36.4521484375,
+     "host_record_to_launch_us": 59.61328125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.62548828125
+    },
+    {
+     "ordinal": 15,
+     "event_us": 366.94398522377014,
+     "predicted_us": 366.92578125,
+     "error_us": 0.0182039737701416,
+     "backlog_us": -70.9619140625,
+     "host_record_to_launch_us": 61.09912109375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.07373046875
+    },
+    {
+     "ordinal": 16,
+     "event_us": 358.17599296569824,
+     "predicted_us": 358.33837890625,
+     "error_us": -0.1623859405517578,
+     "backlog_us": -44.041015625,
+     "host_record_to_launch_us": 61.09619140625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.6611328125
+    },
+    {
+     "ordinal": 17,
+     "event_us": 339.04001116752625,
+     "predicted_us": 339.13916015625,
+     "error_us": -0.09914898872375488,
+     "backlog_us": -38.64990234375,
+     "host_record_to_launch_us": 55.4169921875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -25.72705078125
+    },
+    {
+     "ordinal": 18,
+     "event_us": 363.77599835395813,
+     "predicted_us": 363.74853515625,
+     "error_us": 0.027463197708129883,
+     "backlog_us": -38.22412109375,
+     "host_record_to_launch_us": 58.57373046875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.150390625
+    },
+    {
+     "ordinal": 19,
+     "event_us": 343.8720107078552,
+     "predicted_us": 343.994140625,
+     "error_us": -0.12212991714477539,
+     "backlog_us": -31.85302734375,
+     "host_record_to_launch_us": 57.23681640625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -25.12841796875
+    }
+   ]
+  },
+  {
+   "variant": "group_3-87_2_traced",
+   "samples": 20,
+   "median_abs_error_us": 0.1609354019165039,
+   "max_abs_error_us": 0.35135817527770996,
+   "within_2us": 20,
+   "backlogged_at_start": 0,
+   "event_median_backlogged": null,
+   "event_median_idle": 355.0399988889694,
+   "host_record_to_launch_median_us": 60.30859375,
+   "previous_names": [
+    "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, "
+   ],
+   "rows": [
+    {
+     "ordinal": 0,
+     "event_us": 403.4239947795868,
+     "predicted_us": 403.31494140625,
+     "error_us": 0.10905337333679199,
+     "backlog_us": -87.88330078125,
+     "host_record_to_launch_us": 73.3876953125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -32.3837890625
+    },
+    {
+     "ordinal": 1,
+     "event_us": 355.29598593711853,
+     "predicted_us": 355.32373046875,
+     "error_us": -0.027744531631469727,
+     "backlog_us": -67.08349609375,
+     "host_record_to_launch_us": 61.11474609375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.7841796875
+    },
+    {
+     "ordinal": 2,
+     "event_us": 365.7279908657074,
+     "predicted_us": 365.9248046875,
+     "error_us": -0.19681382179260254,
+     "backlog_us": -78.14404296875,
+     "host_record_to_launch_us": 63.35595703125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.35791015625
+    },
+    {
+     "ordinal": 3,
+     "event_us": 346.2719917297363,
+     "predicted_us": 346.43896484375,
+     "error_us": -0.16697311401367188,
+     "backlog_us": -44.5,
+     "host_record_to_launch_us": 58.3388671875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.03515625
+    },
+    {
+     "ordinal": 4,
+     "event_us": 369.8880076408386,
+     "predicted_us": 369.619140625,
+     "error_us": 0.26886701583862305,
+     "backlog_us": -80.35009765625,
+     "host_record_to_launch_us": 65.24609375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -29.26708984375
+    },
+    {
+     "ordinal": 5,
+     "event_us": 355.8399975299835,
+     "predicted_us": 355.93212890625,
+     "error_us": -0.09213137626647949,
+     "backlog_us": -59.185546875,
+     "host_record_to_launch_us": 60.89599609375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -29.80615234375
+    },
+    {
+     "ordinal": 6,
+     "event_us": 343.9039885997772,
+     "predicted_us": 343.8876953125,
+     "error_us": 0.01629328727722168,
+     "backlog_us": -61.17138671875,
+     "host_record_to_launch_us": 58.888671875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.81982421875
+    },
+    {
+     "ordinal": 7,
+     "event_us": 361.6639971733093,
+     "predicted_us": 361.986328125,
+     "error_us": -0.32233095169067383,
+     "backlog_us": -39.298828125,
+     "host_record_to_launch_us": 60.35009765625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -29.287109375
+    },
+    {
+     "ordinal": 8,
+     "event_us": 339.58399295806885,
+     "predicted_us": 339.34912109375,
+     "error_us": 0.23487186431884766,
+     "backlog_us": -56.72802734375,
+     "host_record_to_launch_us": 56.8759765625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.99072265625
+    },
+    {
+     "ordinal": 9,
+     "event_us": 352.57598757743835,
+     "predicted_us": 352.63427734375,
+     "error_us": -0.05828976631164551,
+     "backlog_us": -72.7197265625,
+     "host_record_to_launch_us": 62.93994140625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.3310546875
+    },
+    {
+     "ordinal": 10,
+     "event_us": 339.29601311683655,
+     "predicted_us": 339.52392578125,
+     "error_us": -0.22791266441345215,
+     "backlog_us": -17.25,
+     "host_record_to_launch_us": 57.31591796875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -25.99072265625
+    },
+    {
+     "ordinal": 11,
+     "event_us": 355.9040129184723,
+     "predicted_us": 356.25537109375,
+     "error_us": -0.35135817527770996,
+     "backlog_us": -21.12646484375,
+     "host_record_to_launch_us": 59.43603515625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.13623046875
+    },
+    {
+     "ordinal": 12,
+     "event_us": 3342.751979827881,
+     "predicted_us": 3343.0869140625,
+     "error_us": -0.3349342346191406,
+     "backlog_us": -59.619140625,
+     "host_record_to_launch_us": 60.11865234375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -59.96435546875
+    },
+    {
+     "ordinal": 13,
+     "event_us": 379.32801246643066,
+     "predicted_us": 379.48291015625,
+     "error_us": -0.15489768981933594,
+     "backlog_us": -81.07177734375,
+     "host_record_to_launch_us": 69.51513671875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -29.77197265625
+    },
+    {
+     "ordinal": 14,
+     "event_us": 354.7840118408203,
+     "predicted_us": 354.73583984375,
+     "error_us": 0.0481719970703125,
+     "backlog_us": -52.70458984375,
+     "host_record_to_launch_us": 62.39697265625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.76904296875
+    },
+    {
+     "ordinal": 15,
+     "event_us": 377.1840035915375,
+     "predicted_us": 377.5107421875,
+     "error_us": -0.3267385959625244,
+     "backlog_us": -59.734375,
+     "host_record_to_launch_us": 61.53076171875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -29.43798828125
+    },
+    {
+     "ordinal": 16,
+     "event_us": 346.0479974746704,
+     "predicted_us": 345.9384765625,
+     "error_us": 0.10952091217041016,
+     "backlog_us": -33.603515625,
+     "host_record_to_launch_us": 58.39501953125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.25439453125
+    },
+    {
+     "ordinal": 17,
+     "event_us": 351.936012506485,
+     "predicted_us": 352.1240234375,
+     "error_us": -0.18801093101501465,
+     "backlog_us": -43.78173828125,
+     "host_record_to_launch_us": 60.26708984375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.68310546875
+    },
+    {
+     "ordinal": 18,
+     "event_us": 344.7360098361969,
+     "predicted_us": 344.8798828125,
+     "error_us": -0.14387297630310059,
+     "backlog_us": -24.89111328125,
+     "host_record_to_launch_us": 57.248046875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.30859375
+    },
+    {
+     "ordinal": 19,
+     "event_us": 351.0400056838989,
+     "predicted_us": 351.15380859375,
+     "error_us": -0.11380290985107422,
+     "backlog_us": -32.2080078125,
+     "host_record_to_launch_us": 59.81298828125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.970703125
+    }
+   ]
+  },
+  {
+   "variant": "group_88-90_1_traced",
+   "samples": 20,
+   "median_abs_error_us": 0.12897038459777832,
+   "max_abs_error_us": 0.40737128257751465,
+   "within_2us": 20,
+   "backlogged_at_start": 0,
+   "event_median_backlogged": null,
+   "event_median_idle": 347.80800342559814,
+   "host_record_to_launch_median_us": 57.01904296875,
+   "previous_names": [
+    "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, "
+   ],
+   "rows": [
+    {
+     "ordinal": 0,
+     "event_us": 397.69598841667175,
+     "predicted_us": 397.8212890625,
+     "error_us": -0.12530064582824707,
+     "backlog_us": -85.33984375,
+     "host_record_to_launch_us": 70.39453125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -31.35498046875
+    },
+    {
+     "ordinal": 1,
+     "event_us": 344.60800886154175,
+     "predicted_us": 344.419921875,
+     "error_us": 0.18808698654174805,
+     "backlog_us": -65.54638671875,
+     "host_record_to_launch_us": 57.24365234375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -25.294921875
+    },
+    {
+     "ordinal": 2,
+     "event_us": 357.5359880924225,
+     "predicted_us": 357.943359375,
+     "error_us": -0.40737128257751465,
+     "backlog_us": -60.64404296875,
+     "host_record_to_launch_us": 59.42822265625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -31.74072265625
+    },
+    {
+     "ordinal": 3,
+     "event_us": 342.5599932670593,
+     "predicted_us": 342.5400390625,
+     "error_us": 0.019954204559326172,
+     "backlog_us": -71.5126953125,
+     "host_record_to_launch_us": 55.9150390625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.39892578125
+    },
+    {
+     "ordinal": 4,
+     "event_us": 364.80000615119934,
+     "predicted_us": 365.01171875,
+     "error_us": -0.21171259880065918,
+     "backlog_us": -87.2373046875,
+     "host_record_to_launch_us": 64.3837890625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -30.0419921875
+    },
+    {
+     "ordinal": 5,
+     "event_us": 339.4879996776581,
+     "predicted_us": 339.5771484375,
+     "error_us": -0.08914875984191895,
+     "backlog_us": -64.2861328125,
+     "host_record_to_launch_us": 56.201171875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -25.56005859375
+    },
+    {
+     "ordinal": 6,
+     "event_us": 356.3520014286041,
+     "predicted_us": 356.43896484375,
+     "error_us": -0.08696341514587402,
+     "backlog_us": -69.61376953125,
+     "host_record_to_launch_us": 61.96875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.56689453125
+    },
+    {
+     "ordinal": 7,
+     "event_us": 340.7999873161316,
+     "predicted_us": 340.79443359375,
+     "error_us": 0.005553722381591797,
+     "backlog_us": -62.59619140625,
+     "host_record_to_launch_us": 56.79443359375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.14501953125
+    },
+    {
+     "ordinal": 8,
+     "event_us": 361.2799942493439,
+     "predicted_us": 361.58203125,
+     "error_us": -0.30203700065612793,
+     "backlog_us": -33.94677734375,
+     "host_record_to_launch_us": 56.4873046875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -30.60302734375
+    },
+    {
+     "ordinal": 9,
+     "event_us": 336.2559974193573,
+     "predicted_us": 335.9853515625,
+     "error_us": 0.2706458568572998,
+     "backlog_us": -53.791015625,
+     "host_record_to_launch_us": 55.875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.47412109375
+    },
+    {
+     "ordinal": 10,
+     "event_us": 335.7119858264923,
+     "predicted_us": 335.93115234375,
+     "error_us": -0.21916651725769043,
+     "backlog_us": -44.54296875,
+     "host_record_to_launch_us": 55.57373046875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -25.8193359375
+    },
+    {
+     "ordinal": 11,
+     "event_us": 353.4719944000244,
+     "predicted_us": 353.537109375,
+     "error_us": -0.06511497497558594,
+     "backlog_us": -49.09423828125,
+     "host_record_to_launch_us": 62.98095703125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.91357421875
+    },
+    {
+     "ordinal": 12,
+     "event_us": 337.50399947166443,
+     "predicted_us": 337.69091796875,
+     "error_us": -0.1869184970855713,
+     "backlog_us": -34.21533203125,
+     "host_record_to_launch_us": 56.6982421875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.4990234375
+    },
+    {
+     "ordinal": 13,
+     "event_us": 363.072007894516,
+     "predicted_us": 363.0390625,
+     "error_us": 0.03294539451599121,
+     "backlog_us": -83.2431640625,
+     "host_record_to_launch_us": 64.0419921875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.4912109375
+    },
+    {
+     "ordinal": 14,
+     "event_us": 348.1920063495636,
+     "predicted_us": 348.080078125,
+     "error_us": 0.11192822456359863,
+     "backlog_us": -62.75341796875,
+     "host_record_to_launch_us": 60.51806640625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.19580078125
+    },
+    {
+     "ordinal": 15,
+     "event_us": 349.4719862937927,
+     "predicted_us": 349.42919921875,
+     "error_us": 0.04278707504272461,
+     "backlog_us": -52.23583984375,
+     "host_record_to_launch_us": 58.150390625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.25830078125
+    },
+    {
+     "ordinal": 16,
+     "event_us": 347.4240005016327,
+     "predicted_us": 347.556640625,
+     "error_us": -0.13264012336730957,
+     "backlog_us": -31.1142578125,
+     "host_record_to_launch_us": 55.62060546875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.60009765625
+    },
+    {
+     "ordinal": 17,
+     "event_us": 341.5359854698181,
+     "predicted_us": 341.76708984375,
+     "error_us": -0.23110437393188477,
+     "backlog_us": -10.1650390625,
+     "host_record_to_launch_us": 56.5419921875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -29.94921875
+    },
+    {
+     "ordinal": 18,
+     "event_us": 353.5679876804352,
+     "predicted_us": 353.70068359375,
+     "error_us": -0.13269591331481934,
+     "backlog_us": -78.48193359375,
+     "host_record_to_launch_us": 62.173828125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.9609375
+    },
+    {
+     "ordinal": 19,
+     "event_us": 333.407998085022,
+     "predicted_us": 333.44775390625,
+     "error_us": -0.039755821228027344,
+     "backlog_us": -46.95556640625,
+     "host_record_to_launch_us": 54.5986328125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.51611328125
+    }
+   ]
+  },
+  {
+   "variant": "group_88-90_2_traced",
+   "samples": 20,
+   "median_abs_error_us": 0.17490410804748535,
+   "max_abs_error_us": 0.46192407608032227,
+   "within_2us": 20,
+   "backlogged_at_start": 0,
+   "event_median_backlogged": null,
+   "event_median_idle": 348.9280045032501,
+   "host_record_to_launch_median_us": 58.153564453125,
+   "previous_names": [
+    "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, "
+   ],
+   "rows": [
+    {
+     "ordinal": 0,
+     "event_us": 409.34398770332336,
+     "predicted_us": 409.61279296875,
+     "error_us": -0.26880526542663574,
+     "backlog_us": -89.51318359375,
+     "host_record_to_launch_us": 74.185546875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -32.56689453125
+    },
+    {
+     "ordinal": 1,
+     "event_us": 370.49600481987,
+     "predicted_us": 370.65576171875,
+     "error_us": -0.15975689888000488,
+     "backlog_us": -76.31640625,
+     "host_record_to_launch_us": 62.91162109375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.8291015625
+    },
+    {
+     "ordinal": 2,
+     "event_us": 347.9999899864197,
+     "predicted_us": 348.4619140625,
+     "error_us": -0.46192407608032227,
+     "backlog_us": -57.08447265625,
+     "host_record_to_launch_us": 57.5693359375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.923828125
+    },
+    {
+     "ordinal": 3,
+     "event_us": 349.8559892177582,
+     "predicted_us": 350.083984375,
+     "error_us": -0.2279951572418213,
+     "backlog_us": -56.1044921875,
+     "host_record_to_launch_us": 59.783203125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.27685546875
+    },
+    {
+     "ordinal": 4,
+     "event_us": 346.43200039863586,
+     "predicted_us": 346.794921875,
+     "error_us": -0.36292147636413574,
+     "backlog_us": -51.4873046875,
+     "host_record_to_launch_us": 57.18212890625,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.01904296875
+    },
+    {
+     "ordinal": 5,
+     "event_us": 392.7040100097656,
+     "predicted_us": 392.791015625,
+     "error_us": -0.087005615234375,
+     "backlog_us": -82.47607421875,
+     "host_record_to_launch_us": 75.919921875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -30.9482421875
+    },
+    {
+     "ordinal": 6,
+     "event_us": 348.12799096107483,
+     "predicted_us": 348.27001953125,
+     "error_us": -0.1420285701751709,
+     "backlog_us": -55.98095703125,
+     "host_record_to_launch_us": 57.8232421875,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.86767578125
+    },
+    {
+     "ordinal": 7,
+     "event_us": 354.8800051212311,
+     "predicted_us": 354.80419921875,
+     "error_us": 0.0758059024810791,
+     "backlog_us": -55.21435546875,
+     "host_record_to_launch_us": 59.380859375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.81103515625
+    },
+    {
+     "ordinal": 8,
+     "event_us": 372.0960021018982,
+     "predicted_us": 372.3271484375,
+     "error_us": -0.23114633560180664,
+     "backlog_us": -75.57958984375,
+     "host_record_to_launch_us": 61.49267578125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.80224609375
+    },
+    {
+     "ordinal": 9,
+     "event_us": 339.9679958820343,
+     "predicted_us": 340.03076171875,
+     "error_us": -0.06276583671569824,
+     "backlog_us": -33.6083984375,
+     "host_record_to_launch_us": 55.03662109375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.23974609375
+    },
+    {
+     "ordinal": 10,
+     "event_us": 348.89599680900574,
+     "predicted_us": 349.1689453125,
+     "error_us": -0.2729485034942627,
+     "backlog_us": -35.43310546875,
+     "host_record_to_launch_us": 57.87939453125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.54638671875
+    },
+    {
+     "ordinal": 11,
+     "event_us": 337.6320004463196,
+     "predicted_us": 337.9150390625,
+     "error_us": -0.2830386161804199,
+     "backlog_us": -37.31982421875,
+     "host_record_to_launch_us": 55.9814453125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.755859375
+    },
+    {
+     "ordinal": 12,
+     "event_us": 348.9600121974945,
+     "predicted_us": 349.279296875,
+     "error_us": -0.31928467750549316,
+     "backlog_us": -39.162109375,
+     "host_record_to_launch_us": 58.427734375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.8662109375
+    },
+    {
+     "ordinal": 13,
+     "event_us": 336.8319869041443,
+     "predicted_us": 336.9208984375,
+     "error_us": -0.08891153335571289,
+     "backlog_us": -47.880859375,
+     "host_record_to_launch_us": 55.7314453125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.146484375
+    },
+    {
+     "ordinal": 14,
+     "event_us": 367.5520122051239,
+     "predicted_us": 367.59521484375,
+     "error_us": -0.04320263862609863,
+     "backlog_us": -81.23583984375,
+     "host_record_to_launch_us": 64.84130859375,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -29.15185546875
+    },
+    {
+     "ordinal": 15,
+     "event_us": 344.2560136318207,
+     "predicted_us": 344.40771484375,
+     "error_us": -0.1517012119293213,
+     "backlog_us": -37.0703125,
+     "host_record_to_launch_us": 57.26611328125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.142578125
+    },
+    {
+     "ordinal": 16,
+     "event_us": 381.28000497817993,
+     "predicted_us": 381.6171875,
+     "error_us": -0.33718252182006836,
+     "backlog_us": -69.61962890625,
+     "host_record_to_launch_us": 62.1298828125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.998046875
+    },
+    {
+     "ordinal": 17,
+     "event_us": 340.09599685668945,
+     "predicted_us": 340.1259765625,
+     "error_us": -0.029979705810546875,
+     "backlog_us": -33.3740234375,
+     "host_record_to_launch_us": 56.54736328125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -26.30078125
+    },
+    {
+     "ordinal": 18,
+     "event_us": 357.12000727653503,
+     "predicted_us": 357.31005859375,
+     "error_us": -0.19005131721496582,
+     "backlog_us": -40.541015625,
+     "host_record_to_launch_us": 61.8408203125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -28.18798828125
+    },
+    {
+     "ordinal": 19,
+     "event_us": 340.09599685668945,
+     "predicted_us": 340.06591796875,
+     "error_us": 0.030078887939453125,
+     "backlog_us": -51.7451171875,
+     "host_record_to_launch_us": 55.876953125,
+     "previous": "void fp32_router_gemm_kernel<__nv_bfloat16, 128, 1, 1, 352, ",
+     "kernel_end_vs_end_record_us": -27.2041015625
+    }
+   ]
+  }
+ ],
+ "moe_input_quantize": [
+  {
+   "variant": "group_3-87_1_traced",
+   "samples": 20,
+   "median_abs_error_us": 0.07062840461730957,
+   "max_abs_error_us": 0.42263227701187134,
+   "within_2us": 20,
+   "backlogged_at_start": 0,
+   "event_median_backlogged": null,
+   "event_median_idle": 81.84000104665756,
+   "host_record_to_launch_median_us": 50.382568359375,
+   "previous_names": [
+    "void at::native::elementwise_kernel<128, 2, at::native::gpu_"
+   ],
+   "rows": [
+    {
+     "ordinal": 0,
+     "event_us": 92.92799979448318,
+     "predicted_us": 93.0,
+     "error_us": -0.07200020551681519,
+     "backlog_us": -101.14404296875,
+     "host_record_to_launch_us": 58.546875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -23.84130859375
+    },
+    {
+     "ordinal": 1,
+     "event_us": 86.17600053548813,
+     "predicted_us": 86.5986328125,
+     "error_us": -0.42263227701187134,
+     "backlog_us": -94.62255859375,
+     "host_record_to_launch_us": 53.76953125,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -22.75732421875
+    },
+    {
+     "ordinal": 2,
+     "event_us": 79.6160027384758,
+     "predicted_us": 79.57861328125,
+     "error_us": 0.03738945722579956,
+     "backlog_us": -84.13671875,
+     "host_record_to_launch_us": 48.248046875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.5390625
+    },
+    {
+     "ordinal": 3,
+     "event_us": 81.15199953317642,
+     "predicted_us": 81.02099609375,
+     "error_us": 0.13100343942642212,
+     "backlog_us": -89.39013671875,
+     "host_record_to_launch_us": 50.6298828125,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.71484375
+    },
+    {
+     "ordinal": 4,
+     "event_us": 83.80799740552902,
+     "predicted_us": 83.796875,
+     "error_us": 0.011122405529022217,
+     "backlog_us": -93.15478515625,
+     "host_record_to_launch_us": 52.49560546875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.9853515625
+    },
+    {
+     "ordinal": 5,
+     "event_us": 80.64000308513641,
+     "predicted_us": 80.77001953125,
+     "error_us": -0.13001644611358643,
+     "backlog_us": -85.19580078125,
+     "host_record_to_launch_us": 50.38623046875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.5908203125
+    },
+    {
+     "ordinal": 6,
+     "event_us": 87.48800307512283,
+     "predicted_us": 87.47412109375,
+     "error_us": 0.013881981372833252,
+     "backlog_us": -88.896484375,
+     "host_record_to_launch_us": 54.84033203125,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -22.7080078125
+    },
+    {
+     "ordinal": 7,
+     "event_us": 81.44000172615051,
+     "predicted_us": 81.56298828125,
+     "error_us": -0.1229865550994873,
+     "backlog_us": -84.98291015625,
+     "host_record_to_launch_us": 50.10888671875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.26708984375
+    },
+    {
+     "ordinal": 8,
+     "event_us": 84.19200032949448,
+     "predicted_us": 84.14794921875,
+     "error_us": 0.04405111074447632,
+     "backlog_us": -90.2919921875,
+     "host_record_to_launch_us": 52.0869140625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.89697265625
+    },
+    {
+     "ordinal": 9,
+     "event_us": 82.8159973025322,
+     "predicted_us": 82.88525390625,
+     "error_us": -0.06925660371780396,
+     "backlog_us": -88.0615234375,
+     "host_record_to_launch_us": 50.79150390625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -22.02001953125
+    },
+    {
+     "ordinal": 10,
+     "event_us": 77.85599678754807,
+     "predicted_us": 77.8720703125,
+     "error_us": -0.016073524951934814,
+     "backlog_us": -82.52490234375,
+     "host_record_to_launch_us": 48.6572265625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -19.88623046875
+    },
+    {
+     "ordinal": 11,
+     "event_us": 79.32800054550171,
+     "predicted_us": 79.06494140625,
+     "error_us": 0.263059139251709,
+     "backlog_us": -85.4619140625,
+     "host_record_to_launch_us": 49.01513671875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.65576171875
+    },
+    {
+     "ordinal": 12,
+     "event_us": 86.40000224113464,
+     "predicted_us": 86.40625,
+     "error_us": -0.006247758865356445,
+     "backlog_us": -105.92431640625,
+     "host_record_to_launch_us": 53.12158203125,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -22.85986328125
+    },
+    {
+     "ordinal": 13,
+     "event_us": 80.44800162315369,
+     "predicted_us": 80.5048828125,
+     "error_us": -0.05688118934631348,
+     "backlog_us": -84.99365234375,
+     "host_record_to_launch_us": 49.95068359375,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.85791015625
+    },
+    {
+     "ordinal": 14,
+     "event_us": 80.22399991750717,
+     "predicted_us": 80.27294921875,
+     "error_us": -0.04894930124282837,
+     "backlog_us": -84.27392578125,
+     "host_record_to_launch_us": 48.93994140625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.5390625
+    },
+    {
+     "ordinal": 15,
+     "event_us": 82.24000036716461,
+     "predicted_us": 82.154296875,
+     "error_us": 0.08570349216461182,
+     "backlog_us": -85.85498046875,
+     "host_record_to_launch_us": 50.37890625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.8974609375
+    },
+    {
+     "ordinal": 16,
+     "event_us": 82.40000158548355,
+     "predicted_us": 82.4013671875,
+     "error_us": -0.0013656020164489746,
+     "backlog_us": -86.29638671875,
+     "host_record_to_launch_us": 50.08056640625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -22.07373046875
+    },
+    {
+     "ordinal": 17,
+     "event_us": 78.65600287914276,
+     "predicted_us": 78.7421875,
+     "error_us": -0.08618462085723877,
+     "backlog_us": -82.7998046875,
+     "host_record_to_launch_us": 48.31591796875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.8701171875
+    },
+    {
+     "ordinal": 18,
+     "event_us": 88.41600269079208,
+     "predicted_us": 88.50244140625,
+     "error_us": -0.08643871545791626,
+     "backlog_us": -86.93896484375,
+     "host_record_to_launch_us": 58.0478515625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.68994140625
+    },
+    {
+     "ordinal": 19,
+     "event_us": 79.80799674987793,
+     "predicted_us": 79.41015625,
+     "error_us": 0.3978404998779297,
+     "backlog_us": -84.18310546875,
+     "host_record_to_launch_us": 48.3701171875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.60986328125
+    }
+   ]
+  },
+  {
+   "variant": "group_3-87_2_traced",
+   "samples": 20,
+   "median_abs_error_us": 0.09306272864341736,
+   "max_abs_error_us": 0.43698376417160034,
+   "within_2us": 20,
+   "backlogged_at_start": 0,
+   "event_median_backlogged": null,
+   "event_median_idle": 81.39200136065483,
+   "host_record_to_launch_median_us": 50.466552734375,
+   "previous_names": [
+    "void at::native::elementwise_kernel<128, 2, at::native::gpu_"
+   ],
+   "rows": [
+    {
+     "ordinal": 0,
+     "event_us": 90.52799642086029,
+     "predicted_us": 90.494140625,
+     "error_us": 0.03385579586029053,
+     "backlog_us": -96.94775390625,
+     "host_record_to_launch_us": 55.81787109375,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -24.3701171875
+    },
+    {
+     "ordinal": 1,
+     "event_us": 81.05599880218506,
+     "predicted_us": 80.75390625,
+     "error_us": 0.3020925521850586,
+     "backlog_us": -86.51904296875,
+     "host_record_to_launch_us": 49.47900390625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.32080078125
+    },
+    {
+     "ordinal": 2,
+     "event_us": 82.75199681520462,
+     "predicted_us": 82.76123046875,
+     "error_us": -0.009233653545379639,
+     "backlog_us": -88.42626953125,
+     "host_record_to_launch_us": 51.14404296875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.17236328125
+    },
+    {
+     "ordinal": 3,
+     "event_us": 80.6720033288002,
+     "predicted_us": 80.77587890625,
+     "error_us": -0.10387557744979858,
+     "backlog_us": -85.47021484375,
+     "host_record_to_launch_us": 50.10986328125,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.9990234375
+    },
+    {
+     "ordinal": 4,
+     "event_us": 85.37600189447403,
+     "predicted_us": 85.5087890625,
+     "error_us": -0.13278716802597046,
+     "backlog_us": -92.080078125,
+     "host_record_to_launch_us": 53.19677734375,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -22.22900390625
+    },
+    {
+     "ordinal": 5,
+     "event_us": 82.17599987983704,
+     "predicted_us": 82.09375,
+     "error_us": 0.08224987983703613,
+     "backlog_us": -92.81494140625,
+     "host_record_to_launch_us": 50.583984375,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.69287109375
+    },
+    {
+     "ordinal": 6,
+     "event_us": 79.6160027384758,
+     "predicted_us": 79.60009765625,
+     "error_us": 0.01590508222579956,
+     "backlog_us": -83.923828125,
+     "host_record_to_launch_us": 49.501953125,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -19.94091796875
+    },
+    {
+     "ordinal": 7,
+     "event_us": 83.64800363779068,
+     "predicted_us": 83.8134765625,
+     "error_us": -0.16547292470932007,
+     "backlog_us": -93.8017578125,
+     "host_record_to_launch_us": 51.744140625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -22.03125
+    },
+    {
+     "ordinal": 8,
+     "event_us": 79.9039974808693,
+     "predicted_us": 79.97021484375,
+     "error_us": -0.06621736288070679,
+     "backlog_us": -84.98681640625,
+     "host_record_to_launch_us": 49.40087890625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.861328125
+    },
+    {
+     "ordinal": 9,
+     "event_us": 81.63200318813324,
+     "predicted_us": 81.23193359375,
+     "error_us": 0.40006959438323975,
+     "backlog_us": -87.85400390625,
+     "host_record_to_launch_us": 51.216796875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.54296875
+    },
+    {
+     "ordinal": 10,
+     "event_us": 81.15199953317642,
+     "predicted_us": 81.1240234375,
+     "error_us": 0.02797609567642212,
+     "backlog_us": -83.0595703125,
+     "host_record_to_launch_us": 50.2744140625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.048828125
+    },
+    {
+     "ordinal": 11,
+     "event_us": 82.2720006108284,
+     "predicted_us": 82.708984375,
+     "error_us": -0.43698376417160034,
+     "backlog_us": -87.52685546875,
+     "host_record_to_launch_us": 51.4873046875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.43603515625
+    },
+    {
+     "ordinal": 12,
+     "event_us": 104.12800312042236,
+     "predicted_us": 103.9521484375,
+     "error_us": 0.17585468292236328,
+     "backlog_us": -171.1640625,
+     "host_record_to_launch_us": 63.787109375,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -29.29248046875
+    },
+    {
+     "ordinal": 13,
+     "event_us": 85.15200018882751,
+     "predicted_us": 85.11279296875,
+     "error_us": 0.03920722007751465,
+     "backlog_us": -99.89990234375,
+     "host_record_to_launch_us": 53.47802734375,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -22.00439453125
+    },
+    {
+     "ordinal": 14,
+     "event_us": 81.02399855852127,
+     "predicted_us": 80.97802734375,
+     "error_us": 0.04597121477127075,
+     "backlog_us": -84.37890625,
+     "host_record_to_launch_us": 49.291015625,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.86962890625
+    },
+    {
+     "ordinal": 15,
+     "event_us": 82.68799632787704,
+     "predicted_us": 82.8828125,
+     "error_us": -0.19481617212295532,
+     "backlog_us": -92.4111328125,
+     "host_record_to_launch_us": 51.5546875,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.43798828125
+    },
+    {
+     "ordinal": 16,
+     "event_us": 81.15199953317642,
+     "predicted_us": 81.2099609375,
+     "error_us": -0.05796140432357788,
+     "backlog_us": -98.78076171875,
+     "host_record_to_launch_us": 49.8798828125,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.49609375
+    },
+    {
+     "ordinal": 17,
+     "event_us": 80.92799782752991,
+     "predicted_us": 80.86767578125,
+     "error_us": 0.06032204627990723,
+     "backlog_us": -85.55029296875,
+     "host_record_to_launch_us": 50.34912109375,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -20.8505859375
+    },
+    {
+     "ordinal": 18,
+     "event_us": 79.71200346946716,
+     "predicted_us": 79.86865234375,
+     "error_us": -0.15664887428283691,
+     "backlog_us": -85.0498046875,
+     "host_record_to_launch_us": 48.720703125,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.046875
+    },
+    {
+     "ordinal": 19,
+     "event_us": 80.19199967384338,
+     "predicted_us": 80.609375,
+     "error_us": -0.4173753261566162,
+     "backlog_us": -86.70166015625,
+     "host_record_to_launch_us": 49.4892578125,
+     "previous": "void at::native::elementwise_kernel<128, 2, at::native::gpu_",
+     "kernel_end_vs_end_record_us": -21.615234375
+    }
+   ]
+  }
+ ]
+}

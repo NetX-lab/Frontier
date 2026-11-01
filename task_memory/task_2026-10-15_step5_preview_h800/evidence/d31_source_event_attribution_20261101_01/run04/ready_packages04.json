@@ -1,0 +1,22 @@
+{
+  "packages": [
+    {
+      "run_id": "item2b_source_event_attribution_20261101_04",
+      "stage": "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/stage04",
+      "ops": "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/ops04",
+      "command": [
+        "bash",
+        "/data/ycfeng/tmp/d31_source_event_attribution_20261101_01/stage04/submit_with_env.sh"
+      ],
+      "manifest_sha256": "20f418eec720fb02642aec2ead538fdda6abba9947ac5065effb586782f74297",
+      "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_source_event_attribution_20261101_04",
+      "gpus": 1,
+      "preemptible": false,
+      "charged_group": "step_main",
+      "diagnostic_only": true,
+      "label": "source_event_attribution_diagnostic"
+    }
+  ],
+  "total_gpus": 1,
+  "preemptible": false
+}
