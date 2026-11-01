@@ -1,0 +1,34 @@
+WARNING 15:02:20 model_architectures.py:1404] Experimental model architecture profile selected: step5 (name=stepfun-ai/Step-5-Preview, _model_name=stepfun-ai/Step-5-Preview, model_type=step5, model_arch=generic). Runtime limitations: Step attention timing and complete request execution remain unqualified; PD summary/tail transfer and graph replay remain unqualified; MTP and multimodal execution are unsupported
+{
+ "forward_group": 0,
+ "graph_modes": [
+  "NONE",
+  "NONE",
+  "NONE",
+  "NONE"
+ ],
+ "gathered": 6131,
+ "reconstructed_demands": 224,
+ "reconstruction_errors": 0,
+ "retained_successes": 4,
+ "matched": 3,
+ "unmatched": 1,
+ "unmatched_examples": [
+  {
+   "operator": "moe_gating_linear",
+   "layer_id": 3,
+   "features": {
+    "num_tokens": 6128.0
+   },
+   "ordered_counts": [
+    140,
+    140,
+    140,
+    140
+   ],
+   "gathered_width": 6131,
+   "method": "CUDA_EVENT",
+   "all_dummy": false
+  }
+ ]
+}

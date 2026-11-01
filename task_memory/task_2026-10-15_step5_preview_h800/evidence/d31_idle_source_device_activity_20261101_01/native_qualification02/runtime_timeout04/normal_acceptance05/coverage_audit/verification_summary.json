@@ -1,0 +1,173 @@
+{
+  "python": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "python_version": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+  "rlimit_as_soft": 32212254720,
+  "pytest": {
+    "status": "PASS",
+    "passed": 18,
+    "seconds": 62.1,
+    "command": [
+      "timeout",
+      "180s",
+      "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+      "-B",
+      "-m",
+      "pytest",
+      "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/test_position_coverage_audit.py",
+      "-q",
+      "-p",
+      "no:cacheprovider",
+      "--basetemp",
+      "/data/ycfeng/tmp/codex-implement/982150b4-dd01-46a3-85ee-9d3d39383dd6/pytest-position-coverage07"
+    ]
+  },
+  "checks": [
+    {
+      "label": "fixture_complete_h32",
+      "command": [
+        "timeout",
+        "60s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/position_coverage_audit.py",
+        "--root",
+        "/data/ycfeng/tmp/codex-implement/982150b4-dd01-46a3-85ee-9d3d39383dd6/pytest-position-coverage07/test_complete_and_global_first0",
+        "--case",
+        "h200_32",
+        "--missing-keys",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/missing_key_causes01/missing_key_causes01.json",
+        "--output-dir",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/normal_acceptance05/coverage_audit/fixture_complete_h32"
+      ],
+      "expected_exit": 0,
+      "actual_exit": 0,
+      "status": "PASS",
+      "report_verdict": "PASS",
+      "claim": "Every reconstructed MoE operator/layer demand in every reached group matched successful, identity-consistent support for this case's exercised schedule.",
+      "historical_dispositions": {
+        "not-reached": 24,
+        "reached-success": 5
+      },
+      "groups": 4,
+      "unmatched": 0,
+      "frontier_config_module": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/config/__init__.py"
+    },
+    {
+      "label": "fixture_complete_h64",
+      "command": [
+        "timeout",
+        "60s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/position_coverage_audit.py",
+        "--root",
+        "/data/ycfeng/tmp/codex-implement/982150b4-dd01-46a3-85ee-9d3d39383dd6/pytest-position-coverage07/test_complete_and_global_first1",
+        "--case",
+        "h200_64",
+        "--missing-keys",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/missing_key_causes01/missing_key_causes01.json",
+        "--output-dir",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/normal_acceptance05/coverage_audit/fixture_complete_h64"
+      ],
+      "expected_exit": 0,
+      "actual_exit": 0,
+      "status": "PASS",
+      "report_verdict": "PASS",
+      "claim": "Every reconstructed MoE operator/layer demand in every reached group matched successful, identity-consistent support for this case's exercised schedule.",
+      "historical_dispositions": {
+        "reached-success": 7,
+        "not-reached": 22
+      },
+      "groups": 4,
+      "unmatched": 0,
+      "frontier_config_module": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/config/__init__.py"
+    },
+    {
+      "label": "fixture_missing_h32",
+      "command": [
+        "timeout",
+        "60s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/position_coverage_audit.py",
+        "--root",
+        "/data/ycfeng/tmp/codex-implement/982150b4-dd01-46a3-85ee-9d3d39383dd6/pytest-position-coverage07/test_complete_missing_demand_a0",
+        "--case",
+        "h200_32",
+        "--missing-keys",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/missing_key_causes01/missing_key_causes01.json",
+        "--output-dir",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/normal_acceptance05/coverage_audit/fixture_missing_h32"
+      ],
+      "expected_exit": 1,
+      "actual_exit": 1,
+      "status": "PASS",
+      "report_verdict": "FAIL",
+      "claim": "No coverage claim. Retained prefix and/or audit failures require review.",
+      "historical_dispositions": {
+        "not-reached": 24,
+        "reached-success": 4,
+        "reached-reject": 1
+      },
+      "groups": 4,
+      "unmatched": 16,
+      "frontier_config_module": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/config/__init__.py"
+    },
+    {
+      "label": "retained_h64_final",
+      "expected_exit": 1,
+      "actual_exit": 1,
+      "status": "PASS",
+      "report_verdict": "FAIL",
+      "retained_prefix": {
+        "observed_forward_groups": 1,
+        "successful_position_calls": 8,
+        "successful_operator_calls": 156,
+        "retained_operator_rows": 44,
+        "unique_successful_queries": 43,
+        "retained_rejections": 1,
+        "retained_source_groups": 1,
+        "inputs_by_role": {
+          "PREFILL": 1,
+          "DECODE": 0
+        }
+      },
+      "historical_dispositions": {
+        "reached-reject": 1,
+        "not-reached": 28
+      },
+      "command": [
+        "timeout",
+        "60s",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/position_coverage_audit.py",
+        "--root",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01",
+        "--case",
+        "h200_64",
+        "--missing-keys",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/missing_key_causes01/missing_key_causes01.json",
+        "--output-dir",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/normal_acceptance05/coverage_audit/retained_h64_final"
+      ]
+    }
+  ],
+  "source_sha256": {
+    "position_coverage_support.py": "80e21862584484861943db74d4513955319ebd7d7b765da908ab9526ccb4dd0a",
+    "position_coverage_audit.py": "f0899d6b49a5191b32ec47482c1539e4eeaad62379f3913739aa051a8e365eca",
+    "test_position_coverage_audit.py": "8c569108236b53e2dbd5d18c8542f03b112badfeee82d32141d76f4492886d23"
+  },
+  "scratch_deviation": "Requested /data/ycfeng/tmp/d31_accept05 is read-only; used explicitly writable execution-context scratch. No files were created at the unavailable path.",
+  "new_generation_observer_audited": false,
+  "environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1",
+    "TMPDIR": "/data/ycfeng/tmp/codex-implement/982150b4-dd01-46a3-85ee-9d3d39383dd6"
+  }
+}

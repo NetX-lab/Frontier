@@ -5,6 +5,7 @@
 | Date | Change |
 | --- | --- |
 | 2026-11-01 | Accept H200_64 normal initialization and start its observer once; H200_32 still running. |
+| 2026-11-01 | Accept the coverage audit tool after source review, the regression test rerun and a control against real retained queries. |
 
 Root: `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04`. Source: `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify`, clean `604385e0`, collective-sim `3dac53c5`. Checks adapt `runtime_execution03/acceptance_readiness04.md` to the 143 seeds of this generation.
 
@@ -56,3 +57,18 @@ Inference, sampled on one file: the growth comes from lost object sharing inside
 ## Observer
 
 H200_64 observer started once at 2026-11-01T14:35:33Z through `start_observer05.py`, with unchanged SHA `e57b34fd...64f5`, 7200 s, 30 GiB and single-thread BLAS/OMP. Receipts: `h200_64/observer_start05.json`, `cache_sha_before_observer05.json`; the terminal result will be `observer_terminal05.json`. Not yet terminal. H200_32 normal initialization is still running and not accepted.
+
+## Coverage audit tool review: ACCEPTED
+
+Inspected: all of `position_coverage_audit.py`, `position_coverage_support.py` and `test_position_coverage_audit.py`, plus Codex report `coverage_audit/codex-implement-982150b4-dd01-46a3-85ee-9d3d39383dd6/implementation.md`. Reviewer: lead agent.
+
+| Check | Expected | Actual | Result |
+| --- | --- | --- | --- |
+| Regression tests rerun from the frozen source | All pass, source stays clean | 18 passed in 85.21 s, exit 0, `git status` empty | PASS |
+| Real command parsing | H32 DP 2, TP 8, EP 16; H64 DP 4, TP 8, EP 32 | Same, for both PREFILL and DECODE predictors | PASS |
+| Retained H64 prefix | FAIL with no claim | FAIL; 44 rows, 43 unique successes, 1 rejection, 1 reached-reject, 28 not-reached | PASS |
+| Reconstructed demands against real retained MoE queries | Equal features, ordered counts, width, method, operator and layer | 3 of 4 equal, including the full `moe_grouped_gemm` feature vector; 0 reconstruction errors | PASS with 1 explained difference |
+
+The explained difference is `moe_gating_linear`. The retained row has only `num_tokens` because it came from candidate `77b1cbac`. Commit `b0698bbd` then added `live_routing_token_count` to every source-local query, which is what frozen source `604385e0` and the audit both build. This is a source generation difference, not an audit defect. Script: `coverage_audit/reconstruction_control05.py`; output: `coverage_audit/reconstruction_control05.txt` (exit 1 because of that row).
+
+Limit: the control covers 4 real PREFILL rows of layer 3 only. Layers 88-90, DECODE and later source shapes have no real retained rows, so the terminal audits are their first real test. An unmatched demand there must be diagnosed before it is read as a coverage failure.
