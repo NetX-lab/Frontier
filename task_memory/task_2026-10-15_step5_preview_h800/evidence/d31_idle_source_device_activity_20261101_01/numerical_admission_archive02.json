@@ -1,5 +1,13 @@
 {
   "status": "PASS",
+  "preparation_snapshot_note": {
+    "path_prefix": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_preparation02/",
+    "snapshot_commit": "000b04aa",
+    "state": "UNACCEPTED_PREPARATION_SNAPSHOT",
+    "accepted_as_runtime_preparation": false,
+    "runtime_executed": false,
+    "correction": "The recursive numerical-evidence archive included the active preparation subtree. Preserve these historical snapshots; do not infer preparation acceptance or stage later active writes before completion."
+  },
   "source_head": "94c340d06fc9e533fafefa73e147594f2f3df336",
   "b_author_index_files_verified": 151,
   "selected_file_count": 277,

@@ -1,0 +1,69 @@
+{
+  "status": "PASS",
+  "verified_at_utc": "2026-11-01T10:22:42.028903+00:00",
+  "source": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+  "source_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "clean_source_and_submodule": true,
+  "frozen_manifest_sha256": "01c0473efe7c50451f0d2b9478a5a4425a46518679f8b366f5575fadc7230fd2",
+  "six_input_links": [
+    {
+      "case": "h200_32",
+      "role": "prefill",
+      "method": "CUDA_EVENT",
+      "receipt_sha256": "625eba94e9ffa21e06e18bb7c9358dcda1f15cea996e3b3bd3de8b1b98ac54e4",
+      "target_bytes": 3650362,
+      "large_target_sha": "retained prior verified value; not rescanned"
+    },
+    {
+      "case": "h200_32",
+      "role": "prefill",
+      "method": "KERNEL_ONLY",
+      "receipt_sha256": "16469b9fe9e8735b2ff7a8bd2a7dc432f962847a4fd4f56f09059c0a9323a6c9",
+      "target_bytes": 3625049,
+      "large_target_sha": "retained prior verified value; not rescanned"
+    },
+    {
+      "case": "h200_32",
+      "role": "decode",
+      "method": "KERNEL_ONLY",
+      "receipt_sha256": "7af5f16114af39de3175bc6432679b763b58970a5c7fdcdc86dfcbdd8bf867d8",
+      "target_bytes": 1256095392,
+      "large_target_sha": "retained prior verified value; not rescanned"
+    },
+    {
+      "case": "h200_64",
+      "role": "prefill",
+      "method": "CUDA_EVENT",
+      "receipt_sha256": "5238f69ab183820f3df2961e59447c90e01f410ce23ec8ce80cd456ddf4761bc",
+      "target_bytes": 7300391,
+      "large_target_sha": "retained prior verified value; not rescanned"
+    },
+    {
+      "case": "h200_64",
+      "role": "prefill",
+      "method": "KERNEL_ONLY",
+      "receipt_sha256": "0897549ea2197cf6cf83c6bcadd29e1ad019ff6cf785f4fd1911b85b437952cd",
+      "target_bytes": 7250061,
+      "large_target_sha": "retained prior verified value; not rescanned"
+    },
+    {
+      "case": "h200_64",
+      "role": "decode",
+      "method": "KERNEL_ONLY",
+      "receipt_sha256": "2d10fbb2693d015d1211b92703f9444801a8b038835d22d47f163ba1ace8c094",
+      "target_bytes": 1190444946,
+      "large_target_sha": "retained prior verified value; not rescanned"
+    }
+  ],
+  "frozen_options_and_command_sha": "PASS",
+  "fresh_outputs_absent": true,
+  "mem_available_bytes": 113622814720,
+  "cpu_count": 64,
+  "numerical_admission": {
+    "A": "PRIMARY_ADOPTED_ANALYZER_CONFIRM",
+    "B": "PRIMARY_ADOPTED_ANALYZER_CONFIRM",
+    "limits": "H64 rejected active topk and unmeasured 1/1 preserved"
+  },
+  "runtime_execution": "NOT_STARTED; waiting explicit cold-init execution decision",
+  "frozen_preparation_flags": "original false snapshot preserved; this separate record states subsequent numerical approval"
+}
