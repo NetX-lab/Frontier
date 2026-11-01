@@ -4688,4 +4688,16 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
 - **in-progress:** H200_32 observer started once at 15:07:06Z (supervisor PID 27283 in this session's process namespace).
 - **completed:** Coverage audit tool accepted (commit `6021bb0f`, Codex request `982150b4-dd01-46a3-85ee-9d3d39383dd6`). Review evidence is in the report above: 18 tests rerun, real command parsing correct, and 3 of 4 real retained MoE queries equal to reconstruction, with the fourth explained by `b0698bbd`. Layers 88-90 and DECODE have no real retained rows, so an unmatched demand in the terminal audit must be diagnosed first.
 - **limit:** this Claude Code session is in an isolated process namespace, so the host PID and start-tick exit checks were not run.
-- **pending:** both observer terminals; coverage audit per case; analyzer routing review; clean G/E. G/E results unchanged.
+- **audit command** (per case, from the frozen source, after its observer ends; replace the case and output suffix):
+
+  ```bash
+  ulimit -Sv 31457280
+  env PYTHONPATH=$V PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 WANDB_DISABLED=true VIDUR_DISABLE_WANDB=1 TMPDIR=/data/ycfeng/tmp/d31_accept05 \
+    timeout 600s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B $P/tests/integration/step5_pd/position_coverage_audit.py \
+    --root /data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04 --case h200_32 \
+    --missing-keys $T/evidence/d31_scheduler_geometry_20261101_01/missing_key_causes01/missing_key_causes01.json \
+    --output-dir $A/coverage_audit/h200_32_terminal
+  ```
+
+  `V` is `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify`, `P` is this worktree, `T` is this task directory and `A` is `normal_acceptance05`.
+- **pending:** both observer terminals; coverage audit per case; independent routing review; clean G/E. G/E results unchanged.
