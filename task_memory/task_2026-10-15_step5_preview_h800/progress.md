@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Record the H200_32 observer exit 124 and its terminal audit FAIL; prepare the decision on a complete position-priced run. |
 | 2026-11-01 | Record the H200_64 observer exit 124, its retained prefix, terminal audit FAIL and measured position-pricing rate. |
 | 2026-11-01 | Accept the coverage audit tool and H200_32 normal initialization; start the H200_32 observer once. |
 | 2026-11-01 | Accept H200_64 normal initialization, explain 53 rewritten seed files by content equality, start its observer once; H200_32 running; coverage audit delegated. |
@@ -4706,4 +4707,7 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
 - **completed / H200_64 terminal audit:** FAIL with no coverage claim (`$A/coverage_audit/h200_64_terminal/`). Failed strict checks: external exit, status, runtime and request identity. All 29 historical keys read `not-reached` only because the exports are missing. Cache: 318/318 loads reconcile; 10 known MoE duration rewrites; 20 added ordinary-operator `*_predictions.pkl` tables; no model added or removed.
 - **measured rate:** about 90 position calls/s and about 30 s per H64 forward group, from a 95 s window (`$A/coverage_audit/observer_rate.jsonl`). Inference: about 3,200 decode steps in the old balanced G run implies on the order of 27 hours for a full H64 position-priced run. No single 7200 s run can finish; a new run, cap change or source change needs user approval.
 - **corrections:** my earlier H64 construction estimate (15:52) was wrong, actual about 16:33, because normal initialization excludes Simulator construction. A timeout yields audit FAIL, not UNVERIFIED.
-- **pending:** H200_32 observer terminal (cap ends 17:07:06Z) and its audit; user decision on how to obtain a complete position-priced run; then routing review and clean G/E. G/E results unchanged.
+- **completed / H200_32 observer terminal:** exit 124 at 17:07:06Z. 386/386 cache loads finished at 16:38:35 (91.5 min); the cap ended the run inside the decode MoE metadata scans, before Simulator construction finished. 0 forward groups, no rejection, no recording failure; frozen source still clean.
+- **completed / H200_32 terminal audit:** FAIL with no coverage claim (`$A/coverage_audit/h200_32_terminal/`). Identity checks pass; 386/386 loads reconcile; 24 known MoE duration rewrites and 20 added `*_predictions.pkl` tables; none removed.
+- **finding:** H200_32 construction needs at least about 8,500 s (inference from H200_64 pace), so no 7200 s run of either case can complete. This Claude Code session runs inside `bwrap --die-with-parent`, so a one-to-two-day run should start from a host terminal.
+- **blocked / user decision:** options, costs and recommendation in `$A/position_run_options06.md` (A: frozen-source long run with an interrupt-safe 48 h cap; B: profile, then speed up position pricing). Recommendation: A for both cases plus B step 1 in parallel. Coverage result, routing review and clean G/E wait for a complete run. G/E results unchanged.

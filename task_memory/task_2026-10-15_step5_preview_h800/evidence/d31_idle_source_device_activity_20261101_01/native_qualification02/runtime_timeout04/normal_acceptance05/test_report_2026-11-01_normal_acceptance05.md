@@ -8,6 +8,7 @@
 | 2026-11-01 | Accept H200_32 normal initialization and start its observer once. |
 | 2026-11-01 | Accept the coverage audit tool after source review, the regression test rerun and a control against real retained queries. |
 | 2026-11-01 | Record the H200_64 observer exit 124, its retained prefix, terminal audit FAIL and measured rate. |
+| 2026-11-01 | Record the H200_32 observer exit 124 before Simulator construction finished and its terminal audit FAIL. |
 
 Root: `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04`. Source: `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify`, clean `604385e0`, collective-sim `3dac53c5`. Checks adapt `runtime_execution03/acceptance_readiness04.md` to the 143 seeds of this generation.
 
@@ -93,6 +94,18 @@ Cache: 318 observer loads reconcile with the 318 normal calls. 10 MoE duration f
 Rate: about 90 position calls per second, about 30 s per forward group, measured over only 95 s. Inference, not measured: the old balanced G run reached about 177 s of simulated time, roughly 3,200 decode steps, so a full H64 position-priced run would need on the order of 27 hours after construction. The 7200 s cap could not cover this; the earlier risk note under-estimated it.
 
 Corrections to earlier statements: the H64 construction estimate of 15:52 was wrong (actual about 16:33), because normal initialization ends at model loading and excludes Simulator construction; a timeout gives FAIL, not UNVERIFIED.
+
+### H200_32 observer result: exit 124 before Simulator construction finished
+
+`observer_terminal05.json`: `actual_exit_code=124` at 17:07:06Z, started 15:07:06Z. All 386 cache loads finished at 16:38:35, which equals the normal initialization's 386 calls and took 91.5 minutes against 68 minutes for H200_64. The decode MoE metadata scans began at 16:40:56 and the cap ended the run inside them. `simulator_initialization_complete=false`, 0 forward groups, 0 position calls, no rejection, no recording failure. The observer process and the rate sampler both ended. The frozen source is still clean.
+
+Coverage audit, output `coverage_audit/h200_32_terminal/`: **FAIL, no coverage claim**. Failed strict checks: `external_exit_zero`, `status_complete`, `constructor_complete`, `runtime_complete`, `request_identity_verified`, `position_prices_executed`, `successful_position_calls`. Input errors: the two missing exports. Identity checks pass (start receipt, observer, command, source command, normal state, `position_cyclic`). All 29 historical keys read `not-reached` because nothing ran. Cache: 386/386 loads reconcile; 24 changed files are MoE duration models (8 each of `moe_gating_linear`, `moe_gating_routing_topk`, `moe_grouped_gemm`), the known warm-pair rewrite; 20 added files are `*_predictions.pkl` tables; none removed.
+
+Inference: at H200_64's pace (49 minutes from the last load to the first group), H200_32 construction needs at least about 8,500 s, so no 7200 s run of this case can reach `Simulator.run`.
+
+### Next step needs a decision
+
+Neither observer produced a complete position-priced run, so the coverage result, the routing review and clean G/E stay blocked. The options, costs and recommendation are in `position_run_options06.md`. No run was started, no cap was changed and no observer was restarted.
 
 ## Coverage audit tool review: ACCEPTED
 
