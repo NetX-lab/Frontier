@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | YC launched attempt 06 from a host terminal at 17:38:10Z; both observers running. |
 | 2026-11-01 | YC adopts option A plus B step 1; prepare and check the attempt-06 observer entry, start script, host launcher and audit attempt parameter. |
 | 2026-11-01 | Record the H200_32 observer exit 124 and its terminal audit FAIL; prepare the decision on a complete position-priced run. |
 | 2026-11-01 | Record the H200_64 observer exit 124, its retained prefix, terminal audit FAIL and measured position-pricing rate. |
@@ -4719,6 +4720,6 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
 - **completed / entry:** `observe_runtime02.py`, SHA `894b5cee...5555`; changes only the output directory and stopping. Reason: a timeout SIGTERM skipped `finally` in attempt 05 and lost both exports. Expectation: SIGTERM/SIGINT give state STOPPED with both exports and closed streams. Method: `$A/attempt06/check_observer_stop06.py`, fake Simulator and prices, 12 scenarios. Result: 12/12 PASS (`$A/attempt06/observer_stop_check06.jsonl`).
 - **completed / start and launch:** `$A/start_observer06.py` (`timeout -k 900s 48h`, `runtime02`, `06` receipts) and `$A/launch_observer06.sh` (`setsid nohup`, refuses inside the sandbox and refuses a second start). Guard checked here: exit 1, nothing created.
 - **completed / audit:** `position_coverage_audit.py --attempt 06` reads `runtime02` and the `06` receipts; default stays `05`; STOPPED counts as closed. 19 tests pass from the frozen source (91.87 s), source clean; both attempt-05 reports reproduce exactly.
-- **pending / launch:** YC runs `bash $A/launch_observer06.sh` from a host terminal. Then I monitor `<case>/observer_start06.json`, `<case>/runtime02/state01.json` and `<case>/observer_terminal06.json`; audit each terminal with `--attempt 06`.
+- **in-progress / attempt 06:** YC launched it from a host terminal at 17:38:10Z: h200_64 supervisor/timeout/observer PIDs 1200891/1200931/1200932, h200_32 1200892/1200933/1200934 (host namespace), both with observer SHA `894b5cee`; 48 h cap ends about 2026-11-03T17:38Z. At 17:39:08Z both RUNNING with 80 cache loads. Sampler: `/data/ycfeng/tmp/d31_accept05/observer_rate06.jsonl`. Formerly pending: YC runs `bash $A/launch_observer06.sh` from a host terminal. Then I monitor `<case>/observer_start06.json`, `<case>/runtime02/state01.json` and `<case>/observer_terminal06.json`; audit each terminal with `--attempt 06`.
 - **in-progress / B step 1:** one cProfile run of H200_64, started 17:32:13Z in this sandbox (it ends if this session ends). Root `/data/ycfeng/tmp/d31_profile06/`, entry `profile_position06.py 40`: copy of the 183 accepted cache pickles (SHA-checked at start), fits refused, main-thread cProfile, separate `construction.pstats` and `run.pstats`, stop after 40 forward groups, `timeout -k 300s 6h`, 30 GiB, log `profile06.log`. Limit: `num_training_job_threads=4` worker threads are not profiled.
 

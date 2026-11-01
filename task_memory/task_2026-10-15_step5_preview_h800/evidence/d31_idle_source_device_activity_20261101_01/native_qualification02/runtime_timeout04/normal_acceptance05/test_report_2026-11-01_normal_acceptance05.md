@@ -10,6 +10,7 @@
 | 2026-11-01 | Record the H200_64 observer exit 124, its retained prefix, terminal audit FAIL and measured rate. |
 | 2026-11-01 | Record the H200_32 observer exit 124 before Simulator construction finished and its terminal audit FAIL. |
 | 2026-11-01 | Prepare attempt 06: stoppable observer entry, 48 h start script, host launcher and audit attempt parameter, with their checks. |
+| 2026-11-01 | YC launched attempt 06 from a host terminal; both observers running. |
 
 Root: `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04`. Source: `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify`, clean `604385e0`, collective-sim `3dac53c5`. Checks adapt `runtime_execution03/acceptance_readiness04.md` to the 143 seeds of this generation.
 
@@ -128,6 +129,17 @@ Files:
 | Launcher guard inside this sandbox | refuses, starts nothing | exit 1, no attempt-06 file created | PASS |
 
 Limit: the stop check uses fakes for the Simulator and the prices, so it tests the stop path, not real pricing. The real run is the first test of a stop at 48 h.
+
+### Attempt 06 launch
+
+YC ran `launch_observer06.sh` from a host terminal (`kun-workspace-vgen2`). Start receipts `<case>/observer_start06.json`, both at 17:38:10Z:
+
+| Case | Supervisor PID | Timeout PID | Observer PID | Cached models | Observer SHA |
+| --- | --- | --- | --- | --- | --- |
+| h200_64 | 1200891 | 1200931 | 1200932 | 183 (163 models + 20 prediction tables from attempt 05) | `894b5cee` |
+| h200_32 | 1200892 | 1200933 | 1200934 | 211 (191 + 20) | `894b5cee` |
+
+At 17:39:08Z both `runtime02/state01.json` read RUNNING, configuration parsed, 80 cache loads, no rejection, no recording failure. The 48 h cap ends at about 2026-11-03T17:38Z. Progress is sampled every 5 s into `/data/ycfeng/tmp/d31_accept05/observer_rate06.jsonl` (sampler runs in this sandbox). Host PIDs cannot be checked from this sandbox.
 
 ## Coverage audit tool review: ACCEPTED
 

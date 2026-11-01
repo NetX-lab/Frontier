@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Attempt 06 launched by YC from a host terminal at 17:38:10Z; both observers running; profile running in the sandbox. |
 | 2026-11-01 | YC adopted option A plus B step 1; attempt-06 observer, start script, host launcher and audit option are checked; launch waits for a host terminal. |
 | 2026-11-01 | H200_32 observer ended exit 124 before Simulator construction finished; audit FAIL; decision on a complete position-priced run is with the user. |
 | 2026-11-01 | H200_64 observer ended exit 124 with a 5-group prefix; terminal audit FAIL with no claim; full position-priced run estimated at about 27 h; H200_32 observer still running. |
@@ -34,7 +35,7 @@ The two complete PREFILL packages succeeded: 324 cells, 6480 paired samples and 
 
 **Update 17:15Z:** the H200_32 observer also ended with exit 124 (17:07:06Z), still inside Simulator construction, with 0 forward groups; its audit is FAIL with no claim (`coverage_audit/h200_32_terminal/`). Both observers are terminal and consumed. The next step is the user's decision in `normal_acceptance05/position_run_options06.md`; do not start a run, change a cap or edit source before it.
 
-**Update, attempt 06:** YC adopted option A plus step 1 of option B. The attempt-06 files are checked (report section "Attempt 06"): entry `observe_runtime02.py` (SHA `894b5cee`), `start_observer06.py` (48 h, `runtime02`, `06` receipts), `launch_observer06.sh` and `position_coverage_audit.py --attempt 06`. The launcher must run from a host terminal; it refuses inside this sandbox and refuses a second start. Never start attempt 06 twice: check `<case>/observer_start06.json` first. Early stop of attempt 06 and B steps 2-3 need YC's decision.
+**Update, attempt 06:** YC adopted option A plus step 1 of option B. The attempt-06 files are checked (report section "Attempt 06"): entry `observe_runtime02.py` (SHA `894b5cee`), `start_observer06.py` (48 h, `runtime02`, `06` receipts), `launch_observer06.sh` and `position_coverage_audit.py --attempt 06`. The launcher must run from a host terminal; it refuses inside this sandbox and refuses a second start. **Launched by YC at 17:38:10Z** (h200_64 observer PID 1200932, h200_32 PID 1200934, host namespace); the cap ends about 2026-11-03T17:38Z. Do not launch it again. Never start attempt 06 twice: check `<case>/observer_start06.json` first. Early stop of attempt 06 and B steps 2-3 need YC's decision.
 
 **Both current-cache recoveries started once at 2026-11-01T13:12:14Z.** Root: `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04`. Supervisor/timeout/Python PIDs are H32 `963466/963478/963498` and H64 `963475/963501/963503`. Each copied 143 audited seeds and, at startup, completed 80 actual seeded loads with zero estimator creations/refits. Entry 16/16 and primary checks pass. Keep 7200 s, four workers, single-thread BLAS/OMP and 30 GiB. Source remains clean `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify` at `604385e0`, with collective-sim `3dac53c5`. Original cold exit124 evidence and 258/268 calls at `/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01` remain unchanged. Current startup/provenance/decision records are under `native_qualification02/runtime_timeout04/`. Do not relaunch either original or new command.
 
