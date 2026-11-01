@@ -1,0 +1,30 @@
+--- a/tests/unit/test_step5_moe_device_pricing.py
++++ b/tests/unit/test_step5_moe_device_pricing.py
+@@ -68,7 +68,7 @@
+         parse_device_activity(trace(tmp_path, events), [TOPK], "moe_iteration/")
+ 
+ 
+-@pytest.mark.parametrize("damage", [None, "association", "count", "call"])
++@pytest.mark.parametrize("damage", [None, "association", "count", "call", "missing_copy_launch"])
+ def test_actual_cell_callable_retains_events_and_records_all_paired_samples(tmp_path, damage):
+     # Execute the production method without importing GPU-only MoE dependencies.
+     module = ast.parse(Path("frontier/profiling/moe/moe_wrapper.py").read_text())
+@@ -90,6 +90,9 @@
+         def __exit__(self, *exc):
+             tracing[0] = False
+             events = topk_trace(19 if damage == "association" else 20)
++            if damage == "missing_copy_launch":
++                events = [event for event in events if not (event["cat"] == "cuda_runtime"
++                          and event["args"].get("correlation") == 12)]
+             Path(self.trace_path).write_text(json.dumps({"traceEvents": events}))
+         def get_operation_time_stats(self):
+             return {TOPK.removeprefix("vidur_"): dict(median=.0146, count=20,
+@@ -110,7 +113,7 @@
+             raise RuntimeError("native call failed")
+     prime = lambda: primes.append((store.profile_method, tuple(roots)))
+     if damage:
+-        with pytest.raises((ValueError, RuntimeError), match="paired iteration|kernel counts|native call"):
++        with pytest.raises((ValueError, RuntimeError), match="paired iteration|kernel counts|native call|unassociated device activity"):
+             namespace[method.name](wrapper, run, [TOPK.removeprefix("vidur_")], prime=prime)
+     else:
+         result = namespace[method.name](wrapper, run, [TOPK.removeprefix("vidur_")], prime=prime)

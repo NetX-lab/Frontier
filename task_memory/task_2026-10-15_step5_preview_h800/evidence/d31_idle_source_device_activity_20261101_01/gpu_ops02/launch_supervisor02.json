@@ -1,0 +1,17 @@
+{
+  "started_at_utc": "2026-11-01T09:18:28.591103+00:00",
+  "supervisor_pid": 1490537,
+  "host": "kun-workspace-vgen2",
+  "command": [
+    "bash",
+    "-c",
+    "set -euo pipefail; set +x; source /data/ycfeng/tmp/step5_native_pd_r1/stepmind_env.sh; export TMPDIR=/data/ycfeng/tmp PYTHONDONTWRITEBYTECODE=1 STEPMIND_BACKEND=rjob; exec \"$STEPMIND_PYTHON\" -u -B /data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/launch_packages02.py"
+  ],
+  "stdout": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/launch_supervisor02.log",
+  "stdin": "/dev/null",
+  "detached": true,
+  "total_packages": 2,
+  "total_gpus": 2,
+  "native_timing_verified": false,
+  "admitted": false
+}

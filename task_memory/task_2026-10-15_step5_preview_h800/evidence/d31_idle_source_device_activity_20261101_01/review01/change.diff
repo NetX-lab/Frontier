@@ -1,0 +1,830 @@
+diff --git a/frontier/execution_time_predictor/moe_dataset_training.py b/frontier/execution_time_predictor/moe_dataset_training.py
+index 27ba3363..9a02f6ed 100644
+--- a/frontier/execution_time_predictor/moe_dataset_training.py
++++ b/frontier/execution_time_predictor/moe_dataset_training.py
+@@ -434,8 +434,11 @@ class MoeDatasetTraining:
+                 if rows.groupby(features)[f"time_stats.{target}.kernel_count"].nunique().gt(1).any():
+                     raise ValueError("MoE selected physical key has conflicting measured kernel counts")
+                 from frontier.execution_time_predictor.step5 import step5_operator_training_rows
+-                _, bound_context = step5_operator_training_rows(name, rows,
+-                    dict(operator_facts=facts, input_file=moe_input_file), self._active_measurement_type)[0]
++                rows, bound_context = step5_operator_training_rows(name, rows,
++                    dict(operator_facts=facts, input_file=moe_input_file, cluster_type=str(self._cluster_type)),
++                    self._active_measurement_type)[0]
++                features = list(bound_context["operator_facts"]["feature_columns"])
++                duration_target = f"time_stats.{target}.{bound_context['measurement_identity'].get('duration_statistic', 'median')}"
+                 identity = {**bound_context["measurement_identity"],
+                             "typed_contract": json.dumps(facts["layer_contract"].typed_metadata_identity(), sort_keys=True)}
+                 metadata = self._get_profiling_metadata(rows, moe_input_file)
+@@ -443,7 +446,7 @@ class MoeDatasetTraining:
+                 self._register_profiling_metadata_for_ops([name], replace(metadata, profiling_precision=facts["precision"]), moe_input_file)
+                 self._moe_training_identity = identity
+                 try:
+-                    duration = self._train_model(name, rows, features, f"time_stats.{target}.median")
++                    duration = self._train_model(name, rows, features, duration_target)
+                     count = getattr(duration, "_frontier_kernel_count_model", None)
+                     if count is None:
+                         count = self._train_model(f"{name}_kernel_count", rows, features, f"time_stats.{target}.kernel_count")
+@@ -463,7 +466,7 @@ class MoeDatasetTraining:
+                 count._frontier_operator_name = target
+                 duration._frontier_kernel_count_model = count
+                 for fitted_name, fitted in ((name, duration), (f"{name}_kernel_count", count)):
+-                    fitted._frontier_target_col = f"time_stats.{target}.{'median' if fitted_name == name else 'kernel_count'}"
++                    fitted._frontier_target_col = duration_target if fitted_name == name else f"time_stats.{target}.kernel_count"
+                     self._store_model_in_cache(fitted_name, fitted._frontier_model_hash, fitted)
+                 models[name] = duration
+             return models
+diff --git a/frontier/execution_time_predictor/moe_routing_workload.py b/frontier/execution_time_predictor/moe_routing_workload.py
+index 237fd0a1..beefcd13 100644
+--- a/frontier/execution_time_predictor/moe_routing_workload.py
++++ b/frontier/execution_time_predictor/moe_routing_workload.py
+@@ -221,7 +221,10 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
+         from frontier.operators.families import get_moe_profiling_operators
+         queries = {op.name:moe_source_local_features(op.name,
+                        physical_rows=local.physical_rows, live_rows=local.live_rows)
+-                   if op.ep_agnostic else features for op in get_moe_profiling_operators(context)}
++                    if op.ep_agnostic else features for op in get_moe_profiling_operators(context)}
++        for op in get_moe_profiling_operators(context):
++            if op.ep_agnostic:
++                queries[op.name]["live_routing_token_count"] = local.live_rows
+         retained = self._step5_collective_points()
+         plans = {}
+         phases = {"step5_moe_dispatch":"dispatch","step5_moe_combine":"combine",
+diff --git a/frontier/execution_time_predictor/prediction_family_trainers.py b/frontier/execution_time_predictor/prediction_family_trainers.py
+index 77724596..cd7cf889 100644
+--- a/frontier/execution_time_predictor/prediction_family_trainers.py
++++ b/frontier/execution_time_predictor/prediction_family_trainers.py
+@@ -1659,11 +1659,15 @@ class PredictionFamilyTrainers(KernelCountTraining):
+                 model_name, df, training_context, self._active_measurement_type,
+             )
+         for frame, context in frames:
++            bound_facts = context.get("operator_facts")
+             if operator_facts is not None:
++                feature_cols = list(bound_facts["feature_columns"])
++                statistic = context["measurement_identity"].get("duration_statistic", "median")
++                target_col = f"time_stats.{bound_facts['spec'].profiling_name()}.{statistic}"
+                 from frontier.moe_load_imbalance import moe_prediction_coverage
+                 from frontier.execution_time_predictor.moe_operator_curves import validate_moe_curve_feature_counts
+                 if moe_prediction_coverage(operator_facts["row_metadata"].get("moe_prediction_coverage")).uses_count_domain:
+-                    validate_moe_curve_feature_counts(frame, operator_facts)
++                    validate_moe_curve_feature_counts(frame, bound_facts)
+                 else:
+                     count_target = f"time_stats.{operator_facts['spec'].profiling_name()}.kernel_count"
+                     if frame.groupby(feature_cols)[count_target].nunique().gt(1).any():
+@@ -1699,7 +1703,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
+                         for fitted in (model, count_model):
+                             fitted._frontier_moe_physical_rows = moe_physical_row_receipts(frame)
+                     from frontier.execution_time_predictor.moe_operator_curves import attach_moe_curve_support
+-                    attach_moe_curve_support(model, count_model, frame, operator_facts)
++                    attach_moe_curve_support(model, count_model, frame, bound_facts)
+                     self._store_model_in_cache(model_name, model._frontier_model_hash, model)
+             elif step5_compute is None:
+                 model = self._paired_with_kernel_count_model(
+diff --git a/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py b/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py
+index c521983a..f4893440 100644
+--- a/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py
++++ b/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py
+@@ -180,7 +180,24 @@ class SklearnMoEExecutionTimePredictor(
+                 raise ValueError("Step physical duration/count exact feature keys differ")
+             if key not in exact and not coverage.uses_count_domain:
+                 raise ValueError("Step physical scope requires an exact measured duration/count key, including empty scopes")
+-            if model._frontier_target_col != f"time_stats.{base_name}.median" or count_model._frontier_target_col != f"time_stats.{base_name}.kernel_count":
++            measured = PredictionModelRegistry._measurement_identity(model)
++            statistic = measured.get("duration_statistic", "median")
++            if selected_binding is not None:
++                from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
++                from frontier.operators.families import get_moe_profiling_operators
++                spec = next(op for op in get_moe_profiling_operators(selected_binding["native_context"])
++                            if op.profiling_name() == base_name)
++                required = step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type,
++                                                       spec, features.get("live_routing_token_count"))
++                if required == "device_activity_median" and statistic != "source_pricing_median":
++                    raise ValueError("Step idle source requires declared paired device-activity pricing")
++                if statistic != "median":
++                    if (statistic != "source_pricing_median" or measured.get("source_duration_statistics") != {
++                            "idle": step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type, spec, 0),
++                            "live": step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type, spec, 1)}
++                            or "live_routing_token_count" not in names):
++                        raise ValueError("Step physical source pricing declaration differs from the selected scope")
++            if model._frontier_target_col != f"time_stats.{base_name}.{statistic}" or count_model._frontier_target_col != f"time_stats.{base_name}.kernel_count":
+                 raise ValueError("Step physical duration/count targets differ from the selected scope")
+         if count_model is not None and model._frontier_measurement_identity != count_model._frontier_measurement_identity:
+             raise ValueError("Step duration and kernel-count measurement identities differ")
+@@ -189,6 +206,9 @@ class SklearnMoEExecutionTimePredictor(
+                 raise ValueError("Step GPU-active FFN requires measured kernel_gap.csv coverage")
+             if count_model is None:
+                 raise ValueError(f"Step {model_name} requires actual per-operator kernel-count coverage")
++        prediction_features = features
++        if position_scope and selected_binding is not None and spec.ep_agnostic and "live_routing_token_count" not in names:
++            prediction_features = {name: value for name, value in features.items() if name != "live_routing_token_count"}
+         alias = f"{model_name}:{model._frontier_model_hash}"
+         if empty_kind is not None:
+             alias += f":{empty_kind}"
+@@ -199,7 +219,7 @@ class SklearnMoEExecutionTimePredictor(
+             "_feature_bounds": bounds, "_exact_lookup": exact,
+         }
+         try:
+-            value = super()._get_on_demand_prediction(alias, features)
++            value = super()._get_on_demand_prediction(alias, prediction_features)
+             count = None
+             if count_model is not None:
+                 count_alias = f"{alias}_kernel_count"
+@@ -208,7 +228,7 @@ class SklearnMoEExecutionTimePredictor(
+                     "_feature_names": names, "_feature_bounds": bounds,
+                     "_exact_lookup": count_model._frontier_exact_lookup,
+                 }
+-                count = super()._get_on_demand_prediction(count_alias, features)
++                count = super()._get_on_demand_prediction(count_alias, prediction_features)
+                 if not math.isfinite(count) or count <= 0:
+                     raise ValueError(f"Step {model_name} has invalid measured kernel-count coverage")
+         finally:
+diff --git a/frontier/execution_time_predictor/step5.py b/frontier/execution_time_predictor/step5.py
+index 2be95f0b..995970a9 100644
+--- a/frontier/execution_time_predictor/step5.py
++++ b/frontier/execution_time_predictor/step5.py
+@@ -539,13 +539,16 @@ def step5_operator_training_rows(operator_name, frame, training_context, measure
+         config = training_context.get("step5_generic_compute")
+         if config is not None and selected["quant_signature"].ne(config.get_quant_signature()).any():
+             raise ValueError("Step selected source quantization signature conflicts with the actual model")
++        from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_pricing_rows
++        selected, priced_facts, pricing_identity = step5_moe_pricing_rows(
++            selected, facts, training_context.get("cluster_type"), measurement_type)
+         identity = dict(training_context.get("measurement_identity", {}))
+         from frontier.moe_load_imbalance import (
+             MOE_SOURCE_LOCAL_FEATURES, moe_native_binding_context, moe_prediction_coverage,
+         )
+         if (facts["spec"].name == "moe_gating_linear" and facts["frame_scope"] == "source_local"
+                 and tuple(facts["feature_columns"]) == MOE_SOURCE_LOCAL_FEATURES["moe_gating_linear"]):
+-            feature_columns = list(MOE_SOURCE_LOCAL_FEATURES["moe_gating_linear"])
++            feature_columns = list(priced_facts["feature_columns"])
+             if "feature_columns" in identity and identity["feature_columns"] != feature_columns:
+                 raise ValueError("Step gate training context conflicts with feature_columns")
+             identity["feature_columns"] = feature_columns
+@@ -570,7 +573,8 @@ def step5_operator_training_rows(operator_name, frame, training_context, measure
+             if len(identities) != 1:
+                 raise ValueError("Step selected scope mixes installed source receipts")
+             identity["native_source"] = json.loads(identities[0])
+-        return [(selected, {**training_context, "measurement_identity": identity})]
++        identity.update(pricing_identity)
++        return [(selected, {**training_context, "operator_facts": priced_facts, "measurement_identity": identity})]
+     config = training_context["step5_generic_compute"]
+     stage_boundary = operator_name in STEP5_STAGE_BOUNDARY_NAMES
+     required = {"profiling_precision", "measurement_type", "model_architecture_profile",
+diff --git a/frontier/execution_time_predictor/step5_moe_curves.py b/frontier/execution_time_predictor/step5_moe_curves.py
+index efb90632..6ee4de5e 100644
+--- a/frontier/execution_time_predictor/step5_moe_curves.py
++++ b/frontier/execution_time_predictor/step5_moe_curves.py
+@@ -153,6 +153,8 @@ class Step5MoEOperatorCurves:
+         for op in get_moe_profiling_operators(context):
+             query = moe_source_local_features(op.name, physical_rows=local.physical_rows,
+                 live_rows=local.live_rows) if op.ep_agnostic else features
++            if op.ep_agnostic:
++                query["live_routing_token_count"] = local.live_rows
+             name = (get_moe_gating_prediction_model_name(op.name, requested_context=local.gating_runtime_context)
+                     if op.precision_name() == "moe_gating" else op.name)
+             times[op.name] = self._predict_step5_ffn_operator(name, query,
+diff --git a/frontier/profiling/moe/moe_wrapper.py b/frontier/profiling/moe/moe_wrapper.py
+index fb3d2d5c..eaf3a997 100644
+--- a/frontier/profiling/moe/moe_wrapper.py
++++ b/frontier/profiling/moe/moe_wrapper.py
+@@ -11,6 +11,7 @@ import json
+ from collections.abc import Mapping
+ from typing import List, Optional
+ 
++import numpy as np
+ import torch
+ import torch.nn.functional as F
+ 
+@@ -324,7 +325,7 @@ class MoEWrapper:
+             )
+         return prefix_hidden_states
+ 
+-    def _profile_cell_callable(self, run, operator_names):
++    def _profile_cell_callable(self, run, operator_names, *, prime=None):
+         """Replay the same physical callable for paired duration/kernel counts."""
+         store = self.timer_stats_store
+         original_method = store.profile_method
+@@ -332,12 +333,16 @@ class MoEWrapper:
+             raise ValueError("position cells require CUDA_EVENT or RECORD_FUNCTION")
+         try:
+             for _ in range(WARMUP_STEPS):
++                if prime is not None:
++                    prime()
+                 run()
+             torch.cuda.synchronize()
+             store.clear_stats()
+             if original_method is ProfileMethod.CUDA_EVENT:
+                 for _ in range(ACTIVE_STEPS):
+                     self._evict_l2()
++                    if prime is not None:
++                        prime()
+                     run()
+                 torch.cuda.synchronize()
+                 durations = store.get_stats()
+@@ -345,12 +350,37 @@ class MoEWrapper:
+                 store.profile_method = ProfileMethod.RECORD_FUNCTION
+             tracer = RecordFunctionTracer(self.output_dir)
+             with tracer:
+-                for _ in range(ACTIVE_STEPS):
++                for ordinal in range(ACTIVE_STEPS):
+                     self._evict_l2()
+-                    run()
++                    if prime is not None:
++                        prime()
++                    with torch.profiler.record_function(f"moe_iteration/{ordinal}"):
++                        run()
+             counts = tracer.get_operation_time_stats()
+             if original_method is ProfileMethod.RECORD_FUNCTION:
+                 durations = counts
++            else:
++                from frontier.profiling.step5.device_activity import parse_device_activity
++                annotations = {name: f"vidur_{name}" for name in operator_names}
++                activity = parse_device_activity(tracer.trace_path, annotations.values(), "moe_iteration/")
++                iterations = [f"moe_iteration/{ordinal}" for ordinal in range(ACTIVE_STEPS)]
++                if set(activity["per_iteration"]) != set(iterations):
++                    raise ValueError("MoE device activity requires every paired iteration exactly once")
++                samples = []
++                for ordinal, iteration in enumerate(iterations):
++                    times = {name: activity["per_iteration"][iteration][annotation]
++                             for name, annotation in annotations.items()}
++                    kernels = {name: activity["per_iteration_kernel_counts"][iteration].get(annotation, 0)
++                               for name, annotation in annotations.items()}
++                    if any(kernels[name] != counts[name]["kernel_count"] for name in operator_names):
++                        raise ValueError("MoE device activity differs from paired operator kernel counts")
++                    samples.append(dict(ordinal=ordinal, annotation=iteration,
++                                        operator_times_ms=times, operator_kernel_counts=kernels))
++                self._cell_device_activity_receipt = dict(schema_version="moe.device_activity.v1",
++                    trace_file=os.path.relpath(tracer.trace_path, self.output_dir),
++                    iteration_prefix="moe_iteration/", operator_annotations=annotations, samples=samples,
++                    **{name: activity[name] for name in ("skipped_kernel_count", "skipped_memory_copy_count",
++                                                       "skipped_uncorrelated_activity_count")})
+             result = {}
+             for name in operator_names:
+                 if name not in durations or name not in counts:
+@@ -359,6 +389,13 @@ class MoEWrapper:
+                 if not math.isfinite(median) or median <= 0 or type(kernels) is not int or kernels <= 0:
+                     raise ValueError(f"invalid duration/count pair for physical scope: {name}")
+                 result[name] = {**durations[name], "kernel_count": kernels}
++                if original_method is ProfileMethod.CUDA_EVENT:
++                    if durations[name]["count"] != ACTIVE_STEPS or counts[name]["count"] != ACTIVE_STEPS:
++                        raise ValueError("MoE event/device activity requires equal paired sample counts")
++                    times = [sample["operator_times_ms"][name] for sample in samples]
++                    result[name].update({f"device_activity_{statistic}": value for statistic, value in
++                        dict(min=np.min(times), max=np.max(times), mean=np.mean(times), median=np.median(times),
++                             std=np.std(times), count=len(times)).items()})
+             return result
+         finally:
+             store.profile_method = original_method
+@@ -993,14 +1030,20 @@ class MoEWrapper:
+             frame = frames[selected]
+             self.gating.bind_source_frame(frame, device=hidden[selected].device)
+             timer = CudaTimer("moe_input_quantize") if any(spec.name == "moe_input_quantize" for spec in operators) else None
++            prime = None
++            gating = lambda: self._run_gating_with_runtime_context(hidden[selected], gating_runtime_context=frame.gating_runtime_context)
++            if frame.gating_runtime_context == PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT:
++                prime = lambda: self._run_prefill_hot_gating_prefix(hidden[selected])
++                gating = lambda: self.gating(hidden[selected])
+             def run():
+-                self._run_gating_with_runtime_context(hidden[selected], gating_runtime_context=frame.gating_runtime_context)
++                gating()
+                 if timer is not None:
+                     with timer:
+                         experts.prepare_source(hidden[selected])
+             physical, live = frame.physical_rows, frame.live_rows
+             features = dict(num_tokens=physical, live_routing_token_count=live)
+         else:
++            prime = None
+             from frontier.execution_time_predictor.step5_cost import step5_native_expert_features
+             timer = CudaTimer("moe_grouped_gemm")
+             def run():
+@@ -1016,7 +1059,8 @@ class MoEWrapper:
+                     expert_token_counts=counts, hidden_dim=self.hidden_dim,
+                     expert_hidden_dim=self.expert_hidden_dim, router_topk=self.router_topk))
+             features["expert_token_counts"] = json.dumps(counts)
+-        stats = self._profile_cell_callable(run, [spec.profiling_name() for spec in operators])
++        self._cell_device_activity_receipt = None
++        stats = self._profile_cell_callable(run, [spec.profiling_name() for spec in operators], prime=prime)
+         row = self._build_profile_result(stats, num_tokens=physical, native_context=context)
+         from frontier.profiling.common.runtime_identity import canonical_json
+         from frontier.moe_load_imbalance import moe_native_binding_context
+@@ -1036,6 +1080,9 @@ class MoEWrapper:
+             native_binding=canonical_json(moe_native_binding_context(context)),
+             moe_quantization_mode=self.quantization_mode, moe_gating_linear_backend=self.gating.linear_backend,
+             routing_input=canonical_json(cell.to_json()["routing_input"]))
++        if self._cell_device_activity_receipt is not None:
++            row["device_activity_receipt"] = canonical_json({**self._cell_device_activity_receipt,
++                                                           "cell": cell.to_json()})
+         if cell.routing_input.moe_prediction_coverage is not None:
+             from frontier.moe_load_imbalance import moe_prediction_coverage
+             coverage = moe_prediction_coverage(cell.routing_input.moe_prediction_coverage)
+diff --git a/tests/integration/step5_measured_compute_fixture.py b/tests/integration/step5_measured_compute_fixture.py
+index 517354d0..89c33a35 100644
+--- a/tests/integration/step5_measured_compute_fixture.py
++++ b/tests/integration/step5_measured_compute_fixture.py
+@@ -216,7 +216,7 @@ def position_compute_tables(directory, model, *, device, measurement):
+                     expert_hidden_dim=contracts[specs[0].name]["effective_ffn_width"],
+                     gating_runtime_context=frame.gating_runtime_context,model_architecture_profile="step5",
+                     routing_runtime_path="position_cyclic",typed_operator_contracts=contracts,
+-                    time_stats={op.name:dict(median=value,kernel_count=3) for op in specs},**group.row_metadata())
++                    time_stats={op.name:dict(median=value,device_activity_median=value,kernel_count=3) for op in specs},**group.row_metadata())
+                 cell = MoERoutingProfileCell(routing,scope,source_id,ep_id)
+                 live = frame.live_rows if ep_id is None else source.live_rows
+                 row.update(metadata,device=device,measurement_type=measurement.value,moe_frame_scope=scope,
+diff --git a/tests/integration/test_step5_measured_main.py b/tests/integration/test_step5_measured_main.py
+index ee9e1c7f..ae4630f9 100644
+--- a/tests/integration/test_step5_measured_main.py
++++ b/tests/integration/test_step5_measured_main.py
+@@ -163,8 +163,12 @@ def test_position_source_wrapper_uses_actual_local_widths_and_selected_prepare(t
+     facts = dict(shared=dict(evidence_kind="cpu_fixture"), imports={}, callables={})
+     observed, prepared = [], []
+     def bind(frame, *, device):
++        wrapper.source_frame = frame
+         wrapper.positions, wrapper.mask = source_frame_tensors(frame, device=device)
+-    wrapper.gating = SimpleNamespace(native_facts=facts, linear_backend="cpu_fixture", bind_source_frame=bind)
++    class Gate(SimpleNamespace):
++        def __call__(self, hidden):
++            return gate(hidden, gating_runtime_context=wrapper.source_frame.gating_runtime_context)
++    wrapper.gating = Gate(native_facts=facts, linear_backend="cpu_fixture", bind_source_frame=bind)
+     wrapper._materialize_gating_hidden_states = lambda rows: torch.zeros((rows,4), dtype=torch.bfloat16)
+     def gate(hidden, *, gating_runtime_context):
+         observed.append((hidden.shape[0],gating_runtime_context))
+@@ -172,6 +176,7 @@ def test_position_source_wrapper_uses_actual_local_widths_and_selected_prepare(t
+         ids[wrapper.mask] = -1
+         return torch.ones_like(ids,dtype=torch.float32), ids.to(torch.int32)
+     wrapper._run_gating_with_runtime_context = gate
++    wrapper._run_prefill_hot_gating_prefix = lambda hidden: None
+     def prepare(value):
+         prepared.append(value.shape[0])
+         return value, None
+@@ -191,8 +196,10 @@ def test_position_source_wrapper_uses_actual_local_widths_and_selected_prepare(t
+         def __enter__(self): return self
+         def __exit__(self,*exc): pass
+     monkeypatch.setattr(moe_wrapper,"CudaTimer",Timer)
+-    def profile(run,names):
++    def profile(run,names,*,prime=None):
+         before=len(prepared)
++        if prime is not None:
++            prime()
+         run()
+         assert prepared[before:] == ([16] if quant is not None and not deferred else [])
+         return {name:dict(median=1.,kernel_count=2) for name in names}
+@@ -215,7 +222,7 @@ def test_position_source_wrapper_uses_actual_local_widths_and_selected_prepare(t
+     inclusive = []
+     native.apply_prepared = lambda activation, scales, weights, ids, expert_map, **kw: inclusive.append(
+         (activation.shape[0], ids.shape, kw["in_dtype"]))
+-    wrapper._profile_cell_callable = lambda run, names: (run() or {
++    wrapper._profile_cell_callable = lambda run, names, **kwargs: (run() or {
+         name: dict(median=1.,kernel_count=3) for name in names})
+     gathered = wrapper.profile(routing_cell=MoERoutingProfileCell(cell.routing_input,"dp_gathered",0,0).to_json())
+     assert inclusive == [(17,(17,8),torch.bfloat16)]
+@@ -292,6 +299,7 @@ def test_position_producer_rows_reach_real_automatic_shared_fit_and_cache(tmp_pa
+     predictor = object.__new__(_ConcreteMoEPredictor)
+     predictor._model_config,predictor._replica_config,predictor._moe_input_file = model,replica,str(paths[1])
+     predictor._moe_routing_distribution_type,predictor._active_measurement_type = "position_cyclic",MeasurementType[method]
++    predictor._cluster_type = ClusterType.MONOLITHIC
+     predictor._config,predictor._cache_dir,predictor._kernel_gap_ms = _config(),str(tmp_path/"independent"),None
+     (tmp_path/"independent").mkdir()
+     monkeypatch.setattr(predictor,"to_dict",lambda:{})
+diff --git a/tests/unit/test_moe_grouped_gemm_padded_features.py b/tests/unit/test_moe_grouped_gemm_padded_features.py
+index ee0c16d5..fae69e09 100644
+--- a/tests/unit/test_moe_grouped_gemm_padded_features.py
++++ b/tests/unit/test_moe_grouped_gemm_padded_features.py
+@@ -383,6 +383,7 @@ def test_selected_sources_reach_real_preflights_loader_and_both_trainers_before_
+     independent._model_config, independent._replica_config = model, replica
+     independent._moe_input_file = str(moe)
+     independent._active_measurement_type = MeasurementType.CUDA_EVENT
++    independent._cluster_type = ClusterType.MONOLITHIC
+     for method in ("_get_moe_op_tp_key", "_is_moe_op_ep_agnostic"):
+         monkeypatch.setattr(independent, method, forbidden)
+     from frontier.config.precision_type import PrecisionType
+@@ -429,6 +430,7 @@ def test_selected_source_filter_rejects_unmeasured_or_wrong_physical_rows(damage
+ 
+ def test_independent_selected_actual_fit_cache_binds_native_context(tmp_path, monkeypatch):
+     from frontier.config.model_config import BaseModelConfig
++    from frontier.types import ClusterType
+     from sklearn.ensemble import RandomForestRegressor
+     model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
+     rows, facts = _position_source_rows(model)
+@@ -439,6 +441,7 @@ def test_independent_selected_actual_fit_cache_binds_native_context(tmp_path, mo
+     predictor._model_config, predictor._moe_input_file = model, str(path)
+     predictor._replica_config = SimpleNamespace(model_config=model, moe_tensor_parallel_size=1, moe_expert_parallel_size=16)
+     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
++    predictor._cluster_type = ClusterType.MONOLITHIC
+     predictor._config = SimpleNamespace(no_cache=False, k_fold_cv_splits=2, num_training_job_threads=1)
+     predictor._cache_dir, predictor._kernel_gap_ms = str(tmp_path), None
+     monkeypatch.setattr(predictor, "to_dict", lambda: {})
+diff --git a/tests/unit/test_step5_measured_ffn.py b/tests/unit/test_step5_measured_ffn.py
+index 6442b51d..d794f93b 100644
+--- a/tests/unit/test_step5_measured_ffn.py
++++ b/tests/unit/test_step5_measured_ffn.py
+@@ -26,6 +26,7 @@ def test_position_runtime_requires_actual_empty_physical_exact_pair(model, monke
+     predictor = object.__new__(_ConcreteMoEPredictor)
+     predictor._step5_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
+     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
++    predictor._cluster_type = ClusterType.DECODE
+     predictor._predictions, predictor._step5_ffn_costs = {}, {}
+     native = dict(model_architecture_profile="step5", routing_runtime_path="position_cyclic",
+                   quant_dtype=None, defer_input_quant=False)
+diff --git a/tests/unit/test_step5_moe_curves_runtime.py b/tests/unit/test_step5_moe_curves_runtime.py
+index aabed12f..75b46d46 100644
+--- a/tests/unit/test_step5_moe_curves_runtime.py
++++ b/tests/unit/test_step5_moe_curves_runtime.py
+@@ -90,6 +90,7 @@ def _observations(templates, replica):
+                     sort_keys=True, separators=(',', ':')))
+                 for name in contracts:
+                     row[f'time_stats.{name}.median'] = .05 + (.001 * sum(count) if count is not None else .002 * live)
++                    row[f'time_stats.{name}.device_activity_median'] = row[f'time_stats.{name}.median']
+                     if count is not None and source.live_rows == 0:
+                         row[f'time_stats.{name}.median'] = .09
+                     row[f'time_stats.{name}.kernel_count'] = (7 if any(count) else 2 if source.live_rows == 0 else 1) if count is not None else 3
+@@ -277,7 +278,7 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
+                         operators, _ = predictor._step5_curve_operator_times(_batch(observed), observed)
+                         queries = dict(calls)
+                         local = observed.routing_source.source_lanes[rank // 8]
+-                        assert queries['moe_gating_linear'] == {'num_tokens': 8}
++                        assert queries['moe_gating_linear'] == {'num_tokens': 8, 'live_routing_token_count': local.live_rows}
+                         assert queries['moe_gating_routing_topk'] == {
+                             'num_tokens': 8, 'live_routing_token_count': local.live_rows}
+                         if layer == 3:
+@@ -289,7 +290,7 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
+                     with pytest.raises(ValueError, match='exact physical/live'):
+                         predictor._step5_curve_operator_times(_batch(unsupported), unsupported)
+                     assert calls[:2] == [
+-                        ('moe_gating_linear', {'num_tokens': 8}),
++                        ('moe_gating_linear', {'num_tokens': 8, 'live_routing_token_count': 3}),
+                         ('moe_gating_routing_topk', {'num_tokens': 8, 'live_routing_token_count': 3})]
+                     source = _source(replica.attn_dp, (6160,)*4)
+                     lanes = list(source.source_lanes)
+@@ -301,7 +302,7 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
+                     calls.clear()
+                     with pytest.raises(ValueError, match='exact physical/live'):
+                         predictor._step5_curve_operator_times(physical_batch, unsupported)
+-                    assert calls == [('moe_gating_linear', {'num_tokens': 7})]
++                    assert calls == [('moe_gating_linear', {'num_tokens': 7, 'live_routing_token_count': 4})]
+         for positions, rank in (((), 0), ((6160,)*4, replica.moe_expert_parallel_size-1)):
+             empty, empty_batch = _scheduled_lane(predictor, replica, role, positions, rank=rank)
+             result = predictor.predict_moe_layer_time(empty_batch, 3, role, lane_workload=empty)
+diff --git a/tests/unit/test_step5_moe_profiling.py b/tests/unit/test_step5_moe_profiling.py
+index c1bb432e..1d57ac93 100644
+--- a/tests/unit/test_step5_moe_profiling.py
++++ b/tests/unit/test_step5_moe_profiling.py
+@@ -551,11 +551,12 @@ def test_real_device_timer_annotations_parser_replay_and_event_preservation(tmp_
+         events = []
+         for index, annotation in enumerate(annotations):
+             name = annotation.name
+-            events.append(dict(cat="user_annotation", name=name, ts=100*index, dur=80))
++            events.append(dict(cat="user_annotation", name=f"moe_iteration/{index}", ts=100*index-1, dur=90, pid=1, tid=2))
++            events.append(dict(cat="user_annotation", name=name, ts=100*index, dur=80, pid=1, tid=2))
+             for kernel in range(3):
+                 correlation = 10*index + kernel
+                 events.append(dict(cat="cuda_runtime", name="cudaLaunchKernel", ts=100*index+2+kernel, dur=1,
+-                                   args={"correlation": correlation}))
++                                   pid=1, tid=2, args={"correlation": correlation}))
+                 if failure != "parser":
+                     events.append(dict(cat="kernel", name="cpu_transport_only", dur=100,
+                                        args={"correlation": correlation}))
+@@ -584,6 +585,9 @@ def test_real_device_timer_annotations_parser_replay_and_event_preservation(tmp_
+             assert row["median"] == (pytest.approx(.3) if record_function else 2.5)
+             assert row["count"] == ACTIVE_STEPS
+             assert row["std"] == pytest.approx(0, abs=1e-15) and row["kernel_count"] == 3
++            if not record_function:
++                assert row["device_activity_median"] == pytest.approx(.3)
++                assert row["device_activity_count"] == ACTIVE_STEPS
+         traced_steps = 1 if failure == "call" else ACTIVE_STEPS
+         assert captured == ["vidur_moe_grouped_gemm"] * traced_steps
+         event_steps = 0 if record_function else ACTIVE_STEPS
+@@ -639,7 +643,7 @@ def test_position_row_preserves_full_point_diagnostics_outside_stable_context(in
+     wrapper._materialize_gating_hidden_states=lambda rows:torch.zeros(rows,4,dtype=torch.bfloat16)
+     wrapper._run_gating_with_runtime_context=lambda x,**kw:(torch.zeros(len(x),8),torch.zeros(len(x),8,dtype=torch.int32))
+     wrapper._build_local_expert_map=lambda device,ep_rank:None
+-    wrapper._profile_cell_callable=lambda run,names:{name:dict(median=1.,kernel_count=3) for name in names}
++    wrapper._profile_cell_callable=lambda run,names,**kwargs:{name:dict(median=1.,kernel_count=3) for name in names}
+     wrapper._build_profile_result=lambda stats,**kwargs:dict(time_stats=stats)
+     cell=MoERoutingProfileCell(MoERoutingProfileInput("point",(MoESourceFrame(0,(16,),(6128,),16,"standalone_legacy"),
+         MoESourceFrame(1,(),(),1,"standalone_legacy")),17,coverage),"source_local",1)
+diff --git a/frontier/execution_time_predictor/step5_moe_pricing.py b/frontier/execution_time_predictor/step5_moe_pricing.py
+new file mode 100644
+index 00000000..e606a9b7
+--- /dev/null
++++ b/frontier/execution_time_predictor/step5_moe_pricing.py
+@@ -0,0 +1,38 @@
++"""Select source-local Step MoE prices without changing measurement families."""
++
++import math
++from numbers import Real
++
++from frontier.types import ClusterType, MeasurementType
++
++
++def step5_moe_duration_statistic(cluster_type, measurement_type, spec, live_rows):
++    """Idle PREFILL event scopes price their paired device activity, including copies."""
++    return ("device_activity_median" if str(cluster_type) == str(ClusterType.PREFILL)
++        and measurement_type is MeasurementType.CUDA_EVENT and spec.ep_agnostic
++        and live_rows == 0 else "median")
++
++
++def step5_moe_pricing_rows(frame, facts, cluster_type, measurement_type):
++    """Materialize one declared fit target while retaining the raw event statistics."""
++    spec = facts["spec"]
++    statistics = frame.live_routing_token_count.map(lambda live:
++        step5_moe_duration_statistic(cluster_type, measurement_type, spec, live))
++    if statistics.eq("median").all():
++        return frame, facts, {}
++    selected = frame.copy()
++    target = f"time_stats.{spec.profiling_name()}.source_pricing_median"
++    for statistic in statistics.unique():
++        column = f"time_stats.{spec.profiling_name()}.{statistic}"
++        rows = statistics.eq(statistic)
++        values = selected.loc[rows, column] if column in selected else ()
++        if len(values) != int(rows.sum()) or not all(isinstance(value, Real)
++                and not isinstance(value, bool) and math.isfinite(value) and value > 0
++                for value in values):
++            raise ValueError(f"Step source pricing requires positive finite paired coverage: {column}")
++        selected.loc[rows, target] = values
++    features = tuple(dict.fromkeys((*facts["feature_columns"], "live_routing_token_count")))
++    identity = dict(duration_statistic="source_pricing_median",
++        source_duration_statistics={"idle": "device_activity_median", "live": "median"},
++        feature_columns=list(features))
++    return selected, {**facts, "feature_columns": features}, identity
+diff --git a/tests/unit/test_step5_moe_device_pricing.py b/tests/unit/test_step5_moe_device_pricing.py
+new file mode 100644
+index 00000000..f7db2b64
+--- /dev/null
++++ b/tests/unit/test_step5_moe_device_pricing.py
+@@ -0,0 +1,276 @@
++"""Paired device-activity pricing on synthetic CPU observations, never GPU admission."""
++
++import ast
++import json
++import math
++from pathlib import Path
++from types import SimpleNamespace
++
++import numpy as np
++import pandas as pd
++import pytest
++
++from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts
++from frontier.execution_time_predictor.step5 import step5_operator_training_rows
++from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
++from frontier.operators.families import get_moe_profiling_operators
++from frontier.profiling.step5.device_activity import parse_device_activity
++from frontier.profiling.utils import ProfileMethod
++from frontier.scheduler.utils.expert_parallel import EPWavePhaseTimes, calculate_ep_wave_timing
++from frontier.types import ClusterType, MeasurementType
++from tests.unit.test_moe_prediction_coverage import curve_rows
++from tests.unit.test_step5_device_activity import annotation, launch, activity, trace
++from tests.unit.test_step5_gating_physical_features import _context
++from tests.unit.test_step5_measured_ffn import _config
++from tests.unit.test_step5_measured_training import _manager
++from tests.unit.test_step5_moe_curves_runtime import _observations
++
++
++TOPK = "vidur_moe_gating_routing_topk"
++
++
++def topk_trace(samples=20):
++    events = [launch(-1, -20), activity(-1, 1000, name="profiler_prime")]
++    for ordinal in range(samples):
++        start = ordinal * 200
++        events += [launch(-ordinal-2, start-10), activity(-ordinal-2, 240, name="l2_eviction"),
++                   annotation(f"moe_iteration/{ordinal}", start, 150), annotation(TOPK, start+10, 100)]
++        for index in range(14):
++            correlation = ordinal * 100 + index
++            cpu = launch(correlation, start+20+index*3)
++            copy = index >= 12
++            if copy:
++                cpu["name"] = "cudaMemcpyAsync"
++            events += [cpu, activity(correlation, .8 if copy else 14.6/12,
++                category="gpu_memcpy" if copy else "kernel", name="Memcpy DtoD" if copy else "topk")]
++    return events
++
++
++def test_twenty_topk_samples_include_copies_and_exclude_l2_and_priming(tmp_path):
++    result = parse_device_activity(trace(tmp_path, topk_trace()), [TOPK], "moe_iteration/")
++    assert len(result["per_iteration"]) == 20
++    for ordinal in range(20):
++        root = f"moe_iteration/{ordinal}"
++        assert result["per_iteration"][root][TOPK] == pytest.approx(.0162)
++        assert result["per_iteration_kernel_counts"][root][TOPK] == 12
++    assert result["kernel_count"] == 240 and result["memory_copy_count"] == 40
++    assert result["skipped_kernel_count"] == 21
++
++
++@pytest.mark.parametrize("damage", ["missing", "duplicate"])
++def test_topk_correlation_gaps_and_conflicting_iteration_association_fail(tmp_path, damage):
++    events = topk_trace(2)
++    if damage == "missing":
++        next(e for e in events if e["cat"] == "cuda_runtime" and e["args"]["correlation"] == 0)["args"] = {}
++    else:
++        next(e for e in events if e["cat"] == "cuda_runtime" and e["args"]["correlation"] == 100)["args"]["correlation"] = 0
++    with pytest.raises(ValueError, match="no matching correlation|conflicting iteration"):
++        parse_device_activity(trace(tmp_path, events), [TOPK], "moe_iteration/")
++
++
++@pytest.mark.parametrize("damage", [None, "association", "count", "call"])
++def test_actual_cell_callable_retains_events_and_records_all_paired_samples(tmp_path, damage):
++    # Execute the production method without importing GPU-only MoE dependencies.
++    module = ast.parse(Path("frontier/profiling/moe/moe_wrapper.py").read_text())
++    cls = next(node for node in module.body if isinstance(node, ast.ClassDef) and node.name == "MoEWrapper")
++    method = next(node for node in cls.body if isinstance(node, ast.FunctionDef) and node.name == "_profile_cell_callable")
++    roots, calls, evictions, primes = [], [], [], []
++    tracing = [False]
++    class Root:
++        def __init__(self, name): self.name = name
++        def __enter__(self): roots.append(self.name)
++        def __exit__(self, *exc): roots.pop()
++    class Tracer:
++        trace_path = str(tmp_path / "paired.json")
++        def __init__(self, output): pass
++        def __enter__(self):
++            assert not roots
++            tracing[0] = True
++            return self
++        def __exit__(self, *exc):
++            tracing[0] = False
++            events = topk_trace(19 if damage == "association" else 20)
++            Path(self.trace_path).write_text(json.dumps({"traceEvents": events}))
++        def get_operation_time_stats(self):
++            return {TOPK.removeprefix("vidur_"): dict(median=.0146, count=20,
++                                                      kernel_count=11 if damage == "count" else 12)}
++    event_stats = dict(min=.1, max=.4, mean=.25, median=.2, std=.1, count=20)
++    store = SimpleNamespace(profile_method=ProfileMethod.CUDA_EVENT,
++        clear_stats=lambda: None, get_stats=lambda: {TOPK.removeprefix("vidur_"): event_stats.copy()})
++    wrapper = SimpleNamespace(timer_stats_store=store, output_dir=str(tmp_path),
++        _evict_l2=lambda: evictions.append(tuple(roots)))
++    torch = SimpleNamespace(cuda=SimpleNamespace(synchronize=lambda: None),
++                            profiler=SimpleNamespace(record_function=Root))
++    namespace = dict(torch=torch, RecordFunctionTracer=Tracer, ProfileMethod=ProfileMethod,
++        np=np, math=math, os=__import__("os"), ACTIVE_STEPS=20, WARMUP_STEPS=2)
++    exec(compile(ast.Module(body=[method], type_ignores=[]), "moe_wrapper.py", "exec"), namespace)
++    def run():
++        calls.append((store.profile_method, tuple(roots)))
++        if damage == "call" and tracing[0]:
++            raise RuntimeError("native call failed")
++    prime = lambda: primes.append((store.profile_method, tuple(roots)))
++    if damage:
++        with pytest.raises((ValueError, RuntimeError), match="paired iteration|kernel counts|native call"):
++            namespace[method.name](wrapper, run, [TOPK.removeprefix("vidur_")], prime=prime)
++    else:
++        result = namespace[method.name](wrapper, run, [TOPK.removeprefix("vidur_")], prime=prime)
++        stats = result[TOPK.removeprefix("vidur_")]
++        assert {name: stats[name] for name in event_stats} == event_stats
++        assert stats["device_activity_median"] == pytest.approx(.0162)
++        assert stats["device_activity_count"] == 20 and stats["kernel_count"] == 12
++        receipt = wrapper._cell_device_activity_receipt
++        assert receipt["trace_file"] == "paired.json"
++        assert [s["ordinal"] for s in receipt["samples"]] == list(range(20))
++        assert [call[1] for call in calls[-20:]] == [(f"moe_iteration/{i}",) for i in range(20)]
++    assert all(not root for root in evictions) and not roots and not tracing[0]
++    assert all(not root for _, root in primes) and len(primes) == len(calls)
++    assert store.profile_method is ProfileMethod.CUDA_EVENT
++
++
++@pytest.mark.parametrize("role,method,source,live,statistic", [
++    (ClusterType.PREFILL, MeasurementType.CUDA_EVENT, True, 0, "device_activity_median"),
++    (ClusterType.DECODE, MeasurementType.CUDA_EVENT, True, 0, "median"),
++    (ClusterType.PREFILL, MeasurementType.KERNEL_ONLY, True, 0, "median"),
++    (ClusterType.PREFILL, MeasurementType.CUDA_EVENT, False, 0, "median"),
++    (ClusterType.PREFILL, MeasurementType.CUDA_EVENT, True, 1, "median"),
++])
++def test_pricing_rule_is_source_role_family_and_live_specific(role, method, source, live, statistic):
++    spec = next(op for op in get_moe_profiling_operators() if op.ep_agnostic == source)
++    assert step5_moe_duration_statistic(role, method, spec, live) == statistic
++
++
++def priced_observations(curve_rows):
++    replica, _, templates, _ = curve_rows
++    frame = _observations(templates, replica)
++    frame["measurement_type"] = MeasurementType.CUDA_EVENT.value
++    for name in ("moe_gating_linear", "moe_gating_routing_topk", "moe_input_quantize"):
++        frame[f"time_stats.{name}.device_activity_median"] = .007
++    return replica, frame
++
++
++@pytest.mark.parametrize("damage", ["absent", "nan", "zero", "negative"])
++def test_idle_source_missing_device_target_fails_before_fit(curve_rows, tmp_path, monkeypatch, damage):
++    replica, frame = priced_observations(curve_rows)
++    facts = position_moe_operator_facts(frame, replica)[0]["moe_gating_linear"]
++    column = "time_stats.moe_gating_linear.device_activity_median"
++    if damage == "absent":
++        frame = frame.drop(columns=[column])
++    else:
++        frame.loc[frame.live_routing_token_count.eq(0), column] = {"nan": np.nan, "zero": 0., "negative": -1.}[damage]
++    manager = _manager(tmp_path / "cache", MeasurementType.CUDA_EVENT)
++    monkeypatch.setattr(manager, "_create_estimator_and_params", lambda *_: pytest.fail("invalid price reached fitting"))
++    with pytest.raises(ValueError, match="positive finite paired coverage.*device_activity_median"):
++        manager._train_single_model(model_name=facts["model_name"], df=frame,
++            feature_cols=list(facts["feature_columns"]), target_col="time_stats.moe_gating_linear.median",
++            execution_time_predictor_config=_config(), layer_contract=facts["layer_contract"],
++            training_context={**_context(facts), "cluster_type": str(ClusterType.PREFILL)})
++
++
++def test_mixed_active_idle_targets_exact_keys_and_cold_warm_cache_contract(curve_rows, tmp_path, monkeypatch):
++    replica, frame = priced_observations(curve_rows)
++    before = frame.copy(deep=True)
++    facts = position_moe_operator_facts(frame, replica)[0]["moe_gating_linear"]
++    context = {**_context(facts), "cluster_type": str(ClusterType.PREFILL)}
++    selected, bound = step5_operator_training_rows(facts["model_name"], frame, context, MeasurementType.CUDA_EVENT)[0]
++    assert bound["measurement_identity"]["duration_statistic"] == "source_pricing_median"
++    assert bound["operator_facts"]["feature_columns"] == ("num_tokens", "live_routing_token_count")
++    def train(manager, ctx):
++        return manager._train_single_model(model_name=facts["model_name"], df=frame,
++            feature_cols=list(facts["feature_columns"]), target_col="time_stats.moe_gating_linear.median",
++            execution_time_predictor_config=_config(), layer_contract=facts["layer_contract"], training_context=ctx)
++    cache = tmp_path / "cache"
++    old = train(_manager(cache, MeasurementType.CUDA_EVENT), _context(facts))
++    cold = train(_manager(cache, MeasurementType.CUDA_EVENT), context)
++    warm_manager = _manager(cache, MeasurementType.CUDA_EVENT)
++    monkeypatch.setattr(warm_manager, "_create_estimator_and_params", lambda *_: pytest.fail("warm price refitted"))
++    warm = train(warm_manager, context)
++    assert cold._frontier_model_hash != old._frontier_model_hash
++    assert warm._frontier_model_hash == cold._frontier_model_hash
++    assert cold._frontier_target_col == "time_stats.moe_gating_linear.source_pricing_median"
++    for _, row in selected.iterrows():
++        key = (float(row.num_tokens), float(row.live_routing_token_count))
++        expected = row["time_stats.moe_gating_linear.median"] if row.live_routing_token_count else .007
++        assert cold._frontier_exact_lookup[key] == pytest.approx(expected)
++        assert cold._frontier_kernel_count_model._frontier_exact_lookup[key] == 3.
++    assert cold._frontier_measurement_identity == cold._frontier_kernel_count_model._frontier_measurement_identity
++    assert cold._frontier_exact_lookup == warm._frontier_exact_lookup
++    pd.testing.assert_frame_equal(frame, before)
++
++
++def test_independent_trainer_uses_same_source_target_and_declared_features(curve_rows, tmp_path, monkeypatch):
++    from sklearn.ensemble import RandomForestRegressor
++    from tests.unit.test_moe_grouped_gemm_padded_features import _ConcreteMoEPredictor, _position_source_rows
++    replica = curve_rows[0]
++    frame, facts = _position_source_rows(replica.model_config)
++    for name in facts:
++        frame[f"time_stats.{facts[name]['spec'].profiling_name()}.device_activity_median"] = .007
++    frame["model_arch"] = replica.model_config.model_arch
++    path = tmp_path / "moe.csv"
++    frame.to_csv(path, index=False)
++    predictor = object.__new__(_ConcreteMoEPredictor)
++    predictor._model_config, predictor._replica_config = replica.model_config, replica
++    predictor._moe_input_file, predictor._cache_dir = str(path), str(tmp_path)
++    predictor._cluster_type, predictor._active_measurement_type = ClusterType.PREFILL, MeasurementType.CUDA_EVENT
++    predictor._config = SimpleNamespace(no_cache=False, k_fold_cv_splits=2, num_training_job_threads=1)
++    predictor._kernel_gap_ms = None
++    monkeypatch.setattr(predictor, "to_dict", lambda: {})
++    monkeypatch.setattr(predictor, "_get_estimator", lambda: RandomForestRegressor(n_estimators=2, random_state=0))
++    monkeypatch.setattr(predictor, "_get_grid_search_params", lambda: {})
++    model = predictor._train_moe_models(operator_facts=facts)["moe_gating_linear"]
++    assert model._frontier_target_col == "time_stats.moe_gating_linear.source_pricing_median"
++    assert tuple(model._frontier_feature_names) == ("num_tokens", "live_routing_token_count")
++    for key, value in model._frontier_exact_lookup.items():
++        if key[1] == 0:
++            assert value == pytest.approx(.007)
++            assert model._frontier_kernel_count_model._frontier_exact_lookup[key] == 3.
++    assert model._frontier_measurement_identity == model._frontier_kernel_count_model._frontier_measurement_identity
++
++
++@pytest.mark.parametrize("damage", [None, "old_target", "wrong_target", "wrong_policy"])
++def test_actual_predictor_validates_declared_source_target_and_rejects_old_idle_prices(monkeypatch, damage):
++    from frontier.config import PrecisionType
++    from tests.unit.test_moe_grouped_gemm_padded_features import _ConcreteMoEPredictor
++    predictor = object.__new__(_ConcreteMoEPredictor)
++    predictor._cluster_type, predictor._active_measurement_type = ClusterType.PREFILL, MeasurementType.CUDA_EVENT
++    predictor._step5_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
++    predictor._predictions, predictor._step5_ffn_costs = {}, {}
++    native = dict(model_architecture_profile="step5", routing_runtime_path="position_cyclic",
++                  quant_dtype=None, defer_input_quant=False)
++    identity = dict(evidence_kind="cpu_fixture", native_context=json.dumps(native),
++        duration_statistic="source_pricing_median",
++        source_duration_statistics={"idle": "device_activity_median", "live": "median"})
++    if damage == "old_target":
++        identity.pop("duration_statistic")
++        identity.pop("source_duration_statistics")
++    if damage == "wrong_policy":
++        identity["source_duration_statistics"]["idle"] = "median"
++    count = SimpleNamespace(_frontier_feature_names=["num_tokens", "live_routing_token_count"],
++        _frontier_exact_lookup={(1., 0.): 12., (1., 1.): 12.}, _frontier_model_hash="CPU_COUNT",
++        _frontier_target_col="time_stats.moe_gating_routing_topk.kernel_count",
++        _frontier_measurement_identity=json.dumps(identity))
++    model = SimpleNamespace(_frontier_feature_names=count._frontier_feature_names,
++        _frontier_exact_lookup={(1., 0.): .0162, (1., 1.): .2}, _frontier_kernel_count_model=count,
++        _frontier_model_hash="CPU_PRICE", _frontier_measurement_identity=count._frontier_measurement_identity,
++        _frontier_target_col="time_stats.moe_gating_routing_topk." + (
++            "median" if damage in ("old_target", "wrong_target") else "source_pricing_median"))
++    monkeypatch.setattr(predictor, "_step5_ffn_model", lambda *args, **kw: (model, PrecisionType.FP32))
++    query = dict(num_tokens=1, live_routing_token_count=0)
++    if damage:
++        with pytest.raises(ValueError, match="declared paired device|targets differ|pricing declaration"):
++            predictor._predict_step5_ffn_operator("moe_gating_routing_topk", query, context=native)
++    else:
++        assert predictor._predict_step5_ffn_operator("moe_gating_routing_topk", query, context=native) == .0162
++        assert predictor._predict_step5_ffn_operator("moe_gating_routing_topk",
++            dict(num_tokens=1, live_routing_token_count=1), context=native) == .2
++        assert predictor._step5_ffn_costs["moe_gating_routing_topk"]["kernel_count"] == 12
++
++
++@pytest.mark.parametrize("active,idle,maximum", [(.600, .021, .600), (.010, .021, .021)])
++def test_actual_dispatch_barrier_uses_lane_max_without_an_idle_special_case(active, idle, maximum):
++    phases = EPWavePhaseTimes((active, idle), (active, idle), (.03, .03), (.04, .04), (.02, .02), (.05, .05))
++    barriers = []
++    timing = calculate_ep_wave_timing(start_time_s=1., phases=phases,
++        barrier_logger=lambda **record: barriers.append(record), wave_logger=lambda **record: None,
++        cluster_type=ClusterType.PREFILL, batch_id=1, layer_id=3, participant_ep_ids=(0, 8), trace_identity=None)
++    assert barriers[0]["max_lane_time_ms"] == maximum
++    assert timing.dispatch_barrier_time_ms == pytest.approx(maximum + .03)

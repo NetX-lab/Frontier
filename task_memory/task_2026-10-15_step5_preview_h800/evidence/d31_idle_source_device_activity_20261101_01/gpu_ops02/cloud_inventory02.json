@@ -1,0 +1,1364 @@
+[
+  {
+    "case": "h200_32",
+    "remote_root": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_device_activity_20261101_02",
+    "cloud_root": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_device_activity_20261101_02",
+    "files": [
+      {
+        "path": "heldout_cuda_event_worker.log",
+        "bytes": 189498
+      },
+      {
+        "path": "train_cuda_event_worker.log",
+        "bytes": 181366
+      },
+      {
+        "path": "heldout/moe/compute/h200/moe_config.yaml",
+        "bytes": 993
+      },
+      {
+        "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+        "bytes": 38151960
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_03146b04.json",
+        "bytes": 563032
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_04cd2854.json",
+        "bytes": 563055
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_08e0d06c.json",
+        "bytes": 893780
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_0ab04afa.json",
+        "bytes": 893059
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_0e455be1.json",
+        "bytes": 561796
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_0ff82b90.json",
+        "bytes": 893793
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_113f0cb8.json",
+        "bytes": 562989
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_11f78535.json",
+        "bytes": 893772
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_14c24932.json",
+        "bytes": 563072
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_1629fa7e.json",
+        "bytes": 561826
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_19bb066a.json",
+        "bytes": 563052
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_1c985f78.json",
+        "bytes": 998380
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_1c9ddfe8.json",
+        "bytes": 562988
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_1e9c2bc1.json",
+        "bytes": 890570
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_1ff3d0e3.json",
+        "bytes": 893792
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_207d2cb0.json",
+        "bytes": 996340
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_22976d86.json",
+        "bytes": 893792
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_249d8dc9.json",
+        "bytes": 561857
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_31bf422a.json",
+        "bytes": 563022
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_358359bb.json",
+        "bytes": 1099798
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_38fb04ea.json",
+        "bytes": 563040
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_3a8a3ec8.json",
+        "bytes": 893781
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_42357d2f.json",
+        "bytes": 891651
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_445df5a4.json",
+        "bytes": 563040
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_4604ee55.json",
+        "bytes": 893771
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_4a511e91.json",
+        "bytes": 561857
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_4b547493.json",
+        "bytes": 892638
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_501ac725.json",
+        "bytes": 561823
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_53826e72.json",
+        "bytes": 1046820
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_6223da77.json",
+        "bytes": 893758
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_66c66166.json",
+        "bytes": 893759
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_6a099fac.json",
+        "bytes": 1157937
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_6a341245.json",
+        "bytes": 1054258
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_6af5d0cf.json",
+        "bytes": 561795
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_6ea0e357.json",
+        "bytes": 893792
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_7191fb70.json",
+        "bytes": 562966
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_71d48e39.json",
+        "bytes": 1100900
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_72b4b9ef.json",
+        "bytes": 893792
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_74bb009c.json",
+        "bytes": 561830
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_79230569.json",
+        "bytes": 561857
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_793d4bb4.json",
+        "bytes": 893769
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_79f6f786.json",
+        "bytes": 893777
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_7a3afb63.json",
+        "bytes": 562973
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_7e9c4caf.json",
+        "bytes": 562978
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_85af3d62.json",
+        "bytes": 563039
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_92db7ea6.json",
+        "bytes": 893793
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_92e6d3c8.json",
+        "bytes": 561810
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_97c193df.json",
+        "bytes": 893782
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9a21cfff.json",
+        "bytes": 890356
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9b2ce0c3.json",
+        "bytes": 893781
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9d496793.json",
+        "bytes": 893785
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9e9e8508.json",
+        "bytes": 890561
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_a012d1b0.json",
+        "bytes": 561824
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_a281f94c.json",
+        "bytes": 562984
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_aefe77d4.json",
+        "bytes": 561878
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_b54dd65a.json",
+        "bytes": 561806
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_bba93614.json",
+        "bytes": 1153713
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_bcc6951a.json",
+        "bytes": 893783
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_be690b63.json",
+        "bytes": 892638
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_bf5da6de.json",
+        "bytes": 561825
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_c2c8a03c.json",
+        "bytes": 893761
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_c506f034.json",
+        "bytes": 563002
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ce0ed298.json",
+        "bytes": 893772
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_d6a0d83b.json",
+        "bytes": 893746
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_d998f9f6.json",
+        "bytes": 893749
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_df56d88e.json",
+        "bytes": 561833
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_e6579b96.json",
+        "bytes": 561754
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_eb67c1a8.json",
+        "bytes": 893773
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ed299f85.json",
+        "bytes": 563044
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_f7e227df.json",
+        "bytes": 893757
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_f93a0bfe.json",
+        "bytes": 893778
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_fc61265f.json",
+        "bytes": 561812
+      },
+      {
+        "path": "train/moe/compute/h200/moe_config.yaml",
+        "bytes": 989
+      },
+      {
+        "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+        "bytes": 19075611
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_0a440866.json",
+        "bytes": 561800
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_0f3f9f8b.json",
+        "bytes": 893737
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_1dd0773e.json",
+        "bytes": 561785
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_1f5f2d7a.json",
+        "bytes": 561834
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_36300090.json",
+        "bytes": 893791
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_399611a4.json",
+        "bytes": 890543
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_39fa5e35.json",
+        "bytes": 561817
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_3b95c4d3.json",
+        "bytes": 892626
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_48eb961d.json",
+        "bytes": 893769
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_514b50e7.json",
+        "bytes": 561794
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_536b58e5.json",
+        "bytes": 890567
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_570c7cf9.json",
+        "bytes": 1150219
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_7428bc38.json",
+        "bytes": 561822
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_805ed9fa.json",
+        "bytes": 893766
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_a13c145f.json",
+        "bytes": 1099994
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_a34e31b9.json",
+        "bytes": 561816
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_a3f80615.json",
+        "bytes": 893779
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_a4efdc3a.json",
+        "bytes": 892965
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_ae6a059e.json",
+        "bytes": 561802
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_b0d577f4.json",
+        "bytes": 561791
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_b391db50.json",
+        "bytes": 561839
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_b6cb096f.json",
+        "bytes": 893771
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_bc881933.json",
+        "bytes": 1050702
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_c0620922.json",
+        "bytes": 891670
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_c8fe4ab1.json",
+        "bytes": 893778
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_cc785635.json",
+        "bytes": 893769
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_cd30d815.json",
+        "bytes": 996567
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_ce32343d.json",
+        "bytes": 561810
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_cfd414aa.json",
+        "bytes": 890563
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_d321ab19.json",
+        "bytes": 561780
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_e37608ff.json",
+        "bytes": 893779
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_e61e61e7.json",
+        "bytes": 561816
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_e72519d8.json",
+        "bytes": 561793
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_eda76800.json",
+        "bytes": 892626
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_f7482764.json",
+        "bytes": 561833
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_fe926c7f.json",
+        "bytes": 561835
+      }
+    ],
+    "file_count": 114,
+    "total_bytes": 140363831
+  },
+  {
+    "case": "h200_64",
+    "remote_root": "/mnt/ws-jfs/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_device_activity_20261101_02",
+    "cloud_root": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_device_activity_20261101_02",
+    "files": [
+      {
+        "path": "heldout_cuda_event_worker.log",
+        "bytes": 205948
+      },
+      {
+        "path": "train_cuda_event_worker.log",
+        "bytes": 189494
+      },
+      {
+        "path": "heldout/moe/compute/h200/moe_config.yaml",
+        "bytes": 993
+      },
+      {
+        "path": "heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+        "bytes": 76367576
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_01723e62.json",
+        "bytes": 1050519
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_0259b7c5.json",
+        "bytes": 998260
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_041a29db.json",
+        "bytes": 563812
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_051e5361.json",
+        "bytes": 895853
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_054b603a.json",
+        "bytes": 563061
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_0650e9a2.json",
+        "bytes": 893766
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_0dc5fcbf.json",
+        "bytes": 1054083
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_0e886ea0.json",
+        "bytes": 893782
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_10fd93fd.json",
+        "bytes": 998342
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_11d42e76.json",
+        "bytes": 563756
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_11e50dc3.json",
+        "bytes": 895866
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_11eaf711.json",
+        "bytes": 893773
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_1410beda.json",
+        "bytes": 892628
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_1506477b.json",
+        "bytes": 893779
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_181c715c.json",
+        "bytes": 563767
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_1ac1a29e.json",
+        "bytes": 895871
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_1bbfecb5.json",
+        "bytes": 563081
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_1bc86234.json",
+        "bytes": 895840
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_262e979e.json",
+        "bytes": 895845
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_26866acb.json",
+        "bytes": 563051
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_2748b481.json",
+        "bytes": 893754
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_2798a731.json",
+        "bytes": 563816
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_29115d5a.json",
+        "bytes": 563770
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_2a011c85.json",
+        "bytes": 893729
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_2e0803f9.json",
+        "bytes": 563081
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_2e2d7736.json",
+        "bytes": 563723
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_3198170a.json",
+        "bytes": 563100
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_34ed9b70.json",
+        "bytes": 893775
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_35932510.json",
+        "bytes": 1102110
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_381b0759.json",
+        "bytes": 563073
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_3a80b76f.json",
+        "bytes": 895853
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_4010d649.json",
+        "bytes": 893784
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_401f9dca.json",
+        "bytes": 893768
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_40779c15.json",
+        "bytes": 563749
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_41e59a86.json",
+        "bytes": 893756
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_4487e401.json",
+        "bytes": 895842
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_4961150c.json",
+        "bytes": 895819
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_4ad0597e.json",
+        "bytes": 893779
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_4dc3fb6e.json",
+        "bytes": 895855
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_4f93d2de.json",
+        "bytes": 893771
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_5022a3b9.json",
+        "bytes": 890554
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_50e96936.json",
+        "bytes": 892641
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_5111d1aa.json",
+        "bytes": 893771
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_5137f27c.json",
+        "bytes": 563764
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_529286e9.json",
+        "bytes": 895852
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_52f0bb53.json",
+        "bytes": 563756
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_5792ca32.json",
+        "bytes": 563120
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_57b2dee1.json",
+        "bytes": 563824
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_57e1e151.json",
+        "bytes": 563759
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_59f3c572.json",
+        "bytes": 999655
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_5acda624.json",
+        "bytes": 563834
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_5bc75801.json",
+        "bytes": 563738
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_5bd5d494.json",
+        "bytes": 563774
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_5cb43411.json",
+        "bytes": 563734
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_623d3da8.json",
+        "bytes": 563101
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_63e81a24.json",
+        "bytes": 563789
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_66237ed2.json",
+        "bytes": 895867
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_68b273fe.json",
+        "bytes": 563055
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_7345b689.json",
+        "bytes": 563102
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_73b1a534.json",
+        "bytes": 890540
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_74e0a33c.json",
+        "bytes": 563059
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_74e67a7f.json",
+        "bytes": 563768
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_7549aa49.json",
+        "bytes": 999997
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_77164ee0.json",
+        "bytes": 893775
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_7885c0e8.json",
+        "bytes": 563116
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_7cc3a1ae.json",
+        "bytes": 563105
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_7dd1a831.json",
+        "bytes": 563077
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_8289eef3.json",
+        "bytes": 563756
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_83b438f1.json",
+        "bytes": 563728
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_852eda2a.json",
+        "bytes": 893791
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_86e995eb.json",
+        "bytes": 563756
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_87b704e0.json",
+        "bytes": 1050560
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_88afafc7.json",
+        "bytes": 893779
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_8a444902.json",
+        "bytes": 895843
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_8bec1306.json",
+        "bytes": 893761
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_8d3d5848.json",
+        "bytes": 563853
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_8de51c44.json",
+        "bytes": 1103753
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_8f6f09d8.json",
+        "bytes": 893778
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9097ebfb.json",
+        "bytes": 893774
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_91712ca6.json",
+        "bytes": 1054120
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9437703c.json",
+        "bytes": 893782
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_949d470f.json",
+        "bytes": 893778
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_95399db9.json",
+        "bytes": 563071
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_95a6f5eb.json",
+        "bytes": 998203
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9741e275.json",
+        "bytes": 563775
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_978834e8.json",
+        "bytes": 895816
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_98d86b18.json",
+        "bytes": 893793
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_99a4e03d.json",
+        "bytes": 563088
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9cde974a.json",
+        "bytes": 1157718
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9de4e478.json",
+        "bytes": 563740
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9e24cf85.json",
+        "bytes": 893777
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9f1d2c93.json",
+        "bytes": 895800
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_9fdb7d95.json",
+        "bytes": 563758
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_a0154869.json",
+        "bytes": 563753
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_a09b2e37.json",
+        "bytes": 895846
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_a551c2dd.json",
+        "bytes": 893781
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_a5a3d780.json",
+        "bytes": 563045
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_a64f9d14.json",
+        "bytes": 895869
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_a6acf1a5.json",
+        "bytes": 563877
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_a872155c.json",
+        "bytes": 893783
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_aab14a5d.json",
+        "bytes": 895831
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_adf06e6e.json",
+        "bytes": 893767
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ae9ff536.json",
+        "bytes": 1054197
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_af462720.json",
+        "bytes": 893794
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_b6aea4ce.json",
+        "bytes": 563879
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_b6fa52c6.json",
+        "bytes": 563762
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_b774ae77.json",
+        "bytes": 563767
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_b984b92f.json",
+        "bytes": 1047085
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_b986295f.json",
+        "bytes": 999459
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_bdbb4b54.json",
+        "bytes": 893781
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_bdcf1936.json",
+        "bytes": 563753
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_bfd6931e.json",
+        "bytes": 893749
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_c286e474.json",
+        "bytes": 563737
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_c45e5bd4.json",
+        "bytes": 563735
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_c48db017.json",
+        "bytes": 563717
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_c8fdf56d.json",
+        "bytes": 563762
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_c9d9d5d7.json",
+        "bytes": 895840
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ca171c91.json",
+        "bytes": 895836
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_caad8bc0.json",
+        "bytes": 563861
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ce1b4e3b.json",
+        "bytes": 893766
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_cf12db9b.json",
+        "bytes": 893772
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_cf33188f.json",
+        "bytes": 893784
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_cf3b8c93.json",
+        "bytes": 563778
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_cf93f920.json",
+        "bytes": 563076
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_d00190d8.json",
+        "bytes": 563848
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_d4bc5782.json",
+        "bytes": 895836
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_d821d928.json",
+        "bytes": 563740
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_d83cb172.json",
+        "bytes": 892652
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_d90b2541.json",
+        "bytes": 563108
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_d9c46607.json",
+        "bytes": 893765
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_dbaf9db8.json",
+        "bytes": 563734
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ddaffdac.json",
+        "bytes": 1153810
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_de3d7bb9.json",
+        "bytes": 563114
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_e001a784.json",
+        "bytes": 563786
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_e3238da5.json",
+        "bytes": 563801
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_e6c13ecb.json",
+        "bytes": 893757
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ec00d19a.json",
+        "bytes": 563778
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ec841a34.json",
+        "bytes": 893769
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ed7dbb21.json",
+        "bytes": 895854
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ee2ddf3d.json",
+        "bytes": 893791
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_ef6f9493.json",
+        "bytes": 893779
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_f26e9c7b.json",
+        "bytes": 563699
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_f63e1e3b.json",
+        "bytes": 563084
+      },
+      {
+        "path": "heldout/moe/profiler_traces/profiler_trace_f78b42d6.json",
+        "bytes": 893774
+      },
+      {
+        "path": "train/moe/compute/h200/moe_config.yaml",
+        "bytes": 989
+      },
+      {
+        "path": "train/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv",
+        "bytes": 38182398
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_0051a215.json",
+        "bytes": 893758
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_04fa542c.json",
+        "bytes": 890555
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_073f6ebe.json",
+        "bytes": 562966
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_0fde0410.json",
+        "bytes": 1050616
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_126dd8dd.json",
+        "bytes": 893779
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_16bfb0a2.json",
+        "bytes": 893766
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_1f7a0371.json",
+        "bytes": 561741
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_292a7033.json",
+        "bytes": 562993
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_29c95879.json",
+        "bytes": 561729
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_2ad69808.json",
+        "bytes": 893777
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_2d697361.json",
+        "bytes": 893783
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_2d8bc68d.json",
+        "bytes": 563031
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_36912e34.json",
+        "bytes": 893789
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_381c831c.json",
+        "bytes": 996285
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_38c70d1d.json",
+        "bytes": 561702
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_3c0cfc74.json",
+        "bytes": 561682
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_3d49e973.json",
+        "bytes": 561695
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_3d778768.json",
+        "bytes": 893757
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_3e7b7160.json",
+        "bytes": 563038
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_46a44aa8.json",
+        "bytes": 996211
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_4752987c.json",
+        "bytes": 892614
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_48fd1b80.json",
+        "bytes": 561715
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_4af8465d.json",
+        "bytes": 563007
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_4e726537.json",
+        "bytes": 562991
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_50b49977.json",
+        "bytes": 563041
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_552f5be1.json",
+        "bytes": 562992
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_56a6a2ee.json",
+        "bytes": 563011
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_5769a494.json",
+        "bytes": 893783
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_586fa0c8.json",
+        "bytes": 893789
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_5953f511.json",
+        "bytes": 893763
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_60ad7a2a.json",
+        "bytes": 893765
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_61829112.json",
+        "bytes": 563029
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_61efeb1e.json",
+        "bytes": 893753
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_661154c9.json",
+        "bytes": 561720
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_690ed9fa.json",
+        "bytes": 561717
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_6f1a5fe3.json",
+        "bytes": 561693
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_766c0e35.json",
+        "bytes": 893750
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_7791ef6a.json",
+        "bytes": 893737
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_7e8cdb63.json",
+        "bytes": 893778
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_84680879.json",
+        "bytes": 562947
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_86925e84.json",
+        "bytes": 561657
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_8a6f917e.json",
+        "bytes": 561723
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_8a7eba2c.json",
+        "bytes": 893768
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_8a8af2c6.json",
+        "bytes": 561718
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_91c6fa2a.json",
+        "bytes": 563018
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_9e6a37e3.json",
+        "bytes": 890559
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_a251b89e.json",
+        "bytes": 893789
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_a464673c.json",
+        "bytes": 1050568
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_a97be085.json",
+        "bytes": 893754
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_a9c29040.json",
+        "bytes": 563015
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_ac55d676.json",
+        "bytes": 563021
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_affde180.json",
+        "bytes": 561749
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_b661190d.json",
+        "bytes": 1150058
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_b79829fd.json",
+        "bytes": 893778
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_bac533d8.json",
+        "bytes": 893769
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_bb9d15f5.json",
+        "bytes": 893763
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_c2850507.json",
+        "bytes": 562954
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_ca9d588b.json",
+        "bytes": 892598
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_cac69db4.json",
+        "bytes": 562097
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_cd75bd51.json",
+        "bytes": 893780
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_ceb12f44.json",
+        "bytes": 893789
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_cf1dbc29.json",
+        "bytes": 893759
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_d203e6de.json",
+        "bytes": 996370
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_e26cbcee.json",
+        "bytes": 563065
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_e632a557.json",
+        "bytes": 893786
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_e93348fb.json",
+        "bytes": 563032
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_ebe46b0e.json",
+        "bytes": 561696
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_ec5ec6e1.json",
+        "bytes": 892646
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_ee3c416e.json",
+        "bytes": 893776
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_f2f045cf.json",
+        "bytes": 1050577
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_f364797e.json",
+        "bytes": 1099960
+      },
+      {
+        "path": "train/moe/profiler_traces/profiler_trace_fda31d1c.json",
+        "bytes": 893761
+      }
+    ],
+    "file_count": 222,
+    "total_bytes": 280050040
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "source": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "destination": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/fidelity_source",
+  "uncommitted": true,
+  "files": [
+    {
+      "path": "frontier/profiling/moe/moe_wrapper.py",
+      "sha256": "68e259fe52f6a7d0c34a6a6860936f407fa50c36fb020920273add4dd3fbab38"
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_pricing.py",
+      "sha256": "178d4fc4b17062f1383920096edc53e6f1db35bece58896a8afde7f8cd420589"
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5.py",
+      "sha256": "818815fe118b551513fd75ab544a09a9f75ee9a26e344f5285c2434f66b69302"
+    },
+    {
+      "path": "frontier/execution_time_predictor/prediction_family_trainers.py",
+      "sha256": "a14dc8b8e1523b8c4f761275dbbe3c1ea5569ae5a1668c2959e277f137d90571"
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_dataset_training.py",
+      "sha256": "3fa21c1f41b7029c184915b98943dd2059fa81282c6ec60759801c673a49358d"
+    },
+    {
+      "path": "frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py",
+      "sha256": "27d7933b8398ab681d8e73affed1ebdf7c159097dcd13d7cd76ab95f7f72f523"
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_curves.py",
+      "sha256": "87e1ed2d3263b38e3fd9892cc18f2b71f126634cacfe8693743a05b1a661b247"
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_routing_workload.py",
+      "sha256": "ceccbe7faa9016bded86d43987079c418bf3e24f77b15fb0d1803163c64f1b14"
+    }
+  ]
+}

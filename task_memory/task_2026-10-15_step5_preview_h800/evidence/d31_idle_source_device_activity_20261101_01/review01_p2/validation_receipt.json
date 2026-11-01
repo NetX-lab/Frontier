@@ -1,0 +1,42 @@
+{
+  "scope": "D31.11a-review01-P2",
+  "p1_sha256_unchanged": true,
+  "tests": [
+    {
+      "log": "pytest_p2_03.log",
+      "passed": 10,
+      "skipped": 0,
+      "failed": 0,
+      "seconds": 71.21
+    },
+    {
+      "log": "pytest_affected04.log",
+      "passed": 246,
+      "skipped": 36,
+      "failed": 1,
+      "seconds": 353.17,
+      "failure": "direct prefill_hot fixture omitted configured cluster_type"
+    },
+    {
+      "log": "pytest_fixture05.log",
+      "passed": 21,
+      "skipped": 0,
+      "failed": 0,
+      "seconds": 8.58,
+      "covers_affected04_failure": true
+    }
+  ],
+  "combined_unique_checks": {
+    "passed": 247,
+    "skipped": 36,
+    "unresolved_failures": 0,
+    "single_fresh_run": false
+  },
+  "limits": [
+    "Synthetic CPU timings/counts",
+    "Narrow FFN initialization seam, not full manager constructor or CLI",
+    "No GPU/platform/cloud/SSH operations",
+    "No commit or full fidelity rerun",
+    "Native quality and integration acceptance remain with primary"
+  ]
+}

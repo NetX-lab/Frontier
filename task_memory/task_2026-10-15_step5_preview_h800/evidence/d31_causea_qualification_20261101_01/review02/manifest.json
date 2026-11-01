@@ -1,0 +1,39 @@
+{
+  "base": "fb55acce1f0ae735493ceff82967d435dd88baf9",
+  "candidate_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "diff_command": [
+    "git",
+    "diff",
+    "fb55acce1f0ae735493ceff82967d435dd88baf9",
+    "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+    "--",
+    "tests/integration/step5_pd/moe_curve_analysis.py",
+    "tests/integration/step5_pd/moe_qualified_models.py",
+    "tests/unit/test_step5_moe_curve_analysis.py",
+    "tests/unit/test_step5_moe_qualified_models.py",
+    "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py"
+  ],
+  "files": [
+    {
+      "path": "tests/integration/step5_pd/moe_curve_analysis.py",
+      "sha256": "da8663da0878bc8d2edccb2819104c82c471c066dd20458b3b8a1280b7810104"
+    },
+    {
+      "path": "tests/integration/step5_pd/moe_qualified_models.py",
+      "sha256": "7140a1df11fe5bba436470c72a2765fef06806b24e740f90688888a7655911cf"
+    },
+    {
+      "path": "tests/unit/test_step5_moe_curve_analysis.py",
+      "sha256": "30f5c8d44f12f1e990281eeb707180679bd703b89041a1ed00f591aa83dc6186"
+    },
+    {
+      "path": "tests/unit/test_step5_moe_qualified_models.py",
+      "sha256": "b0abb05ee49e39b97031270d27d798728b8a7831fd08c83c7576744fa1b29ca0"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py",
+      "sha256": "5d1a8f9e1c7618e010ec0a16bf34dc1a64457e23bfb7dbb3c51d41fe7bdf9102"
+    }
+  ],
+  "scope": "Qualification five files including corrected quantize lookup; replace failed rate-limited Spec axis only"
+}

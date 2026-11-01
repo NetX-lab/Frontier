@@ -1,0 +1,31 @@
+{
+  "task": "D31.11a",
+  "code_committed": false,
+  "gpu_platform_cloud_ssh_operations": 0,
+  "pytest": {
+    "passed": 236,
+    "skipped": 36,
+    "failed": 0,
+    "seconds": 288.8,
+    "log": "pytest_final07.log"
+  },
+  "fidelity": {
+    "cases_compared": 77,
+    "case_table_size": 77,
+    "identical": 77,
+    "mismatches": 0,
+    "complete_comparison": true,
+    "cache_compared": true,
+    "cache_populated_cleanly": true,
+    "baseline_cache_files": 519,
+    "candidate_cache_files": 519,
+    "cache_names_equal": true,
+    "comparator_exit_code": 1,
+    "provenance_findings": [
+      "candidate02: measured against a modified working tree at 33980177625b, which is not a commit-specific result"
+    ],
+    "final_core_matches_snapshot": true,
+    "native_gpu_verified": false
+  },
+  "raw_scratch": "/data/ycfeng/tmp/d31_causea_impl_20261101_01"
+}

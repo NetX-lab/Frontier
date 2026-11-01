@@ -1,0 +1,81 @@
+{
+  "base": "33980177625b84b6d4a55043a659e61140d22810",
+  "paths": [
+    {
+      "path": "frontier/profiling/moe/moe_wrapper.py",
+      "sha256": "68e259fe52f6a7d0c34a6a6860936f407fa50c36fb020920273add4dd3fbab38",
+      "lines": 1164
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_pricing.py",
+      "sha256": "178d4fc4b17062f1383920096edc53e6f1db35bece58896a8afde7f8cd420589",
+      "lines": 38
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5.py",
+      "sha256": "818815fe118b551513fd75ab544a09a9f75ee9a26e344f5285c2434f66b69302",
+      "lines": 717
+    },
+    {
+      "path": "frontier/execution_time_predictor/prediction_family_trainers.py",
+      "sha256": "a14dc8b8e1523b8c4f761275dbbe3c1ea5569ae5a1668c2959e277f137d90571",
+      "lines": 1941
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_dataset_training.py",
+      "sha256": "3fa21c1f41b7029c184915b98943dd2059fa81282c6ec60759801c673a49358d",
+      "lines": 682
+    },
+    {
+      "path": "frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py",
+      "sha256": "27d7933b8398ab681d8e73affed1ebdf7c159097dcd13d7cd76ab95f7f72f523",
+      "lines": 1936
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_curves.py",
+      "sha256": "87e1ed2d3263b38e3fd9892cc18f2b71f126634cacfe8693743a05b1a661b247",
+      "lines": 171
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_routing_workload.py",
+      "sha256": "ceccbe7faa9016bded86d43987079c418bf3e24f77b15fb0d1803163c64f1b14",
+      "lines": 886
+    },
+    {
+      "path": "tests/unit/test_step5_moe_device_pricing.py",
+      "sha256": "85f7af6ab930f0ab865cd6484261d08f0dd76026ae5fde61c9076edb7b4be18e",
+      "lines": 276
+    },
+    {
+      "path": "tests/unit/test_step5_moe_profiling.py",
+      "sha256": "7d3a21f884ec6a18d8376cf7e2ab43dac14afb03d66d3f94053f7eaa697f2111",
+      "lines": 727
+    },
+    {
+      "path": "tests/unit/test_step5_moe_curves_runtime.py",
+      "sha256": "6974610d451f343ab43f1c6b3adc02d657d3d210b4c43b714208bb404b4d4925",
+      "lines": 363
+    },
+    {
+      "path": "tests/unit/test_step5_measured_ffn.py",
+      "sha256": "8b065481e49939a7eadd57b3d05f603d308b37417152096567e495bb7ab77ee5",
+      "lines": 335
+    },
+    {
+      "path": "tests/unit/test_moe_grouped_gemm_padded_features.py",
+      "sha256": "012a250bb95c3226d36375d11a1ed78037334c9df33606a05cc270a3aee6b2e6",
+      "lines": 473
+    },
+    {
+      "path": "tests/integration/step5_measured_compute_fixture.py",
+      "sha256": "0a6f3a34bcbd9df5fe0bec9e0018e82ae22e258e799bf9de8e3a6b7d8c9f2a69",
+      "lines": 417
+    },
+    {
+      "path": "tests/integration/test_step5_measured_main.py",
+      "sha256": "3be5d787c108035a2a9c08f4bb472b076ec9cf0acb1183319e47b2ec3cb1984f",
+      "lines": 602
+    }
+  ],
+  "diff_sha256": "617c0e86fb5ea61dff5e6a3decbe077be19f5f540019aa61e6067b6b5e282bb0"
+}

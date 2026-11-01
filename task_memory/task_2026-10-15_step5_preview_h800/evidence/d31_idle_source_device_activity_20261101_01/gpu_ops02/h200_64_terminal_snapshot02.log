@@ -1,0 +1,25 @@
+{"name": "exp-1101-171832-859428", "phase": "Succeeded", "creator": "i-fengyicheng"}
+NFS_MOUNT default 100.96.128.195:/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/h200_64/stage:/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/h200_64/stage
+REPLICA exp-1101-171832-859428-cfcd2084 ReplicaState.SUCCEED
+LOG /data/ycfeng/tmp/exp-1101-171832-859428.log ROWS 640 BYTES 394667
+p:59] profiler_stop
+ 94%|█████████▍| 135/144 [02:51<00:10,  1.22s/it]USDT:2026-11-01 09:28:19 345:345 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-11-01 09:28:19 345:345 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ 94%|█████████▍| 136/144 [02:52<00:09,  1.20s/it]USDT:2026-11-01 09:28:20 345:345 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-11-01 09:28:20 345:345 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ 95%|█████████▌| 137/144 [02:53<00:08,  1.27s/it]USDT:2026-11-01 09:28:21 345:345 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-11-01 09:28:21 345:345 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ 96%|█████████▌| 138/144 [02:55<00:07,  1.33s/it]USDT:2026-11-01 09:28:23 345:345 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-11-01 09:28:23 345:345 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ 97%|█████████▋| 139/144 [02:56<00:06,  1.33s/it]USDT:2026-11-01 09:28:24 345:345 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-11-01 09:28:24 345:345 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ 97%|█████████▋| 140/144 [02:58<00:05,  1.35s/it]USDT:2026-11-01 09:28:25 345:345 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-11-01 09:28:25 345:345 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ 98%|█████████▊| 141/144 [02:59<00:04,  1.38s/it]USDT:2026-11-01 09:28:27 345:345 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-11-01 09:28:27 345:345 SyncActivityProfilerHandler.cpp:59] profiler_stop
+USDT:2026-11-01 09:28:28 345:345 SyncActivityProfilerHandler.cpp:59] profiler_stop
+ 99%|█████████▉| 143/144 [03:02<00:01,  1.46s/it]USDT:2026-11-01 09:28:30 345:345 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-11-01 09:28:30 345:345 SyncActivityProfilerHandler.cpp:59] profiler_stop
+100%|██████████| 144/144 [03:04<00:00,  1.54s/it]✓ Saved MoE profiling data to: /mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_device_activity_20261101_02/heldout/moe/compute/h200/stepfun-ai/Step-5-Preview/moe.csv
+100%|██████████| 144/144 [03:06<00:00,  1.30s/it]
+[rank0]:[W1101 09:28:34.933303365 ProcessGroupNCCL.cpp:1624] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())

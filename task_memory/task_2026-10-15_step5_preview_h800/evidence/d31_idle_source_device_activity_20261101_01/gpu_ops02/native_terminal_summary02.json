@@ -1,0 +1,28 @@
+{
+  "status": "CONTROL_AND_RECEIPTS_PASS",
+  "physical_cells": 324,
+  "paired_samples": 6480,
+  "raw_traces_retained": 324,
+  "local_remote_files_sha256_pass": 12,
+  "numerically_admitted": false,
+  "jobs": [
+    {
+      "case": "h200_32",
+      "job": "exp-1101-171833-007409",
+      "nvidia_smi_lines": [
+        "GPU 0: NVIDIA H200 (UUID: GPU-435f4d2f-3125-cc38-453a-095ccf44241f)"
+      ],
+      "native_log_sha_location": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/collected02/h200_32",
+      "phase": "Succeeded"
+    },
+    {
+      "case": "h200_64",
+      "job": "exp-1101-171832-859428",
+      "nvidia_smi_lines": [
+        "GPU 0: NVIDIA H200 (UUID: GPU-ea90e6b6-baeb-b50f-b9e6-7a1f86adcba6)"
+      ],
+      "native_log_sha_location": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/collected02/h200_64",
+      "phase": "Succeeded"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "status": "PASS",
+  "started_at_utc": "2026-11-01T07:57:50.880692+00:00",
+  "commit": "ee440e41fd0bb156a7eada777ca751ba63eb7be2",
+  "source_dirty": true,
+  "entry_sha256": "5d1a8f9e1c7618e010ec0a16bf34dc1a64457e23bfb7dbb3c51d41fe7bdf9102",
+  "cases": [
+    {
+      "case": "h200_32",
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py",
+        "/data/ycfeng/tmp/d31_causea_qualification_20261101_01/consumer_actual01/h200_32/moe_kernel_only.csv.gz"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+      "input": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/prefill/moe_kernel_only.csv.gz",
+      "original_sha256": "5a0b69cb613ae848fa0e4244ab1b9800e32b14cfec841f28596ee3aaf2b007aa",
+      "original_receipt_sha256": "16469b9fe9e8735b2ff7a8bd2a7dc432f962847a4fd4f56f09059c0a9323a6c9",
+      "expected_frames": 36,
+      "started_at_utc": "2026-11-01T07:57:50.893232+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-11-01T07:57:53.612443+00:00",
+      "status": "PASS",
+      "frames": 36,
+      "observations": 42,
+      "single_kernel_std_observations": 3,
+      "original_files_unchanged": true
+    },
+    {
+      "case": "h200_64",
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py",
+        "/data/ycfeng/tmp/d31_causea_qualification_20261101_01/consumer_actual01/h200_64/moe_kernel_only.csv.gz"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+      "input": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/prefill/moe_kernel_only.csv.gz",
+      "original_sha256": "4e075eba3cc3bfd21861f76c1a7641d10de9a7300dd8342118b1b643e9060eb3",
+      "original_receipt_sha256": "0897549ea2197cf6cf83c6bcadd29e1ad019ff6cf785f4fd1911b85b437952cd",
+      "expected_frames": 72,
+      "started_at_utc": "2026-11-01T07:57:53.638246+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-11-01T07:57:56.308605+00:00",
+      "status": "PASS",
+      "frames": 72,
+      "observations": 84,
+      "single_kernel_std_observations": 3,
+      "original_files_unchanged": true
+    }
+  ],
+  "finished_at_utc": "2026-11-01T07:57:56.323555+00:00",
+  "scope": "Consumer-only native KERNEL_ONLY validation; no new device prices or runtime coverage"
+}

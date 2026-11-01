@@ -1,0 +1,49 @@
+{
+  "base": "fb55acce1f0ae735493ceff82967d435dd88baf9",
+  "head": "ee440e41fd0bb156a7eada777ca751ba63eb7be2",
+  "diff_command": [
+    "git",
+    "diff",
+    "fb55acce1f0ae735493ceff82967d435dd88baf9",
+    "--",
+    "tests/integration/step5_pd/moe_curve_analysis.py",
+    "tests/integration/step5_pd/moe_qualified_models.py",
+    "tests/unit/test_step5_moe_curve_analysis.py",
+    "tests/unit/test_step5_moe_qualified_models.py",
+    "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py"
+  ],
+  "uncommitted": true,
+  "files": [
+    {
+      "path": "tests/integration/step5_pd/moe_curve_analysis.py",
+      "sha256": "da8663da0878bc8d2edccb2819104c82c471c066dd20458b3b8a1280b7810104",
+      "bytes": 25695
+    },
+    {
+      "path": "tests/integration/step5_pd/moe_qualified_models.py",
+      "sha256": "2515cbd1afb2cafcbfc4a9b621de5830abafd7de0630af41632d2e59cf926f54",
+      "bytes": 28398
+    },
+    {
+      "path": "tests/unit/test_step5_moe_curve_analysis.py",
+      "sha256": "30f5c8d44f12f1e990281eeb707180679bd703b89041a1ed00f591aa83dc6186",
+      "bytes": 26662
+    },
+    {
+      "path": "tests/unit/test_step5_moe_qualified_models.py",
+      "sha256": "dc9f719b74877f8b056859157a256c21476479002a84e27ebbda18884aa310d9",
+      "bytes": 32102
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py",
+      "sha256": "5d1a8f9e1c7618e010ec0a16bf34dc1a64457e23bfb7dbb3c51d41fe7bdf9102",
+      "bytes": 5573
+    }
+  ],
+  "diff_sha256": "bbc69b9167e98d59d9c3574b4dc17d5a0651d61e765c11e3906a3a2d2985ce76",
+  "commits": [
+    "ee440e41 docs(step5): reconcile D31.11 pricing and admission checkpoints",
+    "33980177 docs(step5): record D31.11 decisions and the analyzer-confirmed plans"
+  ],
+  "scope": "Five-file cause-A qualification integration; core P2 correction is independently in progress"
+}

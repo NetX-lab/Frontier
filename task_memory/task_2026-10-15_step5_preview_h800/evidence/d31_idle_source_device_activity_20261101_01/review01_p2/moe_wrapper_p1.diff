@@ -1,0 +1,11 @@
+--- a/frontier/profiling/moe/moe_wrapper.py
++++ b/frontier/profiling/moe/moe_wrapper.py
+@@ -363,6 +363,8 @@
+                 from frontier.profiling.step5.device_activity import parse_device_activity
+                 annotations = {name: f"vidur_{name}" for name in operator_names}
+                 activity = parse_device_activity(tracer.trace_path, annotations.values(), "moe_iteration/")
++                if activity["skipped_uncorrelated_activity_count"]:
++                    raise ValueError("MoE device pricing requires complete association; trace contains unassociated device activity")
+                 iterations = [f"moe_iteration/{ordinal}" for ordinal in range(ACTIVE_STEPS)]
+                 if set(activity["per_iteration"]) != set(iterations):
+                     raise ValueError("MoE device activity requires every paired iteration exactly once")

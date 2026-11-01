@@ -1,0 +1,1139 @@
+diff --git a/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py b/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py
+index 9e0ebfce..d24ec52c 100644
+--- a/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py
++++ b/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py
+@@ -15,7 +15,7 @@ from frontier.execution_time_predictor.step5 import step5_operator_training_rows
+ from frontier.moe_routing_runtime import filter_moe_operator_rows
+ from frontier.types import ClusterType, MeasurementType
+ from tests.integration.step5_pd.frontier_workload import DEVICES, MODEL
+-from tests.integration.step5_pd.moe_curve_analysis import cell_keys, observation_quality
++from tests.integration.step5_pd.moe_curve_analysis import cell_keys, observation_quality, pricing_declaration
+ 
+ ROOT = Path(__file__).resolve().parent
+ 
+@@ -57,13 +57,15 @@ def verify(path):
+         for name, facts in group.items():
+             rows = filter_moe_operator_rows(frame, operator_facts=facts,
+                 requested_runtime_path='position_cyclic', source_name=str(path))
+-            rows, features = select_moe_operator_features(name, rows, operator_facts=facts)
+             selected, context = step5_operator_training_rows(name, rows, dict(
+                 operator_facts=facts, cluster_type=str(role), input_file=str(path),
+                 step5_generic_compute=replica.model_config), method)[0]
+             assert len(selected) == len(rows)
++            facts = context['operator_facts']
++            selected, features = select_moe_operator_features(name, selected, operator_facts=facts)
+             quality = observation_quality(selected, facts['spec'].profiling_name(),
+-                expected_samples=20, quality_policy=source['quality_policy'])
++                expected_samples=20, quality_policy=source['quality_policy'],
++                context=context, measurement_type=method)
+             assert all(row['admitted'] for row in quality)
+             seen.update(cell_keys(selected))
+             identity = json.dumps(context['measurement_identity'], sort_keys=True,
+@@ -72,7 +74,10 @@ def verify(path):
+                 layer=facts['row_metadata']['moe_layer_ids'],
+                 gathered_width=facts['row_metadata']['gathered_physical_rows'],
+                 selected_rows=len(selected), features=features,
++                **pricing_declaration(facts['spec'].profiling_name(), context),
+                 maximum_cv=max(row['cv'] for row in quality),
++                raw_rejected_observations=sum(not row['raw_admitted'] for row in quality),
++                quality=quality,
+                 single_kernel_std_observations=sum(row['admission'] == 'single_kernel_std' for row in quality),
+                 measurement_identity_sha256=hashlib.sha256(identity.encode()).hexdigest()))
+     assert seen == expected
+diff --git a/tests/integration/step5_pd/moe_curve_analysis.py b/tests/integration/step5_pd/moe_curve_analysis.py
+index ff824077..6b805ba8 100644
+--- a/tests/integration/step5_pd/moe_curve_analysis.py
++++ b/tests/integration/step5_pd/moe_curve_analysis.py
+@@ -24,6 +24,7 @@ from frontier.execution_time_predictor.moe_dataset_training import (
+ from frontier.execution_time_predictor.moe_operator_curves import validate_moe_curve_feature_counts
+ from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
+ from frontier.execution_time_predictor.step5 import step5_operator_training_rows
++from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
+ from frontier.moe_routing_runtime import filter_moe_operator_rows
+ from frontier.profiling.moe.inputs import read_routing_profile_inputs
+ from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+@@ -35,6 +36,7 @@ METHOD_FILES = {MeasurementType.CUDA_EVENT: "moe.csv", MeasurementType.KERNEL_ON
+ MAX_CV_CEILING = .05
+ SINGLE_KERNEL_MEDIAN_MS_CEILING = .010
+ SINGLE_KERNEL_MAX_STD_MS_CEILING = .001
++DEVICE_ACTIVITY_SAMPLES = 20
+ 
+ 
+ def cell_keys(frame):
+@@ -69,33 +71,62 @@ def verify_inventory(frame, inputs, replica, method):
+     return keys
+ 
+ 
+-def observation_quality(frame, operator, *, expected_samples, quality_policy):
+-    """Retain every observation and explain each rejected statistic explicitly."""
++def pricing_declaration(operator, context):
++    identity = context["measurement_identity"]
++    return dict(duration_target=f"time_stats.{operator}.{identity.get('duration_statistic', 'median')}",
++        source_duration_statistics=identity.get("source_duration_statistics", {}),
++        feature_columns=list(context["operator_facts"]["feature_columns"]))
++
++
++def _duration_quality(values, *, expected_samples, quality_policy):
++    minimum, maximum, mean, median, std, count, kernels = map(float, values)
++    reasons = []
++    finite = bool(np.isfinite(values).all())
++    cv = std / mean if np.isfinite(mean) and mean > 0 and np.isfinite(std) else None
++    if not finite:
++        reasons.append("nonfinite_statistic")
++    if finite and not (0 < minimum <= mean <= maximum and minimum <= median <= maximum and std >= 0):
++        reasons.append("invalid_duration_statistics")
++    if count != expected_samples:
++        reasons.append("sample_count")
++    if not np.isfinite(kernels) or kernels <= 0 or kernels != np.floor(kernels):
++        reasons.append("kernel_count")
++    cv_admitted = cv is not None and np.isfinite(cv) and 0 <= cv <= quality_policy["max_cv"]
++    single_kernel_admitted = (kernels == 1 and median < quality_policy["single_kernel_median_ms"]
++                              and std <= quality_policy["single_kernel_max_std_ms"])
++    if not cv_admitted and not single_kernel_admitted:
++        reasons.append("cv")
++    return dict(admitted=not reasons, reasons=reasons, cv=cv,
++        admission=("cv" if cv_admitted else "single_kernel_std") if not reasons else None,
++        actual_min_ms=minimum, actual_max_ms=maximum, actual_mean_ms=mean, actual_std_ms=std,
++        actual_ms=median, actual_kernel_count=kernels, samples=count)
++
++
++def observation_quality(frame, operator, *, expected_samples, quality_policy, context, measurement_type):
++    """Keep raw verdicts separate from the row-specific statistics used for pricing."""
+     prefix = f"time_stats.{operator}."
+-    stats = frame[[prefix + name for name in ("min", "max", "mean", "median", "std", "count", "kernel_count")]]
++    names = ("min", "max", "mean", "median", "std", "count")
++    statistics = frame.live_routing_token_count.map(lambda live: step5_moe_duration_statistic(
++        context["cluster_type"], measurement_type, context["operator_facts"]["spec"], live))
++    columns = {statistic: [prefix + statistic.removesuffix("median") + name for name in names]
++               for statistic in statistics.unique()}
++    missing = sorted({column for required in columns.values() for column in required if column not in frame})
++    if missing:
++        raise ValueError(f"Selected MoE duration statistics are missing: {missing}")
++    if statistics.eq("device_activity_median").any() and expected_samples != DEVICE_ACTIVITY_SAMPLES:
++        raise ValueError("Paired device activity requires exactly 20 expected samples")
++    declaration = pricing_declaration(operator, context)
+     result = []
+-    for values in stats.itertuples(index=False, name=None):
+-        minimum, maximum, mean, median, std, count, kernels = map(float, values)
+-        reasons = []
+-        finite = bool(np.isfinite(values).all())
+-        cv = std / mean if np.isfinite(mean) and mean > 0 and np.isfinite(std) else None
+-        if not finite:
+-            reasons.append("nonfinite_statistic")
+-        if finite and not (0 < minimum <= mean <= maximum and minimum <= median <= maximum and std >= 0):
+-            reasons.append("invalid_duration_statistics")
+-        if count != expected_samples:
+-            reasons.append("sample_count")
+-        if not np.isfinite(kernels) or kernels <= 0 or kernels != np.floor(kernels):
+-            reasons.append("kernel_count")
+-        cv_admitted = cv is not None and np.isfinite(cv) and 0 <= cv <= quality_policy["max_cv"]
+-        single_kernel_admitted = (kernels == 1 and median < quality_policy["single_kernel_median_ms"]
+-                                  and std <= quality_policy["single_kernel_max_std_ms"])
+-        if not cv_admitted and not single_kernel_admitted:
+-            reasons.append("cv")
+-        result.append(dict(admitted=not reasons, reasons=reasons, cv=cv,
+-                           admission=("cv" if cv_admitted else "single_kernel_std") if not reasons else None,
+-                           actual_mean_ms=mean, actual_std_ms=std,
+-                           actual_ms=median, actual_kernel_count=kernels, samples=count))
++    for (_, row), statistic in zip(frame.iterrows(), statistics):
++        kernels = float(row[prefix + "kernel_count"])
++        raw = _duration_quality([float(row[prefix + name]) for name in names] + [kernels],
++            expected_samples=expected_samples, quality_policy=quality_policy)
++        selected = _duration_quality([float(row[column]) for column in columns[statistic]] + [kernels],
++            expected_samples=expected_samples, quality_policy=quality_policy)
++        result.append(dict(**selected, **{f"raw_{name}": value for name, value in raw.items()},
++            duration_statistic=statistic, raw_duration_statistic="median", **declaration))
++        if "device_activity_receipt" in frame:
++            result[-1]["device_activity_receipt"] = row.device_activity_receipt
+     return result
+ 
+ 
+@@ -146,70 +177,77 @@ def analyze_family(frames, replica, method, config, output, *, expected_samples,
+     actual = {partition_key(facts) for group in heldout_facts for facts in group.values()}
+     if actual != expected:
+         raise ValueError("Held-out native/physical partitions differ from training partitions")
++    prepared = []
+     for group in train_facts:
+         for name, facts in group.items():
+-            selected, qualities, identities = {}, {}, {}
++            selected, qualities, contexts = {}, {}, {}
+             operator = facts["spec"].profiling_name()
+             for split, frame in frames.items():
+                 selected[split] = filter_moe_operator_rows(frame, operator_facts=facts,
+                     requested_runtime_path="position_cyclic", source_name=split)
+-                selected[split], features = select_moe_operator_features(name, selected[split], operator_facts=facts)
+-                _, identity_context = step5_operator_training_rows(name, selected[split], dict(
++                selected[split], contexts[split] = step5_operator_training_rows(name, selected[split], dict(
+                     operator_facts=facts, cluster_type=str(role), input_file=split,
+                     step5_generic_compute=replica.model_config), method)[0]
+-                identities[split] = identity_context["measurement_identity"]
++                selected[split], features = select_moe_operator_features(name, selected[split],
++                    operator_facts=contexts[split]["operator_facts"])
+                 qualities[split] = observation_quality(selected[split], operator,
+-                    expected_samples=expected_samples, quality_policy=quality_policy)
++                    expected_samples=expected_samples, quality_policy=quality_policy,
++                    context=contexts[split], measurement_type=method)
+                 for key, quality in zip(cell_keys(selected[split]), qualities[split]):
+                     observations.append(dict(split=split, method=method.value, operator=operator,
+                         **dict(zip(CELL_COLUMNS, key)), **quality))
+-            if identities["train"] != identities["heldout"]:
++            if contexts["train"]["measurement_identity"] != contexts["heldout"]["measurement_identity"]:
+                 raise ValueError("Held-out source/runtime identity differs from training")
+-            admitted = selected["train"].loc[[q["admitted"] for q in qualities["train"]]].copy()
+-            partition = dict(method=method.value, operator=operator, **facts["row_metadata"],
+-                train_rows=len(selected["train"]), admitted_train_rows=len(admitted),
+-                heldout_rows=len(selected["heldout"]), fitted=False)
+-            partitions.append(partition)
+-            model = None
+-            try:
+-                if admitted.empty:
+-                    raise ValueError("No training observations pass sample/quality admission")
+-                validate_moe_curve_feature_counts(admitted, facts)
+-                admitted_path = output / f"admitted_{len(partitions):02d}_{operator}.csv"
+-                admitted.to_csv(admitted_path, index=False)
+-                context = dict(cluster_type=str(role), device=replica.device,
+-                    model_name=replica.model_name, model_arch=replica.model_config.get_model_arch(),
+-                    model_architecture_profile="step5", input_file=str(admitted_path),
+-                    operator_facts=facts, step5_generic_compute=replica.model_config)
+-                model = manager._train_single_model(name, admitted, features,
+-                    f"time_stats.{operator}.median", config, training_context=context,
+-                    layer_contract=facts["layer_contract"])
+-                partition.update(fitted=True, model_hash=model._frontier_model_hash,
+-                    measurement_identity=json.loads(model._frontier_measurement_identity),
+-                    training_input_ids=sorted(admitted.moe_input_id.unique()))
+-            except ValueError as exc:
+-                partition["error"] = str(exc)
+-            for (_, row), quality in zip(selected["heldout"].iterrows(), qualities["heldout"]):
+-                result = dict(method=method.value, operator=operator,
+-                    native_binding=facts["row_metadata"]["native_binding"],
+-                    gathered_physical_rows=int(row.gathered_physical_rows),
+-                    **dict(zip(CELL_COLUMNS, cell_keys(row.to_frame().T)[0])),
+-                    actual_ms=quality["actual_ms"], actual_kernel_count=quality["actual_kernel_count"],
+-                    actual_mean_ms=quality["actual_mean_ms"], actual_std_ms=quality["actual_std_ms"],
+-                    observation_admitted=quality["admitted"], observation_cv=quality["cv"],
+-                    observation_admission=quality["admission"],
+-                    domain_membership="unavailable", prediction_error=partition.get("error"))
+-                if model is not None:
+-                    try:
+-                        prediction = query_model(model, row, {f: float(row[f]) for f in features})
+-                        result.update(prediction, domain_membership="inside", prediction_error=None)
+-                        result["absolute_error_ms"], result["relative_error"] = errors(result["actual_ms"], prediction["predicted_ms"])
+-                        result["kernel_count_absolute_error"], result["kernel_count_relative_error"] = errors(
+-                            result["actual_kernel_count"], prediction["predicted_kernel_count"])
+-                    except ValueError as exc:
+-                        result.update(domain_membership="rejected", prediction_error=str(exc))
+-                predictions.append(result)
+-            (output / "partitions.json").write_text(json.dumps(partitions, indent=2, allow_nan=False))
++            prepared.append((name, contexts["train"], selected, qualities, features))
++    for name, bound, selected, qualities, features in prepared:
++        facts = bound["operator_facts"]
++        operator = facts["spec"].profiling_name()
++        declaration = pricing_declaration(operator, bound)
++        admitted = selected["train"].loc[[q["admitted"] for q in qualities["train"]]].copy()
++        partition = dict(method=method.value, operator=operator, **facts["row_metadata"],
++            train_rows=len(selected["train"]), admitted_train_rows=len(admitted),
++            heldout_rows=len(selected["heldout"]), fitted=False, **declaration,
++            measurement_identity=bound["measurement_identity"])
++        partitions.append(partition)
++        model = None
++        try:
++            if admitted.empty:
++                raise ValueError("No training observations pass sample/quality admission")
++            validate_moe_curve_feature_counts(admitted, facts)
++            admitted_path = output / f"admitted_{len(partitions):02d}_{operator}.csv"
++            admitted.to_csv(admitted_path, index=False)
++            context = dict(bound, device=replica.device,
++                model_name=replica.model_name, model_arch=replica.model_config.get_model_arch(),
++                model_architecture_profile="step5", input_file=str(admitted_path),
++                operator_facts=facts, step5_generic_compute=replica.model_config)
++            model = manager._train_single_model(name, admitted, features,
++                declaration["duration_target"], config, training_context=context,
++                layer_contract=facts["layer_contract"])
++            partition.update(fitted=True, model_hash=model._frontier_model_hash,
++                measurement_identity=json.loads(model._frontier_measurement_identity),
++                training_input_ids=sorted(admitted.moe_input_id.unique()))
++        except ValueError as exc:
++            partition["error"] = str(exc)
++        for (_, row), quality in zip(selected["heldout"].iterrows(), qualities["heldout"]):
++            result = dict(method=method.value, operator=operator,
++                native_binding=facts["row_metadata"]["native_binding"],
++                gathered_physical_rows=int(row.gathered_physical_rows),
++                **dict(zip(CELL_COLUMNS, cell_keys(row.to_frame().T)[0])),
++                **{key: value for key, value in quality.items() if key not in ("admitted", "cv", "admission", "reasons")},
++                observation_admitted=quality["admitted"], observation_cv=quality["cv"],
++                observation_admission=quality["admission"], observation_reasons=quality["reasons"],
++                domain_membership="unavailable", prediction_error=partition.get("error"))
++            if model is not None:
++                try:
++                    prediction = query_model(model, row, {f: float(row[f]) for f in features})
++                    result.update(prediction, domain_membership="inside", prediction_error=None)
++                    result["absolute_error_ms"], result["relative_error"] = errors(result["actual_ms"], prediction["predicted_ms"])
++                    result["kernel_count_absolute_error"], result["kernel_count_relative_error"] = errors(
++                        result["actual_kernel_count"], prediction["predicted_kernel_count"])
++                except ValueError as exc:
++                    result.update(domain_membership="rejected", prediction_error=str(exc))
++            predictions.append(result)
++        (output / "partitions.json").write_text(json.dumps(partitions, indent=2, allow_nan=False))
+     return observations, predictions, partitions
+ 
+ 
+@@ -340,6 +378,8 @@ def main():
+     report = dict(input_csv_sha256=hashes, physical_csv_rows=sum(len(v) for v in inputs.values())
+         *len(resolve_routed_layer_groups(replica.model_config))*(args.dp_size+replica.moe_expert_parallel_size)*len(methods),
+         observations=len(observations), admitted_observations=sum(r["admitted"] for r in observations),
++        raw_admitted_observations=sum(r["raw_admitted"] for r in observations),
++        duration_statistics=sorted({r["duration_statistic"] for r in observations}),
+         measurement_methods=[method.value for method in methods], quality_policy=quality_policy,
+         paired_count_check="COMPLETE" if paired_methods else "NOT_APPLICABLE_SINGLE_METHOD",
+         paired_count_mismatches=count_mismatches, partitions=partitions,
+diff --git a/tests/integration/step5_pd/moe_qualified_models.py b/tests/integration/step5_pd/moe_qualified_models.py
+index 28663bbc..0c599579 100644
+--- a/tests/integration/step5_pd/moe_qualified_models.py
++++ b/tests/integration/step5_pd/moe_qualified_models.py
+@@ -21,15 +21,19 @@ from frontier.execution_time_predictor.moe_dataset_training import (
+ from frontier.execution_time_predictor.prediction_model_identity import _serialize_selected_layer_cache_identity
+ from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
+ from frontier.execution_time_predictor.step5 import step5_operator_training_rows
++from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
+ from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
+ from frontier.moe_load_imbalance import (
+-    MOE_SOURCE_LOCAL_FEATURES, moe_operator_curve_features, moe_source_local_features,
++    moe_operator_curve_features, moe_source_local_features,
+ )
+ from frontier.moe_routing_runtime import filter_moe_operator_rows
++from frontier.operators.families import get_moe_profiling_operators
+ from frontier.profiling.moe.inputs import read_routing_profile_inputs
+ from frontier.types import ClusterType, MeasurementType
+ from tests.integration.step5_pd.frontier_workload import DEVICES, MODEL
+-from tests.integration.step5_pd.moe_curve_analysis import cell_keys, errors, observation_quality, query_model
++from tests.integration.step5_pd.moe_curve_analysis import (
++    cell_keys, errors, observation_quality, pricing_declaration, query_model,
++)
+ from tests.integration.step5_pd.moe_curve_coverage import source_counts
+ 
+ 
+@@ -149,11 +153,15 @@ def load_generation(analysis, case_name, role, method):
+ def load_case(receipt_path):
+     receipt = read(receipt_path)
+     assert receipt['status'] == 'EXPORTED_FIELDS_VERIFIED'
++    if 'quality_policy' not in receipt:
++        raise ValueError('Qualified input receipt is missing quality_policy; regenerate the receipt')
+     if 'manifest' in receipt:
+         reference = receipt['manifest']
+         assert digest(reference['path']) == reference['sha256']
+         manifest = read(reference['path'])
+         assert all(manifest[name] == receipt[name] for name in ('case', 'role', 'method', 'target'))
++        if 'quality_policy' in manifest and manifest['quality_policy'] != receipt['quality_policy']:
++            raise ValueError('Qualified input receipt quality_policy differs from the manifest')
+         origins = {}
+         for source in manifest['sources']:
+             for name in ('collection', 'summary', 'observations', 'train_inputs', 'heldout_inputs', 'heldout_predictions'):
+@@ -192,6 +200,8 @@ def load_case(receipt_path):
+         case = load_generation(Path(receipt['observations']).parent,
+             receipt['case'], receipt['role'], receipt['method'])
+         assert receipt['run_id'] == case.collection['run_id']
++    if receipt['quality_policy'] != case.quality_policy:
++        raise ValueError('Qualified input receipt quality_policy differs from the analysis policy')
+     case.receipt, case.receipt_path = receipt, Path(receipt_path)
+     return case
+ 
+@@ -213,6 +223,13 @@ def original_model(case, key):
+             raise PairingError('Original model hash differs')
+         if measurement_identity(model) != part['measurement_identity']:
+             raise PairingError('Original model measurement identity is missing or different')
++        target = part.get('duration_target', f"time_stats.{key[0]}.{part['measurement_identity'].get('duration_statistic', 'median')}")
++        count = getattr(model, '_frontier_kernel_count_model', None)
++        if (getattr(model, '_frontier_target_col', None) != target
++                or getattr(count, '_frontier_target_col', None) != f'time_stats.{key[0]}.kernel_count'):
++            raise PairingError('Original duration/count targets differ from the pricing declaration')
++        if measurement_identity(count) != part['measurement_identity']:
++            raise PairingError('Original duration/count measurement identities differ')
+         if getattr(model, '_frontier_layer_cache_identity', None) is None:
+             raise PairingError('Original selected-layer identity is missing')
+         case.original_models[key] = model
+@@ -220,10 +237,14 @@ def original_model(case, key):
+ 
+ 
+ def candidate_identity(case, key):
+-    """Preserve the full observation identity and bind the new gate feature schema."""
+-    identity = dict(paired_partition(case, key)['measurement_identity'])
++    """Preserve the observation identity and its declared priced feature schema."""
++    part = paired_partition(case, key)
++    identity = dict(part['measurement_identity'])
+     if key[0] == 'moe_gating_linear':
+-        columns = list(MOE_SOURCE_LOCAL_FEATURES[key[0]])
++        columns = part.get('feature_columns', identity.get('feature_columns'))
++        if columns is None:
++            raise PairingError('Original gate pricing feature declaration is missing')
++        columns = list(columns)
+         if 'feature_columns' in identity and identity['feature_columns'] != columns:
+             raise PairingError('Original gate feature binding conflicts with the candidate schema')
+         identity['feature_columns'] = columns
+@@ -234,13 +255,19 @@ def validate_candidate_model(case, key, model):
+     expected = candidate_identity(case, key)
+     if measurement_identity(model) != expected:
+         raise PairingError('Candidate measurement identity differs from the full original observation')
+-    columns = MOE_SOURCE_LOCAL_FEATURES.get(key[0])
+-    if columns is not None:
+-        for fitted in (model, getattr(model, '_frontier_kernel_count_model', None)):
+-            if tuple(getattr(fitted, '_frontier_feature_names', ())) != columns:
+-                raise PairingError('Candidate source model features differ from the operator schema')
+-            if measurement_identity(fitted) != expected:
+-                raise PairingError('Candidate source duration/count identities differ')
++    part = paired_partition(case, key)
++    columns = part.get('feature_columns', expected.get('feature_columns'))
++    if columns is None:
++        columns = original_model(case, key)._frontier_feature_names
++    target = part.get('duration_target', f"time_stats.{key[0]}.{expected.get('duration_statistic', 'median')}")
++    for fitted, declared_target in ((model, target), (getattr(model, '_frontier_kernel_count_model', None),
++                                                   f'time_stats.{key[0]}.kernel_count')):
++        if tuple(getattr(fitted, '_frontier_feature_names', ())) != tuple(columns):
++            raise PairingError('Candidate model features differ from the pricing declaration')
++        if measurement_identity(fitted) != expected:
++            raise PairingError('Candidate duration/count identities differ')
++        if getattr(fitted, '_frontier_target_col', None) != declared_target:
++            raise PairingError('Candidate duration/count targets differ from the pricing declaration')
+ 
+ 
+ def heldout_query(case, row, model):
+@@ -261,8 +288,16 @@ def heldout_query(case, row, model):
+             raise PairingError('Selected gating model name differs from original heldout context')
+     counts = None
+     if row['moe_frame_scope'] == 'source_local':
++        spec = next(spec for spec in get_moe_profiling_operators() if spec.profiling_name() == row['operator'])
++        statistic = step5_moe_duration_statistic(case.role, case.method, spec, source.live_rows)
++        if statistic != 'median' and (identity.get('duration_statistic') != 'source_pricing_median'
++                or identity.get('source_duration_statistics') != {
++                    'idle': statistic, 'live': step5_moe_duration_statistic(case.role, case.method, spec, 1)}):
++            raise PairingError('Idle source requires the declared paired device-activity pricing identity')
+         features = moe_source_local_features(row['operator'],
+             physical_rows=source.physical_rows, live_rows=source.live_rows)
++        if 'live_routing_token_count' in model._frontier_feature_names:
++            features['live_routing_token_count'] = source.live_rows
+     else:
+         rank = int(float(row['moe_ep_rank']))
+         size = case.replica.total_expert_num // case.replica.moe_expert_parallel_size
+@@ -313,6 +348,8 @@ def evaluate_heldout(case, parts, models):
+ 
+ 
+ def fit_case(case, output, training_jobs, seed_cache=None):
++    if case.receipt.get('quality_policy') != case.quality_policy:
++        raise ValueError('Qualified input receipt quality_policy differs from the analysis policy')
+     output.mkdir(parents=True, exist_ok=False)
+     target = Path(case.receipt['target'])
+     assert digest(target) == case.receipt['target_sha256']
+@@ -346,6 +383,7 @@ def fit_case(case, output, training_jobs, seed_cache=None):
+     manager._all_dummy_mode = False
+     case.config.num_training_job_threads = training_jobs
+     parts, models = {}, {}
++    prepared = []
+     for group in position_moe_operator_facts(frame, case.replica):
+         for name, facts in group.items():
+             part = dict(method=case.method.value, operator=facts['spec'].profiling_name(),
+@@ -355,41 +393,51 @@ def fit_case(case, output, training_jobs, seed_cache=None):
+             parts[key] = part
+             try:
+                 paired_partition(case, key)
+-                selected = filter_moe_operator_rows(frame, operator_facts=facts,
+-                    requested_runtime_path='position_cyclic', source_name=str(target))
+-                selected, features = select_moe_operator_features(name, selected, operator_facts=facts)
+-                assert all(q['admitted'] for q in observation_quality(selected, part['operator'],
+-                           expected_samples=20, quality_policy=case.quality_policy))
+-                context = dict(cluster_type=str(case.role), device=case.replica.device,
+-                    model_name=case.replica.model_name, model_arch=case.replica.model_config.get_model_arch(),
+-                    model_architecture_profile='step5', input_file=str(target), operator_facts=facts,
+-                    step5_generic_compute=case.replica.model_config)
+-                _, bound = step5_operator_training_rows(name, selected, context, case.method)[0]
+-                old = original_model(case, key)
+-                if old is None or bound['measurement_identity'] != candidate_identity(case, key):
+-                    raise PairingError('Original heldout measurement identity is unavailable or different')
+-                if old._frontier_layer_cache_identity != _serialize_selected_layer_cache_identity(facts['layer_contract']):
+-                    raise PairingError('Original selected layer identity differs from the qualified input')
+-                model = manager._train_single_model(name, selected, features,
+-                    f"time_stats.{part['operator']}.median", case.config,
+-                    training_context=context, layer_contract=facts['layer_contract'])
+-                if getattr(model, '_frontier_layer_cache_identity', None) != old._frontier_layer_cache_identity:
+-                    raise PairingError('New model selected-layer identity differs')
+-                validate_candidate_model(case, key, model)
+-                models[key] = model
+-                part.update(fitted=True, model_hash=model._frontier_model_hash,
+-                    measurement_identity=json.loads(model._frontier_measurement_identity),
+-                    admitted_train_rows=len(selected), training_input_ids=sorted(selected.moe_input_id.unique()),
+-                    matches_original_model_hash=model._frontier_model_hash == old._frontier_model_hash,
+-                    reused_exact_cache=(f'{name}_{model._frontier_model_hash}.pkl' in seeded_names
+-                        and f'{name}_kernel_count_{model._frontier_kernel_count_model._frontier_model_hash}.pkl'
+-                        in seeded_names))
+             except PairingError as error:
+                 part.update(error=str(error), pairing_error=str(error))
+-            except ValueError as error:
+-                part['error'] = str(error)
+-            (output / 'fit_progress.json').write_text(json.dumps(dict(partitions=list(parts.values())), indent=2) + '\n')
+-            print('PARTITION', len(parts), part['operator'], part['gathered_physical_rows'], part['fitted'], flush=True)
++                continue
++            selected = filter_moe_operator_rows(frame, operator_facts=facts,
++                requested_runtime_path='position_cyclic', source_name=str(target))
++            context = dict(cluster_type=str(case.role), device=case.replica.device,
++                model_name=case.replica.model_name, model_arch=case.replica.model_config.get_model_arch(),
++                model_architecture_profile='step5', input_file=str(target), operator_facts=facts,
++                step5_generic_compute=case.replica.model_config)
++            selected, bound = step5_operator_training_rows(name, selected, context, case.method)[0]
++            selected, features = select_moe_operator_features(name, selected, operator_facts=bound['operator_facts'])
++            quality = observation_quality(selected, part['operator'], expected_samples=20,
++                quality_policy=case.quality_policy, context=bound, measurement_type=case.method)
++            assert all(q['admitted'] for q in quality)
++            part.update(**pricing_declaration(part['operator'], bound),
++                raw_rejected_train_rows=sum(not q['raw_admitted'] for q in quality))
++            prepared.append((name, selected, bound, features, key, part))
++    for name, selected, bound, features, key, part in prepared:
++        facts = bound['operator_facts']
++        try:
++            old = original_model(case, key)
++            if old is None or bound['measurement_identity'] != candidate_identity(case, key):
++                raise PairingError('Original heldout measurement identity is unavailable or different')
++            if old._frontier_layer_cache_identity != _serialize_selected_layer_cache_identity(facts['layer_contract']):
++                raise PairingError('Original selected layer identity differs from the qualified input')
++            model = manager._train_single_model(name, selected, features,
++                part['duration_target'], case.config,
++                training_context=bound, layer_contract=facts['layer_contract'])
++            if getattr(model, '_frontier_layer_cache_identity', None) != old._frontier_layer_cache_identity:
++                raise PairingError('New model selected-layer identity differs')
++            validate_candidate_model(case, key, model)
++            models[key] = model
++            part.update(fitted=True, model_hash=model._frontier_model_hash,
++                measurement_identity=json.loads(model._frontier_measurement_identity),
++                admitted_train_rows=len(selected), training_input_ids=sorted(selected.moe_input_id.unique()),
++                matches_original_model_hash=model._frontier_model_hash == old._frontier_model_hash,
++                reused_exact_cache=(f'{name}_{model._frontier_model_hash}.pkl' in seeded_names
++                    and f'{name}_kernel_count_{model._frontier_kernel_count_model._frontier_model_hash}.pkl'
++                    in seeded_names))
++        except PairingError as error:
++            part.update(error=str(error), pairing_error=str(error))
++        except ValueError as error:
++            part['error'] = str(error)
++        (output / 'fit_progress.json').write_text(json.dumps(dict(partitions=list(parts.values())), indent=2) + '\n')
++        print('PARTITION', len(parts), part['operator'], part['gathered_physical_rows'], part['fitted'], flush=True)
+     for key, old in case.parts.items():
+         if key not in parts:
+             parts[key] = {k: v for k, v in old.items() if k in
+diff --git a/tests/unit/test_step5_moe_curve_analysis.py b/tests/unit/test_step5_moe_curve_analysis.py
+index eedcbf5f..a7c60262 100644
+--- a/tests/unit/test_step5_moe_curve_analysis.py
++++ b/tests/unit/test_step5_moe_curve_analysis.py
+@@ -7,7 +7,7 @@ import numpy as np
+ import pandas as pd
+ import pytest
+ 
+-from frontier.types import MeasurementType
++from frontier.types import ClusterType, MeasurementType
+ from tests.integration.step5_pd.moe_curve_analysis import (
+     errors, observation_quality, query_model, verify_inventory,
+ )
+@@ -15,20 +15,28 @@ from tests.unit.test_moe_operator_curves import _support, _features
+ 
+ 
+ QUALITY_POLICY = dict(max_cv=.05, single_kernel_median_ms=.010, single_kernel_max_std_ms=.001)
++OPERATOR_CONTEXT = dict(cluster_type=str(ClusterType.PREFILL), measurement_identity={},
++    operator_facts=dict(spec=SimpleNamespace(ep_agnostic=True), feature_columns=("num_tokens",)))
++DEVICE_CONTEXT = dict(OPERATOR_CONTEXT, measurement_identity=dict(duration_statistic="source_pricing_median",
++    source_duration_statistics=dict(idle="device_activity_median", live="median")),
++    operator_facts=dict(spec=SimpleNamespace(ep_agnostic=True), feature_columns=("num_tokens", "live_routing_token_count")))
+ 
+ 
+ def _statistics(**changes):
+     values = dict(min=.9, max=1.1, mean=1., median=1., std=.05, count=20, kernel_count=3)
+     values.update(changes)
+-    return pd.DataFrame([{f"time_stats.op.{key}": value for key, value in values.items()}])
++    return pd.DataFrame([dict(live_routing_token_count=1,
++        **{f"time_stats.op.{key}": value for key, value in values.items()})])
+ 
+ 
+ def test_cv_boundary_and_each_invalid_statistic_are_retained():
+-    assert observation_quality(_statistics(), "op", expected_samples=20, quality_policy=QUALITY_POLICY)[0]["admitted"]
++    assert observation_quality(_statistics(), "op", expected_samples=20, quality_policy=QUALITY_POLICY,
++        context=OPERATOR_CONTEXT, measurement_type=MeasurementType.KERNEL_ONLY)[0]["admitted"]
+     for changes, reason in [({"std": .050001}, "cv"), ({"std": -.01}, "invalid_duration_statistics"),
+         ({"count": 19}, "sample_count"), ({"kernel_count": 2.5}, "kernel_count"),
+         ({"median": 0.}, "invalid_duration_statistics"), ({"mean": np.nan}, "nonfinite_statistic")]:
+-        quality = observation_quality(_statistics(**changes), "op", expected_samples=20, quality_policy=QUALITY_POLICY)[0]
++        quality = observation_quality(_statistics(**changes), "op", expected_samples=20, quality_policy=QUALITY_POLICY,
++            context=OPERATOR_CONTEXT, measurement_type=MeasurementType.KERNEL_ONLY)[0]
+         assert not quality["admitted"]
+         assert reason in quality["reasons"]
+         assert quality["admission"] is None
+@@ -49,7 +57,8 @@ def test_single_kernel_admission_uses_median_and_preserves_cv(method, changes, a
+     values.update(changes)
+     frame = _statistics(**values)
+     frame["measurement_type"] = method.value
+-    quality = observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY)[0]
++    quality = observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY,
++        context=OPERATOR_CONTEXT, measurement_type=method)[0]
+     assert quality["admitted"] == (admission is not None)
+     assert quality["admission"] == admission
+     assert quality["reasons"] == ([] if admission is not None else ["cv"])
+@@ -71,12 +80,94 @@ def test_single_kernel_admission_uses_median_and_preserves_cv(method, changes, a
+ def test_small_rows_cannot_bypass_other_quality_checks(changes, reason):
+     values = dict(min=.005, max=.02, mean=.009, median=.009, std=.001, kernel_count=1)
+     values.update(changes)
+-    quality = observation_quality(_statistics(**values), "op", expected_samples=20, quality_policy=QUALITY_POLICY)[0]
++    quality = observation_quality(_statistics(**values), "op", expected_samples=20, quality_policy=QUALITY_POLICY,
++        context=OPERATOR_CONTEXT, measurement_type=MeasurementType.KERNEL_ONLY)[0]
+     assert not quality["admitted"]
+     assert quality["admission"] is None
+     assert reason in quality["reasons"]
+ 
+ 
++def _event_device_statistics(**device_changes):
++    frame = _statistics(min=.1, max=.3, mean=.2, median=.2, std=.06)
++    frame["live_routing_token_count"] = 0
++    values = dict(min=.004, max=.011, mean=.006, median=.005, std=.0001, count=20)
++    values.update(device_changes)
++    for name, value in values.items():
++        frame[f"time_stats.op.device_activity_{name}"] = value
++    return frame
++
++
++@pytest.mark.parametrize("kernels,changes,admission", [
++    (3, {}, "cv"), (1, dict(mean=.009, median=.009, std=.001), "single_kernel_std"),
++])
++def test_idle_device_quality_uses_all_selected_statistics_and_keeps_raw_verdict(kernels, changes, admission):
++    frame = _event_device_statistics(**changes)
++    frame["time_stats.op.kernel_count"] = kernels
++    quality = observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY,
++        context=DEVICE_CONTEXT, measurement_type=MeasurementType.CUDA_EVENT)[0]
++    assert quality["admitted"] and quality["admission"] == admission
++    assert quality["duration_statistic"] == "device_activity_median"
++    assert quality["actual_min_ms"] == .004 and quality["actual_max_ms"] == .011
++    assert quality["actual_ms"] == frame["time_stats.op.device_activity_median"].iloc[0]
++    assert quality["actual_mean_ms"] == frame["time_stats.op.device_activity_mean"].iloc[0]
++    assert quality["actual_std_ms"] == frame["time_stats.op.device_activity_std"].iloc[0]
++    assert quality["samples"] == 20 and quality["actual_kernel_count"] == kernels
++    assert not quality["raw_admitted"] and quality["raw_reasons"] == ["cv"]
++    assert quality["raw_cv"] == .06 / .2 and quality["raw_actual_ms"] == .2
++    assert quality["raw_actual_std_ms"] == .06 and quality["raw_samples"] == 20
++
++
++@pytest.mark.parametrize("role,method,live,source", [
++    (ClusterType.PREFILL, MeasurementType.CUDA_EVENT, 1, True),
++    (ClusterType.DECODE, MeasurementType.CUDA_EVENT, 0, True),
++    (ClusterType.PREFILL, MeasurementType.KERNEL_ONLY, 0, True),
++    (ClusterType.PREFILL, MeasurementType.CUDA_EVENT, 0, False),
++])
++def test_unaffected_quality_requires_only_raw_statistics(role, method, live, source):
++    frame = _statistics(std=.06)
++    frame["live_routing_token_count"] = live
++    context = dict(OPERATOR_CONTEXT, cluster_type=str(role),
++        operator_facts=dict(spec=SimpleNamespace(ep_agnostic=source), feature_columns=("num_tokens",)))
++    quality = observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY,
++        context=context, measurement_type=method)[0]
++    assert quality["duration_statistic"] == "median"
++    assert quality["actual_ms"] == quality["raw_actual_ms"] == 1.
++    assert quality["admitted"] == quality["raw_admitted"] is False
++
++
++@pytest.mark.parametrize("statistic", ["min", "max", "mean", "median", "std", "count"])
++def test_missing_device_quality_field_has_no_event_fallback(statistic):
++    frame = _event_device_statistics().drop(columns=[f"time_stats.op.device_activity_{statistic}"])
++    with pytest.raises(ValueError, match=f"Selected MoE duration statistics are missing.*device_activity_{statistic}"):
++        observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY,
++            context=DEVICE_CONTEXT, measurement_type=MeasurementType.CUDA_EVENT)
++
++
++@pytest.mark.parametrize("statistic", ["min", "max", "mean", "median", "std", "count"])
++def test_nonfinite_device_statistics_are_rejected(statistic):
++    frame = _event_device_statistics(**{statistic: np.nan})
++    quality = observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY,
++        context=DEVICE_CONTEXT, measurement_type=MeasurementType.CUDA_EVENT)[0]
++    assert not quality["admitted"] and "nonfinite_statistic" in quality["reasons"]
++    assert quality["admission"] is None
++
++
++@pytest.mark.parametrize("changes,reason", [
++    (dict(count=19), "sample_count"), (dict(std=-.0001), "invalid_duration_statistics"),
++    (dict(median=.02), "invalid_duration_statistics"),
++])
++def test_device_sample_and_range_checks_use_device_fields(changes, reason):
++    quality = observation_quality(_event_device_statistics(**changes), "op", expected_samples=20,
++        quality_policy=QUALITY_POLICY, context=DEVICE_CONTEXT, measurement_type=MeasurementType.CUDA_EVENT)[0]
++    assert not quality["admitted"] and reason in quality["reasons"]
++
++
++def test_device_samples_cannot_be_reduced_by_expected_samples():
++    with pytest.raises(ValueError, match="exactly 20 expected samples"):
++        observation_quality(_event_device_statistics(count=10), "op", expected_samples=10,
++            quality_policy=QUALITY_POLICY, context=DEVICE_CONTEXT, measurement_type=MeasurementType.CUDA_EVENT)
++
++
+ def test_zero_actual_error_is_explicitly_undefined():
+     assert errors(0., 1.) == (1., None)
+     assert errors(2., 3.) == (1., .5)
+@@ -121,6 +212,99 @@ def test_inventory_rejects_cpu_rows_before_measurement_admission(monkeypatch):
+ from tests.unit.test_moe_prediction_coverage import curve_rows
+ 
+ 
++def _idle_source_rows(curve_rows):
++    from tests.unit.test_step5_moe_curves_runtime import _observations
++    from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts
++    from frontier.profiling.moe.inputs import MoERoutingProfileInput, MoESourceFrame
++    replica, _, templates, _ = curve_rows
++    frame = _observations(templates, replica)
++    frame = frame.loc[frame.moe_frame_scope.eq("source_local")].copy()
++    frame["measurement_type"] = MeasurementType.CUDA_EVENT.value
++    for index, row in frame.iterrows():
++        original = json.loads(row.routing_input)
++        source = MoERoutingProfileInput(row.moe_input_id, tuple(MoESourceFrame(
++            lane, (1,) if sum(item["query_lens"]) else (),
++            (6160,) if sum(item["query_lens"]) else (), 1, item["gating_runtime_context"])
++            for lane, item in enumerate(original["source_frames"])), replica.attn_dp, "operator_curves")
++        live = source.source_frames[int(row.moe_source_lane_id)].live_rows
++        frame.loc[index, ["num_tokens", "live_routing_token_count", "masked_routing_token_count",
++                          "gathered_physical_rows"]] = [1, live, 1-live, replica.attn_dp]
++        frame.loc[index, "routing_input"] = json.dumps(source.to_json())
++    for operator in ("moe_gating_linear", "moe_gating_routing_topk", "moe_input_quantize"):
++        prefix = f"time_stats.{operator}."
++        applicable = frame.typed_operator_contracts.map(lambda value: operator in json.loads(value))
++        median = np.where(frame.live_routing_token_count.eq(0), .2, .03)
++        for statistic, value in dict(min=median*.8, max=median*1.2, mean=median, median=median,
++            std=np.where(frame.live_routing_token_count.eq(0), .06, .0001), count=20, kernel_count=3).items():
++            frame.loc[applicable, prefix + statistic] = pd.Series(value, index=frame.index).loc[applicable]
++        for statistic, value in dict(min=.004, max=.011, mean=.006, median=.006, std=.0001, count=20).items():
++            frame.loc[applicable, prefix + "device_activity_" + statistic] = value
++    facts = [{name: facts for name, facts in group.items() if name == "moe_gating_linear"}
++             for group in position_moe_operator_facts(frame, replica)]
++    return replica, frame, facts
++
++
++def _heldout_rows(frame):
++    frame = frame.copy()
++    for index, row in frame.iterrows():
++        source = json.loads(row.routing_input)
++        source["moe_input_id"] += "_heldout"
++        frame.loc[index, "routing_input"] = json.dumps(source)
++        frame.loc[index, "moe_input_id"] = source["moe_input_id"]
++    return frame
++
++
++@pytest.mark.parametrize("missing", [False, True])
++def test_priced_shared_fit_keeps_live_gate_keys_and_device_heldout_actuals(curve_rows, tmp_path, monkeypatch, missing):
++    from tests.integration.step5_pd import moe_curve_analysis as analysis
++    from tests.unit.test_step5_measured_ffn import _config
++    from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
++    replica, rows, facts = _idle_source_rows(curve_rows)
++    heldout = _heldout_rows(rows)
++    heldout["time_stats.moe_gating_linear.device_activity_mean"] = .008
++    heldout["time_stats.moe_gating_linear.device_activity_median"] = .008
++    if missing:
++        rows = rows.drop(columns=["time_stats.moe_gating_linear.device_activity_std"])
++    monkeypatch.setattr(analysis, "position_moe_operator_facts", lambda *args: facts)
++    calls = []
++    original = ExecutionTimePredictionModelManager._train_single_model
++    def fit(self, name, frame, features, target, *args, **kwargs):
++        assert not missing, "Missing duration statistics must fail before fitting"
++        assert features == ["num_tokens", "live_routing_token_count"]
++        assert target == "time_stats.moe_gating_linear.source_pricing_median"
++        assert kwargs["training_context"]["cluster_type"] == str(ClusterType.PREFILL)
++        assert not frame.moe_input_id.str.endswith("_heldout").any()
++        model = original(self, name, frame, features, target, *args, **kwargs)
++        assert model._frontier_exact_lookup[(1., 0.)] == pytest.approx(.006)
++        assert model._frontier_exact_lookup[(1., 1.)] == pytest.approx(.03)
++        assert model._frontier_kernel_count_model._frontier_exact_lookup[(1., 0.)] == 3
++        assert model._frontier_measurement_identity == model._frontier_kernel_count_model._frontier_measurement_identity
++        calls.append(model)
++        return model
++    monkeypatch.setattr(ExecutionTimePredictionModelManager, "_train_single_model", fit)
++    output = tmp_path / "analysis"
++    output.mkdir()
++    arguments = (dict(train=rows, heldout=heldout), replica, MeasurementType.CUDA_EVENT, _config(), output)
++    if missing:
++        with pytest.raises(ValueError, match="statistics are missing.*device_activity_std"):
++            analysis.analyze_family(*arguments, expected_samples=20, quality_policy=QUALITY_POLICY, role=ClusterType.PREFILL)
++        assert not calls
++        return
++    observations, predictions, partitions = analysis.analyze_family(*arguments, expected_samples=20,
++        quality_policy=QUALITY_POLICY, role=ClusterType.PREFILL)
++    assert calls and all(part["fitted"] for part in partitions)
++    assert any(row["admitted"] and not row["raw_admitted"] for row in observations)
++    assert all(part["feature_columns"] == ["num_tokens", "live_routing_token_count"] for part in partitions)
++    assert all(part["source_duration_statistics"] == dict(idle="device_activity_median", live="median") for part in partitions)
++    idle = [row for row in predictions if row["duration_statistic"] == "device_activity_median"]
++    assert idle and all(row["domain_membership"] == "inside" for row in idle)
++    assert all(row["actual_ms"] == .008 and row["raw_actual_ms"] == .2 for row in idle)
++    assert all(row["absolute_error_ms"] == pytest.approx(.002) and row["relative_error"] == pytest.approx(.25) for row in idle)
++    assert all(row["actual_kernel_count"] == row["predicted_kernel_count"] == 3 for row in idle)
++    active = [row for row in predictions if row["duration_statistic"] == "median"]
++    assert active and all(row["actual_ms"] == .03 for row in active)
++
++
+ @pytest.mark.parametrize("method", [MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY])
+ def test_shared_fit_excludes_rejected_rows_and_heldout_values(curve_rows, tmp_path, monkeypatch, method):
+     from tests.integration.step5_pd.moe_curve_analysis import analyze_family
+@@ -265,7 +449,7 @@ def test_analysis_summary_records_selected_quality_policy(tmp_path, monkeypatch,
+     seen = []
+     def analyze(frames, replica, method, config, directory, **kwargs):
+         seen.append(kwargs["quality_policy"])
+-        return [dict(admitted=True)], [dict(domain_membership="inside")], []
++        return [dict(admitted=True, raw_admitted=True, duration_statistic="median")], [dict(domain_membership="inside")], []
+     monkeypatch.setattr(analysis, "analyze_family", analyze)
+     monkeypatch.setattr(analysis, "compare_heldout_pairs", lambda *args: [])
+     monkeypatch.setattr("sys.argv", arguments)
+diff --git a/tests/unit/test_step5_moe_qualified_models.py b/tests/unit/test_step5_moe_qualified_models.py
+index 7bb28209..032dc58b 100644
+--- a/tests/unit/test_step5_moe_qualified_models.py
++++ b/tests/unit/test_step5_moe_qualified_models.py
+@@ -10,7 +10,10 @@ from types import SimpleNamespace
+ 
+ import pytest
+ 
++from frontier.types import ClusterType, MeasurementType
++from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_pricing_rows
+ from tests.integration.step5_pd import moe_qualified_models as runner
++from tests.unit.test_moe_prediction_coverage import curve_rows
+ 
+ 
+ QUALITY_POLICY = dict(max_cv=.05, single_kernel_median_ms=.010, single_kernel_max_std_ms=.001)
+@@ -24,7 +27,12 @@ def evaluation(tmp_path, monkeypatch):
+         _frontier_measurement_identity=json.dumps(identity),
+         _frontier_layer_cache_identity='selected-layer',
+         _frontier_cache_model_name='moe_gating_linear',
++        _frontier_target_col='time_stats.moe_gating_linear.median',
+         _frontier_feature_names=['num_tokens', 'live_routing_token_count'])
++    model._frontier_kernel_count_model = SimpleNamespace(
++        _frontier_target_col='time_stats.moe_gating_linear.kernel_count',
++        _frontier_measurement_identity=model._frontier_measurement_identity,
++        _frontier_feature_names=model._frontier_feature_names)
+     row = dict(operator='moe_gating_linear', moe_layer_ids='3-87',
+         gathered_physical_rows='16', native_binding='native', method='KERNEL_ONLY',
+         moe_input_id='first', moe_frame_scope='source_local', moe_source_lane_id='0',
+@@ -32,14 +40,14 @@ def evaluation(tmp_path, monkeypatch):
+         observation_admitted='False', observation_cv='0.06', predicted_ms='999')
+     key = runner.partition_key(row)
+     part = dict(operator='moe_gating_linear', model_hash='original', fitted=True,
+-                measurement_identity=identity)
++                measurement_identity=identity, feature_columns=['num_tokens'])
+     inputs = {}
+     for name in ('first', 'second'):
+         source = SimpleNamespace(source_lane_id=0, physical_rows=16, live_rows=15,
+                                  gating_runtime_context='standalone_legacy')
+         inputs[name] = SimpleNamespace(moe_input_id=name, gathered_physical_rows=16,
+             source_frames=[source], to_json=lambda: {})
+-    case = SimpleNamespace(analysis=tmp_path, method=SimpleNamespace(value='KERNEL_ONLY'),
++    case = SimpleNamespace(analysis=tmp_path, method=MeasurementType.KERNEL_ONLY, role=ClusterType.PREFILL,
+         quality_policy=dict(QUALITY_POLICY),
+         replica=SimpleNamespace(attn_dp=1, attn_tensor_parallel_size=8, moe_expert_parallel_size=8),
+         parts={key: part}, original_models={}, partition_origins={}, pairing_errors={}, inputs=inputs,
+@@ -53,6 +61,7 @@ def evaluation(tmp_path, monkeypatch):
+     candidate._frontier_measurement_identity = json.dumps(dict(identity, feature_columns=['num_tokens']))
+     candidate._frontier_feature_names = ['num_tokens']
+     candidate._frontier_kernel_count_model = SimpleNamespace(
++        _frontier_target_col='time_stats.moe_gating_linear.kernel_count',
+         _frontier_measurement_identity=candidate._frontier_measurement_identity,
+         _frontier_feature_names=['num_tokens'])
+     return case, key, candidate, path
+@@ -100,10 +109,11 @@ def test_fit_missing_original_partition_writes_all_observations(evaluation, monk
+     case, _, _, _ = evaluation
+     case.parts.clear()
+     case.config = SimpleNamespace()
+-    case.role = SimpleNamespace(name='PREFILL')
++    case.role = ClusterType.PREFILL
+     case.train_ids = {'training'}
+     case.receipt = dict(target=str(tmp_path / 'qualified.csv.gz'), target_sha256='hash',
+-        retained_physical_cells=[['KERNEL_ONLY', 'cell']], run_id='original', case='h200_32', role='PREFILL')
++        retained_physical_cells=[['KERNEL_ONLY', 'cell']], run_id='original', case='h200_32', role='PREFILL',
++        quality_policy=case.quality_policy)
+     case.receipt_path = tmp_path / 'receipt.json'
+     frame = runner.pd.DataFrame({'moe_input_id': ['training']})
+     monkeypatch.setattr(runner.pd, 'read_csv', lambda *args, **kwargs: frame)
+@@ -138,6 +148,7 @@ def test_each_partition_uses_its_own_generation(evaluation, tmp_path):
+     new_model = deepcopy(runner.original_model(case, old_key))
+     new_model._frontier_model_hash = 'new'
+     new_model._frontier_measurement_identity = json.dumps(new_identity)
++    new_model._frontier_kernel_count_model._frontier_measurement_identity = new_model._frontier_measurement_identity
+     new_origin = SimpleNamespace(analysis=tmp_path / 'new-generation',
+         inputs={'new': SimpleNamespace(moe_input_id='new', gathered_physical_rows=32,
+             source_frames=[SimpleNamespace(source_lane_id=0, physical_rows=32, live_rows=31,
+@@ -148,13 +159,14 @@ def test_each_partition_uses_its_own_generation(evaluation, tmp_path):
+         pickle.dump(new_model, stream)
+     case.parts = dict(case.parts)
+     case.parts[new_key] = dict(operator='moe_gating_linear', fitted=True, model_hash='new',
+-                              measurement_identity=new_identity)
++                              measurement_identity=new_identity, feature_columns=['num_tokens'])
+     case.partition_origins = {old_key: old_origin, new_key: new_origin}
+     case.observations = [case.observations[0], new_row]
+     new_model = deepcopy(new_model)
+     new_model._frontier_measurement_identity = json.dumps(dict(new_identity, feature_columns=['num_tokens']))
+     new_model._frontier_feature_names = ['num_tokens']
+     new_model._frontier_kernel_count_model = SimpleNamespace(
++        _frontier_target_col='time_stats.moe_gating_linear.kernel_count',
+         _frontier_measurement_identity=new_model._frontier_measurement_identity,
+         _frontier_feature_names=['num_tokens'])
+     models = {old_key: old_model, new_key: new_model}
+@@ -168,7 +180,8 @@ def test_each_partition_uses_its_own_generation(evaluation, tmp_path):
+     assert 'predicted_ms' not in mismatched[1]
+ 
+ 
+-@pytest.mark.parametrize('fault', ['none', 'missing_partition', 'identity_conflict', 'quality_policy'])
++@pytest.mark.parametrize('fault', ['none', 'missing_partition', 'identity_conflict', 'quality_policy',
++                                  'receipt_policy', 'manifest_policy'])
+ def test_manifest_retains_selected_rows_on_pairing_failure(evaluation, monkeypatch, tmp_path, fault):
+     old, old_key, _, _ = evaluation
+     old.config = SimpleNamespace()
+@@ -203,6 +216,11 @@ def test_manifest_retains_selected_rows_on_pairing_failure(evaluation, monkeypat
+     receipt_path, manifest_path = tmp_path / 'receipt.json', tmp_path / 'manifest.json'
+     receipt = {name: manifest[name] for name in ('case', 'role', 'method', 'target')}
+     receipt.update(status='EXPORTED_FIELDS_VERIFIED', manifest=dict(path=str(manifest_path), sha256='hash'))
++    receipt['quality_policy'] = QUALITY_POLICY
++    if fault == 'receipt_policy':
++        receipt['quality_policy'] = dict(QUALITY_POLICY, max_cv=.04)
++    if fault == 'manifest_policy':
++        manifest['quality_policy'] = dict(QUALITY_POLICY, max_cv=.04)
+     records = {str(receipt_path): receipt, str(manifest_path): manifest}
+     monkeypatch.setattr(runner, 'read', lambda path: records[str(path)])
+     monkeypatch.setattr(runner, 'digest', lambda path: 'hash')
+@@ -213,6 +231,10 @@ def test_manifest_retains_selected_rows_on_pairing_failure(evaluation, monkeypat
+         with pytest.raises(ValueError, match='Cannot merge analysis generations with different quality_policy'):
+             runner.load_case(receipt_path)
+         return
++    if fault in ('receipt_policy', 'manifest_policy'):
++        with pytest.raises(ValueError, match='Qualified input receipt quality_policy differs'):
++            runner.load_case(receipt_path)
++        return
+     case = runner.load_case(receipt_path)
+     assert case.quality_policy == QUALITY_POLICY
+     rows = runner.evaluate_heldout(case, {}, {old_key: object(), new_key: object()})
+@@ -248,6 +270,7 @@ def test_gate_schema_exception_retains_rows_on_identity_and_count_failures(evalu
+             identity['feature_columns'] = ['num_tokens', 'live_routing_token_count']
+         case.parts[key]['measurement_identity'] = identity
+         original._frontier_measurement_identity = json.dumps(identity)
++        original._frontier_kernel_count_model._frontier_measurement_identity = original._frontier_measurement_identity
+         path.write_bytes(pickle.dumps(original))
+     elif fault == 'unexpected_candidate_field':
+         identity = runner.measurement_identity(model)
+@@ -270,29 +293,62 @@ def test_gate_schema_exception_retains_rows_on_identity_and_count_failures(evalu
+     (QUALITY_POLICY, .001, True),
+     (dict(QUALITY_POLICY, single_kernel_max_std_ms=.0008), .001, False),
+ ])
++@pytest.mark.parametrize('device', [False, True])
+ def test_fit_case_uses_receipt_policy_for_single_kernel_admission(evaluation, monkeypatch, tmp_path,
+-                                                               policy, std, admitted):
++                                                               policy, std, admitted, device):
+     case, key, model, _ = evaluation
+     case.quality_policy = dict(policy)
+     case.config = SimpleNamespace()
+-    case.role = SimpleNamespace(name='PREFILL')
++    case.role = ClusterType.PREFILL
+     case.replica.device = 'h200'
+     case.replica.model_name = 'stepfun-ai/Step-5-Preview'
+     case.replica.model_config = SimpleNamespace(get_model_arch=lambda: 'step', embedding_dim=1)
+     case.train_ids = {'training'}
+     case.receipt = dict(target=str(tmp_path / 'qualified.csv.gz'), target_sha256='hash',
+-        retained_physical_cells=[['KERNEL_ONLY', 'cell']], run_id='original', case='h200_32', role='PREFILL')
++        retained_physical_cells=[['KERNEL_ONLY', 'cell']], run_id='original', case='h200_32', role='PREFILL',
++        quality_policy=case.quality_policy)
+     case.receipt_path = tmp_path / 'receipt.json'
+     prefix = 'time_stats.moe_gating_linear.'
+-    frame = runner.pd.DataFrame([dict(moe_input_id='training', num_tokens=16,
++    frame = runner.pd.DataFrame([dict(moe_input_id='training', num_tokens=16, live_routing_token_count=15,
+         **{prefix + name: value for name, value in dict(min=.008, max=.011, mean=.009,
+             median=.009, std=std, count=20, kernel_count=1).items()})])
+-    facts = dict(spec=SimpleNamespace(profiling_name=lambda: 'moe_gating_linear'), layer_contract='selected-layer',
++    facts = dict(spec=SimpleNamespace(profiling_name=lambda: 'moe_gating_linear', ep_agnostic=True),
++        feature_columns=('num_tokens',), layer_contract='selected-layer',
+         row_metadata={name: case.observations[0][name] for name in
+                       ('moe_layer_ids', 'gathered_physical_rows', 'native_binding')})
++    if device:
++        case.method = MeasurementType.CUDA_EVENT
++        frame['live_routing_token_count'] = 0
++        for statistic, value in dict(min=.08, max=.12, mean=.1, median=.1, std=.06).items():
++            frame[prefix + statistic] = value
++        for statistic, value in dict(min=.008, max=.011, mean=.009, median=.009, std=std, count=20).items():
++            frame[prefix + 'device_activity_' + statistic] = value
++        _, priced_facts, declaration = step5_moe_pricing_rows(frame, facts, case.role, case.method)
++        case.parts[key].update(feature_columns=list(priced_facts['feature_columns']),
++            duration_target=prefix + 'source_pricing_median',
++            measurement_identity={**case.parts[key]['measurement_identity'], **declaration})
++        model._frontier_feature_names = list(priced_facts['feature_columns'])
++        model._frontier_target_col = prefix + 'source_pricing_median'
++        model._frontier_measurement_identity = json.dumps(runner.candidate_identity(case, key))
++        model._frontier_kernel_count_model._frontier_feature_names = model._frontier_feature_names
++        model._frontier_kernel_count_model._frontier_measurement_identity = model._frontier_measurement_identity
++        original = deepcopy(model)
++        cache = tmp_path / 'CUDA_EVENT/cache/moe_gating_linear_original.pkl'
++        cache.parent.mkdir(parents=True)
++        cache.write_bytes(pickle.dumps(original))
++        for row in case.observations:
++            row['method'] = case.method.value
++        for item in case.inputs.values():
++            item.source_frames[0].live_rows = 0
+     model._frontier_kernel_count_model._frontier_model_hash = 'count'
+     calls = []
+     def fit(name, selected, *args, **kwargs):
++        assert args[0] == model._frontier_feature_names
++        assert args[1] == model._frontier_target_col
++        if device:
++            assert selected[prefix + 'source_pricing_median'].eq(.009).all()
++            assert selected[prefix + 'median'].eq(.1).all()
++            assert kwargs['training_context']['operator_facts']['feature_columns'] == ('num_tokens', 'live_routing_token_count')
+         calls.append(selected)
+         return model
+     monkeypatch.setattr(runner.pd, 'read_csv', lambda *args, **kwargs: frame)
+@@ -300,9 +356,12 @@ def test_fit_case_uses_receipt_policy_for_single_kernel_admission(evaluation, mo
+     monkeypatch.setattr(runner, 'digest', lambda path: 'hash')
+     monkeypatch.setattr(runner, 'position_moe_operator_facts', lambda *args: [{'moe_gating_linear': facts}])
+     monkeypatch.setattr(runner, 'filter_moe_operator_rows', lambda frame, **kwargs: frame)
+-    monkeypatch.setattr(runner, 'select_moe_operator_features', lambda *args, **kwargs: (frame, ['num_tokens']))
+-    monkeypatch.setattr(runner, 'step5_operator_training_rows', lambda *args: [(frame, dict(
+-        measurement_identity=runner.candidate_identity(case, key)))])
++    monkeypatch.setattr(runner, 'select_moe_operator_features', lambda name, frame, **kwargs:
++                        (frame, list(kwargs['operator_facts']['feature_columns'])))
++    def bind(name, frame, context, method):
++        selected, priced_facts, _ = step5_moe_pricing_rows(frame, context['operator_facts'], context['cluster_type'], method)
++        return [(selected, dict(context, operator_facts=priced_facts, measurement_identity=runner.candidate_identity(case, key)))]
++    monkeypatch.setattr(runner, 'step5_operator_training_rows', bind)
+     monkeypatch.setattr(runner, '_serialize_selected_layer_cache_identity', lambda _: 'selected-layer')
+     monkeypatch.setattr(runner, 'ExecutionTimePredictionModelManager', lambda *args: SimpleNamespace(_train_single_model=fit))
+     output = tmp_path / 'output'
+@@ -313,11 +372,14 @@ def test_fit_case_uses_receipt_policy_for_single_kernel_admission(evaluation, mo
+         return
+     runner.fit_case(case, output, 1)
+     assert len(calls) == 1
+-    assert calls[0][prefix + 'std'].iloc[0] == std
++    assert calls[0][prefix + ('device_activity_std' if device else 'std')].iloc[0] == std
+     summary = json.loads((output / 'summary.json').read_text())
+     assert summary['quality_policy'] == policy
+     assert summary['partitions'][0]['fitted']
+     assert summary['partitions'][0]['admitted_train_rows'] == 1
++    if device:
++        assert summary['partitions'][0]['raw_rejected_train_rows'] == 1
++        assert summary['partitions'][0]['source_duration_statistics'] == dict(idle='device_activity_median', live='median')
+ 
+ 
+ def test_old_analysis_without_policy_requires_regeneration(tmp_path, monkeypatch):
+@@ -329,6 +391,69 @@ def test_old_analysis_without_policy_requires_regeneration(tmp_path, monkeypatch
+         runner.load_generation(tmp_path / 'analysis', 'h200_32', 'PREFILL', 'KERNEL_ONLY')
+ 
+ 
++@pytest.mark.parametrize('missing', [False, True])
++def test_single_generation_receipt_policy_is_checked(evaluation, tmp_path, monkeypatch, missing):
++    case, _, _, _ = evaluation
++    case.collection = dict(run_id='original')
++    receipt = dict(status='EXPORTED_FIELDS_VERIFIED', observations=str(tmp_path / 'observations.csv'),
++        observation_sha256='hash', case='h200_32', role='PREFILL', method='KERNEL_ONLY', run_id='original')
++    if not missing:
++        receipt['quality_policy'] = dict(QUALITY_POLICY, max_cv=.04)
++    monkeypatch.setattr(runner, 'read', lambda _: receipt)
++    monkeypatch.setattr(runner, 'digest', lambda _: 'hash')
++    monkeypatch.setattr(runner, 'load_generation', lambda *args: case)
++    with pytest.raises(ValueError, match='Qualified input receipt.*quality_policy'):
++        runner.load_case(tmp_path / 'receipt.json')
++
++
++@pytest.mark.parametrize('damage', [None, 'candidate_target', 'count_target', 'original_target', 'idle_policy'])
++def test_priced_heldout_queries_use_actual_live_rows_and_reject_stale_targets(evaluation, monkeypatch, damage):
++    case, key, model, path = evaluation
++    case.method = MeasurementType.CUDA_EVENT
++    identity = dict(case.parts[key]['measurement_identity'], duration_statistic='source_pricing_median',
++        source_duration_statistics=dict(idle='device_activity_median', live='median'),
++        feature_columns=['num_tokens', 'live_routing_token_count'])
++    if damage == 'idle_policy':
++        identity['source_duration_statistics']['idle'] = 'median'
++    case.parts[key].update(measurement_identity=identity, feature_columns=identity['feature_columns'],
++        duration_target='time_stats.moe_gating_linear.source_pricing_median')
++    model._frontier_measurement_identity = json.dumps(identity)
++    model._frontier_feature_names = identity['feature_columns']
++    model._frontier_target_col = case.parts[key]['duration_target']
++    model._frontier_kernel_count_model._frontier_feature_names = identity['feature_columns']
++    model._frontier_kernel_count_model._frontier_measurement_identity = model._frontier_measurement_identity
++    original = deepcopy(model)
++    if damage == 'original_target':
++        original._frontier_target_col = 'time_stats.moe_gating_linear.median'
++    event_cache = path.parent.parent.parent / 'CUDA_EVENT/cache' / path.name
++    event_cache.parent.mkdir(parents=True)
++    event_cache.write_bytes(pickle.dumps(original))
++    if damage == 'candidate_target':
++        model._frontier_target_col = 'time_stats.moe_gating_linear.median'
++    if damage == 'count_target':
++        model._frontier_kernel_count_model._frontier_target_col = 'time_stats.moe_gating_linear.device_activity_count'
++    for live, row in enumerate(case.observations):
++        row.update(method='CUDA_EVENT', raw_actual_ms='.2', raw_cv='.3', raw_admitted='False',
++            duration_statistic='device_activity_median' if live == 0 else 'median')
++        case.inputs[row['moe_input_id']].source_frames[0].live_rows = live
++    seen = []
++    def query(model, row, features):
++        seen.append(features)
++        return dict(predicted_ms=.006, predicted_kernel_count=1.)
++    monkeypatch.setattr(runner, 'query_model', query)
++    rows = runner.evaluate_heldout(case, case.parts, {key: model})
++    if damage:
++        assert rows[0]['domain_membership'] == 'unpaired' and 'predicted_ms' not in rows[0]
++        assert rows[1]['domain_membership'] == ('inside' if damage == 'idle_policy' else 'unpaired')
++    else:
++        assert [row['domain_membership'] for row in rows] == ['inside', 'inside']
++        assert seen == [dict(num_tokens=16., live_routing_token_count=0.),
++                        dict(num_tokens=16., live_routing_token_count=1.)]
++        assert all(row['absolute_error_ms'] == pytest.approx(.001) for row in rows)
++    assert all(row['raw_actual_ms'] == '.2' and row['raw_admitted'] == 'False' for row in rows)
++    assert all(row['actual_kernel_count'] == '1.0' for row in rows)
++
++
+ @pytest.mark.parametrize('with_policy', [True, False])
+ def test_consumer_receipt_policy_and_single_kernel_count(tmp_path, monkeypatch, with_policy):
+     script = Path(__file__).resolve().parents[2] / ('task_memory/task_2026-10-15_step5_preview_h800/'
+@@ -337,7 +462,7 @@ def test_consumer_receipt_policy_and_single_kernel_count(tmp_path, monkeypatch,
+     prefix = 'time_stats.moe_gating_linear.'
+     frame = runner.pd.DataFrame([dict(moe_input_id='training', moe_layer_ids='3-87',
+         moe_frame_scope='source_local', moe_source_lane_id=0, moe_ep_rank=None,
+-        measurement_type='KERNEL_ONLY', evidence_kind='native_measurement',
++        measurement_type='KERNEL_ONLY', evidence_kind='native_measurement', live_routing_token_count=1,
+         **{prefix + name: value for name, value in dict(min=.008, max=.011, mean=.009,
+             median=.009, std=.001, count=20, kernel_count=1).items()})])
+     path = tmp_path / 'qualified.csv'
+@@ -348,13 +473,14 @@ def test_consumer_receipt_policy_and_single_kernel_count(tmp_path, monkeypatch,
+     if with_policy:
+         receipt['quality_policy'] = QUALITY_POLICY
+     path.with_suffix('.receipt.json').write_text(json.dumps(receipt))
+-    facts = dict(spec=SimpleNamespace(profiling_name=lambda: 'moe_gating_linear'),
++    facts = dict(spec=SimpleNamespace(profiling_name=lambda: 'moe_gating_linear', ep_agnostic=True),
++        feature_columns=('num_tokens',),
+         row_metadata=dict(moe_layer_ids='3-87', gathered_physical_rows=16))
+     for name, value in dict(digest=lambda _: 'hash', ReplicaConfig=lambda **kwargs: SimpleNamespace(model_config=None),
+         position_moe_operator_facts=lambda *args: [{'moe_gating_linear': facts}],
+         filter_moe_operator_rows=lambda frame, **kwargs: frame,
+         select_moe_operator_features=lambda name, rows, **kwargs: (rows, ['num_tokens']),
+-        step5_operator_training_rows=lambda *args: [(args[1], dict(measurement_identity={}))]).items():
++        step5_operator_training_rows=lambda *args: [(args[1], dict(args[2], measurement_identity={}))]).items():
+         monkeypatch.setitem(verify.__globals__, name, value)
+     if not with_policy:
+         with pytest.raises(ValueError, match='Qualified input receipt is missing quality_policy; regenerate'):
+@@ -367,3 +493,33 @@ def test_consumer_receipt_policy_and_single_kernel_count(tmp_path, monkeypatch,
+     assert result['single_kernel_std_observations'] == 1
+     assert result['partitions'][0]['single_kernel_std_observations'] == 1
+     assert result['partitions'][0]['maximum_cv'] == pytest.approx(.001 / .009)
++
++
++def test_consumer_records_priced_schema_and_raw_event_verdicts(curve_rows, tmp_path, monkeypatch):
++    from tests.unit.test_step5_moe_curve_analysis import _idle_source_rows
++    replica, frame, facts = _idle_source_rows(curve_rows)
++    script = Path(__file__).resolve().parents[2] / ('task_memory/task_2026-10-15_step5_preview_h800/'
++        'evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py')
++    verify = runpy.run_path(str(script))['verify']
++    frame['evidence_kind'] = 'native_measurement'
++    path = tmp_path / 'qualified.csv'
++    frame.to_csv(path, index=False)
++    receipt = dict(status='EXPORTED_FIELDS_VERIFIED', target=str(path), target_sha256=verify.__globals__['digest'](path),
++        retained_rows=len(frame), retained_physical_cells=[['CUDA_EVENT', *key] for key in runner.cell_keys(frame)],
++        case='h200_32', role='PREFILL', method='CUDA_EVENT', quality_policy=QUALITY_POLICY)
++    path.with_suffix('.receipt.json').write_text(json.dumps(receipt))
++    monkeypatch.setitem(verify.__globals__, 'ReplicaConfig', lambda **kwargs: replica)
++    monkeypatch.setitem(verify.__globals__, 'position_moe_operator_facts', lambda *args: facts)
++    verify(path)
++    result = json.loads(path.with_suffix('.consumer.json').read_text())
++    assert result['status'] == 'PASS'
++    for partition in result['partitions']:
++        assert partition['features'] == partition['feature_columns'] == ['num_tokens', 'live_routing_token_count']
++        assert partition['duration_target'] == 'time_stats.moe_gating_linear.source_pricing_median'
++        assert partition['source_duration_statistics'] == dict(idle='device_activity_median', live='median')
++        assert partition['raw_rejected_observations'] > 0
++        for quality in partition['quality']:
++            assert quality['admitted'] and quality['samples'] == 20
++            if quality['duration_statistic'] == 'device_activity_median':
++                assert quality['actual_ms'] == .006 and not quality['raw_admitted']
++                assert quality['raw_actual_ms'] == .2 and quality['actual_kernel_count'] == 3

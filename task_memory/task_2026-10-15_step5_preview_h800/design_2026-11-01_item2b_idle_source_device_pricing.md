@@ -4,7 +4,8 @@
 
 | Date | Change |
 | --- | --- |
-| 2026-11-01 | Record the analyzer-confirmed producer, target and qualification design; code review and native measurements remain pending. |
+| 2026-11-01 | Complete both native packages;324 receipts and6480 paired samples pass checks. Numerical qualification and runtime coverage remain open. |
+| 2026-11-01 | Record the analyzer-confirmed producer/target design and review corrections for complete association and physical_point role isolation; native measurements remain pending. |
 
 ## Decision and evidence
 
@@ -23,6 +24,8 @@ The observation-only run `exp-1101-133108-318346` explains idle-lane CUDA_EVENT 
 - Per-cell receipt identifies the frozen cell, trace file, iteration roots, operator annotations, per-sample duration/count and excluded activity. Retain referenced traces with the CSV.
 - Missing or ambiguous measured associations must not become a price. Ordinary count checks and native exceptions remain visible.
 
+Review P1 exposed a missing-copy-launch counterexample: kernel count remains valid while a GPU copy loses its CPU link and is omitted. The pricing caller therefore rejects `skipped_uncorrelated_activity_count > 0`; it still excludes preparation whose root-external launch is proven. The shared parser's existing behavior is not changed for unrelated consumers.
+
 ## Single pricing rule and model identity
 
 `step5_moe_duration_statistic` selects device activity only for PREFILL, CUDA_EVENT, source-owned (`ep_agnostic`) operators and local live rows zero. It uses event duration otherwise. DECODE and KERNEL_ONLY semantics remain unchanged.
@@ -30,6 +33,14 @@ The observation-only run `exp-1101-133108-318346` explains idle-lane CUDA_EVENT 
 A partition can include active and idle source rows. Materialize one declared fit target, `time_stats.<op>.source_pricing_median`, from the row's selected basis. Raw CSV fields are not rewritten. Include `live_routing_token_count` when required so equal physical widths cannot average active event and idle device targets. Record the target, idle/live basis mapping and feature columns in the existing measurement/cache identity. Duration and paired count models share that identity and exact feature keys.
 
 The existing same-width gathered/source binding selector remains authoritative. No second donor selector, cross-family lookup, identity relaxation, new configuration flag or fallback is introduced. A missing selected statistic or an old idle event-price model fails explicitly.
+
+### Role isolation for supported physical_point inputs
+
+Review P2 and analyzer `ses_e69f6d709ffeKcnlt8Me5ExZ7x` reproduce a regression when a shared manager trains PREFILL and DECODE against one native-position CUDA_EVENT physical_point input (DP2/EP16, graph `none`). Role-blind dedup trains only the first role; role-blind registry metadata can also overwrite distinct prices. Both P→D and D→P fail, so dedup alone is insufficient. The path is supported and must not be disabled to hide the regression.
+
+Reuse the existing `prediction_cluster_type` role-binding field for native-position CUDA_EVENT physical_point models, as already done for operator_curves. Carry it consistently through FFN training signatures, duration/count selected native metadata, requested model binding and both physical-point candidate selectors. Do not change generic registry/hash algorithms or legacy non-position/KERNEL_ONLY identities. Pricing policy uses configured cluster role because source frames have no role; source live rows still come from actual metadata. Gate feature projection uses the selected model's declared schema.
+
+Required regression: one real shared manager/dedup/registry, both P/D initialization orders, absent and explicit physical_point coverage, cold/warm caches and strict wrong-role/source/width rejection. P idle uses device activity, P active and D use event duration; equal physical widths must retain distinct live/idle gate keys.
 
 ## Qualification and runtime evidence
 

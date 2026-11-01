@@ -1,0 +1,60 @@
+{
+  "updated_at_utc": "2026-11-01T09:28:44.506780+00:00",
+  "supervisor_pid": 1490537,
+  "total_packages": 2,
+  "finished_launchers": 2,
+  "packages": [
+    {
+      "run_id": "item2b_h20032_prefill_device_activity_20261101_02",
+      "label": "h200_32",
+      "stage": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/h200_32/stage",
+      "manifest_sha256": "f6b68ef6b9ef73d24a90994606d3c8e93508634dd55ec9f12ea2cad098d59cf1",
+      "command": [
+        "bash",
+        "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/h200_32/stage/submit_with_env.sh"
+      ],
+      "cwd": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/h200_32/stage",
+      "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20032_prefill_device_activity_20261101_02",
+      "host": "kun-workspace-vgen2",
+      "started_at_utc": "2026-11-01T09:18:28.650736+00:00",
+      "gpus": 1,
+      "charged_group": "step_main",
+      "preemptible": false,
+      "launcher_log": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/item2b_h20032_prefill_device_activity_20261101_02_launcher.log",
+      "state": "LAUNCHER_FINISHED",
+      "job_name": "exp-1101-171833-007409",
+      "native_timing_verified": false,
+      "admitted": false,
+      "launcher_pid": 1490570,
+      "job_name_observed_at_utc": "2026-11-01T09:18:33.850833+00:00",
+      "launcher_exit_code": 0,
+      "finished_at_utc": "2026-11-01T09:25:34.306848+00:00"
+    },
+    {
+      "run_id": "item2b_h20064_prefill_device_activity_20261101_02",
+      "label": "h200_64",
+      "stage": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/h200_64/stage",
+      "manifest_sha256": "bd1720ec5e634a263e0f94a2d525237bf15cab6b33879bd903e4eef7eeb1cc65",
+      "command": [
+        "bash",
+        "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/h200_64/stage/submit_with_env.sh"
+      ],
+      "cwd": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/h200_64/stage",
+      "cloud_output": "/mnt/codesign-exp/ycfeng/frontier/step5_profiling/item2b_h20064_prefill_device_activity_20261101_02",
+      "host": "kun-workspace-vgen2",
+      "started_at_utc": "2026-11-01T09:18:28.654224+00:00",
+      "gpus": 1,
+      "charged_group": "step_main",
+      "preemptible": false,
+      "launcher_log": "/data/ycfeng/tmp/d31_prefill_device_activity_20261101_02/item2b_h20064_prefill_device_activity_20261101_02_launcher.log",
+      "state": "LAUNCHER_FINISHED",
+      "job_name": "exp-1101-171832-859428",
+      "native_timing_verified": false,
+      "admitted": false,
+      "launcher_pid": 1490572,
+      "job_name_observed_at_utc": "2026-11-01T09:18:33.851549+00:00",
+      "launcher_exit_code": 0,
+      "finished_at_utc": "2026-11-01T09:28:44.506449+00:00"
+    }
+  ]
+}

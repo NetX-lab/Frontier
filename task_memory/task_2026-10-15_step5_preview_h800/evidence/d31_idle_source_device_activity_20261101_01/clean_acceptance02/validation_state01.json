@@ -1,0 +1,92 @@
+{
+  "status": "COMPLETE",
+  "supervisor_pid": 944076,
+  "candidate": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+  "candidate_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "commands": [
+    {
+      "name": "affected01",
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-B",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/unit/test_step5_moe_role_binding.py",
+        "tests/unit/test_step5_moe_device_pricing.py",
+        "tests/unit/test_step5_device_activity.py",
+        "tests/unit/test_step5_moe_profiling.py",
+        "tests/unit/test_step5_gating_physical_features.py",
+        "tests/unit/test_step5_moe_curves_runtime.py",
+        "tests/unit/test_step5_measured_ffn.py",
+        "tests/unit/test_step5_measured_training.py",
+        "tests/unit/test_moe_prediction_coverage.py",
+        "tests/unit/test_moe_grouped_gemm_padded_features.py",
+        "tests/integration/test_step5_measured_main.py",
+        "tests/integration/test_pr33_nondummy_acceptance.py",
+        "tests/unit/test_step5_moe_curve_analysis.py",
+        "tests/unit/test_step5_moe_qualified_models.py",
+        "--basetemp=/data/ycfeng/tmp/d31_causea_clean_20261101_02/pytest01",
+        "-o",
+        "cache_dir=/data/ycfeng/tmp/d31_causea_clean_20261101_02/pytest_cache"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+      "log": "/data/ycfeng/tmp/d31_causea_clean_20261101_02/affected01.log",
+      "timeout_seconds": 900,
+      "started_at_utc": "2026-11-01T08:40:30.198094+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-11-01T08:46:46.900100+00:00"
+    },
+    {
+      "name": "fidelity_run01",
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "tests/e2e/refactor_fidelity/run_matrix.py",
+        "run",
+        "--repo-root",
+        "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+        "--label",
+        "candidate",
+        "--output-root",
+        "/data/ycfeng/tmp/d31_causea_clean_20261101_02/fidelity01",
+        "--python-bin",
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "--clean-cache"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+      "log": "/data/ycfeng/tmp/d31_causea_clean_20261101_02/fidelity_run01.log",
+      "timeout_seconds": 1800,
+      "started_at_utc": "2026-11-01T08:46:46.903119+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-11-01T08:55:16.796405+00:00"
+    },
+    {
+      "name": "fidelity_compare01",
+      "command": [
+        "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+        "-u",
+        "-B",
+        "tests/e2e/refactor_fidelity/run_matrix.py",
+        "compare",
+        "--output-root",
+        "/data/ycfeng/tmp/d31_causea_clean_20261101_02/fidelity01",
+        "--baseline-label",
+        "/data/ycfeng/tmp/d31_gate_physical_fidelity_20261031_01/candidate01",
+        "--candidate-label",
+        "candidate"
+      ],
+      "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+      "log": "/data/ycfeng/tmp/d31_causea_clean_20261101_02/fidelity_compare01.log",
+      "timeout_seconds": 300,
+      "started_at_utc": "2026-11-01T08:55:16.796967+00:00",
+      "exit_code": 0,
+      "finished_at_utc": "2026-11-01T08:55:19.819081+00:00"
+    }
+  ],
+  "started_at_utc": "2026-11-01T08:40:30.167891+00:00",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "affected_tests_complete": true,
+  "finished_at_utc": "2026-11-01T08:55:19.840326+00:00"
+}

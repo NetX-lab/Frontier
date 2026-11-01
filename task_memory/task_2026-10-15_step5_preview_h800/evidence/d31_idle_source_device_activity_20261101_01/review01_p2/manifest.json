@@ -1,0 +1,63 @@
+{
+  "comparison": "immutable review01 source snapshot",
+  "files": [
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_pricing.py",
+      "sha256": "24227a5794e49205447fb77a0747e3bb510652e37dde42807ef663d2a1733aac",
+      "insertions": 8,
+      "deletions": 0
+    },
+    {
+      "path": "frontier/execution_time_predictor/prediction_family_trainers.py",
+      "sha256": "145d3f8699180b0ce9b6490a61fee35e435bd6b846122e46c910f47b75abf0e7",
+      "insertions": 3,
+      "deletions": 2
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5.py",
+      "sha256": "f2cd3b271a7f8867fad585f1a5bbbaf51f1162c2f4ed6deff92cc9da14259d4b",
+      "insertions": 5,
+      "deletions": 1
+    },
+    {
+      "path": "frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py",
+      "sha256": "53f76f3e0833a07f7dc6e861f6249a9eeb5d47a175ddc3f4697d593f75b93329",
+      "insertions": 7,
+      "deletions": 3
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_curves.py",
+      "sha256": "ddf007a9764cf6d6cfc86f4303a72aaa806ffca6bfcfa167bbea3b69d4e7460d",
+      "insertions": 4,
+      "deletions": 1
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_routing_workload.py",
+      "sha256": "bce464637245ed9097b82098e7feff553a1a8f77fe700d1c55e08559197097c6",
+      "insertions": 10,
+      "deletions": 5
+    },
+    {
+      "path": "tests/unit/test_step5_moe_role_binding.py",
+      "sha256": "51fcdf719c74f0dff76a963188da161593706c0e149edc79490609961640af81",
+      "insertions": 165,
+      "deletions": 0
+    },
+    {
+      "path": "tests/unit/test_moe_grouped_gemm_padded_features.py",
+      "sha256": "486d19ae41d61bf76e14d58b8f3f9ed541e996d9261398d106cf6d3a4cf27099",
+      "insertions": 2,
+      "deletions": 1
+    }
+  ],
+  "p1_preserved": [
+    {
+      "path": "frontier/profiling/moe/moe_wrapper.py",
+      "sha256": "73617eb68f610df09fd6017194676e0f5c0ebb626770973ff5a1b57b34a98893"
+    },
+    {
+      "path": "tests/unit/test_step5_moe_device_pricing.py",
+      "sha256": "1ce6307e8fef58de2eb6dfe0af68395c481c7b5e790e63afb91ae0fe126bac19"
+    }
+  ]
+}

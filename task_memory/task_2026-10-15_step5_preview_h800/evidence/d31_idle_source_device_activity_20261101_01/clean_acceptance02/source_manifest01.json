@@ -1,0 +1,101 @@
+{
+  "status": "CANDIDATE_ONLY",
+  "source": "/data/ycfeng/Frontier/.worktrees/step5-preview",
+  "candidate": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+  "parent_head": "ee440e41fd0bb156a7eada777ca751ba63eb7be2",
+  "previous_candidate": "b0698bbdf69379393353da890aded606ea7a571e",
+  "candidate_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "files": [
+    {
+      "path": "frontier/execution_time_predictor/moe_dataset_training.py",
+      "sha256": "3fa21c1f41b7029c184915b98943dd2059fa81282c6ec60759801c673a49358d"
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_routing_workload.py",
+      "sha256": "bce464637245ed9097b82098e7feff553a1a8f77fe700d1c55e08559197097c6"
+    },
+    {
+      "path": "frontier/execution_time_predictor/prediction_family_trainers.py",
+      "sha256": "145d3f8699180b0ce9b6490a61fee35e435bd6b846122e46c910f47b75abf0e7"
+    },
+    {
+      "path": "frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py",
+      "sha256": "53f76f3e0833a07f7dc6e861f6249a9eeb5d47a175ddc3f4697d593f75b93329"
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5.py",
+      "sha256": "f2cd3b271a7f8867fad585f1a5bbbaf51f1162c2f4ed6deff92cc9da14259d4b"
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_curves.py",
+      "sha256": "ddf007a9764cf6d6cfc86f4303a72aaa806ffca6bfcfa167bbea3b69d4e7460d"
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_pricing.py",
+      "sha256": "24227a5794e49205447fb77a0747e3bb510652e37dde42807ef663d2a1733aac"
+    },
+    {
+      "path": "frontier/profiling/moe/moe_wrapper.py",
+      "sha256": "73617eb68f610df09fd6017194676e0f5c0ebb626770973ff5a1b57b34a98893"
+    },
+    {
+      "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py",
+      "sha256": "5d1a8f9e1c7618e010ec0a16bf34dc1a64457e23bfb7dbb3c51d41fe7bdf9102"
+    },
+    {
+      "path": "tests/integration/step5_measured_compute_fixture.py",
+      "sha256": "0a6f3a34bcbd9df5fe0bec9e0018e82ae22e258e799bf9de8e3a6b7d8c9f2a69"
+    },
+    {
+      "path": "tests/integration/step5_pd/moe_curve_analysis.py",
+      "sha256": "da8663da0878bc8d2edccb2819104c82c471c066dd20458b3b8a1280b7810104"
+    },
+    {
+      "path": "tests/integration/step5_pd/moe_qualified_models.py",
+      "sha256": "7140a1df11fe5bba436470c72a2765fef06806b24e740f90688888a7655911cf"
+    },
+    {
+      "path": "tests/integration/test_step5_measured_main.py",
+      "sha256": "3be5d787c108035a2a9c08f4bb472b076ec9cf0acb1183319e47b2ec3cb1984f"
+    },
+    {
+      "path": "tests/unit/test_moe_grouped_gemm_padded_features.py",
+      "sha256": "486d19ae41d61bf76e14d58b8f3f9ed541e996d9261398d106cf6d3a4cf27099"
+    },
+    {
+      "path": "tests/unit/test_step5_measured_ffn.py",
+      "sha256": "8b065481e49939a7eadd57b3d05f603d308b37417152096567e495bb7ab77ee5"
+    },
+    {
+      "path": "tests/unit/test_step5_moe_curve_analysis.py",
+      "sha256": "30f5c8d44f12f1e990281eeb707180679bd703b89041a1ed00f591aa83dc6186"
+    },
+    {
+      "path": "tests/unit/test_step5_moe_curves_runtime.py",
+      "sha256": "6974610d451f343ab43f1c6b3adc02d657d3d210b4c43b714208bb404b4d4925"
+    },
+    {
+      "path": "tests/unit/test_step5_moe_device_pricing.py",
+      "sha256": "1ce6307e8fef58de2eb6dfe0af68395c481c7b5e790e63afb91ae0fe126bac19"
+    },
+    {
+      "path": "tests/unit/test_step5_moe_profiling.py",
+      "sha256": "7d3a21f884ec6a18d8376cf7e2ab43dac14afb03d66d3f94053f7eaa697f2111"
+    },
+    {
+      "path": "tests/unit/test_step5_moe_qualified_models.py",
+      "sha256": "b0abb05ee49e39b97031270d27d798728b8a7831fd08c83c7576744fa1b29ca0"
+    },
+    {
+      "path": "tests/unit/test_step5_moe_role_binding.py",
+      "sha256": "51fcdf719c74f0dff76a963188da161593706c0e149edc79490609961640af81"
+    }
+  ],
+  "registry_fix_files": [
+    "tests/integration/step5_pd/moe_qualified_models.py",
+    "tests/unit/test_step5_moe_qualified_models.py"
+  ],
+  "source_admitted": false,
+  "gpu_submissions": 0,
+  "dependency_gitlink": "3dac53c544e546574cb6e8078cd14053d0916113"
+}
