@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | D31.11: select paired device activity for idle PREFILL source prices and apply the shared MoE single-kernel admission rule; whole-ticket acceptance remains open. |
 | 2026-10-25 | D31 status note added. |
 | 2026-10-21 | Assign step5-p0-profiles native request-free/P0 producer implementation after D22 PASS; keep quality and formal admission separate. |
 | 2026-10-21 | D22 independent reference implemented and parent-verified; unchanged full probe submitted on one preemptible H200. |
@@ -25,7 +26,7 @@
 
 **Status:** in-progress; D22 approved small-probe step complete. Source74df010 is integrated,873 author checks and264 overlapping parent checks pass. New18-event/4-GPU-active probe `exp-1021-201658-886733` Succeeded on one preemptible H200:18/18 strict candidates,22/22 output/cache and18/18 prefix comparisons PASS. Full per-track profiles and linear quality remain open; historical six-cell SWA FAIL receipts remain unchanged. Exact report: `../../task_2026-10-21_step5_d22_timing/test_report_2026-10-21_d22_native.md`.
 
-**D31 status (2026-10-25):** Active as plan step D. A profile row is admitted when its within-run coefficient of variation is at most 5%. Agreement with an independent median is logged only (D31.5).
+**D31 status (updated 2026-11-01):** Active as plan step D. D31.11b admits MoE rows by CV ≤ 5%, or one kernel with median < 0.010 ms and exact std ≤ 0.001 ms. D31.11a uses paired device activity (kernels plus copies) for idle PREFILL source prices and keeps the original CUDA_EVENT statistics. Two complete PREFILL CUDA_EVENT packages (one H200 each) produce new same-width, same-source measurements; no diagnostic prices or identity relaxation. Agreement with an independent median stays diagnostic. The older D21/D22 resource and admission descriptions below are historical; current D31/D31.11 decisions and `../plan.md` control execution.
 
 **Current D21 scope:** serve P0 H80032 first, then P1 H80064 and equal-priority P2 H20032/H20064.32 uses P16/D16 TP8/DP2/EP16/PP1;64 uses P32/D32 TP8/DP4/EP32/PP1. Each requires actual hardware/scale/runtime/physical-scope-compatible measurements; inspect existing artifacts before repeating, never rescale times or promote failed rows. Profile/basic preparation has no30% gate;64 formal calibration needs own readiness and matching32 four clean errors<=30%. Final10% remains. Use `../plan.md` policy: H800 codesign non-preemptible; all personal nonterminal H200 non-preemptible reservations across sessions<=32, every additional job preemptible, H20064 wholly preemptible. Lower-priority H800 work cannot starve P0. D20 CPU compute/bundle implementation continues while native admission stays open. Dated D18/D20 probes below are historical, not a single-H20064-only instruction.
 

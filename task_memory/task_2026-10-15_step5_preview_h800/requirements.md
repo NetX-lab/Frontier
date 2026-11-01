@@ -192,7 +192,9 @@ off), D17/D18 (fixed workload), D26, D27, D29 (routing and calibration order) an
   reopened only when a measured E2E error needs it as an explanation.
 - **D31.5 Profiling admission.** A profile row is admitted when its within-run coefficient of
   variation is at most 5%. Agreement with an independent second median is logged as a diagnostic
-  and no longer blocks admission.
+  and no longer blocks admission. D31.11b supersedes the CV-only MoE rule: CV ≤ 5%, or one
+  kernel with median < 0.010 ms and exact std ≤ 0.001 ms. D31.11a selects paired device-activity
+  statistics for idle PREFILL source operators; the raw event verdict remains diagnostic.
 - **D31.6 Frontier diagnostics.** E2E comparison runs do not write the expert-parallel wave
   ledger with collective proofs, operator-level traces or JSON traces. These stay available as
   opt-in flags for short diagnostic runs.
