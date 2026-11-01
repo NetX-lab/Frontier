@@ -9,6 +9,7 @@
 | 2026-11-01 | Accept the coverage audit tool after source review, the regression test rerun and a control against real retained queries. |
 | 2026-11-01 | Record the H200_64 observer exit 124, its retained prefix, terminal audit FAIL and measured rate. |
 | 2026-11-01 | Record the H200_32 observer exit 124 before Simulator construction finished and its terminal audit FAIL. |
+| 2026-11-01 | Prepare attempt 06: stoppable observer entry, 48 h start script, host launcher and audit attempt parameter, with their checks. |
 
 Root: `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04`. Source: `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify`, clean `604385e0`, collective-sim `3dac53c5`. Checks adapt `runtime_execution03/acceptance_readiness04.md` to the 143 seeds of this generation.
 
@@ -106,6 +107,27 @@ Inference: at H200_64's pace (49 minutes from the last load to the first group),
 ### Next step needs a decision
 
 Neither observer produced a complete position-priced run, so the coverage result, the routing review and clean G/E stay blocked. The options, costs and recommendation are in `position_run_options06.md`. No run was started, no cap was changed and no observer was restarted.
+
+## Attempt 06: preparation and checks
+
+Decision: YC adopted option A and step 1 of option B from `position_run_options06.md`.
+
+Files:
+
+- Entry `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/observe_runtime02.py`, SHA `894b5cee...5555`, copy in `attempt06/observe_runtime02.py`. Compared with `observe_runtime01.py` it changes only the output directory (`runtime02`) and stopping. SIGTERM or SIGINT raises `ObserverStopped`, a `BaseException`, so no `except Exception` absorbs it. A signal that arrives while a recording write runs is held until that write ends. The `finally` block then writes both input exports, closes all streams and saves state `STOPPED`. A signal during finalization is ignored, with `timeout -k 900s` as the backstop. The frozen source has no `except BaseException` that swallows it (only `cache_io.py:38`, which re-raises, and a profiling wrapper).
+- `start_observer06.py`: same as `start_observer05.py` except for the entry and its SHA, `runtime02`, the `06` receipt names, the check that the attempt-05 terminal is 124, and `timeout -k 900s 48h`.
+- `launch_observer06.sh`: starts both supervisors with `setsid nohup`, so they have no controlling terminal and survive a closed terminal or tmux window. It refuses to run inside this sandbox (PID 1 is `bwrap`) and refuses a second start.
+- `position_coverage_audit.py`: new `--attempt` option (`05` gives `runtime01` and the `05` receipts, the default; `06` gives `runtime02` and the `06` receipts). A `STOPPED` state counts as closed, so its streams are read.
+
+| Check | Expected | Observed | Result |
+| --- | --- | --- | --- |
+| Stop mechanism, `attempt06/check_observer_stop06.py`, fake Simulator and prices, real frontier imports | 12 scenarios: STOPPED, both exports, complete gzip streams, no recording failure, forward rows = groups | 12/12; SIGTERM in construction, pricing and a recording write, SIGINT in pricing, 8 external `timeout` stops at 6-9.5 s; all copies had SHA `894b5cee` | PASS |
+| SIGINT ignored at start, as in a non-interactive background start | entry still stops on SIGINT | `pricing_int` STOPPED with `SIGINT` | PASS |
+| Audit tests from the frozen source | all pass, source stays clean | 19 passed in 91.87 s (18 earlier plus one attempt-06 test), `git status` empty; `attempt06/audit_tests06.txt` | PASS |
+| Attempt-05 audits rerun with the new tool | identical reports | both terminal reports equal except the new `attempt` key | PASS |
+| Launcher guard inside this sandbox | refuses, starts nothing | exit 1, no attempt-06 file created | PASS |
+
+Limit: the stop check uses fakes for the Simulator and the prices, so it tests the stop path, not real pricing. The real run is the first test of a stop at 48 h.
 
 ## Coverage audit tool review: ACCEPTED
 

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | YC adopts option A plus B step 1; prepare and check the attempt-06 observer entry, start script, host launcher and audit attempt parameter. |
 | 2026-11-01 | Record the H200_32 observer exit 124 and its terminal audit FAIL; prepare the decision on a complete position-priced run. |
 | 2026-11-01 | Record the H200_64 observer exit 124, its retained prefix, terminal audit FAIL and measured position-pricing rate. |
 | 2026-11-01 | Accept the coverage audit tool and H200_32 normal initialization; start the H200_32 observer once. |
@@ -4711,3 +4712,13 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
 - **completed / H200_32 terminal audit:** FAIL with no coverage claim (`$A/coverage_audit/h200_32_terminal/`). Identity checks pass; 386/386 loads reconcile; 24 known MoE duration rewrites and 20 added `*_predictions.pkl` tables; none removed.
 - **finding:** H200_32 construction needs at least about 8,500 s (inference from H200_64 pace), so no 7200 s run of either case can complete. This Claude Code session runs inside `bwrap --die-with-parent`, so a one-to-two-day run should start from a host terminal.
 - **blocked / user decision:** options, costs and recommendation in `$A/position_run_options06.md` (A: frozen-source long run with an interrupt-safe 48 h cap; B: profile, then speed up position pricing). Recommendation: A for both cases plus B step 1 in parallel. Coverage result, routing review and clean G/E wait for a complete run. G/E results unchanged.
+
+## D31.11 attempt 06: complete position-priced run — 2026-11-01
+
+- **decision:** YC adopted option A (frozen-source run, both cases, 48 h cap that keeps the exports, launched from a host terminal) plus step 1 of option B (one profiling run, no coverage claim). Recorded in `requirements.md`.
+- **completed / entry:** `observe_runtime02.py`, SHA `894b5cee...5555`; changes only the output directory and stopping. Reason: a timeout SIGTERM skipped `finally` in attempt 05 and lost both exports. Expectation: SIGTERM/SIGINT give state STOPPED with both exports and closed streams. Method: `$A/attempt06/check_observer_stop06.py`, fake Simulator and prices, 12 scenarios. Result: 12/12 PASS (`$A/attempt06/observer_stop_check06.jsonl`).
+- **completed / start and launch:** `$A/start_observer06.py` (`timeout -k 900s 48h`, `runtime02`, `06` receipts) and `$A/launch_observer06.sh` (`setsid nohup`, refuses inside the sandbox and refuses a second start). Guard checked here: exit 1, nothing created.
+- **completed / audit:** `position_coverage_audit.py --attempt 06` reads `runtime02` and the `06` receipts; default stays `05`; STOPPED counts as closed. 19 tests pass from the frozen source (91.87 s), source clean; both attempt-05 reports reproduce exactly.
+- **pending / launch:** YC runs `bash $A/launch_observer06.sh` from a host terminal. Then I monitor `<case>/observer_start06.json`, `<case>/runtime02/state01.json` and `<case>/observer_terminal06.json`; audit each terminal with `--attempt 06`.
+- **in-progress / B step 1:** one cProfile run of H200_64 on a copy of its cache, outside the observer root.
+

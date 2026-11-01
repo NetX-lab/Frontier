@@ -5,8 +5,9 @@
 | Date | Change |
 | --- | --- |
 | 2026-11-01 | First version, after both observers ended with exit 124. |
+| 2026-11-01 | YC adopted option A and step 1 of option B. |
 
-Status: **waiting for the user's decision.** Nothing below has been started.
+Status: **YC adopted option A and step 1 of option B on 2026-11-01.** Steps 2-3 of B and any early stop of A still need their own decision. Implementation and launch are recorded in `test_report_2026-11-01_normal_acceptance05.md`, section "Attempt 06".
 
 ## Observed facts
 

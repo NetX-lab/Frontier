@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | D31.11 position run: YC adopts option A (frozen-source 48 h interrupt-safe observer, both cases, host terminal) plus option B step 1 (one profiling run). |
 | 2026-11-01 | D31.11: price idle-lane source keys by device time (cause A option 1); admit single-kernel rows under 10 µs with std ≤ 1 µs (cause B R2); analyzer confirms the final plan. |
 | 2026-10-31 | Complete actual L2 trainer consumption and three minimal PREFILL stage preparations; restore original inference context in source diagnostic. |
 | 2026-10-31 | Record reviewed L2 candidates, four PREFILL admission gaps and verified parallel cleanup. |
@@ -1506,3 +1507,14 @@ This is a parent implementation choice under the existing ordinary implementatio
 Evidence: the locked `vllm/distributed/kv_transfer/kv_connector/v1/nixl/pull_scheduler.py:34–106` returns zero external tokens without transfer metadata. `spec.md` section6 and `plan.md` section2 define `D-S5-REF` as conditional on a different image, native functional repair or connector; this reuse changes none of them. Complete resident parameter/buffer/scales identity and actual reference state/output comparison remain required. Equal seeds, sampled census and registration consistency are insufficient. Bit-exact wire integrity remains separate from cross-execution numerical comparison; reuse existing comparison contracts and do not invent or relax a tolerance.
 
 The owner continues independent reference, reset/reuse and explicit target-pressure/component/alias conservation in `step5-canonical-g3`. The partial commits `7d46abe`/`e14e7df` provide capture/abort capability only. Parent verification of the immutable partial snapshot passed658 CPU checks; no native capture, G3 acceptance, fresh sealing or submission follows from that result. See `../task_2026-10-21_step5_priority_runs/canonical_g3_parent/test_report_2026-10-21_g3_capture.md`.
+
+## D31.11 complete position-priced run — 2026-11-01
+
+[Original Request] After both observers ended with exit 124 and the options in `evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_timeout04/normal_acceptance05/position_run_options06.md` were presented: "采纳你的推荐，继续".
+
+Decisions:
+
+- Option A is approved: a new observer entry that differs from `observe_runtime01.py` only in its output directory and interrupt-safe stopping, a new start script with a 48-hour cap, both cases in parallel, launched from a host terminal in `tmux` because this Claude Code session runs inside `bwrap --die-with-parent`. The audit tool may gain a parameter that selects the attempt's output directory and receipt names.
+- Option B step 1 is approved: one profiling run on the frozen source with no coverage claim.
+- Option B steps 2-3 (source speed-up, new frozen source) are not approved yet; they need a separate decision after the profile.
+- Stopping an option A run early is a separate decision.

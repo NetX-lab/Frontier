@@ -28,6 +28,8 @@ LIMITS = [
     "Request metrics are diagnostic. This audit does not close clean G/E, routing agreement, price publication, or ticket10.",
     "Successful deduplicated queries prove shared support, not a per-group call ledger. Constructor cache deserialization is read-only; no fit or new prediction is performed.",
 ]
+# Observer attempt -> its runtime directory; the attempt's receipts carry the attempt as suffix.
+ATTEMPT_RUNTIME = {'05': 'runtime01', '06': 'runtime02'}
 
 
 def read_json(path, errors, default=None):
@@ -151,10 +153,10 @@ def strict_checks(case, state, terminal, start, command, runtime, normal, reques
     return checks
 
 
-def audit(root, case, missing_keys):
+def audit(root, case, missing_keys, attempt='05'):
     root = Path(root).resolve()
     base = root / case
-    runtime = base / 'runtime01'
+    runtime = base / ATTEMPT_RUNTIME[attempt]
     # Retained legacy prefix has a flat layout. Missing generation receipts are
     # reported; this compatibility path can never establish a full pass.
     if not runtime.is_dir() and (root / 'state01.json').is_file():
@@ -162,13 +164,13 @@ def audit(root, case, missing_keys):
     normal = base / 'normal_init02'
     errors = []
     state = read_json(runtime / 'state01.json', errors, {})
-    terminal = read_json(base / 'observer_terminal05.json', errors, {})
-    start = read_json(base / 'observer_start05.json', errors, {})
+    terminal = read_json(base / f'observer_terminal{attempt}.json', errors, {})
+    start = read_json(base / f'observer_start{attempt}.json', errors, {})
     historical = read_json(missing_keys, errors, {'keys': []})['keys']
     key_counts = Counter((row['case'], row['cause'][0]) for row in historical)
     expected_counts = {('h200_32', 'A'): 5, ('h200_32', 'B'): 14, ('h200_64', 'A'): 5, ('h200_64', 'B'): 5}
     inventory_valid = len(historical) == 29 and len({historical_key(row) for row in historical}) == 29 and key_counts == expected_counts
-    report = dict(schema_version='step5.position_coverage.terminal.v1', case=case, root=str(root), runtime=str(runtime),
+    report = dict(schema_version='step5.position_coverage.terminal.v1', case=case, attempt=attempt, root=str(root), runtime=str(runtime),
         verdict='FAIL', full_pass=False, exercised_schedule_coverage=False,
         strict_run_checks={}, input_errors=errors, historical_inventory_valid=inventory_valid,
         historical_inventory_path=str(missing_keys), historical_inventory_sha256=sha256(missing_keys),
@@ -181,7 +183,7 @@ def audit(root, case, missing_keys):
         unmatched_demands=[], query_identity_failures=[], group_reports=[], historical_dispositions=[])
     # Never open active gzip streams or active caches. A failed legacy capture
     # can be consumed using its retained terminal state without external05 files.
-    closed = bool(terminal) or bool(state.get('finished_at_utc') and state.get('status') in ('FAILED', 'UNVERIFIED', 'COMPLETE'))
+    closed = bool(terminal) or bool(state.get('finished_at_utc') and state.get('status') in ('FAILED', 'UNVERIFIED', 'COMPLETE', 'STOPPED'))
     hits = defaultdict(lambda: {'success': 0, 'reject': 0, 'evidence': {}})
     if not closed:
         report['verdict'] = 'UNVERIFIED'
@@ -233,7 +235,7 @@ def audit(root, case, missing_keys):
                 persisted_model_errors=inventory.errors, persisted_models=inventory.model_receipts,
                 pass_reconciliation=not inventory.unmatched_loads and not inventory.errors and
                     all(row['explained_by_embedded_pair'] for row in inventory.normal_only))
-            before = read_json(base / 'cache_sha_before_observer05.json', errors)
+            before = read_json(base / f'cache_sha_before_observer{attempt}.json', errors)
             report['cache_sha_comparison'] = (cache_changes(before, normal / 'cache') if before is not None else
                 dict(status='UNAVAILABLE', reason='Pre-observer cache SHA receipt is absent or malformed'))
         else:
@@ -400,15 +402,16 @@ def main(argv=None):
     parser.add_argument('--missing-keys', type=Path, required=True,
                         help='Authoritative 29-key missing_key_causes01.json')
     parser.add_argument('--output-dir', type=Path, required=True)
+    parser.add_argument('--attempt', choices=sorted(ATTEMPT_RUNTIME), default='05')
     args = parser.parse_args(argv)
     if args.output_dir.resolve().is_relative_to(args.root.resolve()):
         parser.error('Output must be outside the read-only observer input root')
     try:
-        report = audit(args.root, args.case, args.missing_keys)
+        report = audit(args.root, args.case, args.missing_keys, args.attempt)
     except Exception as exc:
         # Malformed/missing retained artifacts still produce a reviewable report.
         fallback_errors = [dict(error=f'{type(exc).__name__}: {exc}')]
-        runtime = args.root / args.case / 'runtime01'
+        runtime = args.root / args.case / ATTEMPT_RUNTIME[args.attempt]
         if not runtime.exists() and (args.root / 'state01.json').is_file():
             runtime = args.root
         state = read_json(runtime / 'state01.json', fallback_errors, {})

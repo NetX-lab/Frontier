@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent))
-from position_coverage_audit import audit, main
+from position_coverage_audit import ATTEMPT_RUNTIME, audit, main
 from position_coverage_support import (ReadOnlyRegistry, canonical, predictor_for, semantic_demands,
     get_moe_gating_prediction_model_name, get_moe_profiling_operators, step5_layer_metadata,
     step5_operator_binding, sha256, resolve_routed_layer_groups, MeasurementType)
@@ -38,9 +38,9 @@ def rows(path, values):
             stream.write(canonical(value) + '\n')
 
 
-def fixture(root, case='h200_32', gating_context='standalone_legacy'):
+def fixture(root, case='h200_32', gating_context='standalone_legacy', attempt='05'):
     base = root / case
-    runtime, normal = base / 'runtime01', base / 'normal_init02'
+    runtime, normal = base / ATTEMPT_RUNTIME[attempt], base / 'normal_init02'
     runtime.mkdir(parents=True)
     cache = normal / 'cache'
     cache.mkdir(parents=True)
@@ -161,8 +161,8 @@ def fixture(root, case='h200_32', gating_context='standalone_legacy'):
         command_sha256=sha256(runtime / 'command.json'), source_command_sha256=sha256(normal / 'command.json'),
         normal_result_sha256=sha256(normal / 'state01.json'))
     dump(runtime / 'state01.json', state)
-    dump(base / 'observer_terminal05.json', dict(case=case, actual_exit_code=0, timeout_pid=42))
-    dump(base / 'observer_start05.json', dict(case=case, timeout_pid=42, observer_sha256='fixture-observer'))
+    dump(base / f'observer_terminal{attempt}.json', dict(case=case, actual_exit_code=0, timeout_pid=42))
+    dump(base / f'observer_start{attempt}.json', dict(case=case, timeout_pid=42, observer_sha256='fixture-observer'))
     before = {p.name: sha256(p) for p in cache.glob('*.pkl')}
     # A different pickle serialization of the same duration artifact is benign.
     path = next(p for p in cache.glob('moe_gating_linear_*.pkl') if '_kernel_count_' not in p.name)
@@ -170,7 +170,7 @@ def fixture(root, case='h200_32', gating_context='standalone_legacy'):
         m = pickle.load(stream)
     with path.open('wb') as stream:
         pickle.dump(m, stream, protocol=2)
-    dump(base / 'cache_sha_before_observer05.json', before)
+    dump(base / f'cache_sha_before_observer{attempt}.json', before)
     return runtime, query_rows, state
 
 
@@ -299,3 +299,23 @@ def test_missing_rejection_stream_preserves_first_rejection_and_dispositions(tmp
     assert result['first_rejection']['operator'] == 'moe_gating_linear'
     assert len(result['historical_dispositions']) == 29
     assert result['historical_disposition_counts']['reached-reject'] == 1
+
+
+def test_attempt06_complete_and_stopped(tmp_path):
+    runtime, query_rows, state = fixture(tmp_path, attempt='06')
+    rows(runtime / 'operator_queries.jsonl.gz', query_rows)
+    assert audit(tmp_path, 'h200_32', KEYS, '06')['full_pass']
+    assert main(['--root', str(tmp_path), '--case', 'h200_32', '--missing-keys', str(KEYS), '--attempt', '06',
+                 '--output-dir', str(tmp_path.parent / (tmp_path.name + '_06_output'))]) == 0
+    # The default attempt reads runtime01 and its 05 receipts, which this root does not have.
+    assert not audit(tmp_path, 'h200_32', KEYS)['full_pass']
+    # A run stopped by its cap keeps its retained queries but gets no group census and never passes.
+    state.update(status='STOPPED', stop_signal='SIGTERM', runtime_complete=False, request_identity_and_tokens_verified=False)
+    dump(runtime / 'state01.json', state)
+    dump(tmp_path / 'h200_32/observer_terminal06.json', dict(case='h200_32', actual_exit_code=124, timeout_pid=42))
+    result = audit(tmp_path, 'h200_32', KEYS, '06')
+    assert result['verdict'] == 'FAIL' and not result['full_pass']
+    assert not result['input_errors'] and result['prefix_note'] and not result['group_reports']
+    assert result['retained_prefix']['retained_source_groups'] == 4
+    assert result['historical_disposition_counts']['reached-success'] > 0
+    assert result['cache_reconciliation']['pass_reconciliation']
