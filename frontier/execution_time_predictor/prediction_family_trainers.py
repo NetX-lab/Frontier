@@ -175,8 +175,9 @@ class PredictionFamilyTrainers(KernelCountTraining):
             f"_family{self._measurement_family_name(active_measurement_type)}"
         )
         if operator_facts:
-            from frontier.moe_load_imbalance import moe_prediction_coverage
-            if any(moe_prediction_coverage(facts["row_metadata"].get("moe_prediction_coverage")).uses_count_domain
+            from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_role_bound
+            if any(step5_moe_role_bound(facts["native_context"],
+                    facts["row_metadata"].get("moe_prediction_coverage"), active_measurement_type)
                     for facts in operator_facts.values()):
                 ffn_signature += str(cluster_type)
             ffn_signature += json.dumps({name: dict(native_context=dict(facts["native_context"]),
@@ -1659,11 +1660,15 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 model_name, df, training_context, self._active_measurement_type,
             )
         for frame, context in frames:
+            bound_facts = context.get("operator_facts")
             if operator_facts is not None:
+                feature_cols = list(bound_facts["feature_columns"])
+                statistic = context["measurement_identity"].get("duration_statistic", "median")
+                target_col = f"time_stats.{bound_facts['spec'].profiling_name()}.{statistic}"
                 from frontier.moe_load_imbalance import moe_prediction_coverage
                 from frontier.execution_time_predictor.moe_operator_curves import validate_moe_curve_feature_counts
                 if moe_prediction_coverage(operator_facts["row_metadata"].get("moe_prediction_coverage")).uses_count_domain:
-                    validate_moe_curve_feature_counts(frame, operator_facts)
+                    validate_moe_curve_feature_counts(frame, bound_facts)
                 else:
                     count_target = f"time_stats.{operator_facts['spec'].profiling_name()}.kernel_count"
                     if frame.groupby(feature_cols)[count_target].nunique().gt(1).any():
@@ -1699,7 +1704,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
                         for fitted in (model, count_model):
                             fitted._frontier_moe_physical_rows = moe_physical_row_receipts(frame)
                     from frontier.execution_time_predictor.moe_operator_curves import attach_moe_curve_support
-                    attach_moe_curve_support(model, count_model, frame, operator_facts)
+                    attach_moe_curve_support(model, count_model, frame, bound_facts)
                     self._store_model_in_cache(model_name, model._frontier_model_hash, model)
             elif step5_compute is None:
                 model = self._paired_with_kernel_count_model(

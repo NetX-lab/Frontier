@@ -90,6 +90,7 @@ def _observations(templates, replica):
                     sort_keys=True, separators=(',', ':')))
                 for name in contracts:
                     row[f'time_stats.{name}.median'] = .05 + (.001 * sum(count) if count is not None else .002 * live)
+                    row[f'time_stats.{name}.device_activity_median'] = row[f'time_stats.{name}.median']
                     if count is not None and source.live_rows == 0:
                         row[f'time_stats.{name}.median'] = .09
                     row[f'time_stats.{name}.kernel_count'] = (7 if any(count) else 2 if source.live_rows == 0 else 1) if count is not None else 3
@@ -277,7 +278,7 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
                         operators, _ = predictor._step5_curve_operator_times(_batch(observed), observed)
                         queries = dict(calls)
                         local = observed.routing_source.source_lanes[rank // 8]
-                        assert queries['moe_gating_linear'] == {'num_tokens': 8}
+                        assert queries['moe_gating_linear'] == {'num_tokens': 8, 'live_routing_token_count': local.live_rows}
                         assert queries['moe_gating_routing_topk'] == {
                             'num_tokens': 8, 'live_routing_token_count': local.live_rows}
                         if layer == 3:
@@ -289,7 +290,7 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
                     with pytest.raises(ValueError, match='exact physical/live'):
                         predictor._step5_curve_operator_times(_batch(unsupported), unsupported)
                     assert calls[:2] == [
-                        ('moe_gating_linear', {'num_tokens': 8}),
+                        ('moe_gating_linear', {'num_tokens': 8, 'live_routing_token_count': 3}),
                         ('moe_gating_routing_topk', {'num_tokens': 8, 'live_routing_token_count': 3})]
                     source = _source(replica.attn_dp, (6160,)*4)
                     lanes = list(source.source_lanes)
@@ -301,7 +302,7 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
                     calls.clear()
                     with pytest.raises(ValueError, match='exact physical/live'):
                         predictor._step5_curve_operator_times(physical_batch, unsupported)
-                    assert calls == [('moe_gating_linear', {'num_tokens': 7})]
+                    assert calls == [('moe_gating_linear', {'num_tokens': 7, 'live_routing_token_count': 4})]
         for positions, rank in (((), 0), ((6160,)*4, replica.moe_expert_parallel_size-1)):
             empty, empty_batch = _scheduled_lane(predictor, replica, role, positions, rank=rank)
             result = predictor.predict_moe_layer_time(empty_batch, 3, role, lane_workload=empty)

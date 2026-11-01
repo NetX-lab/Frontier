@@ -24,6 +24,7 @@ from frontier.execution_time_predictor.moe_dataset_training import (
 from frontier.execution_time_predictor.moe_operator_curves import validate_moe_curve_feature_counts
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.execution_time_predictor.step5 import step5_operator_training_rows
+from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
 from frontier.moe_routing_runtime import filter_moe_operator_rows
 from frontier.profiling.moe.inputs import read_routing_profile_inputs
 from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
@@ -35,6 +36,7 @@ METHOD_FILES = {MeasurementType.CUDA_EVENT: "moe.csv", MeasurementType.KERNEL_ON
 MAX_CV_CEILING = .05
 SINGLE_KERNEL_MEDIAN_MS_CEILING = .010
 SINGLE_KERNEL_MAX_STD_MS_CEILING = .001
+DEVICE_ACTIVITY_SAMPLES = 20
 
 
 def cell_keys(frame):
@@ -69,33 +71,62 @@ def verify_inventory(frame, inputs, replica, method):
     return keys
 
 
-def observation_quality(frame, operator, *, expected_samples, quality_policy):
-    """Retain every observation and explain each rejected statistic explicitly."""
+def pricing_declaration(operator, context):
+    identity = context["measurement_identity"]
+    return dict(duration_target=f"time_stats.{operator}.{identity.get('duration_statistic', 'median')}",
+        source_duration_statistics=identity.get("source_duration_statistics", {}),
+        feature_columns=list(context["operator_facts"]["feature_columns"]))
+
+
+def _duration_quality(values, *, expected_samples, quality_policy):
+    minimum, maximum, mean, median, std, count, kernels = map(float, values)
+    reasons = []
+    finite = bool(np.isfinite(values).all())
+    cv = std / mean if np.isfinite(mean) and mean > 0 and np.isfinite(std) else None
+    if not finite:
+        reasons.append("nonfinite_statistic")
+    if finite and not (0 < minimum <= mean <= maximum and minimum <= median <= maximum and std >= 0):
+        reasons.append("invalid_duration_statistics")
+    if count != expected_samples:
+        reasons.append("sample_count")
+    if not np.isfinite(kernels) or kernels <= 0 or kernels != np.floor(kernels):
+        reasons.append("kernel_count")
+    cv_admitted = cv is not None and np.isfinite(cv) and 0 <= cv <= quality_policy["max_cv"]
+    single_kernel_admitted = (kernels == 1 and median < quality_policy["single_kernel_median_ms"]
+                              and std <= quality_policy["single_kernel_max_std_ms"])
+    if not cv_admitted and not single_kernel_admitted:
+        reasons.append("cv")
+    return dict(admitted=not reasons, reasons=reasons, cv=cv,
+        admission=("cv" if cv_admitted else "single_kernel_std") if not reasons else None,
+        actual_min_ms=minimum, actual_max_ms=maximum, actual_mean_ms=mean, actual_std_ms=std,
+        actual_ms=median, actual_kernel_count=kernels, samples=count)
+
+
+def observation_quality(frame, operator, *, expected_samples, quality_policy, context, measurement_type):
+    """Keep raw verdicts separate from the row-specific statistics used for pricing."""
     prefix = f"time_stats.{operator}."
-    stats = frame[[prefix + name for name in ("min", "max", "mean", "median", "std", "count", "kernel_count")]]
+    names = ("min", "max", "mean", "median", "std", "count")
+    statistics = frame.live_routing_token_count.map(lambda live: step5_moe_duration_statistic(
+        context["cluster_type"], measurement_type, context["operator_facts"]["spec"], live))
+    columns = {statistic: [prefix + statistic.removesuffix("median") + name for name in names]
+               for statistic in statistics.unique()}
+    missing = sorted({column for required in columns.values() for column in required if column not in frame})
+    if missing:
+        raise ValueError(f"Selected MoE duration statistics are missing: {missing}")
+    if statistics.eq("device_activity_median").any() and expected_samples != DEVICE_ACTIVITY_SAMPLES:
+        raise ValueError("Paired device activity requires exactly 20 expected samples")
+    declaration = pricing_declaration(operator, context)
     result = []
-    for values in stats.itertuples(index=False, name=None):
-        minimum, maximum, mean, median, std, count, kernels = map(float, values)
-        reasons = []
-        finite = bool(np.isfinite(values).all())
-        cv = std / mean if np.isfinite(mean) and mean > 0 and np.isfinite(std) else None
-        if not finite:
-            reasons.append("nonfinite_statistic")
-        if finite and not (0 < minimum <= mean <= maximum and minimum <= median <= maximum and std >= 0):
-            reasons.append("invalid_duration_statistics")
-        if count != expected_samples:
-            reasons.append("sample_count")
-        if not np.isfinite(kernels) or kernels <= 0 or kernels != np.floor(kernels):
-            reasons.append("kernel_count")
-        cv_admitted = cv is not None and np.isfinite(cv) and 0 <= cv <= quality_policy["max_cv"]
-        single_kernel_admitted = (kernels == 1 and median < quality_policy["single_kernel_median_ms"]
-                                  and std <= quality_policy["single_kernel_max_std_ms"])
-        if not cv_admitted and not single_kernel_admitted:
-            reasons.append("cv")
-        result.append(dict(admitted=not reasons, reasons=reasons, cv=cv,
-                           admission=("cv" if cv_admitted else "single_kernel_std") if not reasons else None,
-                           actual_mean_ms=mean, actual_std_ms=std,
-                           actual_ms=median, actual_kernel_count=kernels, samples=count))
+    for (_, row), statistic in zip(frame.iterrows(), statistics):
+        kernels = float(row[prefix + "kernel_count"])
+        raw = _duration_quality([float(row[prefix + name]) for name in names] + [kernels],
+            expected_samples=expected_samples, quality_policy=quality_policy)
+        selected = _duration_quality([float(row[column]) for column in columns[statistic]] + [kernels],
+            expected_samples=expected_samples, quality_policy=quality_policy)
+        result.append(dict(**selected, **{f"raw_{name}": value for name, value in raw.items()},
+            duration_statistic=statistic, raw_duration_statistic="median", **declaration))
+        if "device_activity_receipt" in frame:
+            result[-1]["device_activity_receipt"] = row.device_activity_receipt
     return result
 
 
@@ -146,70 +177,77 @@ def analyze_family(frames, replica, method, config, output, *, expected_samples,
     actual = {partition_key(facts) for group in heldout_facts for facts in group.values()}
     if actual != expected:
         raise ValueError("Held-out native/physical partitions differ from training partitions")
+    prepared = []
     for group in train_facts:
         for name, facts in group.items():
-            selected, qualities, identities = {}, {}, {}
+            selected, qualities, contexts = {}, {}, {}
             operator = facts["spec"].profiling_name()
             for split, frame in frames.items():
                 selected[split] = filter_moe_operator_rows(frame, operator_facts=facts,
                     requested_runtime_path="position_cyclic", source_name=split)
-                selected[split], features = select_moe_operator_features(name, selected[split], operator_facts=facts)
-                _, identity_context = step5_operator_training_rows(name, selected[split], dict(
+                selected[split], contexts[split] = step5_operator_training_rows(name, selected[split], dict(
                     operator_facts=facts, cluster_type=str(role), input_file=split,
                     step5_generic_compute=replica.model_config), method)[0]
-                identities[split] = identity_context["measurement_identity"]
+                selected[split], features = select_moe_operator_features(name, selected[split],
+                    operator_facts=contexts[split]["operator_facts"])
                 qualities[split] = observation_quality(selected[split], operator,
-                    expected_samples=expected_samples, quality_policy=quality_policy)
+                    expected_samples=expected_samples, quality_policy=quality_policy,
+                    context=contexts[split], measurement_type=method)
                 for key, quality in zip(cell_keys(selected[split]), qualities[split]):
                     observations.append(dict(split=split, method=method.value, operator=operator,
                         **dict(zip(CELL_COLUMNS, key)), **quality))
-            if identities["train"] != identities["heldout"]:
+            if contexts["train"]["measurement_identity"] != contexts["heldout"]["measurement_identity"]:
                 raise ValueError("Held-out source/runtime identity differs from training")
-            admitted = selected["train"].loc[[q["admitted"] for q in qualities["train"]]].copy()
-            partition = dict(method=method.value, operator=operator, **facts["row_metadata"],
-                train_rows=len(selected["train"]), admitted_train_rows=len(admitted),
-                heldout_rows=len(selected["heldout"]), fitted=False)
-            partitions.append(partition)
-            model = None
-            try:
-                if admitted.empty:
-                    raise ValueError("No training observations pass sample/quality admission")
-                validate_moe_curve_feature_counts(admitted, facts)
-                admitted_path = output / f"admitted_{len(partitions):02d}_{operator}.csv"
-                admitted.to_csv(admitted_path, index=False)
-                context = dict(cluster_type=str(role), device=replica.device,
-                    model_name=replica.model_name, model_arch=replica.model_config.get_model_arch(),
-                    model_architecture_profile="step5", input_file=str(admitted_path),
-                    operator_facts=facts, step5_generic_compute=replica.model_config)
-                model = manager._train_single_model(name, admitted, features,
-                    f"time_stats.{operator}.median", config, training_context=context,
-                    layer_contract=facts["layer_contract"])
-                partition.update(fitted=True, model_hash=model._frontier_model_hash,
-                    measurement_identity=json.loads(model._frontier_measurement_identity),
-                    training_input_ids=sorted(admitted.moe_input_id.unique()))
-            except ValueError as exc:
-                partition["error"] = str(exc)
-            for (_, row), quality in zip(selected["heldout"].iterrows(), qualities["heldout"]):
-                result = dict(method=method.value, operator=operator,
-                    native_binding=facts["row_metadata"]["native_binding"],
-                    gathered_physical_rows=int(row.gathered_physical_rows),
-                    **dict(zip(CELL_COLUMNS, cell_keys(row.to_frame().T)[0])),
-                    actual_ms=quality["actual_ms"], actual_kernel_count=quality["actual_kernel_count"],
-                    actual_mean_ms=quality["actual_mean_ms"], actual_std_ms=quality["actual_std_ms"],
-                    observation_admitted=quality["admitted"], observation_cv=quality["cv"],
-                    observation_admission=quality["admission"],
-                    domain_membership="unavailable", prediction_error=partition.get("error"))
-                if model is not None:
-                    try:
-                        prediction = query_model(model, row, {f: float(row[f]) for f in features})
-                        result.update(prediction, domain_membership="inside", prediction_error=None)
-                        result["absolute_error_ms"], result["relative_error"] = errors(result["actual_ms"], prediction["predicted_ms"])
-                        result["kernel_count_absolute_error"], result["kernel_count_relative_error"] = errors(
-                            result["actual_kernel_count"], prediction["predicted_kernel_count"])
-                    except ValueError as exc:
-                        result.update(domain_membership="rejected", prediction_error=str(exc))
-                predictions.append(result)
-            (output / "partitions.json").write_text(json.dumps(partitions, indent=2, allow_nan=False))
+            prepared.append((name, contexts["train"], selected, qualities, features))
+    for name, bound, selected, qualities, features in prepared:
+        facts = bound["operator_facts"]
+        operator = facts["spec"].profiling_name()
+        declaration = pricing_declaration(operator, bound)
+        admitted = selected["train"].loc[[q["admitted"] for q in qualities["train"]]].copy()
+        partition = dict(method=method.value, operator=operator, **facts["row_metadata"],
+            train_rows=len(selected["train"]), admitted_train_rows=len(admitted),
+            heldout_rows=len(selected["heldout"]), fitted=False, **declaration,
+            measurement_identity=bound["measurement_identity"])
+        partitions.append(partition)
+        model = None
+        try:
+            if admitted.empty:
+                raise ValueError("No training observations pass sample/quality admission")
+            validate_moe_curve_feature_counts(admitted, facts)
+            admitted_path = output / f"admitted_{len(partitions):02d}_{operator}.csv"
+            admitted.to_csv(admitted_path, index=False)
+            context = dict(bound, device=replica.device,
+                model_name=replica.model_name, model_arch=replica.model_config.get_model_arch(),
+                model_architecture_profile="step5", input_file=str(admitted_path),
+                operator_facts=facts, step5_generic_compute=replica.model_config)
+            model = manager._train_single_model(name, admitted, features,
+                declaration["duration_target"], config, training_context=context,
+                layer_contract=facts["layer_contract"])
+            partition.update(fitted=True, model_hash=model._frontier_model_hash,
+                measurement_identity=json.loads(model._frontier_measurement_identity),
+                training_input_ids=sorted(admitted.moe_input_id.unique()))
+        except ValueError as exc:
+            partition["error"] = str(exc)
+        for (_, row), quality in zip(selected["heldout"].iterrows(), qualities["heldout"]):
+            result = dict(method=method.value, operator=operator,
+                native_binding=facts["row_metadata"]["native_binding"],
+                gathered_physical_rows=int(row.gathered_physical_rows),
+                **dict(zip(CELL_COLUMNS, cell_keys(row.to_frame().T)[0])),
+                **{key: value for key, value in quality.items() if key not in ("admitted", "cv", "admission", "reasons")},
+                observation_admitted=quality["admitted"], observation_cv=quality["cv"],
+                observation_admission=quality["admission"], observation_reasons=quality["reasons"],
+                domain_membership="unavailable", prediction_error=partition.get("error"))
+            if model is not None:
+                try:
+                    prediction = query_model(model, row, {f: float(row[f]) for f in features})
+                    result.update(prediction, domain_membership="inside", prediction_error=None)
+                    result["absolute_error_ms"], result["relative_error"] = errors(result["actual_ms"], prediction["predicted_ms"])
+                    result["kernel_count_absolute_error"], result["kernel_count_relative_error"] = errors(
+                        result["actual_kernel_count"], prediction["predicted_kernel_count"])
+                except ValueError as exc:
+                    result.update(domain_membership="rejected", prediction_error=str(exc))
+            predictions.append(result)
+        (output / "partitions.json").write_text(json.dumps(partitions, indent=2, allow_nan=False))
     return observations, predictions, partitions
 
 
@@ -340,6 +378,8 @@ def main():
     report = dict(input_csv_sha256=hashes, physical_csv_rows=sum(len(v) for v in inputs.values())
         *len(resolve_routed_layer_groups(replica.model_config))*(args.dp_size+replica.moe_expert_parallel_size)*len(methods),
         observations=len(observations), admitted_observations=sum(r["admitted"] for r in observations),
+        raw_admitted_observations=sum(r["raw_admitted"] for r in observations),
+        duration_statistics=sorted({r["duration_statistic"] for r in observations}),
         measurement_methods=[method.value for method in methods], quality_policy=quality_policy,
         paired_count_check="COMPLETE" if paired_methods else "NOT_APPLICABLE_SINGLE_METHOD",
         paired_count_mismatches=count_mismatches, partitions=partitions,

@@ -539,18 +539,25 @@ def step5_operator_training_rows(operator_name, frame, training_context, measure
         config = training_context.get("step5_generic_compute")
         if config is not None and selected["quant_signature"].ne(config.get_quant_signature()).any():
             raise ValueError("Step selected source quantization signature conflicts with the actual model")
+        from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_pricing_rows
+        selected, priced_facts, pricing_identity = step5_moe_pricing_rows(
+            selected, facts, training_context.get("cluster_type"), measurement_type)
         identity = dict(training_context.get("measurement_identity", {}))
         from frontier.moe_load_imbalance import (
             MOE_SOURCE_LOCAL_FEATURES, moe_native_binding_context, moe_prediction_coverage,
         )
+        from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_role_bound
         if (facts["spec"].name == "moe_gating_linear" and facts["frame_scope"] == "source_local"
                 and tuple(facts["feature_columns"]) == MOE_SOURCE_LOCAL_FEATURES["moe_gating_linear"]):
-            feature_columns = list(MOE_SOURCE_LOCAL_FEATURES["moe_gating_linear"])
+            feature_columns = list(priced_facts["feature_columns"])
             if "feature_columns" in identity and identity["feature_columns"] != feature_columns:
                 raise ValueError("Step gate training context conflicts with feature_columns")
             identity["feature_columns"] = feature_columns
         selected_metadata = dict(facts["row_metadata"])
-        if moe_prediction_coverage(selected_metadata.get("moe_prediction_coverage")).uses_count_domain:
+        if step5_moe_role_bound(facts["native_context"],
+                selected_metadata.get("moe_prediction_coverage"), measurement_type):
+            selected_metadata["moe_prediction_coverage"] = moe_prediction_coverage(
+                selected_metadata.get("moe_prediction_coverage")).name
             selected_metadata["prediction_cluster_type"] = training_context["cluster_type"]
         identity.update(operator_name=facts["spec"].profiling_name(), physical_scope=facts["frame_scope"],
                         operator_precision=facts["precision"].name, native_context=json.dumps(moe_native_binding_context(facts["native_context"]), sort_keys=True, separators=(",", ":")),
@@ -570,7 +577,8 @@ def step5_operator_training_rows(operator_name, frame, training_context, measure
             if len(identities) != 1:
                 raise ValueError("Step selected scope mixes installed source receipts")
             identity["native_source"] = json.loads(identities[0])
-        return [(selected, {**training_context, "measurement_identity": identity})]
+        identity.update(pricing_identity)
+        return [(selected, {**training_context, "operator_facts": priced_facts, "measurement_identity": identity})]
     config = training_context["step5_generic_compute"]
     stage_boundary = operator_name in STEP5_STAGE_BOUNDARY_NAMES
     required = {"profiling_precision", "measurement_type", "model_architecture_profile",

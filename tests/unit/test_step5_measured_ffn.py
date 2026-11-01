@@ -26,6 +26,7 @@ def test_position_runtime_requires_actual_empty_physical_exact_pair(model, monke
     predictor = object.__new__(_ConcreteMoEPredictor)
     predictor._step5_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
+    predictor._cluster_type = ClusterType.DECODE
     predictor._predictions, predictor._step5_ffn_costs = {}, {}
     native = dict(model_architecture_profile="step5", routing_runtime_path="position_cyclic",
                   quant_dtype=None, defer_input_quant=False)

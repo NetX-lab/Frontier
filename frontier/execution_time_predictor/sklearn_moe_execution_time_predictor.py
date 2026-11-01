@@ -118,11 +118,15 @@ class SklearnMoEExecutionTimePredictor(
                 and context.get("routing_runtime_path") == "position_cyclic"):
             selector = dict(native_context=context)
             if "native_facts" in context:
-                from frontier.moe_load_imbalance import moe_native_binding_context
+                from frontier.moe_load_imbalance import moe_native_binding_context, moe_prediction_coverage
                 group = self._step5_routed_layer_group(metadata.attention_spec.global_layer_id)
                 selector.update(native_source=context["native_facts"]["shared"],
                     selected_native_metadata=dict(moe_layer_ids=group.row_metadata()["moe_layer_ids"],
                         native_binding=moe_native_binding_context(context)))
+                from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_role_bound
+                if step5_moe_role_bound(context, None, self._active_measurement_type):
+                    selector["selected_native_metadata"]["moe_prediction_coverage"] = moe_prediction_coverage().name
+                    selector["selected_native_metadata"]["prediction_cluster_type"] = str(self._cluster_type)
         model = self._model_manager._get_family_model(
             family, model_name, precision_key=precision.name,
             requested_identity=identity,
@@ -180,7 +184,24 @@ class SklearnMoEExecutionTimePredictor(
                 raise ValueError("Step physical duration/count exact feature keys differ")
             if key not in exact and not coverage.uses_count_domain:
                 raise ValueError("Step physical scope requires an exact measured duration/count key, including empty scopes")
-            if model._frontier_target_col != f"time_stats.{base_name}.median" or count_model._frontier_target_col != f"time_stats.{base_name}.kernel_count":
+            measured = PredictionModelRegistry._measurement_identity(model)
+            statistic = measured.get("duration_statistic", "median")
+            if selected_binding is not None:
+                from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
+                from frontier.operators.families import get_moe_profiling_operators
+                spec = next(op for op in get_moe_profiling_operators(selected_binding["native_context"])
+                            if op.profiling_name() == base_name)
+                required = step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type,
+                                                       spec, features.get("live_routing_token_count"))
+                if required == "device_activity_median" and statistic != "source_pricing_median":
+                    raise ValueError("Step idle source requires declared paired device-activity pricing")
+                if statistic != "median":
+                    if (statistic != "source_pricing_median" or measured.get("source_duration_statistics") != {
+                            "idle": step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type, spec, 0),
+                            "live": step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type, spec, 1)}
+                            or "live_routing_token_count" not in names):
+                        raise ValueError("Step physical source pricing declaration differs from the selected scope")
+            if model._frontier_target_col != f"time_stats.{base_name}.{statistic}" or count_model._frontier_target_col != f"time_stats.{base_name}.kernel_count":
                 raise ValueError("Step physical duration/count targets differ from the selected scope")
         if count_model is not None and model._frontier_measurement_identity != count_model._frontier_measurement_identity:
             raise ValueError("Step duration and kernel-count measurement identities differ")
@@ -189,6 +210,9 @@ class SklearnMoEExecutionTimePredictor(
                 raise ValueError("Step GPU-active FFN requires measured kernel_gap.csv coverage")
             if count_model is None:
                 raise ValueError(f"Step {model_name} requires actual per-operator kernel-count coverage")
+        prediction_features = features
+        if position_scope and selected_binding is not None and spec.ep_agnostic:
+            prediction_features = {name: features[name] for name in names}
         alias = f"{model_name}:{model._frontier_model_hash}"
         if empty_kind is not None:
             alias += f":{empty_kind}"
@@ -199,7 +223,7 @@ class SklearnMoEExecutionTimePredictor(
             "_feature_bounds": bounds, "_exact_lookup": exact,
         }
         try:
-            value = super()._get_on_demand_prediction(alias, features)
+            value = super()._get_on_demand_prediction(alias, prediction_features)
             count = None
             if count_model is not None:
                 count_alias = f"{alias}_kernel_count"
@@ -208,7 +232,7 @@ class SklearnMoEExecutionTimePredictor(
                     "_feature_names": names, "_feature_bounds": bounds,
                     "_exact_lookup": count_model._frontier_exact_lookup,
                 }
-                count = super()._get_on_demand_prediction(count_alias, features)
+                count = super()._get_on_demand_prediction(count_alias, prediction_features)
                 if not math.isfinite(count) or count <= 0:
                     raise ValueError(f"Step {model_name} has invalid measured kernel-count coverage")
         finally:

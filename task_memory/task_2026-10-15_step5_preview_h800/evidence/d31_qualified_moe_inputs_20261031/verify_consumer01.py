@@ -15,7 +15,7 @@ from frontier.execution_time_predictor.step5 import step5_operator_training_rows
 from frontier.moe_routing_runtime import filter_moe_operator_rows
 from frontier.types import ClusterType, MeasurementType
 from tests.integration.step5_pd.frontier_workload import DEVICES, MODEL
-from tests.integration.step5_pd.moe_curve_analysis import cell_keys, observation_quality
+from tests.integration.step5_pd.moe_curve_analysis import cell_keys, observation_quality, pricing_declaration
 
 ROOT = Path(__file__).resolve().parent
 
@@ -57,13 +57,15 @@ def verify(path):
         for name, facts in group.items():
             rows = filter_moe_operator_rows(frame, operator_facts=facts,
                 requested_runtime_path='position_cyclic', source_name=str(path))
-            rows, features = select_moe_operator_features(name, rows, operator_facts=facts)
             selected, context = step5_operator_training_rows(name, rows, dict(
                 operator_facts=facts, cluster_type=str(role), input_file=str(path),
                 step5_generic_compute=replica.model_config), method)[0]
             assert len(selected) == len(rows)
+            facts = context['operator_facts']
+            selected, features = select_moe_operator_features(name, selected, operator_facts=facts)
             quality = observation_quality(selected, facts['spec'].profiling_name(),
-                expected_samples=20, quality_policy=source['quality_policy'])
+                expected_samples=20, quality_policy=source['quality_policy'],
+                context=context, measurement_type=method)
             assert all(row['admitted'] for row in quality)
             seen.update(cell_keys(selected))
             identity = json.dumps(context['measurement_identity'], sort_keys=True,
@@ -72,7 +74,10 @@ def verify(path):
                 layer=facts['row_metadata']['moe_layer_ids'],
                 gathered_width=facts['row_metadata']['gathered_physical_rows'],
                 selected_rows=len(selected), features=features,
+                **pricing_declaration(facts['spec'].profiling_name(), context),
                 maximum_cv=max(row['cv'] for row in quality),
+                raw_rejected_observations=sum(not row['raw_admitted'] for row in quality),
+                quality=quality,
                 single_kernel_std_observations=sum(row['admission'] == 'single_kernel_std' for row in quality),
                 measurement_identity_sha256=hashlib.sha256(identity.encode()).hexdigest()))
     assert seen == expected

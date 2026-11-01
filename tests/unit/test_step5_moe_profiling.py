@@ -551,11 +551,12 @@ def test_real_device_timer_annotations_parser_replay_and_event_preservation(tmp_
         events = []
         for index, annotation in enumerate(annotations):
             name = annotation.name
-            events.append(dict(cat="user_annotation", name=name, ts=100*index, dur=80))
+            events.append(dict(cat="user_annotation", name=f"moe_iteration/{index}", ts=100*index-1, dur=90, pid=1, tid=2))
+            events.append(dict(cat="user_annotation", name=name, ts=100*index, dur=80, pid=1, tid=2))
             for kernel in range(3):
                 correlation = 10*index + kernel
                 events.append(dict(cat="cuda_runtime", name="cudaLaunchKernel", ts=100*index+2+kernel, dur=1,
-                                   args={"correlation": correlation}))
+                                   pid=1, tid=2, args={"correlation": correlation}))
                 if failure != "parser":
                     events.append(dict(cat="kernel", name="cpu_transport_only", dur=100,
                                        args={"correlation": correlation}))
@@ -584,6 +585,9 @@ def test_real_device_timer_annotations_parser_replay_and_event_preservation(tmp_
             assert row["median"] == (pytest.approx(.3) if record_function else 2.5)
             assert row["count"] == ACTIVE_STEPS
             assert row["std"] == pytest.approx(0, abs=1e-15) and row["kernel_count"] == 3
+            if not record_function:
+                assert row["device_activity_median"] == pytest.approx(.3)
+                assert row["device_activity_count"] == ACTIVE_STEPS
         traced_steps = 1 if failure == "call" else ACTIVE_STEPS
         assert captured == ["vidur_moe_grouped_gemm"] * traced_steps
         event_steps = 0 if record_function else ACTIVE_STEPS
@@ -639,7 +643,7 @@ def test_position_row_preserves_full_point_diagnostics_outside_stable_context(in
     wrapper._materialize_gating_hidden_states=lambda rows:torch.zeros(rows,4,dtype=torch.bfloat16)
     wrapper._run_gating_with_runtime_context=lambda x,**kw:(torch.zeros(len(x),8),torch.zeros(len(x),8,dtype=torch.int32))
     wrapper._build_local_expert_map=lambda device,ep_rank:None
-    wrapper._profile_cell_callable=lambda run,names:{name:dict(median=1.,kernel_count=3) for name in names}
+    wrapper._profile_cell_callable=lambda run,names,**kwargs:{name:dict(median=1.,kernel_count=3) for name in names}
     wrapper._build_profile_result=lambda stats,**kwargs:dict(time_stats=stats)
     cell=MoERoutingProfileCell(MoERoutingProfileInput("point",(MoESourceFrame(0,(16,),(6128,),16,"standalone_legacy"),
         MoESourceFrame(1,(),(),1,"standalone_legacy")),17,coverage),"source_local",1)

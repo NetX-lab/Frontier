@@ -32,7 +32,8 @@ from frontier.moe_load_imbalance import (
 from frontier.moe_routing_runtime import resolve_moe_gating_routing_runtime_path
 from frontier.moe_routing_policy import WaveRoutingSource, resolve_routing_count_policy
 from frontier.execution_time_predictor.step5_moe_curves import Step5MoEOperatorCurves
-from frontier.types import ClusterType
+from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_role_bound
+from frontier.types import ClusterType, MeasurementType
 from typing import Dict, List, Mapping, Optional
 
 
@@ -207,12 +208,16 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
         for model in models.values():
             if getattr(model, "_frontier_cache_model_name", None) != "moe_grouped_gemm":
                 continue
-            binding = self._model_manager._native_measurement_binding(
-                self._model_manager._measurement_identity(model))
+            measured = self._model_manager._measurement_identity(model)
+            binding = self._model_manager._native_measurement_binding(measured)
             from frontier.moe_load_imbalance import moe_prediction_coverage
-            if moe_prediction_coverage(binding["selected_native_metadata"].get("moe_prediction_coverage")).uses_count_domain:
+            selected = binding["selected_native_metadata"]
+            coverage = moe_prediction_coverage(selected.get("moe_prediction_coverage"))
+            if (coverage.uses_count_domain or step5_moe_role_bound(binding["native_context"], coverage.name,
+                    MeasurementType.from_string(measured["measurement_type"]))
+                    and selected["prediction_cluster_type"] != str(self._cluster_type)):
                 continue
-            if binding["selected_native_metadata"]["moe_layer_ids"] == group.row_metadata()["moe_layer_ids"]:
+            if selected["moe_layer_ids"] == group.row_metadata()["moe_layer_ids"]:
                 contexts.update(self._step5_model_points(model).get((lane.ep_id, lane.routed_token_count, frames), {}))
         if len(contexts) != 1: raise ValueError("Position expert query lacks a unique actual source/native point receipt")
         context = json.loads(next(iter(contexts)))
@@ -221,7 +226,10 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
         from frontier.operators.families import get_moe_profiling_operators
         queries = {op.name:moe_source_local_features(op.name,
                        physical_rows=local.physical_rows, live_rows=local.live_rows)
-                   if op.ep_agnostic else features for op in get_moe_profiling_operators(context)}
+                    if op.ep_agnostic else features for op in get_moe_profiling_operators(context)}
+        for op in get_moe_profiling_operators(context):
+            if op.ep_agnostic:
+                queries[op.name]["live_routing_token_count"] = local.live_rows
         retained = self._step5_collective_points()
         plans = {}
         phases = {"step5_moe_dispatch":"dispatch","step5_moe_combine":"combine",

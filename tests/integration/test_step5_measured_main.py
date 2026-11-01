@@ -163,8 +163,12 @@ def test_position_source_wrapper_uses_actual_local_widths_and_selected_prepare(t
     facts = dict(shared=dict(evidence_kind="cpu_fixture"), imports={}, callables={})
     observed, prepared = [], []
     def bind(frame, *, device):
+        wrapper.source_frame = frame
         wrapper.positions, wrapper.mask = source_frame_tensors(frame, device=device)
-    wrapper.gating = SimpleNamespace(native_facts=facts, linear_backend="cpu_fixture", bind_source_frame=bind)
+    class Gate(SimpleNamespace):
+        def __call__(self, hidden):
+            return gate(hidden, gating_runtime_context=wrapper.source_frame.gating_runtime_context)
+    wrapper.gating = Gate(native_facts=facts, linear_backend="cpu_fixture", bind_source_frame=bind)
     wrapper._materialize_gating_hidden_states = lambda rows: torch.zeros((rows,4), dtype=torch.bfloat16)
     def gate(hidden, *, gating_runtime_context):
         observed.append((hidden.shape[0],gating_runtime_context))
@@ -172,6 +176,7 @@ def test_position_source_wrapper_uses_actual_local_widths_and_selected_prepare(t
         ids[wrapper.mask] = -1
         return torch.ones_like(ids,dtype=torch.float32), ids.to(torch.int32)
     wrapper._run_gating_with_runtime_context = gate
+    wrapper._run_prefill_hot_gating_prefix = lambda hidden: None
     def prepare(value):
         prepared.append(value.shape[0])
         return value, None
@@ -191,8 +196,10 @@ def test_position_source_wrapper_uses_actual_local_widths_and_selected_prepare(t
         def __enter__(self): return self
         def __exit__(self,*exc): pass
     monkeypatch.setattr(moe_wrapper,"CudaTimer",Timer)
-    def profile(run,names):
+    def profile(run,names,*,prime=None):
         before=len(prepared)
+        if prime is not None:
+            prime()
         run()
         assert prepared[before:] == ([16] if quant is not None and not deferred else [])
         return {name:dict(median=1.,kernel_count=2) for name in names}
@@ -215,7 +222,7 @@ def test_position_source_wrapper_uses_actual_local_widths_and_selected_prepare(t
     inclusive = []
     native.apply_prepared = lambda activation, scales, weights, ids, expert_map, **kw: inclusive.append(
         (activation.shape[0], ids.shape, kw["in_dtype"]))
-    wrapper._profile_cell_callable = lambda run, names: (run() or {
+    wrapper._profile_cell_callable = lambda run, names, **kwargs: (run() or {
         name: dict(median=1.,kernel_count=3) for name in names})
     gathered = wrapper.profile(routing_cell=MoERoutingProfileCell(cell.routing_input,"dp_gathered",0,0).to_json())
     assert inclusive == [(17,(17,8),torch.bfloat16)]
@@ -292,6 +299,7 @@ def test_position_producer_rows_reach_real_automatic_shared_fit_and_cache(tmp_pa
     predictor = object.__new__(_ConcreteMoEPredictor)
     predictor._model_config,predictor._replica_config,predictor._moe_input_file = model,replica,str(paths[1])
     predictor._moe_routing_distribution_type,predictor._active_measurement_type = "position_cyclic",MeasurementType[method]
+    predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._config,predictor._cache_dir,predictor._kernel_gap_ms = _config(),str(tmp_path/"independent"),None
     (tmp_path/"independent").mkdir()
     monkeypatch.setattr(predictor,"to_dict",lambda:{})

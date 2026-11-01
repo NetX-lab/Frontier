@@ -383,6 +383,7 @@ def test_selected_sources_reach_real_preflights_loader_and_both_trainers_before_
     independent._model_config, independent._replica_config = model, replica
     independent._moe_input_file = str(moe)
     independent._active_measurement_type = MeasurementType.CUDA_EVENT
+    independent._cluster_type = ClusterType.MONOLITHIC
     for method in ("_get_moe_op_tp_key", "_is_moe_op_ep_agnostic"):
         monkeypatch.setattr(independent, method, forbidden)
     from frontier.config.precision_type import PrecisionType
@@ -404,7 +405,8 @@ def test_selected_sources_reach_real_preflights_loader_and_both_trainers_before_
     assert ("moe_input_quantize_kernel_count", ("num_tokens", "live_routing_token_count"), ["FP8"]) in calls
     hot, hot_facts = _position_source_rows(model, context="prefill_hot")
     _, bound = step5_operator_training_rows("moe_gating_linear__prefill_hot", hot,
-        dict(operator_facts=hot_facts["moe_gating_linear__prefill_hot"], input_file=str(moe)), MeasurementType.CUDA_EVENT)[0]
+        dict(operator_facts=hot_facts["moe_gating_linear__prefill_hot"], input_file=str(moe),
+             cluster_type=str(ClusterType.MONOLITHIC)), MeasurementType.CUDA_EVENT)[0]
     assert bound["measurement_identity"]["gating_runtime_context"] == "prefill_hot"
     bf16, bf16_facts = _position_source_rows(model, quant_dtype=None)
     assert "moe_input_quantize" not in bf16_facts
@@ -429,6 +431,7 @@ def test_selected_source_filter_rejects_unmeasured_or_wrong_physical_rows(damage
 
 def test_independent_selected_actual_fit_cache_binds_native_context(tmp_path, monkeypatch):
     from frontier.config.model_config import BaseModelConfig
+    from frontier.types import ClusterType
     from sklearn.ensemble import RandomForestRegressor
     model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
     rows, facts = _position_source_rows(model)
@@ -439,6 +442,7 @@ def test_independent_selected_actual_fit_cache_binds_native_context(tmp_path, mo
     predictor._model_config, predictor._moe_input_file = model, str(path)
     predictor._replica_config = SimpleNamespace(model_config=model, moe_tensor_parallel_size=1, moe_expert_parallel_size=16)
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
+    predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._config = SimpleNamespace(no_cache=False, k_fold_cv_splits=2, num_training_job_threads=1)
     predictor._cache_dir, predictor._kernel_gap_ms = str(tmp_path), None
     monkeypatch.setattr(predictor, "to_dict", lambda: {})

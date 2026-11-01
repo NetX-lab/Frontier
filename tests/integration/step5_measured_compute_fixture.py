@@ -216,7 +216,7 @@ def position_compute_tables(directory, model, *, device, measurement):
                     expert_hidden_dim=contracts[specs[0].name]["effective_ffn_width"],
                     gating_runtime_context=frame.gating_runtime_context,model_architecture_profile="step5",
                     routing_runtime_path="position_cyclic",typed_operator_contracts=contracts,
-                    time_stats={op.name:dict(median=value,kernel_count=3) for op in specs},**group.row_metadata())
+                    time_stats={op.name:dict(median=value,device_activity_median=value,kernel_count=3) for op in specs},**group.row_metadata())
                 cell = MoERoutingProfileCell(routing,scope,source_id,ep_id)
                 live = frame.live_rows if ep_id is None else source.live_rows
                 row.update(metadata,device=device,measurement_type=measurement.value,moe_frame_scope=scope,

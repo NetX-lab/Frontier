@@ -21,15 +21,19 @@ from frontier.execution_time_predictor.moe_dataset_training import (
 from frontier.execution_time_predictor.prediction_model_identity import _serialize_selected_layer_cache_identity
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.execution_time_predictor.step5 import step5_operator_training_rows
+from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
 from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
 from frontier.moe_load_imbalance import (
-    MOE_SOURCE_LOCAL_FEATURES, moe_operator_curve_features, moe_source_local_features,
+    moe_operator_curve_features, moe_source_local_features,
 )
 from frontier.moe_routing_runtime import filter_moe_operator_rows
+from frontier.operators.families import get_moe_family_operator_by_profiling_name
 from frontier.profiling.moe.inputs import read_routing_profile_inputs
 from frontier.types import ClusterType, MeasurementType
 from tests.integration.step5_pd.frontier_workload import DEVICES, MODEL
-from tests.integration.step5_pd.moe_curve_analysis import cell_keys, errors, observation_quality, query_model
+from tests.integration.step5_pd.moe_curve_analysis import (
+    cell_keys, errors, observation_quality, pricing_declaration, query_model,
+)
 from tests.integration.step5_pd.moe_curve_coverage import source_counts
 
 
@@ -149,11 +153,15 @@ def load_generation(analysis, case_name, role, method):
 def load_case(receipt_path):
     receipt = read(receipt_path)
     assert receipt['status'] == 'EXPORTED_FIELDS_VERIFIED'
+    if 'quality_policy' not in receipt:
+        raise ValueError('Qualified input receipt is missing quality_policy; regenerate the receipt')
     if 'manifest' in receipt:
         reference = receipt['manifest']
         assert digest(reference['path']) == reference['sha256']
         manifest = read(reference['path'])
         assert all(manifest[name] == receipt[name] for name in ('case', 'role', 'method', 'target'))
+        if 'quality_policy' in manifest and manifest['quality_policy'] != receipt['quality_policy']:
+            raise ValueError('Qualified input receipt quality_policy differs from the manifest')
         origins = {}
         for source in manifest['sources']:
             for name in ('collection', 'summary', 'observations', 'train_inputs', 'heldout_inputs', 'heldout_predictions'):
@@ -192,6 +200,8 @@ def load_case(receipt_path):
         case = load_generation(Path(receipt['observations']).parent,
             receipt['case'], receipt['role'], receipt['method'])
         assert receipt['run_id'] == case.collection['run_id']
+    if receipt['quality_policy'] != case.quality_policy:
+        raise ValueError('Qualified input receipt quality_policy differs from the analysis policy')
     case.receipt, case.receipt_path = receipt, Path(receipt_path)
     return case
 
@@ -213,6 +223,13 @@ def original_model(case, key):
             raise PairingError('Original model hash differs')
         if measurement_identity(model) != part['measurement_identity']:
             raise PairingError('Original model measurement identity is missing or different')
+        target = part.get('duration_target', f"time_stats.{key[0]}.{part['measurement_identity'].get('duration_statistic', 'median')}")
+        count = getattr(model, '_frontier_kernel_count_model', None)
+        if (getattr(model, '_frontier_target_col', None) != target
+                or getattr(count, '_frontier_target_col', None) != f'time_stats.{key[0]}.kernel_count'):
+            raise PairingError('Original duration/count targets differ from the pricing declaration')
+        if measurement_identity(count) != part['measurement_identity']:
+            raise PairingError('Original duration/count measurement identities differ')
         if getattr(model, '_frontier_layer_cache_identity', None) is None:
             raise PairingError('Original selected-layer identity is missing')
         case.original_models[key] = model
@@ -220,10 +237,14 @@ def original_model(case, key):
 
 
 def candidate_identity(case, key):
-    """Preserve the full observation identity and bind the new gate feature schema."""
-    identity = dict(paired_partition(case, key)['measurement_identity'])
+    """Preserve the observation identity and its declared priced feature schema."""
+    part = paired_partition(case, key)
+    identity = dict(part['measurement_identity'])
     if key[0] == 'moe_gating_linear':
-        columns = list(MOE_SOURCE_LOCAL_FEATURES[key[0]])
+        columns = part.get('feature_columns', identity.get('feature_columns'))
+        if columns is None:
+            raise PairingError('Original gate pricing feature declaration is missing')
+        columns = list(columns)
         if 'feature_columns' in identity and identity['feature_columns'] != columns:
             raise PairingError('Original gate feature binding conflicts with the candidate schema')
         identity['feature_columns'] = columns
@@ -234,13 +255,19 @@ def validate_candidate_model(case, key, model):
     expected = candidate_identity(case, key)
     if measurement_identity(model) != expected:
         raise PairingError('Candidate measurement identity differs from the full original observation')
-    columns = MOE_SOURCE_LOCAL_FEATURES.get(key[0])
-    if columns is not None:
-        for fitted in (model, getattr(model, '_frontier_kernel_count_model', None)):
-            if tuple(getattr(fitted, '_frontier_feature_names', ())) != columns:
-                raise PairingError('Candidate source model features differ from the operator schema')
-            if measurement_identity(fitted) != expected:
-                raise PairingError('Candidate source duration/count identities differ')
+    part = paired_partition(case, key)
+    columns = part.get('feature_columns', expected.get('feature_columns'))
+    if columns is None:
+        columns = original_model(case, key)._frontier_feature_names
+    target = part.get('duration_target', f"time_stats.{key[0]}.{expected.get('duration_statistic', 'median')}")
+    for fitted, declared_target in ((model, target), (getattr(model, '_frontier_kernel_count_model', None),
+                                                   f'time_stats.{key[0]}.kernel_count')):
+        if tuple(getattr(fitted, '_frontier_feature_names', ())) != tuple(columns):
+            raise PairingError('Candidate model features differ from the pricing declaration')
+        if measurement_identity(fitted) != expected:
+            raise PairingError('Candidate duration/count identities differ')
+        if getattr(fitted, '_frontier_target_col', None) != declared_target:
+            raise PairingError('Candidate duration/count targets differ from the pricing declaration')
 
 
 def heldout_query(case, row, model):
@@ -261,8 +288,16 @@ def heldout_query(case, row, model):
             raise PairingError('Selected gating model name differs from original heldout context')
     counts = None
     if row['moe_frame_scope'] == 'source_local':
+        spec = get_moe_family_operator_by_profiling_name(row['operator'])
+        statistic = step5_moe_duration_statistic(case.role, case.method, spec, source.live_rows)
+        if statistic != 'median' and (identity.get('duration_statistic') != 'source_pricing_median'
+                or identity.get('source_duration_statistics') != {
+                    'idle': statistic, 'live': step5_moe_duration_statistic(case.role, case.method, spec, 1)}):
+            raise PairingError('Idle source requires the declared paired device-activity pricing identity')
         features = moe_source_local_features(row['operator'],
             physical_rows=source.physical_rows, live_rows=source.live_rows)
+        if 'live_routing_token_count' in model._frontier_feature_names:
+            features['live_routing_token_count'] = source.live_rows
     else:
         rank = int(float(row['moe_ep_rank']))
         size = case.replica.total_expert_num // case.replica.moe_expert_parallel_size
@@ -313,6 +348,8 @@ def evaluate_heldout(case, parts, models):
 
 
 def fit_case(case, output, training_jobs, seed_cache=None):
+    if case.receipt.get('quality_policy') != case.quality_policy:
+        raise ValueError('Qualified input receipt quality_policy differs from the analysis policy')
     output.mkdir(parents=True, exist_ok=False)
     target = Path(case.receipt['target'])
     assert digest(target) == case.receipt['target_sha256']
@@ -346,6 +383,7 @@ def fit_case(case, output, training_jobs, seed_cache=None):
     manager._all_dummy_mode = False
     case.config.num_training_job_threads = training_jobs
     parts, models = {}, {}
+    prepared = []
     for group in position_moe_operator_facts(frame, case.replica):
         for name, facts in group.items():
             part = dict(method=case.method.value, operator=facts['spec'].profiling_name(),
@@ -355,41 +393,51 @@ def fit_case(case, output, training_jobs, seed_cache=None):
             parts[key] = part
             try:
                 paired_partition(case, key)
-                selected = filter_moe_operator_rows(frame, operator_facts=facts,
-                    requested_runtime_path='position_cyclic', source_name=str(target))
-                selected, features = select_moe_operator_features(name, selected, operator_facts=facts)
-                assert all(q['admitted'] for q in observation_quality(selected, part['operator'],
-                           expected_samples=20, quality_policy=case.quality_policy))
-                context = dict(cluster_type=str(case.role), device=case.replica.device,
-                    model_name=case.replica.model_name, model_arch=case.replica.model_config.get_model_arch(),
-                    model_architecture_profile='step5', input_file=str(target), operator_facts=facts,
-                    step5_generic_compute=case.replica.model_config)
-                _, bound = step5_operator_training_rows(name, selected, context, case.method)[0]
-                old = original_model(case, key)
-                if old is None or bound['measurement_identity'] != candidate_identity(case, key):
-                    raise PairingError('Original heldout measurement identity is unavailable or different')
-                if old._frontier_layer_cache_identity != _serialize_selected_layer_cache_identity(facts['layer_contract']):
-                    raise PairingError('Original selected layer identity differs from the qualified input')
-                model = manager._train_single_model(name, selected, features,
-                    f"time_stats.{part['operator']}.median", case.config,
-                    training_context=context, layer_contract=facts['layer_contract'])
-                if getattr(model, '_frontier_layer_cache_identity', None) != old._frontier_layer_cache_identity:
-                    raise PairingError('New model selected-layer identity differs')
-                validate_candidate_model(case, key, model)
-                models[key] = model
-                part.update(fitted=True, model_hash=model._frontier_model_hash,
-                    measurement_identity=json.loads(model._frontier_measurement_identity),
-                    admitted_train_rows=len(selected), training_input_ids=sorted(selected.moe_input_id.unique()),
-                    matches_original_model_hash=model._frontier_model_hash == old._frontier_model_hash,
-                    reused_exact_cache=(f'{name}_{model._frontier_model_hash}.pkl' in seeded_names
-                        and f'{name}_kernel_count_{model._frontier_kernel_count_model._frontier_model_hash}.pkl'
-                        in seeded_names))
             except PairingError as error:
                 part.update(error=str(error), pairing_error=str(error))
-            except ValueError as error:
-                part['error'] = str(error)
-            (output / 'fit_progress.json').write_text(json.dumps(dict(partitions=list(parts.values())), indent=2) + '\n')
-            print('PARTITION', len(parts), part['operator'], part['gathered_physical_rows'], part['fitted'], flush=True)
+                continue
+            selected = filter_moe_operator_rows(frame, operator_facts=facts,
+                requested_runtime_path='position_cyclic', source_name=str(target))
+            context = dict(cluster_type=str(case.role), device=case.replica.device,
+                model_name=case.replica.model_name, model_arch=case.replica.model_config.get_model_arch(),
+                model_architecture_profile='step5', input_file=str(target), operator_facts=facts,
+                step5_generic_compute=case.replica.model_config)
+            selected, bound = step5_operator_training_rows(name, selected, context, case.method)[0]
+            selected, features = select_moe_operator_features(name, selected, operator_facts=bound['operator_facts'])
+            quality = observation_quality(selected, part['operator'], expected_samples=20,
+                quality_policy=case.quality_policy, context=bound, measurement_type=case.method)
+            assert all(q['admitted'] for q in quality)
+            part.update(**pricing_declaration(part['operator'], bound),
+                raw_rejected_train_rows=sum(not q['raw_admitted'] for q in quality))
+            prepared.append((name, selected, bound, features, key, part))
+    for name, selected, bound, features, key, part in prepared:
+        facts = bound['operator_facts']
+        try:
+            old = original_model(case, key)
+            if old is None or bound['measurement_identity'] != candidate_identity(case, key):
+                raise PairingError('Original heldout measurement identity is unavailable or different')
+            if old._frontier_layer_cache_identity != _serialize_selected_layer_cache_identity(facts['layer_contract']):
+                raise PairingError('Original selected layer identity differs from the qualified input')
+            model = manager._train_single_model(name, selected, features,
+                part['duration_target'], case.config,
+                training_context=bound, layer_contract=facts['layer_contract'])
+            if getattr(model, '_frontier_layer_cache_identity', None) != old._frontier_layer_cache_identity:
+                raise PairingError('New model selected-layer identity differs')
+            validate_candidate_model(case, key, model)
+            models[key] = model
+            part.update(fitted=True, model_hash=model._frontier_model_hash,
+                measurement_identity=json.loads(model._frontier_measurement_identity),
+                admitted_train_rows=len(selected), training_input_ids=sorted(selected.moe_input_id.unique()),
+                matches_original_model_hash=model._frontier_model_hash == old._frontier_model_hash,
+                reused_exact_cache=(f'{name}_{model._frontier_model_hash}.pkl' in seeded_names
+                    and f'{name}_kernel_count_{model._frontier_kernel_count_model._frontier_model_hash}.pkl'
+                    in seeded_names))
+        except PairingError as error:
+            part.update(error=str(error), pairing_error=str(error))
+        except ValueError as error:
+            part['error'] = str(error)
+        (output / 'fit_progress.json').write_text(json.dumps(dict(partitions=list(parts.values())), indent=2) + '\n')
+        print('PARTITION', len(parts), part['operator'], part['gathered_physical_rows'], part['fitted'], flush=True)
     for key, old in case.parts.items():
         if key not in parts:
             parts[key] = {k: v for k, v in old.items() if k in

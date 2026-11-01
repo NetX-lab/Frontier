@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from frontier.types import MeasurementType
+from frontier.types import ClusterType, MeasurementType
 from tests.integration.step5_pd.moe_curve_analysis import (
     errors, observation_quality, query_model, verify_inventory,
 )
@@ -15,20 +15,28 @@ from tests.unit.test_moe_operator_curves import _support, _features
 
 
 QUALITY_POLICY = dict(max_cv=.05, single_kernel_median_ms=.010, single_kernel_max_std_ms=.001)
+OPERATOR_CONTEXT = dict(cluster_type=str(ClusterType.PREFILL), measurement_identity={},
+    operator_facts=dict(spec=SimpleNamespace(ep_agnostic=True), feature_columns=("num_tokens",)))
+DEVICE_CONTEXT = dict(OPERATOR_CONTEXT, measurement_identity=dict(duration_statistic="source_pricing_median",
+    source_duration_statistics=dict(idle="device_activity_median", live="median")),
+    operator_facts=dict(spec=SimpleNamespace(ep_agnostic=True), feature_columns=("num_tokens", "live_routing_token_count")))
 
 
 def _statistics(**changes):
     values = dict(min=.9, max=1.1, mean=1., median=1., std=.05, count=20, kernel_count=3)
     values.update(changes)
-    return pd.DataFrame([{f"time_stats.op.{key}": value for key, value in values.items()}])
+    return pd.DataFrame([dict(live_routing_token_count=1,
+        **{f"time_stats.op.{key}": value for key, value in values.items()})])
 
 
 def test_cv_boundary_and_each_invalid_statistic_are_retained():
-    assert observation_quality(_statistics(), "op", expected_samples=20, quality_policy=QUALITY_POLICY)[0]["admitted"]
+    assert observation_quality(_statistics(), "op", expected_samples=20, quality_policy=QUALITY_POLICY,
+        context=OPERATOR_CONTEXT, measurement_type=MeasurementType.KERNEL_ONLY)[0]["admitted"]
     for changes, reason in [({"std": .050001}, "cv"), ({"std": -.01}, "invalid_duration_statistics"),
         ({"count": 19}, "sample_count"), ({"kernel_count": 2.5}, "kernel_count"),
         ({"median": 0.}, "invalid_duration_statistics"), ({"mean": np.nan}, "nonfinite_statistic")]:
-        quality = observation_quality(_statistics(**changes), "op", expected_samples=20, quality_policy=QUALITY_POLICY)[0]
+        quality = observation_quality(_statistics(**changes), "op", expected_samples=20, quality_policy=QUALITY_POLICY,
+            context=OPERATOR_CONTEXT, measurement_type=MeasurementType.KERNEL_ONLY)[0]
         assert not quality["admitted"]
         assert reason in quality["reasons"]
         assert quality["admission"] is None
@@ -49,7 +57,8 @@ def test_single_kernel_admission_uses_median_and_preserves_cv(method, changes, a
     values.update(changes)
     frame = _statistics(**values)
     frame["measurement_type"] = method.value
-    quality = observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY)[0]
+    quality = observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY,
+        context=OPERATOR_CONTEXT, measurement_type=method)[0]
     assert quality["admitted"] == (admission is not None)
     assert quality["admission"] == admission
     assert quality["reasons"] == ([] if admission is not None else ["cv"])
@@ -71,10 +80,92 @@ def test_single_kernel_admission_uses_median_and_preserves_cv(method, changes, a
 def test_small_rows_cannot_bypass_other_quality_checks(changes, reason):
     values = dict(min=.005, max=.02, mean=.009, median=.009, std=.001, kernel_count=1)
     values.update(changes)
-    quality = observation_quality(_statistics(**values), "op", expected_samples=20, quality_policy=QUALITY_POLICY)[0]
+    quality = observation_quality(_statistics(**values), "op", expected_samples=20, quality_policy=QUALITY_POLICY,
+        context=OPERATOR_CONTEXT, measurement_type=MeasurementType.KERNEL_ONLY)[0]
     assert not quality["admitted"]
     assert quality["admission"] is None
     assert reason in quality["reasons"]
+
+
+def _event_device_statistics(**device_changes):
+    frame = _statistics(min=.1, max=.3, mean=.2, median=.2, std=.06)
+    frame["live_routing_token_count"] = 0
+    values = dict(min=.004, max=.011, mean=.006, median=.005, std=.0001, count=20)
+    values.update(device_changes)
+    for name, value in values.items():
+        frame[f"time_stats.op.device_activity_{name}"] = value
+    return frame
+
+
+@pytest.mark.parametrize("kernels,changes,admission", [
+    (3, {}, "cv"), (1, dict(mean=.009, median=.009, std=.001), "single_kernel_std"),
+])
+def test_idle_device_quality_uses_all_selected_statistics_and_keeps_raw_verdict(kernels, changes, admission):
+    frame = _event_device_statistics(**changes)
+    frame["time_stats.op.kernel_count"] = kernels
+    quality = observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY,
+        context=DEVICE_CONTEXT, measurement_type=MeasurementType.CUDA_EVENT)[0]
+    assert quality["admitted"] and quality["admission"] == admission
+    assert quality["duration_statistic"] == "device_activity_median"
+    assert quality["actual_min_ms"] == .004 and quality["actual_max_ms"] == .011
+    assert quality["actual_ms"] == frame["time_stats.op.device_activity_median"].iloc[0]
+    assert quality["actual_mean_ms"] == frame["time_stats.op.device_activity_mean"].iloc[0]
+    assert quality["actual_std_ms"] == frame["time_stats.op.device_activity_std"].iloc[0]
+    assert quality["samples"] == 20 and quality["actual_kernel_count"] == kernels
+    assert not quality["raw_admitted"] and quality["raw_reasons"] == ["cv"]
+    assert quality["raw_cv"] == .06 / .2 and quality["raw_actual_ms"] == .2
+    assert quality["raw_actual_std_ms"] == .06 and quality["raw_samples"] == 20
+
+
+@pytest.mark.parametrize("role,method,live,source", [
+    (ClusterType.PREFILL, MeasurementType.CUDA_EVENT, 1, True),
+    (ClusterType.DECODE, MeasurementType.CUDA_EVENT, 0, True),
+    (ClusterType.PREFILL, MeasurementType.KERNEL_ONLY, 0, True),
+    (ClusterType.PREFILL, MeasurementType.CUDA_EVENT, 0, False),
+])
+def test_unaffected_quality_requires_only_raw_statistics(role, method, live, source):
+    frame = _statistics(std=.06)
+    frame["live_routing_token_count"] = live
+    context = dict(OPERATOR_CONTEXT, cluster_type=str(role),
+        operator_facts=dict(spec=SimpleNamespace(ep_agnostic=source), feature_columns=("num_tokens",)))
+    quality = observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY,
+        context=context, measurement_type=method)[0]
+    assert quality["duration_statistic"] == "median"
+    assert quality["actual_ms"] == quality["raw_actual_ms"] == 1.
+    assert quality["admitted"] == quality["raw_admitted"] is False
+
+
+@pytest.mark.parametrize("statistic", ["min", "max", "mean", "median", "std", "count"])
+def test_missing_device_quality_field_has_no_event_fallback(statistic):
+    frame = _event_device_statistics().drop(columns=[f"time_stats.op.device_activity_{statistic}"])
+    with pytest.raises(ValueError, match=f"Selected MoE duration statistics are missing.*device_activity_{statistic}"):
+        observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY,
+            context=DEVICE_CONTEXT, measurement_type=MeasurementType.CUDA_EVENT)
+
+
+@pytest.mark.parametrize("statistic", ["min", "max", "mean", "median", "std", "count"])
+def test_nonfinite_device_statistics_are_rejected(statistic):
+    frame = _event_device_statistics(**{statistic: np.nan})
+    quality = observation_quality(frame, "op", expected_samples=20, quality_policy=QUALITY_POLICY,
+        context=DEVICE_CONTEXT, measurement_type=MeasurementType.CUDA_EVENT)[0]
+    assert not quality["admitted"] and "nonfinite_statistic" in quality["reasons"]
+    assert quality["admission"] is None
+
+
+@pytest.mark.parametrize("changes,reason", [
+    (dict(count=19), "sample_count"), (dict(std=-.0001), "invalid_duration_statistics"),
+    (dict(median=.02), "invalid_duration_statistics"),
+])
+def test_device_sample_and_range_checks_use_device_fields(changes, reason):
+    quality = observation_quality(_event_device_statistics(**changes), "op", expected_samples=20,
+        quality_policy=QUALITY_POLICY, context=DEVICE_CONTEXT, measurement_type=MeasurementType.CUDA_EVENT)[0]
+    assert not quality["admitted"] and reason in quality["reasons"]
+
+
+def test_device_samples_cannot_be_reduced_by_expected_samples():
+    with pytest.raises(ValueError, match="exactly 20 expected samples"):
+        observation_quality(_event_device_statistics(count=10), "op", expected_samples=10,
+            quality_policy=QUALITY_POLICY, context=DEVICE_CONTEXT, measurement_type=MeasurementType.CUDA_EVENT)
 
 
 def test_zero_actual_error_is_explicitly_undefined():
@@ -119,6 +210,99 @@ def test_inventory_rejects_cpu_rows_before_measurement_admission(monkeypatch):
 
 
 from tests.unit.test_moe_prediction_coverage import curve_rows
+
+
+def _idle_source_rows(curve_rows):
+    from tests.unit.test_step5_moe_curves_runtime import _observations
+    from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts
+    from frontier.profiling.moe.inputs import MoERoutingProfileInput, MoESourceFrame
+    replica, _, templates, _ = curve_rows
+    frame = _observations(templates, replica)
+    frame = frame.loc[frame.moe_frame_scope.eq("source_local")].copy()
+    frame["measurement_type"] = MeasurementType.CUDA_EVENT.value
+    for index, row in frame.iterrows():
+        original = json.loads(row.routing_input)
+        source = MoERoutingProfileInput(row.moe_input_id, tuple(MoESourceFrame(
+            lane, (1,) if sum(item["query_lens"]) else (),
+            (6160,) if sum(item["query_lens"]) else (), 1, item["gating_runtime_context"])
+            for lane, item in enumerate(original["source_frames"])), replica.attn_dp, "operator_curves")
+        live = source.source_frames[int(row.moe_source_lane_id)].live_rows
+        frame.loc[index, ["num_tokens", "live_routing_token_count", "masked_routing_token_count",
+                          "gathered_physical_rows"]] = [1, live, 1-live, replica.attn_dp]
+        frame.loc[index, "routing_input"] = json.dumps(source.to_json())
+    for operator in ("moe_gating_linear", "moe_gating_routing_topk", "moe_input_quantize"):
+        prefix = f"time_stats.{operator}."
+        applicable = frame.typed_operator_contracts.map(lambda value: operator in json.loads(value))
+        median = np.where(frame.live_routing_token_count.eq(0), .2, .03)
+        for statistic, value in dict(min=median*.8, max=median*1.2, mean=median, median=median,
+            std=np.where(frame.live_routing_token_count.eq(0), .06, .0001), count=20, kernel_count=3).items():
+            frame.loc[applicable, prefix + statistic] = pd.Series(value, index=frame.index).loc[applicable]
+        for statistic, value in dict(min=.004, max=.011, mean=.006, median=.006, std=.0001, count=20).items():
+            frame.loc[applicable, prefix + "device_activity_" + statistic] = value
+    facts = [{name: facts for name, facts in group.items() if name == "moe_gating_linear"}
+             for group in position_moe_operator_facts(frame, replica)]
+    return replica, frame, facts
+
+
+def _heldout_rows(frame):
+    frame = frame.copy()
+    for index, row in frame.iterrows():
+        source = json.loads(row.routing_input)
+        source["moe_input_id"] += "_heldout"
+        frame.loc[index, "routing_input"] = json.dumps(source)
+        frame.loc[index, "moe_input_id"] = source["moe_input_id"]
+    return frame
+
+
+@pytest.mark.parametrize("missing", [False, True])
+def test_priced_shared_fit_keeps_live_gate_keys_and_device_heldout_actuals(curve_rows, tmp_path, monkeypatch, missing):
+    from tests.integration.step5_pd import moe_curve_analysis as analysis
+    from tests.unit.test_step5_measured_ffn import _config
+    from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
+    replica, rows, facts = _idle_source_rows(curve_rows)
+    heldout = _heldout_rows(rows)
+    heldout["time_stats.moe_gating_linear.device_activity_mean"] = .008
+    heldout["time_stats.moe_gating_linear.device_activity_median"] = .008
+    if missing:
+        rows = rows.drop(columns=["time_stats.moe_gating_linear.device_activity_std"])
+    monkeypatch.setattr(analysis, "position_moe_operator_facts", lambda *args: facts)
+    calls = []
+    original = ExecutionTimePredictionModelManager._train_single_model
+    def fit(self, name, frame, features, target, *args, **kwargs):
+        assert not missing, "Missing duration statistics must fail before fitting"
+        assert features == ["num_tokens", "live_routing_token_count"]
+        assert target == "time_stats.moe_gating_linear.source_pricing_median"
+        assert kwargs["training_context"]["cluster_type"] == str(ClusterType.PREFILL)
+        assert not frame.moe_input_id.str.endswith("_heldout").any()
+        model = original(self, name, frame, features, target, *args, **kwargs)
+        assert model._frontier_exact_lookup[(1., 0.)] == pytest.approx(.006)
+        assert model._frontier_exact_lookup[(1., 1.)] == pytest.approx(.03)
+        assert model._frontier_kernel_count_model._frontier_exact_lookup[(1., 0.)] == 3
+        assert model._frontier_measurement_identity == model._frontier_kernel_count_model._frontier_measurement_identity
+        calls.append(model)
+        return model
+    monkeypatch.setattr(ExecutionTimePredictionModelManager, "_train_single_model", fit)
+    output = tmp_path / "analysis"
+    output.mkdir()
+    arguments = (dict(train=rows, heldout=heldout), replica, MeasurementType.CUDA_EVENT, _config(), output)
+    if missing:
+        with pytest.raises(ValueError, match="statistics are missing.*device_activity_std"):
+            analysis.analyze_family(*arguments, expected_samples=20, quality_policy=QUALITY_POLICY, role=ClusterType.PREFILL)
+        assert not calls
+        return
+    observations, predictions, partitions = analysis.analyze_family(*arguments, expected_samples=20,
+        quality_policy=QUALITY_POLICY, role=ClusterType.PREFILL)
+    assert calls and all(part["fitted"] for part in partitions)
+    assert any(row["admitted"] and not row["raw_admitted"] for row in observations)
+    assert all(part["feature_columns"] == ["num_tokens", "live_routing_token_count"] for part in partitions)
+    assert all(part["source_duration_statistics"] == dict(idle="device_activity_median", live="median") for part in partitions)
+    idle = [row for row in predictions if row["duration_statistic"] == "device_activity_median"]
+    assert idle and all(row["domain_membership"] == "inside" for row in idle)
+    assert all(row["actual_ms"] == .008 and row["raw_actual_ms"] == .2 for row in idle)
+    assert all(row["absolute_error_ms"] == pytest.approx(.002) and row["relative_error"] == pytest.approx(.25) for row in idle)
+    assert all(row["actual_kernel_count"] == row["predicted_kernel_count"] == 3 for row in idle)
+    active = [row for row in predictions if row["duration_statistic"] == "median"]
+    assert active and all(row["actual_ms"] == .03 for row in active)
 
 
 @pytest.mark.parametrize("method", [MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY])
@@ -265,7 +449,7 @@ def test_analysis_summary_records_selected_quality_policy(tmp_path, monkeypatch,
     seen = []
     def analyze(frames, replica, method, config, directory, **kwargs):
         seen.append(kwargs["quality_policy"])
-        return [dict(admitted=True)], [dict(domain_membership="inside")], []
+        return [dict(admitted=True, raw_admitted=True, duration_statistic="median")], [dict(domain_membership="inside")], []
     monkeypatch.setattr(analysis, "analyze_family", analyze)
     monkeypatch.setattr(analysis, "compare_heldout_pairs", lambda *args: [])
     monkeypatch.setattr("sys.argv", arguments)

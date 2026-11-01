@@ -434,8 +434,11 @@ class MoeDatasetTraining:
                 if rows.groupby(features)[f"time_stats.{target}.kernel_count"].nunique().gt(1).any():
                     raise ValueError("MoE selected physical key has conflicting measured kernel counts")
                 from frontier.execution_time_predictor.step5 import step5_operator_training_rows
-                _, bound_context = step5_operator_training_rows(name, rows,
-                    dict(operator_facts=facts, input_file=moe_input_file), self._active_measurement_type)[0]
+                rows, bound_context = step5_operator_training_rows(name, rows,
+                    dict(operator_facts=facts, input_file=moe_input_file, cluster_type=str(self._cluster_type)),
+                    self._active_measurement_type)[0]
+                features = list(bound_context["operator_facts"]["feature_columns"])
+                duration_target = f"time_stats.{target}.{bound_context['measurement_identity'].get('duration_statistic', 'median')}"
                 identity = {**bound_context["measurement_identity"],
                             "typed_contract": json.dumps(facts["layer_contract"].typed_metadata_identity(), sort_keys=True)}
                 metadata = self._get_profiling_metadata(rows, moe_input_file)
@@ -443,7 +446,7 @@ class MoeDatasetTraining:
                 self._register_profiling_metadata_for_ops([name], replace(metadata, profiling_precision=facts["precision"]), moe_input_file)
                 self._moe_training_identity = identity
                 try:
-                    duration = self._train_model(name, rows, features, f"time_stats.{target}.median")
+                    duration = self._train_model(name, rows, features, duration_target)
                     count = getattr(duration, "_frontier_kernel_count_model", None)
                     if count is None:
                         count = self._train_model(f"{name}_kernel_count", rows, features, f"time_stats.{target}.kernel_count")
@@ -463,7 +466,7 @@ class MoeDatasetTraining:
                 count._frontier_operator_name = target
                 duration._frontier_kernel_count_model = count
                 for fitted_name, fitted in ((name, duration), (f"{name}_kernel_count", count)):
-                    fitted._frontier_target_col = f"time_stats.{target}.{'median' if fitted_name == name else 'kernel_count'}"
+                    fitted._frontier_target_col = duration_target if fitted_name == name else f"time_stats.{target}.kernel_count"
                     self._store_model_in_cache(fitted_name, fitted._frontier_model_hash, fitted)
                 models[name] = duration
             return models

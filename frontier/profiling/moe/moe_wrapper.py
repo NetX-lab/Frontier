@@ -11,6 +11,7 @@ import json
 from collections.abc import Mapping
 from typing import List, Optional
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -324,7 +325,7 @@ class MoEWrapper:
             )
         return prefix_hidden_states
 
-    def _profile_cell_callable(self, run, operator_names):
+    def _profile_cell_callable(self, run, operator_names, *, prime=None):
         """Replay the same physical callable for paired duration/kernel counts."""
         store = self.timer_stats_store
         original_method = store.profile_method
@@ -332,12 +333,16 @@ class MoEWrapper:
             raise ValueError("position cells require CUDA_EVENT or RECORD_FUNCTION")
         try:
             for _ in range(WARMUP_STEPS):
+                if prime is not None:
+                    prime()
                 run()
             torch.cuda.synchronize()
             store.clear_stats()
             if original_method is ProfileMethod.CUDA_EVENT:
                 for _ in range(ACTIVE_STEPS):
                     self._evict_l2()
+                    if prime is not None:
+                        prime()
                     run()
                 torch.cuda.synchronize()
                 durations = store.get_stats()
@@ -345,12 +350,39 @@ class MoEWrapper:
                 store.profile_method = ProfileMethod.RECORD_FUNCTION
             tracer = RecordFunctionTracer(self.output_dir)
             with tracer:
-                for _ in range(ACTIVE_STEPS):
+                for ordinal in range(ACTIVE_STEPS):
                     self._evict_l2()
-                    run()
+                    if prime is not None:
+                        prime()
+                    with torch.profiler.record_function(f"moe_iteration/{ordinal}"):
+                        run()
             counts = tracer.get_operation_time_stats()
             if original_method is ProfileMethod.RECORD_FUNCTION:
                 durations = counts
+            else:
+                from frontier.profiling.step5.device_activity import parse_device_activity
+                annotations = {name: f"vidur_{name}" for name in operator_names}
+                activity = parse_device_activity(tracer.trace_path, annotations.values(), "moe_iteration/")
+                if activity["skipped_uncorrelated_activity_count"]:
+                    raise ValueError("MoE device pricing requires complete association; trace contains unassociated device activity")
+                iterations = [f"moe_iteration/{ordinal}" for ordinal in range(ACTIVE_STEPS)]
+                if set(activity["per_iteration"]) != set(iterations):
+                    raise ValueError("MoE device activity requires every paired iteration exactly once")
+                samples = []
+                for ordinal, iteration in enumerate(iterations):
+                    times = {name: activity["per_iteration"][iteration][annotation]
+                             for name, annotation in annotations.items()}
+                    kernels = {name: activity["per_iteration_kernel_counts"][iteration].get(annotation, 0)
+                               for name, annotation in annotations.items()}
+                    if any(kernels[name] != counts[name]["kernel_count"] for name in operator_names):
+                        raise ValueError("MoE device activity differs from paired operator kernel counts")
+                    samples.append(dict(ordinal=ordinal, annotation=iteration,
+                                        operator_times_ms=times, operator_kernel_counts=kernels))
+                self._cell_device_activity_receipt = dict(schema_version="moe.device_activity.v1",
+                    trace_file=os.path.relpath(tracer.trace_path, self.output_dir),
+                    iteration_prefix="moe_iteration/", operator_annotations=annotations, samples=samples,
+                    **{name: activity[name] for name in ("skipped_kernel_count", "skipped_memory_copy_count",
+                                                       "skipped_uncorrelated_activity_count")})
             result = {}
             for name in operator_names:
                 if name not in durations or name not in counts:
@@ -359,6 +391,13 @@ class MoEWrapper:
                 if not math.isfinite(median) or median <= 0 or type(kernels) is not int or kernels <= 0:
                     raise ValueError(f"invalid duration/count pair for physical scope: {name}")
                 result[name] = {**durations[name], "kernel_count": kernels}
+                if original_method is ProfileMethod.CUDA_EVENT:
+                    if durations[name]["count"] != ACTIVE_STEPS or counts[name]["count"] != ACTIVE_STEPS:
+                        raise ValueError("MoE event/device activity requires equal paired sample counts")
+                    times = [sample["operator_times_ms"][name] for sample in samples]
+                    result[name].update({f"device_activity_{statistic}": value for statistic, value in
+                        dict(min=np.min(times), max=np.max(times), mean=np.mean(times), median=np.median(times),
+                             std=np.std(times), count=len(times)).items()})
             return result
         finally:
             store.profile_method = original_method
@@ -993,14 +1032,20 @@ class MoEWrapper:
             frame = frames[selected]
             self.gating.bind_source_frame(frame, device=hidden[selected].device)
             timer = CudaTimer("moe_input_quantize") if any(spec.name == "moe_input_quantize" for spec in operators) else None
+            prime = None
+            gating = lambda: self._run_gating_with_runtime_context(hidden[selected], gating_runtime_context=frame.gating_runtime_context)
+            if frame.gating_runtime_context == PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT:
+                prime = lambda: self._run_prefill_hot_gating_prefix(hidden[selected])
+                gating = lambda: self.gating(hidden[selected])
             def run():
-                self._run_gating_with_runtime_context(hidden[selected], gating_runtime_context=frame.gating_runtime_context)
+                gating()
                 if timer is not None:
                     with timer:
                         experts.prepare_source(hidden[selected])
             physical, live = frame.physical_rows, frame.live_rows
             features = dict(num_tokens=physical, live_routing_token_count=live)
         else:
+            prime = None
             from frontier.execution_time_predictor.step5_cost import step5_native_expert_features
             timer = CudaTimer("moe_grouped_gemm")
             def run():
@@ -1016,7 +1061,8 @@ class MoEWrapper:
                     expert_token_counts=counts, hidden_dim=self.hidden_dim,
                     expert_hidden_dim=self.expert_hidden_dim, router_topk=self.router_topk))
             features["expert_token_counts"] = json.dumps(counts)
-        stats = self._profile_cell_callable(run, [spec.profiling_name() for spec in operators])
+        self._cell_device_activity_receipt = None
+        stats = self._profile_cell_callable(run, [spec.profiling_name() for spec in operators], prime=prime)
         row = self._build_profile_result(stats, num_tokens=physical, native_context=context)
         from frontier.profiling.common.runtime_identity import canonical_json
         from frontier.moe_load_imbalance import moe_native_binding_context
@@ -1036,6 +1082,9 @@ class MoEWrapper:
             native_binding=canonical_json(moe_native_binding_context(context)),
             moe_quantization_mode=self.quantization_mode, moe_gating_linear_backend=self.gating.linear_backend,
             routing_input=canonical_json(cell.to_json()["routing_input"]))
+        if self._cell_device_activity_receipt is not None:
+            row["device_activity_receipt"] = canonical_json({**self._cell_device_activity_receipt,
+                                                           "cell": cell.to_json()})
         if cell.routing_input.moe_prediction_coverage is not None:
             from frontier.moe_load_imbalance import moe_prediction_coverage
             coverage = moe_prediction_coverage(cell.routing_input.moe_prediction_coverage)
