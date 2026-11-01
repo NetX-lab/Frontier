@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | D31.11: price idle-lane source keys by device time (cause A option 1); admit single-kernel rows under 10 µs with std ≤ 1 µs (cause B R2); analyzer confirms the final plan. |
 | 2026-10-31 | Complete actual L2 trainer consumption and three minimal PREFILL stage preparations; restore original inference context in source diagnostic. |
 | 2026-10-31 | Record reviewed L2 candidates, four PREFILL admission gaps and verified parallel cleanup. |
 | 2026-10-31 | Record the resume request: GPU work runs directly without Pi; Codex review at key decisions. |
@@ -104,6 +105,16 @@
 | 2026-10-16 | Resumed the driver issue: the user selected the image's CUDA forward-compatibility switch and asked to retest, then continue. |
 | 2026-10-16 | Recorded the parallel two-step request: native Grok G1 implementation checkpoint plus a primary multi-GPU NCCL/P2P diagnostic. |
 | 2026-10-16 | Recorded the user's `/grok-implement` command for checkpoint 04A and option a for the queued eight-GPU job. |
+
+
+## [Original Request / Decision] D31.11 — idle-lane device-time pricing and single-kernel admission — 2026-11-01
+
+> cause a，采纳1；causeb采纳你的推荐。对于关键决策，调用analyzer与你探讨确认最终方案。继续并行推进。
+
+- **D31.11a (cause A, option 1).** The 10 PREFILL idle-lane source keys (physical/live rows 1/0) are priced by device time, not by the CUDA_EVENT interval. Evidence: same-pass run `exp-1101-133108-318346` shows that the event interval on these cells is host dispatch plus a race with the untimed L2-eviction read, while device work is stable (`test_report_2026-11-01_item2b_source_event_attribution.md`).
+- **D31.11b (cause B, recommended R2).** A MoE profiling row is admitted when CV ≤ 5%, or when it has a single kernel, median < 10 µs and std ≤ 1 µs. Evidence: `evidence/d31_causeb_options_20261101_01/report01.md`.
+- The final implementation of both decisions is discussed with the `analyzer` subagent before it lands. This replaces `codex-review` for these two decisions; numerical admission, routing switch and G/E acceptance remain key nodes. Independent work proceeds in parallel. Other D31 constraints (64 non-preemptible H200, personal cloud path only, `rjob_stop.sh`, D31.10) are unchanged.
+- **Analyzer-confirmed implementation (2026-11-01).** Cause A: "device time" means the device activity of the operator's own scope (kernels plus device copies, as in the same-pass report: topk 16.2 µs including two device-to-device copies), not the kernel-only median. Existing KERNEL_ONLY PREFILL rows exist only at gathered width 4/2 and cannot answer width 6131/6129 queries, so both complete PREFILL CUDA_EVENT packages are re-profiled (1 H200 each, within the D31 GPU authorization) with a device-activity statistic from the existing paired RECORD_FUNCTION pass. The width and native-source identity rules are not relaxed, and the same-pass diagnostic stays observation-only. Cause B: the median decides "< 10 µs", CV stays std/mean, and verdicts use exact std from the restored raw CSVs.
 
 
 ## [Original Request] Resume without Pi — 2026-10-31
