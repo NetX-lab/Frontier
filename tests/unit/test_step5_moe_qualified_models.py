@@ -2,13 +2,18 @@
 
 import csv
 import json
+from pathlib import Path
 import pickle
+import runpy
 from copy import deepcopy
 from types import SimpleNamespace
 
 import pytest
 
 from tests.integration.step5_pd import moe_qualified_models as runner
+
+
+QUALITY_POLICY = dict(max_cv=.05, single_kernel_median_ms=.010, single_kernel_max_std_ms=.001)
 
 
 @pytest.fixture
@@ -35,6 +40,7 @@ def evaluation(tmp_path, monkeypatch):
         inputs[name] = SimpleNamespace(moe_input_id=name, gathered_physical_rows=16,
             source_frames=[source], to_json=lambda: {})
     case = SimpleNamespace(analysis=tmp_path, method=SimpleNamespace(value='KERNEL_ONLY'),
+        quality_policy=dict(QUALITY_POLICY),
         replica=SimpleNamespace(attn_dp=1, attn_tensor_parallel_size=8, moe_expert_parallel_size=8),
         parts={key: part}, original_models={}, partition_origins={}, pairing_errors={}, inputs=inputs,
         observations=[row, dict(row, moe_input_id='second', observation_admitted='True')])
@@ -162,7 +168,7 @@ def test_each_partition_uses_its_own_generation(evaluation, tmp_path):
     assert 'predicted_ms' not in mismatched[1]
 
 
-@pytest.mark.parametrize('fault', ['none', 'missing_partition', 'identity_conflict'])
+@pytest.mark.parametrize('fault', ['none', 'missing_partition', 'identity_conflict', 'quality_policy'])
 def test_manifest_retains_selected_rows_on_pairing_failure(evaluation, monkeypatch, tmp_path, fault):
     old, old_key, _, _ = evaluation
     old.config = SimpleNamespace()
@@ -183,6 +189,8 @@ def test_manifest_retains_selected_rows_on_pairing_failure(evaluation, monkeypat
         new.parts.clear()
     elif fault == 'identity_conflict':
         new.parts[new_key]['measurement_identity'] = {'generation': 'wrong'}
+    elif fault == 'quality_policy':
+        new.quality_policy = dict(QUALITY_POLICY, single_kernel_max_std_ms=.0008)
     manifest = dict(case='h200_64', role='DECODE', method='KERNEL_ONLY', target='combined.csv.gz',
                     sources=[], partitions=[])
     for label, origin, key, identity in [('old', old, old_key, old.parts[old_key]['measurement_identity']),
@@ -201,7 +209,12 @@ def test_manifest_retains_selected_rows_on_pairing_failure(evaluation, monkeypat
     origins = {old.analysis: old, new.analysis: new}
     monkeypatch.setattr(runner, 'load_generation', lambda analysis, *args: origins[analysis])
     monkeypatch.setattr(runner, 'heldout_query', lambda *args: dict(predicted_ms=.006, predicted_kernel_count=1.0))
+    if fault == 'quality_policy':
+        with pytest.raises(ValueError, match='Cannot merge analysis generations with different quality_policy'):
+            runner.load_case(receipt_path)
+        return
     case = runner.load_case(receipt_path)
+    assert case.quality_policy == QUALITY_POLICY
     rows = runner.evaluate_heldout(case, {}, {old_key: object(), new_key: object()})
     assert len(rows) == 2
     assert [row['actual_ms'] for row in rows] == ['0.005', '0.02']
@@ -251,3 +264,106 @@ def test_gate_schema_exception_retains_rows_on_identity_and_count_failures(evalu
     for row, original in zip(rows, case.observations):
         for field in ('actual_ms', 'actual_kernel_count', 'observation_cv', 'observation_admitted'):
             assert row[field] == original[field]
+
+
+@pytest.mark.parametrize('policy,std,admitted', [
+    (QUALITY_POLICY, .001, True),
+    (dict(QUALITY_POLICY, single_kernel_max_std_ms=.0008), .001, False),
+])
+def test_fit_case_uses_receipt_policy_for_single_kernel_admission(evaluation, monkeypatch, tmp_path,
+                                                               policy, std, admitted):
+    case, key, model, _ = evaluation
+    case.quality_policy = dict(policy)
+    case.config = SimpleNamespace()
+    case.role = SimpleNamespace(name='PREFILL')
+    case.replica.device = 'h200'
+    case.replica.model_name = 'stepfun-ai/Step-5-Preview'
+    case.replica.model_config = SimpleNamespace(get_model_arch=lambda: 'step', embedding_dim=1)
+    case.train_ids = {'training'}
+    case.receipt = dict(target=str(tmp_path / 'qualified.csv.gz'), target_sha256='hash',
+        retained_physical_cells=[['KERNEL_ONLY', 'cell']], run_id='original', case='h200_32', role='PREFILL')
+    case.receipt_path = tmp_path / 'receipt.json'
+    prefix = 'time_stats.moe_gating_linear.'
+    frame = runner.pd.DataFrame([dict(moe_input_id='training', num_tokens=16,
+        **{prefix + name: value for name, value in dict(min=.008, max=.011, mean=.009,
+            median=.009, std=std, count=20, kernel_count=1).items()})])
+    facts = dict(spec=SimpleNamespace(profiling_name=lambda: 'moe_gating_linear'), layer_contract='selected-layer',
+        row_metadata={name: case.observations[0][name] for name in
+                      ('moe_layer_ids', 'gathered_physical_rows', 'native_binding')})
+    model._frontier_kernel_count_model._frontier_model_hash = 'count'
+    calls = []
+    def fit(name, selected, *args, **kwargs):
+        calls.append(selected)
+        return model
+    monkeypatch.setattr(runner.pd, 'read_csv', lambda *args, **kwargs: frame)
+    monkeypatch.setattr(runner, 'cell_keys', lambda frame: [('cell',)])
+    monkeypatch.setattr(runner, 'digest', lambda path: 'hash')
+    monkeypatch.setattr(runner, 'position_moe_operator_facts', lambda *args: [{'moe_gating_linear': facts}])
+    monkeypatch.setattr(runner, 'filter_moe_operator_rows', lambda frame, **kwargs: frame)
+    monkeypatch.setattr(runner, 'select_moe_operator_features', lambda *args, **kwargs: (frame, ['num_tokens']))
+    monkeypatch.setattr(runner, 'step5_operator_training_rows', lambda *args: [(frame, dict(
+        measurement_identity=runner.candidate_identity(case, key)))])
+    monkeypatch.setattr(runner, '_serialize_selected_layer_cache_identity', lambda _: 'selected-layer')
+    monkeypatch.setattr(runner, 'ExecutionTimePredictionModelManager', lambda *args: SimpleNamespace(_train_single_model=fit))
+    output = tmp_path / 'output'
+    if not admitted:
+        with pytest.raises(AssertionError):
+            runner.fit_case(case, output, 1)
+        assert not calls
+        return
+    runner.fit_case(case, output, 1)
+    assert len(calls) == 1
+    assert calls[0][prefix + 'std'].iloc[0] == std
+    summary = json.loads((output / 'summary.json').read_text())
+    assert summary['quality_policy'] == policy
+    assert summary['partitions'][0]['fitted']
+    assert summary['partitions'][0]['admitted_train_rows'] == 1
+
+
+def test_old_analysis_without_policy_requires_regeneration(tmp_path, monkeypatch):
+    command = ['--role', 'PREFILL', '--heldout-inputs', 'heldout.json', '--train-inputs', 'train.json']
+    collection = dict(status='ANALYSIS_COMPLETE', analysis_command=command)
+    monkeypatch.setattr(runner, 'read', lambda path: collection if path.name == 'collection.json' else {})
+    monkeypatch.setattr(runner, 'read_routing_profile_inputs', lambda path: [])
+    with pytest.raises(ValueError, match='Analysis summary is missing quality_policy; regenerate'):
+        runner.load_generation(tmp_path / 'analysis', 'h200_32', 'PREFILL', 'KERNEL_ONLY')
+
+
+@pytest.mark.parametrize('with_policy', [True, False])
+def test_consumer_receipt_policy_and_single_kernel_count(tmp_path, monkeypatch, with_policy):
+    script = Path(__file__).resolve().parents[2] / ('task_memory/task_2026-10-15_step5_preview_h800/'
+        'evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py')
+    verify = runpy.run_path(str(script))['verify']
+    prefix = 'time_stats.moe_gating_linear.'
+    frame = runner.pd.DataFrame([dict(moe_input_id='training', moe_layer_ids='3-87',
+        moe_frame_scope='source_local', moe_source_lane_id=0, moe_ep_rank=None,
+        measurement_type='KERNEL_ONLY', evidence_kind='native_measurement',
+        **{prefix + name: value for name, value in dict(min=.008, max=.011, mean=.009,
+            median=.009, std=.001, count=20, kernel_count=1).items()})])
+    path = tmp_path / 'qualified.csv'
+    frame.to_csv(path, index=False)
+    receipt = dict(status='EXPORTED_FIELDS_VERIFIED', target=str(path), target_sha256='hash',
+        retained_rows=1, retained_physical_cells=[['KERNEL_ONLY', *runner.cell_keys(frame)[0]]],
+        case='h200_32', role='PREFILL', method='KERNEL_ONLY')
+    if with_policy:
+        receipt['quality_policy'] = QUALITY_POLICY
+    path.with_suffix('.receipt.json').write_text(json.dumps(receipt))
+    facts = dict(spec=SimpleNamespace(profiling_name=lambda: 'moe_gating_linear'),
+        row_metadata=dict(moe_layer_ids='3-87', gathered_physical_rows=16))
+    for name, value in dict(digest=lambda _: 'hash', ReplicaConfig=lambda **kwargs: SimpleNamespace(model_config=None),
+        position_moe_operator_facts=lambda *args: [{'moe_gating_linear': facts}],
+        filter_moe_operator_rows=lambda frame, **kwargs: frame,
+        select_moe_operator_features=lambda name, rows, **kwargs: (rows, ['num_tokens']),
+        step5_operator_training_rows=lambda *args: [(args[1], dict(measurement_identity={}))]).items():
+        monkeypatch.setitem(verify.__globals__, name, value)
+    if not with_policy:
+        with pytest.raises(ValueError, match='Qualified input receipt is missing quality_policy; regenerate'):
+            verify(path)
+        assert not path.with_suffix('.consumer.json').exists()
+        return
+    verify(path)
+    result = json.loads(path.with_suffix('.consumer.json').read_text())
+    assert result['quality_policy'] == QUALITY_POLICY
+    assert result['single_kernel_std_observations'] == 1
+    assert result['partitions'][0]['single_kernel_std_observations'] == 1
+    assert result['partitions'][0]['maximum_cv'] == pytest.approx(.001 / .009)

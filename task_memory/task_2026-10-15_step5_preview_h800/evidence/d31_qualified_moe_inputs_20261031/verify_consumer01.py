@@ -31,6 +31,8 @@ def digest(path):
 def verify(path):
     receipt_path = path.with_suffix('.receipt.json')
     source = json.loads(receipt_path.read_text())
+    if 'quality_policy' not in source:
+        raise ValueError('Qualified input receipt is missing quality_policy; regenerate the receipt')
     output = path.with_suffix('.consumer.json')
     assert not output.exists(), 'Inspect the completed validation instead of repeating it'
     assert source['status'] == 'EXPORTED_FIELDS_VERIFIED'
@@ -61,7 +63,7 @@ def verify(path):
                 step5_generic_compute=replica.model_config), method)[0]
             assert len(selected) == len(rows)
             quality = observation_quality(selected, facts['spec'].profiling_name(),
-                expected_samples=20, max_cv=0.05)
+                expected_samples=20, quality_policy=source['quality_policy'])
             assert all(row['admitted'] for row in quality)
             seen.update(cell_keys(selected))
             identity = json.dumps(context['measurement_identity'], sort_keys=True,
@@ -71,12 +73,14 @@ def verify(path):
                 gathered_width=facts['row_metadata']['gathered_physical_rows'],
                 selected_rows=len(selected), features=features,
                 maximum_cv=max(row['cv'] for row in quality),
+                single_kernel_std_observations=sum(row['admission'] == 'single_kernel_std' for row in quality),
                 measurement_identity_sha256=hashlib.sha256(identity.encode()).hexdigest()))
     assert seen == expected
     result = dict(status='PASS', case=source['case'], role=source['role'], method=source['method'],
-        target=str(path), target_sha256=source['target_sha256'],
+        target=str(path), target_sha256=source['target_sha256'], quality_policy=source['quality_policy'],
         source_receipt_sha256=digest(receipt_path), python=sys.version, pandas=pd.__version__,
         physical_frames=len(frame), applicable_observations=sum(x['selected_rows'] for x in records),
+        single_kernel_std_observations=sum(x['single_kernel_std_observations'] for x in records),
         partitions=records, production_csv_reader='pandas.read_csv(default arguments)',
         complete_physical_contract=True, heldout_rows_promoted=0, models_refitted=False,
         original_models_reused=False, numerical_accuracy_verified=False,

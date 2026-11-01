@@ -1,7 +1,7 @@
 """Evaluate measured Step MoE cells without publishing prices or modifying inputs.
 
 The frozen input files define the complete cell inventory. Only training rows
-passing the declared sample/CV checks enter the existing shared-manager fit and
+passing the declared sample/quality checks enter the existing shared-manager fit and
 ordered-count support. Held-out rows remain evaluation-only, including unstable
 observations, whose quality verdict is reported beside their prediction errors.
 """
@@ -32,6 +32,9 @@ from frontier.types import ClusterType, MeasurementType
 
 CELL_COLUMNS = ("moe_input_id", "moe_layer_ids", "moe_frame_scope", "moe_source_lane_id", "moe_ep_rank")
 METHOD_FILES = {MeasurementType.CUDA_EVENT: "moe.csv", MeasurementType.KERNEL_ONLY: "moe_kernel_only.csv"}
+MAX_CV_CEILING = .05
+SINGLE_KERNEL_MEDIAN_MS_CEILING = .010
+SINGLE_KERNEL_MAX_STD_MS_CEILING = .001
 
 
 def cell_keys(frame):
@@ -66,7 +69,7 @@ def verify_inventory(frame, inputs, replica, method):
     return keys
 
 
-def observation_quality(frame, operator, *, expected_samples, max_cv):
+def observation_quality(frame, operator, *, expected_samples, quality_policy):
     """Retain every observation and explain each rejected statistic explicitly."""
     prefix = f"time_stats.{operator}."
     stats = frame[[prefix + name for name in ("min", "max", "mean", "median", "std", "count", "kernel_count")]]
@@ -84,9 +87,14 @@ def observation_quality(frame, operator, *, expected_samples, max_cv):
             reasons.append("sample_count")
         if not np.isfinite(kernels) or kernels <= 0 or kernels != np.floor(kernels):
             reasons.append("kernel_count")
-        if cv is None or cv < 0 or cv > max_cv:
+        cv_admitted = cv is not None and np.isfinite(cv) and 0 <= cv <= quality_policy["max_cv"]
+        single_kernel_admitted = (kernels == 1 and median < quality_policy["single_kernel_median_ms"]
+                                  and std <= quality_policy["single_kernel_max_std_ms"])
+        if not cv_admitted and not single_kernel_admitted:
             reasons.append("cv")
         result.append(dict(admitted=not reasons, reasons=reasons, cv=cv,
+                           admission=("cv" if cv_admitted else "single_kernel_std") if not reasons else None,
+                           actual_mean_ms=mean, actual_std_ms=std,
                            actual_ms=median, actual_kernel_count=kernels, samples=count))
     return result
 
@@ -123,7 +131,7 @@ def errors(actual, predicted):
     return absolute, None if actual == 0 else absolute / abs(actual)
 
 
-def analyze_family(frames, replica, method, config, output, *, expected_samples, max_cv, role):
+def analyze_family(frames, replica, method, config, output, *, expected_samples, quality_policy, role):
     train, heldout = frames["train"], frames["heldout"]
     manager = ExecutionTimePredictionModelManager({}, MetricsConfig(
         cache_dir=str(output / "cache"), output_dir=str(output), write_metrics=False))
@@ -151,7 +159,7 @@ def analyze_family(frames, replica, method, config, output, *, expected_samples,
                     step5_generic_compute=replica.model_config), method)[0]
                 identities[split] = identity_context["measurement_identity"]
                 qualities[split] = observation_quality(selected[split], operator,
-                    expected_samples=expected_samples, max_cv=max_cv)
+                    expected_samples=expected_samples, quality_policy=quality_policy)
                 for key, quality in zip(cell_keys(selected[split]), qualities[split]):
                     observations.append(dict(split=split, method=method.value, operator=operator,
                         **dict(zip(CELL_COLUMNS, key)), **quality))
@@ -165,7 +173,7 @@ def analyze_family(frames, replica, method, config, output, *, expected_samples,
             model = None
             try:
                 if admitted.empty:
-                    raise ValueError("No training observations pass sample/CV admission")
+                    raise ValueError("No training observations pass sample/quality admission")
                 validate_moe_curve_feature_counts(admitted, facts)
                 admitted_path = output / f"admitted_{len(partitions):02d}_{operator}.csv"
                 admitted.to_csv(admitted_path, index=False)
@@ -187,7 +195,9 @@ def analyze_family(frames, replica, method, config, output, *, expected_samples,
                     gathered_physical_rows=int(row.gathered_physical_rows),
                     **dict(zip(CELL_COLUMNS, cell_keys(row.to_frame().T)[0])),
                     actual_ms=quality["actual_ms"], actual_kernel_count=quality["actual_kernel_count"],
+                    actual_mean_ms=quality["actual_mean_ms"], actual_std_ms=quality["actual_std_ms"],
                     observation_admitted=quality["admitted"], observation_cv=quality["cv"],
+                    observation_admission=quality["admission"],
                     domain_membership="unavailable", prediction_error=partition.get("error"))
                 if model is not None:
                     try:
@@ -244,13 +254,21 @@ def main():
     parser.add_argument("--role", choices=("PREFILL", "DECODE"), required=True)
     parser.add_argument("--expected-samples", type=int, required=True)
     parser.add_argument("--max-cv", type=float, required=True)
+    parser.add_argument("--single-kernel-median-ms", type=float, default=SINGLE_KERNEL_MEDIAN_MS_CEILING)
+    parser.add_argument("--single-kernel-max-std-ms", type=float, default=SINGLE_KERNEL_MAX_STD_MS_CEILING)
     parser.add_argument("--training-jobs", type=int, default=1)
     parser.add_argument("--methods", nargs="+", choices=[method.value for method in METHOD_FILES],
         default=[method.value for method in METHOD_FILES],
         help="Measurement families collected by this supplement; every selected CSV is required")
     args = parser.parse_args()
-    if args.expected_samples < 2 or not 0 < args.max_cv <= .05:
+    if args.expected_samples < 2 or not 0 < args.max_cv <= MAX_CV_CEILING:
         parser.error("Use repeated samples and the D31 CV ceiling of 0.05 or lower")
+    if not np.isfinite(args.single_kernel_median_ms) or not 0 < args.single_kernel_median_ms <= SINGLE_KERNEL_MEDIAN_MS_CEILING:
+        parser.error("single-kernel-median-ms must be finite, positive and at most 0.010")
+    if not np.isfinite(args.single_kernel_max_std_ms) or not 0 < args.single_kernel_max_std_ms <= SINGLE_KERNEL_MAX_STD_MS_CEILING:
+        parser.error("single-kernel-max-std-ms must be finite, positive and at most 0.001")
+    quality_policy = dict(max_cv=args.max_cv, single_kernel_median_ms=args.single_kernel_median_ms,
+                          single_kernel_max_std_ms=args.single_kernel_max_std_ms)
     methods = [MeasurementType(name) for name in args.methods]
     if len(methods) != len(set(methods)):
         parser.error("Each selected measurement family must occur once")
@@ -312,7 +330,7 @@ def main():
         directory = args.output_dir / method.value
         directory.mkdir()
         obs, pred, parts = analyze_family(frames, replica, method, config, directory,
-            expected_samples=args.expected_samples, max_cv=args.max_cv, role=ClusterType[args.role])
+            expected_samples=args.expected_samples, quality_policy=quality_policy, role=ClusterType[args.role])
         observations.extend(obs); predictions.extend(pred); partitions.extend(parts)
         pd.DataFrame(observations).to_csv(args.output_dir / "observations.csv", index=False)
         pd.DataFrame(predictions).to_csv(args.output_dir / "heldout_predictions.csv", index=False)
@@ -322,7 +340,7 @@ def main():
     report = dict(input_csv_sha256=hashes, physical_csv_rows=sum(len(v) for v in inputs.values())
         *len(resolve_routed_layer_groups(replica.model_config))*(args.dp_size+replica.moe_expert_parallel_size)*len(methods),
         observations=len(observations), admitted_observations=sum(r["admitted"] for r in observations),
-        measurement_methods=[method.value for method in methods],
+        measurement_methods=[method.value for method in methods], quality_policy=quality_policy,
         paired_count_check="COMPLETE" if paired_methods else "NOT_APPLICABLE_SINGLE_METHOD",
         paired_count_mismatches=count_mismatches, partitions=partitions,
         heldout_predictions=len(predictions), heldout_inside=sum(r["domain_membership"] == "inside" for r in predictions),

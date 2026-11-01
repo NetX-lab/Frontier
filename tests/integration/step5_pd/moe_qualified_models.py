@@ -115,6 +115,8 @@ def load_generation(analysis, case_name, role, method):
     train_ids = {x.moe_input_id for x in read_routing_profile_inputs(train_path)}
     assert not train_ids & set(inputs)
     original = read(analysis / 'summary.json')
+    if 'quality_policy' not in original:
+        raise ValueError('Analysis summary is missing quality_policy; regenerate the analysis receipt')
     parts = {partition_key(p): p for p in original['partitions']}
     assert len(parts) == len(original['partitions'])
     assert original['measurement_methods'] == [method]
@@ -138,6 +140,7 @@ def load_generation(analysis, case_name, role, method):
         assert row['actual_ms'] and row['actual_kernel_count'] and row['observation_cv']
     return SimpleNamespace(analysis=analysis,
         collection=collection, config=config, replica=replica, inputs=inputs, train_ids=train_ids,
+        quality_policy=original['quality_policy'],
         parts=parts, observations=observations, method=MeasurementType(method),
         role=ClusterType[role], counts={k: source_counts(v, replica) for k, v in inputs.items()},
         original_models={}, partition_origins={}, pairing_errors={})
@@ -161,6 +164,8 @@ def load_case(receipt_path):
             assert origin.collection['run_id'] == source['generation']
             origins[source['name']] = origin
         first = next(iter(origins.values()))
+        if any(origin.quality_policy != first.quality_policy for origin in origins.values()):
+            raise ValueError('Cannot merge analysis generations with different quality_policy values')
         assert all(origin.config == first.config for origin in origins.values())
         case = SimpleNamespace(**vars(first))
         case.parts, case.partition_origins, case.original_models, case.pairing_errors = {}, {}, {}, {}
@@ -354,7 +359,7 @@ def fit_case(case, output, training_jobs, seed_cache=None):
                     requested_runtime_path='position_cyclic', source_name=str(target))
                 selected, features = select_moe_operator_features(name, selected, operator_facts=facts)
                 assert all(q['admitted'] for q in observation_quality(selected, part['operator'],
-                           expected_samples=20, max_cv=0.05))
+                           expected_samples=20, quality_policy=case.quality_policy))
                 context = dict(cluster_type=str(case.role), device=case.replica.device,
                     model_name=case.replica.model_name, model_arch=case.replica.model_config.get_model_arch(),
                     model_architecture_profile='step5', input_file=str(target), operator_facts=facts,
@@ -400,7 +405,7 @@ def fit_case(case, output, training_jobs, seed_cache=None):
     supported = [r for r in qualified if r['domain_membership'] == 'inside']
     result = dict(status='COMPLETE', run_id=case.receipt.get('run_id'), case=case.receipt['case'],
         role=case.receipt['role'], method=case.method.value, input_sha256=case.receipt['target_sha256'],
-        input_receipt=str(case.receipt_path),
+        input_receipt=str(case.receipt_path), quality_policy=case.quality_policy,
         original_generations=[dict(analysis=str(origin.analysis),
             summary_sha256=digest(origin.analysis / 'summary.json'),
             heldout_sha256=digest(origin.analysis / 'heldout_predictions.csv'),
