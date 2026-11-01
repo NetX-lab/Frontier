@@ -2,6 +2,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Adopt analyzer CONFIRM for the unchanged observer after normal acceptance; terminal-check and observer preparations are complete. |
+| 2026-11-01 | Terminal acceptance reuse map is complete; current cache evidence still awaits termination and observer analysis remains pending. |
 | 2026-11-01 | User-requested continuation confirms the original fits are active; prepare terminal/observer checks and correct the stale handoff. |
 | 2026-11-01 | Two once-only cold initializers actually start in parallel under accepted caps; keep completion and downstream gates open. |
 | 2026-11-01 | Accept frozen final preparation and primary link/SHA/source checks; cold normal init remains pending explicit execution decision. |
@@ -12,7 +14,7 @@
 
 ## 1. 规划完成情况
 
-**汇总：** PASS14｜BLOCKED3｜TODO1
+**汇总：** PASS15｜BLOCKED3｜TODO1
 
 | 子任务 | 状态 | 简要依据 |
 | --- | --- | --- |
@@ -30,19 +32,20 @@
 | B analyzer数值准入 | PASS | CONFIRM；9.090909%witness保留，不改变R2 |
 | A analyzer数值准入 | PASS | 双CONFIRM；H64只167/168observations、143/144frames jointly qualified；1/1拒绝保留 |
 | final runtime配置/keys | PASS | 六组输入、options、命令、clean604 已冻结；实际抽查 keys miss，seeds=0 |
+| 终态验收与 observer 准备 | PASS | 复用检查已核对；analyzer CONFIRM，observer 不需修改 |
 | normal initialization | TODO | 原 H32/H64 进程运行约49分钟，已完成119/118次调用；仍待真实终态和完整缓存验收 |
-| actual position coverage | BLOCKED | 执行等待对应 normal init 通过；observer 合同检查并行进行 |
+| actual position coverage | BLOCKED | 执行等待对应 normal init 通过；observer 合同已确认 |
 | routing review | BLOCKED | 等actual coverage |
 | clean G/E | BLOCKED | 等routing review |
 
 ## 2. 偏离检测
 
 **结论：** 未偏移，正常推进。
-**检测窗口：** `cef0904e` 启动记录至本次继续执行｜**当前前沿：** 两路 normal init；终态验收准备和 observer 合同检查
+**检测窗口：** `cef0904e` 启动记录至验收准备完成｜**当前前沿：** 两路 normal init 的真实终态；每案通过后各执行一次 observer
 
 | 模式 | 判定 | 依据 |
 | --- | --- | --- |
-| D1工具打磨 | CLEAR | 只定位已有验收方式；未扩展 launcher、记录器或测试框架 |
+| D1工具打磨 | CLEAR | 已完成旧验收逻辑复用核对；停止该项准备，未增加脚本或框架 |
 | D2细节反复重试 | CLEAR | 原进程继续工作，没有重跑或修改拟合参数 |
 | D3支线问题修补 | CLEAR | 两个只读任务直接准备 normal 终态验收和下一步 coverage |
 | D4可并行任务停滞 | CLEAR | H32/H64 拟合与两项验收准备同时推进 |
@@ -64,8 +67,8 @@
 
 **接下去的路线：**
 1. 并行：继续原 H32 init ‖ H64 init；消费各自 exit 通知 → 完成标志：exit0、COMPLETE、角色/身份与缓存配对验收通过。超时保留 partial，依据实际失败再决定。
-2. 并行：复用终态检查 ‖ analyzer 核对 prepared observer → 完成标志：现有机制能回答验收要求，或列出具体缺项；不额外创建运行。
-3. 每案 normal 验收后推进实际 position coverage，再做 routing review 和 clean G/E；必需 query 超出支持范围时保留实际缺口。
+2. 终态检查和 observer 准备均已完成；停止继续扩展准备工作。
+3. 每案 normal 验收后执行一次原 observer，核对完整128请求、全部 reached groups 和29-key dispositions，再做 routing review 和 clean G/E；必需 query 超出支持范围时保留实际缺口。
 
 ## 4. 最值得关注的 3 点
 
