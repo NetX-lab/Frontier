@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Record the same-pass diagnostic result: cause-A event intervals are host dispatch and its race with untimed eviction work; pricing decisions pending. |
 | 2026-11-01 | Consume the corrected H20064 runtime: it stops at the predicted idle-lane source key; release the same-pass diagnostic and record causes for all 29 missing keys. |
 | 2026-11-01 | Accept reviewed H20032 input replacement design; defer unsupported capture and retain the original corrected H20064 runtime. |
 | 2026-11-01 | Close scheduler reviews and clean 77/77 fidelity; continue corrected H20064 runtime and the H20032 qualified-source gap. |
@@ -237,7 +238,7 @@ The corrected H20064 run (`/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261
 
 H20032 input replacement design is now independently accepted after two documentation corrections: `design_2026-11-01_item2b_h20032_source_input.md`. The proposed all-context observation is deferred because no executable complete capture/coexistence route is established; no additional tool-building, substitute run or unchanged source retry follows. The input gap remains unresolved. Exact review/readiness/resolution: `evidence/d31_scheduler_geometry_20261101_01/`.
 
-Next dependency: released one-H200 same-pass diagnostic for cause A, and a user decision on how D31.5 treats single-kernel rows for cause B -> measured inputs for both causes -> new runtimes for complete actual position coverage -> routing review -> clean G/E. No new clean G/E result: G remainsw01_q2,8/14 at10%; E14/14,max5.36%,exploratory. Queue2 accepted,cadenceoff,collectiveB unchanged,D31.10 mandatory. Completed regression fixtures released460115968 allocated bytes; active inputs/caches remain protected.
+Same-pass diagnostic result (2026-11-01, `exp-1101-133108-318346`, see `test_report_2026-11-01_item2b_source_event_attribution.md`): the cause-A CUDA_EVENT intervals measure host dispatch time and its race with the untimed L2-eviction read, not device work. Device kernels are 2.1–16.2 µs with CV ≤ 10.1%, and all 200 traced intervals are explained within 0.67 µs. Next dependency: user decisions on how idle-lane cause-A keys are priced and on how D31.5 treats single-kernel rows for cause B -> measured inputs for both causes -> new runtimes for complete actual position coverage -> routing review -> clean G/E. No new clean G/E result: G remainsw01_q2,8/14 at10%; E14/14,max5.36%,exploratory. Queue2 accepted,cadenceoff,collectiveB unchanged,D31.10 mandatory. Completed regression fixtures released460115968 allocated bytes; active inputs/caches remain protected.
 
 Earlier result and lifecycle snapshots below are historical; completed initializers, support checks, reviews and old runtime observers must not be restarted.
 
