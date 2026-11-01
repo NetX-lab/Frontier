@@ -1,0 +1,139 @@
+{
+  "group_members": [],
+  "original_processes": [
+    {
+      "case": "h200_32",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361486,
+      "pid": 2683641,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_32",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361490,
+      "pid": 2683646,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_32",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361490,
+      "pid": 2683648,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_32",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361708,
+      "pid": 2684282,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_32",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361709,
+      "pid": 2684285,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_32",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361709,
+      "pid": 2684287,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_32",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361709,
+      "pid": 2684288,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_32",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361709,
+      "pid": 2684289,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_32",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361709,
+      "pid": 2684291,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_64",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361530,
+      "pid": 2683752,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_64",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361533,
+      "pid": 2683756,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_64",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361533,
+      "pid": 2683758,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_64",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361742,
+      "pid": 2684431,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_64",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361742,
+      "pid": 2684434,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_64",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361742,
+      "pid": 2684435,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_64",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361742,
+      "pid": 2684436,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_64",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361743,
+      "pid": 2684437,
+      "same_identity_live": false
+    },
+    {
+      "case": "h200_64",
+      "disposition": "ABSENT",
+      "original_start_ticks": 399361743,
+      "pid": 2684439,
+      "same_identity_live": false
+    }
+  ],
+  "recorded_at_utc": "2026-11-01T12:48:51.589292+00:00",
+  "recorded_process_groups": [
+    2683641,
+    2683646,
+    2683752,
+    2683756
+  ],
+  "safe_to_inspect": true
+}

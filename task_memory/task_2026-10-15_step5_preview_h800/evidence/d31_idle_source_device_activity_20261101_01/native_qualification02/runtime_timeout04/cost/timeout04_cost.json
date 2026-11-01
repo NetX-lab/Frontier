@@ -1,0 +1,206 @@
+{
+  "task_id": "D31.11-cold-timeout-cost04",
+  "modification_history": [
+    {
+      "date": "2026-11-01",
+      "change": "Read-only timeout cost partition of the two 7200 s normal initializers; no reproduction, no core/harness/options/doc change."
+    }
+  ],
+  "generated_at_utc": "2026-11-01T12:50:28.672296+00:00",
+  "cases": {
+    "h200_32": {
+      "launch_utc": "2026-11-01T10:34:36.947204+00:00",
+      "finish_utc": "2026-11-01T12:34:37.177574+00:00",
+      "wall_s": 7200.23,
+      "actual_exit_code": 124,
+      "state": {
+        "status": "RUNNING",
+        "active_fit_present": false,
+        "normal_initialization_complete": false,
+        "completed_fit_calls": 258,
+        "estimator_fits_started": 143,
+        "missing_key_fit_calls": 143,
+        "original_completed_calls": 256
+      },
+      "calls": {
+        "total": 258,
+        "creation": 143,
+        "reuse": 115,
+        "creation_sum_s": 3978.84,
+        "reuse_sum_s": 3.27,
+        "fit_sum_s": 3982.1,
+        "fit_share": 0.5531,
+        "creation_mean_s": 27.82,
+        "creation_median_s": 29.85,
+        "creation_max_s": 78.96
+      },
+      "gaps": {
+        "count": 257,
+        "sum_s": 3162.1,
+        "share": 0.4392,
+        "max_s": 181.8,
+        "attributed_to_moe_read_s": 3131.0,
+        "attributed_share_of_gaps": 0.9902,
+        "unattributed_ge2s_s": 0.0,
+        "unattributed_ge2s_n": 0,
+        "ge60s_n": 39,
+        "ge60s_sum": 3131.0
+      },
+      "pre_first_call_s": 2.17,
+      "tail_to_kill_s": 53.8,
+      "phases": [
+        {
+          "start": "2026-11-01T10:34:38+00:00",
+          "end": "2026-11-01T10:44:17+00:00",
+          "label": "Family: eager",
+          "wall_s": 579.0,
+          "calls": 30,
+          "creation_calls": 27,
+          "fit_sum_s": 571.5,
+          "gap_sum_s": 6.2
+        },
+        {
+          "start": "2026-11-01T10:44:17+00:00",
+          "end": "2026-11-01T10:58:53+00:00",
+          "label": "Family: kernel_only",
+          "wall_s": 876.0,
+          "calls": 46,
+          "creation_calls": 38,
+          "fit_sum_s": 868.0,
+          "gap_sum_s": 6.7
+        },
+        {
+          "start": "2026-11-01T10:58:53+00:00",
+          "end": "2026-11-01T12:34:37.177574+00:00",
+          "label": "Family: kernel_only",
+          "wall_s": 5744.2,
+          "calls": 182,
+          "creation_calls": 78,
+          "fit_sum_s": 2542.6,
+          "gap_sum_s": 3147.5
+        }
+      ],
+      "moe_read_log_lines": 53,
+      "moe_load_msg_total": 15,
+      "decode_groups_started": 11,
+      "decode_groups_expected_receipt": 692,
+      "decode_fraction_started": 0.0159,
+      "decode_group_wall_mean_s": 522.2,
+      "decode_extrapolated_s_at_observed_rate": 361362.0,
+      "cache_pkl": 143,
+      "cache_lock_files": 143,
+      "exception_txt": false,
+      "last_completed_call": {
+        "model": "step5_ffn_merge_kernel_count",
+        "hash": "e7075497",
+        "completed_utc": "2026-11-01T12:33:43.379799+00:00",
+        "cluster": "decode",
+        "method": "KERNEL_ONLY"
+      },
+      "final_log_line": {
+        "text": "INFO 20:33:43 prediction_family_trainers.py:211] Loading MoE data for decode from: /data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/decode/moe_kernel_only.csv.gz",
+        "utc": "2026-11-01T12:33:43+00:00"
+      },
+      "resource_tracker_lines": 554,
+      "last_timestamped_log_index": 5919,
+      "total_log_lines": 6475
+    },
+    "h200_64": {
+      "launch_utc": "2026-11-01T10:34:37.381708+00:00",
+      "finish_utc": "2026-11-01T12:34:37.587976+00:00",
+      "wall_s": 7200.21,
+      "actual_exit_code": 124,
+      "state": {
+        "status": "RUNNING",
+        "active_fit_present": false,
+        "normal_initialization_complete": false,
+        "completed_fit_calls": 268,
+        "estimator_fits_started": 143,
+        "missing_key_fit_calls": 143,
+        "original_completed_calls": 271
+      },
+      "calls": {
+        "total": 268,
+        "creation": 143,
+        "reuse": 125,
+        "creation_sum_s": 4034.94,
+        "reuse_sum_s": 3.12,
+        "fit_sum_s": 4038.1,
+        "fit_share": 0.5608,
+        "creation_mean_s": 28.22,
+        "creation_median_s": 29.87,
+        "creation_max_s": 67.23
+      },
+      "gaps": {
+        "count": 267,
+        "sum_s": 3055.0,
+        "share": 0.4243,
+        "max_s": 174.1,
+        "attributed_to_moe_read_s": 3019.8,
+        "attributed_share_of_gaps": 0.9885,
+        "unattributed_ge2s_s": 0.0,
+        "unattributed_ge2s_n": 0,
+        "ge60s_n": 16,
+        "ge60s_sum": 1678.6
+      },
+      "pre_first_call_s": 2.07,
+      "tail_to_kill_s": 105.1,
+      "phases": [
+        {
+          "start": "2026-11-01T10:34:38+00:00",
+          "end": "2026-11-01T10:44:49+00:00",
+          "label": "Family: eager",
+          "wall_s": 611.0,
+          "calls": 30,
+          "creation_calls": 27,
+          "fit_sum_s": 601.1,
+          "gap_sum_s": 8.0
+        },
+        {
+          "start": "2026-11-01T10:44:49+00:00",
+          "end": "2026-11-01T11:00:23+00:00",
+          "label": "Family: kernel_only",
+          "wall_s": 934.0,
+          "calls": 46,
+          "creation_calls": 38,
+          "fit_sum_s": 924.8,
+          "gap_sum_s": 8.1
+        },
+        {
+          "start": "2026-11-01T11:00:23+00:00",
+          "end": "2026-11-01T12:34:37.587976+00:00",
+          "label": "Family: kernel_only",
+          "wall_s": 5654.6,
+          "calls": 192,
+          "creation_calls": 78,
+          "fit_sum_s": 2512.2,
+          "gap_sum_s": 3037.1
+        }
+      ],
+      "moe_read_log_lines": 53,
+      "moe_load_msg_total": 16,
+      "decode_groups_started": 12,
+      "decode_groups_expected_receipt": 328,
+      "decode_fraction_started": 0.0366,
+      "decode_group_wall_mean_s": 471.2,
+      "decode_extrapolated_s_at_observed_rate": 154559.0,
+      "cache_pkl": 143,
+      "cache_lock_files": 143,
+      "exception_txt": false,
+      "last_completed_call": {
+        "model": "step5_ffn_merge_kernel_count",
+        "hash": "582e486b",
+        "completed_utc": "2026-11-01T12:32:52.485581+00:00",
+        "cluster": "decode",
+        "method": "KERNEL_ONLY"
+      },
+      "final_log_line": {
+        "text": "INFO 20:32:52 prediction_family_trainers.py:211] Loading MoE data for decode from: /data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/decode/moe_kernel_only.csv.gz",
+        "utc": "2026-11-01T12:32:52+00:00"
+      },
+      "resource_tracker_lines": 554,
+      "last_timestamped_log_index": 5962,
+      "total_log_lines": 6518
+    }
+  }
+}

@@ -1,0 +1,1534 @@
+{
+  "active_fit": null,
+  "address_space_limit_bytes": 32212254720,
+  "call_counts": {
+    "create": 143,
+    "reuse": 125
+  },
+  "case": "h200_64",
+  "command_matches_frozen": true,
+  "command_sha_matches_state": true,
+  "completed_row_counter_matches": true,
+  "completed_rows": 268,
+  "count_pairs": [
+    {
+      "count_file": "step5_layer_e2e_kernel_count_243f315a.pkl",
+      "count_line": 5,
+      "duration_file": "step5_layer_e2e_de33291b.pkl",
+      "duration_line": 4,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_d247a63f.pkl",
+      "count_line": 7,
+      "duration_file": "moe_gating_linear_6fcc0a2f.pkl",
+      "duration_line": 6,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_6df637dc.pkl",
+      "count_line": 9,
+      "duration_file": "moe_gating_routing_topk_5d02013d.pkl",
+      "duration_line": 8,
+      "valid": true
+    },
+    {
+      "count_file": "moe_input_quantize_kernel_count_74113128.pkl",
+      "count_line": 11,
+      "duration_file": "moe_input_quantize_ac962d58.pkl",
+      "duration_line": 10,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_bef9808d.pkl",
+      "count_line": 13,
+      "duration_file": "moe_grouped_gemm_557c2923.pkl",
+      "duration_line": 12,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_da41a5c7.pkl",
+      "count_line": 23,
+      "duration_file": "moe_gating_linear_bc39d252.pkl",
+      "duration_line": 22,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_1cf191bc.pkl",
+      "count_line": 25,
+      "duration_file": "moe_gating_routing_topk_1ce0c878.pkl",
+      "duration_line": 24,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_70709b34.pkl",
+      "count_line": 27,
+      "duration_file": "moe_grouped_gemm_afda9c44.pkl",
+      "duration_line": 26,
+      "valid": true
+    },
+    {
+      "count_file": "input_layernorm_kernel_count_383b0239.pkl",
+      "count_line": 34,
+      "duration_file": "input_layernorm_77d1ca97.pkl",
+      "duration_line": 33,
+      "valid": true
+    },
+    {
+      "count_file": "input_cast_kernel_count_6cbc522e.pkl",
+      "count_line": 36,
+      "duration_file": "input_cast_76ece48e.pkl",
+      "duration_line": 35,
+      "valid": true
+    },
+    {
+      "count_file": "final_residual_kernel_count_ce87f64e.pkl",
+      "count_line": 38,
+      "duration_file": "final_residual_4e6a897f.pkl",
+      "duration_line": 37,
+      "valid": true
+    },
+    {
+      "count_file": "step5_layer_e2e_kernel_count_c0589704.pkl",
+      "count_line": 40,
+      "duration_file": "step5_layer_e2e_b53bd030.pkl",
+      "duration_line": 39,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_02c9e077.pkl",
+      "count_line": 42,
+      "duration_file": "moe_gating_linear_16d3dc20.pkl",
+      "duration_line": 41,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_22fc4d32.pkl",
+      "count_line": 44,
+      "duration_file": "moe_gating_routing_topk_d6e49888.pkl",
+      "duration_line": 43,
+      "valid": true
+    },
+    {
+      "count_file": "moe_input_quantize_kernel_count_e726e1f4.pkl",
+      "count_line": 46,
+      "duration_file": "moe_input_quantize_2f1fbfa3.pkl",
+      "duration_line": 45,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_6a99c5ab.pkl",
+      "count_line": 48,
+      "duration_file": "moe_grouped_gemm_855b761a.pkl",
+      "duration_line": 47,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 50,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 49,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 52,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 51,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 54,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 53,
+      "valid": true
+    },
+    {
+      "count_file": "mlp_up_proj_kernel_count_d46d62f8.pkl",
+      "count_line": 56,
+      "duration_file": "mlp_up_proj_339c7299.pkl",
+      "duration_line": 55,
+      "valid": true
+    },
+    {
+      "count_file": "mlp_down_proj_kernel_count_690da716.pkl",
+      "count_line": 58,
+      "duration_file": "mlp_down_proj_496d2180.pkl",
+      "duration_line": 57,
+      "valid": true
+    },
+    {
+      "count_file": "mlp_act_kernel_count_4f7a63b4.pkl",
+      "count_line": 60,
+      "duration_file": "mlp_act_bc05d37e.pkl",
+      "duration_line": 59,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 62,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 61,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 64,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 63,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_ba1092cd.pkl",
+      "count_line": 66,
+      "duration_file": "moe_gating_linear_7a881a0a.pkl",
+      "duration_line": 65,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_d19addae.pkl",
+      "count_line": 68,
+      "duration_file": "moe_gating_routing_topk_bede8ed3.pkl",
+      "duration_line": 67,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_0eead307.pkl",
+      "count_line": 70,
+      "duration_file": "moe_grouped_gemm_8cabaaf4.pkl",
+      "duration_line": 69,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 72,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 71,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 74,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 73,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 76,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 75,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 78,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 77,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 80,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 79,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_5065a8ea.pkl",
+      "count_line": 82,
+      "duration_file": "moe_gating_linear_39efc17e.pkl",
+      "duration_line": 81,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_fa3122ed.pkl",
+      "count_line": 84,
+      "duration_file": "moe_gating_routing_topk_e88e4623.pkl",
+      "duration_line": 83,
+      "valid": true
+    },
+    {
+      "count_file": "moe_input_quantize_kernel_count_fe31f249.pkl",
+      "count_line": 86,
+      "duration_file": "moe_input_quantize_e0b19815.pkl",
+      "duration_line": 85,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_90973221.pkl",
+      "count_line": 88,
+      "duration_file": "moe_grouped_gemm_adf2ce00.pkl",
+      "duration_line": 87,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 90,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 89,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 92,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 91,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 94,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 93,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 96,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 95,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 98,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 97,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_e7bb2960.pkl",
+      "count_line": 100,
+      "duration_file": "moe_gating_linear_aefc3c21.pkl",
+      "duration_line": 99,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_e68bef94.pkl",
+      "count_line": 102,
+      "duration_file": "moe_gating_routing_topk_d4bcd263.pkl",
+      "duration_line": 101,
+      "valid": true
+    },
+    {
+      "count_file": "moe_input_quantize_kernel_count_3db1d64d.pkl",
+      "count_line": 104,
+      "duration_file": "moe_input_quantize_f937915a.pkl",
+      "duration_line": 103,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_f3e39b44.pkl",
+      "count_line": 106,
+      "duration_file": "moe_grouped_gemm_bac2562f.pkl",
+      "duration_line": 105,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 108,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 107,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 110,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 109,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 112,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 111,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 114,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 113,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 116,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 115,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_719a1a81.pkl",
+      "count_line": 118,
+      "duration_file": "moe_gating_linear_c63b7987.pkl",
+      "duration_line": 117,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_36e721a4.pkl",
+      "count_line": 120,
+      "duration_file": "moe_gating_routing_topk_555a2ee0.pkl",
+      "duration_line": 119,
+      "valid": true
+    },
+    {
+      "count_file": "moe_input_quantize_kernel_count_12993d2b.pkl",
+      "count_line": 122,
+      "duration_file": "moe_input_quantize_7a0b2598.pkl",
+      "duration_line": 121,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_40f1d2d7.pkl",
+      "count_line": 124,
+      "duration_file": "moe_grouped_gemm_ef8f8b39.pkl",
+      "duration_line": 123,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 126,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 125,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 128,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 127,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 130,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 129,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 132,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 131,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 134,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 133,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_fc5ee5d5.pkl",
+      "count_line": 136,
+      "duration_file": "moe_gating_linear_64e34586.pkl",
+      "duration_line": 135,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_1e994b0d.pkl",
+      "count_line": 138,
+      "duration_file": "moe_gating_routing_topk_1b70fea7.pkl",
+      "duration_line": 137,
+      "valid": true
+    },
+    {
+      "count_file": "moe_input_quantize_kernel_count_7623482c.pkl",
+      "count_line": 140,
+      "duration_file": "moe_input_quantize_781750d1.pkl",
+      "duration_line": 139,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_b3af4149.pkl",
+      "count_line": 142,
+      "duration_file": "moe_grouped_gemm_8c6f916b.pkl",
+      "duration_line": 141,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 144,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 143,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 146,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 145,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 148,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 147,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 150,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 149,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 152,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 151,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_3e5d7b85.pkl",
+      "count_line": 154,
+      "duration_file": "moe_gating_linear_91348fcc.pkl",
+      "duration_line": 153,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_2f51ea73.pkl",
+      "count_line": 156,
+      "duration_file": "moe_gating_routing_topk_1882ef9c.pkl",
+      "duration_line": 155,
+      "valid": true
+    },
+    {
+      "count_file": "moe_input_quantize_kernel_count_9fe51b95.pkl",
+      "count_line": 158,
+      "duration_file": "moe_input_quantize_7dc1d498.pkl",
+      "duration_line": 157,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_6d721756.pkl",
+      "count_line": 160,
+      "duration_file": "moe_grouped_gemm_cefabfdf.pkl",
+      "duration_line": 159,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 162,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 161,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 164,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 163,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 166,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 165,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 168,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 167,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 170,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 169,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_bded6361.pkl",
+      "count_line": 172,
+      "duration_file": "moe_gating_linear_8b34167e.pkl",
+      "duration_line": 171,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_c85b198a.pkl",
+      "count_line": 174,
+      "duration_file": "moe_gating_routing_topk_df4c65f6.pkl",
+      "duration_line": 173,
+      "valid": true
+    },
+    {
+      "count_file": "moe_input_quantize_kernel_count_08dbf772.pkl",
+      "count_line": 176,
+      "duration_file": "moe_input_quantize_fe822897.pkl",
+      "duration_line": 175,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_0082f1cb.pkl",
+      "count_line": 178,
+      "duration_file": "moe_grouped_gemm_d1ec49df.pkl",
+      "duration_line": 177,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 180,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 179,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 182,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 181,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 184,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 183,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 186,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 185,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 188,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 187,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_bf9ba791.pkl",
+      "count_line": 190,
+      "duration_file": "moe_gating_linear_a3c6f42f.pkl",
+      "duration_line": 189,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_bccab085.pkl",
+      "count_line": 192,
+      "duration_file": "moe_gating_routing_topk_e227eaae.pkl",
+      "duration_line": 191,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_7431ff71.pkl",
+      "count_line": 194,
+      "duration_file": "moe_grouped_gemm_fdea28b7.pkl",
+      "duration_line": 193,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 196,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 195,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 198,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 197,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 200,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 199,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 202,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 201,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 204,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 203,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_9c87e96f.pkl",
+      "count_line": 206,
+      "duration_file": "moe_gating_linear_ced092f7.pkl",
+      "duration_line": 205,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_a2c8c922.pkl",
+      "count_line": 208,
+      "duration_file": "moe_gating_routing_topk_02c0352e.pkl",
+      "duration_line": 207,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_2c2ecfd9.pkl",
+      "count_line": 210,
+      "duration_file": "moe_grouped_gemm_90d924a9.pkl",
+      "duration_line": 209,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 212,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 211,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 214,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 213,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 216,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 215,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 218,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 217,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 220,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 219,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_f2823649.pkl",
+      "count_line": 222,
+      "duration_file": "moe_gating_linear_33384c50.pkl",
+      "duration_line": 221,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_db4bc153.pkl",
+      "count_line": 224,
+      "duration_file": "moe_gating_routing_topk_cfdb12df.pkl",
+      "duration_line": 223,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_cd1b22ae.pkl",
+      "count_line": 226,
+      "duration_file": "moe_grouped_gemm_84e845b5.pkl",
+      "duration_line": 225,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 228,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 227,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 230,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 229,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 232,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 231,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 234,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 233,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 236,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 235,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_d88bd66e.pkl",
+      "count_line": 238,
+      "duration_file": "moe_gating_linear_1c17ba30.pkl",
+      "duration_line": 237,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_3026c560.pkl",
+      "count_line": 240,
+      "duration_file": "moe_gating_routing_topk_4663be5c.pkl",
+      "duration_line": 239,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_1d9ede40.pkl",
+      "count_line": 242,
+      "duration_file": "moe_grouped_gemm_05a0c1ba.pkl",
+      "duration_line": 241,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 244,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 243,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 246,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 245,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 248,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 247,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 250,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 249,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 252,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 251,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_linear_kernel_count_4cdc737a.pkl",
+      "count_line": 254,
+      "duration_file": "moe_gating_linear_862bd2d5.pkl",
+      "duration_line": 253,
+      "valid": true
+    },
+    {
+      "count_file": "moe_gating_routing_topk_kernel_count_bd624534.pkl",
+      "count_line": 256,
+      "duration_file": "moe_gating_routing_topk_f97a6230.pkl",
+      "duration_line": 255,
+      "valid": true
+    },
+    {
+      "count_file": "moe_grouped_gemm_kernel_count_05afb238.pkl",
+      "count_line": 258,
+      "duration_file": "moe_grouped_gemm_ef06c4be.pkl",
+      "duration_line": 257,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_up_proj_kernel_count_60bd2ae1.pkl",
+      "count_line": 260,
+      "duration_file": "share_expert_up_proj_92744076.pkl",
+      "duration_line": 259,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_down_proj_kernel_count_165d48d0.pkl",
+      "count_line": 262,
+      "duration_file": "share_expert_down_proj_ca37ede8.pkl",
+      "duration_line": 261,
+      "valid": true
+    },
+    {
+      "count_file": "share_expert_act_kernel_count_d92f0867.pkl",
+      "count_line": 264,
+      "duration_file": "share_expert_act_27b0eafc.pkl",
+      "duration_line": 263,
+      "valid": true
+    },
+    {
+      "count_file": "post_attention_layernorm_kernel_count_1090dd51.pkl",
+      "count_line": 266,
+      "duration_file": "post_attention_layernorm_d6dca5dc.pkl",
+      "duration_line": 265,
+      "valid": true
+    },
+    {
+      "count_file": "step5_ffn_merge_kernel_count_582e486b.pkl",
+      "count_line": 268,
+      "duration_file": "step5_ffn_merge_ae7a4a36.pkl",
+      "duration_line": 267,
+      "valid": true
+    }
+  ],
+  "counts_by_cluster_method": {
+    "decode/KERNEL_ONLY": {
+      "calls": 188,
+      "create": 78,
+      "reuse": 110
+    },
+    "prefill/CUDA_EVENT": {
+      "calls": 32,
+      "create": 27,
+      "reuse": 5
+    },
+    "prefill/KERNEL_ONLY": {
+      "calls": 48,
+      "create": 38,
+      "reuse": 10
+    }
+  },
+  "counts_by_filename": {
+    "final_residual_42cb7543.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "final_residual_4e6a897f.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "final_residual_kernel_count_ce87f64e.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "input_cast_20cc4d1a.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "input_cast_76ece48e.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "input_cast_kernel_count_6cbc522e.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "input_layernorm_17029551.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "input_layernorm_77d1ca97.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "input_layernorm_kernel_count_383b0239.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "mlp_act_488d5a5f.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "mlp_act_bc05d37e.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "mlp_act_kernel_count_4f7a63b4.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "mlp_down_proj_496d2180.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "mlp_down_proj_d7a434b7.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "mlp_down_proj_kernel_count_690da716.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "mlp_up_proj_339c7299.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "mlp_up_proj_cdf9489c.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "mlp_up_proj_kernel_count_d46d62f8.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_16d3dc20.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_1c17ba30.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_33384c50.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_39efc17e.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_64e34586.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_6fcc0a2f.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_7a881a0a.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_862bd2d5.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_8b34167e.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_91348fcc.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_a3c6f42f.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_aefc3c21.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_bc39d252.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_c63b7987.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_ced092f7.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_02c9e077.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_3e5d7b85.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_4cdc737a.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_5065a8ea.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_719a1a81.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_9c87e96f.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_ba1092cd.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_bded6361.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_bf9ba791.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_d247a63f.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_d88bd66e.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_da41a5c7.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_e7bb2960.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_f2823649.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_linear_kernel_count_fc5ee5d5.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_02c0352e.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_1882ef9c.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_1b70fea7.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_1ce0c878.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_4663be5c.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_555a2ee0.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_5d02013d.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_bede8ed3.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_cfdb12df.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_d4bcd263.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_d6e49888.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_df4c65f6.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_e227eaae.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_e88e4623.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_f97a6230.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_1cf191bc.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_1e994b0d.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_22fc4d32.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_2f51ea73.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_3026c560.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_36e721a4.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_6df637dc.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_a2c8c922.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_bccab085.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_bd624534.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_c85b198a.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_d19addae.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_db4bc153.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_e68bef94.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_gating_routing_topk_kernel_count_fa3122ed.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_05a0c1ba.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_557c2923.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_84e845b5.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_855b761a.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_8c6f916b.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_8cabaaf4.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_90d924a9.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_adf2ce00.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_afda9c44.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_bac2562f.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_cefabfdf.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_d1ec49df.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_ef06c4be.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_ef8f8b39.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_fdea28b7.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_0082f1cb.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_05afb238.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_0eead307.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_1d9ede40.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_2c2ecfd9.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_40f1d2d7.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_6a99c5ab.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_6d721756.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_70709b34.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_7431ff71.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_90973221.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_b3af4149.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_bef9808d.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_cd1b22ae.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_grouped_gemm_kernel_count_f3e39b44.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_2f1fbfa3.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_781750d1.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_7a0b2598.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_7dc1d498.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_ac962d58.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_e0b19815.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_f937915a.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_fe822897.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_kernel_count_08dbf772.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_kernel_count_12993d2b.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_kernel_count_3db1d64d.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_kernel_count_74113128.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_kernel_count_7623482c.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_kernel_count_9fe51b95.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_kernel_count_e726e1f4.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "moe_input_quantize_kernel_count_fe31f249.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "post_attention_layernorm_d6dca5dc.pkl": {
+      "calls": 13,
+      "create": 1,
+      "reuse": 12
+    },
+    "post_attention_layernorm_f60b8799.pkl": {
+      "calls": 2,
+      "create": 1,
+      "reuse": 1
+    },
+    "post_attention_layernorm_kernel_count_1090dd51.pkl": {
+      "calls": 13,
+      "create": 1,
+      "reuse": 12
+    },
+    "share_expert_act_27b0eafc.pkl": {
+      "calls": 13,
+      "create": 1,
+      "reuse": 12
+    },
+    "share_expert_act_c2d2123b.pkl": {
+      "calls": 2,
+      "create": 1,
+      "reuse": 1
+    },
+    "share_expert_act_kernel_count_d92f0867.pkl": {
+      "calls": 13,
+      "create": 1,
+      "reuse": 12
+    },
+    "share_expert_down_proj_9602656d.pkl": {
+      "calls": 2,
+      "create": 1,
+      "reuse": 1
+    },
+    "share_expert_down_proj_ca37ede8.pkl": {
+      "calls": 13,
+      "create": 1,
+      "reuse": 12
+    },
+    "share_expert_down_proj_kernel_count_165d48d0.pkl": {
+      "calls": 13,
+      "create": 1,
+      "reuse": 12
+    },
+    "share_expert_up_proj_92744076.pkl": {
+      "calls": 13,
+      "create": 1,
+      "reuse": 12
+    },
+    "share_expert_up_proj_d89d2b6d.pkl": {
+      "calls": 2,
+      "create": 1,
+      "reuse": 1
+    },
+    "share_expert_up_proj_kernel_count_60bd2ae1.pkl": {
+      "calls": 13,
+      "create": 1,
+      "reuse": 12
+    },
+    "step5_ffn_merge_ae7a4a36.pkl": {
+      "calls": 13,
+      "create": 1,
+      "reuse": 12
+    },
+    "step5_ffn_merge_bfba4c9c.pkl": {
+      "calls": 2,
+      "create": 1,
+      "reuse": 1
+    },
+    "step5_ffn_merge_kernel_count_582e486b.pkl": {
+      "calls": 13,
+      "create": 1,
+      "reuse": 12
+    },
+    "step5_layer_e2e_b53bd030.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "step5_layer_e2e_de33291b.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "step5_layer_e2e_kernel_count_243f315a.pkl": {
+      "calls": 1,
+      "create": 1
+    },
+    "step5_layer_e2e_kernel_count_c0589704.pkl": {
+      "calls": 1,
+      "create": 1
+    }
+  },
+  "external_launch_log_matches": true,
+  "initializer_final_json_present": false,
+  "malformed_records": [],
+  "native_status": "RUNNING",
+  "normal_admission": "TIMED_OUT",
+  "normal_initialization_complete": false,
+  "original_exception_present": false,
+  "registered_roles": null,
+  "roles": [
+    "prefill",
+    "decode"
+  ],
+  "started_minus_completed_creation_calls": 0,
+  "state_counters": {
+    "completed_fit_calls": 268,
+    "estimator_fits_started": 143,
+    "missing_key_fit_calls": 143,
+    "seeded_cache_load_calls": 0,
+    "seeded_keys_refit": 0
+  },
+  "terminal": {
+    "actual_exit_code": 124,
+    "automatic_retry": false,
+    "case": "h200_64",
+    "finished_at_utc": "2026-11-01T12:34:37.587976+00:00",
+    "runtime_started": false,
+    "supervisor_pid": 2683752,
+    "timeout_pid": 2683756
+  },
+  "terminal_launch_identity_matches": true,
+  "unique_recorded_filenames": 143
+}

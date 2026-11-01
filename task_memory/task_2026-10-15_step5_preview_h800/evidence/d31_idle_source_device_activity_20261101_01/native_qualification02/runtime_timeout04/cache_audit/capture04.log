@@ -1,0 +1,31 @@
+{
+  "task_id": "D31.11-cold-timeout-cache04",
+  "phase": "capture",
+  "original_pids": 18,
+  "process_groups_empty": true,
+  "small_records_copied": 24,
+  "cases": [
+    {
+      "case": "h200_32",
+      "completed_rows": 258,
+      "call_counts": {
+        "create": 143,
+        "reuse": 115
+      },
+      "unique_recorded_filenames": 143,
+      "normal_admission": "TIMED_OUT",
+      "started_minus_completed_creation_calls": 0
+    },
+    {
+      "case": "h200_64",
+      "completed_rows": 268,
+      "call_counts": {
+        "create": 143,
+        "reuse": 125
+      },
+      "unique_recorded_filenames": 143,
+      "normal_admission": "TIMED_OUT",
+      "started_minus_completed_creation_calls": 0
+    }
+  ]
+}

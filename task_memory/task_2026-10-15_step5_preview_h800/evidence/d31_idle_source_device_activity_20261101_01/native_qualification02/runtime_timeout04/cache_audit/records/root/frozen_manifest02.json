@@ -1,0 +1,2320 @@
+{
+  "task_id": "D31.11-runtime-preparation02",
+  "frozen_at_utc": "2026-11-01T10:05:02.462320+00:00",
+  "root": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01",
+  "runtime_source": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+  "source_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "whole_tree_clean": true,
+  "initialized_submodule": "3dac53c544e546574cb6e8078cd14053d0916113",
+  "numerical_admission": false,
+  "runtime_started": false,
+  "pricing_publication": false,
+  "input_mappings": [
+    {
+      "case": "h200_32",
+      "role": "prefill",
+      "method": "CUDA_EVENT",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/prefill/moe.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/prefill/moe.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_32/qualified_inputs02/h200_32/prefill/moe.csv.receipt.json",
+      "receipt_sha256": "625eba94e9ffa21e06e18bb7c9358dcda1f15cea996e3b3bd3de8b1b98ac54e4",
+      "target_sha256": "15b3918adc91254c8af9bd90dc8dfc8796802c72d33389ecd2ca97174e453108",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 3650362,
+      "retained_rows": 36,
+      "candidate_summary": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_32/candidate02/summary.json",
+      "candidate_summary_sha256": "e3db0b090bdf68599dcc7a434097f21997ddf31b9a5a5a901ac5a11258f3b171"
+    },
+    {
+      "case": "h200_32",
+      "role": "prefill",
+      "method": "KERNEL_ONLY",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/prefill/moe_kernel_only.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/prefill/moe_kernel_only.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/prefill/moe_kernel_only.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/prefill/moe_kernel_only.csv.receipt.json",
+      "receipt_sha256": "16469b9fe9e8735b2ff7a8bd2a7dc432f962847a4fd4f56f09059c0a9323a6c9",
+      "target_sha256": "5a0b69cb613ae848fa0e4244ab1b9800e32b14cfec841f28596ee3aaf2b007aa",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 3625049,
+      "retained_rows": 36,
+      "candidate_summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/prefill/KERNEL_ONLY/summary.json",
+      "candidate_summary_sha256": "ac5e0e88e23029514e37cfd5a255f6e0102864fbe1f02986b947d56c3645a280"
+    },
+    {
+      "case": "h200_32",
+      "role": "decode",
+      "method": "KERNEL_ONLY",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/decode/moe_kernel_only.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/decode/moe_kernel_only.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/decode/moe_kernel_only.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_32/decode/moe_kernel_only.csv.receipt.json",
+      "receipt_sha256": "7af5f16114af39de3175bc6432679b763b58970a5c7fdcdc86dfcbdd8bf867d8",
+      "target_sha256": "3f978f25214b5e85d0d9197ea632459377e6e62e64b909436b3e476d22bec75e",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 1256095392,
+      "retained_rows": 12456,
+      "candidate_summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_32/decode/KERNEL_ONLY/summary.json",
+      "candidate_summary_sha256": "2729aa71e06d523cd7c4fa41f61acfcaaaad95ca276226a07d1d06ae3d2e02b6"
+    },
+    {
+      "case": "h200_64",
+      "role": "prefill",
+      "method": "CUDA_EVENT",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/prefill/moe.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/qualified/h200_64/prefill/moe.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/prefill/moe.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11a_native_qualification_20261101_02/h200_64/qualified/h200_64/prefill/moe.csv.receipt.json",
+      "receipt_sha256": "5238f69ab183820f3df2961e59447c90e01f410ce23ec8ce80cd456ddf4761bc",
+      "target_sha256": "9b0d9a7e59a0f6dfc57c35bdf7e9cc79294c97f25d4dcf0f61573d45148b3a40",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 7300391,
+      "retained_rows": 72,
+      "candidate_summary": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/h200_64/candidate02/summary.json",
+      "candidate_summary_sha256": "8d2566c2ef43cf79bfe5c100e6305c6a2cf06d89647db66faf465f2c33e65e77"
+    },
+    {
+      "case": "h200_64",
+      "role": "prefill",
+      "method": "KERNEL_ONLY",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/prefill/moe_kernel_only.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/prefill/moe_kernel_only.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/prefill/moe_kernel_only.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/prefill/moe_kernel_only.csv.receipt.json",
+      "receipt_sha256": "0897549ea2197cf6cf83c6bcadd29e1ad019ff6cf785f4fd1911b85b437952cd",
+      "target_sha256": "4e075eba3cc3bfd21861f76c1a7641d10de9a7300dd8342118b1b643e9060eb3",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 7250061,
+      "retained_rows": 72,
+      "candidate_summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_64/prefill/KERNEL_ONLY/summary.json",
+      "candidate_summary_sha256": "bf492f563475b14cb8ca47fffd3acc7ad4be6868924fd655e993a90591bad2da"
+    },
+    {
+      "case": "h200_64",
+      "role": "decode",
+      "method": "KERNEL_ONLY",
+      "link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/decode/moe_kernel_only.csv.gz",
+      "target": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/decode/moe_kernel_only.csv.gz",
+      "receipt_link": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/decode/moe_kernel_only.csv.receipt.json",
+      "receipt": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/qualified_inputs01/h200_64/decode/moe_kernel_only.csv.receipt.json",
+      "receipt_sha256": "2d10fbb2693d015d1211b92703f9444801a8b038835d22d47f163ba1ace8c094",
+      "target_sha256": "d2dbd2bfb978931dc87a6d93e17a3fab117dd2306fed4d4d26c75ced1aff3467",
+      "target_hash_observation": "Retained verified export SHA; no large gzip rescan",
+      "bytes": 1190444946,
+      "retained_rows": 11808,
+      "candidate_summary": "/data/ycfeng/tmp/d31_11b_rebuild_20261101_01/models01/h200_64/decode/KERNEL_ONLY/summary.json",
+      "candidate_summary_sha256": "21f40a8e603a2ffe1d1c44a0a107ec1dc167fb282d7be0f81b89582806610eb2"
+    }
+  ],
+  "configurations": [
+    {
+      "case": "h200_32",
+      "options": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/predictor_options02.json",
+      "options_sha256": "789383ed9b1a708573f0d479287ed5df5832aebeb5db54a28a36fac3bb55e7d9",
+      "options_fields": 11,
+      "option_differences": {
+        "moe_input_file": {
+          "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/inputs02/{CLUSTER_TYPE}/moe.csv.gz",
+          "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/{CLUSTER_TYPE}/moe.csv.gz"
+        },
+        "moe_kernel_only_input_file": {
+          "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz",
+          "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz"
+        }
+      },
+      "commands": {
+        "init_preflight02": {
+          "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/init_preflight02/command.json",
+          "sha256": "be2057ed78bb06ccc305192963134c38ccc1138347594409946878b30b54d10a",
+          "baseline": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/init_preflight02/command.json",
+          "baseline_sha256": "f74852b0e93e72430448ce902617a64247d4044a56e6e63a8daa942f37f8dfc5",
+          "all_fields_compared": true,
+          "differences": [
+            {
+              "index": 53,
+              "flag": "--measured_cc_backend_config_summary_csv_path",
+              "original": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/data/profiling/network/h200_dgx/step5_tp8_dp2/summary.csv",
+              "prepared": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/data/profiling/network/h200_dgx/step5_tp8_dp2/summary.csv"
+            },
+            {
+              "index": 118,
+              "flag": "--metrics_config_output_dir",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/init_preflight02/metrics",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/init_preflight02/metrics"
+            },
+            {
+              "index": 120,
+              "flag": "--metrics_config_cache_dir",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/init_preflight02/cache",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/init_preflight02/cache"
+            },
+            {
+              "index": 170,
+              "flag": "--random_forrest_execution_time_predictor_config_moe_input_file",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/inputs02/{CLUSTER_TYPE}/moe.csv.gz",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/{CLUSTER_TYPE}/moe.csv.gz"
+            },
+            {
+              "index": 172,
+              "flag": "--random_forrest_execution_time_predictor_config_moe_kernel_only_input_file",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz"
+            }
+          ]
+        },
+        "normal_init02": {
+          "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/commands02/normal_command.json",
+          "sha256": "616f724872a4bb5fda82c6d2273dead35222ccfd4fb0c551b9011b738267622e",
+          "baseline": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_complete01/h200_32/normal_command01.json",
+          "baseline_sha256": "e4ac1e65fc0e5d52373a530a384d51f167582b406178f910b248d936d2d3d15b",
+          "all_fields_compared": true,
+          "differences": [
+            {
+              "index": 53,
+              "flag": "--measured_cc_backend_config_summary_csv_path",
+              "original": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/data/profiling/network/h200_dgx/step5_tp8_dp2/summary.csv",
+              "prepared": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/data/profiling/network/h200_dgx/step5_tp8_dp2/summary.csv"
+            },
+            {
+              "index": 118,
+              "flag": "--metrics_config_output_dir",
+              "original": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/metrics",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/metrics"
+            },
+            {
+              "index": 120,
+              "flag": "--metrics_config_cache_dir",
+              "original": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_32/normal_init02/cache",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache"
+            },
+            {
+              "index": 170,
+              "flag": "--random_forrest_execution_time_predictor_config_moe_input_file",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/inputs02/{CLUSTER_TYPE}/moe.csv.gz",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/{CLUSTER_TYPE}/moe.csv.gz"
+            },
+            {
+              "index": 172,
+              "flag": "--random_forrest_execution_time_predictor_config_moe_kernel_only_input_file",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_32/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz"
+            }
+          ]
+        }
+      },
+      "decode_cuda_event_input": "Absent, unchanged from the accepted original recipe",
+      "source_summary_bytes_unchanged": true,
+      "numerical_admission": false,
+      "runtime_started": false,
+      "pricing_publication": false
+    },
+    {
+      "case": "h200_64",
+      "options": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/predictor_options02.json",
+      "options_sha256": "afc3db7759ff0fea14b4d00f878da05fabefaa0b1e328d84a61d00e9e4636d15",
+      "options_fields": 11,
+      "option_differences": {
+        "moe_input_file": {
+          "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/{CLUSTER_TYPE}/moe.csv.gz",
+          "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/{CLUSTER_TYPE}/moe.csv.gz"
+        },
+        "moe_kernel_only_input_file": {
+          "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz",
+          "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz"
+        }
+      },
+      "commands": {
+        "init_preflight02": {
+          "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/init_preflight02/command.json",
+          "sha256": "a11026952659a7c87ab86bc9f7f32c56191a7193066aca74292c5d0adde83a8e",
+          "baseline": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/init_preflight02/command.json",
+          "baseline_sha256": "eb6f1b7ce35a11806cfde5269ee883fbdbc9d90a27a5bff4a30550bce95657fc",
+          "all_fields_compared": true,
+          "differences": [
+            {
+              "index": 53,
+              "flag": "--measured_cc_backend_config_summary_csv_path",
+              "original": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv",
+              "prepared": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv"
+            },
+            {
+              "index": 118,
+              "flag": "--metrics_config_output_dir",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/init_preflight02/metrics",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/init_preflight02/metrics"
+            },
+            {
+              "index": 120,
+              "flag": "--metrics_config_cache_dir",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/init_preflight02/cache",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/init_preflight02/cache"
+            },
+            {
+              "index": 170,
+              "flag": "--random_forrest_execution_time_predictor_config_moe_input_file",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/{CLUSTER_TYPE}/moe.csv.gz",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/{CLUSTER_TYPE}/moe.csv.gz"
+            },
+            {
+              "index": 172,
+              "flag": "--random_forrest_execution_time_predictor_config_moe_kernel_only_input_file",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz"
+            }
+          ]
+        },
+        "normal_init02": {
+          "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/commands02/normal_command.json",
+          "sha256": "3354cdb4dce71a4343eeacb7111c95a957cc14543ee426d4c069672f97ec0414",
+          "baseline": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_init_recovery_20261101_01/normal_complete01/h200_64/normal_command01.json",
+          "baseline_sha256": "9ee5a9fa1e95c651377c71a9b8db884b9cc4dee780c0c94e92998b74979cfd1d",
+          "all_fields_compared": true,
+          "differences": [
+            {
+              "index": 53,
+              "flag": "--measured_cc_backend_config_summary_csv_path",
+              "original": "/data/ycfeng/Frontier/.worktrees/step5-d31-gating-physical-20261031/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv",
+              "prepared": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv"
+            },
+            {
+              "index": 118,
+              "flag": "--metrics_config_output_dir",
+              "original": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/metrics",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/normal_init02/metrics"
+            },
+            {
+              "index": 120,
+              "flag": "--metrics_config_cache_dir",
+              "original": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/cache",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/normal_init02/cache"
+            },
+            {
+              "index": 170,
+              "flag": "--random_forrest_execution_time_predictor_config_moe_input_file",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/{CLUSTER_TYPE}/moe.csv.gz",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/{CLUSTER_TYPE}/moe.csv.gz"
+            },
+            {
+              "index": 172,
+              "flag": "--random_forrest_execution_time_predictor_config_moe_kernel_only_input_file",
+              "original": "/data/ycfeng/tmp/d31_input_integration_20261031_01/h200_64/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz",
+              "prepared": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/inputs02/{CLUSTER_TYPE}/moe_kernel_only.csv.gz"
+            }
+          ]
+        }
+      },
+      "decode_cuda_event_input": "Absent, unchanged from the accepted original recipe",
+      "source_summary_bytes_unchanged": true,
+      "numerical_admission": false,
+      "runtime_started": false,
+      "pricing_publication": false
+    }
+  ],
+  "unchanged_input_hashes": [
+    {
+      "case": "h200_32",
+      "field": "kernel_gap_input_file",
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_step5_kernel_gap_proxy.csv",
+      "bytes": 345,
+      "sha256": "ccaba6d835a92deb52de01c81e7fce610c7e752d861b437d1196b7c6c17501dd",
+      "unchanged": true
+    },
+    {
+      "case": "h200_32",
+      "field": "nixl_read_profile",
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_32_nixl_read_cost_20261027.json",
+      "bytes": 14184,
+      "sha256": "f6e7f173d5a3314a65c3fed881d7481c0ec922a4a8008d18b79b7bfea9398a96",
+      "unchanged": true
+    },
+    {
+      "case": "h200_32",
+      "field": "linear_op_input_file",
+      "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv",
+      "bytes": 4584341,
+      "sha256": "36c995c95cc2b3b79b8c41fdd25c3144542454bf8156927f4b731ef22fbf2db2",
+      "unchanged": true
+    },
+    {
+      "case": "h200_32",
+      "field": "linear_op_kernel_only_input_file",
+      "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv",
+      "bytes": 4572134,
+      "sha256": "ca9df7784a4b072b065550e404de208dd5c15992aebe356e47ad1003346fd209",
+      "unchanged": true
+    },
+    {
+      "case": "h200_32",
+      "field": "atten_input_file",
+      "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/step5_attention.csv",
+      "bytes": 11433828,
+      "sha256": "62692feb97ea8a765e3fc8bbdea28b708fc4bbaa8b1afd0bb9b55653eed3afac",
+      "unchanged": true
+    },
+    {
+      "case": "h200_32",
+      "field": "atten_kernel_only_input_file",
+      "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/step5_attention_kernel_only.csv",
+      "bytes": 405848,
+      "sha256": "177daa23d2eec622a8fdf7669775aa34f027800fb04d385f8adc9c4e559444c3",
+      "unchanged": true
+    },
+    {
+      "case": "h200_32",
+      "field": "kv_block_zeroing_host_profile",
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_32_kv_block_zeroing_host_20261027.json",
+      "bytes": 1051,
+      "sha256": "6756f3cce9a6e4b9ca84f5f302111052ff3e0019069300d4a4400f03ed2adb5d",
+      "unchanged": true
+    },
+    {
+      "case": "h200_32",
+      "field": "workload_trace",
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/data/processed_traces/canonical_fixed_6144_1024_req128_qps1/trace.csv",
+      "sha256": "2d557d7d923b71fbf62bc7e552d1fb547a8ec88c1e54660c0c76cc2de3c49ec2",
+      "unchanged": true
+    },
+    {
+      "case": "h200_64",
+      "field": "kernel_gap_input_file",
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_step5_kernel_gap_proxy.csv",
+      "bytes": 345,
+      "sha256": "ccaba6d835a92deb52de01c81e7fce610c7e752d861b437d1196b7c6c17501dd",
+      "unchanged": true
+    },
+    {
+      "case": "h200_64",
+      "field": "nixl_read_profile",
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_64_nixl_read_cost_20261027.json",
+      "bytes": 14191,
+      "sha256": "0b676eee5b84a0022cddbf1afb4b95400b39e56158b7617d9c12c32f428fa29f",
+      "unchanged": true
+    },
+    {
+      "case": "h200_64",
+      "field": "linear_op_input_file",
+      "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op.csv",
+      "bytes": 4584341,
+      "sha256": "36c995c95cc2b3b79b8c41fdd25c3144542454bf8156927f4b731ef22fbf2db2",
+      "unchanged": true
+    },
+    {
+      "case": "h200_64",
+      "field": "linear_op_kernel_only_input_file",
+      "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv",
+      "bytes": 4572134,
+      "sha256": "ca9df7784a4b072b065550e404de208dd5c15992aebe356e47ad1003346fd209",
+      "unchanged": true
+    },
+    {
+      "case": "h200_64",
+      "field": "atten_input_file",
+      "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/step5_attention.csv",
+      "bytes": 11433828,
+      "sha256": "62692feb97ea8a765e3fc8bbdea28b708fc4bbaa8b1afd0bb9b55653eed3afac",
+      "unchanged": true
+    },
+    {
+      "case": "h200_64",
+      "field": "atten_kernel_only_input_file",
+      "path": "/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/step5_attention_kernel_only.csv",
+      "bytes": 405848,
+      "sha256": "177daa23d2eec622a8fdf7669775aa34f027800fb04d385f8adc9c4e559444c3",
+      "unchanged": true
+    },
+    {
+      "case": "h200_64",
+      "field": "kv_block_zeroing_host_profile",
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_64_kv_block_zeroing_host_20261027.json",
+      "bytes": 1048,
+      "sha256": "4182c31e64c74d2fd1cf7a3c47621f6bda18ad39284ca543d1c247e70c8a57b9",
+      "unchanged": true
+    },
+    {
+      "case": "h200_64",
+      "field": "workload_trace",
+      "path": "/data/ycfeng/Frontier/.worktrees/step5-d31-curves-16d83e7/data/processed_traces/canonical_fixed_6144_1024_req128_qps1/trace.csv",
+      "sha256": "2d557d7d923b71fbf62bc7e552d1fb547a8ec88c1e54660c0c76cc2de3c49ec2",
+      "unchanged": true
+    }
+  ],
+  "source_python_hashes": [
+    {
+      "path": "frontier/attention/__init__.py",
+      "sha256": "ec1f1dc4a6410410d43199a443d00d36fc80a22362a58fa760bd2f5f785c23fa"
+    },
+    {
+      "path": "frontier/attention/deepseek_v4.py",
+      "sha256": "c7eefc98011230b0241b9bd4d842b344bfc77ac40365a0caae546d8ae19798ff"
+    },
+    {
+      "path": "frontier/attention/families.py",
+      "sha256": "55c00c26a42b5935a927ca5f8673e45719383026bd8297ecf240f4f9ae94eb59"
+    },
+    {
+      "path": "frontier/attention/gdn/__init__.py",
+      "sha256": "ec320b3e70dad7b0acf76508dd6cc6a0edd721a033c9f995b8994b2b0e8d68ec"
+    },
+    {
+      "path": "frontier/attention/gdn/config.py",
+      "sha256": "bc1987403180b29c2ee91c9eef7ac9aa38fa4d7064836b0645e926830fd33ecb"
+    },
+    {
+      "path": "frontier/attention/gdn/features.py",
+      "sha256": "62ce9bc0d982bd259fe6613b957442bd7c7f6785a57ef8438dcce6947b188e79"
+    },
+    {
+      "path": "frontier/attention/gdn/guards.py",
+      "sha256": "922a4d1f4f8d67f0c087c750590741e70846dc5ded09b9413a9df4b5b81b7513"
+    },
+    {
+      "path": "frontier/attention/gdn/memory.py",
+      "sha256": "0d2070ff28f95a44563b1b096148d7332c765d9a4c2ecd068a411763fc7eabbc"
+    },
+    {
+      "path": "frontier/attention/gdn/state.py",
+      "sha256": "d57cd62ef15d7acee72dc94e94dba527757bee54d52682252206cf8208bd3dc7"
+    },
+    {
+      "path": "frontier/attention/memory.py",
+      "sha256": "2175b869fdde206cf5cca5b4801091cf9d1ac18249e23471322275fb6349b733"
+    },
+    {
+      "path": "frontier/attention/model_binding.py",
+      "sha256": "5dd65e8a794b8f6e737c412a621a984886d224ce2b6f02758726016ac96fdd4e"
+    },
+    {
+      "path": "frontier/attention/ops.py",
+      "sha256": "cbdd24e334e81c2cef3861a8aaefa4ddab901b0e7914eded269afeff99f013f6"
+    },
+    {
+      "path": "frontier/attention/profiling_mapping.py",
+      "sha256": "d613fff0fa9dd08db193be97dc2fc424a5d451358cd165cd74da24c3cfb677e8"
+    },
+    {
+      "path": "frontier/attention/step5.py",
+      "sha256": "8ffc77e597d3d653c5049465d33b682add1794ed0dc0cadeaa82471307d8b9a3"
+    },
+    {
+      "path": "frontier/attention/step5_inputs.py",
+      "sha256": "4c42863b0165be08efcd865868072343abbbf437dba87a0d4da94aa60a9e7d1f"
+    },
+    {
+      "path": "frontier/attention/step5_memory.py",
+      "sha256": "fee3b757a6559d7ff9e513418c07503a2fa67c5d8f30a54a7fcfd111641ac25d"
+    },
+    {
+      "path": "frontier/attention/string_coercion.py",
+      "sha256": "de32dd7291e963e9aaeb07ca00382067e3cabf8717b0db245c4273baec21e0c3"
+    },
+    {
+      "path": "frontier/attention/trace_mapping.py",
+      "sha256": "68a26292e6d5f275903614ded11fcc6301c803c199f696dd40bec9a446f17050"
+    },
+    {
+      "path": "frontier/cc_backend/__init__.py",
+      "sha256": "a27bb03f79afc46b899cefa82416eef3f9d775c9372670faf8b7d02452c1f0a7"
+    },
+    {
+      "path": "frontier/cc_backend/backends/__init__.py",
+      "sha256": "5698a42a0923e9a5ff3b89ae6f897f6bcf75401581219beb1f196dee90212c4b"
+    },
+    {
+      "path": "frontier/cc_backend/backends/aiconfigurator_cc_backend.py",
+      "sha256": "c685139fa7601a586ea67af9b4a6727dc86bfd5fad9ac0bccb0b0c316952d12d"
+    },
+    {
+      "path": "frontier/cc_backend/backends/analytical_cc_backend.py",
+      "sha256": "79ca75f7570c6ff64833e8b66aa9222b28826144093fbf0533573886eced950a"
+    },
+    {
+      "path": "frontier/cc_backend/backends/astra_sim_analytical_cc_backend.py",
+      "sha256": "a8104c3de111bcb2f9ae9bd8413835c2e1ca71918d28a291d5a5c51249609334"
+    },
+    {
+      "path": "frontier/cc_backend/backends/collective_sim_cc_backend.py",
+      "sha256": "e4a77ab21176e4e29fe65e6cdae1919a3ab2a9a659ea3d9bc49408a06a037cb5"
+    },
+    {
+      "path": "frontier/cc_backend/backends/measured_cc_backend.py",
+      "sha256": "120917c698e4468b9da87ca103329d37519c15650d038f699ee83ca395d70092"
+    },
+    {
+      "path": "frontier/cc_backend/backends/vidur_cc_backend.py",
+      "sha256": "4c9145ecd374616448056d2fd82de016b90e3a2407486ed119fd0d19ecdcca53"
+    },
+    {
+      "path": "frontier/cc_backend/base_cc_backend.py",
+      "sha256": "6589e2abbae093d4931d0ea6e5407372bf1ae4353f5d474fb15628eddf9ddfa5"
+    },
+    {
+      "path": "frontier/cc_backend/cc_backend_config.py",
+      "sha256": "27dc23b9e70da0a0fbd8d536bfe27ead1a73c0d9272645314f8be46e760ce2d1"
+    },
+    {
+      "path": "frontier/cc_backend/cc_backend_factory.py",
+      "sha256": "272c45071fd9d5eef578b538cd85470973f665bdbd511190f592ba6bfce7285f"
+    },
+    {
+      "path": "frontier/cc_backend/collective_plan.py",
+      "sha256": "3158bc296ebb607c97d4305825a3b98e1111ac847e91483f8d362599597a6e06"
+    },
+    {
+      "path": "frontier/cc_backend/collective_profile.py",
+      "sha256": "fd6860fab8dfd0553bf49bfa6f05989c2fb14f3cd12135af56d67a430ea244bc"
+    },
+    {
+      "path": "frontier/cluster_simulator.py",
+      "sha256": "911741fc48825d4d1327aa9f6d0560bca5a72226b4108e6c4ef68db9bb0f758a"
+    },
+    {
+      "path": "frontier/config/__init__.py",
+      "sha256": "d1ed1be4105d36d3a4e4149dc9d004ea5d06e5305f9c11b6fd848511cb320459"
+    },
+    {
+      "path": "frontier/config/base_fixed_config.py",
+      "sha256": "d6e74aa7ebeaa0c2458c68160704839106e92ac41b363e35f921f9f217486481"
+    },
+    {
+      "path": "frontier/config/base_poly_config.py",
+      "sha256": "644ac9531d06c91a9b4d043b04c3cef1e5d80803eb55e8baed08bde105820cd3"
+    },
+    {
+      "path": "frontier/config/cluster_config.py",
+      "sha256": "90cbdb4c4bb8d3ae230bab71488a51f924fddcd28d3b5027299ed91d0264171c"
+    },
+    {
+      "path": "frontier/config/cluster_role_config.py",
+      "sha256": "e052fac2bcf206a24df445601490070abaf8c7ed027ab754e39c8c23d3f30f53"
+    },
+    {
+      "path": "frontier/config/cluster_scheduler_config.py",
+      "sha256": "13c64ab098a6b7ad7f5b58bec1bd2a9d6143025a804884e7a35f05e49289f479"
+    },
+    {
+      "path": "frontier/config/cluster_topology_summary.py",
+      "sha256": "1550fa058eca0a026ecc775d31d491224c4f3f5193baa3151c2f7535837b0a7a"
+    },
+    {
+      "path": "frontier/config/config.py",
+      "sha256": "818f6b43129f67c02229d7447148941464a49d5935767fac49ec3c46411d20a9"
+    },
+    {
+      "path": "frontier/config/device_sku_config.py",
+      "sha256": "e15c6495f9d43ee69af0f0e6ac1f0e356403283e203e9f9be771072c23efaa53"
+    },
+    {
+      "path": "frontier/config/execution_time_predictor_config.py",
+      "sha256": "c7af7fbf676918a8fb23eb1c4651f4c1bf933159abe1ad57ef76cae15cf2dc18"
+    },
+    {
+      "path": "frontier/config/flat_dataclass.py",
+      "sha256": "24481c37deea901058b3da6612b162f6287e3ad045eb4cb721fe28c363ab9645"
+    },
+    {
+      "path": "frontier/config/global_vars.py",
+      "sha256": "f998688332abd13dc45d6939154ac10de1cbbebaef58ddd09f60aee893d7d2b6"
+    },
+    {
+      "path": "frontier/config/graph_policy.py",
+      "sha256": "dd5b9871724583e0f83aa3f57c82fc7330a9c5ae8f975037121f70d3c6a348ee"
+    },
+    {
+      "path": "frontier/config/kv_cache_transfer_config.py",
+      "sha256": "8158be786a9545f11379b1a80567d438855964cb824ec61e43526a6abe5bd813"
+    },
+    {
+      "path": "frontier/config/m2n_transfer_config.py",
+      "sha256": "b573df754d93fd836adc6e0db588e03d818f499bfeece20538e558378f487821"
+    },
+    {
+      "path": "frontier/config/metrics_config.py",
+      "sha256": "524f9c407e671816431ff98ccda5fb9da99a8d9654c2359a8a7b471dd86fc5cd"
+    },
+    {
+      "path": "frontier/config/model_config.py",
+      "sha256": "c6ffb192432373f97f1e5960a923192157024a0601e660e1175db1d22bf5d4fc"
+    },
+    {
+      "path": "frontier/config/node_sku_config.py",
+      "sha256": "e227520e1dd00e53fb243e532d77e68b642712af0865c2b413192fa3fc19f85a"
+    },
+    {
+      "path": "frontier/config/parallel_semantics.py",
+      "sha256": "3a7c93cfa976a7d5b59cf007ee12595c83ed903676c6b33c45a7e03ce9827926"
+    },
+    {
+      "path": "frontier/config/precision_type.py",
+      "sha256": "936aab1951ca2d9261ce7871a0a511e7388b669ec35e66c205d8c4036bf86dab"
+    },
+    {
+      "path": "frontier/config/quantization_manager.py",
+      "sha256": "44bbad5b04ae40d407024f39db0b6dd3dde540cd097e8c63b1c3c32f339eea83"
+    },
+    {
+      "path": "frontier/config/release_guards.py",
+      "sha256": "c50506715620e86c70401eab3482082e4d949bdbe812d092a1a781e1b762891c"
+    },
+    {
+      "path": "frontier/config/replica_config.py",
+      "sha256": "55956c4b5a97a317d801a980616442c61bd28e5222b8274392b62702bdf9fb08"
+    },
+    {
+      "path": "frontier/config/replica_scheduler_config.py",
+      "sha256": "0508f038990de63122a6222672fbf9058aca70b70c5bcf7c7fe13c88a48d29e1"
+    },
+    {
+      "path": "frontier/config/request_generator_config.py",
+      "sha256": "3420602a8b71d17ca65d3742c1060649057fcbfa25ce782662f6080b46935c20"
+    },
+    {
+      "path": "frontier/config/speculative_decoding_config.py",
+      "sha256": "c24655a5b68b63b1916050f1fe2e5d31b32ca40108051b517a793d2545e230be"
+    },
+    {
+      "path": "frontier/config/utils.py",
+      "sha256": "74aa997b5580e4559b8da374d8484deb60d828e7f3b97e61a3b1232c399b90ec"
+    },
+    {
+      "path": "frontier/entities/__init__.py",
+      "sha256": "165000e0e5c150e19760e48da45a57068686e792d118ab2c122daab89b72318c"
+    },
+    {
+      "path": "frontier/entities/base_entity.py",
+      "sha256": "c49ba989ad1c5aee228eebbab90b9cb3b5a84500ae2d5d3bf18523023c49d1cb"
+    },
+    {
+      "path": "frontier/entities/batch.py",
+      "sha256": "c31ff688785ec7228f613ef7b01fa47982e84ce0ae134eadbb9468be7adb6574"
+    },
+    {
+      "path": "frontier/entities/batch_stage.py",
+      "sha256": "4f6458a8fd63cb758572d903e59946cec8c2849091524a02bd172d1e8db60fbf"
+    },
+    {
+      "path": "frontier/entities/cluster.py",
+      "sha256": "12dfad5edb0b5d46d0e263e35e7dea008a16e45bdcf2652915c9b57ee4215da1"
+    },
+    {
+      "path": "frontier/entities/execution_time.py",
+      "sha256": "df8396e3df0e3e2b1c291744b076fda9b1faa886d38f5d9739faffb6667b5872"
+    },
+    {
+      "path": "frontier/entities/kv_cache_transfer_info.py",
+      "sha256": "641a9e76b0d0929b2878307543b32847fa3ea6cf2ad5ac72892f68d83a18a8da"
+    },
+    {
+      "path": "frontier/entities/m2n_transfer_info.py",
+      "sha256": "85c7e44ccda91d6a8e0d5dc5ceccc446e16e3bb94643bf1ddd99a9e542ca6bae"
+    },
+    {
+      "path": "frontier/entities/replica.py",
+      "sha256": "4e1ce858fbe6a404508e093ba85a8fde40981d1601323dec1ebb3e8ec5a3e4df"
+    },
+    {
+      "path": "frontier/entities/request.py",
+      "sha256": "949833b8c4a7591093889094f74fe2b279c452033f593763d1ffb337d9228bb2"
+    },
+    {
+      "path": "frontier/entities/stage_execution_time.py",
+      "sha256": "cfe90eec5135e3c78a8c5a3ada474a2ccc3097262ab0bf7b1b1a9d45aaf92ca4"
+    },
+    {
+      "path": "frontier/entities/time_components.py",
+      "sha256": "b19f7158159d034a5e9dc090811a3026815053c8eb6615a688a72f4be9d897f2"
+    },
+    {
+      "path": "frontier/errors.py",
+      "sha256": "361e0ade94a34b62aac52e5e249274f6815feacf7cc6c0830384782c85bc6406"
+    },
+    {
+      "path": "frontier/events/__init__.py",
+      "sha256": "a82d0891620e1acc3009504edaaae6980991c017f354337febecbc4f7b6b04c3"
+    },
+    {
+      "path": "frontier/events/base_event.py",
+      "sha256": "83f5b1e0a45a21558ce668ee87c1d90a382a7bdfa87e3922f40331d306665cbb"
+    },
+    {
+      "path": "frontier/events/batch_stage_arrival_event.py",
+      "sha256": "3100c1bcdf8a41618b271a4a98f648603b086b646bb7ca5709b3a9a6d0f0ffd0"
+    },
+    {
+      "path": "frontier/events/batch_stage_end_event.py",
+      "sha256": "643b8ee549db6ed7b43f7e9d8aa7232163c63234fd99233b02a5074a728e91ad"
+    },
+    {
+      "path": "frontier/events/cluster_batch_end_event.py",
+      "sha256": "f234cc031de00018385b0277493733af46e1d72b1f8810a84df2e9d90136e722"
+    },
+    {
+      "path": "frontier/events/cluster_schedule_event.py",
+      "sha256": "9aaab69e97e41f0e0b4e9db792da3923abefb5d5eff68bef5dcdf8b2f5bd7ebd"
+    },
+    {
+      "path": "frontier/events/decode_sync_collective_event.py",
+      "sha256": "ae1fc0421a752c3fad1e3f8453bd373f9960e66f58f09a6013e3e9f7d3ef3120"
+    },
+    {
+      "path": "frontier/events/decode_sync_event.py",
+      "sha256": "bb484f95fe21eeb5098ade5804f71ca484931d9cd293dac58dd85d06cc8a1219"
+    },
+    {
+      "path": "frontier/events/dense_layer_complete_event.py",
+      "sha256": "35af0034699cb58e88c07a71e3724b719f0202eb541d84045e6d2ed3f85b5ca0"
+    },
+    {
+      "path": "frontier/events/ep_alltoall_combine_collective_event.py",
+      "sha256": "18a974d07a6846f589784f47c33978f1276534659fd9be5025a856bee12aba47"
+    },
+    {
+      "path": "frontier/events/ep_alltoall_combine_ready_event.py",
+      "sha256": "735eda075231381216f8ea5c978a805583fd19058ea002bf2ac0d9b5fdcfe1a8"
+    },
+    {
+      "path": "frontier/events/ep_alltoall_dispatch_collective_event.py",
+      "sha256": "fa482cc57a962c05e353a9ffbc622ea8e25c85cc7ed103c05f38b1c7f027f83d"
+    },
+    {
+      "path": "frontier/events/ep_alltoall_dispatch_ready_event.py",
+      "sha256": "bf46457b315e42e5aff44380c35bd261ad6676c62eaeb864d43e97621f4e046a"
+    },
+    {
+      "path": "frontier/events/global_batch_end_event.py",
+      "sha256": "c006ba67996430b9133051e49c4e0704489baf72f11042414a41946a4b19e746"
+    },
+    {
+      "path": "frontier/events/global_schedule_event.py",
+      "sha256": "9a7c3e47cfbd12dd56d4c847de3d8800c8a6c0a3d5d57fe9f106cc3cc67ec367"
+    },
+    {
+      "path": "frontier/events/kv_cache_transfer_end_event.py",
+      "sha256": "4dc376cc5047e793e58d7c44c322877c9e189b4760274bf1a9db11c184f37a3f"
+    },
+    {
+      "path": "frontier/events/kv_cache_transfer_start_event.py",
+      "sha256": "6003146b3d1220d640ecc5104ac31199e5cbae8e729ce0575914c1337e3e75f4"
+    },
+    {
+      "path": "frontier/events/legacy_batch_end_event.py",
+      "sha256": "18864896370e60073f373789fcd5c1265857a2a2bb674f6ab5cc8b2a835c7116"
+    },
+    {
+      "path": "frontier/events/m2n_transfer_end_event.py",
+      "sha256": "efe0478e858e28c16ccf016b0dcec0af99d8a5c2c6960063163118f2d995f753"
+    },
+    {
+      "path": "frontier/events/m2n_transfer_start_event.py",
+      "sha256": "177abb132af77eb8e39cd2f184fdcc4cb2e2edb450287f2ca005ab2adfcdd0e7"
+    },
+    {
+      "path": "frontier/events/prefill_sync_collective_event.py",
+      "sha256": "9eebe3ef162b3d1d03981879ae4d97f10cd3fab45e77e3eba698dad98d57d4e4"
+    },
+    {
+      "path": "frontier/events/prefill_sync_event.py",
+      "sha256": "cb995f88c8b636a0321f49a25bed85a6700d727858fb1ad6bc0ec515f37ce14c"
+    },
+    {
+      "path": "frontier/events/replica_schedule_event.py",
+      "sha256": "5f903adde21db83030a299541c9578f00423938d9d6e2e7534bb9373586f2ff2"
+    },
+    {
+      "path": "frontier/events/replica_stage_schedule_event.py",
+      "sha256": "24720d265f0b1d51b7f7d90a149ecb7f10dec5ced2aa541770674103e3999f61"
+    },
+    {
+      "path": "frontier/events/request_arrival_event.py",
+      "sha256": "e33b7ec2964f6dcea673f1a32c91b38162a7a2cf76a2b08b690ce992133eb15c"
+    },
+    {
+      "path": "frontier/events/thinking_round_requeue_event.py",
+      "sha256": "21f313ac31fad41f7c9241c23ff8de734221ec7ac390829038ee3369663072b6"
+    },
+    {
+      "path": "frontier/execution_time_predictor/__init__.py",
+      "sha256": "691161e2f6af84a653e94214889cbafd9b18241d219c1f0691e286fdcb0360dd"
+    },
+    {
+      "path": "frontier/execution_time_predictor/attention_dataset_contract.py",
+      "sha256": "df488afa7ee30e96387d19a6c5f0a399bbddb410f98eb1d379325b69f6d1c3e2"
+    },
+    {
+      "path": "frontier/execution_time_predictor/attention_tp_policy.py",
+      "sha256": "9dc1adfb90205d542349ccd54f7856658c723b01ddfe3ff0b7cf9f3e1de70cb9"
+    },
+    {
+      "path": "frontier/execution_time_predictor/base_execution_time_predictor.py",
+      "sha256": "169d05724d3bf34fa241be4ef55bbeb6efb4b0c31186087cc733a1799824ec43"
+    },
+    {
+      "path": "frontier/execution_time_predictor/cache_io.py",
+      "sha256": "64aef45ee74cfd4f5d1b3919fb2fccf374c5af8ad6aecf12fcb219933af8644a"
+    },
+    {
+      "path": "frontier/execution_time_predictor/deepseek_v4.py",
+      "sha256": "c8fee588905ed496540a5d7e6491e40660bc97becad29166459860bd08fa1b91"
+    },
+    {
+      "path": "frontier/execution_time_predictor/dp_dummy_step_host_time.py",
+      "sha256": "cd7d484c7cfca600923328ee028a9e42b0f78b0c6e8b662bdfb26234b72b3c2f"
+    },
+    {
+      "path": "frontier/execution_time_predictor/execution_time_predictor_registry.py",
+      "sha256": "88d3d6ad46f3bad14604406048d929f4b869b3a78802586b749e42809a283759"
+    },
+    {
+      "path": "frontier/execution_time_predictor/gdn_predictor.py",
+      "sha256": "495e4911d21d63bff233bb3dc35ddaf1abad41510f4b244a7635bcf0da478fe5"
+    },
+    {
+      "path": "frontier/execution_time_predictor/kernel_gap.py",
+      "sha256": "d087ef350b821f4cfed671152e43438f0c2a16a5207680ab0d50441995af006e"
+    },
+    {
+      "path": "frontier/execution_time_predictor/kv_block_zeroing_host_time.py",
+      "sha256": "26e070be745623fce2a78341d6ef0401031190f4e740d3b01da7458bae06c1c0"
+    },
+    {
+      "path": "frontier/execution_time_predictor/layer_contract_resolution.py",
+      "sha256": "d28e1f88e35fc3b1da3347ac1385dc2f697ebaa9c77a8a5adf46cfbd3cddeeec"
+    },
+    {
+      "path": "frontier/execution_time_predictor/linear_regression_execution_time_predictor.py",
+      "sha256": "aad7db0fb4fd4cf044771258b452b698cd3f66cf30a3f89d76752f64f5eed198"
+    },
+    {
+      "path": "frontier/execution_time_predictor/measurement_input_paths.py",
+      "sha256": "a0e981fcff63cd007188ac5425fc79001fac431694f00ebb956110e87cd96c57"
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_dataset_training.py",
+      "sha256": "3fa21c1f41b7029c184915b98943dd2059fa81282c6ec60759801c673a49358d"
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_mtp_replay.py",
+      "sha256": "833b5856a7690405b9d22fbd5c4ad69f6435c28728312e08c60214ce3c7ab9a8"
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_operator_curves.py",
+      "sha256": "a3cc8be6fcf5488da3aa8898a5b61bca9941153fade41e9d006812bdadca4033"
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_operator_times.py",
+      "sha256": "af8c5d6c4e16b1f87c5c07a60ec2624408db2b549a5eadf806fbb0db5114db09"
+    },
+    {
+      "path": "frontier/execution_time_predictor/moe_routing_workload.py",
+      "sha256": "bce464637245ed9097b82098e7feff553a1a8f77fe700d1c55e08559197097c6"
+    },
+    {
+      "path": "frontier/execution_time_predictor/prediction_family_trainers.py",
+      "sha256": "145d3f8699180b0ce9b6490a61fee35e435bd6b846122e46c910f47b75abf0e7"
+    },
+    {
+      "path": "frontier/execution_time_predictor/prediction_model_identity.py",
+      "sha256": "b1e9a50949b803902c84e83f179a251aabadd3c8fab488f09b5058fa757551f1"
+    },
+    {
+      "path": "frontier/execution_time_predictor/prediction_model_registry.py",
+      "sha256": "f1eaedb9a1d27c7f9d7505a6961f8000ff195248d0ac73305d083ea51cd4ddb0"
+    },
+    {
+      "path": "frontier/execution_time_predictor/profiling_dataframe_loaders.py",
+      "sha256": "5554c39e3c36ede165c2c3b18493ac6b92e8027ec80e4673a3267df338af8488"
+    },
+    {
+      "path": "frontier/execution_time_predictor/profiling_metadata.py",
+      "sha256": "196f90c03e38ef21efb043b6197e7b5b089dceda1725fe92a722bc437d2e023f"
+    },
+    {
+      "path": "frontier/execution_time_predictor/random_forrest_execution_time_predictor.py",
+      "sha256": "2110c0d097d80412c7cb270c1f7bc592ac15da84f7f86bbc2d9ba99eae6777d6"
+    },
+    {
+      "path": "frontier/execution_time_predictor/shared_prediction_model_manager.py",
+      "sha256": "f6e56ca3b09d41560f755a4a910a997f35e938c89a37a5f564bb5a222e9b8f67"
+    },
+    {
+      "path": "frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py",
+      "sha256": "e640d8a56aedc89cbbad70744930d9880dcd502b5a9acc10c61bdf1d990e0941"
+    },
+    {
+      "path": "frontier/execution_time_predictor/sklearn_execution_time_predictor.py",
+      "sha256": "c4ccb9bcb1d721c9c146e8015af9a40b4656478637c802e94337c80381d36d7d"
+    },
+    {
+      "path": "frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py",
+      "sha256": "53f76f3e0833a07f7dc6e861f6249a9eeb5d47a175ddc3f4697d593f75b93329"
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5.py",
+      "sha256": "f2cd3b271a7f8867fad585f1a5bbbaf51f1162c2f4ed6deff92cc9da14259d4b"
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_cost.py",
+      "sha256": "98b0d25067c077d6954d864d93fe774c2590e00e0316c3e7770c78a1aa9ea4af"
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_curves.py",
+      "sha256": "ddf007a9764cf6d6cfc86f4303a72aaa806ffca6bfcfa167bbea3b69d4e7460d"
+    },
+    {
+      "path": "frontier/execution_time_predictor/step5_moe_pricing.py",
+      "sha256": "24227a5794e49205447fb77a0747e3bb510652e37dde42807ef663d2a1733aac"
+    },
+    {
+      "path": "frontier/kv_cache/__init__.py",
+      "sha256": "c9c782220edcf97260436ef32a95edfca1c147ae67ac266bb33e8b8835bd963c"
+    },
+    {
+      "path": "frontier/kv_cache/base_kv_cache_manager.py",
+      "sha256": "1f4a7f27ee549cdc0e6530962143736b391bffa7e1bb8d78338c2cf66899f8b9"
+    },
+    {
+      "path": "frontier/kv_cache/kv_cache_block.py",
+      "sha256": "8ea97cf2ef3ed27f5d8952f01f40e685c11641226cb0f2af05ac2ac318b52ac1"
+    },
+    {
+      "path": "frontier/kv_cache/kv_cache_block_pool.py",
+      "sha256": "384d0bd9a154f9ba4456d5538f2dda0864a9220ff071c3db70263afc24605718"
+    },
+    {
+      "path": "frontier/kv_cache/kv_cache_block_queue.py",
+      "sha256": "a6d0152bfdf91b1ded5a6a045c15630ccd7029fa739cd907381c2531c2cf46c6"
+    },
+    {
+      "path": "frontier/kv_cache/replica_kv_cache_manager.py",
+      "sha256": "1757e91875ab313cbab2a9a9d6a0527543a328b6bf9794cdd5279a13ecb3f582"
+    },
+    {
+      "path": "frontier/kv_cache_transfer/__init__.py",
+      "sha256": "f7ca8c59a27713c80641729ee3960265a6dadcff10445f6f775b2ec32345d784"
+    },
+    {
+      "path": "frontier/kv_cache_transfer/analytical_kv_cache_transfer_predictor.py",
+      "sha256": "d4eece805f1aebb4a1e980dd8bb08d531854d40ab04643f623da18c97c5ef9a5"
+    },
+    {
+      "path": "frontier/kv_cache_transfer/base_kv_cache_transfer_predictor.py",
+      "sha256": "48d730ef87f61985980faa3f47701096477a94ffa8799e27f091a23968cf0d06"
+    },
+    {
+      "path": "frontier/kv_cache_transfer/kv_cache_transfer_predictor_registry.py",
+      "sha256": "d4e716220d475c018fd7fb2aa1134ab7c6a6126ffd4c82f1517363ef7ec43945"
+    },
+    {
+      "path": "frontier/kv_cache_transfer/nixl_read_cost.py",
+      "sha256": "48322ff7dda32f370ac0a666521da4d4e3afd86bb9a21070c7aefb283e282567"
+    },
+    {
+      "path": "frontier/logger.py",
+      "sha256": "32ce5693a240e3c19f1852694d2462f3fc48d186852a77f536cca23a84766fc9"
+    },
+    {
+      "path": "frontier/m2n_transfer/__init__.py",
+      "sha256": "796b93a63208aa824965f2fd296626ea35a89051ebcc6c82e51bf7a39d8d1405"
+    },
+    {
+      "path": "frontier/m2n_transfer/analytical_m2n_transfer_predictor.py",
+      "sha256": "729114ca10a50fca424add01d20456f550f54fd14cd9df3d982ddc55b16d8e81"
+    },
+    {
+      "path": "frontier/m2n_transfer/base_m2n_transfer_predictor.py",
+      "sha256": "cc515648eb4daa6afd70fe124cf51ed2ee25562bc27f5c959e488ccdea9b98ab"
+    },
+    {
+      "path": "frontier/m2n_transfer/m2n_transfer_predictor_registry.py",
+      "sha256": "eff896aaf653722552cca87b1db2863c56ca92353071da763d994819931eebdc"
+    },
+    {
+      "path": "frontier/main.py",
+      "sha256": "619374ce00eeb65ad05e2b4c38243eaed9596bdcde09fd0dd7aeabf3a265b2b0"
+    },
+    {
+      "path": "frontier/metrics/__init__.py",
+      "sha256": "3dd08af6bd8bf31a887f8dbed2f0729992fd55f35108d6709231c1e1220a3a25"
+    },
+    {
+      "path": "frontier/metrics/capability_context.py",
+      "sha256": "1f47ba7888b802a47d688ca7613f834a8ed02a617b6924abc78de59acfe997d9"
+    },
+    {
+      "path": "frontier/metrics/cdf_sketch.py",
+      "sha256": "386b5eab39623d610341a333cba68756d5fae6c17a3824efdaded3c740133e3c"
+    },
+    {
+      "path": "frontier/metrics/constants.py",
+      "sha256": "a75eedb3fd4e052728b91497fcf9ec5360a2cbe4e99b8854e9f93d3d205e84fa"
+    },
+    {
+      "path": "frontier/metrics/data_series.py",
+      "sha256": "31ef02d64684de21f3e1025d57dcc001b55a01193eb5efbcd5793a931fb2a580"
+    },
+    {
+      "path": "frontier/metrics/ep_wave_metrics.py",
+      "sha256": "d438286b0611e0c23c8fd9037c29d4fac6286edcdcb820f2ec2f843bb8396e1e"
+    },
+    {
+      "path": "frontier/metrics/metrics_store.py",
+      "sha256": "265bfac624d1119957e032ecba0068c682b58cb9d5b987cddc3b2bf53905de42"
+    },
+    {
+      "path": "frontier/metrics/op_trace_utils.py",
+      "sha256": "fb89d1c3406df2fe55372e2f3055b9abcbd484d7566fa11a3410d76af4e5aec5"
+    },
+    {
+      "path": "frontier/metrics/series_average_meter.py",
+      "sha256": "93f7e88b16ec1d7b8d4b3686087e5a7da261756d2c615a341c0b896e80e5adc6"
+    },
+    {
+      "path": "frontier/metrics/trace_store.py",
+      "sha256": "07d7cbbb081829f558b6a4c101201baf112e5387e2045ee244436853fb463a0d"
+    },
+    {
+      "path": "frontier/metrics/wandb_utils.py",
+      "sha256": "28d6239a254c568b27ec5f9e017814c0ea0efe5e4e78ba27d21fcaefa9ecb333"
+    },
+    {
+      "path": "frontier/model_architectures.py",
+      "sha256": "d2639fa51c48549b83a37b1b66a57fb1e1ad5982978c9bfe6c2918a78657a04a"
+    },
+    {
+      "path": "frontier/moe_ep_workload.py",
+      "sha256": "88d6c320b8bdf79f4b7c6146eb2de24419275d5c6823b487e646b3602e01e456"
+    },
+    {
+      "path": "frontier/moe_gating_runtime.py",
+      "sha256": "8269f38fc8895bb63b1eb4309b189976177ebf1e443f4905856ed70d19a8ce1a"
+    },
+    {
+      "path": "frontier/moe_load_imbalance.py",
+      "sha256": "87a6e218bd6e51eb73d3f51e830ffe0943bd23f7a9339a98d93bd3c8ead17958"
+    },
+    {
+      "path": "frontier/moe_routing_policy.py",
+      "sha256": "4c709c5c815cfa76f4a5b740a643deb19edaba88450938123a0de85dc5164048"
+    },
+    {
+      "path": "frontier/moe_routing_runtime.py",
+      "sha256": "085f42b5df5a0cdff36363dea938bcc1daf12fa2df1865a08da71089f6aad230"
+    },
+    {
+      "path": "frontier/operators/__init__.py",
+      "sha256": "1814a6e2694795b1677bb8c5c25714389d0c6fc6078e648804e4d8e6c5d7e386"
+    },
+    {
+      "path": "frontier/operators/binding.py",
+      "sha256": "de479c9cc7a54cf321ffd2dc6e93efdd08384982a56acbf2f48f4866f9f3382e"
+    },
+    {
+      "path": "frontier/operators/families.py",
+      "sha256": "0282fb044e6c1672094571328c7eb750f98eb5138a73839d43f8198c59e312c6"
+    },
+    {
+      "path": "frontier/operators/registry.py",
+      "sha256": "0e24cf1f47688c0da30c0d15f55b2d894cb6250f2b5f021a13ee79aac2ce9373"
+    },
+    {
+      "path": "frontier/operators/spec.py",
+      "sha256": "5eda0432ea0e2ee5560c747b903760271217e586e41be1d44f3db3fc02c68d0f"
+    },
+    {
+      "path": "frontier/operators/typed_contracts.py",
+      "sha256": "43b54a5cf89638bf5e07e8bd224c3afc90d242e774848d0c10a658fe0d2f1a75"
+    },
+    {
+      "path": "frontier/profiling/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "frontier/profiling/attention/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "frontier/profiling/attention/attention_input.py",
+      "sha256": "9555d310c5e89e3d5c061d755d7924fda19d3d2aef7ad37aafba326ea0d45dff"
+    },
+    {
+      "path": "frontier/profiling/attention/attention_wrapper.py",
+      "sha256": "0775aa291d9699e9dc6cc60da8d7c8031232345c0ac4b2f1e50074807575bb8b"
+    },
+    {
+      "path": "frontier/profiling/attention/backends/__init__.py",
+      "sha256": "6671d32531fb0518277c653e234deb55af6baa89480a8684c7c4a24f171383f6"
+    },
+    {
+      "path": "frontier/profiling/attention/backends/base_attention_wrapper.py",
+      "sha256": "fc45eaa0c9a4a77a86bdd1f9ca124d92246f94981d0f303146f67615f78d57a7"
+    },
+    {
+      "path": "frontier/profiling/attention/backends/flashinfer_attention_wrapper.py",
+      "sha256": "7f6abcaf7aae4d727f372290082f78e2863a406b76ad0cdcf1f83561855a7dc9"
+    },
+    {
+      "path": "frontier/profiling/attention/backends/no_op_attention_wrapper.py",
+      "sha256": "7339a376887da39a6c4743cd02644ef10ff29af30c037068bc8c652ad08585ec"
+    },
+    {
+      "path": "frontier/profiling/attention/backends/vllm_rocm_attention_wrapper.py",
+      "sha256": "cf027d55cc07b6551fec1196738d36548d87ba723852f1375683918bc4956c20"
+    },
+    {
+      "path": "frontier/profiling/attention/dsa_kernel_trace.py",
+      "sha256": "e4c574a9aaa1002737e377ec70a91efbd277a9cf71e2cd2a0a2879da25862aaa"
+    },
+    {
+      "path": "frontier/profiling/attention/dsa_main.py",
+      "sha256": "5fa935b1e5f38d31e42c74bce515b522b5544520a66eb28641f8b956d8f43ec1"
+    },
+    {
+      "path": "frontier/profiling/attention/dsa_plan.py",
+      "sha256": "8afbe1251d7e8725a4f34002ac118a18a5c48f97a028d395ca36bab1d1d4e5f3"
+    },
+    {
+      "path": "frontier/profiling/attention/dsa_rows.py",
+      "sha256": "93fd07318a011830b3de1f6d36e53c29ad59bb2b68b59a0fadcda480b0c77213"
+    },
+    {
+      "path": "frontier/profiling/attention/dsa_vllm_runner.py",
+      "sha256": "4b8d2054ea15b3e6e5b6bc0054159b7b7b91f145bb89179874d4a6db5da8fe28"
+    },
+    {
+      "path": "frontier/profiling/attention/main.py",
+      "sha256": "35d714ad079574416ca3621f2eb8af4656a7df0af688a7373c7e1b98e208918d"
+    },
+    {
+      "path": "frontier/profiling/attention/metadata_utils.py",
+      "sha256": "3b8778164fb7806b86501f062735a298c5d537bb868291f76de612bee238510e"
+    },
+    {
+      "path": "frontier/profiling/attention/mixed_attention_input.py",
+      "sha256": "8ae5bdeb15f51c7a397b8f0c318c5fda9ac4de5c9fd98ecd5e6f4798a1e43503"
+    },
+    {
+      "path": "frontier/profiling/attention/sequence_metadata.py",
+      "sha256": "573b7f8766734b23ac7afe79d46647746b90fd4df63e265c0c60fb12efc2012a"
+    },
+    {
+      "path": "frontier/profiling/attention/sequence_proxy.py",
+      "sha256": "0bfe9dedb21d46f2aada414a43ecacbaf316d6989ef6f4a00d122bb462dfdc2c"
+    },
+    {
+      "path": "frontier/profiling/attention/true_mixed_batch_input.py",
+      "sha256": "14e90fdf265c4d6c311fb2c534daf0a73ad1859232b1d0526f1322acc0b643c4"
+    },
+    {
+      "path": "frontier/profiling/attention/vllm_mla_profile_importer.py",
+      "sha256": "d21f9a46a004e7bd3c0eaa50811db4c7c3cec7f1636934267f4e5d7eb6a9bf75"
+    },
+    {
+      "path": "frontier/profiling/collectives/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "frontier/profiling/collectives/benchmark_runner.py",
+      "sha256": "1b67734715e1897db76a420b72c6c552bcec90110e20760a2ff8ca97a3350244"
+    },
+    {
+      "path": "frontier/profiling/collectives/collectives_impl.py",
+      "sha256": "9e95bcdcd3c6514d3a14e41b9ef7c30f68e63cd792bde374033d8d2386f021de"
+    },
+    {
+      "path": "frontier/profiling/collectives/collectives_input.py",
+      "sha256": "10cf4278cd0f36af3d8cdbb04649d7539a90e379302ca6841bbea080dceeca4d"
+    },
+    {
+      "path": "frontier/profiling/collectives/collectives_wrapper.py",
+      "sha256": "c6bf2ab1433dca9ef9295c91bfb6d12ce2c0f49e1a6ae81c919d09123b871888"
+    },
+    {
+      "path": "frontier/profiling/collectives/ep_kv_read_overlap_benchmark.py",
+      "sha256": "220df4b2c9e9f7411e81972edaa0895f34db0d6a65e0371bb2d8176c95674d76"
+    },
+    {
+      "path": "frontier/profiling/collectives/main.py",
+      "sha256": "682a0d59a5b1d2c802014aa74d679c00d76b803180f13d338754c211d6eb835a"
+    },
+    {
+      "path": "frontier/profiling/collectives/nixl_kv_read_benchmark.py",
+      "sha256": "1cc8b23b60d5b6c9998631a6e355f7dd3d96a7a6d41e3aa17e80797292196ddd"
+    },
+    {
+      "path": "frontier/profiling/collectives/step5_dispatch_probe.py",
+      "sha256": "bd8b79715df756148c347d62c24ee66d105aded20ec75573d10d342ff2ff963e"
+    },
+    {
+      "path": "frontier/profiling/collectives/vllm_collective_benchmark.py",
+      "sha256": "b1113af24dda9cbd51ebeea64de0696955d5d81c9f6657482423ba4eeafc80cb"
+    },
+    {
+      "path": "frontier/profiling/collectives/vllm_forward_collectives.py",
+      "sha256": "f5ae152918b8da6530fe21bb12cf239593ff3704f9c068861023ef24c308fa56"
+    },
+    {
+      "path": "frontier/profiling/common/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "frontier/profiling/common/accelerator.py",
+      "sha256": "17411fbd99c0902ae505fba068f837d2786aa3d80bb5426738d2b1192bc87983"
+    },
+    {
+      "path": "frontier/profiling/common/constants.py",
+      "sha256": "6fe1e8159ed9f21128977fda7d1200d7324376eae271e7597ec11883581ddba1"
+    },
+    {
+      "path": "frontier/profiling/common/cuda_timer.py",
+      "sha256": "b3ed8b7f067f3bd0fbbf1c52d309bcd64b009d94a0ccde07c71bc29a5dfcf8bd"
+    },
+    {
+      "path": "frontier/profiling/common/device_timer.py",
+      "sha256": "f7db0ad52a62f9ff0c34b8cce0a09a6387aa70686fddfbdbe29576b23cce659e"
+    },
+    {
+      "path": "frontier/profiling/common/l2_cache.py",
+      "sha256": "9d79f208df50bcab61c3c9b07532773f173ad997bd14f896ecc343e8d6e97d7f"
+    },
+    {
+      "path": "frontier/profiling/common/layers/__init__.py",
+      "sha256": "c83d0b9bb599c68032fdd995e6fe5e4e13c8d002e9e7b1df1696cc3455098089"
+    },
+    {
+      "path": "frontier/profiling/common/layers/activation.py",
+      "sha256": "42a48134c9c2b77e3a180539a884064d68bde1d42e49eeaf507097e723e9d83c"
+    },
+    {
+      "path": "frontier/profiling/common/layers/layernorm.py",
+      "sha256": "4c45cd31570fb68b3aee37a4110b7683d57805b5e473060ccd292381079f7ec9"
+    },
+    {
+      "path": "frontier/profiling/common/layers/rotary_embedding.py",
+      "sha256": "93aae6d0047ef8648c585fd6a8c7c68518546079701333248775ef9723c14b1e"
+    },
+    {
+      "path": "frontier/profiling/common/model_config.py",
+      "sha256": "5a6dfdcf2d026ef771408f6fa2b92b4dc8c09c3708e499770d0f811679ff6484"
+    },
+    {
+      "path": "frontier/profiling/common/parallel_config.py",
+      "sha256": "f40148702d1b3ed5ca88af5d19729bd3581099ab862ea8711d8d1fd544d3eeab"
+    },
+    {
+      "path": "frontier/profiling/common/parallel_utils/__init__.py",
+      "sha256": "81fa4f3793f688f7b84e9fddee86a472121258646e6dd27fb8d88fd8d2efcbe1"
+    },
+    {
+      "path": "frontier/profiling/common/parallel_utils/fp8_block_linear.py",
+      "sha256": "af24ac89f00182413336c8a89308d540d427bc74579ea950ac22d5182051517f"
+    },
+    {
+      "path": "frontier/profiling/common/parallel_utils/parallel_state.py",
+      "sha256": "62f60052219c75fa7e54da8024953a788d0f67b488e0b0f535397284fd725250"
+    },
+    {
+      "path": "frontier/profiling/common/parallel_utils/tensor_parallel_layers.py",
+      "sha256": "bd6b5df7eba4c97a6739e4ea41af8f637d1ded46bc4ff391767c8c05dffa70c4"
+    },
+    {
+      "path": "frontier/profiling/common/parallel_utils/tensor_parallel_mappings.py",
+      "sha256": "3c235548228a57f790fc617330fae48b37bf825b21e38147d3d7c3023e102be4"
+    },
+    {
+      "path": "frontier/profiling/common/parallel_utils/tensor_parallel_utils.py",
+      "sha256": "8658d59a6e9ac3644123ae4d5a62f134875bc2762cd5a1085da8d0d621a12d3f"
+    },
+    {
+      "path": "frontier/profiling/common/runtime_identity.py",
+      "sha256": "18c35a92c4e95ada76a04991a24ae30d92ed562637b9772f77929b6da006e00f"
+    },
+    {
+      "path": "frontier/profiling/common/step5_job.py",
+      "sha256": "265fd295e804b8fa64059233dbdb0b292d6e915763d98ebe4518df25f814cd6a"
+    },
+    {
+      "path": "frontier/profiling/common/timer_stats_store.py",
+      "sha256": "16da3caf23dac6a4035aa174f26deb98f53110fc1c93ab24bbaac989eef5886f"
+    },
+    {
+      "path": "frontier/profiling/common/typed_contracts.py",
+      "sha256": "6b6c87d48d4d1f0e0acc9e33131a4febc9182bd1e50ffe91544487c7e70f84d0"
+    },
+    {
+      "path": "frontier/profiling/common/utils.py",
+      "sha256": "bdf33924a266b268d970d5ad63753631eb41a222a2b6213fdd14fbea7e2cd941"
+    },
+    {
+      "path": "frontier/profiling/common/vllm_compat.py",
+      "sha256": "e7a6cb257a4a154d71cfb1bf8a3349b912bb885d8b3dca6bbd58fa49c0868b96"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/__init__.py",
+      "sha256": "b628ef06049528b66697daed450aac883fa3a7c092fa69a6393d6eab2f866602"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/analytical.py",
+      "sha256": "5834b10b4df4738f58e9509f055e4d1b96ca832be7d4fc57de133934be74cf04"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/backends/__init__.py",
+      "sha256": "ac80629f5ee67cb7a475510eff480934a50fe1f53d84ce40384877db219a855c"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/backends/base_backend.py",
+      "sha256": "745f43ef5ec8dd476d033459780e4c5c4996520ecbfbeb4433bb105c7f4624e1"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/backends/factory.py",
+      "sha256": "94641218bf590d05d263f301facaf0786640270105b47bb299b9e63386d6c9da"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/backends/sarathi_backend.py",
+      "sha256": "b392e2c1f96c988ee210449f953c32e99e2f3520dcb46191bed78b925e33c43b"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/backends/vllm_backend.py",
+      "sha256": "950d638de518b4028ca5b12c4f10ce7c20f7a26cd6190b9477942bf0df7d8d3b"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/backends/vllm_mapping.py",
+      "sha256": "57c98b1388a023047706547510b5c4d5ff2c1ff18cadc7955417604fdcfc37a7"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/benchmark_runner.py",
+      "sha256": "1e7e2dc70d56dff21b26e853cd4b69153259c84d9598b4b4be77fdb594c2ae08"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/main.py",
+      "sha256": "8877ac2cd11204a67a7e753911ca35229f1dd756c4a85d070a5a0d295d1a410d"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/planning.py",
+      "sha256": "c28d85e18d9a9c87a181eb29d617e7b64a60fe8258ce30632918e9e02587f57d"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/schema.py",
+      "sha256": "a1cf59c5d9c3248fdddeecc8b02bd26badb9986597aec156d59ba050c0ed2f28"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/validation.py",
+      "sha256": "951936702b8e18be7e13282833f3a6f007fb06e8709cd4fcb5d9c697d7e46bde"
+    },
+    {
+      "path": "frontier/profiling/cpu_overhead/vllm_cpu_probe.py",
+      "sha256": "264813b9ba8c0bf85abf86af2b501d2a82a64f67bc8a0bbddae71df4299511e5"
+    },
+    {
+      "path": "frontier/profiling/experimental/__init__.py",
+      "sha256": "651cfdf4f71336dcae04b6f3bfc893239bc06b171afce2b509d8d9a85c3bddac"
+    },
+    {
+      "path": "frontier/profiling/experimental/sglang/__init__.py",
+      "sha256": "c23246e0f8a2e42912794c72ab916850a8dd2edb97fa23a73ecb5bd97daf50c2"
+    },
+    {
+      "path": "frontier/profiling/experimental/sglang/attention.py",
+      "sha256": "5977fa386813eb53bfaaba7137e8d0a4c604634dfb5754d68c60ba039969835a"
+    },
+    {
+      "path": "frontier/profiling/experimental/sglang/dense.py",
+      "sha256": "a8578f2ae3dd163d95bfd0540d482cb0426f2175c75bf64aefcc8ba185701ad3"
+    },
+    {
+      "path": "frontier/profiling/experimental/sglang/gdn.py",
+      "sha256": "c5040281b130e87718e96df6b25ecd487d45fda76605314c3ae7f9fa85c56995"
+    },
+    {
+      "path": "frontier/profiling/experimental/sglang/gdn_trace.py",
+      "sha256": "b81aefbc0898760d8b11458aacb4baabd7cfe675ad48be46397b43d6f1524bf4"
+    },
+    {
+      "path": "frontier/profiling/experimental/sglang/graph_replay.py",
+      "sha256": "cb51ae607931956dd73024a48f3f44eb35781adedc102225a16528c2192f1f99"
+    },
+    {
+      "path": "frontier/profiling/experimental/sglang/moe.py",
+      "sha256": "9227e48a91a07ef1a09e9836b4a4aa4aabc06f581b15ce2ef081f38abf28a95b"
+    },
+    {
+      "path": "frontier/profiling/experimental/sglang/routed_moe_replay.py",
+      "sha256": "f82cb46c94a77e6998380a778978353d2a42ea9e8a85a4e901d051222c63820e"
+    },
+    {
+      "path": "frontier/profiling/gdn/__init__.py",
+      "sha256": "f0cdd342a72576c9cd64ee128b39da9d8e7bcaeb49433923ea6ae20047bc5bfe"
+    },
+    {
+      "path": "frontier/profiling/gdn/inputs.py",
+      "sha256": "f02ee4ea435791ed9f0a3e5dc41045c1996ba1e45f70a3a1a58357b9af3b9818"
+    },
+    {
+      "path": "frontier/profiling/gdn/main.py",
+      "sha256": "c3fd51edea96e93f6ab428213c7b1a3f32f0257e2159665204c0f74c3924d139"
+    },
+    {
+      "path": "frontier/profiling/gdn/vllm_wrapper.py",
+      "sha256": "20ad68ed7ba35b969d50db29e650bf5086fe0b3604b48dc9f23a7692da95c020"
+    },
+    {
+      "path": "frontier/profiling/kernel_gap/__init__.py",
+      "sha256": "0573132d473afd943f2794c7def7b8061c5e7653940ff85b0a69aeaa4f08ceba"
+    },
+    {
+      "path": "frontier/profiling/kernel_gap/main.py",
+      "sha256": "5ad134d64c831c3a0c663172960567a31a9b4e8ca7a9ed9f69c2e74a036f7d6b"
+    },
+    {
+      "path": "frontier/profiling/kernel_gap/schema.py",
+      "sha256": "8bad6e8affa0baf907877bf7d1865f18bb61c373be259903e5a2be75d3bb6ea4"
+    },
+    {
+      "path": "frontier/profiling/linear_op/__init__.py",
+      "sha256": "2a9ef3bca34b89efe3814306f7b251792cc5834b60ade722f13534885102335c"
+    },
+    {
+      "path": "frontier/profiling/linear_op/linear_op_impl.py",
+      "sha256": "9778b2cb8facc46082406880ce095688c103da4548f3bfeb3fb3299721e8881b"
+    },
+    {
+      "path": "frontier/profiling/linear_op/linear_op_wrapper.py",
+      "sha256": "82a077d3f85f9aecfa02d2775b41e36194b05b55e5eea1c128466daf3c77d25c"
+    },
+    {
+      "path": "frontier/profiling/linear_op/main.py",
+      "sha256": "0cb6b3c308593dec3a813fe1f2558daac71d6e321eae5d9a6d16d951b8bf21c8"
+    },
+    {
+      "path": "frontier/profiling/linear_op/mla_attention.py",
+      "sha256": "5082a6a9c3dbfd7270e08eb5226ef07771a52e58efde023b4f2be58665bfb85c"
+    },
+    {
+      "path": "frontier/profiling/linear_op/profiling_plan.py",
+      "sha256": "1a0942082655cdf51c5ad5da9d2cf53555a46ac73a3ce0f01e030a878874ca80"
+    },
+    {
+      "path": "frontier/profiling/linear_op/ray_setup_hook.py",
+      "sha256": "3c5d50244cc3d70ff9745eb24d045be24262e0ae32f2d928ddf77706dd324c69"
+    },
+    {
+      "path": "frontier/profiling/linear_op/step5_job.py",
+      "sha256": "43a92a3e9b3082a9ba8838207b4bd40e0fe8fbea3cfc03f6667b26f77097160e"
+    },
+    {
+      "path": "frontier/profiling/migrate_csv_metadata.py",
+      "sha256": "487ab6f805126e5a0c999e9bdbc42ce1e0b906ae39ee8103719a003077ab72e5"
+    },
+    {
+      "path": "frontier/profiling/moe/__init__.py",
+      "sha256": "8ca7ed74f98ee9989f1161f50812f8264e4ab38d12292375052832f45c37b9cb"
+    },
+    {
+      "path": "frontier/profiling/moe/fp8_block_experts.py",
+      "sha256": "dad933115a43ac8dc17270192d35ebcc5120721565e5bffcb56c18d51c624db2"
+    },
+    {
+      "path": "frontier/profiling/moe/inputs.py",
+      "sha256": "9fce08739ba82d0322cfb11d9fad6f0cdfa0f9378a3a5140a6d2a51d79a53bf1"
+    },
+    {
+      "path": "frontier/profiling/moe/load_distribution.py",
+      "sha256": "e3f9d844621606dd533d43d36d901af13741b12e394362519c46dde02b3850e7"
+    },
+    {
+      "path": "frontier/profiling/moe/main.py",
+      "sha256": "9d89e519ebb6bfec340f926a3597e2e9b417a96154a453a860764dc54e04dcaa"
+    },
+    {
+      "path": "frontier/profiling/moe/moe_impl.py",
+      "sha256": "a6e7559ff07cfedfd9f32b4424a9573596eeeb6746853b48801323f4120eb7af"
+    },
+    {
+      "path": "frontier/profiling/moe/moe_input.py",
+      "sha256": "bc219d11ab8d618f82a798079dcfbc1b584625ec28b64adceaa034e65968b316"
+    },
+    {
+      "path": "frontier/profiling/moe/moe_vllm_kernel.py",
+      "sha256": "3e74b06848de23eea83ef894d0e0d8152061e75a0067cd52691185976330814c"
+    },
+    {
+      "path": "frontier/profiling/moe/moe_wrapper.py",
+      "sha256": "73617eb68f610df09fd6017194676e0f5c0ebb626770973ff5a1b57b34a98893"
+    },
+    {
+      "path": "frontier/profiling/moe/routed_layer_groups.py",
+      "sha256": "aa67ee46baa0ba7d76fb11d61a55b1c9762d70e08ecaf96dd57e9b10221f1dff"
+    },
+    {
+      "path": "frontier/profiling/non_kv_cache_overhead/__init__.py",
+      "sha256": "f5a61d7bda16584a2ef9b66fdd2f57b090a1e70a3f4ee42ba3c8077fab310029"
+    },
+    {
+      "path": "frontier/profiling/non_kv_cache_overhead/gpu_idle_guard.py",
+      "sha256": "0b94099960b4b80199e6e2a618bd285afaf8bae61e4ab8400ca5a94b578629d9"
+    },
+    {
+      "path": "frontier/profiling/non_kv_cache_overhead/memory_accounting.py",
+      "sha256": "3dd28b56875c6be0f5293819284f8e20dbc967633857b1b6c6bedfcf2b146d56"
+    },
+    {
+      "path": "frontier/profiling/non_kv_cache_overhead/nccl_buffer_estimator.py",
+      "sha256": "f6938f27d84fe8415e6221bc141c78534094f793f0c3dd1d505a22cc99c86abb"
+    },
+    {
+      "path": "frontier/profiling/non_kv_cache_overhead/runner.py",
+      "sha256": "480e2536afd181a76e8464286720ee73a86cac5eec0b9c8a38e205598b227719"
+    },
+    {
+      "path": "frontier/profiling/non_kv_cache_overhead/runtime_estimator.py",
+      "sha256": "18075653605060b28437cf1eb4d9e5696186c81e13a47d5da4c733bf5b006083"
+    },
+    {
+      "path": "frontier/profiling/non_kv_cache_overhead/types.py",
+      "sha256": "9e62e112eff1a09184d7eb8dc4b9ef95df36a58876c8f14ff6627d69265698e3"
+    },
+    {
+      "path": "frontier/profiling/other_overhead/__init__.py",
+      "sha256": "efab16f61491332248ff4c949a783cdb663e6cc04991198d7617b4d9cce6bcce"
+    },
+    {
+      "path": "frontier/profiling/other_overhead/backends/__init__.py",
+      "sha256": "20f240e665f42692f63056f0f8ebe6216db8770eb77536e4e8a4e2ca309d8f76"
+    },
+    {
+      "path": "frontier/profiling/other_overhead/backends/vllm_pp_stage_boundary_mapping.py",
+      "sha256": "bd0a7bfe37873b1822bf5529d723bab1976f89ea04d915bb08354d4130d6f6da"
+    },
+    {
+      "path": "frontier/profiling/other_overhead/materialize.py",
+      "sha256": "b35c7c7374e323f93876582367be63a4dbc04d854ad91daff7bfbc98aa5b962c"
+    },
+    {
+      "path": "frontier/profiling/other_overhead/schema.py",
+      "sha256": "92067dd83f1753c4dee226a12d4daa7f595941ac3ff399b8a91a8b9fb73dfdb5"
+    },
+    {
+      "path": "frontier/profiling/other_overhead/validation.py",
+      "sha256": "1abf20b3bc773a94c0335f8498916e73a62fc3b819e18bbc8cd3cb51a0f61c0a"
+    },
+    {
+      "path": "frontier/profiling/step5/__init__.py",
+      "sha256": "ee8b9f0a0cecf5df563b800d2dee281390c6ba20cd28e20289ef61051667bbcd"
+    },
+    {
+      "path": "frontier/profiling/step5/device_activity.py",
+      "sha256": "93270ff13b3e940181c5d0ac6281913c0768c76aac19f87d1e3daaab8270ff19"
+    },
+    {
+      "path": "frontier/profiling/step5/inputs.py",
+      "sha256": "58e7a6b7bd703932b65c8b30ce43e9a6e4954390f30fbc71fbd2024c8a5f32d0"
+    },
+    {
+      "path": "frontier/profiling/step5/job.py",
+      "sha256": "6a2c281e09db2d3f9eeef55d559d251bbe146e50d7fd8de6cc6a15ee5c30488c"
+    },
+    {
+      "path": "frontier/profiling/step5/main.py",
+      "sha256": "4bd0202833406650db35a8d36d1c93b1e370f4fedf2a0e8ed8b8408c56c76952"
+    },
+    {
+      "path": "frontier/profiling/step5/replay.py",
+      "sha256": "cdf4b7db3f472069d553a28b0395ab67d73b304791f216697a6912240216b7b8"
+    },
+    {
+      "path": "frontier/profiling/step5/rows.py",
+      "sha256": "cd5d2626fddc36452006fc1e15ea9c20434aec4b26a1b73948c4ba93c9008761"
+    },
+    {
+      "path": "frontier/profiling/step5/scopes.py",
+      "sha256": "53ac3c102c033b6d5e819838eb2f3b24c16bdf27b779be4c879b7dafdef8706f"
+    },
+    {
+      "path": "frontier/profiling/step5/timing.py",
+      "sha256": "ce2229f659e20f94fe356a529d99062fb9cfdfd8379121d748f2a107dd75fd81"
+    },
+    {
+      "path": "frontier/profiling/step5/vllm_wrapper.py",
+      "sha256": "ddfb8e794b27008d1bf465b83706e44cf9380bb349de98550ec8460567f8644a"
+    },
+    {
+      "path": "frontier/profiling/utils/__init__.py",
+      "sha256": "d4b9e0e3292ac0c1b54ef046c20e3a55fb2d8fec8a44dcaa54b425492f737d04"
+    },
+    {
+      "path": "frontier/profiling/utils/confirmation.py",
+      "sha256": "1b230f75d8835509ec98d4307395306214c52173a3f41101e83dec7473819061"
+    },
+    {
+      "path": "frontier/profiling/utils/record_function_tracer.py",
+      "sha256": "c176903a390a102bb15b1e6495a6a988abb19b8cb39a5403e2ee0af9a555da51"
+    },
+    {
+      "path": "frontier/profiling/utils/replicated_ops.py",
+      "sha256": "f9eb186c6793d628902383fd1fb961ce54e2061661198d35957b8b4d5c3f9ffc"
+    },
+    {
+      "path": "frontier/profiling/utils/singleton.py",
+      "sha256": "25a651f25dacb177187eec7cfbc1b55c2304db8c2c92b62c44c76a9bf86d5b33"
+    },
+    {
+      "path": "frontier/request_generator/__init__.py",
+      "sha256": "f668bb711c93dd8c66e940d35681dc91612cb145defddd7f11ea18cdfa07a7da"
+    },
+    {
+      "path": "frontier/request_generator/base_request_generator.py",
+      "sha256": "b9b6cfb5d8282cd1e225de0d1aa6756d41f30b840348344c988797f3cf855e34"
+    },
+    {
+      "path": "frontier/request_generator/base_request_interval_generator.py",
+      "sha256": "43aed1de9bcffc212077d0e4d0b439858652a8646eec98a6a12bfa8fc06fe7ca"
+    },
+    {
+      "path": "frontier/request_generator/base_request_length_generator.py",
+      "sha256": "6b4e27d6a0dad8fd5670ce828ebdbfa84371b52e1478661fb9e7cb5c0edca690"
+    },
+    {
+      "path": "frontier/request_generator/fixed_request_length_generator.py",
+      "sha256": "97dcce615948c4cfa9633570db31530d76f1c49d73523dc68caa2b26f26c870b"
+    },
+    {
+      "path": "frontier/request_generator/gamma_request_interval_generator.py",
+      "sha256": "744862350520026102640c0b41e8609d587e72d9769c118962d29b304662257e"
+    },
+    {
+      "path": "frontier/request_generator/poisson_request_interval_generator.py",
+      "sha256": "f0a53c5de2b3bcd05b5ef1422874be3645908ae4d39451d8fee9636a4509907a"
+    },
+    {
+      "path": "frontier/request_generator/request_generator_registry.py",
+      "sha256": "b0d0e8f91f5ee052ac56f485f9b21343283f6b91050bd2b390dce3db0980a90e"
+    },
+    {
+      "path": "frontier/request_generator/request_interval_generator_registry.py",
+      "sha256": "1335cbf2d65a374f99a3722b12607dcc72173427e6610636d96589d0a076acd7"
+    },
+    {
+      "path": "frontier/request_generator/request_length_generator_registry.py",
+      "sha256": "417c51155e4a9727eea16be7f7b0b7308c7e96de4a1b214a505a33ae57ca3c7f"
+    },
+    {
+      "path": "frontier/request_generator/static_request_interval_generator.py",
+      "sha256": "70e9b11f2043e3f6b9b75ec994023351c45796595f2b600980c8d1155767ab47"
+    },
+    {
+      "path": "frontier/request_generator/synthetic_request_generator.py",
+      "sha256": "6b5a4def67b7338589aa1e2774763eb33d2d9427e05a9f301c104aca774b190a"
+    },
+    {
+      "path": "frontier/request_generator/trace_replay_request_generator.py",
+      "sha256": "f998d18881c990188f8a5da7f4e000460f00e0fddd9960ef292c98c49bed49a7"
+    },
+    {
+      "path": "frontier/request_generator/trace_request_interval_generator.py",
+      "sha256": "7890a623b4386778ac113a91582dc116106af0009e00fdc92278530723fc3cd2"
+    },
+    {
+      "path": "frontier/request_generator/trace_request_length_generator.py",
+      "sha256": "d5b70ffacbcef2ded5aa7d78eaba6d448f91d32daea345d317a0b52facfde298"
+    },
+    {
+      "path": "frontier/request_generator/uniform_request_length_generator.py",
+      "sha256": "f940b85ce65b7f9553b00109e520b34a78f8621b88c059a37631bcafb3e81da5"
+    },
+    {
+      "path": "frontier/request_generator/zipf_request_length_generator.py",
+      "sha256": "9ef770180ebfe79a1863f8a047ee86d8e901fa2a4b155f50358cf97c0859a27c"
+    },
+    {
+      "path": "frontier/scheduler/__init__.py",
+      "sha256": "9ece8b60b752bffa516c7e33987b7056d6174a4af6eed5bf3ec0b84f1c3e078d"
+    },
+    {
+      "path": "frontier/scheduler/cluster_scheduler/__init__.py",
+      "sha256": "4d2c37085f23aa6e6331190b0fa042dc685e6aff24e0b11ce238c1bd7691588c"
+    },
+    {
+      "path": "frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py",
+      "sha256": "c2be4ddc139432d4d308d778cef4a40d780d84f0fb003447c079600cc7b9d46a"
+    },
+    {
+      "path": "frontier/scheduler/cluster_scheduler/cluster_scheduler_registry.py",
+      "sha256": "8b4508fadb826247118aefa80e55235e10d74fcd17f62ac7de048b7e36294ae8"
+    },
+    {
+      "path": "frontier/scheduler/cluster_scheduler/lor_cluster_scheduler.py",
+      "sha256": "af51a5338acfcef7288a0e9660c4790c8cefe4a3b79f9830ee24cf34a231d92e"
+    },
+    {
+      "path": "frontier/scheduler/cluster_scheduler/random_cluster_scheduler.py",
+      "sha256": "21de92c453466c66d31a1833322f125681abe17ddb715d0a3517f4b70df5fda2"
+    },
+    {
+      "path": "frontier/scheduler/cluster_scheduler/round_robin_cluster_scheduler.py",
+      "sha256": "cf1b2b45932946df1a3425a74b2f259f5d6e2b089d103ef26653f2a2e110cb26"
+    },
+    {
+      "path": "frontier/scheduler/cluster_scheduler/sticky_lor_cluster_scheduler.py",
+      "sha256": "4460241e52f60ee5eee4e4e85a66b66bd4c7d81856c6596027346a91ce336baf"
+    },
+    {
+      "path": "frontier/scheduler/cluster_scheduler/sticky_round_robin_cluster_scheduler.py",
+      "sha256": "f0b48a07af0ec104405e6721353085ad50a511ceaf66d0cb417fa1e857dfeb64"
+    },
+    {
+      "path": "frontier/scheduler/cluster_scheduler/vllm_load_balancing_cluster_scheduler.py",
+      "sha256": "96ee1f373723cdaa5344805c6833bde341f4d70db8ef9a4b8f85504f3eee1a02"
+    },
+    {
+      "path": "frontier/scheduler/global_scheduler/__init__.py",
+      "sha256": "933295bffd17c833e4bdc19bed6bdaa5d6653c38879439d2788374cf3f2682c4"
+    },
+    {
+      "path": "frontier/scheduler/global_scheduler/base_global_scheduler.py",
+      "sha256": "4daf4bf21c37c6e503d3fb0fa4c92440554bfd02813a902e29f0f88159495c31"
+    },
+    {
+      "path": "frontier/scheduler/global_scheduler/legacy/global_scheduler_registry.py",
+      "sha256": "87f12cca31fa9269069b7644b2598c9c84110b517d2c63937a64d61ba122b158"
+    },
+    {
+      "path": "frontier/scheduler/global_scheduler/legacy/lor_global_scheduler.py",
+      "sha256": "35671d72eeb2aa92f59cfe237c57909fcb065dd917aa5d099e1ea23c00e83451"
+    },
+    {
+      "path": "frontier/scheduler/global_scheduler/legacy/random_global_scheduler.py",
+      "sha256": "247a1bdb18acf7f2d86230c5692782bf497c05b4b5ebfabf9666bab89b2a1dff"
+    },
+    {
+      "path": "frontier/scheduler/global_scheduler/legacy/round_robin_global_scheduler.py",
+      "sha256": "ee81d09d8cd143776308bf7aec80953ac4baef33ce9815ab4c0ebd3c712afeb0"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/__init__.py",
+      "sha256": "075a3c568faa935de65d0450ca455242efa6c167f3426a4c70968cae3dd575dc"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/base_replica_scheduler.py",
+      "sha256": "7b1e07432f23b1be40ea0b3314b1ebc50d07b806b47b0a80c352715db4fc2cfa"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/faster_transformer_replica_scheduler.py",
+      "sha256": "c89836c30e7cf502f41e57d1917993e1d1a3cace36139e52163cc6903cc2baf2"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/lightllm_replica_scheduler.py",
+      "sha256": "f2fd63b080a66e5ddaae73a10624afa8e707fbc9fcef3fd3e0d84c1c494fb2d6"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/orca_replica_scheduler.py",
+      "sha256": "9337996a245ef5a62fb15bf0f64bd7d03733a0277fa4da8112bf2891f1c76d23"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/replica_scheduler_registry.py",
+      "sha256": "1fcbf2a0e81b5c8e354decfb686db107b55f92d36e03e97fb33c263d2c1c92c9"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/sarathi_replica_scheduler.py",
+      "sha256": "0503cd7a333189d044b91b6aea736174327367bc5b81f6779cd458a676dc5c6c"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/sglang_style_replica_scheduler.py",
+      "sha256": "12631fd8197cff5e2aa6ae337a0ee75b2458687eb29c2230a678b0b1e871406f"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/sj2q_bounded_carryover_replica_scheduler.py",
+      "sha256": "eae4be9f55b1c076055d512af99e0a2782b9f4966b3f88150efe9ab49b8ce702"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/sj2q_fastserve_lite_replica_scheduler.py",
+      "sha256": "4bee9f5441c0d9dd6899755104c7e8a0fca025cbff496a0628177f7c207fdd94"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/sj2q_penalty_only_replica_scheduler.py",
+      "sha256": "ecf1caf4205ab645657a1cd9f8cd73cc3f25b193b3c722c92fa09143967e327d"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_replica_scheduler.py",
+      "sha256": "addc0e252702573dc64cce989169f5d3a8a49992aa8979e926a8adee662abb9d"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_decision_log.py",
+      "sha256": "fc839b97c4feb55b572c48af13c1281227fd8ae3a6ccf272ee5df4b6b6039ee5"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_decode_attn_cohort.py",
+      "sha256": "e5e38090301374fb2e5e0ee706a2be3d689246911bbe3ac9412f087a92fa7468"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_dp_dispatch.py",
+      "sha256": "1db1d5fb44424edc9b023e15126224e5fd8af7d88652714577e47d154539f226"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_engine_replica_scheduler.py",
+      "sha256": "0c65603ac92c7b50802f864404fa3a24d0869475ba649b626a242971691cf8c6"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_iteration_policy.py",
+      "sha256": "819ba34e8d1ade73a7831fcad1769c16ee66be133690866eed8cd2cd1aad78c2"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_kv_allocation.py",
+      "sha256": "806f8a736c5a5c230a373517772e303d20efe4287f99a41ae770b98e850682c1"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_mtp_wait.py",
+      "sha256": "e56c09fe2f3ff8448bd7aef762f538ee9242a21246a5b4e777969b80e35e1207"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_nixl_reads.py",
+      "sha256": "5d0943c487da10acd74231e6b28f12fa15ea5940a91e6ded1cab69f604e3f149"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_pp_terminal_release.py",
+      "sha256": "6997f14aea2e58f8ca2f8075ebec4da3659fca458447dcbb78b3a0cd71036a18"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_prefix_cache.py",
+      "sha256": "91be7278146abbfeea45222588a8ce8afa243f19de4604fa5e64774225f6acde"
+    },
+    {
+      "path": "frontier/scheduler/replica_scheduler/vllm_v1_role_schedules.py",
+      "sha256": "d332910f67c61dc5e2c620d084abec590735c102861b4838ea69dbbb4613d5a3"
+    },
+    {
+      "path": "frontier/scheduler/replica_stage_scheduler/__init__.py",
+      "sha256": "3b11590fecd04a76a636a6428b71a33697f4ae8fae45a7b29869a77f2d03cfb4"
+    },
+    {
+      "path": "frontier/scheduler/replica_stage_scheduler/replica_stage_schduler.py",
+      "sha256": "f87d6a1725d9ed826f1144b0ecc1ea7c85dc3e5945beda667bb15ebda8396250"
+    },
+    {
+      "path": "frontier/scheduler/replica_stage_scheduler/stage_execution_context.py",
+      "sha256": "c0d7e875ee4d5acbf72feef783bb25ff72c8875408023fa1a909797f6fcdce09"
+    },
+    {
+      "path": "frontier/scheduler/request_load.py",
+      "sha256": "e3ddef3186c9467f267984e69a419100e7b4215ddbf4918449414989e221fbef"
+    },
+    {
+      "path": "frontier/scheduler/utils/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "frontier/scheduler/utils/afd_metadata.py",
+      "sha256": "0d26d26afb97c7ba2e5245ffd4512cd951a2fcbceb2987b54d0a12ff12c1dabe"
+    },
+    {
+      "path": "frontier/scheduler/utils/attention_transfer_state.py",
+      "sha256": "d6a53dbaff8e3430bc6d39f0621daa4e712fcbe17029f3bcff298a0ce50b7ee1"
+    },
+    {
+      "path": "frontier/scheduler/utils/batch_builders.py",
+      "sha256": "a4b3ed454655d97e4927a5b4a3d4454725d97136cfa0a7e68afbe44fda11947d"
+    },
+    {
+      "path": "frontier/scheduler/utils/batch_ids.py",
+      "sha256": "a8db60cec195f244054e35bf395047bec7b3951bd98ee10ea8fa3246006b7124"
+    },
+    {
+      "path": "frontier/scheduler/utils/collective_timing.py",
+      "sha256": "4dc43312e557d8da152cc1578063359ddff5a6510b89421961780dccb6f6ad98"
+    },
+    {
+      "path": "frontier/scheduler/utils/decode_collective.py",
+      "sha256": "392870604ad91a9b2a95914de9ca12f26cf9bcef4c8e8ad9b942478ff27a4fad"
+    },
+    {
+      "path": "frontier/scheduler/utils/dense_metrics.py",
+      "sha256": "43916e2b8506ce3029022dc87529d3504fd1652646a11e4c57a19e50046bae4a"
+    },
+    {
+      "path": "frontier/scheduler/utils/dp_dummy_forward.py",
+      "sha256": "0962319b0ad3e9e821e4afd1f227bb5319a5b609978fa9a0e94327aac4c2342b"
+    },
+    {
+      "path": "frontier/scheduler/utils/ep_combine.py",
+      "sha256": "36436af383fa4a5154f4bf0a471f9bb0c37e5ec086fc9a29aa186c0fb6860576"
+    },
+    {
+      "path": "frontier/scheduler/utils/ep_combine_ready.py",
+      "sha256": "d0bc4757725ac458fc73fc34715f6f31ce43c2362ea95904342f4a5440227cc4"
+    },
+    {
+      "path": "frontier/scheduler/utils/ep_combine_schedule.py",
+      "sha256": "264627b4676dbc4d052eb7b632c001f1e58e8df44d24219d7ff7165c6fa90e08"
+    },
+    {
+      "path": "frontier/scheduler/utils/ep_dispatch.py",
+      "sha256": "ed92606b12847433e870d0e9a4c9f6fb5c114a5264fc3a704b03ef24859e7790"
+    },
+    {
+      "path": "frontier/scheduler/utils/ep_trace.py",
+      "sha256": "8902840ae9ff17e6a4a5cc6b1778a02f0ccc06a0d70609f1a89fec103c982c6a"
+    },
+    {
+      "path": "frontier/scheduler/utils/ep_waiting_state.py",
+      "sha256": "24f14b03339ec6c3473686c5ecddac18cd06a871adcb1ebdd75aef666f4620ff"
+    },
+    {
+      "path": "frontier/scheduler/utils/ep_wave.py",
+      "sha256": "3873b8024018247bf39a2aa57dab70d5b964b86259d35fe4c7ee2b478f6e9dd2"
+    },
+    {
+      "path": "frontier/scheduler/utils/ep_wave_inputs.py",
+      "sha256": "8e2a79ad64cacc7d93667109acc0a02b38b9275decbe20c9f4ff4010d0d76308"
+    },
+    {
+      "path": "frontier/scheduler/utils/ep_wave_schedule.py",
+      "sha256": "d263945e703b411aee6dd6540451a5ed89e9e3562fe30faf2705f157d5ce5c34"
+    },
+    {
+      "path": "frontier/scheduler/utils/execution_time_metrics.py",
+      "sha256": "761039b292cbe886b9aa3a7f5611a649aa141131e41aa926c43e592d43c72a1a"
+    },
+    {
+      "path": "frontier/scheduler/utils/expert_parallel.py",
+      "sha256": "aae97700bb78209c22c191b6e269df6ca51488dabba33020b9f4c6688c646d0d"
+    },
+    {
+      "path": "frontier/scheduler/utils/ffn_state.py",
+      "sha256": "d1fed4cf28d852321826bb83cc717f41bd5aac3869bfb40fc9d085f27848eaed"
+    },
+    {
+      "path": "frontier/scheduler/utils/forward_collective.py",
+      "sha256": "a66efe8e1661ce66cda3b62c1e6b7e1ac651fb270ffb8032dbc1217ed56183f7"
+    },
+    {
+      "path": "frontier/scheduler/utils/forward_start_agreement.py",
+      "sha256": "781e98fda8522f1df8011ca3c3e626a67754bf7b670e66cdb6e881891bcf01ed"
+    },
+    {
+      "path": "frontier/scheduler/utils/forward_step_admission.py",
+      "sha256": "3429368bd7b6ac05c322ecd1f7afa98b155946767875b24d996fe9d8d396b614"
+    },
+    {
+      "path": "frontier/scheduler/utils/forward_sync_state.py",
+      "sha256": "98f7f3bac2471a4ce1a74410c1524087410cbddbde84db89b88abb5f05dcd7d1"
+    },
+    {
+      "path": "frontier/scheduler/utils/kv_arrival.py",
+      "sha256": "8d5d779ce77b13510a5c1a10a3745551900939341dc79152a4f45c736dbb29c1"
+    },
+    {
+      "path": "frontier/scheduler/utils/layer_admission.py",
+      "sha256": "959a768788e43721290896f55ce24bd19366983700c59062024a1f3db15cf617"
+    },
+    {
+      "path": "frontier/scheduler/utils/layer_path.py",
+      "sha256": "f735a47f1f90dd0c82bfef1fc5c44fed527fce2b84b3a936cc318efe06e1afcf"
+    },
+    {
+      "path": "frontier/scheduler/utils/layer_workload.py",
+      "sha256": "d910cfdcab76c5efb5dee8e4c97fd12e125ccf545f094611f97b64f7b8617b22"
+    },
+    {
+      "path": "frontier/scheduler/utils/m2n_arrival.py",
+      "sha256": "e1a4f95d7a508344d9fb2b5eb3cfb9312dd46d3c909d3777c1349de15f95e069"
+    },
+    {
+      "path": "frontier/scheduler/utils/m2n_events.py",
+      "sha256": "fce77af17a1b1323fda22ad5858a71073eff30537a07aeef037e854467557d53"
+    },
+    {
+      "path": "frontier/scheduler/utils/m2n_grouping.py",
+      "sha256": "1688b2c91d3cd2835dcb53e58a4490a92424e364b390231932c7351b1811bf72"
+    },
+    {
+      "path": "frontier/scheduler/utils/m2n_idle.py",
+      "sha256": "17ba54805937a6773edbc61699c36f726ba737e4f07b4f415dd7cda7dbe48f3a"
+    },
+    {
+      "path": "frontier/scheduler/utils/m2n_promotion.py",
+      "sha256": "b8e2bc92bf8840704d205109063e048e4d2c9a213a1b2d0f0b2474c8589a9874"
+    },
+    {
+      "path": "frontier/scheduler/utils/m2n_state.py",
+      "sha256": "37561d195cda3393a3dade5d69a72c539f48a4ad21feedeb8d29bdf430133e02"
+    },
+    {
+      "path": "frontier/scheduler/utils/memory_planner.py",
+      "sha256": "3c82679177af69345cf540e88a26526cb93975a0fee1112b60ece95b39505425"
+    },
+    {
+      "path": "frontier/scheduler/utils/mtp_metrics.py",
+      "sha256": "47c545cac2ff1e760abb072b315699b303e765823a0475b95bafe9e02d0d9dbb"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_a2f.py",
+      "sha256": "660fcd726b0d3b08f999729b9f4879a0b56520f1526386bbe1ed7b908709ddac"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_a2f_ready.py",
+      "sha256": "7b51d9ab4665625038ee15eb0e54de38edb61f20330589d64f6630cbf2a690cf"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_attention.py",
+      "sha256": "5023fb1f5fa58e0c17a4748697f1c10348a8c2cc3b053868b7ef9df5adf0a0bc"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_dense_a2f.py",
+      "sha256": "ad39f9458cb6bcbcbe74f900ce3404d16f91f085f47575ceee4d38e1ec8c9580"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_entries.py",
+      "sha256": "fd36940ec5c757a3f8e0c7706a4d9fd19f3869301b60a4927c0a5010f8129912"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_phase.py",
+      "sha256": "3bb28aea81fbf61e415e95105365947cbd65340680d2de9e8799daaa886268bd"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_release.py",
+      "sha256": "b629ca6c4369ff5a291df936a69516927690c1b03fdadd624949dc1b0678092b"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_return.py",
+      "sha256": "832edd0b719704ea322545aedb9212c779e0b6a1335cdb986ce0421d8b362cfd"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_transfer.py",
+      "sha256": "23bb463ddf894672d337fec5acf25e3efeeb7b6d011d09f18181c80fc045bafe"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_validation.py",
+      "sha256": "5fff4a7d69a423c9a245906fe75d0339cae65967d40bc64abf3e3f6d3e445e9b"
+    },
+    {
+      "path": "frontier/scheduler/utils/pdaf_wave_validation.py",
+      "sha256": "b574f8fccba1676776e7ee4f6b524de7ce1c8e64b4c118ae9afd34c1883b7886"
+    },
+    {
+      "path": "frontier/scheduler/utils/prefill_collective.py",
+      "sha256": "3424a2804b60c8e5e91f750f8320d63f7b59c7fca4b004dbac82a8e9f017ed2b"
+    },
+    {
+      "path": "frontier/scheduler/utils/prefix_cache.py",
+      "sha256": "e722ab41b51661be62f620e90169b7f50f3f61044665a9c18646c335ef100b04"
+    },
+    {
+      "path": "frontier/scheduler/utils/replica_config.py",
+      "sha256": "7ccb19d4c928d3483c65aaa892dcf1d3530ba33511525df995df41d9e7b12c06"
+    },
+    {
+      "path": "frontier/scheduler/utils/replica_schedulers.py",
+      "sha256": "a67334b13fde3a0d4dc81e3c3b4ead982edf692ae426c4d42d58325629d980b5"
+    },
+    {
+      "path": "frontier/scheduler/utils/replica_state.py",
+      "sha256": "5790fd4ff11cda8f93e5a93276da75d491a48881e9aea884205069968525e06b"
+    },
+    {
+      "path": "frontier/scheduler/utils/request_selection.py",
+      "sha256": "7b102d0f5c90cacc074abc23eb71e380c96ea153f886e88dc7c961c4f7f6ba59"
+    },
+    {
+      "path": "frontier/scheduler/utils/scheduler_diagnostics.py",
+      "sha256": "f019ebb978d2e49b466351b203d3f4e8978383e47b2071af71afe6b880652cde"
+    },
+    {
+      "path": "frontier/scheduler/utils/scheduler_state_views.py",
+      "sha256": "7e63e414649b2398406b63d43a8e2f8968e8303c0297de44e580472da7f617d8"
+    },
+    {
+      "path": "frontier/scheduler/utils/stage_contexts.py",
+      "sha256": "95d15ee1501c8d655e1accb604157c61a2c8d099af6db1be36570a8353b0ea7f"
+    },
+    {
+      "path": "frontier/scheduler/utils/stage_wakeup.py",
+      "sha256": "dff7aaadcd293b418fe9ce9b8388dafbba98709171b5b320720be928decc19cd"
+    },
+    {
+      "path": "frontier/scheduler/utils/sync_entry.py",
+      "sha256": "2d0966a15f88ccd1260dc09af2b973fddbda4725a4eb02e15fbc2a6f12387d6c"
+    },
+    {
+      "path": "frontier/scheduler/utils/sync_state.py",
+      "sha256": "0bd58ab3aa228d5a67fe3bd60fc08c45d6c40107fd9f05bbb4c7d7d9b530235e"
+    },
+    {
+      "path": "frontier/scheduler/utils/vllm_dp_load_balancer.py",
+      "sha256": "c3564b2757585b2ce12c02b2f9c823f96cce2143a82e24a675f5cd0f5a4bde93"
+    },
+    {
+      "path": "frontier/simulator.py",
+      "sha256": "f83ee9078afd416b5160f5ba9589112908a5bea230d3486c13e68ea3e1875af8"
+    },
+    {
+      "path": "frontier/spec_decode/__init__.py",
+      "sha256": "b041c2aece04cfa201cbc0f195184c350a70dfcb812c5c6a1c3cc6549a675cba"
+    },
+    {
+      "path": "frontier/spec_decode/model_identity.py",
+      "sha256": "d986adc552cefb2653ce79a4f1a78128fa5fc03a1388686a7e7def1d5684c50c"
+    },
+    {
+      "path": "frontier/spec_decode/mtp_registry.py",
+      "sha256": "8486ea314243d2b1ef42bca98e9f27a11604292951b8aa810752da58d3421ffd"
+    },
+    {
+      "path": "frontier/spec_decode/mtp_runtime.py",
+      "sha256": "80596759668fda050c05db32ba6615a4c79e5c6d582be9d43429357a3557e44f"
+    },
+    {
+      "path": "frontier/spec_decode/proposer_profile.py",
+      "sha256": "214ffc68638dcba3d1bf48d776ede05f4a982e15d484c5a971a70110adf825a3"
+    },
+    {
+      "path": "frontier/spec_decode/runtime.py",
+      "sha256": "0e5bd156517042758291678c86e27db875b6f5664dd5c5f08d901b7715fb8f4b"
+    },
+    {
+      "path": "frontier/training/__init__.py",
+      "sha256": "94cbcde773033fb86f41bf083a48ebdbdcc455d6038426e8b2eeed2acc748c4f"
+    },
+    {
+      "path": "frontier/training/__main__.py",
+      "sha256": "a4fef6dd2a3ec61edac288c63fdc7448d5b46be677d81144053269b8a7911ea8"
+    },
+    {
+      "path": "frontier/training/attention_trainer.py",
+      "sha256": "23559044234e92ae302cfc0d586d40c826d5d55ce6e6505436a634e181c41c64"
+    },
+    {
+      "path": "frontier/training/base_trainer.py",
+      "sha256": "531cd4bd2a78b513215bd6fc6e14540e0292c812f5cf403082d0ec25111699f7"
+    },
+    {
+      "path": "frontier/training/cli.py",
+      "sha256": "01c55876d29ce91e70f8a7f768cd1cb8382f4bf381be036af5ff8c9631f5ff95"
+    },
+    {
+      "path": "frontier/training/gdn_trainer.py",
+      "sha256": "cc04d52a2334486c11aacecb3bcaea92e84c81e636eb740a5b273a1f1ef56c7e"
+    },
+    {
+      "path": "frontier/training/linear_op_trainer.py",
+      "sha256": "2350560e216047c79034e058780606c4f581ec79f356a051beb1864c9e945f11"
+    },
+    {
+      "path": "frontier/training/moe_trainer.py",
+      "sha256": "9bb496e677fb6e824552dd1fdb46c1b26ac24929e29d7207c9180fa039a0f7f4"
+    },
+    {
+      "path": "frontier/types/__init__.py",
+      "sha256": "df40f86654c73f4bd96d71c27e010396ddd23cf136e291ca93a17048728bd776"
+    },
+    {
+      "path": "frontier/types/activation_type.py",
+      "sha256": "f6a0658d32d16056ca6005ab9f34d0ac826b674a95ff87f56d5585dbdcf778b1"
+    },
+    {
+      "path": "frontier/types/base_int_enum.py",
+      "sha256": "8e68dba06e3e2b35d87d09fa0e4a049527029041d4aff46598148ebac9a8f0f5"
+    },
+    {
+      "path": "frontier/types/cc_backend_type.py",
+      "sha256": "3e289b4dca26b97f1b732013cbfdc3429e729699f32eb7ec59363482b303c0ee"
+    },
+    {
+      "path": "frontier/types/cluster_scheduler_type.py",
+      "sha256": "c7b129e437d71bfe2daee0e2c5b9111db7de1c3becc9be7a9bf7b5e419d4db1c"
+    },
+    {
+      "path": "frontier/types/cluster_type.py",
+      "sha256": "5dc7d0da9e416fa87804bbe7226ba81b62ff7aaa1508d275835aedf0bb9f73df"
+    },
+    {
+      "path": "frontier/types/device_sku_type.py",
+      "sha256": "88689c8e59cefaea13bcd2e6ce0bab6b2998c3235952a5e3650dd4c699b84e2a"
+    },
+    {
+      "path": "frontier/types/event_type.py",
+      "sha256": "827309722f562ac1e2a233fb35bf739f60535b8b4548634b94cbb5191096e669"
+    },
+    {
+      "path": "frontier/types/execution_time_predictor_type.py",
+      "sha256": "81a65680ecb022745587655a3e0f7209fe9839b512baabc9f4a8ba6dbade2286"
+    },
+    {
+      "path": "frontier/types/kv_cache_transfer_type.py",
+      "sha256": "69f009e3665e268979763ef9122092147e165c12fd9d9a897f88bc6c2abd2cbb"
+    },
+    {
+      "path": "frontier/types/m2n_transfer_type.py",
+      "sha256": "51a90fa53516804287be3639f9bc487373edb177f1a107fcd0a77c61257e7294"
+    },
+    {
+      "path": "frontier/types/measurement_type.py",
+      "sha256": "1bfb53b95ad4f4dcba1402af060175bd2b07d958b3536af758798814c0a85437"
+    },
+    {
+      "path": "frontier/types/node_sku_type.py",
+      "sha256": "a6fb6e2df8f3b91360d1e15be88bd90884b18c2efef7fc5a8ac7c108a46614bc"
+    },
+    {
+      "path": "frontier/types/norm_type.py",
+      "sha256": "b82136a105af8234470acc9ae60409fc3f31c8b77c7f729edb2c70f323aa4afe"
+    },
+    {
+      "path": "frontier/types/replica_scheduler_type.py",
+      "sha256": "c6ecf0dcf8111cb77713e45bc4a359ec03a9e6e2533286450ba1467289f59456"
+    },
+    {
+      "path": "frontier/types/request_generator_type.py",
+      "sha256": "da69c9f280f6f329f9f986bc9ddd260fa2f3ff1adf20a93a516b531d8387e029"
+    },
+    {
+      "path": "frontier/types/request_interval_generator_type.py",
+      "sha256": "1e39fc147ea914b79bb4487f288eebb40824588af4f61041b6dcfb7dc4c8122b"
+    },
+    {
+      "path": "frontier/types/request_length_generator_type.py",
+      "sha256": "3e403088713515578b4717358675720ce6df66e36f5c396f3b2de7b97b22d509"
+    },
+    {
+      "path": "frontier/utils/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "frontier/utils/base_registry.py",
+      "sha256": "969381776960263d4b5cfc24b47ca8d488dbac8c1b7812a56c8b9af9b7e4b1f0"
+    },
+    {
+      "path": "frontier/utils/check_profiling_precision.py",
+      "sha256": "990af3bfc0c0d8c9656e1c68f280ef2a84dde10704c684af7cb36ac7cd8c85ab"
+    },
+    {
+      "path": "frontier/utils/cluster_event_logger.py",
+      "sha256": "4efdb51cf1f9d48fedc0461c0ee5040764d802e2e1c11d5f9e40e0104f124090"
+    },
+    {
+      "path": "frontier/utils/event_queue.py",
+      "sha256": "d016aa2828bf9354715b9d917d1bce48898ce22c90d7ad30e921b9227d1f0e47"
+    },
+    {
+      "path": "frontier/utils/mfu_calculator.py",
+      "sha256": "f567e8ee665822878728de11e1ea3c015112129b417f491cbe7be049912eb573"
+    },
+    {
+      "path": "frontier/utils/output_paths.py",
+      "sha256": "a837b0b0c2efc3310d473fa72415e08fba69d1ef9eba565a08f94e4a7b1b0ca8"
+    },
+    {
+      "path": "frontier/utils/param_counter.py",
+      "sha256": "496c555cb1cf0e120bfad600bd4a13ef074c3678ec7cfebfaf430c2887c0d28a"
+    },
+    {
+      "path": "frontier/utils/performance_profiler.py",
+      "sha256": "ab445f86d17aca99d5f08728a5fcdfad81eabb2c7891dc00cf2ac6e359138f55"
+    },
+    {
+      "path": "frontier/utils/random.py",
+      "sha256": "dd3bcf2fc5d1c26549e5a6006b53427a5e981758dc9d2f42c427d0ea1d66c12c"
+    },
+    {
+      "path": "frontier/utils/zipf_generator.py",
+      "sha256": "1e6e2b8746fdab28a71dce5121501a88ce4c6784f2ca39082120871a9cefbc1e"
+    }
+  ]
+}

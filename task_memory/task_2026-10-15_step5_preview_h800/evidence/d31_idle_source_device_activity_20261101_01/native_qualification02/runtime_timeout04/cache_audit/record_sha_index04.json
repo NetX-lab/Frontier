@@ -1,0 +1,180 @@
+[
+  {
+    "bytes": 44669,
+    "present": true,
+    "relative_copy": "execution/startup_telemetry03.json",
+    "sha256": "a868542f499bcffa5079ce19534dd430d595fa4245c853803f5643cb20fc3ea9",
+    "source": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_execution03/startup_telemetry03.json"
+  },
+  {
+    "bytes": 24378,
+    "present": true,
+    "relative_copy": "execution/acceptance_readiness04.md",
+    "sha256": "49e8d83217cf14eaf1c17dbe0aed129ff691e18faee28df5864964a5849d0034",
+    "source": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_execution03/acceptance_readiness04.md"
+  },
+  {
+    "bytes": 2958,
+    "present": true,
+    "relative_copy": "execution/start_normal_init03.sh",
+    "sha256": "3737b8344933ecec290424da3d039e32184e7ed020bfb9c5bfa3b9929bebf4e1",
+    "source": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/native_qualification02/runtime_execution03/start_normal_init03.sh"
+  },
+  {
+    "bytes": 10539,
+    "present": true,
+    "relative_copy": "root/run_recovery_init01.py",
+    "sha256": "0a931710dedf2a12cd3831934aa99236938ddb1f6db2603a9b281ff824af7319",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/run_recovery_init01.py"
+  },
+  {
+    "bytes": 99895,
+    "present": true,
+    "relative_copy": "root/frozen_manifest02.json",
+    "sha256": "01c0473efe7c50451f0d2b9478a5a4425a46518679f8b366f5575fadc7230fd2",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/frozen_manifest02.json"
+  },
+  {
+    "bytes": 22246,
+    "present": true,
+    "relative_copy": "audit/audit_partial_cache04.py",
+    "sha256": "b21fec74a645f7a517188af2bec52705de2f60a645f8a044058daacb59748d46",
+    "source": "/data/ycfeng/tmp/d31_11_timeout_20261101_04/cache_audit/audit_partial_cache04.py"
+  },
+  {
+    "bytes": 219,
+    "present": true,
+    "relative_copy": "root/h200_32/external_terminal03.json",
+    "sha256": "99adf3ad8d02f0bcca48e6c25b0a55bbf414bdc34028be69c65424da7d864733",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/external_terminal03.json"
+  },
+  {
+    "bytes": 3738,
+    "present": true,
+    "relative_copy": "root/h200_32/launch_start03.json",
+    "sha256": "27cd89394b01f39c7baa4f1ae8bf7d1ccd2bc68ac4488dcc673368845fcb7ee5",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/launch_start03.json"
+  },
+  {
+    "bytes": 203,
+    "present": true,
+    "relative_copy": "root/h200_32/launch03.log",
+    "sha256": "a3f5b1a8ac91dad558f3db0a569987ccf3f018822d27dee532451ab628f1e8bb",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/launch03.log"
+  },
+  {
+    "bytes": 825531,
+    "present": true,
+    "relative_copy": "root/h200_32/normal_init02.log",
+    "sha256": "8d0fb7e091cf009faf1231e0c2dd1691cb16f2aea0c1c081fafa4c12162ecca1",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02.log"
+  },
+  {
+    "bytes": 1932,
+    "present": true,
+    "relative_copy": "root/h200_32/normal_init02/state01.json",
+    "sha256": "6d81b06562a2717f2e214193c6e5459c8b0814bc8a4bcddbf40c3e108311c211",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/state01.json"
+  },
+  {
+    "bytes": 137570,
+    "present": true,
+    "relative_copy": "root/h200_32/normal_init02/fit_calls.jsonl",
+    "sha256": "a94211b52c869eecdb3ad7ae45005ed6ee47ead4d8c12da2d4c0cd7deaacc761",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/fit_calls.jsonl"
+  },
+  {
+    "bytes": 6552,
+    "present": true,
+    "relative_copy": "root/h200_32/normal_init02/command.json",
+    "sha256": "616f724872a4bb5fda82c6d2273dead35222ccfd4fb0c551b9011b738267622e",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/command.json"
+  },
+  {
+    "bytes": 125,
+    "present": true,
+    "relative_copy": "root/h200_32/normal_init02/seed_receipt01.json",
+    "sha256": "17ce61ac3d1a7ce91bcd4b3d8feace7d177f1ea3b797270b7074275e612fa67b",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/seed_receipt01.json"
+  },
+  {
+    "bytes": 6552,
+    "present": true,
+    "relative_copy": "root/h200_32/commands02/normal_command.json",
+    "sha256": "616f724872a4bb5fda82c6d2273dead35222ccfd4fb0c551b9011b738267622e",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/commands02/normal_command.json"
+  },
+  {
+    "present": false,
+    "relative_copy": "root/h200_32/normal_init02/exception.txt",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/exception.txt"
+  },
+  {
+    "bytes": 219,
+    "present": true,
+    "relative_copy": "root/h200_64/external_terminal03.json",
+    "sha256": "efe2758ed5e0606cd0331487b5b91840197b605c96025fd56e8bd3e5f17a4383",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/external_terminal03.json"
+  },
+  {
+    "bytes": 3738,
+    "present": true,
+    "relative_copy": "root/h200_64/launch_start03.json",
+    "sha256": "08d59fb2143a2efa7179e2bd94e58a14c1a034c852bfdb179b0e1d289211b884",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/launch_start03.json"
+  },
+  {
+    "bytes": 203,
+    "present": true,
+    "relative_copy": "root/h200_64/launch03.log",
+    "sha256": "d2c0917603943d2fa72bc8cf50fae0e207404c34dffbc65e40893027d2f37256",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/launch03.log"
+  },
+  {
+    "bytes": 831944,
+    "present": true,
+    "relative_copy": "root/h200_64/normal_init02.log",
+    "sha256": "df3670ac0c265c40f8725b3087ac50aadb2f806d0dc7c65720c3f55b177a9a9f",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/normal_init02.log"
+  },
+  {
+    "bytes": 1932,
+    "present": true,
+    "relative_copy": "root/h200_64/normal_init02/state01.json",
+    "sha256": "05fe87a0c2811a74beb042c4f12f435c25ce596f9222caa68800a4686488c006",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/normal_init02/state01.json"
+  },
+  {
+    "bytes": 142815,
+    "present": true,
+    "relative_copy": "root/h200_64/normal_init02/fit_calls.jsonl",
+    "sha256": "be6b59a8002e27621ef1a1869968123c661460b1ad84db62d8968f258ae0ece0",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/normal_init02/fit_calls.jsonl"
+  },
+  {
+    "bytes": 6552,
+    "present": true,
+    "relative_copy": "root/h200_64/normal_init02/command.json",
+    "sha256": "3354cdb4dce71a4343eeacb7111c95a957cc14543ee426d4c069672f97ec0414",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/normal_init02/command.json"
+  },
+  {
+    "bytes": 125,
+    "present": true,
+    "relative_copy": "root/h200_64/normal_init02/seed_receipt01.json",
+    "sha256": "17ce61ac3d1a7ce91bcd4b3d8feace7d177f1ea3b797270b7074275e612fa67b",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/normal_init02/seed_receipt01.json"
+  },
+  {
+    "bytes": 6552,
+    "present": true,
+    "relative_copy": "root/h200_64/commands02/normal_command.json",
+    "sha256": "3354cdb4dce71a4343eeacb7111c95a957cc14543ee426d4c069672f97ec0414",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/commands02/normal_command.json"
+  },
+  {
+    "present": false,
+    "relative_copy": "root/h200_64/normal_init02/exception.txt",
+    "source": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_64/normal_init02/exception.txt"
+  }
+]

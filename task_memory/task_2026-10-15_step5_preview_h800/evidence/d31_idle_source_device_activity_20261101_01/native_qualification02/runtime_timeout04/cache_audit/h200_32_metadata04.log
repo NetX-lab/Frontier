@@ -1,0 +1,17 @@
+{
+  "task_id": "D31.11-cold-timeout-cache04",
+  "case": "h200_32",
+  "normal_admission": "TIMED_OUT",
+  "partial_cache_verdict": "PASS",
+  "files": 143,
+  "total_bytes": 95810338,
+  "deserialized": 143,
+  "unique_stored_pairs": 66,
+  "stored_pair_counts": {
+    "GENERIC_KERNEL_GAP_PAIR": 13,
+    "MOE_PERSISTED_PAIR": 53
+  },
+  "completed_rows_without_published_file": [],
+  "published_files_without_completed_row": [],
+  "uncompleted_creation_calls": 0
+}

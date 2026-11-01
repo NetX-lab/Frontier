@@ -1,0 +1,26 @@
+{
+  "task_id": "D31.11-cold-timeout-cache04",
+  "partial_cache_verdict": "PASS",
+  "cases": {
+    "h200_32": {
+      "files": 143,
+      "completed_calls": 258,
+      "create_calls": 143,
+      "reuse_calls": 115,
+      "pkl_sha_index_sha256": "837f4fe754c34c15fc1d144ae0c74b0b11daa96aa7326bee4ca29f84c4b9e224",
+      "model_lock_files": 143,
+      "generic_pair_time_attachments_absent_expected": 13,
+      "malformed_unmatched_incomplete_pairs": 0
+    },
+    "h200_64": {
+      "files": 143,
+      "completed_calls": 268,
+      "create_calls": 143,
+      "reuse_calls": 125,
+      "pkl_sha_index_sha256": "77ea564041d64045de5a45bf7cf9a9af4d89d974ff51a1116cda52ba6d952dec",
+      "model_lock_files": 143,
+      "generic_pair_time_attachments_absent_expected": 13,
+      "malformed_unmatched_incomplete_pairs": 0
+    }
+  }
+}

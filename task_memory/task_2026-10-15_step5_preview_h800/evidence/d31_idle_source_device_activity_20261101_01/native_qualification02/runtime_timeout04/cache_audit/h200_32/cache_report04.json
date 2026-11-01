@@ -1,0 +1,1049 @@
+{
+  "all_file_sha_recorded": true,
+  "candidate_seed_names": [
+    "final_residual_51e6b322.pkl",
+    "final_residual_ef882922.pkl",
+    "final_residual_kernel_count_444042d7.pkl",
+    "input_cast_26de760e.pkl",
+    "input_cast_a15a681a.pkl",
+    "input_cast_kernel_count_207f1ef0.pkl",
+    "input_layernorm_a6731b6e.pkl",
+    "input_layernorm_b6782638.pkl",
+    "input_layernorm_kernel_count_bd079485.pkl",
+    "mlp_act_3cb13b7f.pkl",
+    "mlp_act_5ea6f3fb.pkl",
+    "mlp_act_kernel_count_1ddb840b.pkl",
+    "mlp_down_proj_cfc67afb.pkl",
+    "mlp_down_proj_ecb6d998.pkl",
+    "mlp_down_proj_kernel_count_85bc68cd.pkl",
+    "mlp_up_proj_2ba92079.pkl",
+    "mlp_up_proj_86250d3a.pkl",
+    "mlp_up_proj_kernel_count_3d66c4c8.pkl",
+    "moe_gating_linear_054bea2d.pkl",
+    "moe_gating_linear_0bc717a5.pkl",
+    "moe_gating_linear_11aa46f8.pkl",
+    "moe_gating_linear_261b6c80.pkl",
+    "moe_gating_linear_2a3b5c53.pkl",
+    "moe_gating_linear_2ef6b7ac.pkl",
+    "moe_gating_linear_52218679.pkl",
+    "moe_gating_linear_55b0ef65.pkl",
+    "moe_gating_linear_57051ee3.pkl",
+    "moe_gating_linear_a5085723.pkl",
+    "moe_gating_linear_b0b1d033.pkl",
+    "moe_gating_linear_bdf8e6f4.pkl",
+    "moe_gating_linear_c5bb76bc.pkl",
+    "moe_gating_linear_e9cc7c0f.pkl",
+    "moe_gating_linear_kernel_count_0661c1d4.pkl",
+    "moe_gating_linear_kernel_count_1eba2cd8.pkl",
+    "moe_gating_linear_kernel_count_1f7e2b92.pkl",
+    "moe_gating_linear_kernel_count_5195e3b4.pkl",
+    "moe_gating_linear_kernel_count_5e3e2900.pkl",
+    "moe_gating_linear_kernel_count_68e1b6c4.pkl",
+    "moe_gating_linear_kernel_count_6fd1259a.pkl",
+    "moe_gating_linear_kernel_count_7a91feab.pkl",
+    "moe_gating_linear_kernel_count_86d17bb4.pkl",
+    "moe_gating_linear_kernel_count_b42b6ded.pkl",
+    "moe_gating_linear_kernel_count_ca04766e.pkl",
+    "moe_gating_linear_kernel_count_ce40f35a.pkl",
+    "moe_gating_linear_kernel_count_deefe428.pkl",
+    "moe_gating_linear_kernel_count_fd68e0f7.pkl",
+    "moe_gating_routing_topk_01366e31.pkl",
+    "moe_gating_routing_topk_126fda44.pkl",
+    "moe_gating_routing_topk_1512880d.pkl",
+    "moe_gating_routing_topk_45193db1.pkl",
+    "moe_gating_routing_topk_61568347.pkl",
+    "moe_gating_routing_topk_70e92fac.pkl",
+    "moe_gating_routing_topk_73753db6.pkl",
+    "moe_gating_routing_topk_73ecf6d5.pkl",
+    "moe_gating_routing_topk_78d77893.pkl",
+    "moe_gating_routing_topk_8a6a1b5f.pkl",
+    "moe_gating_routing_topk_8e9a3500.pkl",
+    "moe_gating_routing_topk_9bf6da9a.pkl",
+    "moe_gating_routing_topk_ca2e11ee.pkl",
+    "moe_gating_routing_topk_fda74c28.pkl",
+    "moe_gating_routing_topk_kernel_count_016dcb99.pkl",
+    "moe_gating_routing_topk_kernel_count_1ca93d6a.pkl",
+    "moe_gating_routing_topk_kernel_count_3abc65c3.pkl",
+    "moe_gating_routing_topk_kernel_count_56589b27.pkl",
+    "moe_gating_routing_topk_kernel_count_76c918de.pkl",
+    "moe_gating_routing_topk_kernel_count_7a10a983.pkl",
+    "moe_gating_routing_topk_kernel_count_911eb805.pkl",
+    "moe_gating_routing_topk_kernel_count_a15b26eb.pkl",
+    "moe_gating_routing_topk_kernel_count_ae602eed.pkl",
+    "moe_gating_routing_topk_kernel_count_bb867449.pkl",
+    "moe_gating_routing_topk_kernel_count_bd94dc6e.pkl",
+    "moe_gating_routing_topk_kernel_count_bf1866a4.pkl",
+    "moe_gating_routing_topk_kernel_count_ca5f4918.pkl",
+    "moe_gating_routing_topk_kernel_count_f250f563.pkl",
+    "moe_grouped_gemm_0b1abdc7.pkl",
+    "moe_grouped_gemm_10f37e6a.pkl",
+    "moe_grouped_gemm_119dd469.pkl",
+    "moe_grouped_gemm_396567cb.pkl",
+    "moe_grouped_gemm_64ac0bae.pkl",
+    "moe_grouped_gemm_677294a4.pkl",
+    "moe_grouped_gemm_9deff3a4.pkl",
+    "moe_grouped_gemm_9e2a89f1.pkl",
+    "moe_grouped_gemm_9f9bb55d.pkl",
+    "moe_grouped_gemm_a7361aea.pkl",
+    "moe_grouped_gemm_b0ee633a.pkl",
+    "moe_grouped_gemm_c28d8c8d.pkl",
+    "moe_grouped_gemm_e6a872a8.pkl",
+    "moe_grouped_gemm_ee237bb8.pkl",
+    "moe_grouped_gemm_kernel_count_04bf09d1.pkl",
+    "moe_grouped_gemm_kernel_count_06f2ed22.pkl",
+    "moe_grouped_gemm_kernel_count_15c6cb29.pkl",
+    "moe_grouped_gemm_kernel_count_55374cb2.pkl",
+    "moe_grouped_gemm_kernel_count_5a538a22.pkl",
+    "moe_grouped_gemm_kernel_count_67a48706.pkl",
+    "moe_grouped_gemm_kernel_count_68077dee.pkl",
+    "moe_grouped_gemm_kernel_count_6a2e23f1.pkl",
+    "moe_grouped_gemm_kernel_count_762ad0f8.pkl",
+    "moe_grouped_gemm_kernel_count_7899fe57.pkl",
+    "moe_grouped_gemm_kernel_count_84c2a801.pkl",
+    "moe_grouped_gemm_kernel_count_973a9cba.pkl",
+    "moe_grouped_gemm_kernel_count_e4d81c37.pkl",
+    "moe_grouped_gemm_kernel_count_ef5a5e96.pkl",
+    "moe_input_quantize_0f016753.pkl",
+    "moe_input_quantize_172d444d.pkl",
+    "moe_input_quantize_2cce2d9f.pkl",
+    "moe_input_quantize_32271218.pkl",
+    "moe_input_quantize_4a21de92.pkl",
+    "moe_input_quantize_52b79c2d.pkl",
+    "moe_input_quantize_64b8cc2a.pkl",
+    "moe_input_quantize_7d9d045e.pkl",
+    "moe_input_quantize_877b1cec.pkl",
+    "moe_input_quantize_bfd7a6d5.pkl",
+    "moe_input_quantize_ccdf8496.pkl",
+    "moe_input_quantize_kernel_count_06f73339.pkl",
+    "moe_input_quantize_kernel_count_0ab20f4a.pkl",
+    "moe_input_quantize_kernel_count_24b95aef.pkl",
+    "moe_input_quantize_kernel_count_2ac724e4.pkl",
+    "moe_input_quantize_kernel_count_3f20c6f0.pkl",
+    "moe_input_quantize_kernel_count_47176ae9.pkl",
+    "moe_input_quantize_kernel_count_7c7df30f.pkl",
+    "moe_input_quantize_kernel_count_7ee260d0.pkl",
+    "moe_input_quantize_kernel_count_c152b3d2.pkl",
+    "moe_input_quantize_kernel_count_d5dc4196.pkl",
+    "moe_input_quantize_kernel_count_f8ea881f.pkl",
+    "post_attention_layernorm_75fb6122.pkl",
+    "post_attention_layernorm_e29f931e.pkl",
+    "post_attention_layernorm_kernel_count_cb07e260.pkl",
+    "share_expert_act_0c35d546.pkl",
+    "share_expert_act_dfe8062b.pkl",
+    "share_expert_act_kernel_count_7bf97c4c.pkl",
+    "share_expert_down_proj_0428f779.pkl",
+    "share_expert_down_proj_ba35cd07.pkl",
+    "share_expert_down_proj_kernel_count_9c07ffab.pkl",
+    "share_expert_up_proj_41a98834.pkl",
+    "share_expert_up_proj_59b61d98.pkl",
+    "share_expert_up_proj_kernel_count_ec3faaaa.pkl",
+    "step5_ffn_merge_1f09e27d.pkl",
+    "step5_ffn_merge_a79f5f06.pkl",
+    "step5_ffn_merge_kernel_count_e7075497.pkl",
+    "step5_layer_e2e_a37178df.pkl",
+    "step5_layer_e2e_bfb9c4ad.pkl",
+    "step5_layer_e2e_kernel_count_8dd8a7f6.pkl",
+    "step5_layer_e2e_kernel_count_b38c9531.pkl"
+  ],
+  "candidate_seed_names_are_not_copy_authorization": true,
+  "case": "h200_32",
+  "completed_rows_without_published_file": [],
+  "completed_unique_filenames": 143,
+  "deserialized": 143,
+  "environment": {
+    "PYTHONPATH": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+    "RLIMIT_AS": [
+      32212254720,
+      32212254720
+    ],
+    "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+    "executable": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+    "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]"
+  },
+  "files": 143,
+  "identity_limit": "Completed rows do not store requested measurement identity or raw df hash. Pair identities and method/cluster fields are checked where present; recorded frozen launch/options/source assertions are trusted, not recomputed.",
+  "inspected_at_utc": "2026-11-01T12:48:41.725489+00:00",
+  "marker_failures": [],
+  "non_pkl_files": [
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/01366e31_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/016dcb99_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/0428f779_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/04bf09d1_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/054bea2d_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/0661c1d4_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/06f2ed22_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/06f73339_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/0ab20f4a_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/0b1abdc7_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/0bc717a5_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/0c35d546_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/0f016753_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/10f37e6a_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/119dd469_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/11aa46f8_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/126fda44_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/1512880d_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/15c6cb29_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/172d444d_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/1ca93d6a_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/1ddb840b_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/1eba2cd8_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/1f09e27d_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/1f7e2b92_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/207f1ef0_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/24b95aef_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/261b6c80_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/26de760e_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/2a3b5c53_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/2ac724e4_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/2ba92079_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/2cce2d9f_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/2ef6b7ac_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/32271218_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/396567cb_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/3abc65c3_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/3cb13b7f_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/3d66c4c8_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/3f20c6f0_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/41a98834_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/444042d7_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/45193db1_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/47176ae9_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/4a21de92_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/5195e3b4_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/51e6b322_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/52218679_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/52b79c2d_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/55374cb2_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/55b0ef65_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/56589b27_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/57051ee3_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/59b61d98_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/5a538a22_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/5e3e2900_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/5ea6f3fb_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/61568347_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/64ac0bae_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/64b8cc2a_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/677294a4_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/67a48706_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/68077dee_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/68e1b6c4_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/6a2e23f1_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/6fd1259a_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/70e92fac_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/73753db6_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/73ecf6d5_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/75fb6122_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/762ad0f8_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/76c918de_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/7899fe57_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/78d77893_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/7a10a983_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/7a91feab_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/7bf97c4c_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/7c7df30f_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/7d9d045e_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/7ee260d0_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/84c2a801_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/85bc68cd_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/86250d3a_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/86d17bb4_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/877b1cec_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/8a6a1b5f_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/8dd8a7f6_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/8e9a3500_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/911eb805_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/973a9cba_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/9bf6da9a_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/9c07ffab_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/9deff3a4_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/9e2a89f1_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/9f9bb55d_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/a15a681a_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/a15b26eb_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/a37178df_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/a5085723_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/a6731b6e_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/a7361aea_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/a79f5f06_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ae602eed_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/b0b1d033_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/b0ee633a_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/b38c9531_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/b42b6ded_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/b6782638_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ba35cd07_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/bb867449_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/bd079485_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/bd94dc6e_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/bdf8e6f4_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/bf1866a4_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/bfb9c4ad_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/bfd7a6d5_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/c152b3d2_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/c28d8c8d_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/c5bb76bc_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ca04766e_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ca2e11ee_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ca5f4918_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/cb07e260_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ccdf8496_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ce40f35a_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/cfc67afb_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/d5dc4196_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/deefe428_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/dfe8062b_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/e29f931e_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/e4d81c37_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/e6a872a8_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/e7075497_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/e9cc7c0f_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ec3faaaa_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ecb6d998_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ee237bb8_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ef5a5e96_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/ef882922_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/f250f563_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/f8ea881f_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/fd68e0f7_model_lock.file"
+    },
+    {
+      "bytes": 0,
+      "kind": "model_lock",
+      "mode": "0o100600",
+      "path": "/data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/normal_init02/cache/fda74c28_model_lock.file"
+    }
+  ],
+  "normal_admission": "TIMED_OUT",
+  "partial_cache_verdict": "PASS",
+  "pending_active_fit": null,
+  "published_files_without_completed_row": [],
+  "restrictions": {
+    "fit": false,
+    "gpu": false,
+    "manager_instantiated": false,
+    "network": false,
+    "pkl_copied": false,
+    "predict": false,
+    "source_cache_written": false
+  },
+  "stored_pair_counts": {
+    "GENERIC_KERNEL_GAP_PAIR": 13,
+    "MOE_PERSISTED_PAIR": 53
+  },
+  "stored_pair_failures": [],
+  "task_id": "D31.11-cold-timeout-cache04",
+  "total_bytes": 95810338,
+  "uncompleted_creation_calls": 0,
+  "unique_stored_pairs": 66
+}
