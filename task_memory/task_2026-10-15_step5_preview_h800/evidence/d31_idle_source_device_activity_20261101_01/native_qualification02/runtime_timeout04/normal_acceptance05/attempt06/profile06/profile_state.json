@@ -1,0 +1,95 @@
+{
+ "status": "FAILED",
+ "purpose": "PROFILE_ONLY_NO_COVERAGE_CLAIM",
+ "candidate_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+ "pid": 126207,
+ "started_at_utc": "2026-11-01T17:32:13.976317+00:00",
+ "group_limit": 40,
+ "copied_cache_models": 183,
+ "construction_seconds": 7678.368955755606,
+ "groups": [
+  {
+   "role": "PREFILL",
+   "forward_group_id": 0,
+   "gathered_physical_rows": 6131,
+   "first_call_seconds": 0.27428443264216185,
+   "position_calls_before": 0
+  },
+  {
+   "role": "PREFILL",
+   "forward_group_id": 1,
+   "gathered_physical_rows": 4,
+   "first_call_seconds": 34.059553464874625,
+   "position_calls_before": 2816
+  },
+  {
+   "role": "DECODE",
+   "forward_group_id": 0,
+   "gathered_physical_rows": 4,
+   "first_call_seconds": 34.599464416038245,
+   "position_calls_before": 2848
+  },
+  {
+   "role": "DECODE",
+   "forward_group_id": 1,
+   "gathered_physical_rows": 4,
+   "first_call_seconds": 140.48627670574933,
+   "position_calls_before": 8448
+  },
+  {
+   "role": "PREFILL",
+   "forward_group_id": 2,
+   "gathered_physical_rows": 4,
+   "first_call_seconds": 141.06424192665145,
+   "position_calls_before": 8480
+  },
+  {
+   "role": "DECODE",
+   "forward_group_id": 2,
+   "gathered_physical_rows": 4,
+   "first_call_seconds": 245.09319102484733,
+   "position_calls_before": 14080
+  },
+  {
+   "role": "PREFILL",
+   "forward_group_id": 3,
+   "gathered_physical_rows": 4,
+   "first_call_seconds": 245.69808547571301,
+   "position_calls_before": 14112
+  },
+  {
+   "role": "DECODE",
+   "forward_group_id": 3,
+   "gathered_physical_rows": 4,
+   "first_call_seconds": 348.0518225170672,
+   "position_calls_before": 19712
+  },
+  {
+   "role": "PREFILL",
+   "forward_group_id": 4,
+   "gathered_physical_rows": 4,
+   "first_call_seconds": 348.6909226397984,
+   "position_calls_before": 19744
+  },
+  {
+   "role": "PREFILL",
+   "forward_group_id": 5,
+   "gathered_physical_rows": 4,
+   "first_call_seconds": 449.7461272296496,
+   "position_calls_before": 25344
+  },
+  {
+   "role": "DECODE",
+   "forward_group_id": 4,
+   "gathered_physical_rows": 64,
+   "first_call_seconds": 462.20971970865503,
+   "position_calls_before": 26016
+  }
+ ],
+ "position_calls": 26017,
+ "failed_phase": "run",
+ "exception_type": "ValueError",
+ "error": "Step curve DP graph mode differs from the immutable source",
+ "run_seconds": 462.22472263965756,
+ "finished_at_utc": "2026-11-01T19:47:54.573598+00:00"
+}

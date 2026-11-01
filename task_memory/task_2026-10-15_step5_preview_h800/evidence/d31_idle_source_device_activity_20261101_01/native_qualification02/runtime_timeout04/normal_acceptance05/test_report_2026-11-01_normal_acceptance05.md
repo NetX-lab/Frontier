@@ -11,6 +11,7 @@
 | 2026-11-01 | Record the H200_32 observer exit 124 before Simulator construction finished and its terminal audit FAIL. |
 | 2026-11-01 | Prepare attempt 06: stoppable observer entry, 48 h start script, host launcher and audit attempt parameter, with their checks. |
 | 2026-11-01 | YC launched attempt 06 from a host terminal; both observers running. |
+| 2026-11-01 | Record the H200_64 attempt-06 failure at the first PIECEWISE decode group, its cause, terminal audit FAIL, and the profiling result. |
 
 Root: `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04`. Source: `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify`, clean `604385e0`, collective-sim `3dac53c5`. Checks adapt `runtime_execution03/acceptance_readiness04.md` to the 143 seeds of this generation.
 
@@ -140,6 +141,37 @@ YC ran `launch_observer06.sh` from a host terminal (`kun-workspace-vgen2`). Star
 | h200_32 | 1200892 | 1200933 | 1200934 | 211 (191 + 20) | `894b5cee` |
 
 At 17:39:08Z both `runtime02/state01.json` read RUNNING, configuration parsed, 80 cache loads, no rejection, no recording failure. The 48 h cap ends at about 2026-11-03T17:38Z. Progress is sampled every 5 s into `/data/ycfeng/tmp/d31_accept05/observer_rate06.jsonl` (sampler runs in this sandbox). Host PIDs cannot be checked from this sandbox.
+
+### Attempt 06 result: H200_64 FAILED at the first PIECEWISE decode group
+
+`observer_terminal06.json`: `actual_exit_code=1` at 19:35:38.8Z. Construction took about 6,770 s (17:38:12 to about 19:31:00). The run then priced 11 forward groups before the rejection: 26,016 position calls and 237,776 operator calls, asking only 3,962 different questions. Copies: `attempt06/h200_64_exception06.txt`, `attempt06/h200_64_observer_terminal06.json`, `attempt06/h200_64_source_forwards.jsonl.gz`, `attempt06/h200_64_decode_inputs.json.gz`.
+
+Rejected call: DECODE forward group 4, layer 3, EP rank 0, `ValueError: Step curve DP graph mode differs from the immutable source` raised at `step5_moe_curves.py:144`. The source forward has 4 lanes x 16 physical rows, graph mode `PIECEWISE` on every lane, 64 gathered rows. Lane 0 holds one request with query length 16 and context 6128; lanes 1-3 are padding.
+
+Cause (observed in code, frozen source `604385e0`):
+
+1. With measured NIXL, D receives the 6128-token complete-page prefix and recomputes the 16-token prompt tail. The native accounting in `progress.md` gives the same split: P 24 x 6128 and D 24 x (16 + 1023).
+2. A 16-token query is not a uniform decode step, so `forward_start_agreement.py:31-43` resolves it to `PIECEWISE`, and the DP group takes the lowest mode of its lanes.
+3. `ep_wave_inputs.py:109-115` sets `DPForwardShape.cuda_graph=True` for any mode other than `NONE`, because vLLM pads every DP rank whenever the step runs a CUDA graph. `step5.py:40-44` likewise maps both `piecewise` and `full` to one graph measurement family.
+4. `step5_moe_curves.py:143` instead requires `cuda_graph == (graph_mode == "FULL")`. For `PIECEWISE` this is `True != False`, so every PIECEWISE group is rejected. `_validate_step5_curve_dispatch` (lines 128-135) uses the same FULL-only rule for its mode set.
+5. The only unit test of this check (`tests/unit/test_step5_moe_curves_runtime.py:325-328`) builds FULL sources only. Earlier position runs never got past their first PREFILL group, so attempt 06 is the first run that reached a PIECEWISE group.
+
+Inference: every request's first D step creates such a group, so the frozen source cannot finish a position-priced run of either case. H200_32 attempt 06 is expected to fail the same way at its first real D step. The balanced runner is not affected: the routing source, and with it this check, exists only for source-based policies (`layer_workload.py:59-68`).
+
+Coverage audit, output `coverage_audit/h200_64_terminal06/` (command in `progress.md`): **FAIL, no coverage claim**, as expected for a rejected run. Input errors: none. Failed strict checks: `external_exit_zero`, `status_complete`, `runtime_complete`, `request_identity_verified`, `no_first_rejection`. Construction, identity, no cache miss, no fit and no recording failure all pass. Retained prefix: 11 groups, 3,962 unique successful queries, 0 unmatched demands, 0 identity failures. Cache: 318/318 loads reconcile; 183/183 files unchanged. Historical keys: 5 reached-success, 24 not-reached.
+
+### Profiling run (option B step 1): same failure, hot spots measured
+
+`/data/ycfeng/tmp/d31_profile06/profile_position06.py 40` on the frozen source with a SHA-checked copy of the H200_64 cache. It refused any fit. It ended `FAILED` in the run phase at the same call (DECODE group 4) after 11 groups, so it independently reproduces the rejection. Both `.pstats` files were written. Retained: `attempt06/profile06/` (scripts, `profile_state.json`, `analysis06.txt`). The `.pstats` files stay in `/data/ycfeng/tmp/d31_profile06/`.
+
+| Phase | Wall time (with cProfile) | Largest costs |
+| --- | --- | --- |
+| Construction | 7,678 s (6,770 s without the profiler) | `pandas.read_csv`, 207 calls, 6,427 s (84%): gzip decompression 1,922 s, CRC 768 s, parsing 3,235 s. The calls come from `profiling_dataframe_loaders` (63 calls, 2,754 s), `moe_dataset_training` (58, 2,820 s) and `layer_contract_resolution` (18, 794 s), so the same MoE tables are read and decompressed many times. |
+| Run, 11 groups | 462 s | `_step5_curve_operator_times` 348 s. JSON work: `json.loads` 4.73 M calls, 141 s, and `json` encoding 47 s, about 41% of the run. Most of it is `_get_family_model` (`prediction_model_registry.py:407-409`), which parses every candidate key again on each call (114 s), and `_native_measurement_binding`. `_step5_native_expert_models` takes 82 s over 26,016 calls. `_predict_step5_ffn_operator` takes 225 s over 237,776 calls, although only 3,962 questions are distinct. |
+
+Observed rate without the profiler: 88 position calls per second (11.3 ms each). A group has 2,816 calls (88 MoE layers x 32 EP ranks), so about 32 s per group. While P still holds requests, each decode step also brings one PREFILL dummy group, so about 65 s per decode step.
+
+Inference: about 3,120 decode steps gives roughly 30-56 h for H200_64 on the current code, near or above the 48 h cap, even with the PIECEWISE check corrected.
 
 ## Coverage audit tool review: ACCEPTED
 

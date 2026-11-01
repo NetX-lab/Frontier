@@ -1,0 +1,171 @@
+{"status": "FAILED", "stop_reason": null, "stopped_phase": null, "construction_seconds": 7678.368955755606, "run_seconds": 462.22472263965756, "position_calls": 26017}
+PREFILL {'groups': 6, 'median_s': 67.42, 'min_s': 0.54, 'max_s': 104.03, 'total_s': 354.2}
+DECODE {'groups': 5, 'median_s': 0.6, 'min_s': 0.02, 'max_s': 105.89, 'total_s': 107.7}
+===== construction by tottime
+Sun Nov  1 19:40:12 2026    /data/ycfeng/tmp/d31_profile06/construction.pstats
+
+         1657313778 function calls (1623059448 primitive calls) in 7588.851 seconds
+
+   Ordered by: internal time
+   List reduced from 2896 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      207 3234.767   15.627 6423.334   31.031 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/parsers/c_parser_wrapper.py:222(read)
+ 17712368 1921.796    0.000 1921.796    0.000 {method 'decompress' of 'zlib.Decompress' objects}
+ 17712794  768.024    0.000  768.024    0.000 {built-in method zlib.crc32}
+   121952  160.117    0.001  172.757    0.001 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/moe_routing_policy.py:130(position_cyclic_expert_counts)
+ 17717321  104.436    0.000  104.436    0.000 {method 'read' of '_io.BufferedReader' objects}
+ 17714172   97.765    0.000   97.765    0.000 {built-in method _codecs.utf_8_decode}
+ 17712652   87.951    0.000 3000.151    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/_compression.py:66(readinto)
+ 17712652   54.325    0.000 2894.483    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/gzip.py:463(read)
+  7661040   51.841    0.000  167.024    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/profiling/moe/inputs.py:22(__post_init__)
+      320   42.493    0.133   42.544    0.133 {built-in method pandas._libs.json.ujson_dumps}
+  2848652   39.617    0.000   39.617    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/json/decoder.py:343(raw_decode)
+ 17712652   35.562    0.000 3035.712    0.000 {method 'read1' of '_io.BufferedReader' objects}
+ 55290960   34.772    0.000   58.336    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/moe_routing_policy.py:27(__post_init__)
+24554960/910236   33.957    0.000   60.346    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/copy.py:128(deepcopy)
+      680   29.689    0.044   29.689    0.044 {built-in method _hashlib.openssl_md5}
+180189244/179545134   29.354    0.000   39.904    0.000 {built-in method builtins.isinstance}
+   762026   24.107    0.000  166.560    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/operators/typed_contracts.py:96(validate_typed_operator_metadata)
+111191680   23.754    0.000   23.754    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/moe_routing_policy.py:17(_integer)
+1934335/1934128   23.132    0.000  171.020    0.000 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/series.py:392(__init__)
+      250   23.086    0.092  521.749    2.087 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/moe_routing_runtime.py:62(validate_moe_prediction_coverage_rows)
+  9845247   22.486    0.000   90.928    0.000 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/series.py:1107(__getitem__)
+148357868/140548765   22.195    0.000   25.297    0.000 {built-in method builtins.len}
+  1525266   20.088    0.000   33.583    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/operators/binding.py:55(<genexpr>)
+ 17712368   19.931    0.000  790.189    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/gzip.py:514(_add_read_data)
+ 17712652   19.569    0.000 3067.639    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/gzip.py:303(read1)
+  1935130   18.852    0.000   28.911    0.000 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/dtypes/cast.py:1166(maybe_infer_to_datetimelike)
+ 17715844   17.613    0.000  121.880    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/gzip.py:86(read)
+ 17714172   16.653    0.000  114.418    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/codecs.py:319(decode)
+  9842922   14.757    0.000   45.332    0.000 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/series.py:1232(_get_value)
+  2893388   14.326    0.000   32.382    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/attention/step5.py:307(resolve_step5_attention_geometry)
+
+
+
+===== construction by cumulative
+Sun Nov  1 19:40:12 2026    /data/ycfeng/tmp/d31_profile06/construction.pstats
+
+         1657313778 function calls (1623059448 primitive calls) in 7588.851 seconds
+
+   Ordered by: cumulative time
+   List reduced from 2896 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000 7678.080 7678.080 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/simulator.py:42(__init__)
+      207    0.009    0.000 6427.099   31.049 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/parsers/readers.py:868(read_csv)
+      207    0.211    0.001 6427.083   31.049 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/parsers/readers.py:583(_read)
+      207    0.012    0.000 6425.771   31.042 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/parsers/readers.py:1907(read)
+      207 3234.767   15.627 6423.334   31.031 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/io/parsers/c_parser_wrapper.py:222(read)
+        1    0.001    0.001 4554.449 4554.449 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/shared_prediction_model_manager.py:62(__init__)
+        1    0.006    0.006 4543.375 4543.375 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/shared_prediction_model_manager.py:454(_train_all_required_models)
+     21/3    0.136    0.006 4538.325 1512.775 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/prediction_family_trainers.py:125(_train_ffn_models_for_cluster)
+       63    0.528    0.008 3177.934   50.443 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/prediction_family_trainers.py:265(_get_moe_df_for_op)
+       63    0.032    0.001 3177.406   50.435 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/profiling_dataframe_loaders.py:624(_load_moe_df)
+        2    0.000    0.000 3101.831 1550.916 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/execution_time_predictor_registry.py:40(get)
+        2    0.000    0.000 3101.831 1550.916 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/random_forrest_execution_time_predictor.py:45(__new__)
+        2    0.000    0.000 3101.818 1550.909 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/random_forrest_execution_time_predictor.py:61(__init__)
+        2    0.000    0.000 3101.818 1550.909 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py:77(__init__)
+        2    0.000    0.000 3101.817 1550.909 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:625(__init__)
+        2    0.000    0.000 3098.614 1549.307 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_execution_time_predictor.py:456(__init__)
+        2    0.000    0.000 3098.379 1549.189 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_execution_time_predictor.py:2568(_register_profiling_metadata_from_files)
+     18/2    0.143    0.008 3098.297 1549.148 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/moe_dataset_training.py:621(_register_additional_profiling_metadata_from_files)
+ 17712652   19.569    0.000 3067.639    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/gzip.py:303(read1)
+ 17712652   35.562    0.000 3035.712    0.000 {method 'read1' of '_io.BufferedReader' objects}
+ 17712652   87.951    0.000 3000.151    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/_compression.py:66(readinto)
+ 17712652   54.325    0.000 2894.483    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/gzip.py:463(read)
+ 17712368 1921.796    0.000 1921.796    0.000 {method 'decompress' of 'zlib.Decompress' objects}
+       18    0.032    0.002 1061.596   58.978 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/layer_contract_resolution.py:383(_validate_moe_dataset_contract)
+      245    8.217    0.034  838.487    3.422 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/moe_routing_runtime.py:90(filter_moe_operator_rows)
+ 17712368   19.931    0.000  790.189    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/gzip.py:514(_add_read_data)
+ 17712794  768.024    0.000  768.024    0.000 {built-in method zlib.crc32}
+      250   23.086    0.092  521.749    2.087 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/moe_routing_runtime.py:62(validate_moe_prediction_coverage_rows)
+      805    0.009    0.000  233.943    0.291 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/series.py:4639(map)
+      805    0.004    0.000  233.811    0.290 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/pandas/core/base.py:895(_map_values)
+
+
+
+===== run by tottime
+Sun Nov  1 19:47:54 2026    /data/ycfeng/tmp/d31_profile06/run.pstats
+
+         340770649 function calls (328567419 primitive calls) in 458.082 seconds
+
+   Ordered by: internal time
+   List reduced from 1624 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+  4732769  114.870    0.000  114.870    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/json/decoder.py:343(raw_decode)
+   741295   46.763    0.000   46.763    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/json/encoder.py:204(iterencode)
+  3970080   14.672    0.000  113.722    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/prediction_model_registry.py:409(<genexpr>)
+   237776   11.673    0.000  224.570    0.001 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:139(_predict_step5_ffn_operator)
+   468256   10.874    0.000   42.082    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_execution_time_predictor.py:4752(_get_on_demand_prediction)
+  4732769   10.171    0.000  132.917    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/json/decoder.py:332(decode)
+49960501/39412267    8.990    0.000   24.347    0.000 {built-in method builtins.isinstance}
+  4732769    6.607    0.000  141.249    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/json/__init__.py:299(loads)
+   286187    5.757    0.000    6.461    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/entities/request.py:63(__init__)
+  9465538    5.639    0.000    5.639    0.000 {method 'match' of 're.Pattern' objects}
+   743824    5.279    0.000  112.260    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/prediction_model_registry.py:669(_native_measurement_binding)
+  5243553    5.206    0.000    6.902    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/config/model_config.py:898(is_moe_layer)
+  2025008    4.953    0.000   25.811    0.000 {built-in method builtins.any}
+  5274117    4.895    0.000   12.401    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/typing.py:1154(__subclasscheck__)
+ 10872848    4.021    0.000    6.043    0.000 {built-in method builtins.getattr}
+    26016    3.916    0.000   82.417    0.003 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/step5_moe_curves.py:23(_step5_native_expert_models)
+  1074592    3.801    0.000    8.213    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_execution_time_predictor.py:256(_parse_prediction_bounds)
+   390240    3.702    0.000    6.504    0.000 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/lib/python3.10/site-packages/numpy/_core/numeric.py:2337(isclose)
+  5274117    3.607    0.000   16.008    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/typing.py:993(__instancecheck__)
+   936512    3.471    0.000    6.709    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_execution_time_predictor.py:205(_as_prediction_feature_names)
+ 18703944    3.215    0.000    3.215    0.000 {method 'get' of 'dict' objects}
+   129216    2.676    0.000  117.771    0.001 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/prediction_model_registry.py:407(<dictcomp>)
+   263988    2.656    0.000  147.895    0.001 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/prediction_model_registry.py:370(_get_family_model)
+  5918009    2.499    0.000    6.148    0.000 {built-in method builtins.issubclass}
+   263988    2.499    0.000    2.499    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/prediction_model_registry.py:388(<dictcomp>)
+   263792    2.405    0.000  156.647    0.001 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:108(_step5_ffn_model)
+1367624/186884    2.401    0.000    5.074    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/copy.py:128(deepcopy)
+   267972    2.360    0.000    4.258    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/entities/time_components.py:122(normalize_execution_op_times)
+  1321696    2.327    0.000    4.648    0.000 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/moe_load_imbalance.py:103(moe_native_binding_context)
+    26017    2.283    0.000  347.871    0.013 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/step5_moe_curves.py:137(_step5_curve_operator_times)
+
+
+
+===== run by cumulative
+Sun Nov  1 19:47:54 2026    /data/ycfeng/tmp/d31_profile06/run.pstats
+
+         340770649 function calls (328567419 primitive calls) in 458.082 seconds
+
+   Ordered by: cumulative time
+   List reduced from 1624 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000  462.211  462.211 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/simulator.py:423(run)
+        1    0.072    0.072  462.211  462.211 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/simulator.py:595(_run_sequential)
+     3424    0.048    0.000  439.247    0.128 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/utils/sync_entry.py:34(enter_layer_sync)
+      856    0.055    0.000  438.986    0.513 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/utils/ep_wave_schedule.py:52(schedule_layer_wave)
+      814    0.012    0.000  437.271    0.537 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py:1070(_prepare_moe_ep_wave_plan)
+      814    0.064    0.000  437.259    0.537 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/utils/ep_wave.py:78(prepare_moe_wave_from_inputs)
+    29645    0.287    0.000  430.849    0.015 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py:1361(predict_stage_execution_time)
+    29645    0.244    0.000  430.472    0.015 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:1552(predict_stage_execution_time)
+      814    1.403    0.002  430.052    0.528 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/utils/expert_parallel.py:90(predict_ep_wave_phase_times)
+    29841    0.614    0.000  425.037    0.014 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/kernel_gap.py:189(_predict_layer_with_kernel_gap)
+    29645    0.146    0.000  424.654    0.014 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:1584(<listcomp>)
+    29645    1.887    0.000  419.721    0.014 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:1644(_predict_moe_layer_execution_time)
+    29645    0.211    0.000  413.084    0.014 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:748(_get_execution_time_internal)
+    29645    0.351    0.000  409.124    0.014 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:763(_get_layer_execution_time)
+    26017    0.235    0.000  390.339    0.015 /data/ycfeng/tmp/d31_profile06/profile_position06.py:70(count_position)
+    26017    1.045    0.000  390.048    0.015 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:275(_predict_step5_position_execution)
+    26017    2.283    0.000  347.871    0.013 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/step5_moe_curves.py:137(_step5_curve_operator_times)
+     1936    0.032    0.000  233.206    0.120 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/events/prefill_sync_event.py:36(handle_event)
+     1936    0.003    0.000  233.155    0.120 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py:1226(on_prefill_sync)
+     1936    0.004    0.000  233.152    0.120 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/utils/sync_entry.py:166(enter_prefill_sync)
+      484    0.034    0.000  233.034    0.481 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py:1092(_on_prefill_ep_wave_ready)
+   237776   11.673    0.000  224.570    0.001 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:139(_predict_step5_ffn_operator)
+     1488    0.028    0.000  206.149    0.139 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/events/decode_sync_event.py:36(handle_event)
+     1488    0.005    0.000  206.107    0.139 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py:1317(on_decode_sync)
+     1488    0.003    0.000  206.102    0.139 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/utils/sync_entry.py:188(enter_decode_sync)
+      372    0.025    0.000  206.011    0.554 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py:1144(_on_decode_ep_wave_ready)
+   263792    2.405    0.000  156.647    0.001 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py:108(_step5_ffn_model)
+   263988    2.656    0.000  147.895    0.001 /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/prediction_model_registry.py:370(_get_family_model)
+  4732769    6.607    0.000  141.249    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/json/__init__.py:299(loads)
+  4732769   10.171    0.000  132.917    0.000 /data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/json/decoder.py:332(decode)
+
+
+

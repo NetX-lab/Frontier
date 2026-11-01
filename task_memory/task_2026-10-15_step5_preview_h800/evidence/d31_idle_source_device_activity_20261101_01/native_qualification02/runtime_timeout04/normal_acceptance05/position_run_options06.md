@@ -6,8 +6,9 @@
 | --- | --- |
 | 2026-11-01 | First version, after both observers ended with exit 124. |
 | 2026-11-01 | YC adopted option A and step 1 of option B. |
+| 2026-11-01 | Attempt 06 on H200_64 and the profile both failed at the first PIECEWISE decode group; added the new decision. |
 
-Status: **YC adopted option A and step 1 of option B on 2026-11-01.** Steps 2-3 of B and any early stop of A still need their own decision. Implementation and launch are recorded in `test_report_2026-11-01_normal_acceptance05.md`, section "Attempt 06".
+Status: **YC adopted option A and step 1 of option B on 2026-11-01. Option A cannot finish on the frozen source; see "Decision after attempt 06" below.** Steps 2-3 of B and any early stop of A still need their own decision. Implementation and launch are recorded in `test_report_2026-11-01_normal_acceptance05.md`, section "Attempt 06".
 
 ## Observed facts
 
@@ -58,3 +59,46 @@ Status: **YC adopted option A and step 1 of option B on 2026-11-01.** Steps 2-3 
 1. A: the new entry, the start script, the 48-hour cap with an interrupt, both cases, launched from a host terminal.
 2. B step 1: one profiling run with no coverage claim.
 3. B steps 2-3: these come later and need their own approval, because they change the frozen source.
+
+## Decision after attempt 06
+
+### Observed facts
+
+- H200_64 attempt 06 and the profiling run both stopped at the same call: the first DECODE group whose lanes run `PIECEWISE`, after 11 groups. Cause and evidence: `test_report_2026-11-01_normal_acceptance05.md`, section "Attempt 06 result".
+- The rejection is a consistency defect in the frozen source. `step5_moe_curves.py:143` counts only `FULL` as a CUDA graph step, while the DP shape (`ep_wave_inputs.py:109-115`) and the measurement family table (`step5.py:40-44`) count `PIECEWISE` as one too. Every request's first D step (the 16-token prompt tail after NIXL) creates such a group, so no position-priced run of either case can finish on `604385e0`.
+- The balanced runner does not reach this check.
+- Profile: construction is 84% repeated reads of the same gzip CSV tables (6,427 s of 7,678 s). The run phase is about 41% repeated JSON parsing of constant registry keys. 237,776 operator calls asked only 3,962 different questions.
+- Rate without the profiler: about 32 s per group, about 65 s per decode step while P still holds requests. Estimate (inference): 30-56 h for H200_64 even with the check corrected.
+- H200_32 attempt 06 is still building its Simulator. It is expected to fail the same way at its first real D step.
+
+### Options
+
+**C1 (recommended). One new source with the check fix and the speed-ups, then one observer run per case.**
+
+1. Fix the check. `step5_moe_curves.py:143` compares the DP flag with `graph_mode != "NONE"`, and the mode set at lines 128-135 includes the graph mode whenever the policy has any graph mode. Add a PIECEWISE case to `tests/unit/test_step5_moe_curves_runtime.py`.
+2. Speed-ups that must not change any price:
+   - parse registry keys once, not on every call;
+   - reuse the per-group native expert model selection;
+   - reuse repeated position prices (the deferred item "cache lane predictions with identical workloads");
+   - read each profiling CSV once during construction.
+3. Acceptance: identical prices, meaning clean 77/77 fidelity, 519/519 cache-name equality and the full test suite; new unit test PASS; review through `codex-review`.
+4. Freeze the new source, check normal initialization again (the seeds stay valid if the cache names do not change), then start one observer per case from a host terminal, with a cap based on the new measured rate.
+
+Implementation is delegated to Codex. Cost: about one day before the observer run. It also shortens clean G/E.
+
+**C2. Check fix only, new frozen source, observer with the 48 h cap.**
+
+Smallest source change. H200_64 likely needs 30-56 h, so the run may reach the cap without a complete schedule. Clean G/E is not faster.
+
+**C3. Stop the position work and keep only balanced G/E.**
+
+Balanced runs are not affected. But the routing review has no position-priced evidence, so the routing question stays open.
+
+### About the running H200_32 attempt 06
+
+It is CPU-only on the host and costs no GPU. Recommendation: let it run. It gives the first complete H200_32 construction time (attempt 05 hit 7200 s first) and checks independently whether the E case fails the same way. Stopping it early is YC's decision.
+
+### Approvals needed
+
+1. Choose C1, C2 or C3. C1 and C2 change the frozen source and need a new frozen source.
+2. Keep or stop H200_32 attempt 06.
