@@ -1,0 +1,1617 @@
+{
+  "keys": [
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_linear",
+      "group": "3-87",
+      "gathered": 6131,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": false,
+      "queries": 12,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "A_idle_lane_cuda_event_interval",
+      "own_operator_failed": true,
+      "failing_operators": [
+        "moe_gating_linear",
+        "moe_gating_routing_topk"
+      ],
+      "failing_cv_range": [
+        0.205533,
+        1.15971
+      ],
+      "failing_median_ms_range": [
+        0.007071999832987785,
+        0.17350400239229202
+      ],
+      "excluded_frames": [
+        "h200_64_prefill_00000/3-87/source_local/3/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_64_prefill_00000/3-87/source_local/3/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.15971,
+          "median_ms": 0.007071999832987785,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/3-87/source_local/3/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.205533,
+          "median_ms": 0.17350400239229202,
+          "kernels": 12.0
+        }
+      ]
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 6131,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": false,
+      "queries": 12,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "A_idle_lane_cuda_event_interval",
+      "own_operator_failed": true,
+      "failing_operators": [
+        "moe_gating_linear",
+        "moe_gating_routing_topk"
+      ],
+      "failing_cv_range": [
+        0.205533,
+        1.15971
+      ],
+      "failing_median_ms_range": [
+        0.007071999832987785,
+        0.17350400239229202
+      ],
+      "excluded_frames": [
+        "h200_64_prefill_00000/3-87/source_local/3/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_64_prefill_00000/3-87/source_local/3/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.15971,
+          "median_ms": 0.007071999832987785,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/3-87/source_local/3/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.205533,
+          "median_ms": 0.17350400239229202,
+          "kernels": 12.0
+        }
+      ]
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 6131,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": false,
+      "queries": 12,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "A_idle_lane_cuda_event_interval",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear",
+        "moe_gating_routing_topk"
+      ],
+      "failing_cv_range": [
+        0.205533,
+        1.15971
+      ],
+      "failing_median_ms_range": [
+        0.007071999832987785,
+        0.17350400239229202
+      ],
+      "excluded_frames": [
+        "h200_64_prefill_00000/3-87/source_local/3/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_64_prefill_00000/3-87/source_local/3/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.15971,
+          "median_ms": 0.007071999832987785,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/3-87/source_local/3/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.205533,
+          "median_ms": 0.17350400239229202,
+          "kernels": 12.0
+        }
+      ]
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_linear",
+      "group": "88-90",
+      "gathered": 6131,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": false,
+      "queries": 12,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "A_idle_lane_cuda_event_interval",
+      "own_operator_failed": true,
+      "failing_operators": [
+        "moe_gating_linear",
+        "moe_gating_routing_topk"
+      ],
+      "failing_cv_range": [
+        0.19697,
+        1.837023
+      ],
+      "failing_median_ms_range": [
+        0.007023999933153391,
+        0.18198399990797043
+      ],
+      "excluded_frames": [
+        "h200_64_prefill_00000/88-90/source_local/1/None",
+        "h200_64_prefill_00000/88-90/source_local/2/None",
+        "h200_64_prefill_00000/88-90/source_local/3/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.085441,
+          "median_ms": 0.007104000076651573,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/1/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.227801,
+          "median_ms": 0.16862399876117706,
+          "kernels": 12.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/2/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.837023,
+          "median_ms": 0.007071999832987785,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/2/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.238449,
+          "median_ms": 0.18198399990797043,
+          "kernels": 12.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/3/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.280478,
+          "median_ms": 0.007023999933153391,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/3/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.19697,
+          "median_ms": 0.16926399618387222,
+          "kernels": 12.0
+        }
+      ]
+    },
+    {
+      "case": "h200_64",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 6131,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": false,
+      "queries": 12,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "A_idle_lane_cuda_event_interval",
+      "own_operator_failed": true,
+      "failing_operators": [
+        "moe_gating_linear",
+        "moe_gating_routing_topk"
+      ],
+      "failing_cv_range": [
+        0.19697,
+        1.837023
+      ],
+      "failing_median_ms_range": [
+        0.007023999933153391,
+        0.18198399990797043
+      ],
+      "excluded_frames": [
+        "h200_64_prefill_00000/88-90/source_local/1/None",
+        "h200_64_prefill_00000/88-90/source_local/2/None",
+        "h200_64_prefill_00000/88-90/source_local/3/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.085441,
+          "median_ms": 0.007104000076651573,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/1/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.227801,
+          "median_ms": 0.16862399876117706,
+          "kernels": 12.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/2/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.837023,
+          "median_ms": 0.007071999832987785,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/2/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.238449,
+          "median_ms": 0.18198399990797043,
+          "kernels": 12.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/3/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.280478,
+          "median_ms": 0.007023999933153391,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_prefill_00000/88-90/source_local/3/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.19697,
+          "median_ms": 0.16926399618387222,
+          "kernels": 12.0
+        }
+      ]
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 96,
+      "physical_live": [
+        24,
+        18
+      ],
+      "all_dummy": false,
+      "queries": 4,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.052193,
+        0.052193
+      ],
+      "failing_median_ms_range": [
+        0.007328,
+        0.007328
+      ],
+      "excluded_frames": [
+        "h200_64_decode_00229/88-90/source_local/0/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_64_decode_00229/88-90/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.052193,
+          "median_ms": 0.007328,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 96,
+      "physical_live": [
+        24,
+        20
+      ],
+      "all_dummy": false,
+      "queries": 4,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.056027,
+        0.056027
+      ],
+      "failing_median_ms_range": [
+        0.0072965,
+        0.0072965
+      ],
+      "excluded_frames": [
+        "h200_64_decode_00425/88-90/source_local/0/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_64_decode_00425/88-90/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.056027,
+          "median_ms": 0.0072965,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 64,
+      "physical_live": [
+        16,
+        11
+      ],
+      "all_dummy": false,
+      "queries": 593,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.073855,
+        0.073855
+      ],
+      "failing_median_ms_range": [
+        0.005743999999999999,
+        0.005743999999999999
+      ],
+      "excluded_frames": [
+        "h200_64_decode_00909/88-90/source_local/0/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_64_decode_00909/88-90/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.073855,
+          "median_ms": 0.005743999999999999,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 64,
+      "physical_live": [
+        16,
+        15
+      ],
+      "all_dummy": false,
+      "queries": 1146,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.058895,
+        0.058895
+      ],
+      "failing_median_ms_range": [
+        0.0058075,
+        0.0058075
+      ],
+      "excluded_frames": [
+        "h200_64_decode_01619/3-87/source_local/0/None",
+        "h200_64_decode_01619/3-87/source_local/0/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_64_decode_01619/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.058895,
+          "median_ms": 0.0058075,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_decode_01619/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.058895,
+          "median_ms": 0.0058075,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_64",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 64,
+      "physical_live": [
+        16,
+        15
+      ],
+      "all_dummy": false,
+      "queries": 1146,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.058895,
+        0.058895
+      ],
+      "failing_median_ms_range": [
+        0.0058075,
+        0.0058075
+      ],
+      "excluded_frames": [
+        "h200_64_decode_01619/3-87/source_local/0/None",
+        "h200_64_decode_01619/3-87/source_local/0/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_64_decode_01619/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.058895,
+          "median_ms": 0.0058075,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_64_decode_01619/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.058895,
+          "median_ms": 0.0058075,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_linear",
+      "group": "3-87",
+      "gathered": 6129,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": false,
+      "queries": 2,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "A_idle_lane_cuda_event_interval",
+      "own_operator_failed": true,
+      "failing_operators": [
+        "moe_gating_linear",
+        "moe_gating_routing_topk"
+      ],
+      "failing_cv_range": [
+        0.22481,
+        1.303074
+      ],
+      "failing_median_ms_range": [
+        0.007071999832987785,
+        0.19523199647665024
+      ],
+      "excluded_frames": [
+        "h200_32_prefill_00000/3-87/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_prefill_00000/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.303074,
+          "median_ms": 0.007071999832987785,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_prefill_00000/3-87/source_local/1/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.22481,
+          "median_ms": 0.19523199647665024,
+          "kernels": 12.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 6129,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": false,
+      "queries": 2,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "A_idle_lane_cuda_event_interval",
+      "own_operator_failed": true,
+      "failing_operators": [
+        "moe_gating_linear",
+        "moe_gating_routing_topk"
+      ],
+      "failing_cv_range": [
+        0.22481,
+        1.303074
+      ],
+      "failing_median_ms_range": [
+        0.007071999832987785,
+        0.19523199647665024
+      ],
+      "excluded_frames": [
+        "h200_32_prefill_00000/3-87/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_prefill_00000/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.303074,
+          "median_ms": 0.007071999832987785,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_prefill_00000/3-87/source_local/1/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.22481,
+          "median_ms": 0.19523199647665024,
+          "kernels": 12.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 6129,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": false,
+      "queries": 2,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "A_idle_lane_cuda_event_interval",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear",
+        "moe_gating_routing_topk"
+      ],
+      "failing_cv_range": [
+        0.22481,
+        1.303074
+      ],
+      "failing_median_ms_range": [
+        0.007071999832987785,
+        0.19523199647665024
+      ],
+      "excluded_frames": [
+        "h200_32_prefill_00000/3-87/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_prefill_00000/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.303074,
+          "median_ms": 0.007071999832987785,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_prefill_00000/3-87/source_local/1/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.22481,
+          "median_ms": 0.19523199647665024,
+          "kernels": 12.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_linear",
+      "group": "88-90",
+      "gathered": 6129,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": false,
+      "queries": 2,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "A_idle_lane_cuda_event_interval",
+      "own_operator_failed": true,
+      "failing_operators": [
+        "moe_gating_linear",
+        "moe_gating_routing_topk"
+      ],
+      "failing_cv_range": [
+        0.277349,
+        1.464681
+      ],
+      "failing_median_ms_range": [
+        0.006991999922320247,
+        0.17520000040531158
+      ],
+      "excluded_frames": [
+        "h200_32_prefill_00000/88-90/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_prefill_00000/88-90/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.464681,
+          "median_ms": 0.006991999922320247,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_prefill_00000/88-90/source_local/1/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.277349,
+          "median_ms": 0.17520000040531158,
+          "kernels": 12.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "method": "CUDA_EVENT",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 6129,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": false,
+      "queries": 2,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "A_idle_lane_cuda_event_interval",
+      "own_operator_failed": true,
+      "failing_operators": [
+        "moe_gating_linear",
+        "moe_gating_routing_topk"
+      ],
+      "failing_cv_range": [
+        0.277349,
+        1.464681
+      ],
+      "failing_median_ms_range": [
+        0.006991999922320247,
+        0.17520000040531158
+      ],
+      "excluded_frames": [
+        "h200_32_prefill_00000/88-90/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_prefill_00000/88-90/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 1.464681,
+          "median_ms": 0.006991999922320247,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_prefill_00000/88-90/source_local/1/None",
+          "operator": "moe_gating_routing_topk",
+          "reasons": "['cv']",
+          "cv": 0.277349,
+          "median_ms": 0.17520000040531158,
+          "kernels": 12.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_linear",
+      "group": "88-90",
+      "gathered": 2,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": true,
+      "queries": 2,
+      "reason": "missing_paired_source_operator",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": true,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.090872,
+        0.123261
+      ],
+      "failing_median_ms_range": [
+        0.003104,
+        0.003104
+      ],
+      "excluded_frames": [
+        "h200_32_prefill_00001/88-90/source_local/0/None",
+        "h200_32_prefill_00001/88-90/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_prefill_00001/88-90/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.123261,
+          "median_ms": 0.003104,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_prefill_00001/88-90/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.090872,
+          "median_ms": 0.003104,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "PREFILL",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 2,
+      "physical_live": [
+        1,
+        0
+      ],
+      "all_dummy": true,
+      "queries": 2,
+      "reason": "missing_paired_source_operator",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.090872,
+        0.123261
+      ],
+      "failing_median_ms_range": [
+        0.003104,
+        0.003104
+      ],
+      "excluded_frames": [
+        "h200_32_prefill_00001/88-90/source_local/0/None",
+        "h200_32_prefill_00001/88-90/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_prefill_00001/88-90/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.123261,
+          "median_ms": 0.003104,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_prefill_00001/88-90/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.090872,
+          "median_ms": 0.003104,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 32,
+      "physical_live": [
+        16,
+        1
+      ],
+      "all_dummy": false,
+      "queries": 1,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.059946,
+        0.059946
+      ],
+      "failing_median_ms_range": [
+        0.005824,
+        0.005824
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00033/3-87/source_local/0/None",
+        "h200_32_decode_00033/3-87/source_local/0/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00033/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.059946,
+          "median_ms": 0.005824,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_decode_00033/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.059946,
+          "median_ms": 0.005824,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 32,
+      "physical_live": [
+        16,
+        1
+      ],
+      "all_dummy": false,
+      "queries": 1,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.059946,
+        0.059946
+      ],
+      "failing_median_ms_range": [
+        0.005824,
+        0.005824
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00033/3-87/source_local/0/None",
+        "h200_32_decode_00033/3-87/source_local/0/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00033/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.059946,
+          "median_ms": 0.005824,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_decode_00033/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.059946,
+          "median_ms": 0.005824,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 48,
+      "physical_live": [
+        24,
+        2
+      ],
+      "all_dummy": false,
+      "queries": 2,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.061663,
+        0.061663
+      ],
+      "failing_median_ms_range": [
+        0.00736,
+        0.00736
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00122/3-87/source_local/1/None",
+        "h200_32_decode_00122/3-87/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00122/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.061663,
+          "median_ms": 0.00736,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_decode_00122/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.061663,
+          "median_ms": 0.00736,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 48,
+      "physical_live": [
+        24,
+        2
+      ],
+      "all_dummy": false,
+      "queries": 2,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.061663,
+        0.061663
+      ],
+      "failing_median_ms_range": [
+        0.00736,
+        0.00736
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00122/3-87/source_local/1/None",
+        "h200_32_decode_00122/3-87/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00122/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.061663,
+          "median_ms": 0.00736,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_decode_00122/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.061663,
+          "median_ms": 0.00736,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 48,
+      "physical_live": [
+        24,
+        4
+      ],
+      "all_dummy": false,
+      "queries": 2,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.05487,
+        0.05487
+      ],
+      "failing_median_ms_range": [
+        0.007488000000000001,
+        0.007488000000000001
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00228/88-90/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00228/88-90/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.05487,
+          "median_ms": 0.007488000000000001,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        5
+      ],
+      "all_dummy": false,
+      "queries": 168,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.095821,
+        0.095821
+      ],
+      "failing_median_ms_range": [
+        0.0040955,
+        0.0040955
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00230/3-87/source_local/0/None",
+        "h200_32_decode_00230/3-87/source_local/0/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00230/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.095821,
+          "median_ms": 0.0040955,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_decode_00230/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.095821,
+          "median_ms": 0.0040955,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        5
+      ],
+      "all_dummy": false,
+      "queries": 168,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.095821,
+        0.095821
+      ],
+      "failing_median_ms_range": [
+        0.0040955,
+        0.0040955
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00230/3-87/source_local/0/None",
+        "h200_32_decode_00230/3-87/source_local/0/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00230/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.095821,
+          "median_ms": 0.0040955,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_decode_00230/3-87/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.095821,
+          "median_ms": 0.0040955,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "3-87",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        4
+      ],
+      "all_dummy": false,
+      "queries": 42,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.06135,
+        0.06135
+      ],
+      "failing_median_ms_range": [
+        0.004128000000000001,
+        0.004128000000000001
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00230/3-87/source_local/1/None",
+        "h200_32_decode_00230/3-87/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00230/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.06135,
+          "median_ms": 0.004128000000000001,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_decode_00230/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.06135,
+          "median_ms": 0.004128000000000001,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_input_quantize",
+      "group": "3-87",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        4
+      ],
+      "all_dummy": false,
+      "queries": 42,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.06135,
+        0.06135
+      ],
+      "failing_median_ms_range": [
+        0.004128000000000001,
+        0.004128000000000001
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00230/3-87/source_local/1/None",
+        "h200_32_decode_00230/3-87/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00230/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.06135,
+          "median_ms": 0.004128000000000001,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_decode_00230/3-87/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.06135,
+          "median_ms": 0.004128000000000001,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        4
+      ],
+      "all_dummy": false,
+      "queries": 42,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.051685,
+        0.051685
+      ],
+      "failing_median_ms_range": [
+        0.004033,
+        0.004033
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00230/88-90/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00230/88-90/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.051685,
+          "median_ms": 0.004033,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 16,
+      "physical_live": [
+        8,
+        7
+      ],
+      "all_dummy": false,
+      "queries": 168,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.075037,
+        0.089959
+      ],
+      "failing_median_ms_range": [
+        0.004032,
+        0.004064
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00326/88-90/source_local/0/None",
+        "h200_32_decode_00374/88-90/source_local/1/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00326/88-90/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.075037,
+          "median_ms": 0.004064,
+          "kernels": 1.0
+        },
+        {
+          "frame": "h200_32_decode_00374/88-90/source_local/1/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.089959,
+          "median_ms": 0.004032,
+          "kernels": 1.0
+        }
+      ]
+    },
+    {
+      "case": "h200_32",
+      "role": "DECODE",
+      "method": "KERNEL_ONLY",
+      "operator": "moe_gating_routing_topk",
+      "group": "88-90",
+      "gathered": 48,
+      "physical_live": [
+        24,
+        9
+      ],
+      "all_dummy": false,
+      "queries": 1,
+      "reason": "MoE source-local curve requires an exact physical/live measured key",
+      "cause": "B_tiny_single_kernel_cv",
+      "own_operator_failed": false,
+      "failing_operators": [
+        "moe_gating_linear"
+      ],
+      "failing_cv_range": [
+        0.061272,
+        0.061272
+      ],
+      "failing_median_ms_range": [
+        0.007488000000000001,
+        0.007488000000000001
+      ],
+      "excluded_frames": [
+        "h200_32_decode_00442/88-90/source_local/0/None"
+      ],
+      "failing_observations": [
+        {
+          "frame": "h200_32_decode_00442/88-90/source_local/0/None",
+          "operator": "moe_gating_linear",
+          "reasons": "['cv']",
+          "cv": 0.061272,
+          "median_ms": 0.007488000000000001,
+          "kernels": 1.0
+        }
+      ]
+    }
+  ],
+  "failing_population": {
+    "h200_32/DECODE/KERNEL_ONLY/moe_gating_linear": {
+      "train_observations": 1384,
+      "failed": 178,
+      "failed_median_ms_quartiles": [
+        0.003696,
+        0.005728,
+        0.005824
+      ],
+      "failed_cv_range": [
+        0.050128,
+        0.124651
+      ],
+      "failed_below_10us": 178
+    },
+    "h200_32/PREFILL/CUDA_EVENT/moe_gating_linear": {
+      "train_observations": 4,
+      "failed": 2,
+      "failed_median_ms_quartiles": [
+        0.006972,
+        0.007032,
+        0.007092
+      ],
+      "failed_cv_range": [
+        1.303074,
+        1.464681
+      ],
+      "failed_below_10us": 2
+    },
+    "h200_32/PREFILL/CUDA_EVENT/moe_gating_routing_topk": {
+      "train_observations": 4,
+      "failed": 2,
+      "failed_median_ms_quartiles": [
+        0.170192,
+        0.185216,
+        0.20024
+      ],
+      "failed_cv_range": [
+        0.22481,
+        0.277349
+      ],
+      "failed_below_10us": 0
+    },
+    "h200_32/PREFILL/KERNEL_ONLY/moe_gating_linear": {
+      "train_observations": 4,
+      "failed": 3,
+      "failed_median_ms_quartiles": [
+        0.003072,
+        0.003104,
+        0.003104
+      ],
+      "failed_cv_range": [
+        0.090872,
+        0.123261
+      ],
+      "failed_below_10us": 3
+    },
+    "h200_64/DECODE/KERNEL_ONLY/moe_gating_linear": {
+      "train_observations": null,
+      "failed": 416,
+      "failed_median_ms_quartiles": [
+        0.003296,
+        0.004097,
+        0.005756
+      ],
+      "failed_cv_range": [
+        0.05008,
+        0.134074
+      ],
+      "failed_below_10us": 416
+    },
+    "h200_64/DECODE/KERNEL_ONLY/moe_input_quantize": {
+      "train_observations": null,
+      "failed": 112,
+      "failed_median_ms_quartiles": [
+        0.002128,
+        0.002176,
+        0.00224
+      ],
+      "failed_cv_range": [
+        0.050114,
+        0.112079
+      ],
+      "failed_below_10us": 112
+    },
+    "h200_64/PREFILL/CUDA_EVENT/moe_gating_linear": {
+      "train_observations": 8,
+      "failed": 6,
+      "failed_median_ms_quartiles": [
+        0.00706,
+        0.007072,
+        0.007092
+      ],
+      "failed_cv_range": [
+        0.971031,
+        1.837023
+      ],
+      "failed_below_10us": 6
+    },
+    "h200_64/PREFILL/CUDA_EVENT/moe_gating_routing_topk": {
+      "train_observations": 8,
+      "failed": 6,
+      "failed_median_ms_quartiles": [
+        0.169104,
+        0.175216,
+        0.182988
+      ],
+      "failed_cv_range": [
+        0.19697,
+        0.316535
+      ],
+      "failed_below_10us": 0
+    },
+    "h200_64/PREFILL/CUDA_EVENT/moe_input_quantize": {
+      "train_observations": 4,
+      "failed": 2,
+      "failed_median_ms_quartiles": [
+        0.064764,
+        0.065016,
+        0.065268
+      ],
+      "failed_cv_range": [
+        0.057713,
+        0.089032
+      ],
+      "failed_below_10us": 0
+    },
+    "h200_64/PREFILL/KERNEL_ONLY/moe_gating_linear": {
+      "train_observations": 8,
+      "failed": 3,
+      "failed_median_ms_quartiles": [
+        0.003104,
+        0.003105,
+        0.003119
+      ],
+      "failed_cv_range": [
+        0.067495,
+        0.121466
+      ],
+      "failed_below_10us": 3
+    }
+  },
+  "limitation": "H20064 DECODE reads preserved failure verdicts only; its passing population is not counted here.",
+  "cause_counts": {
+    "h200_64/A_idle_lane_cuda_event_interval": 5,
+    "h200_64/B_tiny_single_kernel_cv": 5,
+    "h200_32/A_idle_lane_cuda_event_interval": 5,
+    "h200_32/B_tiny_single_kernel_cv": 14
+  }
+}

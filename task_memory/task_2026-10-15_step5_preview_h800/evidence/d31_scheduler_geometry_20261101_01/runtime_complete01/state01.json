@@ -1,0 +1,153 @@
+{
+  "status": "FAILED",
+  "purpose": "ACTUAL_POSITION_PRICED_DEMAND_OBSERVATION",
+  "case": "h200_64",
+  "pid": 2082454,
+  "started_at_utc": "2026-10-31T22:16:15.342993+00:00",
+  "candidate_commit": "77b1cbac0cfe79094c872e7f8d95d3598f381305",
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "python_executable": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "source_command": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/command.json",
+  "source_command_sha256": "9ee5a9fa1e95c651377c71a9b8db884b9cc4dee780c0c94e92998b74979cfd1d",
+  "command_sha256": "aaa499baf15a841e993a56eae0f6fd6fa37bde30a0bf8ba2dc6f3b964422cfd9",
+  "entry_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "normal_result": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/state01.json",
+  "normal_result_sha256": "ee279b8657f2b9be142d90cbb82a24b77839dbf32bc7285b520c39f29524a6eb",
+  "cache": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/cache",
+  "model_relabeling": false,
+  "model_fitting_executed": false,
+  "configuration_parsed": true,
+  "simulator_initialization_complete": true,
+  "runtime_complete": false,
+  "position_prices_executed": true,
+  "observed_forward_groups": 1,
+  "successful_position_calls": 8,
+  "successful_operator_calls": 156,
+  "cache_load_calls": 318,
+  "canonical_position_schedule_coverage": false,
+  "routing_admission": false,
+  "price_publication": false,
+  "first_rejection": {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "operator": "moe_gating_linear",
+    "layer_id": 3,
+    "features": {
+      "num_tokens": 1.0
+    },
+    "gathered_width": 6131,
+    "ordered_counts": [
+      140,
+      140,
+      140,
+      140,
+      140,
+      140,
+      140,
+      140,
+      139,
+      139,
+      139
+    ],
+    "all_dummy": false,
+    "position_call": {
+      "role": "PREFILL",
+      "forward_group_id": 0,
+      "layer_id": 3,
+      "ep_rank": 8,
+      "source_lane": 1,
+      "ordered_local_counts": [
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        140,
+        139,
+        139,
+        139
+      ],
+      "gathered_physical_rows": 6131,
+      "source_live_rows": 6128,
+      "graph_modes": [
+        "NONE",
+        "NONE",
+        "NONE",
+        "NONE"
+      ],
+      "source_physical_rows": [
+        6128,
+        1,
+        1,
+        1
+      ]
+    },
+    "selected_native_metadata": {
+      "gathered_physical_rows": 6131,
+      "moe_layer_ids": "3-87",
+      "moe_prediction_coverage": "operator_curves",
+      "native_binding": {
+        "backend": "DEEPGEMM",
+        "defer_input_quant": false,
+        "experts_class": "DeepGemmExperts",
+        "model_architecture_profile": "step5",
+        "physical_scope": "native_experts_inclusive",
+        "quant_dtype": "float8_e4m3fn",
+        "routing_runtime_path": "position_cyclic",
+        "tensor_layouts": {
+          "activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          },
+          "source_activation_layout": {
+            "columns": [
+              4096
+            ],
+            "dtype": "float8_e4m3fn",
+            "element_size": 1
+          },
+          "source_scale_layout": {
+            "columns": [
+              32
+            ],
+            "dtype": "float32",
+            "element_size": 4
+          }
+        }
+      },
+      "prediction_cluster_type": "prefill"
+    },
+    "rejection_kind": "operator",
+    "supported": false,
+    "exception_type": "ValueError",
+    "error": "MoE source-local curve requires an exact physical/live measured key"
+  },
+  "observation_verified": true,
+  "recording_failures": [],
+  "next_action": "Diagnose the original initialization or query rejection; preserve the complete prior missing-key inventory",
+  "exception_type": "ValueError",
+  "error": "MoE source-local curve requires an exact physical/live measured key",
+  "finished_at_utc": "2026-11-01T00:07:16.811145+00:00",
+  "unique_successful_operator_queries": 43,
+  "successful_method_calls": {
+    "CUDA_EVENT": 156
+  },
+  "observed_unique_inputs": {
+    "PREFILL": 1,
+    "DECODE": 0
+  },
+  "limitation": "A strict rejected prefix does not enumerate later unexecuted position-priced demands"
+}

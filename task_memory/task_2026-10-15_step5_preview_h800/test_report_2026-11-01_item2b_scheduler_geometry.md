@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Record the corrected H20064 runtime result: the scheduler correction holds; the run stops at the known idle-lane source key. |
 | 2026-11-01 | Fresh fidelity passes 77/77 with matching 519-file inventories; consume reviews and exact H20032 diagnosis. |
 | 2026-11-01 | Record actual DP4 failure, accepted design, source regression, ordinary review and pending clean fidelity. |
 
@@ -59,3 +60,7 @@ The green fixtures also released303767552 allocated bytes, for460115968 bytes to
 Staged source and maintained documents pass `git diff --cached --check`. The unmodified raw pytest log and raw review patch contain original trailing whitespace, so the all-artifact whitespace check reports those evidence lines; raw `.log`/`.patch` bytes are preserved and excluded from the source/document formatting check. No runtime or test failure is hidden.
 
 The corrected H20064 actual runtime started once at2026-10-31T22:16:15Z /November1 06:16:15HKT, tool20575/PID2082454, clean candidate77b1cbac and the original completed exact cache. Startup receipt: `evidence/d31_scheduler_geometry_20261101_01/runtime_started01/launch_receipt01.json`. The process has one thread and an actual32212254720-byte address-space cap. Its terminal outcome is pending; startup does not establish position coverage or clean calibration.
+
+## Corrected H20064 runtime result
+
+The corrected run on clean `77b1cbac` ended with exit 1 at 2026-11-01T00:07:16Z (08:07:16 HKT). The constructor finished with the same 318 cache loads as the accepted normal run and no fitting. The scheduler correction holds in the real DP4/EP32 run: the first PREFILL forward group passed source materialization and ran 8 lane-0 position calls and 156 CUDA_EVENT operator calls (43 unique queries). The run stopped at a different, expected blocker: EP rank 8 (source lane 1, physical/live rows 1/0, gathered width 6131, group 3-87) has no exact measured key for `moe_gating_linear` under CUDA_EVENT. That key was already listed among the 10 H20064 missing keys. Terminal packet and receipt: `evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/`. No coverage, routing admission, price or G/E result is claimed.

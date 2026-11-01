@@ -1,0 +1,126 @@
+{
+  "status": "PASS_TERMINAL_CAPTURE_ONLY",
+  "recorded_at_utc": "2026-11-01T04:05:41.188920+00:00",
+  "case": "h200_64",
+  "candidate_commit": "77b1cbac0cfe79094c872e7f8d95d3598f381305",
+  "tool_session": 20575,
+  "runtime_exit_code": 1,
+  "runtime_finished_at_utc": "2026-11-01T00:07:16.811145+00:00",
+  "launcher_finished_at_utc": "2026-11-01T00:07:16.812257+00:00",
+  "simulator_initialization_complete": true,
+  "cache_load_calls": 318,
+  "cache_loads_identical_to_prior_accepted_runtime": true,
+  "model_fitting_executed": false,
+  "successful_position_calls": 8,
+  "successful_operator_calls": 156,
+  "unique_successful_operator_queries": 43,
+  "observed_forward_groups": 1,
+  "rejection_phase": "POSITION_PRICED_SOURCE_LOCAL_OPERATOR",
+  "first_rejection": {
+    "role": "PREFILL",
+    "method": "CUDA_EVENT",
+    "operator": "moe_gating_linear",
+    "layer_id": 3,
+    "features": {
+      "num_tokens": 1.0
+    },
+    "gathered_width": 6131,
+    "ep_rank": 8,
+    "source_lane": 1,
+    "source_physical_rows": [
+      6128,
+      1,
+      1,
+      1
+    ],
+    "error": "MoE source-local curve requires an exact physical/live measured key"
+  },
+  "retained_selection_binding": {
+    "runtime_input_id": "h200_64_prefill_actual_00000",
+    "retained_input_id": "h200_64_prefill_00000",
+    "retained_source": "/data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_cuda_event/stage/profile_artifacts/moe_inputs_train.json",
+    "retained_source_sha256": "1ae4e4ac44650bf41049b7daca9bbf38f1c22723af8875a67373ba4663cf2370",
+    "retained_source_sha256_now": "1ae4e4ac44650bf41049b7daca9bbf38f1c22723af8875a67373ba4663cf2370",
+    "frames_and_width_identical": true,
+    "rejected_source_lane": 1,
+    "selected_source_lane": 1,
+    "rejected_lane_physical_rows": 1,
+    "rejected_lane_live_rows": 0,
+    "rejected_lane_context": "standalone_legacy",
+    "rejected_group": "3-87",
+    "selected_groups": [
+      "3-87",
+      "88-90"
+    ],
+    "gathered_physical_rows": 6131,
+    "actual_runtime_need_established": true
+  },
+  "canonical_position_schedule_coverage": false,
+  "routing_admission": false,
+  "price_publication": false,
+  "new_GE_results": false,
+  "observer_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "normal_result_repeated": false,
+  "files": [
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/h200_64/runtime01/state01.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/state01.json",
+      "size_bytes": 4630,
+      "sha256": "b7473fcfc9fcd60cb4b3e70d176521cd32b2018117717cb1d52304db4f1a98e3"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/h200_64/runtime01/exception.txt",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/exception.txt",
+      "size_bytes": 5548,
+      "sha256": "8889a61c65133b62ab219ffa3d6721d522e798350265a5ea4879e2ff738206b3"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/h200_64/runtime01/command.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/command.json",
+      "size_bytes": 6550,
+      "sha256": "aaa499baf15a841e993a56eae0f6fd6fa37bde30a0bf8ba2dc6f3b964422cfd9"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/h200_64/runtime01/cache_loads.jsonl",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/cache_loads.jsonl",
+      "size_bytes": 76991,
+      "sha256": "3302a039cfd12f1c06eab5665252d6c2b8e9477cf7a016a93158387c3fdebdd4"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/h200_64/runtime01/operator_queries.jsonl.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/operator_queries.jsonl.gz",
+      "size_bytes": 1977,
+      "sha256": "077979d5f841fa074e003ad680e3fac987d0427b65a4f71d55f68d5f88fe1e71"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/h200_64/runtime01/source_forwards.jsonl.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/source_forwards.jsonl.gz",
+      "size_bytes": 177,
+      "sha256": "08dcef2be6599e576de6ee9264d5b9f6149180af76bd208a33b33bf092adeefb"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/h200_64/runtime01/prefill_inputs.json.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/prefill_inputs.json.gz",
+      "size_bytes": 297,
+      "sha256": "d3e28c8e9bdd98eb3297153cb843201ded716891be6ad94e080599285869a97c"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/h200_64/runtime01/decode_inputs.json.gz",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/decode_inputs.json.gz",
+      "size_bytes": 130,
+      "sha256": "b08c6551e10823884b80da2cf7868e79e80d85302a095a5cc3facfde1f6167b4"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/runtime01.log",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/runtime01.log",
+      "size_bytes": 21060,
+      "sha256": "4e0c2e2d2a631c3ccc0bde9b8de6bd74cb525769d8261fdce0afd7550b382dc4"
+    },
+    {
+      "source": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01/bootstrap_receipt01.json",
+      "retained": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/bootstrap_receipt01.json",
+      "size_bytes": 1136,
+      "sha256": "655265b6936d4d6a04834dea6c21ec4c7ada6f6190d066a35d40ab4cbb1f0be7"
+    }
+  ]
+}

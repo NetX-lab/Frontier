@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | C01 met by the corrected H20064 runtime rejection; concrete script and one H200 run released. |
 | 2026-11-01 | Consume Franklin's conditional design review and verify exact retained JSON selection; no diagnostic implementation or run. |
 
 Franklin returns CONDITIONAL DESIGN ONLY with no fundamental design rejection. C01–C04 are applied to design_2026-11-01_item2b_source_event_attribution.md: actual runtime need first, CE tracer after warmup clear and before the native paired pass, complete unique same-pass sample association, and observational interpretation of signed residuals and ABBA perturbation. The raw independent review is retained unchanged in evidence/d31_source_event_attribution_20261101_01/review_source_event_attribution01.md, with its exact retention receipt. This clears no script, submission, measurement or price.
@@ -17,3 +18,5 @@ The two existing automatic observers continue unchanged. Their last consumed 04:
 Verification uses bounded standard-library reads from the main worktree with /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B, Python3.10.6/GCC11.3.0, ulimit -Sv 31457280 and timeout 60s. The exact selection source is /data/ycfeng/tmp/d31_h20064_supplement_20261030_01/stages/prefill_cuda_event/stage/profile_artifacts/moe_inputs_train.json; read bytes, compute its existing SHA, parse JSON and check input id, source frames, live query lists, gathered width and context. Exit 0 and all expectations pass. No production module changed and no repeated model/support/fidelity test was needed; existing 77/77 and 519/519 results stand.
 
 D31.10, within-run CV ≤5%, whole-frame exclusions, full physical timing scope, PREFILL/source96/L2 and BF16live11 limits remain. No diagnostic output enters profiling bundles or caches; no GPU, OSS or Pi operation occurred. No new G/E result exists. Mainline remains actual runtime consumption -> compatible inputs and complete position coverage -> routing review -> clean G/E.
+
+Release update: the corrected H20064 runtime established the actual need at 2026-11-01T00:07:16Z. Its first rejection is source lane 1 of runtime input `h200_64_prefill_actual_00000`, whose frames [6128,1,1,1] and width 6131 equal the retained `h200_64_prefill_00000` selection (source SHA-256 unchanged), group 3-87, physical/live 1/0. C01 is met. The concrete script, its review and one H200 submission are now released; no price admission is. Binding: `evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/receipt01.json`, field `retained_selection_binding`.

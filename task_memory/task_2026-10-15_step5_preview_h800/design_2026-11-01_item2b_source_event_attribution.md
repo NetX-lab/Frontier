@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Actual runtime need established by the corrected H20064 run; concrete script and one H200 run released. |
 | 2026-11-01 | Apply Franklin C01–C04: exact retained JSON selection, CE-only tracer lifecycle, unique same-pass sample correlation and observational residual interpretation. |
 | 2026-11-01 | Define a conditional, diagnostic-only observation of the retained H20064 masked-source gap; preserve completed diagnostics and ongoing recovery. |
 
@@ -39,4 +40,4 @@ Done means both exact retained cells have all four variants, complete source/run
 
 ## Independent review disposition
 
-Franklin review is CONDITIONAL DESIGN ONLY. The exact raw review and retention receipt are evidence/d31_source_event_attribution_20261101_01/review_source_event_attribution01.md and review_retention01.json. C01 keeps the actual-runtime release predicate; C02 settles warmup/CE/paired-pass lifecycle; C03 requires complete unique same-pass sample correlation; C04 restricts residual and perturbation claims to observations. These conditions are applied above. The existing automatic observers have not yet established a need for this input, so no concrete script, GPU submission or price admission is released by this design record. Consume a different actual blocker first.
+Franklin review is CONDITIONAL DESIGN ONLY. The exact raw review and retention receipt are evidence/d31_source_event_attribution_20261101_01/review_source_event_attribution01.md and review_retention01.json. C01 keeps the actual-runtime release predicate; C02 settles warmup/CE/paired-pass lifecycle; C03 requires complete unique same-pass sample correlation; C04 restricts residual and perturbation claims to observations. These conditions are applied above. The corrected H20064 runtime established the actual need on 2026-11-01 at 00:07:16Z: its first rejection is source lane 1 of this exact input, group 3-87. The concrete script, its review and one H200 submission are now released; price admission is not. Binding: `evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/receipt01.json`.

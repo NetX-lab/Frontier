@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-01 | Consume the corrected H20064 runtime: it stops at the predicted idle-lane source key; release the same-pass diagnostic and record causes for all 29 missing keys. |
 | 2026-11-01 | Consume scheduler clean fidelity and H20032 source diagnosis; retain completed cleanup and advance runtime. |
 | 2026-11-01 | Record terminal DP4 scheduler rejection, preserve H20032 original runtime, and start the actual scheduler regression. |
 | 2026-11-01 | Consume cleanup07 once with exact small evidence retention; actual observers remain unchanged and new G/E is pending. |
@@ -315,6 +316,13 @@
 | 2026-10-16 | Derived82planned G1 cases; verified mathematical references, source compact lengths and five corruption controls without GPU work. |
 | 2026-10-16 | User selected the CUDA forward-compatibility switch; one-H800 rerun exp-1016-132434-466356 passed all five compute checks with the compatibility path set at process start. |
 | 2026-10-16 | Parallel two-step request: wrote the G1 04A Grok spec (dispatch blocked: the tool requires the user's `/grok-implement` command) and submitted the 8-H800 NCCL/P2P diagnostic. |
+
+## Corrected H20064 runtime consumed; idle-lane source key reached — 2026-11-01
+
+- completed — The corrected H20064 run (tool session 20575, PID 2082454, clean `77b1cbac`) exited with code 1 at 2026-11-01T00:07:16Z / 08:07:16 HKT. The Simulator constructor finished with the same 318 cache loads as the accepted normal run and no model fitting. The first PREFILL forward group then ran 8 lane-0 position calls and 156 CUDA_EVENT operator calls (43 unique queries). The first rejection is PREFILL / CUDA_EVENT / `moe_gating_linear`, layer 3 (group 3-87), EP rank 8 = source lane 1, lane physical/live rows 1/0, gathered width 6131: "MoE source-local curve requires an exact physical/live measured key". No recording failure. The 10-file terminal packet and receipt are in `evidence/d31_scheduler_geometry_20261101_01/runtime_complete01/`. Both original PIDs are gone; the run is not restarted.
+- completed — The rejected input is the retained selection of the conditional same-pass diagnostic: runtime input `h200_64_prefill_actual_00000` has the same source frames [6128,1,1,1] and width 6131 as retained `h200_64_prefill_00000` (source SHA-256 `1ae4e4ac…` unchanged), lane 1, group 3-87. Release condition C01 (actual runtime need) is met. Receipt field: `retained_selection_binding`.
+- completed — All 29 retained missing keys (H20064 10, H20032 19) are traced to the failing observations of their removed frames; every failure reason is CV and none is unclassified. Cause A, 10 keys (5 per case): PREFILL CUDA_EVENT idle-lane keys, physical/live 1/0. Their frames fail on gating_linear event CV 97–184% at a median of about 7 µs and routing_topk event CV 20–32% at 0.17–0.20 ms; the two quantize keys are lost only through whole-frame removal. Cause B, 19 keys (H20064 5, H20032 14): KERNEL_ONLY frames where one single-kernel gating_linear row of 3.1–7.5 µs has CV 5.2–12.3%. 18 of these are topk or quantize keys removed only because the gating row in the same frame failed; the 19th is the H20032 PREFILL all-dummy BF16 gating key behind the H20032 constructor rejection. Population context: H20032 DECODE KERNEL_ONLY has 178 of 1384 gating_linear training observations failing CV, all below 10 µs. Command: `ulimit -Sv 31457280; timeout 120s /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B classify01.py`, exit 0. Evidence: `evidence/d31_scheduler_geometry_20261101_01/missing_key_causes01/` (script and JSON).
+- next — Cause A: build, review, stage and run the released one-H200 same-pass diagnostic (`design_2026-11-01_item2b_source_event_attribution.md`); it attributes the event intervals and publishes no price. Cause B: the user decides how D31.5 treats single-kernel rows under 10 µs; the proposal is in the session report. H20032's constructor gap is one of the cause-B keys. G/E unchanged: G 8/14 at 10%, E 14/14 exploratory.
 
 ## H20032 source-input design accepted; unsupported observation deferred — 2026-11-01
 

@@ -1,0 +1,21 @@
+{
+  "started_at_utc": "2026-10-31T22:16:15.327305+00:00",
+  "purpose": "ACTUAL_POSITION_PRICED_DEMAND_OBSERVATION_AFTER_SCHEDULER_CORRECTION",
+  "original_observer": "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py",
+  "original_observer_sha256": "fe1d436700c8ac1e1d1783ccc8d6581bdee177b835e263d22b038e66bd807ef1",
+  "bootstrap_sha256": "e1dbe936a90ad297545f1ffb4509f467d136aace989f5480ae76d5606606153c",
+  "bindings": {
+    "ROOT": "/data/ycfeng/tmp/d31_scheduler_geometry_runtime_20261101_01",
+    "INPUT_ROOT": "/data/ycfeng/tmp/d31_init_recovery_20261101_01",
+    "REPO": "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101",
+    "COMMIT": "77b1cbac0cfe79094c872e7f8d95d3598f381305"
+  },
+  "normal_result": "/data/ycfeng/tmp/d31_init_recovery_20261101_01/h200_64/normal_init02/state01.json",
+  "normal_result_sha256": "ee279b8657f2b9be142d90cbb82a24b77839dbf32bc7285b520c39f29524a6eb",
+  "normal_exit_code": 0,
+  "original_entry_modified": false,
+  "normal_initializer_restarted": false,
+  "cache_copied": false,
+  "exit_code": 1,
+  "finished_at_utc": "2026-11-01T00:07:16.812257+00:00"
+}

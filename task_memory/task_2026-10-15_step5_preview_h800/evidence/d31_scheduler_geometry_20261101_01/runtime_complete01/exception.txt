@@ -1,0 +1,52 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py", line 244, in main
+    simulator.run()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/simulator.py", line 428, in run
+    self._run_sequential()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/simulator.py", line 633, in _run_sequential
+    new_events = event.handle_event(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/events/prefill_sync_event.py", line 55, in handle_event
+    return cluster_scheduler.on_prefill_sync(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 1228, in on_prefill_sync
+    return enter_prefill_sync(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/scheduler/utils/sync_entry.py", line 181, in enter_prefill_sync
+    return enter_layer_sync(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/scheduler/utils/sync_entry.py", line 154, in enter_layer_sync
+    return ready(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 1095, in _on_prefill_ep_wave_ready
+    return schedule_layer_wave(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/scheduler/utils/ep_wave_schedule.py", line 101, in schedule_layer_wave
+    plan = scheduler._prepare_moe_ep_wave_plan(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py", line 1073, in _prepare_moe_ep_wave_plan
+    return prepare_moe_wave_from_inputs(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/scheduler/utils/ep_wave.py", line 141, in prepare_moe_wave_from_inputs
+    phase_times = predict_ep_wave_phase_times(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/scheduler/utils/expert_parallel.py", line 137, in predict_ep_wave_phase_times
+    lane_predictions[key] = predictor.predict_stage_execution_time(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py", line 1383, in predict_stage_execution_time
+    return super().predict_stage_execution_time(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 1560, in predict_stage_execution_time
+    layers = [
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 1561, in <listcomp>
+    self._predict_layer_with_kernel_gap(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/kernel_gap.py", line 194, in _predict_layer_with_kernel_gap
+    layer = predict_layer(*args, **kwargs)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 1767, in _predict_moe_layer_execution_time
+    base_execution_time = self._get_execution_time_internal(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 730, in _get_execution_time_internal
+    result = self._get_layer_execution_time(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 797, in _get_layer_execution_time
+    return self._predict_step5_position_execution(batch,lane_workload,layer_id=layer_id,
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py", line 165, in record_position
+    value = originals[2](self, batch, lane, layer_id=layer_id, include_attention=include_attention,
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 256, in _predict_step5_position_execution
+    operators, communication = self._step5_curve_operator_times(batch, lane)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/step5_moe_curves.py", line 158, in _step5_curve_operator_times
+    times[op.name] = self._predict_step5_ffn_operator(name, query,
+  File "/data/ycfeng/tmp/d31_position_demands_20261101_01/observe_runtime01.py", line 197, in record_operator
+    value = originals[3](self, model_name, features, context=context, native_binding=native_binding,
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py", line 158, in _predict_step5_ffn_operator
+    bounds = support.validate(model, features, gathered_width=gathered_width,
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-scheduler-geometry-20261101/frontier/execution_time_predictor/moe_operator_curves.py", line 151, in validate
+    raise ValueError("MoE source-local curve requires an exact physical/live measured key")
+ValueError: MoE source-local curve requires an exact physical/live measured key
