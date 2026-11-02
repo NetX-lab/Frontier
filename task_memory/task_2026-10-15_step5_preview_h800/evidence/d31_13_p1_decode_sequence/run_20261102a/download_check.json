@@ -1,0 +1,45 @@
+{
+  "observed_utc": "2026-11-02T14:49:07.839494Z",
+  "download_root": "/data/ycfeng/tmp/d31_13_p1_20261102/downloads",
+  "runs": {
+    "dp4": {
+      "run_id": "d31_13_p1_dp4_20261102a",
+      "job": "exp-1102-223420-184191",
+      "remote_files": 37,
+      "local_files": 37,
+      "remote_total_bytes": 659061009,
+      "local_total_bytes": 659061009,
+      "mismatches": [],
+      "required_collectives_present": {
+        "collectives/sequence_measurements.jsonl": true,
+        "collectives/sequence_summary.csv": true,
+        "collectives/sequence_totals.csv": true,
+        "collectives/sequence_profiled.jsonl": true,
+        "collectives/sequence_checks.json": true,
+        "collectives/plan.json": true,
+        "collectives/summary.csv": true
+      },
+      "required_collectives_all_present": true
+    },
+    "dp2": {
+      "run_id": "d31_13_p1_dp2_20261102a",
+      "job": "exp-1102-223431-071319",
+      "remote_files": 25,
+      "local_files": 25,
+      "remote_total_bytes": 330097487,
+      "local_total_bytes": 330097487,
+      "mismatches": [],
+      "required_collectives_present": {
+        "collectives/sequence_measurements.jsonl": true,
+        "collectives/sequence_summary.csv": true,
+        "collectives/sequence_totals.csv": true,
+        "collectives/sequence_profiled.jsonl": true,
+        "collectives/sequence_checks.json": true,
+        "collectives/plan.json": true,
+        "collectives/summary.csv": true
+      },
+      "required_collectives_all_present": true
+    }
+  },
+  "status": "PASS"
+}

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-02 | D31.13 P1: DP4/DP2 GPU runs succeeded; admission NOT ADMITTED (A1, A2, A4, A5 fail); no candidate, G/E reruns not run; `math.fsum` fix for the cross-Python gap total. |
 | 2026-11-02 | D31.13 P1: DP4/DP2 GPU stages built in a clean worktree at `6a4bcaee`; 24 CPU stage checks pass; A4 runtime reference written. |
 | 2026-11-02 | D31.13 P1: `prepare.py` passes `decode_sequence` through to staged jobs; 433 tests pass. |
 | 2026-11-02 | D31.13 P1: Codex implementation `4144c53c` reviewed; runner validation verdicts made non-blocking so no rank can wait on a raised rank; 401 tests pass; A4 reference inputs identified. |
@@ -4794,4 +4795,19 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
   - `check_stages.py` (24 checks, all PASS; report `stage_check_report_20261102a.json`): source HEAD and clean tree; stage hashes complete; `verify_sources`; allocation, timeouts and cloud output; benchmark settings and expected counts; inert dry run (`dry_run_dp{4,2}.json`, no `submission_attempt.json`); per-node image receipts (UNVERIFIED with N−1, PASS with N); all-node launcher simulation (2 and 4 node threads, collective subprocess replaced) runs only the collective benchmark CLI once per node and writes N node exits.
   - A4 reference: `build_runtime_reference.py` → `item5_runtime_reference.json` (DP4 32 ranks measured, DP2 16 ranks inferred; one distinct policy over 32 queue01 ranks; schema equal to the current `native_collective_runtime` fields).
   - Expected cost: about 20 min per job, 16 GPU-hours total; upper bound with the 2,700 s outer timeout 36 GPU-hours.
-- **pending:** GPU submission of both stages once through ds4-exec (48 H200 non-preemptible), monitoring, image receipts; admission analysis A1–A7; candidate table and G/E CPU reruns.
+- **completed / GPU runs (Pi, ds4-exec label `d31-13-p1-submit-1102a`; prompts `/data/ycfeng/tmp/ds4_runs/prompts/d31-13-p1-submit-1102a{,.2}.md`).** Preflight PASS; one submission per stage.
+  - DP4 `exp-1102-223420-184191` (32 H200): Running 14:38:08Z → Succeeded 14:43:53Z. DP2 `exp-1102-223431-071319` (16 H200): Running 14:38:04Z → Succeeded 14:43:04Z. Non-preemptible, `step_main`, Item 5 image digest (receipts `image_receipt_dp{4,2}.json`). All node exits 0; `sequence_checks.json["errors"]` empty; 2,970 replays, 99 summary rows, 35 profiled replays and 210 control measurements per job.
+  - Download to `/data/ycfeng/tmp/d31_13_p1_20261102/downloads/`, verified by path + size + SHA-256 against a remote manifest: DP4 37 files, DP2 25 files, 0 mismatches.
+  - Pi ran the environment script under `bash -x` with a `sed` redaction filter; its events log contains no credential assignment lines and the output stayed local.
+- **fix / analyzer plan comparison:** `admission01` stopped with `Analyzer sequence cases differ from measured plan`. Only `gap_total_us` differed (19979.470000000005 on Python 3.10 vs 19979.47 on the worker's Python 3.12.3, whose float `sum` is compensated). `SequenceCase.describe()` now uses `math.fsum` (exactly rounded on every version); it reproduces all 22 recorded values. Seven suites: `422 passed in 58.12s` (`/data/ycfeng/tmp/p1_review/fsum02.log`).
+- **completed / admission: NOT ADMITTED.** `admission02` input error `Raw replay not queued or has invalid total`: 3 of 5,940 measured replays have one rank whose graph launch was not held behind the GPU sleep (host enqueue 3–5× the median); their values lie inside the other replays' range. Rule unchanged. With the condition lifted in memory (`unheld_replay_diagnostic.py`, diagnostic only), the verdict is still not admitted:
+  - A1 FAIL: 43/126 call rows have CV > 5% (DP4 14, DP2 29).
+  - A2 FAIL: timed/plain +3.9–11.5% (+2.2–4.0 ms; 528 in-graph events), profiled/plain +3.2–9.9%.
+  - A3 PASS (kernel identity).
+  - A4 FAIL: runtime policy and image match (DP2 inference confirmed); preflight fails on 27/32 DP4 and 16/16 DP2 ranks, 39 of them at the first delay step (200 → 500 µs), 4 by ≤ 3 µs at later steps.
+  - A5 FAIL: timed vs profiled per call up to 49.6% (DP2 b1 combine 28.5 vs 19.0 µs); events add about 6–10 µs per bracketed call.
+  - A6 PASS (max 0.7%). A7 PASS (max 1.9%).
+- **diagnostic (not admitted, not used):** event-free profiled prices at DP4 b16: FP8 183.0 (base 172.9, native 219.9), BF16 134.6 (141.9), combine 161.4 (143.2, native 178.0) µs. DP sum per step at DP4 b16: base 27.7, P1 30.2, native ≈ 34.8 ms, so P1 explains about 2.4 of the 7.1 ms gap. DP2 profiled sums are 1.8–2.6 ms per step below base at every width; using them would lower E's TPOT further. Closure: plain whole-sequence time minus the profiled DP sum is 0.7–3.4 ms (TP all-reduces + logits).
+- **decision (predeclared rule):** no candidate table, no price change; G/E CPU reruns not run. `ge09/run_ge09.sh` and `ge09/run_candidate.py` are kept for a future admitted candidate (path substitution checked: DP4 substituted, DP2 rejected, frozen source clean).
+- Report: `test_report_2026-11-02_p1_decode_sequence_admission.md`. Evidence: `evidence/d31_13_p1_decode_sequence/run_20261102a/` (`admission02.json`, `unheld_diagnostic.json`, `price_table.json`, receipts, per-run totals, summaries and checks); scripts `unheld_replay_diagnostic.py`, `price_table.py`. Raw logs `/data/ycfeng/tmp/d31_13_p1_20261102/`.
+- **pending:** YC decision on the next step for the TPOT gap (close P1 / revised P1 design and a new GPU run / CPU-only what-if run with the non-admitted values).

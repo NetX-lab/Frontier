@@ -1,0 +1,5 @@
+{
+  "admitted": false,
+  "input_error": "Raw replay not queued or has invalid total",
+  "disposition": "no candidate; repair incomplete or invalid evidence"
+}

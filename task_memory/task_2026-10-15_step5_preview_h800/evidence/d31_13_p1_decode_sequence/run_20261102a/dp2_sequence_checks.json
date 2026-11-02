@@ -1,0 +1,3957 @@
+{
+  "preflight": {
+    "passed": false,
+    "per_rank": [
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 731.1360239982605,
+            "e0_us": 224.41600263118744,
+            "e1_us": 728.2559871673584
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1018.1119441986084,
+            "e0_us": 511.48802042007446,
+            "e1_us": 1015.2319669723511
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1515.3599977493286,
+            "e0_us": 1008.7039470672607,
+            "e1_us": 1512.4800205230713
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2514.688014984131,
+            "e0_us": 2008.0640316009521,
+            "e1_us": 2511.807918548584
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4512.928009033203,
+            "e0_us": 4006.3681602478027,
+            "e1_us": 4510.047912597656
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 734.3680262565613,
+            "e0_us": 227.61599719524384,
+            "e1_us": 731.4559817314148
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1018.496036529541,
+            "e0_us": 511.9040012359619,
+            "e1_us": 1015.5839920043945
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1515.9039497375488,
+            "e0_us": 1009.2159509658813,
+            "e1_us": 1512.992024421692
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2513.216018676758,
+            "e0_us": 2006.592035293579,
+            "e1_us": 2510.3039741516113
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4511.007785797119,
+            "e0_us": 4004.3840408325195,
+            "e1_us": 4508.1281661987305
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 736.2880110740662,
+            "e0_us": 229.2799949645996,
+            "e1_us": 733.3760261535645
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1016.800045967102,
+            "e0_us": 509.92000102996826,
+            "e1_us": 1013.8880014419556
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1526.75199508667,
+            "e0_us": 1019.9040174484253,
+            "e1_us": 1523.8720178604126
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2516.4480209350586,
+            "e0_us": 2009.6960067749023,
+            "e1_us": 2513.5040283203125
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4513.535976409912,
+            "e0_us": 4006.527900695801,
+            "e1_us": 4510.528087615967
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 731.9999933242798,
+            "e0_us": 225.055992603302,
+            "e1_us": 729.0880084037781
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1020.19202709198,
+            "e0_us": 513.2480263710022,
+            "e1_us": 1017.2799825668335
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1530.7519435882568,
+            "e0_us": 1023.9039659500122,
+            "e1_us": 1527.8400182724
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2519.871950149536,
+            "e0_us": 2012.9280090332031,
+            "e1_us": 2516.9599056243896
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4514.78385925293,
+            "e0_us": 4007.999897003174,
+            "e1_us": 4511.871814727783
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 733.8240146636963,
+            "e0_us": 226.78400576114655,
+            "e1_us": 730.7199835777283
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1016.8319940567017,
+            "e0_us": 509.8879933357239,
+            "e1_us": 1013.759970664978
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1518.5600519180298,
+            "e0_us": 1011.5200281143188,
+            "e1_us": 1515.455961227417
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2512.768030166626,
+            "e0_us": 2005.728006362915,
+            "e1_us": 2509.6640586853027
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4512.095928192139,
+            "e0_us": 4004.703998565674,
+            "e1_us": 4509.024143218994
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 739.1039729118347,
+            "e0_us": 232.06399381160736,
+            "e1_us": 736.0960245132446
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1019.1359519958496,
+            "e0_us": 512.224018573761,
+            "e1_us": 1016.1600112915039
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1519.9040174484253,
+            "e0_us": 1012.7999782562256,
+            "e1_us": 1516.92795753479
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2518.2080268859863,
+            "e0_us": 2011.2318992614746,
+            "e1_us": 2515.2320861816406
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4514.304161071777,
+            "e0_us": 4007.391929626465,
+            "e1_us": 4511.328220367432
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 731.2639951705933,
+            "e0_us": 224.2880016565323,
+            "e1_us": 728.2559871673584
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1020.8640098571777,
+            "e0_us": 513.9840245246887,
+            "e1_us": 1017.8560018539429
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1516.2559747695923,
+            "e0_us": 1009.4079971313477,
+            "e1_us": 1513.2800340652466
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2514.3680572509766,
+            "e0_us": 2007.4560642242432,
+            "e1_us": 2511.359930038452
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4511.712074279785,
+            "e0_us": 4004.8317909240723,
+            "e1_us": 4508.70418548584
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 732.9279780387878,
+            "e0_us": 225.66400468349457,
+            "e1_us": 729.8880219459534
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1017.7919864654541,
+            "e0_us": 510.591983795166,
+            "e1_us": 1014.7199630737305
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1517.9840326309204,
+            "e0_us": 1010.9440088272095,
+            "e1_us": 1514.9439573287964
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2513.439893722534,
+            "e0_us": 2006.4001083374023,
+            "e1_us": 2510.3681087493896
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4512.8960609436035,
+            "e0_us": 4005.727767944336,
+            "e1_us": 4509.856224060059
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 741.536021232605,
+            "e0_us": 234.592005610466,
+            "e1_us": 738.4960055351257
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1021.8559503555298,
+            "e0_us": 515.0719881057739,
+            "e1_us": 1018.8479423522949
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1515.7439708709717,
+            "e0_us": 1008.8640451431274,
+            "e1_us": 1512.7359628677368
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2514.0480995178223,
+            "e0_us": 2007.296085357666,
+            "e1_us": 2511.039972305298
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4510.91194152832,
+            "e0_us": 4004.1279792785645,
+            "e1_us": 4507.904052734375
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 740.6079769134521,
+            "e0_us": 233.50399732589722,
+            "e1_us": 737.4719977378845
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1021.7280387878418,
+            "e0_us": 514.5919919013977,
+            "e1_us": 1018.623948097229
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1518.720030784607,
+            "e0_us": 1011.6159915924072,
+            "e1_us": 1515.552043914795
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2516.9599056243896,
+            "e0_us": 2009.727954864502,
+            "e1_us": 2513.7600898742676
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4511.712074279785,
+            "e0_us": 4004.7359466552734,
+            "e1_us": 4508.607864379883
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 747.5200295448303,
+            "e0_us": 240.4160052537918,
+            "e1_us": 744.4800138473511
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1020.4160213470459,
+            "e0_us": 513.3119821548462,
+            "e1_us": 1017.3120498657227
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1517.408013343811,
+            "e0_us": 1010.3360414505005,
+            "e1_us": 1514.3680572509766
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2513.6001110076904,
+            "e0_us": 2006.6239833831787,
+            "e1_us": 2510.5600357055664
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4511.936187744141,
+            "e0_us": 4004.8317909240723,
+            "e1_us": 4508.8958740234375
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 735.4879975318909,
+            "e0_us": 228.38400304317474,
+            "e1_us": 732.4159741401672
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1018.3680057525635,
+            "e0_us": 511.135995388031,
+            "e1_us": 1015.2640342712402
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1518.1759595870972,
+            "e0_us": 1010.9440088272095,
+            "e1_us": 1514.9120092391968
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2513.5679244995117,
+            "e0_us": 2006.4640045166016,
+            "e1_us": 2510.432004928589
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4510.8160972595215,
+            "e0_us": 4003.7760734558105,
+            "e1_us": 4507.711887359619
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 732.8959703445435,
+            "e0_us": 226.1119931936264,
+            "e1_us": 730.0159931182861
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1040.1599407196045,
+            "e0_us": 533.407986164093,
+            "e1_us": 1037.2799634933472
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1532.9920053482056,
+            "e0_us": 1026.3359546661377,
+            "e1_us": 1530.1120281219482
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2515.0721073150635,
+            "e0_us": 2008.3839893341064,
+            "e1_us": 2512.223958969116
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4512.063980102539,
+            "e0_us": 4005.3439140319824,
+            "e1_us": 4509.183883666992
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 732.7359914779663,
+            "e0_us": 225.98400712013245,
+            "e1_us": 729.8240065574646
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1021.3119983673096,
+            "e0_us": 514.6560072898865,
+            "e1_us": 1018.4320211410522
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1515.5199766159058,
+            "e0_us": 1008.8000297546387,
+            "e1_us": 1512.4800205230713
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2513.11993598938,
+            "e0_us": 2006.432056427002,
+            "e1_us": 2510.240077972412
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4510.94388961792,
+            "e0_us": 4004.1918754577637,
+            "e1_us": 4507.999897003174
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 742.4319982528687,
+            "e0_us": 235.58400571346283,
+            "e1_us": 739.5840287208557
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1024.57594871521,
+            "e0_us": 517.6960229873657,
+            "e1_us": 1021.6000080108643
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1515.936017036438,
+            "e0_us": 1009.0559720993042,
+            "e1_us": 1512.895941734314
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2512.7038955688477,
+            "e0_us": 2005.824089050293,
+            "e1_us": 2509.632110595703
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4510.591983795166,
+            "e0_us": 4003.80802154541,
+            "e1_us": 4507.584095001221
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      },
+      {
+        "passed": false,
+        "external_events": true,
+        "readings": [
+          {
+            "delay_us": 200.0,
+            "outer_us": 737.3120188713074,
+            "e0_us": 230.27199506759644,
+            "e1_us": 734.3360185623169
+          },
+          {
+            "delay_us": 500.0,
+            "outer_us": 1020.19202709198,
+            "e0_us": 513.1199955940247,
+            "e1_us": 1017.0559883117676
+          },
+          {
+            "delay_us": 1000.0,
+            "outer_us": 1517.3759460449219,
+            "e0_us": 1010.3360414505005,
+            "e1_us": 1514.4000053405762
+          },
+          {
+            "delay_us": 2000.0,
+            "outer_us": 2513.823986053467,
+            "e0_us": 2006.943941116333,
+            "e1_us": 2510.848045349121
+          },
+          {
+            "delay_us": 4000.0,
+            "outer_us": 4513.984203338623,
+            "e0_us": 4007.040023803711,
+            "e1_us": 4511.007785797119
+          }
+        ],
+        "error": "Preflight captured offsets did not refresh with the outer delay"
+      }
+    ]
+  },
+  "numerical": {
+    "graph_decode_b1:spin=1:expert=1": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    },
+    "graph_decode_b2:spin=1:expert=1": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    },
+    "graph_decode_b4:spin=1:expert=1": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    },
+    "graph_decode_b8:spin=1:expert=1": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    },
+    "graph_decode_b16:spin=1:expert=1": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    },
+    "graph_decode_b24:spin=1:expert=1": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    },
+    "graph_decode_b32:spin=1:expert=1": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    },
+    "graph_decode_b32:spin=0.5:expert=1": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    },
+    "graph_decode_b32:spin=2:expert=1": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    },
+    "graph_decode_b32:spin=1:expert=0.5": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    },
+    "graph_decode_b32:spin=1:expert=2": {
+      "passed": true,
+      "per_rank": [
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        },
+        {
+          "passed": true,
+          "calls": {
+            "embedding_all_reduce": true,
+            "moe_dispatch_all_gatherv_fp8": true,
+            "moe_combine_reduce_scatterv": true,
+            "moe_dispatch_all_gatherv_bf16": true,
+            "logits_all_gather": true
+          }
+        }
+      ]
+    }
+  },
+  "runtime": {
+    "communicator_selection": [
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      }
+    ]
+  },
+  "errors": []
+}

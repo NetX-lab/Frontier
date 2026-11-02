@@ -1,0 +1,35 @@
+{
+  "observed_utc": "2026-11-02T14:33:59.900346+00:00",
+  "status": "PASS",
+  "duplicate_task_jobs": [],
+  "personal_nonterminal_jobs": [
+    {
+      "name": "exp-1102-180200-242767",
+      "phase": "Running",
+      "quota": "step_main",
+      "preemptible": "no"
+    },
+    {
+      "name": "exp-1102-194734-472304",
+      "phase": "Running",
+      "quota": "step_main",
+      "preemptible": "no"
+    },
+    {
+      "name": "exp-1102-180217-632980",
+      "phase": "Running",
+      "quota": "step_main",
+      "preemptible": "yes"
+    }
+  ],
+  "new_task_gpus": {
+    "dp4": 32,
+    "dp2": 16
+  },
+  "session_gpu_cap": 64,
+  "other_session_control": false,
+  "stages": {
+    "dp4": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp4",
+    "dp2": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp2"
+  }
+}

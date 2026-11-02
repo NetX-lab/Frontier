@@ -87,7 +87,10 @@ class SequenceCase:
         counts[TP_OP] = sum(p.op == TP_OP for p in self.positions)
         return {"case": self.key, "scenario": self.scenario.name,
                 "positions": len(self.positions), "position_counts_per_call": dict(counts),
-                "gap_total_us": sum(self.gap_us(p) for p in self.positions),
+                # fsum is exactly rounded on every Python version; the built-in
+                # float sum changed in 3.12, and the CPU analyzer compares this
+                # value with the plan recorded inside the GPU image.
+                "gap_total_us": math.fsum(self.gap_us(p) for p in self.positions),
                 "spin_scale": self.spin_scale, "expert_gap_scale": self.expert_gap_scale}
 
 

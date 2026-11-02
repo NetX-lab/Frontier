@@ -1,0 +1,1654 @@
+{
+  "diagnostic_only": true,
+  "note": "queue_held condition lifted; not an admission result",
+  "unheld_replays": [
+    {
+      "job": "/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp4_20261102a/collectives",
+      "case": "graph_decode_b16:spin=1:expert=2",
+      "variant": "timed",
+      "pass": 1,
+      "replay": 25,
+      "ranks": [
+        24
+      ],
+      "outer": {
+        "value": 64454.559326171875,
+        "others_median": 64190.338134765625,
+        "others_min": 63233.280181884766,
+        "others_max": 67517.822265625,
+        "rank_among_30": 18
+      },
+      "unheld_ranks": [
+        {
+          "rank": 24,
+          "enqueue_us": 8983.708918094635,
+          "queue_sleep_us": 8707.784095312309,
+          "outer_us": 64427.20031738281
+        }
+      ],
+      "median_rank_enqueue_us": 2311.8769749999046,
+      "calls": {
+        "moe_dispatch_all_gatherv_fp8": {
+          "value": 185.91096190845263,
+          "others_median": 182.9021468758583,
+          "others_min": 178.61770049614066,
+          "others_max": 203.43961435205796,
+          "rank_among_30": 21
+        },
+        "moe_combine_reduce_scatterv": {
+          "value": 163.08839585293424,
+          "others_median": 162.14766471900722,
+          "others_min": 155.40409291332418,
+          "others_max": 195.9218643605709,
+          "rank_among_30": 19
+        },
+        "moe_dispatch_all_gatherv_bf16": {
+          "value": 140.53885142008465,
+          "others_median": 141.32181803385419,
+          "others_min": 136.3363265991211,
+          "others_max": 153.4449259440104,
+          "rank_among_30": 11
+        }
+      }
+    },
+    {
+      "job": "/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp2_20261102a/collectives",
+      "case": "graph_decode_b1:spin=1:expert=1",
+      "variant": "plain",
+      "pass": 1,
+      "replay": 23,
+      "ranks": [
+        1
+      ],
+      "outer": {
+        "value": 28183.008193969727,
+        "others_median": 28208.223342895508,
+        "others_min": 28124.03106689453,
+        "others_max": 29028.76853942871,
+        "rank_among_30": 11
+      },
+      "unheld_ranks": [
+        {
+          "rank": 1,
+          "enqueue_us": 3340.845927596092,
+          "queue_sleep_us": 2750.3796579040527,
+          "outer_us": 28131.040573120117
+        }
+      ],
+      "median_rank_enqueue_us": 716.2941619753838,
+      "calls": {}
+    },
+    {
+      "job": "/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp2_20261102a/collectives",
+      "case": "graph_decode_b2:spin=1:expert=1",
+      "variant": "timed",
+      "pass": 1,
+      "replay": 28,
+      "ranks": [
+        1
+      ],
+      "outer": {
+        "value": 31467.615127563477,
+        "others_median": 31548.479080200195,
+        "others_min": 31354.400634765625,
+        "others_max": 32497.344970703125,
+        "rank_among_30": 12
+      },
+      "unheld_ranks": [
+        {
+          "rank": 1,
+          "enqueue_us": 7402.891293168068,
+          "queue_sleep_us": 6906.27805922308,
+          "outer_us": 31416.19110107422
+        }
+      ],
+      "median_rank_enqueue_us": 2430.7663552463055,
+      "calls": {
+        "moe_dispatch_all_gatherv_fp8": {
+          "value": 62.93516404488507,
+          "others_median": 63.6286463807611,
+          "others_min": 60.819043832666736,
+          "others_max": 73.5166188548593,
+          "rank_among_30": 14
+        },
+        "moe_combine_reduce_scatterv": {
+          "value": 30.001676218076184,
+          "others_median": 30.1523625173352,
+          "others_min": 29.519014060497284,
+          "others_max": 31.337794255126607,
+          "rank_among_30": 9
+        },
+        "moe_dispatch_all_gatherv_bf16": {
+          "value": 57.077089945475265,
+          "others_median": 56.453704833984375,
+          "others_min": 54.62869008382161,
+          "others_max": 66.09567006429037,
+          "rank_among_30": 22
+        }
+      }
+    }
+  ],
+  "admitted_if_lifted": false,
+  "gates": {
+    "A1": {
+      "passed": false,
+      "errors": [
+        "('dp4', 'graph_decode_b16:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0540563 > 0.05",
+        "('dp4', 'graph_decode_b16:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0758486 > 0.05",
+        "('dp4', 'graph_decode_b16:spin=1:expert=1', 0, 'moe_combine_reduce_scatterv'): invalid CV or CV 0.114451 > 0.05",
+        "('dp4', 'graph_decode_b1:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0609361 > 0.05",
+        "('dp4', 'graph_decode_b4:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0540406 > 0.05",
+        "('dp4', 'graph_decode_b32:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0623236 > 0.05",
+        "('dp4', 'graph_decode_b1:spin=1:expert=1', 1, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0620208 > 0.05",
+        "('dp4', 'graph_decode_b24:spin=1:expert=1', 1, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0855308 > 0.05",
+        "('dp4', 'graph_decode_b16:spin=1:expert=1', 1, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0574386 > 0.05",
+        "('dp4', 'graph_decode_b16:spin=1:expert=1', 1, 'moe_combine_reduce_scatterv'): invalid CV or CV 0.0617453 > 0.05",
+        "('dp4', 'graph_decode_b4:spin=1:expert=1', 2, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.115786 > 0.05",
+        "('dp4', 'graph_decode_b4:spin=1:expert=1', 2, 'moe_combine_reduce_scatterv'): invalid CV or CV 0.0607516 > 0.05",
+        "('dp4', 'graph_decode_b16:spin=1:expert=1', 2, 'moe_combine_reduce_scatterv'): invalid CV or CV 0.0535397 > 0.05",
+        "('dp4', 'graph_decode_b24:spin=1:expert=1', 2, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0521869 > 0.05",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0632109 > 0.05",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0685704 > 0.05",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1', 0, 'moe_combine_reduce_scatterv'): invalid CV or CV 0.0740796 > 0.05",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0556891 > 0.05",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1', 0, 'moe_combine_reduce_scatterv'): invalid CV or CV 0.0749248 > 0.05",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0621432 > 0.05",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0571681 > 0.05",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1', 0, 'moe_combine_reduce_scatterv'): invalid CV or CV 0.0555322 > 0.05",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0816897 > 0.05",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0716233 > 0.05",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1', 0, 'moe_combine_reduce_scatterv'): invalid CV or CV 0.0855106 > 0.05",
+        "('dp2', 'graph_decode_b2:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0559977 > 0.05",
+        "('dp2', 'graph_decode_b2:spin=1:expert=1', 0, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0687158 > 0.05",
+        "('dp2', 'graph_decode_b1:spin=1:expert=1', 1, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.100577 > 0.05",
+        "('dp2', 'graph_decode_b32:spin=1:expert=1', 1, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0635227 > 0.05",
+        "('dp2', 'graph_decode_b32:spin=1:expert=1', 1, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0559478 > 0.05",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1', 1, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0516812 > 0.05",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1', 1, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0692637 > 0.05",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1', 1, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0644101 > 0.05",
+        "('dp2', 'graph_decode_b2:spin=1:expert=1', 2, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.105995 > 0.05",
+        "('dp2', 'graph_decode_b1:spin=1:expert=1', 2, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0629127 > 0.05",
+        "('dp2', 'graph_decode_b1:spin=1:expert=1', 2, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0704397 > 0.05",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1', 2, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0627604 > 0.05",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1', 2, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0586299 > 0.05",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1', 2, 'moe_combine_reduce_scatterv'): invalid CV or CV 0.0712304 > 0.05",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1', 2, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0547529 > 0.05",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1', 2, 'moe_combine_reduce_scatterv'): invalid CV or CV 0.0521265 > 0.05",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1', 2, 'moe_dispatch_all_gatherv_fp8'): invalid CV or CV 0.0531069 > 0.05",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1', 2, 'moe_dispatch_all_gatherv_bf16'): invalid CV or CV 0.0506769 > 0.05"
+      ],
+      "comparisons": []
+    },
+    "A2": {
+      "passed": false,
+      "errors": [
+        "('dp4', 'graph_decode_b16:spin=1:expert=1', 0) timed/plain: relative error 0.063581571 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=0.5:expert=1', 0) timed/plain: relative error 0.083097548 > 0.02",
+        "('dp4', 'graph_decode_b24:spin=1:expert=1', 0) timed/plain: relative error 0.07276086 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=1:expert=2', 0) timed/plain: relative error 0.050428487 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=2:expert=1', 0) timed/plain: relative error 0.039005411 > 0.02",
+        "('dp4', 'graph_decode_b8:spin=1:expert=1', 0) timed/plain: relative error 0.067813024 > 0.02",
+        "('dp4', 'graph_decode_b1:spin=1:expert=1', 0) timed/plain: relative error 0.090347218 > 0.02",
+        "('dp4', 'graph_decode_b4:spin=1:expert=1', 0) timed/plain: relative error 0.071923739 > 0.02",
+        "('dp4', 'graph_decode_b32:spin=1:expert=1', 0) timed/plain: relative error 0.065661316 > 0.02",
+        "('dp4', 'graph_decode_b2:spin=1:expert=1', 0) timed/plain: relative error 0.095243394 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=1:expert=0.5', 0) timed/plain: relative error 0.070537182 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=0.5:expert=1', 1) timed/plain: relative error 0.062850345 > 0.02",
+        "('dp4', 'graph_decode_b8:spin=1:expert=1', 1) timed/plain: relative error 0.067657144 > 0.02",
+        "('dp4', 'graph_decode_b1:spin=1:expert=1', 1) timed/plain: relative error 0.087904704 > 0.02",
+        "('dp4', 'graph_decode_b32:spin=1:expert=1', 1) timed/plain: relative error 0.065279526 > 0.02",
+        "('dp4', 'graph_decode_b24:spin=1:expert=1', 1) timed/plain: relative error 0.073137808 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=1:expert=1', 1) timed/plain: relative error 0.06658511 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=1:expert=2', 1) timed/plain: relative error 0.045597303 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=2:expert=1', 1) timed/plain: relative error 0.045321632 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=1:expert=0.5', 1) timed/plain: relative error 0.07240709 > 0.02",
+        "('dp4', 'graph_decode_b4:spin=1:expert=1', 1) timed/plain: relative error 0.07789184 > 0.02",
+        "('dp4', 'graph_decode_b2:spin=1:expert=1', 1) timed/plain: relative error 0.090686395 > 0.02",
+        "('dp4', 'graph_decode_b4:spin=1:expert=1', 2) timed/plain: relative error 0.085412757 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=0.5:expert=1', 2) timed/plain: relative error 0.052957383 > 0.02",
+        "('dp4', 'graph_decode_b32:spin=1:expert=1', 2) timed/plain: relative error 0.067945723 > 0.02",
+        "('dp4', 'graph_decode_b2:spin=1:expert=1', 2) timed/plain: relative error 0.079886484 > 0.02",
+        "('dp4', 'graph_decode_b1:spin=1:expert=1', 2) timed/plain: relative error 0.094598046 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=1:expert=1', 2) timed/plain: relative error 0.070683666 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=1:expert=0.5', 2) timed/plain: relative error 0.086323628 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=2:expert=1', 2) timed/plain: relative error 0.041909866 > 0.02",
+        "('dp4', 'graph_decode_b24:spin=1:expert=1', 2) timed/plain: relative error 0.061540294 > 0.02",
+        "('dp4', 'graph_decode_b8:spin=1:expert=1', 2) timed/plain: relative error 0.059505612 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=1:expert=2', 2) timed/plain: relative error 0.043926998 > 0.02",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1', 0) timed/plain: relative error 0.083701772 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=0.5:expert=1', 0) timed/plain: relative error 0.11128059 > 0.02",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1', 0) timed/plain: relative error 0.081211018 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=1:expert=2', 0) timed/plain: relative error 0.063218869 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=2:expert=1', 0) timed/plain: relative error 0.056732453 > 0.02",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1', 0) timed/plain: relative error 0.10175406 > 0.02",
+        "('dp2', 'graph_decode_b1:spin=1:expert=1', 0) timed/plain: relative error 0.10699572 > 0.02",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1', 0) timed/plain: relative error 0.10033396 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=1:expert=1', 0) timed/plain: relative error 0.0882183 > 0.02",
+        "('dp2', 'graph_decode_b2:spin=1:expert=1', 0) timed/plain: relative error 0.11535366 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=1:expert=0.5', 0) timed/plain: relative error 0.10182469 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=0.5:expert=1', 1) timed/plain: relative error 0.11085239 > 0.02",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1', 1) timed/plain: relative error 0.090701076 > 0.02",
+        "('dp2', 'graph_decode_b1:spin=1:expert=1', 1) timed/plain: relative error 0.10993674 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=1:expert=1', 1) timed/plain: relative error 0.092994649 > 0.02",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1', 1) timed/plain: relative error 0.082381222 > 0.02",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1', 1) timed/plain: relative error 0.084014704 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=1:expert=2', 1) timed/plain: relative error 0.060325351 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=2:expert=1', 1) timed/plain: relative error 0.053606498 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=1:expert=0.5', 1) timed/plain: relative error 0.10283153 > 0.02",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1', 1) timed/plain: relative error 0.10447474 > 0.02",
+        "('dp2', 'graph_decode_b2:spin=1:expert=1', 1) timed/plain: relative error 0.10479384 > 0.02",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1', 2) timed/plain: relative error 0.1120618 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=0.5:expert=1', 2) timed/plain: relative error 0.10872023 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=1:expert=1', 2) timed/plain: relative error 0.086679536 > 0.02",
+        "('dp2', 'graph_decode_b2:spin=1:expert=1', 2) timed/plain: relative error 0.10563432 > 0.02",
+        "('dp2', 'graph_decode_b1:spin=1:expert=1', 2) timed/plain: relative error 0.10534615 > 0.02",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1', 2) timed/plain: relative error 0.074820895 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=1:expert=0.5', 2) timed/plain: relative error 0.10053032 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=2:expert=1', 2) timed/plain: relative error 0.055468839 > 0.02",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1', 2) timed/plain: relative error 0.08117762 > 0.02",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1', 2) timed/plain: relative error 0.10003492 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=1:expert=2', 2) timed/plain: relative error 0.063891565 > 0.02",
+        "('dp4', 'graph_decode_b16:spin=1:expert=1') profiled/plain: relative error 0.062887941 > 0.02",
+        "('dp4', 'graph_decode_b24:spin=1:expert=1') profiled/plain: relative error 0.075852537 > 0.02",
+        "('dp4', 'graph_decode_b8:spin=1:expert=1') profiled/plain: relative error 0.060777952 > 0.02",
+        "('dp4', 'graph_decode_b1:spin=1:expert=1') profiled/plain: relative error 0.068238567 > 0.02",
+        "('dp4', 'graph_decode_b4:spin=1:expert=1') profiled/plain: relative error 0.098846081 > 0.02",
+        "('dp4', 'graph_decode_b32:spin=1:expert=1') profiled/plain: relative error 0.031981367 > 0.02",
+        "('dp4', 'graph_decode_b2:spin=1:expert=1') profiled/plain: relative error 0.059214183 > 0.02",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1') profiled/plain: relative error 0.050750352 > 0.02",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1') profiled/plain: relative error 0.043118031 > 0.02",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1') profiled/plain: relative error 0.053437348 > 0.02",
+        "('dp2', 'graph_decode_b1:spin=1:expert=1') profiled/plain: relative error 0.055841669 > 0.02",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1') profiled/plain: relative error 0.040614573 > 0.02",
+        "('dp2', 'graph_decode_b32:spin=1:expert=1') profiled/plain: relative error 0.041934219 > 0.02",
+        "('dp2', 'graph_decode_b2:spin=1:expert=1') profiled/plain: relative error 0.075941789 > 0.02"
+      ],
+      "comparisons": [
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=1', 0) timed/plain",
+          "value": 55086.734771728516,
+          "reference": 51793.61534118652,
+          "absolute_relative_error": 0.06358157098802275,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=0.5:expert=1', 0) timed/plain",
+          "value": 45070.0798034668,
+          "reference": 41612.20741271973,
+          "absolute_relative_error": 0.08309754770880273,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b24:spin=1:expert=1', 0) timed/plain",
+          "value": 48357.50389099121,
+          "reference": 45077.61764526367,
+          "absolute_relative_error": 0.07276086042386853,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=2', 0) timed/plain",
+          "value": 64768.51272583008,
+          "reference": 61659.135818481445,
+          "absolute_relative_error": 0.050428486647985826,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=2:expert=1', 0) timed/plain",
+          "value": 74257.99942016602,
+          "reference": 71470.27206420898,
+          "absolute_relative_error": 0.039005411277188484,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b8:spin=1:expert=1', 0) timed/plain",
+          "value": 47521.968841552734,
+          "reference": 44504.0168762207,
+          "absolute_relative_error": 0.06781302401816625,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b1:spin=1:expert=1', 0) timed/plain",
+          "value": 36740.68832397461,
+          "reference": 33696.319580078125,
+          "absolute_relative_error": 0.09034721838572457,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b4:spin=1:expert=1', 0) timed/plain",
+          "value": 41126.590728759766,
+          "reference": 38367.08641052246,
+          "absolute_relative_error": 0.07192373923604722,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b32:spin=1:expert=1', 0) timed/plain",
+          "value": 49645.376205444336,
+          "reference": 46586.448669433594,
+          "absolute_relative_error": 0.06566131618480231,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b2:spin=1:expert=1', 0) timed/plain",
+          "value": 37527.841567993164,
+          "reference": 34264.38522338867,
+          "absolute_relative_error": 0.09524339407604132,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=0.5', 0) timed/plain",
+          "value": 49472.62382507324,
+          "reference": 46212.8963470459,
+          "absolute_relative_error": 0.07053718194911873,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=0.5:expert=1', 1) timed/plain",
+          "value": 44257.37762451172,
+          "reference": 41640.27214050293,
+          "absolute_relative_error": 0.06285034533823719,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b8:spin=1:expert=1', 1) timed/plain",
+          "value": 47430.60874938965,
+          "reference": 44424.943923950195,
+          "absolute_relative_error": 0.06765714393663091,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b1:spin=1:expert=1', 1) timed/plain",
+          "value": 36668.27201843262,
+          "reference": 33705.40809631348,
+          "absolute_relative_error": 0.08790470400633432,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b32:spin=1:expert=1', 1) timed/plain",
+          "value": 49767.44079589844,
+          "reference": 46717.729568481445,
+          "absolute_relative_error": 0.06527952568727802,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b24:spin=1:expert=1', 1) timed/plain",
+          "value": 48352.928161621094,
+          "reference": 45057.51991271973,
+          "absolute_relative_error": 0.07313780819017235,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=1', 1) timed/plain",
+          "value": 54674.16000366211,
+          "reference": 51260.94436645508,
+          "absolute_relative_error": 0.06658511034846692,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=2', 1) timed/plain",
+          "value": 64222.9118347168,
+          "reference": 61422.224044799805,
+          "absolute_relative_error": 0.04559730347559943,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=2:expert=1', 1) timed/plain",
+          "value": 74673.29788208008,
+          "reference": 71435.71472167969,
+          "absolute_relative_error": 0.04532163180580362,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=0.5', 1) timed/plain",
+          "value": 49496.52862548828,
+          "reference": 46154.60777282715,
+          "absolute_relative_error": 0.07240709029768078,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b4:spin=1:expert=1', 1) timed/plain",
+          "value": 41253.90434265137,
+          "reference": 38272.76802062988,
+          "absolute_relative_error": 0.07789183997391014,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b2:spin=1:expert=1', 1) timed/plain",
+          "value": 37436.54441833496,
+          "reference": 34323.83918762207,
+          "absolute_relative_error": 0.09068639477356011,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b4:spin=1:expert=1', 2) timed/plain",
+          "value": 41532.3371887207,
+          "reference": 38264.095306396484,
+          "absolute_relative_error": 0.08541275721153352,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=0.5:expert=1', 2) timed/plain",
+          "value": 44393.44024658203,
+          "reference": 42160.71891784668,
+          "absolute_relative_error": 0.05295738274971007,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b32:spin=1:expert=1', 2) timed/plain",
+          "value": 49713.69552612305,
+          "reference": 46550.7698059082,
+          "absolute_relative_error": 0.06794572320506309,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b2:spin=1:expert=1', 2) timed/plain",
+          "value": 37389.05715942383,
+          "reference": 34623.13652038574,
+          "absolute_relative_error": 0.07988648392411068,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b1:spin=1:expert=1', 2) timed/plain",
+          "value": 36749.263763427734,
+          "reference": 33573.29559326172,
+          "absolute_relative_error": 0.09459804627590529,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=1', 2) timed/plain",
+          "value": 55107.71179199219,
+          "reference": 51469.648361206055,
+          "absolute_relative_error": 0.07068366593948272,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=0.5', 2) timed/plain",
+          "value": 49710.689544677734,
+          "reference": 45760.47897338867,
+          "absolute_relative_error": 0.08632362815927364,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=2:expert=1', 2) timed/plain",
+          "value": 74415.1840209961,
+          "reference": 71421.90170288086,
+          "absolute_relative_error": 0.04190986583593714,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b24:spin=1:expert=1', 2) timed/plain",
+          "value": 47895.1358795166,
+          "reference": 45118.52836608887,
+          "absolute_relative_error": 0.06154029428660701,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b8:spin=1:expert=1', 2) timed/plain",
+          "value": 47147.43995666504,
+          "reference": 44499.47166442871,
+          "absolute_relative_error": 0.059505611936355285,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=2', 2) timed/plain",
+          "value": 64291.10336303711,
+          "reference": 61585.82305908203,
+          "absolute_relative_error": 0.04392699763644936,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b16:spin=1:expert=1', 0) timed/plain",
+          "value": 39087.84103393555,
+          "reference": 36068.817138671875,
+          "absolute_relative_error": 0.08370177163438952,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=0.5:expert=1', 0) timed/plain",
+          "value": 30877.29549407959,
+          "reference": 27785.327911376953,
+          "absolute_relative_error": 0.11128058637870542,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b24:spin=1:expert=1', 0) timed/plain",
+          "value": 41832.83233642578,
+          "reference": 38690.71960449219,
+          "absolute_relative_error": 0.081211018147328,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=2', 0) timed/plain",
+          "value": 50687.52098083496,
+          "reference": 47673.64692687988,
+          "absolute_relative_error": 0.0632188692964406,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=2:expert=1', 0) timed/plain",
+          "value": 61181.64825439453,
+          "reference": 57897.00889587402,
+          "absolute_relative_error": 0.0567324533885305,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b8:spin=1:expert=1', 0) timed/plain",
+          "value": 34780.03120422363,
+          "reference": 31567.872047424316,
+          "absolute_relative_error": 0.10175406032987278,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b1:spin=1:expert=1', 0) timed/plain",
+          "value": 31348.560333251953,
+          "reference": 28318.592071533203,
+          "absolute_relative_error": 0.10699572401286761,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b4:spin=1:expert=1', 0) timed/plain",
+          "value": 32189.697265625,
+          "reference": 29254.47940826416,
+          "absolute_relative_error": 0.1003339630966622,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=1', 0) timed/plain",
+          "value": 40940.28854370117,
+          "reference": 37621.39320373535,
+          "absolute_relative_error": 0.08821829967839401,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b2:spin=1:expert=1', 0) timed/plain",
+          "value": 31804.63981628418,
+          "reference": 28515.29598236084,
+          "absolute_relative_error": 0.11535366267837732,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=0.5', 0) timed/plain",
+          "value": 36147.35984802246,
+          "reference": 32806.81610107422,
+          "absolute_relative_error": 0.10182468596331917,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=0.5:expert=1', 1) timed/plain",
+          "value": 30845.935821533203,
+          "reference": 27767.807960510254,
+          "absolute_relative_error": 0.11085238940720421,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b8:spin=1:expert=1', 1) timed/plain",
+          "value": 34458.71925354004,
+          "reference": 31593.183517456055,
+          "absolute_relative_error": 0.09070107589824561,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b1:spin=1:expert=1', 1) timed/plain",
+          "value": 31307.08885192871,
+          "reference": 28206.192016601562,
+          "absolute_relative_error": 0.109936741319141,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=1', 1) timed/plain",
+          "value": 41117.96760559082,
+          "reference": 37619.550704956055,
+          "absolute_relative_error": 0.09299464866213514,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b24:spin=1:expert=1', 1) timed/plain",
+          "value": 41743.167877197266,
+          "reference": 38566.049575805664,
+          "absolute_relative_error": 0.08238122224954969,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b16:spin=1:expert=1', 1) timed/plain",
+          "value": 38862.88070678711,
+          "reference": 35850.87966918945,
+          "absolute_relative_error": 0.08401470383406506,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=2', 1) timed/plain",
+          "value": 50441.98417663574,
+          "reference": 47572.17597961426,
+          "absolute_relative_error": 0.06032535064721989,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=2:expert=1', 1) timed/plain",
+          "value": 60930.992126464844,
+          "reference": 57830.881118774414,
+          "absolute_relative_error": 0.05360649790763783,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=0.5', 1) timed/plain",
+          "value": 36196.449279785156,
+          "reference": 32821.37680053711,
+          "absolute_relative_error": 0.10283153262457945,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b4:spin=1:expert=1', 1) timed/plain",
+          "value": 32114.431381225586,
+          "reference": 29076.655387878418,
+          "absolute_relative_error": 0.10447473936818641,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b2:spin=1:expert=1', 1) timed/plain",
+          "value": 31533.679962158203,
+          "reference": 28542.59204864502,
+          "absolute_relative_error": 0.10479384312453077,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b4:spin=1:expert=1', 2) timed/plain",
+          "value": 32300.128936767578,
+          "reference": 29045.26424407959,
+          "absolute_relative_error": 0.11206180344361782,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=0.5:expert=1', 2) timed/plain",
+          "value": 30912.09602355957,
+          "reference": 27880.88035583496,
+          "absolute_relative_error": 0.10872022794969705,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=1', 2) timed/plain",
+          "value": 40937.9997253418,
+          "reference": 37672.55973815918,
+          "absolute_relative_error": 0.08667953571190434,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b2:spin=1:expert=1', 2) timed/plain",
+          "value": 31522.44758605957,
+          "reference": 28510.735511779785,
+          "absolute_relative_error": 0.10563431704648352,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b1:spin=1:expert=1', 2) timed/plain",
+          "value": 31247.039794921875,
+          "reference": 28269.00863647461,
+          "absolute_relative_error": 0.10534614767511896,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b16:spin=1:expert=1', 2) timed/plain",
+          "value": 38549.9210357666,
+          "reference": 35866.36734008789,
+          "absolute_relative_error": 0.07482089474612885,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=0.5', 2) timed/plain",
+          "value": 36013.614654541016,
+          "reference": 32723.873138427734,
+          "absolute_relative_error": 0.10053032237953907,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=2:expert=1', 2) timed/plain",
+          "value": 60938.76838684082,
+          "reference": 57736.20796203613,
+          "absolute_relative_error": 0.055468839015380134,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b24:spin=1:expert=1', 2) timed/plain",
+          "value": 41562.35313415527,
+          "reference": 38441.74385070801,
+          "absolute_relative_error": 0.0811776202340464,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b8:spin=1:expert=1', 2) timed/plain",
+          "value": 34509.32693481445,
+          "reference": 31371.119499206543,
+          "absolute_relative_error": 0.10003492019745375,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=2', 2) timed/plain",
+          "value": 50430.89485168457,
+          "reference": 47402.28843688965,
+          "absolute_relative_error": 0.06389156546370423,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=1') profiled/plain",
+          "value": 54774.75,
+          "reference": 51533.88977050781,
+          "absolute_relative_error": 0.062887941196065,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b24:spin=1:expert=1') profiled/plain",
+          "value": 48515.75,
+          "reference": 45095.16716003418,
+          "absolute_relative_error": 0.07585253709841733,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b8:spin=1:expert=1') profiled/plain",
+          "value": 47203.5,
+          "reference": 44498.945236206055,
+          "absolute_relative_error": 0.06077795213881654,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b1:spin=1:expert=1') profiled/plain",
+          "value": 35950.5,
+          "reference": 33653.99932861328,
+          "absolute_relative_error": 0.06823856650624549,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b4:spin=1:expert=1') profiled/plain",
+          "value": 42072.25,
+          "reference": 38287.66441345215,
+          "absolute_relative_error": 0.09884608122552807,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b32:spin=1:expert=1') profiled/plain",
+          "value": 48132.75,
+          "reference": 46641.103744506836,
+          "absolute_relative_error": 0.03198136698617127,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b2:spin=1:expert=1') profiled/plain",
+          "value": 36441.0,
+          "reference": 34403.80668640137,
+          "absolute_relative_error": 0.05921418324920036,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b16:spin=1:expert=1') profiled/plain",
+          "value": 37709.75,
+          "reference": 35888.40103149414,
+          "absolute_relative_error": 0.050750351538579874,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b24:spin=1:expert=1') profiled/plain",
+          "value": 40235.0,
+          "reference": 38571.85745239258,
+          "absolute_relative_error": 0.043118031058269946,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b8:spin=1:expert=1') profiled/plain",
+          "value": 33215.25,
+          "reference": 31530.351638793945,
+          "absolute_relative_error": 0.05343734762326635,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b1:spin=1:expert=1') profiled/plain",
+          "value": 29829.25,
+          "reference": 28251.63173675537,
+          "absolute_relative_error": 0.055841668826234425,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b4:spin=1:expert=1') profiled/plain",
+          "value": 30266.0,
+          "reference": 29084.735870361328,
+          "absolute_relative_error": 0.04061457304972249,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=1') profiled/plain",
+          "value": 39204.5,
+          "reference": 37626.65557861328,
+          "absolute_relative_error": 0.04193421916253315,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b2:spin=1:expert=1') profiled/plain",
+          "value": 30684.0,
+          "reference": 28518.271446228027,
+          "absolute_relative_error": 0.0759417890335854,
+          "limit": 0.02
+        }
+      ]
+    },
+    "A3": {
+      "passed": true,
+      "errors": [],
+      "comparisons": []
+    },
+    "A4": {
+      "passed": false,
+      "errors": [
+        "dp2: preflight missing or failed",
+        "dp4: preflight missing or failed"
+      ],
+      "comparisons": []
+    },
+    "A5": {
+      "passed": false,
+      "errors": [
+        "('dp4', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.10689515 > 0.03",
+        "('dp4', 'graph_decode_b1:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.23631972 > 0.03",
+        "('dp4', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.10521704 > 0.03",
+        "('dp4', 'graph_decode_b2:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.18409985 > 0.03",
+        "('dp4', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.073526627 > 0.03",
+        "('dp4', 'graph_decode_b4:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.13271934 > 0.03",
+        "('dp4', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.055069706 > 0.03",
+        "('dp4', 'graph_decode_b8:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.07212502 > 0.03",
+        "('dp4', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.047852146 > 0.03",
+        "('dp4', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.045141896 > 0.03",
+        "('dp4', 'graph_decode_b24:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.12963703 > 0.03",
+        "('dp4', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1: relative error 0.03507352 > 0.03",
+        "('dp4', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.034914559 > 0.03",
+        "('dp4', 'graph_decode_b32:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.12124174 > 0.03",
+        "('dp2', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1: relative error 0.15693383 > 0.03",
+        "('dp2', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.20733886 > 0.03",
+        "('dp2', 'graph_decode_b1:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.49554709 > 0.03",
+        "('dp2', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1: relative error 0.081385584 > 0.03",
+        "('dp2', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.19102554 > 0.03",
+        "('dp2', 'graph_decode_b2:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.46200356 > 0.03",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1: relative error 0.19163274 > 0.03",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.2100571 > 0.03",
+        "('dp2', 'graph_decode_b4:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.42357907 > 0.03",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1: relative error 0.1014585 > 0.03",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.1176557 > 0.03",
+        "('dp2', 'graph_decode_b8:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.25622359 > 0.03",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1: relative error 0.063980211 > 0.03",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.12710524 > 0.03",
+        "('dp2', 'graph_decode_b16:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.19531453 > 0.03",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1: relative error 0.079420299 > 0.03",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.10413865 > 0.03",
+        "('dp2', 'graph_decode_b24:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.15517192 > 0.03",
+        "('dp2', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1: relative error 0.1090911 > 0.03",
+        "('dp2', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1: relative error 0.099251683 > 0.03",
+        "('dp2', 'graph_decode_b32:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1: relative error 0.1555162 > 0.03"
+      ],
+      "comparisons": [
+        {
+          "identity": "('dp4', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 100.73984309154397,
+          "reference": 101.34461764705883,
+          "absolute_relative_error": 0.005967505424126496,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 90.60001373291016,
+          "reference": 81.85058333333333,
+          "absolute_relative_error": 0.10689515020247442,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b1:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 52.080509168180555,
+          "reference": 42.1254375,
+          "absolute_relative_error": 0.23631972174011384,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 102.18723315526458,
+          "reference": 99.46095294117647,
+          "absolute_relative_error": 0.027410557947303182,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 90.57760238647461,
+          "reference": 81.95458333333333,
+          "absolute_relative_error": 0.10521704464128545,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b2:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 58.484480970285155,
+          "reference": 49.39151136363636,
+          "absolute_relative_error": 0.18409984541075075,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 135.6763120959787,
+          "reference": 137.55688529411765,
+          "absolute_relative_error": 0.013671240040932897,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 129.26387786865234,
+          "reference": 120.4105,
+          "absolute_relative_error": 0.07352662657037667,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b4:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 67.57653927938505,
+          "reference": 59.65867897727273,
+          "absolute_relative_error": 0.13271933669749325,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 177.14700527927454,
+          "reference": 173.6446,
+          "absolute_relative_error": 0.020169963703302818,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 134.90279515584308,
+          "reference": 127.8615,
+          "absolute_relative_error": 0.055069705547354575,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b8:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 94.50066589157689,
+          "reference": 88.14332670454546,
+          "absolute_relative_error": 0.07212501983662456,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 185.35560693810967,
+          "reference": 183.01192647058824,
+          "absolute_relative_error": 0.012806162487438266,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 141.0212516784668,
+          "reference": 134.58125,
+          "absolute_relative_error": 0.04785214640573465,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 164.94328681040895,
+          "reference": 161.40086363636362,
+          "absolute_relative_error": 0.021947981530175742,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 183.71572678580003,
+          "reference": 182.79049705882352,
+          "absolute_relative_error": 0.005061694901342451,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 177.7496337890625,
+          "reference": 170.07225,
+          "absolute_relative_error": 0.0451418958064147,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b24:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 83.85461594232105,
+          "reference": 74.23146875,
+          "absolute_relative_error": 0.1296370306874879,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 188.58439199188177,
+          "reference": 182.1942,
+          "absolute_relative_error": 0.03507352040779432,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 185.68023045857746,
+          "reference": 179.416,
+          "absolute_relative_error": 0.034914558671341744,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b32:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 91.24665267088196,
+          "reference": 81.38,
+          "absolute_relative_error": 0.12124173839864794,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 63.09403996257221,
+          "reference": 54.53556470588235,
+          "absolute_relative_error": 0.15693383396407223,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 58.0293337504069,
+          "reference": 48.063833333333335,
+          "absolute_relative_error": 0.20733886013544955,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b1:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 28.485744852911342,
+          "reference": 19.047039772727274,
+          "absolute_relative_error": 0.49554708725389385,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 64.10437839872696,
+          "reference": 59.27985294117648,
+          "absolute_relative_error": 0.08138558410962782,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 56.57847722371419,
+          "reference": 47.504000000000005,
+          "absolute_relative_error": 0.19102553940119105,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b2:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 30.461791225455023,
+          "reference": 20.83564772727273,
+          "absolute_relative_error": 0.46200356351687577,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 64.77419059066212,
+          "reference": 54.357511764705876,
+          "absolute_relative_error": 0.19163273828732819,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 56.669394175211586,
+          "reference": 46.831999999999994,
+          "absolute_relative_error": 0.2100571014522461,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b4:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 34.579018638892606,
+          "reference": 24.290198863636363,
+          "absolute_relative_error": 0.4235790671380266,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 82.51810906564488,
+          "reference": 74.9171294117647,
+          "absolute_relative_error": 0.10145850106059373,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 78.12245686848958,
+          "reference": 69.89850000000001,
+          "absolute_relative_error": 0.11765569888466221,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b8:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 41.58509793606672,
+          "reference": 33.10326136363636,
+          "absolute_relative_error": 0.25622359317585475,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 103.41199820532518,
+          "reference": 97.19353529411765,
+          "absolute_relative_error": 0.06398021115694386,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 81.9091796875,
+          "reference": 72.67216666666667,
+          "absolute_relative_error": 0.12710523773429983,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b16:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 64.66223062439398,
+          "reference": 54.09641477272728,
+          "absolute_relative_error": 0.1953145304740873,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 105.78976106994293,
+          "reference": 98.00608823529411,
+          "absolute_relative_error": 0.07942029903246084,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 100.16727447509766,
+          "reference": 90.71983333333333,
+          "absolute_relative_error": 0.10413865187617177,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b24:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 88.96398358047009,
+          "reference": 77.01363068181817,
+          "absolute_relative_error": 0.15517191947520037,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 timed/profiled P1",
+          "value": 110.39538541260887,
+          "reference": 99.53680588235294,
+          "absolute_relative_error": 0.10909109885533375,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 timed/profiled P1",
+          "value": 104.90671793619791,
+          "reference": 95.43466666666666,
+          "absolute_relative_error": 0.09925168285666208,
+          "limit": 0.03
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=1') moe_combine_reduce_scatterv timed/profiled P1",
+          "value": 69.48950734328139,
+          "reference": 60.137198863636364,
+          "absolute_relative_error": 0.155516197235122,
+          "limit": 0.03
+        }
+      ]
+    },
+    "A6": {
+      "passed": true,
+      "errors": [],
+      "comparisons": [
+        {
+          "identity": "('dp4', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 101.34461764705883,
+          "reference": 101.21661764705883,
+          "absolute_relative_error": 0.0012646144771042422,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 81.85058333333333,
+          "reference": 81.95733333333334,
+          "absolute_relative_error": 0.0013025069955099333,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b1:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 42.1254375,
+          "reference": 42.15404261363636,
+          "absolute_relative_error": 0.0006785852996009645,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 99.46095294117647,
+          "reference": 99.48991470588234,
+          "absolute_relative_error": 0.00029110251819486344,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 81.95458333333333,
+          "reference": 81.58116666666666,
+          "absolute_relative_error": 0.004577241070753635,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b2:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 49.39151136363636,
+          "reference": 49.52950568181818,
+          "absolute_relative_error": 0.0027861032788880635,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 137.55688529411765,
+          "reference": 137.41937647058825,
+          "absolute_relative_error": 0.0010006509057245427,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 120.4105,
+          "reference": 120.57575,
+          "absolute_relative_error": 0.0013705077513512798,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b4:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 59.65867897727273,
+          "reference": 59.79296022727273,
+          "absolute_relative_error": 0.0022457702292978388,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 173.6446,
+          "reference": 173.59405882352942,
+          "absolute_relative_error": 0.0002911457731509248,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 127.8615,
+          "reference": 128.19741666666667,
+          "absolute_relative_error": 0.0026203076115027812,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b8:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 88.14332670454546,
+          "reference": 88.27423863636363,
+          "absolute_relative_error": 0.0014830140009187698,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 183.01192647058824,
+          "reference": 183.03415294117644,
+          "absolute_relative_error": 0.00012143346053761217,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 134.58125,
+          "reference": 134.58125,
+          "absolute_relative_error": 0.0,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 161.40086363636362,
+          "reference": 161.33358806818183,
+          "absolute_relative_error": 0.0004169966650302559,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 182.79049705882352,
+          "reference": 182.7234705882353,
+          "absolute_relative_error": 0.0003668191632548723,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 170.07225,
+          "reference": 170.07225,
+          "absolute_relative_error": 0.0,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b24:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 74.23146875,
+          "reference": 74.28314488636364,
+          "absolute_relative_error": 0.0006956643588891254,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 182.1942,
+          "reference": 182.19589705882353,
+          "absolute_relative_error": 9.31447332752633e-06,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 179.416,
+          "reference": 179.25866666666664,
+          "absolute_relative_error": 0.0008776888518640114,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b32:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 81.38,
+          "reference": 81.414625,
+          "absolute_relative_error": 0.0004252921388510078,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 54.53556470588235,
+          "reference": 54.4911294117647,
+          "absolute_relative_error": 0.0008154592242319847,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b1:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 48.063833333333335,
+          "reference": 48.0745,
+          "absolute_relative_error": 0.00022187784931027021,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b1:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 19.047039772727274,
+          "reference": 19.04159659090909,
+          "absolute_relative_error": 0.00028585742756370713,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 59.27985294117648,
+          "reference": 59.25951176470588,
+          "absolute_relative_error": 0.0003432558903180283,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b2:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 47.504000000000005,
+          "reference": 47.504000000000005,
+          "absolute_relative_error": 0.0,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b2:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 20.83564772727273,
+          "reference": 20.880198863636366,
+          "absolute_relative_error": 0.00213365479201566,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 54.357511764705876,
+          "reference": 54.38762352941176,
+          "absolute_relative_error": 0.0005536510469077438,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b4:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 46.831999999999994,
+          "reference": 47.1465,
+          "absolute_relative_error": 0.006670696658288677,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b4:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 24.290198863636363,
+          "reference": 24.162198863636362,
+          "absolute_relative_error": 0.0052975311031246974,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 74.9171294117647,
+          "reference": 74.81,
+          "absolute_relative_error": 0.0014320199407125145,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b8:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 69.89850000000001,
+          "reference": 69.56783333333333,
+          "absolute_relative_error": 0.004753154594915987,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b8:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 33.10326136363636,
+          "reference": 33.16998295454545,
+          "absolute_relative_error": 0.0020115051310253262,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 97.19353529411765,
+          "reference": 97.22141176470589,
+          "absolute_relative_error": 0.0002867318019995624,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b16:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 72.67216666666667,
+          "reference": 72.67216666666667,
+          "absolute_relative_error": 0.0,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b16:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 54.09641477272728,
+          "reference": 54.189153409090906,
+          "absolute_relative_error": 0.0017113874369565352,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 98.00608823529411,
+          "reference": 97.9711,
+          "absolute_relative_error": 0.0003571281254788339,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b24:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 90.71983333333333,
+          "reference": 90.71983333333333,
+          "absolute_relative_error": 0.0,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b24:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 77.01363068181817,
+          "reference": 77.03508522727273,
+          "absolute_relative_error": 0.00027850355966063667,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_fp8 P1/native",
+          "value": 99.53680588235294,
+          "reference": 99.59102352941176,
+          "absolute_relative_error": 0.0005444029505612402,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=1') moe_dispatch_all_gatherv_bf16 P1/native",
+          "value": 95.43466666666666,
+          "reference": 95.43466666666666,
+          "absolute_relative_error": 0.0,
+          "limit": 0.02
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=1') moe_combine_reduce_scatterv P1/native",
+          "value": 60.137198863636364,
+          "reference": 60.141386363636364,
+          "absolute_relative_error": 6.96275934625179e-05,
+          "limit": 0.02
+        }
+      ]
+    },
+    "A7": {
+      "passed": true,
+      "errors": [],
+      "comparisons": [
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=0.5:expert=1', 'moe_dispatch_all_gatherv_fp8')",
+          "value": 183.81903947276226,
+          "reference": 185.35560693810967,
+          "absolute_relative_error": 0.008289835364195253,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=0.5:expert=1', 'moe_dispatch_all_gatherv_bf16')",
+          "value": 140.80015818277997,
+          "reference": 141.0212516784668,
+          "absolute_relative_error": 0.001567802675521035,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=0.5:expert=1', 'moe_combine_reduce_scatterv')",
+          "value": 163.48686179315501,
+          "reference": 164.94328681040895,
+          "absolute_relative_error": 0.008829853250881259,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=2:expert=1', 'moe_dispatch_all_gatherv_fp8')",
+          "value": 184.46716315606062,
+          "reference": 185.35560693810967,
+          "absolute_relative_error": 0.0047931853625863274,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=2:expert=1', 'moe_dispatch_all_gatherv_bf16')",
+          "value": 140.380859375,
+          "reference": 141.0212516784668,
+          "absolute_relative_error": 0.004541104945848251,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=2:expert=1', 'moe_combine_reduce_scatterv')",
+          "value": 161.8219671601599,
+          "reference": 164.94328681040895,
+          "absolute_relative_error": 0.018923593136814354,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=0.5', 'moe_dispatch_all_gatherv_fp8')",
+          "value": 183.2095793064903,
+          "reference": 185.35560693810967,
+          "absolute_relative_error": 0.011577894335486394,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=0.5', 'moe_dispatch_all_gatherv_bf16')",
+          "value": 140.39580027262372,
+          "reference": 141.0212516784668,
+          "absolute_relative_error": 0.004435157101492226,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=0.5', 'moe_combine_reduce_scatterv')",
+          "value": 163.0141664804383,
+          "reference": 164.94328681040895,
+          "absolute_relative_error": 0.0116956583518798,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=2', 'moe_dispatch_all_gatherv_fp8')",
+          "value": 183.99662660325276,
+          "reference": 185.35560693810967,
+          "absolute_relative_error": 0.007331746567076691,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=2', 'moe_dispatch_all_gatherv_bf16')",
+          "value": 141.4661407470703,
+          "reference": 141.0212516784668,
+          "absolute_relative_error": 0.0031547661314046405,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp4', 'graph_decode_b16:spin=1:expert=2', 'moe_combine_reduce_scatterv')",
+          "value": 164.66372968121007,
+          "reference": 164.94328681040895,
+          "absolute_relative_error": 0.0016948681853309333,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=0.5:expert=1', 'moe_dispatch_all_gatherv_fp8')",
+          "value": 109.89633509341408,
+          "reference": 110.39538541260887,
+          "absolute_relative_error": 0.004520572280531154,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=0.5:expert=1', 'moe_dispatch_all_gatherv_bf16')",
+          "value": 104.59200541178384,
+          "reference": 104.90671793619791,
+          "absolute_relative_error": 0.002999927274490277,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=0.5:expert=1', 'moe_combine_reduce_scatterv')",
+          "value": 69.20087642290375,
+          "reference": 69.48950734328139,
+          "absolute_relative_error": 0.00415358996505466,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=2:expert=1', 'moe_dispatch_all_gatherv_fp8')",
+          "value": 111.42369789235732,
+          "reference": 110.39538541260887,
+          "absolute_relative_error": 0.009314813983438475,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=2:expert=1', 'moe_dispatch_all_gatherv_bf16')",
+          "value": 105.25544484456381,
+          "reference": 104.90671793619791,
+          "absolute_relative_error": 0.0033241618385011495,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=2:expert=1', 'moe_combine_reduce_scatterv')",
+          "value": 69.69537992369044,
+          "reference": 69.48950734328139,
+          "absolute_relative_error": 0.0029626426820388296,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=0.5', 'moe_dispatch_all_gatherv_fp8')",
+          "value": 110.33181872437981,
+          "reference": 110.39538541260887,
+          "absolute_relative_error": 0.0005758092876027021,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=0.5', 'moe_dispatch_all_gatherv_bf16')",
+          "value": 105.8031717936198,
+          "reference": 104.90671793619791,
+          "absolute_relative_error": 0.008545247387942156,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=0.5', 'moe_combine_reduce_scatterv')",
+          "value": 69.80723955414513,
+          "reference": 69.48950734328139,
+          "absolute_relative_error": 0.004572376794875321,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=2', 'moe_dispatch_all_gatherv_fp8')",
+          "value": 109.0391787536004,
+          "reference": 110.39538541260887,
+          "absolute_relative_error": 0.012284994104958091,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=2', 'moe_dispatch_all_gatherv_bf16')",
+          "value": 104.61076100667317,
+          "reference": 104.90671793619791,
+          "absolute_relative_error": 0.002821143729848874,
+          "limit": 0.05
+        },
+        {
+          "identity": "('dp2', 'graph_decode_b32:spin=1:expert=2', 'moe_combine_reduce_scatterv')",
+          "value": 68.98987242443995,
+          "reference": 69.48950734328139,
+          "absolute_relative_error": 0.007190077148960361,
+          "limit": 0.05
+        }
+      ]
+    }
+  },
+  "sensitivity": 0.018923593136814354
+}

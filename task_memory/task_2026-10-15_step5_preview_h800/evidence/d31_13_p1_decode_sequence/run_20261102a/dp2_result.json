@@ -1,0 +1,34 @@
+{
+  "execution_completed": true,
+  "phase": "collective",
+  "node_exits": [
+    {
+      "node_rank": 0,
+      "returncode": 0
+    },
+    {
+      "node_rank": 1,
+      "returncode": 0
+    }
+  ],
+  "expected": {
+    "scenarios": 7,
+    "cases": 70,
+    "measurements": 210,
+    "kernel_rows": 70,
+    "wall_minutes": 20,
+    "gpu_hours": 5.33,
+    "sequence_cases": 11,
+    "sequence_replays": 2970,
+    "sequence_summary_rows": 99,
+    "sequence_profiled_replays": 35
+  },
+  "scope": "collective execution only; no native-layer qualification",
+  "advisories": {
+    "source_integrity": "PASS",
+    "manifest": "PASS",
+    "transport_snapshot": "PASS",
+    "image_source": "PASS",
+    "transport_logs": "UNVERIFIED"
+  }
+}
