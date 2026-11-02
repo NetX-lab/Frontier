@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-02 | D31.12: the routing switch changes DECODE TPOT by under 1.5%, so Frontier E2E keeps `balanced` (C3); position coverage work is parked; ge08 balanced clean G/E is the next gate. |
 | 2026-11-01 | Both once-only current-cache recoveries are running; entry/provenance checks pass and startup records show 80 real seed hits per case, zero refits. |
 | 2026-11-01 | Accept current 143-file seed sets and analyzer's 18/14-group correction; prepare one new-root recovery per case under the same 7200 s limit. |
 | 2026-11-01 | Both bounded cold initializers end exit124; the current frontier is preserved-cache and cost investigation followed by an analyzer-confirmed recovery decision. |
@@ -300,6 +301,10 @@ The 32-GPU gate is 30%, and it releases the 64-GPU calibration. The final gate i
 
 **Routing.** The native run uses `position_cyclic` (D31.3). Frontier E2E runs retain `balanced`
 (D31.9). The reviewed A3/D code now supports broader P/D geometry, but complete measured operator coverage must be established before switching the E2E runner.
+D31.12 (2026-11-02): a CPU estimate shows the switch would change DECODE TPOT by +0.85% (G) and
+−0.63% (E), far below the G gap of about −10%, so the runner keeps `balanced` (C3). The position
+coverage run, routing review and the PIECEWISE check fix are parked; the balanced clean G/E (ge08,
+accepted `w01_q2` profile, frozen source `604385e0`) is the next gate.
 
 **Resources.** At most 64 H200 GPUs at a time, all non-preemptible, on `step_main` (D31.2). The current D31.11a supplement uses two independent one-H200 packages only; submission still requires reviewed source, CPU verification and fresh destination checks.
 

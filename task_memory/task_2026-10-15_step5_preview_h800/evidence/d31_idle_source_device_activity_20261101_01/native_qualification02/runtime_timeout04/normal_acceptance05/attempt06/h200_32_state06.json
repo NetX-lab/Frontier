@@ -1,0 +1,93 @@
+{
+  "status": "FAILED",
+  "purpose": "ACTUAL_POSITION_PRICED_DEMAND_OBSERVATION",
+  "case": "h200_32",
+  "pid": 1200934,
+  "started_at_utc": "2026-11-01T17:38:12.173063+00:00",
+  "candidate_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+  "cwd": "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify",
+  "python": "3.10.6 (main, Nov 14 2022, 16:10:14) [GCC 11.3.0]",
+  "python_executable": "/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python",
+  "source_command": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/normal_init02/command.json",
+  "source_command_sha256": "4ca89567d5627ebca397f2abfd67c3d02eacdbc462736d0664eee2c0fd668f35",
+  "command_sha256": "7b44d9af874aeb10e192addd4cd786d6fb4dd8dd430c0249073a2dffb63f6395",
+  "entry_sha256": "894b5cee3084dc1809931af3d230c2633f4918b0d5b8910d39c67c4624855555",
+  "normal_result": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/normal_init02/state01.json",
+  "normal_result_sha256": "6f6c0a1e3ac81adbd7b795e58e6e29329fc4adeace81dd5131b68de9477a240c",
+  "cache": "/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04/h200_32/normal_init02/cache",
+  "model_relabeling": false,
+  "model_fitting_executed": false,
+  "configuration_parsed": true,
+  "simulator_initialization_complete": true,
+  "runtime_complete": false,
+  "position_prices_executed": true,
+  "observed_forward_groups": 11,
+  "successful_position_calls": 13024,
+  "successful_operator_calls": 119034,
+  "cache_load_calls": 386,
+  "canonical_position_schedule_coverage": false,
+  "routing_admission": false,
+  "price_publication": false,
+  "first_rejection": {
+    "rejection_kind": "position_binding",
+    "position_call": {
+      "role": "DECODE",
+      "forward_group_id": 4,
+      "layer_id": 3,
+      "ep_rank": 0,
+      "source_lane": 0,
+      "ordered_local_counts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "gathered_physical_rows": 32,
+      "source_live_rows": 16,
+      "graph_modes": [
+        "PIECEWISE",
+        "PIECEWISE"
+      ],
+      "source_physical_rows": [
+        16,
+        16
+      ]
+    },
+    "exception_type": "ValueError",
+    "error": "Step curve DP graph mode differs from the immutable source"
+  },
+  "observation_verified": true,
+  "recording_failures": [],
+  "next_action": "Diagnose the original initialization or query rejection; preserve the complete prior missing-key inventory",
+  "exception_type": "ValueError",
+  "error": "Step curve DP graph mode differs from the immutable source",
+  "finished_at_utc": "2026-11-01T20:12:17.760612+00:00",
+  "unique_successful_operator_queries": 4223,
+  "successful_method_calls": {
+    "CUDA_EVENT": 12860,
+    "KERNEL_ONLY": 106174
+  },
+  "observed_unique_inputs": {
+    "PREFILL": 2,
+    "DECODE": 2
+  },
+  "limitation": "A strict rejected prefix does not enumerate later unexecuted position-priced demands"
+}

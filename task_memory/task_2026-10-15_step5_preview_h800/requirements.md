@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-02 | D31.12: estimate the routing effect on TPOT before any source change; start balanced clean G/E on the frozen source now. |
 | 2026-11-01 | D31.11 position run: YC adopts option A (frozen-source 48 h interrupt-safe observer, both cases, host terminal) plus option B step 1 (one profiling run). |
 | 2026-11-01 | D31.11: price idle-lane source keys by device time (cause A option 1); admit single-kernel rows under 10 µs with std ≤ 1 µs (cause B R2); analyzer confirms the final plan. |
 | 2026-10-31 | Complete actual L2 trainer consumption and three minimal PREFILL stage preparations; restore original inference context in source diagnostic. |
@@ -1518,3 +1519,15 @@ Decisions:
 - Option B step 1 is approved: one profiling run on the frozen source with no coverage claim.
 - Option B steps 2-3 (source speed-up, new frozen source) are not approved yet; they need a separate decision after the profile.
 - Stopping an option A run early is a separate decision.
+
+## D31.12 Routing effect estimate before a source change; balanced clean G/E now — 2026-11-02
+
+[Original Request] YC asked: "你当前在进行的这一步骤的核心目标是什么？是为了检查对比accuracy，还是为了其他目的？" I answered that the position-priced observer checks measured-data coverage for a possible routing switch, that it gives no accuracy number by itself, and that the link between routing and the G TPOT error (Frontier about 10% fast) is not verified. I recommended a CPU-only estimate of the routing effect on TPOT before choosing C1, and a balanced clean G/E on the current source in parallel. YC: "确认，采纳你的推荐，继续".
+
+Decisions:
+
+- Estimate first: using real DECODE batch sizes, compare the busiest EP rank's token count under `position_cyclic` and `balanced`, and convert the difference into a TPOT change with the existing MoE prices. CPU only; no full Simulator run.
+- If the estimated TPOT change is much smaller than the G gap, the position line cannot close it: proceed as C3 (balanced clean G/E, then look for the TPOT gap elsewhere). If it is close to the gap, C1 is worth its cost; C1 still needs YC's go-ahead with the estimate in hand.
+- Start balanced clean G/E for both cases now on frozen source `604385e0` (`w01_q2` configuration with the D31.11 qualified MoE inputs, measured collectives). CPU only.
+- The H200_32 attempt 06 recommendation (let it run) is moot: it ended with exit 1 at 2026-11-01T20:12:18Z with the same PIECEWISE rejection.
+

@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/runpy.py", line 196, in _run_module_as_main
+    return _run_code(code, main_globals, None,
+  File "/data/ycfeng/envs/frontier-runtime-base-py310-d29-20261025/lib/python3.10/runpy.py", line 86, in _run_code
+    exec(code, run_globals)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/main.py", line 97, in <module>
+    main()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/main.py", line 77, in main
+    simulator = Simulator(config)
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/simulator.py", line 157, in __init__
+    ExecutionTimePredictionModelManager(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/shared_prediction_model_manager.py", line 115, in __init__
+    self._trained_models = self._train_all_required_models()
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/shared_prediction_model_manager.py", line 552, in _train_all_required_models
+    ffn_models = self._train_ffn_models_for_cluster(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/prediction_family_trainers.py", line 242, in _train_ffn_models_for_cluster
+    self._validate_moe_dataset_contract(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/execution_time_predictor/layer_contract_resolution.py", line 486, in _validate_moe_dataset_contract
+    op_df = filter_moe_gating_routing_topk_rows(
+  File "/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify/frontier/moe_routing_runtime.py", line 54, in filter_moe_gating_routing_topk_rows
+    raise ValueError(
+ValueError: No moe_gating_routing_topk profiling rows match the requested routing_runtime_path='standard_fused_topk'. Available paths: ['position_cyclic']. Source: /data/ycfeng/tmp/d31_11_runtime_integration_20261101_01/h200_32/inputs02/prefill/moe.csv.gz

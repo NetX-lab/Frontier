@@ -12,6 +12,7 @@
 | 2026-11-01 | Prepare attempt 06: stoppable observer entry, 48 h start script, host launcher and audit attempt parameter, with their checks. |
 | 2026-11-01 | YC launched attempt 06 from a host terminal; both observers running. |
 | 2026-11-01 | Record the H200_64 attempt-06 failure at the first PIECEWISE decode group, its cause, terminal audit FAIL, and the profiling result. |
+| 2026-11-02 | Record the H200_32 attempt-06 failure at the same check and its terminal audit FAIL. |
 
 Root: `/data/ycfeng/tmp/d31_11_runtime_recovery_20261101_04`. Source: `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify`, clean `604385e0`, collective-sim `3dac53c5`. Checks adapt `runtime_execution03/acceptance_readiness04.md` to the 143 seeds of this generation.
 
@@ -172,6 +173,22 @@ Coverage audit, output `coverage_audit/h200_64_terminal06/` (command in `progres
 Observed rate without the profiler: 88 position calls per second (11.3 ms each). A group has 2,816 calls (88 MoE layers x 32 EP ranks), so about 32 s per group. While P still holds requests, each decode step also brings one PREFILL dummy group, so about 65 s per decode step.
 
 Inference: about 3,120 decode steps gives roughly 30-56 h for H200_64 on the current code, near or above the 48 h cap, even with the PIECEWISE check corrected.
+
+### Attempt 06 result: H200_32 FAILED at the same check
+
+Observer exit 1 at 2026-11-01T20:12:18Z (`attempt06/h200_32_observer_terminal06.json`). State `FAILED`
+(`attempt06/h200_32_state06.json`): Simulator initialization complete, 386 cache loads, 0 fits,
+11 forward groups, 13,024 position calls, 119,034 operator calls, 4,223 unique successful queries,
+`observation_verified=true`. Rejection, as predicted: DECODE group 4, layer 3, EP rank 0,
+`Step curve DP graph mode differs from the immutable source` (`step5_moe_curves.py:144`); source
+lanes `PIECEWISE`/`PIECEWISE`, 16 physical rows each, 16 live rows, all 22 local counts 0.
+Retained: `attempt06/h200_32_exception06.txt`, `h200_32_state06.json`, `h200_32_source_forwards.jsonl.gz`
+and `h200_32_decode_inputs.json.gz`.
+
+Coverage audit, output `coverage_audit/h200_32_terminal06/` (command in `progress.md`): **FAIL, no
+coverage claim**. Input errors: none. Failed strict checks: `external_exit_zero`, `status_complete`,
+`runtime_complete`, `request_identity_verified`, `no_first_rejection`. Cache: 386/386 loads
+reconcile; no file added, changed or removed. Historical keys: 7 reached-success, 22 not-reached.
 
 ## Coverage audit tool review: ACCEPTED
 

@@ -1,0 +1,21 @@
+{
+ "case": "h200_32",
+ "command": [
+  "bash",
+  "/data/ycfeng/tmp/d31_ge08/run_ge08.sh",
+  "h200_32"
+ ],
+ "source_commit": "604385e0447c5d8bbe177ca941439f8b5b8b9a93",
+ "started_at_utc": "2026-11-02T02:53:19.950065+00:00",
+ "wrapper_pid": 483493,
+ "output_dir": "/data/ycfeng/tmp/d31_ge08/h200_32",
+ "exit_record": "/data/ycfeng/tmp/d31_ge08/h200_32.exit",
+ "timeout_s": 36000,
+ "rlimit_as_kib": 31457280,
+ "routing": "balanced",
+ "measured_collectives": true,
+ "predictor_options": "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_32_host.json",
+ "gpu_count": 0,
+ "automatic_retry": false,
+ "replaces": "d31_ge07 (exit 1 after 49 s: inputs02 MoE files have only position_cyclic rows)"
+}

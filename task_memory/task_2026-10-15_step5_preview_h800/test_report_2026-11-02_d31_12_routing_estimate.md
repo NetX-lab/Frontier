@@ -1,0 +1,114 @@
+# D31.12 routing effect estimate and balanced clean G/E on the frozen source
+
+## Modification History
+
+| Date | Change |
+| --- | --- |
+| 2026-11-02 | Record the CPU-only routing effect estimate, the ge07 profile failure and the ge08 launch. |
+
+## Purpose
+
+D31.12 (`requirements.md`): before any source change, estimate how much switching Frontier's
+MoE routing from `balanced` to `position_cyclic` would change DECODE TPOT, and compare it with
+the G (`h200_64`) `w01_q2` TPOT gap of about 10% (Frontier fast). Decision rule: much smaller
+than the gap selects C3 (balanced G/E only); close to 10% makes C1 worth doing, still subject to
+YC's go-ahead. In parallel, run the balanced clean G/E on the frozen source `604385e0`.
+
+## Routing effect estimate
+
+Script: `evidence/d31_12_routing_estimate_20261102/estimate01.py`; outputs `h200_64.json` and
+`h200_32.json` in the same directory. Command, per case, from the frozen source:
+
+```bash
+cd /data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify
+ulimit -v 31457280
+PYTHONPATH=$PWD OMP_NUM_THREADS=1 timeout 2400s \
+  /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python -B \
+  /data/ycfeng/tmp/d31_routing_estimate/estimate01.py <case> /data/ycfeng/tmp/d31_routing_estimate/<case>.json
+```
+
+Python 3.10.6 (`frontier-runtime-py310-d29-20261025`); about 7 min per case; CPU only.
+
+Method:
+
+1. Decoding set. The native per-token timestamps of the formal and warmup requests of the three
+   formal repetitions (`client_requests.jsonl` of `h200_64_sweep02` and `h200_32_sweep03`) give,
+   every 25 ms of each formal window, the requests between their first and last token and each
+   request's context length (6144 + tokens generated − 1).
+2. Expert counts with Frontier's own functions from the frozen source: `position_cyclic_expert_counts`
+   over one `TokenInterval(context, 1)` per request; `materialize_expert_token_counts` with uniform
+   ratios over the padded gathered width (DP × capture size of the largest lane, round-robin lanes);
+   `build_contiguous_expert_ownership` for 352 experts. Per EP rank: number of active local experts.
+3. Prices. The measured `position_cyclic` DECODE table (D31.11 `inputs02/decode/moe_kernel_only.csv.gz`)
+   gives the median grouped-GEMM time by active local experts; the routed-token count barely
+   changes it at a fixed active count. The merged04 table (used by the current balanced profile)
+   gives the median grouped-GEMM time by gathered width. Each MoE layer costs its slowest rank;
+   85 FP8 layers (3-87) and 3 BF16 layers (88-90).
+4. Two differences per sample: **routing only** (both routings priced from the position table, so
+   only the counts differ) and **switch** (position counts on the position table minus the
+   balanced price from merged04, i.e. what the routing switch and its data change together would do).
+
+Results (mean over samples; percentages of the native TPOT mean):
+
+| Case | Live requests mean / max | Slowest-rank active experts, position (mean; share at full) | Balanced | Routing only, ms per step | Switch, ms per step | Native TPOT mean |
+| --- | --- | --- | --- | --- | --- | --- |
+| G `h200_64` (EP32, 11 local) | 43.9 / 66 | 10.72; 90.5% | 11.0 | −0.13 (−0.22%) | +0.52 (+0.85%) | 61.26 ms |
+| E `h200_32` (EP16, 22 local) | 39.9 / 57 | 19.96; 75.0% | 21.9 | −0.76 (−1.42%) | −0.33 (−0.63%) | 53.30 ms |
+
+5th-95th percentile per step: G routing only −1.42 to 0.00 ms, switch −0.42 to +2.08 ms;
+E routing only −4.44 to 0.00 ms, switch −2.62 to +2.64 ms.
+
+Reading:
+
+- Observation: with about 40-66 decoding requests, position routing already makes the slowest rank
+  use all or nearly all of its local experts, which is what balanced routing does. The two
+  routings therefore price DECODE MoE within about 1% of TPOT, and at full activation the two
+  measured tables agree (G FP8: merged04 123.4 µs at 64 tokens; position table 125.6 µs at 11 active).
+- Inference: the switch would move G TPOT by about +0.9% at most, against a −10.2% gap. The
+  routing switch cannot explain or close the TPOT gap. By the D31.12 rule this selects **C3**.
+
+Limits:
+
+- Measured kernel medians are used for both sides, not Frontier's fitted predictions.
+- The schedule comes from native token timestamps; the DP lane split is assumed round robin.
+  Position counts do not depend on the lane split; only the balanced padding does.
+- Padded rows are not routed in Frontier's position counts; native routing of padding rows is unknown.
+- Only the grouped GEMM is compared; gating, top-k, shuffling and input quantization are not.
+  PREFILL is not estimated: a 6144-token interval gives every expert at least 139 assignments
+  under both routings.
+- Each request's first D step (16-token tail) is ignored, 1 of 1024 steps.
+
+## Balanced clean G/E
+
+### ge07: failed on the profile, 49 s
+
+Wrapper `evidence/d31_12_routing_estimate_20261102/ge07/run_ge07.sh` used each case's
+`predictor_options02.json` (the w01_q2 profile with the D31.11 `inputs02` MoE files). Both cases
+exited 1 after 49 s, before any simulation step:
+
+`ValueError: No moe_gating_routing_topk profiling rows match the requested routing_runtime_path='standard_fused_topk'. Available paths: ['position_cyclic']`
+
+Cause: the `inputs02` MoE files contain only `position_cyclic` rows, so they cannot price
+`balanced`. This was my profile choice, not a source defect. Evidence: `ge07/<case>_error.txt`,
+`ge07/<case>_exit.json`, `ge07/<case>.launch.json`.
+
+### ge08: started 2026-11-02T02:58Z
+
+`ge08/run_ge08.sh` differs from `run_ge07.sh` only in the root directory and the profile:
+`/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_<case>_host.json`,
+the accepted `w01_q2` profile. A key-by-key comparison shows it differs from `predictor_options02.json`
+only in `moe_input_file` and `moe_kernel_only_input_file` (merged04, `standard_fused_topk` rows).
+
+| Item | Value |
+| --- | --- |
+| Source | `/data/ycfeng/Frontier/.worktrees/step5-d31-11a-verify` at `604385e0`, checked clean by the wrapper |
+| Command | `frontier_workload.py run --case <case> --measured-collectives --predictor-options <profile> --output-dir /data/ycfeng/tmp/d31_ge08/<case>`, then `compare` at gates 0.3 and 0.1 |
+| Limits | `timeout 36000s`, `ulimit -v` 30 GiB, single-thread BLAS/OMP, CPU only |
+| Wrapper PIDs | h200_64 483492, h200_32 483493 (this session's process namespace) |
+| Receipts | `/data/ycfeng/tmp/d31_ge08/<case>.launch.json` (copied to `ge08/`) |
+| Expected wall | about 15 min initialization, then about 17,200 s (G) and 12,500 s (E), from the old balanced runs |
+
+Risk: started inside this Claude Code session (`bwrap --die-with-parent`); the runs end if the
+session ends.
+
+Result: pending.
