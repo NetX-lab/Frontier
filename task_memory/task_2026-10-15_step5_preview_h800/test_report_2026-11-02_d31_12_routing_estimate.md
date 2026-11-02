@@ -5,6 +5,7 @@
 | Date | Change |
 | --- | --- |
 | 2026-11-02 | Record the CPU-only routing effect estimate, the ge07 profile failure and the ge08 launch. |
+| 2026-11-02 | Record ge08 E (PASS) and G (FAIL, 2/14), the TPOT gap budget, and the native G PREFILL slowdown that overlaps the previous request's KV transfer. |
 
 ## Purpose
 
@@ -111,7 +112,7 @@ only in `moe_input_file` and `moe_kernel_only_input_file` (merged04, `standard_f
 Risk: started inside this Claude Code session (`bwrap --die-with-parent`); the runs end if the
 session ends.
 
-Result: E finished; G pending.
+Result: E PASS, 14/14 rows within 10%; G FAIL, 2/14 rows within 10%. Details below.
 
 ### ge08 E (`h200_32`): PASS, 14/14 rows within 10%
 
@@ -145,6 +146,47 @@ Reading: maximum absolute error 5.30% (TPOT p50). Against w01_q2, TTFT moved abo
 faster and TPOT about 1.03 ms faster per token. The TPOT direction matches the expected
 `3f34d6c0` shuffle omission (merged04 MoE rows carry `TritonExperts` / `TritonOrDeepGemmExperts`);
 the per-commit split was not measured.
+
+### ge08 G (`h200_64`): FAIL, 2/14 rows within 10%
+
+Wrapper exit 0; `wall_s` 19,435.6. Verification: `verify_ge08.py h200_64` at 08:17Z, same checks
+and command as E, all PASS; compare return codes 0 (gate 0.3, 14/14) and 1 (gate 0.1, 2/14).
+Archive: `evidence/d31_12_routing_estimate_20261102/ge08/h200_64_results_20261102/` (`verification.json`).
+Reference: `evidence/d31_h200_64_sweep02_native_metrics.json`.
+
+| Metric | Native | w01_q2 | ge08 | w01_q2 error | ge08 error | ge08 at 10% |
+| --- | --- | --- | --- | --- | --- | --- |
+| TTFT mean (ms) | 1,179.88 | 1,085.63 | 1,036.10 | −7.99% | −12.19% | FAIL |
+| TTFT p50 | 1,184.37 | 1,090.19 | 1,049.87 | −7.95% | −11.36% | FAIL |
+| TTFT p90 | 1,341.27 | 1,162.78 | 1,078.94 | −13.31% | −19.56% | FAIL |
+| TTFT p95 | 1,366.97 | 1,173.36 | 1,083.29 | −14.16% | −20.75% | FAIL |
+| TPOT mean (ms) | 61.258 | 55.034 | 54.211 | −10.16% | −11.50% | FAIL |
+| TPOT p50 | 62.443 | 56.607 | 55.702 | −9.35% | −10.80% | FAIL |
+| TPOT p90 | 63.482 | 57.220 | 56.337 | −9.86% | −11.26% | FAIL |
+| TPOT p95 | 63.750 | 57.232 | 56.346 | −10.22% | −11.61% | FAIL |
+| E2E mean (ms) | 63,847.0 | 57,385.5 | 56,493.9 | −10.12% | −11.52% | FAIL |
+| E2E p50 | 65,074.8 | 59,002.9 | 58,056.6 | −9.33% | −10.78% | FAIL |
+| E2E p90 | 66,161.7 | 59,606.6 | 58,685.8 | −9.91% | −11.30% | FAIL |
+| E2E p95 | 66,354.6 | 59,625.2 | 58,706.8 | −10.14% | −11.53% | FAIL |
+| Total throughput (tokens/s) | 4,994.5 | 5,180.0 | 5,190.7 | +3.72% | +3.93% | PASS |
+| Output throughput (tokens/s) | 713.50 | 740.01 | 741.53 | +3.72% | +3.93% | PASS |
+
+S5-Q5 (mean ≤ 10%, p95 TTFT/ITL ≤ 15%): w01_q2 failed TPOT mean and E2E mean; ge08 also fails
+TTFT mean (−12.2%) and TTFT p95 (−20.8%). TPOT moved 0.82 ms faster per token, as at E.
+
+Frontier per-request decomposition (`ge08/ttft_prefill_overlap/prefill_overlap.json`, means, ms):
+
+| Case, run | PREFILL waiting | PREFILL compute | PREFILL total (= TTFT to prefill end) | KV transfer | Client TTFT |
+| --- | --- | --- | --- | --- | --- |
+| G w01_q2 | 56.2 (p95 106.9) | 689.7 | 745.9 | 220.5 | 1,085.6 |
+| G ge08 | 0.1 (p95 0.2) | 685.3 | 685.4 | 233.2 | 1,036.1 |
+| E w01_q2 | 38.7 (p95 85.2) | 597.8 | 636.5 | 188.6 | 940.8 |
+| E ge08 | 9.0 (p95 18.1) | 593.4 | 602.4 | 190.2 | 906.3 |
+
+The TTFT change against w01_q2 comes from PREFILL waiting, not from PREFILL compute (−4.4 ms).
+Which of the 12 commits removed the waiting was not attributed; the next section shows that
+native has no request overlap in PREFILL at either case, so the w01_q2 waiting matched no native
+queueing.
 
 ## Reading ge08: what it tests and the known TPOT gap budget
 
@@ -195,3 +237,61 @@ Reading:
   context, which is why the 2026-10-29 diagnostics admitted no price.
 - Limits: Item 5 compares native means with one representative Frontier step; DP2 has no
   single-call data; the native windows contain 9–13 requests per engine, not the full G range.
+
+## G TTFT: native PREFILL slows while the previous request's KV transfer runs
+
+CPU only, existing native records. Script and output:
+`evidence/d31_12_routing_estimate_20261102/ge08/ttft_prefill_overlap/prefill_overlap.{py,json}`
+(`timeout 120s /usr/bin/python3 -B prefill_overlap.py prefill_overlap.json`, Python 3.10.6).
+
+Definitions, all on the proxy host monotonic clock (proxy arrival − client dispatch median 0.35 ms):
+
+- Native PREFILL stage: proxy prefill submit → prefill response, from `proxy_requests.jsonl`.
+- Post-prefill phase: prefill response → client first token; KV pull plus the first decode step.
+- Overlap: the previously submitted request's first token minus this request's prefill submit;
+  positive means the previous request's post-prefill phase is still running when this prefill starts.
+- 384 formal requests per case (3 repetitions × 128). Failed proxy records (5 sweep requests at G)
+  have no prefill response and are skipped; none is formal.
+
+Observations:
+
+- No two native prefills overlap in time: 377 of 384 G formal requests and 384 of 384 E formal
+  requests share their PREFILL interval with no other request. The 7 G exceptions are 3 short
+  episodes of adjacent formal requests (r047-r049 of repeat 1, r099-r100 of repeat 2, r025-r026
+  of repeat 3), each containing or following a PREFILL longer than 1 s (r047 1,002.0 ms, r048
+  1,290.1, r099 1,014.0, r024 1,502.8). Native PREFILL therefore has almost no
+  request queueing, as in ge08 (0.1 ms).
+- Native PREFILL stage: G mean 812.0 ms (p50 823.6, p95 973.9, min 613.6); E mean 588.3 ms
+  (p50 585.6, p95 598.3).
+- Split by overlap:
+
+| Case | Group | Requests | Native PREFILL stage mean (p50) | Native client TTFT mean | Frontier ge08 PREFILL / client TTFT |
+| --- | --- | --- | --- | --- | --- |
+| G | no overlap | 39 | 709.3 (700.3) | 1,028.7 | 685.4 / 1,036.1 |
+| G | overlap (mean 200 ms) | 345 | 823.7 (836.5) | 1,197.0 | same |
+| E | no overlap | 379 | 587.4 (585.5) | 911.4 | 602.4 / 906.3 |
+| E | overlap | 5 | 651.7 (632.5) | 978.8 | same |
+
+- At G the PREFILL stage rises with overlap: 50 ms bins from ≤ −50 ms to ≥ 300 ms give means
+  662–718, 753, 780, 808, 838, 824, 882, 846 ms (p50 669–724 up to 889–939 ms).
+- Native post-prefill phase: G 365.8 ms, E 321.6 ms (Frontier ge08: 350.7 and 304.0 ms).
+  With 1 s spacing, G's ~700 ms PREFILL plus ~366 ms post-prefill exceeds 1 s, so 90% of G
+  requests overlap. E's ~586 + ~322 ms fits inside 1 s, so 1% overlap.
+
+Reading:
+
+- For native G requests without overlap, Frontier ge08 client TTFT is within +0.7% of native
+  (1,036.1 vs 1,028.7 ms) and its PREFILL compute is within −3.4%. The G TTFT error comes from
+  the 90% of requests whose PREFILL overlaps the previous request's post-prefill phase, which
+  Frontier models as independent.
+- Inference, not measured: the slowdown is interference between the previous request's KV pull
+  (NIXL/UCX reads from the PREFILL GPUs) and the next PREFILL forward, for example over the NICs
+  that carry the PREFILL EP32 all-to-all across 4 nodes. No native PREFILL device timeline exists
+  to confirm the resource. A selection effect is also possible: no-overlap requests follow fast
+  previous requests.
+- The w01_q2 PREFILL waiting (56 ms at G) had no native counterpart; it partly offset this
+  missing slowdown. ge08 removed it, which exposed the gap. At E, where overlap is rare, the
+  same removal improved TTFT from +3.1% to −0.6%.
+
+Limits: one native run per case; the overlap split uses the proxy and client clocks only; the
+G no-overlap group has 39 requests.

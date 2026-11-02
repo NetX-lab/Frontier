@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-02 | D31.12: ge08 E PASS 14/14, G FAIL 2/14; G TTFT gap traced to native PREFILL slowdown during the previous request's KV transfer. |
 | 2026-11-02 | D31.12: the routing switch changes DECODE TPOT by under 1.5%, so Frontier E2E keeps `balanced` (C3); position coverage work is parked; ge08 balanced clean G/E is the next gate. |
 | 2026-11-01 | Both once-only current-cache recoveries are running; entry/provenance checks pass and startup records show 80 real seed hits per case, zero refits. |
 | 2026-11-01 | Accept current 143-file seed sets and analyzer's 18/14-group correction; prepare one new-root recovery per case under the same 7200 s limit. |
@@ -305,6 +306,10 @@ D31.12 (2026-11-02): a CPU estimate shows the switch would change DECODE TPOT by
 −0.63% (E), far below the G gap of about −10%, so the runner keeps `balanced` (C3). The position
 coverage run, routing review and the PIECEWISE check fix are parked; the balanced clean G/E (ge08,
 accepted `w01_q2` profile, frozen source `604385e0`) is the next gate.
+ge08 result (2026-11-02): E passes 14/14 within 10%; G fails 2/14 (TTFT mean −12.2%, TTFT p95
+−20.8%, TPOT mean −11.5%). The G TTFT gap comes from native PREFILL slowing while the previous
+request's KV transfer runs, which Frontier models as independent; the G TPOT gap remains the DP
+collective cost in decode context (Item 5). Next steps wait for YC's decision.
 
 **Resources.** At most 64 H200 GPUs at a time, all non-preemptible, on `step_main` (D31.2). The current D31.11a supplement uses two independent one-H200 packages only; submission still requires reviewed source, CPU verification and fresh destination checks.
 

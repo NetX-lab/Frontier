@@ -1,0 +1,14 @@
+ttft_ms.mean           frontier=1036.101 native=1179.878 rel=-12.2% FAIL
+ttft_ms.p50            frontier=1049.872 native=1184.370 rel=-11.4% FAIL
+ttft_ms.p90            frontier=1078.938 native=1341.272 rel=-19.6% FAIL
+ttft_ms.p95            frontier=1083.292 native=1366.969 rel=-20.8% FAIL
+tpot_ms.mean           frontier=54.211 native=61.258 rel=-11.5% FAIL
+tpot_ms.p50            frontier=55.702 native=62.443 rel=-10.8% FAIL
+tpot_ms.p90            frontier=56.337 native=63.482 rel=-11.3% FAIL
+tpot_ms.p95            frontier=56.346 native=63.750 rel=-11.6% FAIL
+e2e_ms.mean            frontier=56493.914 native=63847.022 rel=-11.5% FAIL
+e2e_ms.p50             frontier=58056.594 native=65074.753 rel=-10.8% FAIL
+e2e_ms.p90             frontier=58685.829 native=66161.653 rel=-11.3% FAIL
+e2e_ms.p95             frontier=58706.786 native=66354.582 rel=-11.5% FAIL
+total_thpt_tokens_s    frontier=5190.738 native=4994.473 rel=+3.9% PASS
+output_thpt_tokens_s   frontier=741.534 native=713.496 rel=+3.9% PASS
