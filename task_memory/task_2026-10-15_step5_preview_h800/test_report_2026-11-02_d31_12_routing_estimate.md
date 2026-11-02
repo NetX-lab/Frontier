@@ -111,7 +111,40 @@ only in `moe_input_file` and `moe_kernel_only_input_file` (merged04, `standard_f
 Risk: started inside this Claude Code session (`bwrap --die-with-parent`); the runs end if the
 session ends.
 
-Result: pending.
+Result: E finished; G pending.
+
+### ge08 E (`h200_32`): PASS, 14/14 rows within 10%
+
+Wrapper exit 0 at about 06:51Z; `wall_s` 14,296.6. Verification:
+`/data/ycfeng/tmp/d31_ge08_verify/verify_ge08.py h200_32` (Python 3.10.6, `timeout 300s`, 30 GiB),
+archived with all comparison files in `evidence/d31_12_routing_estimate_20261102/ge08/h200_32_results_20261102/`
+(`verification.json`). Checks PASS: source commit `604385e0`; 128 request IDs exactly 0-127; every
+request 6144 prompt / 1024 output tokens; finite and ordered time fields; summary and both
+comparisons rebuilt exactly from `request_metrics.csv`; compare return codes 0/0.
+
+Reference: `evidence/d31_h200_32_sweep03_native_metrics.json`. Relative error = (Frontier − native) / native.
+
+| Metric | Native | w01_q2 | ge08 | w01_q2 error | ge08 error | ge08 at 10% |
+| --- | --- | --- | --- | --- | --- | --- |
+| TTFT mean (ms) | 912.24 | 940.81 | 906.32 | +3.13% | −0.65% | PASS |
+| TTFT p50 | 918.35 | 941.34 | 906.51 | +2.50% | −1.29% | PASS |
+| TTFT p90 | 949.97 | 995.77 | 942.21 | +4.82% | −0.82% | PASS |
+| TTFT p95 | 957.38 | 1008.70 | 950.31 | +5.36% | −0.74% | PASS |
+| TPOT mean (ms) | 53.303 | 51.991 | 50.964 | −2.46% | −4.39% | PASS |
+| TPOT p50 | 54.815 | 52.938 | 51.912 | −3.42% | −5.30% | PASS |
+| TPOT p90 | 55.233 | 53.665 | 52.749 | −2.84% | −4.50% | PASS |
+| TPOT p95 | 55.262 | 53.667 | 52.751 | −2.89% | −4.54% | PASS |
+| E2E mean (ms) | 55,440.8 | 54,127.1 | 53,042.3 | −2.37% | −4.33% | PASS |
+| E2E p50 | 56,990.0 | 55,127.9 | 54,017.5 | −3.27% | −5.22% | PASS |
+| E2E p90 | 57,432.7 | 55,841.1 | 54,856.0 | −2.77% | −4.49% | PASS |
+| E2E p95 | 57,455.5 | 55,863.0 | 54,872.4 | −2.77% | −4.50% | PASS |
+| Total throughput (tokens/s) | 5,219.8 | 5,217.0 | 5,245.4 | −0.05% | +0.49% | PASS |
+| Output throughput (tokens/s) | 745.69 | 745.29 | 749.34 | −0.05% | +0.49% | PASS |
+
+Reading: maximum absolute error 5.30% (TPOT p50). Against w01_q2, TTFT moved about 35 ms
+faster and TPOT about 1.03 ms faster per token. The TPOT direction matches the expected
+`3f34d6c0` shuffle omission (merged04 MoE rows carry `TritonExperts` / `TritonOrDeepGemmExperts`);
+the per-commit split was not measured.
 
 ## Reading ge08: what it tests and the known TPOT gap budget
 
