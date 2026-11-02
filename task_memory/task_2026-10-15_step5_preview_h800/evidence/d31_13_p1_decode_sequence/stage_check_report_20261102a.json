@@ -1,0 +1,186 @@
+{
+  "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee",
+  "passed": true,
+  "checks": [
+    {
+      "check": "source_head",
+      "passed": true,
+      "detail": "6a4bcaee2c1659b2ae72bf7886fc3cfd819b1599"
+    },
+    {
+      "check": "source_worktree_clean",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "dp4_sequence_hashes_complete",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "dp4_job_sources_verified",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "dp4_allocation",
+      "passed": true,
+      "detail": {
+        "gpu": 8,
+        "replica": 4,
+        "envs": {
+          "DISTRIBUTED_JOB": "true",
+          "MASTER_PORT": "29610",
+          "NCCL_DEBUG": "INFO",
+          "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        }
+      }
+    },
+    {
+      "check": "dp4_timeouts",
+      "passed": true,
+      "detail": "timeout 2700 bash /data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp4/run_sequence.sh"
+    },
+    {
+      "check": "dp4_cloud_output",
+      "passed": true,
+      "detail": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_13_p1_dp4_20261102a"
+    },
+    {
+      "check": "dp4_benchmark_settings",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "dp4_expected_counts",
+      "passed": true,
+      "detail": {
+        "scenarios": 7,
+        "cases": 70,
+        "measurements": 210,
+        "kernel_rows": 70,
+        "wall_minutes": 20,
+        "gpu_hours": 10.67,
+        "sequence_cases": 11,
+        "sequence_replays": 2970,
+        "sequence_summary_rows": 99,
+        "sequence_profiled_replays": 35
+      }
+    },
+    {
+      "check": "dp4_dry_run_inert",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "dp4_image_receipts_per_node",
+      "passed": true,
+      "detail": [
+        "UNVERIFIED",
+        "PASS"
+      ]
+    },
+    {
+      "check": "dp4_launcher_all_nodes",
+      "passed": true,
+      "detail": {
+        "errors": {}
+      }
+    },
+    {
+      "check": "dp4_launcher_runs_only_collective_cli",
+      "passed": true,
+      "detail": [
+        "-m frontier.profiling.collectives.vllm_collective_benchmark --config /data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp4/decode_sequence/benchmark.json",
+        "-m frontier.profiling.collectives.vllm_collective_benchmark --config /data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp4/decode_sequence/benchmark.json",
+        "-m frontier.profiling.collectives.vllm_collective_benchmark --config /data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp4/decode_sequence/benchmark.json",
+        "-m frontier.profiling.collectives.vllm_collective_benchmark --config /data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp4/decode_sequence/benchmark.json"
+      ]
+    },
+    {
+      "check": "dp2_sequence_hashes_complete",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "dp2_job_sources_verified",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "dp2_allocation",
+      "passed": true,
+      "detail": {
+        "gpu": 8,
+        "replica": 2,
+        "envs": {
+          "DISTRIBUTED_JOB": "true",
+          "MASTER_PORT": "29610",
+          "NCCL_DEBUG": "INFO",
+          "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+          "PYTHONDONTWRITEBYTECODE": "1"
+        }
+      }
+    },
+    {
+      "check": "dp2_timeouts",
+      "passed": true,
+      "detail": "timeout 2700 bash /data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp2/run_sequence.sh"
+    },
+    {
+      "check": "dp2_cloud_output",
+      "passed": true,
+      "detail": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_13_p1_dp2_20261102a"
+    },
+    {
+      "check": "dp2_benchmark_settings",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "check": "dp2_expected_counts",
+      "passed": true,
+      "detail": {
+        "scenarios": 7,
+        "cases": 70,
+        "measurements": 210,
+        "kernel_rows": 70,
+        "wall_minutes": 20,
+        "gpu_hours": 5.33,
+        "sequence_cases": 11,
+        "sequence_replays": 2970,
+        "sequence_summary_rows": 99,
+        "sequence_profiled_replays": 35
+      }
+    },
+    {
+      "check": "dp2_dry_run_inert",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "dp2_image_receipts_per_node",
+      "passed": true,
+      "detail": [
+        "UNVERIFIED",
+        "PASS"
+      ]
+    },
+    {
+      "check": "dp2_launcher_all_nodes",
+      "passed": true,
+      "detail": {
+        "errors": {}
+      }
+    },
+    {
+      "check": "dp2_launcher_runs_only_collective_cli",
+      "passed": true,
+      "detail": [
+        "-m frontier.profiling.collectives.vllm_collective_benchmark --config /data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp2/decode_sequence/benchmark.json",
+        "-m frontier.profiling.collectives.vllm_collective_benchmark --config /data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp2/decode_sequence/benchmark.json"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4627 @@
+{
+  "dp4": {
+    "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "communicator_selection": [
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      }
+    ]
+  },
+  "dp2": {
+    "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "communicator_selection": [
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      },
+      {
+        "torch": "2.13.0+cu130",
+        "vllm": "0.1.dev22912+g8224bb82f",
+        "enabled_communicators": {
+          "tp": {
+            "pynccl_comm": true,
+            "ca_comm": true,
+            "symm_mem_comm": true,
+            "fi_ar_comm": true,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          },
+          "ep": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": true
+          },
+          "dp": {
+            "pynccl_comm": true,
+            "ca_comm": false,
+            "symm_mem_comm": false,
+            "fi_ar_comm": false,
+            "fi_pcie_ipc_ar_comm": false,
+            "qr_comm": false,
+            "all2all_manager": false
+          }
+        },
+        "pynccl_versions": {
+          "tp": 23007,
+          "ep": 23007,
+          "dp": 23007
+        },
+        "disable_custom_all_reduce": false,
+        "disable_nccl_for_dp_synchronization": true,
+        "vllm_environment": {
+          "VLLM_ALLREDUCE_USE_FLASHINFER": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_ALLREDUCE_USE_SYMM_MEM": {
+            "value": true,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_NCCL_SYMM_MEM": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_FLASHINFER_ALLREDUCE_BACKEND": {
+            "value": "auto",
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_BATCH_INVARIANT": {
+            "value": false,
+            "environment_override": null,
+            "source": "image_default"
+          },
+          "VLLM_USE_V2_MODEL_RUNNER": {
+            "value": null,
+            "environment_override": null,
+            "source": "image_default"
+          }
+        },
+        "nccl_environment": {
+          "NCCL_IB_BOND_MODE_BALANCE": "1",
+          "NCCL_IB_DISABLE": "0",
+          "NCCL_IB_FIFO_TC": "192",
+          "NCCL_IB_GID_INDEX": "3",
+          "NCCL_IB_HCA": "=mlx5_bond100,mlx5_bond101,mlx5_bond102,mlx5_bond103,mlx5_bond104,mlx5_bond105,mlx5_bond106,mlx5_bond107",
+          "NCCL_IB_PCI_RELAXED_ORDERING": "1",
+          "NCCL_IB_QPS_PER_CONNECTION": "8",
+          "NCCL_IB_RETRY_CNT": "7",
+          "NCCL_IB_TC": "186",
+          "NCCL_IB_TIMEOUT": "18",
+          "NCCL_NET_PLUGIN": "stepfun",
+          "NCCL_NVLS_ENABLE": "0",
+          "NCCL_PXN_DISABLE": "1",
+          "NCCL_RAS_ADDR": "0.0.0.0:28028",
+          "NCCL_RAS_ENABLE": "1",
+          "NCCL_SET_THREAD_NAME": "1",
+          "NCCL_SOCKET_IFNAME": "bond0"
+        }
+      }
+    ]
+  },
+  "provenance": {
+    "source": "/data/ycfeng/tmp/d31_item5_queue_20261029/scratch/artifacts/collectives/plan.json",
+    "source_ranks": 32,
+    "distinct_policies": 1,
+    "dp4": "measured: Item 5 queue01 DP4 job, all 32 ranks",
+    "dp2": "inferred: the same policy for 16 ranks; Item 5 had no DP2 job"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "repository": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee",
+  "sequence": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp4",
+  "jobs": [
+    "/data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp4/decode_sequence/job.json"
+  ],
+  "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+  "resources": {
+    "cpu": 32,
+    "gpu": 8,
+    "mem_gb": 128,
+    "replica": 4,
+    "image": "hub.stepfun-inc.com/vllm-openai/vllm-openai@sha256:f037d9589cf30fe0fa30dfde9c64c9f21060adffc6c63726469f4db67e2451ee",
+    "positive_tags": [
+      "H200"
+    ],
+    "extra_requirements": [],
+    "mounts": [
+      "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
+    ],
+    "preemptible": false,
+    "envs": {
+      "DISTRIBUTED_JOB": "true",
+      "MASTER_PORT": "29610",
+      "NCCL_DEBUG": "INFO",
+      "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH",
+      "PYTHONDONTWRITEBYTECODE": "1"
+    },
+    "task_anti_affinities": [
+      "hard/default"
+    ],
+    "command": "{COMMAND}",
+    "task_specs": {
+      "default": {
+        "is_critical": true
+      }
+    }
+  },
+  "command": "timeout 2700 bash /data/ycfeng/Frontier/.worktrees/step5-d31-13-p1-6a4bcaee/task_memory/step5_comm/d31_13_p1_dp4/run_sequence.sh",
+  "charged_group": "step_main",
+  "expected_wall_minutes": 20,
+  "expected_gpu_hours": 10.67,
+  "expected": {
+    "scenarios": 7,
+    "cases": 70,
+    "measurements": 210,
+    "kernel_rows": 70,
+    "wall_minutes": 20,
+    "gpu_hours": 10.67,
+    "sequence_cases": 11,
+    "sequence_replays": 2970,
+    "sequence_summary_rows": 99,
+    "sequence_profiled_replays": 35
+  },
+  "expected_node_exits": 4,
+  "output_dir": "/mnt/codesign-exp/ycfeng/frontier/step5_comm/d31_13_p1_dp4_20261102a",
+  "launch_scope": "collective_only",
+  "native_probe_execution": "not_run",
+  "phase_deadline_seconds": 2400,
+  "phase_deadline_semantics": "Bounds each node's wait in worker.run_phase for the collective exit records of all nodes.",
+  "outer_timeout_seconds": 2700,
+  "outer_timeout_semantics": "timeout(1) around run_sequence.sh on every node."
+}
