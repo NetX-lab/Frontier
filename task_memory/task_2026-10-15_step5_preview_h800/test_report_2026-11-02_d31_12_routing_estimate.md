@@ -112,3 +112,53 @@ Risk: started inside this Claude Code session (`bwrap --die-with-parent`); the r
 session ends.
 
 Result: pending.
+
+## Reading ge08: what it tests and the known TPOT gap budget
+
+CPU-only reading of existing records while ge08 runs; no new measurement.
+
+What ge08 tests:
+
+- The D31.11 `inputs02` data correct two things, both specific to `position_cyclic` routing:
+  PREFILL MoE prices of idle DP lanes (1 padded row, 0 live rows; D31.11a) and the MoE row
+  admission rule (D31.11b). Balanced routing prices the whole gathered width from merged04 and
+  has no idle-lane source key, so C3 neither uses nor needs them. w01_q2 TTFT already passes
+  (G −8.0%, E +3.1%).
+- ge08 therefore differs from w01_q2 only by the 12 `frontier/` commits `d5b11f63..604385e0`.
+  Those that can move DECODE TPOT: `3f34d6c0` (skip `moe_shuffling` when the grouped-GEMM row
+  comes from a native experts class; about −0.65 ms per step in the Item 2b estimate, if merged04
+  rows carry that scope) and `de385ec7` (stage boundary gaps through final completion).
+
+Distance to acceptance (S5-Q5) at w01_q2: G fails only TPOT mean (−10.2%) and E2E mean (−10.1%);
+TTFT p95 −14.2% and TPOT p95 −10.2% are inside 15%. E passes every row.
+
+Known G TPOT gap budget, from the Item 5 native DP4 device timeline
+(`test_report_2026-10-29_item5_device_timeline.md`; windows with 9–10 and 12–13 requests per
+engine, G averages about 11):
+
+| Per decode step (88 MoE layers) | Native, 36 s window | Native, 48 s window | Frontier sample |
+| --- | --- | --- | --- |
+| Body | 57.43 ms | 59.35 ms | 50.67 ms |
+| DP dispatch, peer-minimum transfer + wait (mean) | 17.26 + 1.87 ms | 18.40 + 1.88 ms | 15.12 ms |
+| DP combine, peer-minimum transfer + wait (mean) | 13.15 + 2.37 ms | 13.54 + 3.11 ms | 12.61 ms |
+| Idle, tail, TP exit skew | 3.25 ms | 3.00 ms | 1.14 ms |
+
+Per call, against the collective benchmark of 2026-10-29 at b16 DP4
+(`evidence/d31_item5_collective_results04/paired_comparisons.csv`, max-rank pass medians):
+
+| Collective | Frontier price | Five back-to-back calls | One isolated call | Native decode, mean including wait |
+| --- | --- | --- | --- | --- |
+| Dispatch (FP8 for 85 of 88 layers) | 171.8 µs | 171.8–178.2 µs | 237.6–245.6 µs | 217–230 µs |
+| Combine | 143.2 µs | 146.1–151.7 µs | 209.0–211.6 µs | 176–189 µs |
+
+Reading:
+
+- Observation: the native in-decode per-call cost lies between the two benchmark statistics.
+  Frontier uses the five-call statistic, which explains about 6.4–8.7 ms per step of the DP gap
+  (88 × the per-call differences), partly offset in the Item 5 sample by routed experts
+  (+1.9–2.1 ms) and TP collectives (+1.45 ms).
+- Inference: the price of a DP collective depends on its call context (graph boundaries,
+  preceding compute, peer skew). Neither existing benchmark statistic reproduces the decode
+  context, which is why the 2026-10-29 diagnostics admitted no price.
+- Limits: Item 5 compares native means with one representative Frontier step; DP2 has no
+  single-call data; the native windows contain 9–13 requests per engine, not the full G range.
