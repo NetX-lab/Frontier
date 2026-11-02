@@ -411,7 +411,10 @@ class CollectiveRunner:
             return issue
         if call.op == "all_gather":
             (tensor,) = self._tensors(call, rows, self.device)
-            return lambda: group.all_gather(tensor, dim=call.dim)
+            def issue():
+                return group.all_gather(tensor, dim=call.dim)
+            issue.inputs = [tensor]
+            return issue
         if call.op == "reduce_scatter":
             (tensor,) = self._tensors(call, rows * len(sizes), self.device)
             return lambda: group.reduce_scatter(tensor, dim=call.dim)
@@ -505,7 +508,8 @@ class CollectiveRunner:
         torch.cuda.synchronize()
         return issue, graph.replay
 
-    def gpu_repeat(self, run, group, sleep_cycles: int) -> tuple[float, bool, float]:
+    def gpu_repeat(self, run, group, sleep_cycles: int, *, calls_per_repeat=None,
+                   read_events=None) -> tuple[float, bool, float]:
         """Return device call time, whether its begin event is pending, and CPU enqueue time."""
         torch = self.torch
         begin, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
@@ -522,7 +526,10 @@ class CollectiveRunner:
         # begin. Alignment latency is outside this enqueue window.
         held = bool(sleep_cycles) and not begin.query()
         end.synchronize()
-        per_call_us = begin.elapsed_time(end) * 1e3 / self.settings["calls_per_repeat"]
+        if read_events is not None:
+            read_events(begin, end)
+        divisor = self.settings["calls_per_repeat"] if calls_per_repeat is None else calls_per_repeat
+        per_call_us = begin.elapsed_time(end) * 1e3 / divisor
         return per_call_us, held, enqueue_us
 
     def time_call(self, call: CollectiveCall, run) -> dict:
@@ -751,6 +758,17 @@ def main() -> None:
     plan = [(s, c) for s in scenarios for c in forward_collectives(
         model, parallel, s, native_call_names=config["grid"].get("native_call_names"))]
     settings = {key: int(config[key]) for key in RUN_SETTINGS}
+    from frontier.profiling.collectives.decode_sequence import sequence_cases
+    sequences = sequence_cases(config, model, parallel, scenarios, args.config)
+    sequence_inputs = {}
+    if sequences:
+        from hashlib import sha256
+        template_path = Path(config["decode_sequence"]["template"])
+        if not template_path.is_absolute():
+            template_path = args.config.parent / template_path
+        sequence_inputs = dict(template_sha256=sha256(template_path.read_bytes()).hexdigest(),
+            model_config_sha256=sha256(Path(config["model_config"]).read_bytes()).hexdigest(),
+            cases=[case.describe() for case in sequences])
     if args.list_cases:
         for scenario, call in plan:
             print(scenario.name, call.name, call.op, call.group,
@@ -759,6 +777,8 @@ def main() -> None:
                   if call.group == "dp" else ())
         print("cases", len(plan), "passes", settings["passes"],
               "measurements", len(plan) * settings["passes"])
+        for case in sequences:
+            print("decode_sequence", json.dumps(case.describe(), sort_keys=True))
         return
     runner = CollectiveRunner(parallel, settings, engine=config["engine"],
                                dp_rail_isolation=args.dp_rail_isolation)
@@ -800,9 +820,15 @@ def main() -> None:
         (output / "plan.json").write_text(json.dumps(
             {"config": config, "cases": len(plan), "runtime": runtime,
               **({"evidence_kind":"native_measurement"} if native_facts is not None else {}),
-              **({"identity_errors":identity_errors} if "profile_manifest" in config else {})},
+              **({"identity_errors":identity_errors} if "profile_manifest" in config else {}),
+              **({"decode_sequence_inputs": sequence_inputs} if sequences else {})},
             indent=2))
         log = (output / "measurements.jsonl").open("a")
+    sequence_runner = None
+    if sequences:
+        from frontier.profiling.collectives.decode_sequence_runner import SequenceRunner
+        sequence_runner = SequenceRunner(runner, sequences, output)
+        sequence_runner.preflight()
     records = []
     for pass_index in range(settings["passes"]):
         for scenario, call in pass_order(plan, settings["shuffle_seed"], pass_index):
@@ -818,6 +844,8 @@ def main() -> None:
             log.write(json.dumps(record) + "\n")
             log.flush()
             records.append(record)
+    if sequence_runner is not None:
+        sequence_runner.run()
     kernels, evidence = {}, {}
     for s,c in plan:
         kernels[s.name,c.name] = runner.kernel_names(c,s)
