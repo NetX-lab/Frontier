@@ -11,6 +11,9 @@ import subprocess
 import importlib.util
 import sys
 
+from frontier.profiling.collectives.decode_sequence import (
+    EXPORTED_CALLS, MEASURED_REPLAYS, PASSES, PROFILE_REPLAYS, sequence_cases,
+)
 from frontier.profiling.collectives.vllm_forward_collectives import (
     ModelShape, ServingParallelism, forward_collectives, scenarios_from_grid,
 )
@@ -123,6 +126,17 @@ def prepare(definition: dict, stage: Path, run_id: str, *, repository: Path = RE
             native_environment=env,moe_input_ids=ids,input_vectors=vectors)
         benchmark["image"]=definition["image"]
         benchmark_path.write_text(json.dumps(benchmark,indent=2)+"\n")
+    sequences = []
+    if "decode_sequence" in definition:
+        # The template sits next to benchmark.json; the benchmark resolves the
+        # relative name against its own configuration directory.
+        template = (repository / definition["decode_sequence"]["template"]).resolve(strict=True)
+        template.relative_to(repository)
+        (stage / template.name).write_bytes(template.read_bytes())
+        benchmark["decode_sequence"] = dict(template=template.name,
+                                            cases=definition["decode_sequence"]["cases"])
+        sequences = sequence_cases(benchmark, model, parallel, scenarios, benchmark_path)
+        benchmark_path.write_text(json.dumps(benchmark, indent=2) + "\n")
     # Hash the existing producer and its native probe imports, not an independent
     # source snapshot or a copy of the image's vLLM package.
     source_paths = [
@@ -138,6 +152,9 @@ def prepare(definition: dict, stage: Path, run_id: str, *, repository: Path = RE
     if bound:
         for path in [bound,stage/"routing_inputs.json",*(bound.parent/r for r in manifest["sha256"])]:
             hashes[str(path.relative_to(repository))]=sha256(path)
+    if sequences:
+        staged_template = stage / benchmark["decode_sequence"]["template"]
+        hashes[str(staged_template.relative_to(repository))] = sha256(staged_template)
     job = {"description": definition["description"], "run_id": run_id,
            "repository": str(repository), "image": definition["image"],
             "resources": resources, "benchmark": str(benchmark_path),
@@ -157,6 +174,11 @@ def prepare(definition: dict, stage: Path, run_id: str, *, repository: Path = RE
                          "gpu_hours": definition["expected_gpu_hours"]}}
     if "local_work" in definition["grid"]:
         job["expected"]["local_work_rows"] = len(definition["grid"]["local_work"]) * definition["passes"]
+    if sequences:
+        job["expected"].update(sequence_cases=len(sequences),
+            sequence_replays=len(sequences) * PASSES * 3 * MEASURED_REPLAYS,
+            sequence_summary_rows=len(sequences) * PASSES * len(EXPORTED_CALLS),
+            sequence_profiled_replays=sum(c.baseline for c in sequences) * PROFILE_REPLAYS)
     if bound:
         job.update(profile_manifest=str(bound),native_environment=env)
         job["native_probe"].update(routing_input_file=str(stage/"routing_inputs.json"),

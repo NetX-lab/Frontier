@@ -137,6 +137,44 @@ def test_multinode_preparation_freezes_exact_rows_and_launchers(tmp_path, monkey
     assert not script.with_name("submission_attempt.json").exists()
 
 
+@pytest.mark.parametrize("dp,cases", [(4, 11), (2, 11)])
+def test_decode_sequence_stages_template_beside_benchmark_and_counts_rows(tmp_path, monkeypatch, dp, cases):
+    from frontier.profiling.collectives import decode_sequence as sequence
+    prepare = load("prepare")
+    template = ("task_memory/task_2026-10-15_step5_preview_h800/evidence/"
+                "d31_13_p1_decode_sequence/decode_sequence_template_dp4_b16.json")
+    for relative in (prepare.MODEL_CONFIG, template):
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / relative).write_bytes((ROOT / relative).read_bytes())
+    monkeypatch.setattr(prepare.subprocess, "check_output", lambda command, **kwargs:
+                        {"ls-files": prepare.MODEL_CONFIG + "\n", "status": "",
+                         "rev-parse": "frozen\n"}[command[1]])
+    definition = json.loads((PACKAGE / "s1_run.json").read_text())
+    definition["engine"]["data_parallel_size"] = dp
+    definition["resources"]["replica"] = dp
+    definition["native_probe"]["tokens_per_dp_rank"] = [16] * dp
+    definition["grid"] = dict(cuda_graph_batch_sizes=list(sequence.WIDTHS),
+                              native_call_names=list(sequence.NATIVE_CALL_NAMES))
+    dominant = 16 if dp == 4 else 32
+    definition["decode_sequence"] = dict(template=template, cases=[
+        dict(scenario=f"graph_decode_b{width}", spin_scale=spin, expert_gap_scale=expert)
+        for width, spin, expert in [(w, 1., 1.) for w in sequence.WIDTHS] +
+                                   [(dominant, s, e) for s, e in sequence.SENSITIVITY_SCALES]])
+    job = prepare.prepare(definition, tmp_path / "stage", f"p1_dp{dp}", repository=tmp_path)
+    benchmark = json.loads(Path(job["benchmark"]).read_text())
+    staged = tmp_path / "stage" / Path(template).name
+    assert benchmark["decode_sequence"]["template"] == staged.name
+    assert staged.read_bytes() == (ROOT / template).read_bytes()
+    assert job["source_hashes"]["stage/" + staged.name] == prepare.sha256(staged)
+    assert job["expected"]["sequence_cases"] == cases
+    assert job["expected"]["sequence_replays"] == cases * 3 * 3 * 30
+    assert job["expected"]["sequence_summary_rows"] == cases * 3 * 3
+    assert job["expected"]["sequence_profiled_replays"] == len(sequence.WIDTHS) * 5
+    definition["grid"]["native_call_names"] = list(sequence.NATIVE_CALL_NAMES[4:8])
+    with pytest.raises(ValueError, match="all ten native_call_names"):
+        prepare.prepare(definition, tmp_path / "four_calls", "four_calls", repository=tmp_path)
+
+
 def test_generated_launcher_loads_credentials_before_the_blocking_submitter(tmp_path, monkeypatch):
     prepare = load("prepare")
     definition = json.loads((PACKAGE / "s0_run.json").read_text())
