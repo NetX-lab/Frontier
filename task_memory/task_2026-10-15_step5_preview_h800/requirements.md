@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-02 | D31.12 follow-up: YC confirms C3 (estimate under 1.5% of TPOT) and the ge08 profile correction; continue. |
 | 2026-11-02 | D31.12: estimate the routing effect on TPOT before any source change; start balanced clean G/E on the frozen source now. |
 | 2026-11-01 | D31.11 position run: YC adopts option A (frozen-source 48 h interrupt-safe observer, both cases, host terminal) plus option B step 1 (one profiling run). |
 | 2026-11-01 | D31.11: price idle-lane source keys by device time (cause A option 1); admit single-kernel rows under 10 µs with std ≤ 1 µs (cause B R2); analyzer confirms the final plan. |
@@ -1531,3 +1532,9 @@ Decisions:
 - Start balanced clean G/E for both cases now on frozen source `604385e0` (`w01_q2` configuration with the D31.11 qualified MoE inputs, measured collectives). CPU only.
 - The H200_32 attempt 06 recommendation (let it run) is moot: it ended with exit 1 at 2026-11-01T20:12:18Z with the same PIECEWISE rejection.
 
+
+Follow-up, 2026-11-02: I reported the estimate (switch effect +0.85% G and −0.63% E of DECODE TPOT, against a G gap of −10.2%), C3 by the rule above, the H200_32 attempt-06 failure, and the ge07 failure: the D31.11 `inputs02` MoE files carry only `position_cyclic` rows, so the balanced G/E uses the accepted `w01_q2` profile (`options05`, merged04 MoE files) as ge08. [Original Request] YC: "确认，继续".
+
+- C3 is confirmed: Frontier E2E keeps `balanced`; position coverage, routing review, the PIECEWISE check fix and position speed-ups are parked.
+- The balanced clean G/E is ge08 with the `w01_q2` profile; this replaces the "D31.11 qualified MoE inputs" wording above.
+- After ge08, propose the next TPOT-gap diagnosis with evidence before any source work.

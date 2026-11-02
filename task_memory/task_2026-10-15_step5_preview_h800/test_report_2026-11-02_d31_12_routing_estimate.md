@@ -92,7 +92,7 @@ Cause: the `inputs02` MoE files contain only `position_cyclic` rows, so they can
 `balanced`. This was my profile choice, not a source defect. Evidence: `ge07/<case>_error.txt`,
 `ge07/<case>_exit.json`, `ge07/<case>.launch.json`.
 
-### ge08: started 2026-11-02T02:58Z
+### ge08: started 2026-11-02T02:53Z
 
 `ge08/run_ge08.sh` differs from `run_ge07.sh` only in the root directory and the profile:
 `/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_<case>_host.json`,
