@@ -1,0 +1,19 @@
+steps 27 rail-steps 216
+late_phase_us  per layer: mean  122.09  median  127.43
+late_busy_us   per layer: mean  113.22  median  118.49
+phase_us       per layer: mean   17.33  median   17.27
+busy_us        per layer: mean   16.97  median   17.10
+idle_us        per layer: mean    0.36  median    0.14
+expert phase per step, sum over layers of the mean_over_ranks_ms: mean   9.22  median   9.22
+expert phase per step, sum over layers of the max_over_ranks_ms: mean  11.64  median  11.57
+expert phase per step, sum over layers of the max_over_ranks_busy_ms: mean  10.77  median  10.77
+kernel names with the largest busy excess per layer (us, mean over rail-steps):
+     7.87  void deep_gemm::sm90_fp8_gemm_1d2d_impl<(cute::UMMA::Major)0, 0u, 3072u, 4096u, 11u, 128u,
+     4.16  void deep_gemm::sm90_fp8_gemm_1d2d_impl<(cute::UMMA::Major)0, 0u, 4096u, 1536u, 11u, 128u,
+     2.05  _fwd_kernel_ep_gather
+     1.57  _fwd_kernel_ep_scatter_2
+     1.09  fused_moe_kernel
+     0.09  _swiglustep_and_mul_kernel
+     0.02  void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, true>(c10::BFloat16*, c10::BFloa
+     0.02  _fwd_kernel_ep_scatter_1
+rc=0

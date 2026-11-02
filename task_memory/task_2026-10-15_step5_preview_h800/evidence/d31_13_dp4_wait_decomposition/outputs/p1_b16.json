@@ -1,0 +1,3071 @@
+{
+ "diagnostic_only": true,
+ "source": "profiled",
+ "path": "/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp4_20261102a/collectives/sequence_profiled.jsonl",
+ "matching": {
+  "case_prefix": "graph_decode_b16:spin=1:expert=1"
+ },
+ "steps_decomposed": 5,
+ "mean_all_steps": {
+  "transport_dispatch_ms": 14.6033966,
+  "transport_combine_ms": 12.390923125,
+  "mean_wait_dispatch_layer0_ms": 0.58868115,
+  "mean_wait_dispatch_layers1_ms": 0.3523589625,
+  "mean_wait_combine_ms": 0.6543422874999999,
+  "dispatch_systematic_ms": 0.0794376125,
+  "dispatch_per_layer_variation_ms": 0.27292134999999995,
+  "combine_systematic_ms": 0.19711276249999998,
+  "combine_per_layer_variation_ms": 0.45722952499999997,
+  "critical_duration_dispatch_ms": 16.24984595,
+  "critical_duration_combine_ms": 14.17131645,
+  "critical_rail_excess_dispatch_ms": 0.679405900000004,
+  "critical_rail_excess_combine_ms": 0.6808428250000013,
+  "critical_wait_dispatch_layer0_ms": 0.5840075,
+  "critical_wait_dispatch_layers1_ms": 0.3830359500000001,
+  "critical_wait_combine_ms": 1.0995505000000003,
+  "start_skew_us": 814.2375,
+  "prefix_length_spread_us": 1345.68125,
+  "end_spread_p50_us": 10.4,
+  "end_spread_p99_max_us": 64.45,
+  "wait_minus_gap_explained_mean_us": 1.241525,
+  "dispatch_top_last_arriver_share": 0.31350574712643675,
+  "combine_top_last_arriver_share": 0.3241477272727273
+ },
+ "median_all_steps": {
+  "transport_dispatch_ms": 14.582341,
+  "transport_combine_ms": 12.440442374999998,
+  "mean_wait_dispatch_layer0_ms": 0.6141105,
+  "mean_wait_dispatch_layers1_ms": 0.34673209374999997,
+  "mean_wait_combine_ms": 0.6556943125,
+  "dispatch_systematic_ms": 0.07429125000000002,
+  "dispatch_per_layer_variation_ms": 0.27264475000000005,
+  "combine_systematic_ms": 0.20694128125,
+  "combine_per_layer_variation_ms": 0.45456662499999984,
+  "critical_duration_dispatch_ms": 15.958191,
+  "critical_duration_combine_ms": 14.197355750000002,
+  "critical_rail_excess_dispatch_ms": 0.41593425000000117,
+  "critical_rail_excess_combine_ms": 0.6919695000000043,
+  "critical_wait_dispatch_layer0_ms": 0.6115332499999999,
+  "critical_wait_dispatch_layers1_ms": 0.3782357500000003,
+  "critical_wait_combine_ms": 1.10853175,
+  "start_skew_us": 801.3125,
+  "prefix_length_spread_us": 1350.25,
+  "end_spread_p50_us": 10.4375,
+  "end_spread_p99_max_us": 37.25,
+  "wait_minus_gap_explained_mean_us": 1.243893392857143,
+  "dispatch_top_last_arriver_share": 0.3175287356321839,
+  "combine_top_last_arriver_share": 0.3224431818181818
+ },
+ "median_by_max_requests_per_engine": {
+  "max_req16": {
+   "steps": 5,
+   "transport_dispatch_ms": 14.582341,
+   "transport_combine_ms": 12.440442374999998,
+   "mean_wait_dispatch_layer0_ms": 0.6141105,
+   "mean_wait_dispatch_layers1_ms": 0.34673209374999997,
+   "mean_wait_combine_ms": 0.6556943125,
+   "dispatch_systematic_ms": 0.07429125000000002,
+   "dispatch_per_layer_variation_ms": 0.27264475000000005,
+   "combine_systematic_ms": 0.20694128125,
+   "combine_per_layer_variation_ms": 0.45456662499999984,
+   "critical_duration_dispatch_ms": 15.958191,
+   "critical_duration_combine_ms": 14.197355750000002,
+   "critical_rail_excess_dispatch_ms": 0.41593425000000117,
+   "critical_rail_excess_combine_ms": 0.6919695000000043,
+   "critical_wait_dispatch_layer0_ms": 0.6115332499999999,
+   "critical_wait_dispatch_layers1_ms": 0.3782357500000003,
+   "critical_wait_combine_ms": 1.10853175,
+   "start_skew_us": 801.3125,
+   "prefix_length_spread_us": 1350.25,
+   "end_spread_p50_us": 10.4375,
+   "end_spread_p99_max_us": 37.25,
+   "wait_minus_gap_explained_mean_us": 1.243893392857143,
+   "dispatch_top_last_arriver_share": 0.3175287356321839,
+   "combine_top_last_arriver_share": 0.3224431818181818
+  }
+ },
+ "steps": [
+  {
+   "decode_requests": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "transport_dispatch_ms": 14.582341,
+   "transport_combine_ms": 12.388135375,
+   "mean_wait_dispatch_layer0_ms": 0.33947028124999995,
+   "mean_wait_dispatch_layers1_ms": 0.34530287499999995,
+   "mean_wait_combine_ms": 0.6791378437499999,
+   "dispatch_systematic_ms": 0.05784424999999998,
+   "dispatch_per_layer_variation_ms": 0.28745862499999997,
+   "combine_systematic_ms": 0.22457121875000002,
+   "combine_per_layer_variation_ms": 0.45456662499999984,
+   "critical_duration_dispatch_ms": 16.198807500000008,
+   "critical_duration_combine_ms": 14.103983750000001,
+   "critical_rail_excess_dispatch_ms": 0.8443572500000016,
+   "critical_rail_excess_combine_ms": 0.6772678750000001,
+   "critical_wait_dispatch_layer0_ms": 0.38581475,
+   "critical_wait_dispatch_layers1_ms": 0.3862945000000001,
+   "critical_wait_combine_ms": 1.0385805000000001,
+   "start_skew_us": 874.78125,
+   "prefix_length_spread_us": 1264.5625,
+   "end_spread_p50_us": 10.5625,
+   "end_spread_p99_max_us": 97.25,
+   "wait_minus_gap_explained_mean_us": 1.3826076785714285,
+   "dispatch_top_last_arriver_share": 0.2629310344827586,
+   "combine_top_last_arriver_share": 0.3224431818181818,
+   "dispatch_last_arriver_share": [
+    0.25862068965517243,
+    0.2471264367816092,
+    0.2629310344827586,
+    0.23132183908045978
+   ],
+   "combine_last_arriver_share": [
+    0.30113636363636365,
+    0.3224431818181818,
+    0.17613636363636365,
+    0.2002840909090909
+   ],
+   "dispatch_engine_mean_lateness_us": [
+    0.10409626436781538,
+    -0.3736250000000002,
+    -0.34905747126436887,
+    0.6185862068965505
+   ],
+   "combine_engine_mean_lateness_us": [
+    0.731451349431819,
+    1.7066629971590914,
+    -1.3835443892045458,
+    -1.0545699573863634
+   ]
+  },
+  {
+   "decode_requests": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "transport_dispatch_ms": 14.52989775,
+   "transport_combine_ms": 12.207382875000002,
+   "mean_wait_dispatch_layer0_ms": 0.702695375,
+   "mean_wait_dispatch_layers1_ms": 0.34673209374999997,
+   "mean_wait_combine_ms": 0.6206628124999999,
+   "dispatch_systematic_ms": 0.07408734374999996,
+   "dispatch_per_layer_variation_ms": 0.27264475000000005,
+   "combine_systematic_ms": 0.1448308125,
+   "combine_per_layer_variation_ms": 0.47583199999999987,
+   "critical_duration_dispatch_ms": 15.898239749999993,
+   "critical_duration_combine_ms": 13.985058249999993,
+   "critical_rail_excess_dispatch_ms": 0.2916047499999994,
+   "critical_rail_excess_combine_ms": 0.7058396249999923,
+   "critical_wait_dispatch_layer0_ms": 0.6985015000000001,
+   "critical_wait_dispatch_layers1_ms": 0.3782357500000003,
+   "critical_wait_combine_ms": 1.0718357500000004,
+   "start_skew_us": 866.15625,
+   "prefix_length_spread_us": 1350.25,
+   "end_spread_p50_us": 10.1875,
+   "end_spread_p99_max_us": 35.5,
+   "wait_minus_gap_explained_mean_us": 1.0962298214285713,
+   "dispatch_top_last_arriver_share": 0.3175287356321839,
+   "combine_top_last_arriver_share": 0.30397727272727276,
+   "dispatch_last_arriver_share": [
+    0.3175287356321839,
+    0.21551724137931036,
+    0.1853448275862069,
+    0.28160919540229884
+   ],
+   "combine_last_arriver_share": [
+    0.30397727272727276,
+    0.30113636363636365,
+    0.1875,
+    0.20738636363636365
+   ],
+   "dispatch_engine_mean_lateness_us": [
+    0.28251400862069015,
+    -0.5430190373563217,
+    -0.5866727729885052,
+    0.8471778017241375
+   ],
+   "combine_engine_mean_lateness_us": [
+    0.6310887784090906,
+    1.245668323863636,
+    -1.168922585227273,
+    -0.7078345170454552
+   ]
+  },
+  {
+   "decode_requests": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "transport_dispatch_ms": 14.598564750000001,
+   "transport_combine_ms": 12.44092425,
+   "mean_wait_dispatch_layer0_ms": 0.609981625,
+   "mean_wait_dispatch_layers1_ms": 0.32285621875,
+   "mean_wait_combine_ms": 0.6690829375,
+   "dispatch_systematic_ms": 0.07545371875000002,
+   "dispatch_per_layer_variation_ms": 0.24740249999999997,
+   "combine_systematic_ms": 0.2011900625,
+   "combine_per_layer_variation_ms": 0.46789287500000004,
+   "critical_duration_dispatch_ms": 15.958191,
+   "critical_duration_combine_ms": 14.270088000000001,
+   "critical_rail_excess_dispatch_ms": 0.41593425000000117,
+   "critical_rail_excess_combine_ms": 0.6919695000000043,
+   "critical_wait_dispatch_layer0_ms": 0.6020699999999999,
+   "critical_wait_dispatch_layers1_ms": 0.34162200000000015,
+   "critical_wait_combine_ms": 1.137194250000001,
+   "start_skew_us": 747.4375,
+   "prefix_length_spread_us": 1273.625,
+   "end_spread_p50_us": 10.625,
+   "end_spread_p99_max_us": 37.25,
+   "wait_minus_gap_explained_mean_us": 1.243893392857143,
+   "dispatch_top_last_arriver_share": 0.3160919540229885,
+   "combine_top_last_arriver_share": 0.34232954545454547,
+   "dispatch_last_arriver_share": [
+    0.3160919540229885,
+    0.1824712643678161,
+    0.26005747126436785,
+    0.2413793103448276
+   ],
+   "combine_last_arriver_share": [
+    0.234375,
+    0.34232954545454547,
+    0.22443181818181818,
+    0.19886363636363635
+   ],
+   "dispatch_engine_mean_lateness_us": [
+    0.7852711925287359,
+    -0.6278351293103449,
+    0.04211170977011441,
+    -0.19954777298850598
+   ],
+   "combine_engine_mean_lateness_us": [
+    -0.5077691761363632,
+    1.7809893465909092,
+    -0.009037642045454528,
+    -1.2641825284090904
+   ]
+  },
+  {
+   "decode_requests": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "transport_dispatch_ms": 14.56245675,
+   "transport_combine_ms": 12.477730750000003,
+   "mean_wait_dispatch_layer0_ms": 0.6141105,
+   "mean_wait_dispatch_layers1_ms": 0.35519937500000004,
+   "mean_wait_combine_ms": 0.64713353125,
+   "dispatch_systematic_ms": 0.11551150000000002,
+   "dispatch_per_layer_variation_ms": 0.23968787500000002,
+   "combine_systematic_ms": 0.20694128125,
+   "combine_per_layer_variation_ms": 0.44019224999999995,
+   "critical_duration_dispatch_ms": 15.761513750000002,
+   "critical_duration_combine_ms": 14.197355750000002,
+   "critical_rail_excess_dispatch_ms": 0.2527830000000133,
+   "critical_rail_excess_combine_ms": 0.6110932500000015,
+   "critical_wait_dispatch_layer0_ms": 0.6115332499999999,
+   "critical_wait_dispatch_layers1_ms": 0.33474075,
+   "critical_wait_combine_ms": 1.10853175,
+   "start_skew_us": 801.3125,
+   "prefix_length_spread_us": 1361.25,
+   "end_spread_p50_us": 10.4375,
+   "end_spread_p99_max_us": 30.25,
+   "wait_minus_gap_explained_mean_us": 1.055964821428571,
+   "dispatch_top_last_arriver_share": 0.3175287356321839,
+   "combine_top_last_arriver_share": 0.36363636363636365,
+   "dispatch_last_arriver_share": [
+    0.3175287356321839,
+    0.2514367816091954,
+    0.20689655172413793,
+    0.22413793103448276
+   ],
+   "combine_last_arriver_share": [
+    0.22727272727272727,
+    0.36363636363636365,
+    0.23011363636363638,
+    0.17897727272727273
+   ],
+   "dispatch_engine_mean_lateness_us": [
+    1.3223376436781609,
+    0.3948577586206893,
+    -0.8556810344827589,
+    -0.8615143678160921
+   ],
+   "combine_engine_mean_lateness_us": [
+    -0.49149964488636366,
+    1.928579900568182,
+    0.023065696022727143,
+    -1.4601459517045454
+   ]
+  },
+  {
+   "decode_requests": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "transport_dispatch_ms": 14.743722749999998,
+   "transport_combine_ms": 12.440442374999998,
+   "mean_wait_dispatch_layer0_ms": 0.67714796875,
+   "mean_wait_dispatch_layers1_ms": 0.3917042499999999,
+   "mean_wait_combine_ms": 0.6556943125,
+   "dispatch_systematic_ms": 0.07429125000000002,
+   "dispatch_per_layer_variation_ms": 0.31741299999999995,
+   "combine_systematic_ms": 0.20803043749999997,
+   "combine_per_layer_variation_ms": 0.4476638750000001,
+   "critical_duration_dispatch_ms": 17.432477750000007,
+   "critical_duration_combine_ms": 14.3000965,
+   "critical_rail_excess_dispatch_ms": 1.5923502500000044,
+   "critical_rail_excess_combine_ms": 0.7180438750000082,
+   "critical_wait_dispatch_layer0_ms": 0.622118,
+   "critical_wait_dispatch_layers1_ms": 0.47428674999999987,
+   "critical_wait_combine_ms": 1.14161025,
+   "start_skew_us": 781.5,
+   "prefix_length_spread_us": 1478.71875,
+   "end_spread_p50_us": 10.1875,
+   "end_spread_p99_max_us": 122.0,
+   "wait_minus_gap_explained_mean_us": 1.428929285714286,
+   "dispatch_top_last_arriver_share": 0.35344827586206895,
+   "combine_top_last_arriver_share": 0.2883522727272727,
+   "dispatch_last_arriver_share": [
+    0.1896551724137931,
+    0.1853448275862069,
+    0.35344827586206895,
+    0.27155172413793105
+   ],
+   "combine_last_arriver_share": [
+    0.21164772727272727,
+    0.2883522727272727,
+    0.23295454545454547,
+    0.26704545454545453
+   ],
+   "dispatch_engine_mean_lateness_us": [
+    -0.9796867816091959,
+    0.06841666666666571,
+    0.7379583333333327,
+    0.1733117816091945
+   ],
+   "combine_engine_mean_lateness_us": [
+    -0.3043487215909092,
+    0.20333451704545413,
+    -0.47017116477272775,
+    0.5711853693181816
+   ]
+  }
+ ],
+ "records": [
+  {
+   "decode_requests": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "rails": [
+    {
+     "rail": 0,
+     "clock_offsets_us": [
+      0.0,
+      791.5,
+      655.25,
+      117.25
+     ],
+     "end_spread_p50_us": 11.375,
+     "end_spread_p99_us": 30.0,
+     "start_skew_us": 589.75,
+     "prefix_length_us": [
+      1920.5,
+      451.75,
+      1699.75,
+      1902.75
+     ],
+     "wait_minus_gap_explained_mean_us": 0.874965714285714,
+     "wait_minus_gap_explained_abs_p50_us": 6.0565,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14138.024000000001,
+      "duration_moe_dispatch_all_gatherv_fp8": 14774.0655,
+      "mean_wait_dispatch_layer0": 332.97625,
+      "transport_combine": 12259.446000000002,
+      "duration_combine": 13046.048500000006,
+      "mean_wait_combine": 786.6025000000001,
+      "mean_wait_dispatch": 327.2664999999998,
+      "transport_moe_dispatch_all_gatherv_bf16": 370.142,
+      "duration_moe_dispatch_all_gatherv_bf16": 394.34325
+     },
+     "dispatch_split": {
+      "mean_wait_us": 327.2664999999998,
+      "systematic_us": 70.2395,
+      "per_layer_variation_us": 257.02699999999976,
+      "engine_mean_lateness_us": [
+       -0.2156379310344848,
+       -0.22295977011494197,
+       -0.3687528735632188,
+       0.8073505747126433
+      ],
+      "last_arriver_share": [
+       0.22988505747126436,
+       0.25287356321839083,
+       0.3103448275862069,
+       0.20689655172413793
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 786.6025000000001,
+      "systematic_us": 126.60550000000009,
+      "per_layer_variation_us": 659.997,
+      "engine_mean_lateness_us": [
+       -0.07522159090908981,
+       1.4386988636363647,
+       -1.2375965909090922,
+       -0.12588068181818296
+      ],
+      "last_arriver_share": [
+       0.29545454545454547,
+       0.3522727272727273,
+       0.19318181818181818,
+       0.1590909090909091
+      ]
+     }
+    },
+    {
+     "rail": 1,
+     "clock_offsets_us": [
+      0.0,
+      789.625,
+      655.375,
+      115.375
+     ],
+     "end_spread_p50_us": 10.5,
+     "end_spread_p99_us": 32.0,
+     "start_skew_us": 199.5,
+     "prefix_length_us": [
+      1836.5,
+      799.5,
+      1725.25,
+      1461.5
+     ],
+     "wait_minus_gap_explained_mean_us": 1.7634100000000006,
+     "wait_minus_gap_explained_abs_p50_us": 3.7704999999999984,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14250.863000000005,
+      "duration_moe_dispatch_all_gatherv_fp8": 14947.146749999998,
+      "mean_wait_dispatch_layer0": 333.1975,
+      "transport_combine": 12971.645000000004,
+      "duration_combine": 13529.072500000006,
+      "mean_wait_combine": 557.4275,
+      "mean_wait_dispatch": 389.3567499999999,
+      "transport_moe_dispatch_all_gatherv_bf16": 374.656,
+      "duration_moe_dispatch_all_gatherv_bf16": 400.92650000000003
+     },
+     "dispatch_split": {
+      "mean_wait_us": 389.3567499999999,
+      "systematic_us": 57.171750000000046,
+      "per_layer_variation_us": 332.1849999999999,
+      "engine_mean_lateness_us": [
+       0.6571465517241366,
+       -1.2298534482758627,
+       -0.01311781609195614,
+       0.5858247126436747
+      ],
+      "last_arriver_share": [
+       0.3218390804597701,
+       0.16091954022988506,
+       0.3333333333333333,
+       0.1839080459770115
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 557.4275,
+      "systematic_us": 144.78649999999996,
+      "per_layer_variation_us": 412.6410000000001,
+      "engine_mean_lateness_us": [
+       -1.7657670454545447,
+       1.6453011363636365,
+       -0.027142045454546026,
+       0.14760795454545575
+      ],
+      "last_arriver_share": [
+       0.11363636363636363,
+       0.36363636363636365,
+       0.23863636363636365,
+       0.2840909090909091
+      ]
+     }
+    },
+    {
+     "rail": 2,
+     "clock_offsets_us": [
+      0.0,
+      792.375,
+      655.125,
+      113.25
+     ],
+     "end_spread_p50_us": 10.5,
+     "end_spread_p99_us": 24.5,
+     "start_skew_us": 164.5,
+     "prefix_length_us": [
+      1729.25,
+      540.75,
+      1654.0,
+      1561.0
+     ],
+     "wait_minus_gap_explained_mean_us": 2.027532857142857,
+     "wait_minus_gap_explained_abs_p50_us": 3.650499999999994,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14601.733000000002,
+      "duration_moe_dispatch_all_gatherv_fp8": 15255.003749999998,
+      "mean_wait_dispatch_layer0": 333.183,
+      "transport_combine": 12973.239,
+      "duration_combine": 13601.382750000002,
+      "mean_wait_combine": 628.1437499999997,
+      "mean_wait_dispatch": 347.48700000000014,
+      "transport_moe_dispatch_all_gatherv_bf16": 381.665,
+      "duration_moe_dispatch_all_gatherv_bf16": 409.06425
+     },
+     "dispatch_split": {
+      "mean_wait_us": 347.48700000000014,
+      "systematic_us": 42.517999999999944,
+      "per_layer_variation_us": 304.96900000000016,
+      "engine_mean_lateness_us": [
+       0.10496551724137954,
+       -0.3189540229885047,
+       -0.27472413793103495,
+       0.48871264367816025
+      ],
+      "last_arriver_share": [
+       0.3218390804597701,
+       0.19540229885057472,
+       0.26436781609195403,
+       0.21839080459770116
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 628.1437499999997,
+      "systematic_us": 225.01274999999995,
+      "per_layer_variation_us": 403.13099999999974,
+      "engine_mean_lateness_us": [
+       -0.3986392045454556,
+       2.5569630681818154,
+       -0.19418465909091154,
+       -1.9641392045454567
+      ],
+      "last_arriver_share": [
+       0.23863636363636365,
+       0.3977272727272727,
+       0.2159090909090909,
+       0.14772727272727273
+      ]
+     }
+    },
+    {
+     "rail": 3,
+     "clock_offsets_us": [
+      0.0,
+      792.25,
+      658.0,
+      116.625
+     ],
+     "end_spread_p50_us": 10.75,
+     "end_spread_p99_us": 31.25,
+     "start_skew_us": 1428.0,
+     "prefix_length_us": [
+      451.0,
+      825.25,
+      1700.25,
+      1502.5
+     ],
+     "wait_minus_gap_explained_mean_us": 1.6376385714285724,
+     "wait_minus_gap_explained_abs_p50_us": 4.843999999999994,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14329.734999999999,
+      "duration_moe_dispatch_all_gatherv_fp8": 15009.136000000004,
+      "mean_wait_dispatch_layer0": 334.6555,
+      "transport_combine": 12678.996999999998,
+      "duration_combine": 13376.561500000005,
+      "mean_wait_combine": 697.5644999999998,
+      "mean_wait_dispatch": 365.5222500000002,
+      "transport_moe_dispatch_all_gatherv_bf16": 376.86400000000003,
+      "duration_moe_dispatch_all_gatherv_bf16": 397.64074999999997
+     },
+     "dispatch_split": {
+      "mean_wait_us": 365.5222500000002,
+      "systematic_us": 102.06225000000006,
+      "per_layer_variation_us": 263.46000000000015,
+      "engine_mean_lateness_us": [
+       0.17316379310344915,
+       -0.5125833333333337,
+       -0.8337097701149431,
+       1.1731293103448286
+      ],
+      "last_arriver_share": [
+       0.20689655172413793,
+       0.2413793103448276,
+       0.20689655172413793,
+       0.3448275862068966
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 697.5644999999998,
+      "systematic_us": 215.20749999999995,
+      "per_layer_variation_us": 482.35699999999986,
+      "engine_mean_lateness_us": [
+       -3.8467329545454536,
+       1.7414943181818208,
+       2.445539772727273,
+       -0.3403011363636372
+      ],
+      "last_arriver_share": [
+       0.10227272727272728,
+       0.38636363636363635,
+       0.32954545454545453,
+       0.18181818181818182
+      ]
+     }
+    },
+    {
+     "rail": 4,
+     "clock_offsets_us": [
+      0.0,
+      788.5,
+      650.25,
+      111.125
+     ],
+     "end_spread_p50_us": 10.625,
+     "end_spread_p99_us": 97.25,
+     "start_skew_us": 1701.75,
+     "prefix_length_us": [
+      2212.5,
+      702.25,
+      453.0,
+      2065.25
+     ],
+     "wait_minus_gap_explained_mean_us": 1.8542885714285713,
+     "wait_minus_gap_explained_abs_p50_us": 5.75,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14173.773999999994,
+      "duration_moe_dispatch_all_gatherv_fp8": 14851.349749999998,
+      "mean_wait_dispatch_layer0": 385.81475,
+      "transport_combine": 11439.225999999993,
+      "duration_combine": 12286.709249999996,
+      "mean_wait_combine": 847.4832499999999,
+      "mean_wait_dispatch": 319.32975000000005,
+      "transport_moe_dispatch_all_gatherv_bf16": 349.311,
+      "duration_moe_dispatch_all_gatherv_bf16": 376.87974999999994
+     },
+     "dispatch_split": {
+      "mean_wait_us": 319.32975000000005,
+      "systematic_us": 67.58174999999999,
+      "per_layer_variation_us": 251.74800000000005,
+      "engine_mean_lateness_us": [
+       0.5472155172413776,
+       -0.3664971264367829,
+       -0.9575201149425306,
+       0.776801724137929
+      ],
+      "last_arriver_share": [
+       0.28735632183908044,
+       0.26436781609195403,
+       0.20689655172413793,
+       0.2413793103448276
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 847.4832499999999,
+      "systematic_us": 287.1422500000001,
+      "per_layer_variation_us": 560.3409999999998,
+      "engine_mean_lateness_us": [
+       2.8718892045454543,
+       3.262980113636364,
+       -1.4743039772727278,
+       -4.660565340909092
+      ],
+      "last_arriver_share": [
+       0.38636363636363635,
+       0.32954545454545453,
+       0.17045454545454544,
+       0.11363636363636363
+      ]
+     }
+    },
+    {
+     "rail": 5,
+     "clock_offsets_us": [
+      0.0,
+      790.125,
+      651.25,
+      112.5
+     ],
+     "end_spread_p50_us": 10.5,
+     "end_spread_p99_us": 26.0,
+     "start_skew_us": 589.75,
+     "prefix_length_us": [
+      2069.0,
+      897.25,
+      1369.5,
+      1582.75
+     ],
+     "wait_minus_gap_explained_mean_us": 0.5517371428571425,
+     "wait_minus_gap_explained_abs_p50_us": 5.126500000000007,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 13825.939999999993,
+      "duration_moe_dispatch_all_gatherv_fp8": 14457.291000000005,
+      "mean_wait_dispatch_layer0": 331.51225,
+      "transport_combine": 12315.317000000003,
+      "duration_combine": 12933.133500000002,
+      "mean_wait_combine": 617.8165,
+      "mean_wait_dispatch": 326.1124999999999,
+      "transport_moe_dispatch_all_gatherv_bf16": 367.23,
+      "duration_moe_dispatch_all_gatherv_bf16": 393.50374999999997
+     },
+     "dispatch_split": {
+      "mean_wait_us": 326.1124999999999,
+      "systematic_us": 10.82549999999993,
+      "per_layer_variation_us": 315.287,
+      "engine_mean_lateness_us": [
+       -0.009591954022988406,
+       0.059729885057472086,
+       0.1244310344827577,
+       -0.17456896551724188
+      ],
+      "last_arriver_share": [
+       0.2413793103448276,
+       0.3448275862068966,
+       0.2988505747126437,
+       0.11494252873563218
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 617.8165,
+      "systematic_us": 369.5575,
+      "per_layer_variation_us": 248.25900000000001,
+      "engine_mean_lateness_us": [
+       4.199517045454547,
+       1.0586534090909099,
+       -5.1057443181818165,
+       -0.15242613636363425
+      ],
+      "last_arriver_share": [
+       0.5113636363636364,
+       0.20454545454545456,
+       0.03409090909090909,
+       0.25
+      ]
+     }
+    },
+    {
+     "rail": 6,
+     "clock_offsets_us": [
+      0.0,
+      789.5,
+      651.5,
+      114.25
+     ],
+     "end_spread_p50_us": 10.75,
+     "end_spread_p99_us": 27.5,
+     "start_skew_us": 828.5,
+     "prefix_length_us": [
+      2444.5,
+      1894.75,
+      2253.0,
+      1931.0
+     ],
+     "wait_minus_gap_explained_mean_us": 0.9067428571428569,
+     "wait_minus_gap_explained_abs_p50_us": 5.021500000000003,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 13989.020000000004,
+      "duration_moe_dispatch_all_gatherv_fp8": 14625.253499999995,
+      "mean_wait_dispatch_layer0": 333.1275,
+      "transport_combine": 11890.341999999997,
+      "duration_combine": 12582.893249999996,
+      "mean_wait_combine": 692.5512499999996,
+      "mean_wait_dispatch": 325.12874999999997,
+      "transport_moe_dispatch_all_gatherv_bf16": 367.07399999999996,
+      "duration_moe_dispatch_all_gatherv_bf16": 389.09675
+     },
+     "dispatch_split": {
+      "mean_wait_us": 325.12874999999997,
+      "systematic_us": 68.1437499999999,
+      "per_layer_variation_us": 256.98500000000007,
+      "engine_mean_lateness_us": [
+       -0.12503735632184,
+       0.0012385057471249183,
+       -0.6594626436781624,
+       0.7832614942528706
+      ],
+      "last_arriver_share": [
+       0.25287356321839083,
+       0.28735632183908044,
+       0.1724137931034483,
+       0.28735632183908044
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 692.5512499999996,
+      "systematic_us": 286.57025000000004,
+      "per_layer_variation_us": 405.9809999999996,
+      "engine_mean_lateness_us": [
+       3.2564801136363655,
+       0.8645142045454559,
+       -2.897303977272728,
+       -1.2236903409090887
+      ],
+      "last_arriver_share": [
+       0.4431818181818182,
+       0.25,
+       0.11363636363636363,
+       0.19318181818181818
+      ]
+     }
+    },
+    {
+     "rail": 7,
+     "clock_offsets_us": [
+      0.0,
+      790.0,
+      654.0,
+      113.375
+     ],
+     "end_spread_p50_us": 10.25,
+     "end_spread_p99_us": 29.75,
+     "start_skew_us": 1496.5,
+     "prefix_length_us": [
+      2145.5,
+      733.5,
+      1773.5,
+      453.5
+     ],
+     "wait_minus_gap_explained_mean_us": 1.444545714285714,
+     "wait_minus_gap_explained_abs_p50_us": 4.04249999999999,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14376.712999999994,
+      "duration_moe_dispatch_all_gatherv_fp8": 15046.508000000002,
+      "mean_wait_dispatch_layer0": 331.2955,
+      "transport_combine": 12576.870999999997,
+      "duration_combine": 13182.384500000004,
+      "mean_wait_combine": 605.5134999999998,
+      "mean_wait_dispatch": 362.21949999999987,
+      "transport_moe_dispatch_all_gatherv_bf16": 385.98400000000004,
+      "duration_moe_dispatch_all_gatherv_bf16": 409.70399999999995
+     },
+     "dispatch_split": {
+      "mean_wait_us": 362.21949999999987,
+      "systematic_us": 44.211499999999994,
+      "per_layer_variation_us": 318.00799999999987,
+      "engine_mean_lateness_us": [
+       -0.29945402298850665,
+       -0.39912068965517244,
+       0.1903965517241374,
+       0.5081781609195396
+      ],
+      "last_arriver_share": [
+       0.20689655172413793,
+       0.22988505747126436,
+       0.3103448275862069,
+       0.25287356321839083
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 605.5134999999998,
+      "systematic_us": 141.68750000000006,
+      "per_layer_variation_us": 463.82599999999974,
+      "engine_mean_lateness_us": [
+       1.6100852272727293,
+       1.0846988636363648,
+       -2.5776193181818177,
+       -0.11716477272727101
+      ],
+      "last_arriver_share": [
+       0.3181818181818182,
+       0.29545454545454547,
+       0.11363636363636363,
+       0.2727272727272727
+      ]
+     }
+    }
+   ],
+   "critical_rank_sums_us": {
+    "duration_moe_dispatch_all_gatherv_fp8": 15792.479250000006,
+    "transport_moe_dispatch_all_gatherv_fp8": 15046.9135,
+    "wait_dispatch_layer0": 385.81475,
+    "duration_combine": 14103.983750000001,
+    "transport_combine": 13065.40325,
+    "wait_combine": 1038.5805,
+    "wait_dispatch": 386.2945000000001,
+    "duration_moe_dispatch_all_gatherv_bf16": 406.32825,
+    "transport_moe_dispatch_all_gatherv_bf16": 379.78475
+   }
+  },
+  {
+   "decode_requests": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "rails": [
+    {
+     "rail": 0,
+     "clock_offsets_us": [
+      0.0,
+      793.125,
+      657.0,
+      113.625
+     ],
+     "end_spread_p50_us": 10.625,
+     "end_spread_p99_us": 35.5,
+     "start_skew_us": 450.5,
+     "prefix_length_us": [
+      1978.25,
+      451.25,
+      1695.5,
+      674.25
+     ],
+     "wait_minus_gap_explained_mean_us": 1.4920628571428567,
+     "wait_minus_gap_explained_abs_p50_us": 5.870500000000007,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14159.031000000004,
+      "duration_moe_dispatch_all_gatherv_fp8": 15210.265500000005,
+      "mean_wait_dispatch_layer0": 705.6712500000001,
+      "transport_combine": 12314.040000000005,
+      "duration_combine": 13066.166750000002,
+      "mean_wait_combine": 752.1267499999996,
+      "mean_wait_dispatch": 362.85925,
+      "transport_moe_dispatch_all_gatherv_bf16": 372.32,
+      "duration_moe_dispatch_all_gatherv_bf16": 389.616
+     },
+     "dispatch_split": {
+      "mean_wait_us": 362.85925,
+      "systematic_us": 111.71724999999996,
+      "per_layer_variation_us": 251.142,
+      "engine_mean_lateness_us": [
+       0.04307183908045856,
+       -0.9338132183908046,
+       -0.3933649425287342,
+       1.28410632183908
+      ],
+      "last_arriver_share": [
+       0.27586206896551724,
+       0.1724137931034483,
+       0.21839080459770116,
+       0.3333333333333333
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 752.1267499999996,
+      "systematic_us": 200.5397499999999,
+      "per_layer_variation_us": 551.5869999999996,
+      "engine_mean_lateness_us": [
+       2.0726221590909093,
+       2.278860795454544,
+       -2.3301051136363644,
+       -2.0213778409090906
+      ],
+      "last_arriver_share": [
+       0.42045454545454547,
+       0.29545454545454547,
+       0.14772727272727273,
+       0.13636363636363635
+      ]
+     }
+    },
+    {
+     "rail": 1,
+     "clock_offsets_us": [
+      0.0,
+      792.125,
+      656.625,
+      115.375
+     ],
+     "end_spread_p50_us": 11.0,
+     "end_spread_p99_us": 33.5,
+     "start_skew_us": 367.75,
+     "prefix_length_us": [
+      1756.75,
+      966.75,
+      1802.5,
+      458.0
+     ],
+     "wait_minus_gap_explained_mean_us": 1.3356257142857149,
+     "wait_minus_gap_explained_abs_p50_us": 4.908000000000001,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14305.244999999997,
+      "duration_moe_dispatch_all_gatherv_fp8": 15339.289750000002,
+      "mean_wait_dispatch_layer0": 699.638,
+      "transport_combine": 12815.937000000004,
+      "duration_combine": 13442.554499999998,
+      "mean_wait_combine": 626.6174999999998,
+      "mean_wait_dispatch": 352.05450000000025,
+      "transport_moe_dispatch_all_gatherv_bf16": 381.952,
+      "duration_moe_dispatch_all_gatherv_bf16": 399.59975
+     },
+     "dispatch_split": {
+      "mean_wait_us": 352.05450000000025,
+      "systematic_us": 88.15549999999996,
+      "per_layer_variation_us": 263.8990000000003,
+      "engine_mean_lateness_us": [
+       0.6527298850574709,
+       -0.6069252873563215,
+       -1.0590862068965505,
+       1.013281609195402
+      ],
+      "last_arriver_share": [
+       0.40229885057471265,
+       0.20689655172413793,
+       0.14942528735632185,
+       0.2413793103448276
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 626.6174999999998,
+      "systematic_us": 76.75049999999996,
+      "per_layer_variation_us": 549.8669999999998,
+      "engine_mean_lateness_us": [
+       0.005471590909091036,
+       0.872164772727272,
+       -0.24058522727272802,
+       -0.637051136363636
+      ],
+      "last_arriver_share": [
+       0.20454545454545456,
+       0.3181818181818182,
+       0.18181818181818182,
+       0.29545454545454547
+      ]
+     }
+    },
+    {
+     "rail": 2,
+     "clock_offsets_us": [
+      0.0,
+      793.0,
+      657.125,
+      113.5
+     ],
+     "end_spread_p50_us": 10.25,
+     "end_spread_p99_us": 27.75,
+     "start_skew_us": 204.25,
+     "prefix_length_us": [
+      1701.75,
+      552.25,
+      1598.0,
+      520.0
+     ],
+     "wait_minus_gap_explained_mean_us": 1.7585171428571424,
+     "wait_minus_gap_explained_abs_p50_us": 4.048500000000004,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14491.736,
+      "duration_moe_dispatch_all_gatherv_fp8": 15530.628500000006,
+      "mean_wait_dispatch_layer0": 702.15775,
+      "transport_combine": 12889.096000000005,
+      "duration_combine": 13490.73025,
+      "mean_wait_combine": 601.6342499999998,
+      "mean_wait_dispatch": 351.23125000000016,
+      "transport_moe_dispatch_all_gatherv_bf16": 385.11899999999997,
+      "duration_moe_dispatch_all_gatherv_bf16": 399.6155
+     },
+     "dispatch_split": {
+      "mean_wait_us": 351.23125000000016,
+      "systematic_us": 74.26924999999993,
+      "per_layer_variation_us": 276.9620000000002,
+      "engine_mean_lateness_us": [
+       0.08702586206896869,
+       -0.362571839080459,
+       -0.5781235632183902,
+       0.8536695402298855
+      ],
+      "last_arriver_share": [
+       0.27586206896551724,
+       0.26436781609195403,
+       0.16091954022988506,
+       0.2988505747126437
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 601.6342499999998,
+      "systematic_us": 156.24724999999998,
+      "per_layer_variation_us": 445.38699999999983,
+      "engine_mean_lateness_us": [
+       1.775536931818182,
+       1.3540823863636375,
+       -0.8072812499999997,
+       -2.3223380681818186
+      ],
+      "last_arriver_share": [
+       0.4090909090909091,
+       0.2727272727272727,
+       0.25,
+       0.06818181818181818
+      ]
+     }
+    },
+    {
+     "rail": 3,
+     "clock_offsets_us": [
+      0.0,
+      794.625,
+      658.75,
+      115.125
+     ],
+     "end_spread_p50_us": 10.125,
+     "end_spread_p99_us": 29.5,
+     "start_skew_us": 1728.75,
+     "prefix_length_us": [
+      449.75,
+      996.25,
+      1884.0,
+      449.75
+     ],
+     "wait_minus_gap_explained_mean_us": 1.3358442857142865,
+     "wait_minus_gap_explained_abs_p50_us": 4.537000000000006,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14312.645999999997,
+      "duration_moe_dispatch_all_gatherv_fp8": 15348.246249999995,
+      "mean_wait_dispatch_layer0": 698.5015000000001,
+      "transport_combine": 12647.471000000005,
+      "duration_combine": 13302.863749999997,
+      "mean_wait_combine": 655.3927499999999,
+      "mean_wait_dispatch": 355.1300000000001,
+      "transport_moe_dispatch_all_gatherv_bf16": 377.05600000000004,
+      "duration_moe_dispatch_all_gatherv_bf16": 395.08725000000004
+     },
+     "dispatch_split": {
+      "mean_wait_us": 355.1300000000001,
+      "systematic_us": 75.36499999999984,
+      "per_layer_variation_us": 279.76500000000027,
+      "engine_mean_lateness_us": [
+       0.18606896551724483,
+       -0.3062413793103445,
+       -0.7460919540229883,
+       0.8662643678160907
+      ],
+      "last_arriver_share": [
+       0.3103448275862069,
+       0.21839080459770116,
+       0.1724137931034483,
+       0.2988505747126437
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 655.3927499999999,
+      "systematic_us": 175.52475000000007,
+      "per_layer_variation_us": 479.8679999999998,
+      "engine_mean_lateness_us": [
+       -1.8085369318181825,
+       0.7661562500000003,
+       1.9945994318181823,
+       -0.9522187500000011
+      ],
+      "last_arriver_share": [
+       0.18181818181818182,
+       0.3181818181818182,
+       0.32954545454545453,
+       0.17045454545454544
+      ]
+     }
+    },
+    {
+     "rail": 4,
+     "clock_offsets_us": [
+      0.0,
+      792.0,
+      654.25,
+      113.625
+     ],
+     "end_spread_p50_us": 10.25,
+     "end_spread_p99_us": 24.0,
+     "start_skew_us": 1724.75,
+     "prefix_length_us": [
+      2015.5,
+      749.75,
+      452.0,
+      1090.25
+     ],
+     "wait_minus_gap_explained_mean_us": 0.6529471428571421,
+     "wait_minus_gap_explained_abs_p50_us": 4.796999999999997,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 13861.328999999992,
+      "duration_moe_dispatch_all_gatherv_fp8": 14877.758250000006,
+      "mean_wait_dispatch_layer0": 702.6717500000001,
+      "transport_combine": 11521.518000000002,
+      "duration_combine": 12148.054000000004,
+      "mean_wait_combine": 626.5360000000002,
+      "mean_wait_dispatch": 327.85474999999985,
+      "transport_moe_dispatch_all_gatherv_bf16": 367.678,
+      "duration_moe_dispatch_all_gatherv_bf16": 381.77525
+     },
+     "dispatch_split": {
+      "mean_wait_us": 327.85474999999985,
+      "systematic_us": 78.54374999999985,
+      "per_layer_variation_us": 249.311,
+      "engine_mean_lateness_us": [
+       0.6302270114942541,
+       -0.6325201149425275,
+       -0.9005086206896541,
+       0.9028017241379298
+      ],
+      "last_arriver_share": [
+       0.3563218390804598,
+       0.1839080459770115,
+       0.16091954022988506,
+       0.2988505747126437
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 626.5360000000002,
+      "systematic_us": 75.63700000000001,
+      "per_layer_variation_us": 550.8990000000001,
+      "engine_mean_lateness_us": [
+       0.8595113636363636,
+       0.5456250000000005,
+       -1.288704545454546,
+       -0.11643181818181893
+      ],
+      "last_arriver_share": [
+       0.36363636363636365,
+       0.20454545454545456,
+       0.18181818181818182,
+       0.25
+      ]
+     }
+    },
+    {
+     "rail": 5,
+     "clock_offsets_us": [
+      0.0,
+      793.25,
+      654.5,
+      113.0
+     ],
+     "end_spread_p50_us": 9.75,
+     "end_spread_p99_us": 19.75,
+     "start_skew_us": 800.0,
+     "prefix_length_us": [
+      2065.5,
+      1347.0,
+      1405.5,
+      658.0
+     ],
+     "wait_minus_gap_explained_mean_us": 0.580775714285714,
+     "wait_minus_gap_explained_abs_p50_us": 4.253,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 13935.976,
+      "duration_moe_dispatch_all_gatherv_fp8": 14967.267499999996,
+      "mean_wait_dispatch_layer0": 706.07175,
+      "transport_combine": 11889.494999999999,
+      "duration_combine": 12424.031250000007,
+      "mean_wait_combine": 534.5362499999999,
+      "mean_wait_dispatch": 343.3495,
+      "transport_moe_dispatch_all_gatherv_bf16": 376.479,
+      "duration_moe_dispatch_all_gatherv_bf16": 394.60875
+     },
+     "dispatch_split": {
+      "mean_wait_us": 343.3495,
+      "systematic_us": 30.0885,
+      "per_layer_variation_us": 313.26099999999997,
+      "engine_mean_lateness_us": [
+       0.3458448275862054,
+       -0.7420057471264383,
+       0.08552298850574631,
+       0.31063793103448056
+      ],
+      "last_arriver_share": [
+       0.3218390804597701,
+       0.21839080459770116,
+       0.22988505747126436,
+       0.22988505747126436
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 534.5362499999999,
+      "systematic_us": 198.42724999999987,
+      "per_layer_variation_us": 336.10900000000004,
+      "engine_mean_lateness_us": [
+       1.264889204545455,
+       2.2548551136363613,
+       -3.631985795454545,
+       0.11224147727272538
+      ],
+      "last_arriver_share": [
+       0.3181818181818182,
+       0.36363636363636365,
+       0.10227272727272728,
+       0.2159090909090909
+      ]
+     }
+    },
+    {
+     "rail": 6,
+     "clock_offsets_us": [
+      0.0,
+      794.875,
+      657.0,
+      116.75
+     ],
+     "end_spread_p50_us": 10.0,
+     "end_spread_p99_us": 22.0,
+     "start_skew_us": 749.25,
+     "prefix_length_us": [
+      2251.75,
+      1842.75,
+      2142.0,
+      969.75
+     ],
+     "wait_minus_gap_explained_mean_us": 0.839085714285714,
+     "wait_minus_gap_explained_abs_p50_us": 4.642499999999998,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 13993.92100000001,
+      "duration_moe_dispatch_all_gatherv_fp8": 15012.483,
+      "mean_wait_dispatch_layer0": 704.55425,
+      "transport_combine": 11659.514,
+      "duration_combine": 12271.739999999996,
+      "mean_wait_combine": 612.2259999999999,
+      "mean_wait_dispatch": 335.1764999999998,
+      "transport_moe_dispatch_all_gatherv_bf16": 369.6,
+      "duration_moe_dispatch_all_gatherv_bf16": 390.76875
+     },
+     "dispatch_split": {
+      "mean_wait_us": 335.1764999999998,
+      "systematic_us": 61.50750000000005,
+      "per_layer_variation_us": 273.66899999999976,
+      "engine_mean_lateness_us": [
+       -0.008247126436781622,
+       0.052281609195403166,
+       -0.7510172413793098,
+       0.7069827586206909
+      ],
+      "last_arriver_share": [
+       0.26436781609195403,
+       0.3218390804597701,
+       0.14942528735632185,
+       0.26436781609195403
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 612.2259999999999,
+      "systematic_us": 92.5219999999999,
+      "per_layer_variation_us": 519.704,
+      "engine_mean_lateness_us": [
+       0.46798863636363547,
+       -0.18592045454545622,
+       -1.3334545454545468,
+       1.051386363636361
+      ],
+      "last_arriver_share": [
+       0.29545454545454547,
+       0.20454545454545456,
+       0.2159090909090909,
+       0.2840909090909091
+      ]
+     }
+    },
+    {
+     "rail": 7,
+     "clock_offsets_us": [
+      0.0,
+      793.375,
+      655.875,
+      113.125
+     ],
+     "end_spread_p50_us": 9.5,
+     "end_spread_p99_us": 22.5,
+     "start_skew_us": 904.0,
+     "prefix_length_us": [
+      2107.0,
+      1435.75,
+      1391.5,
+      1045.5
+     ],
+     "wait_minus_gap_explained_mean_us": 0.7749800000000001,
+     "wait_minus_gap_explained_abs_p50_us": 3.832000000000008,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14177.446000000004,
+      "duration_moe_dispatch_all_gatherv_fp8": 15203.86375,
+      "mean_wait_dispatch_layer0": 702.29675,
+      "transport_combine": 11921.992,
+      "duration_combine": 12478.225000000002,
+      "mean_wait_combine": 556.233,
+      "mean_wait_dispatch": 346.2009999999998,
+      "transport_moe_dispatch_all_gatherv_bf16": 371.648,
+      "duration_moe_dispatch_all_gatherv_bf16": 393.72799999999995
+     },
+     "dispatch_split": {
+      "mean_wait_us": 346.2009999999998,
+      "systematic_us": 73.05200000000006,
+      "per_layer_variation_us": 273.1489999999997,
+      "engine_mean_lateness_us": [
+       0.32339080459770025,
+       -0.8123563218390817,
+       -0.3507126436781604,
+       0.8396781609195406
+      ],
+      "last_arriver_share": [
+       0.3333333333333333,
+       0.13793103448275862,
+       0.2413793103448276,
+       0.28735632183908044
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 556.233,
+      "systematic_us": 182.99800000000005,
+      "per_layer_variation_us": 373.2349999999999,
+      "engine_mean_lateness_us": [
+       0.41122727272727116,
+       2.0795227272727277,
+       -1.713863636363637,
+       -0.7768863636363625
+      ],
+      "last_arriver_share": [
+       0.23863636363636365,
+       0.4318181818181818,
+       0.09090909090909091,
+       0.23863636363636365
+      ]
+     }
+    }
+   ],
+   "critical_rank_sums_us": {
+    "duration_moe_dispatch_all_gatherv_fp8": 15498.799749999993,
+    "transport_moe_dispatch_all_gatherv_fp8": 14439.838499999998,
+    "wait_dispatch_layer0": 698.5015000000001,
+    "duration_combine": 13985.058249999993,
+    "transport_combine": 12913.222499999994,
+    "wait_combine": 1071.8357500000004,
+    "wait_dispatch": 378.23575000000034,
+    "duration_moe_dispatch_all_gatherv_bf16": 399.4399999999999,
+    "transport_moe_dispatch_all_gatherv_bf16": 381.66399999999993
+   }
+  },
+  {
+   "decode_requests": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "rails": [
+    {
+     "rail": 0,
+     "clock_offsets_us": [
+      0.0,
+      791.875,
+      655.0,
+      115.25
+     ],
+     "end_spread_p50_us": 11.0,
+     "end_spread_p99_us": 28.0,
+     "start_skew_us": 496.0,
+     "prefix_length_us": [
+      1927.0,
+      493.0,
+      1502.75,
+      680.25
+     ],
+     "wait_minus_gap_explained_mean_us": 1.1002257142857146,
+     "wait_minus_gap_explained_abs_p50_us": 5.3974999999999795,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14146.779999999999,
+      "duration_moe_dispatch_all_gatherv_fp8": 15055.90625,
+      "mean_wait_dispatch_layer0": 610.47225,
+      "transport_combine": 12316.763000000003,
+      "duration_combine": 13055.618499999997,
+      "mean_wait_combine": 738.8555000000001,
+      "mean_wait_dispatch": 319.559,
+      "transport_moe_dispatch_all_gatherv_bf16": 372.959,
+      "duration_moe_dispatch_all_gatherv_bf16": 393.86400000000003
+     },
+     "dispatch_split": {
+      "mean_wait_us": 319.559,
+      "systematic_us": 42.95199999999996,
+      "per_layer_variation_us": 276.6070000000001,
+      "engine_mean_lateness_us": [
+       0.03572413793103355,
+       -0.5611264367816107,
+       0.03170114942528698,
+       0.49370114942528587
+      ],
+      "last_arriver_share": [
+       0.26436781609195403,
+       0.21839080459770116,
+       0.26436781609195403,
+       0.25287356321839083
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 738.8555000000001,
+      "systematic_us": 234.17750000000007,
+      "per_layer_variation_us": 504.67800000000005,
+      "engine_mean_lateness_us": [
+       2.6611079545454546,
+       1.9925170454545444,
+       -2.099085227272729,
+       -2.5545397727272725
+      ],
+      "last_arriver_share": [
+       0.36363636363636365,
+       0.3522727272727273,
+       0.14772727272727273,
+       0.13636363636363635
+      ]
+     }
+    },
+    {
+     "rail": 1,
+     "clock_offsets_us": [
+      0.0,
+      790.0,
+      654.875,
+      113.25
+     ],
+     "end_spread_p50_us": 10.5,
+     "end_spread_p99_us": 26.0,
+     "start_skew_us": 245.25,
+     "prefix_length_us": [
+      1603.25,
+      910.75,
+      1373.5,
+      499.25
+     ],
+     "wait_minus_gap_explained_mean_us": 1.2350128571428571,
+     "wait_minus_gap_explained_abs_p50_us": 4.487499999999997,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14409.398,
+      "duration_moe_dispatch_all_gatherv_fp8": 15336.381249999997,
+      "mean_wait_dispatch_layer0": 611.8935,
+      "transport_combine": 12930.493,
+      "duration_combine": 13527.67475,
+      "mean_wait_combine": 597.1817499999999,
+      "mean_wait_dispatch": 332.9454999999998,
+      "transport_moe_dispatch_all_gatherv_bf16": 384.576,
+      "duration_moe_dispatch_all_gatherv_bf16": 402.43174999999997
+     },
+     "dispatch_split": {
+      "mean_wait_us": 332.9454999999998,
+      "systematic_us": 127.39650000000002,
+      "per_layer_variation_us": 205.5489999999998,
+      "engine_mean_lateness_us": [
+       1.464327586206898,
+       -0.8539022988505731,
+       0.2484885057471269,
+       -0.8589137931034466
+      ],
+      "last_arriver_share": [
+       0.3448275862068966,
+       0.13793103448275862,
+       0.27586206896551724,
+       0.2413793103448276
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 597.1817499999999,
+      "systematic_us": 131.32274999999996,
+      "per_layer_variation_us": 465.8589999999999,
+      "engine_mean_lateness_us": [
+       -0.7364460227272719,
+       1.4923039772727265,
+       -1.1119119318181816,
+       0.35605397727272636
+      ],
+      "last_arriver_share": [
+       0.17045454545454544,
+       0.29545454545454547,
+       0.18181818181818182,
+       0.3522727272727273
+      ]
+     }
+    },
+    {
+     "rail": 2,
+     "clock_offsets_us": [
+      0.0,
+      791.25,
+      655.75,
+      114.0
+     ],
+     "end_spread_p50_us": 10.875,
+     "end_spread_p99_us": 30.0,
+     "start_skew_us": 331.75,
+     "prefix_length_us": [
+      1721.75,
+      451.0,
+      1358.25,
+      509.25
+     ],
+     "wait_minus_gap_explained_mean_us": 1.731940000000001,
+     "wait_minus_gap_explained_abs_p50_us": 4.930500000000009,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14500.076000000001,
+      "duration_moe_dispatch_all_gatherv_fp8": 15411.241250000003,
+      "mean_wait_dispatch_layer0": 613.1187500000001,
+      "transport_combine": 12842.168000000003,
+      "duration_combine": 13532.022249999993,
+      "mean_wait_combine": 689.8542500000004,
+      "mean_wait_dispatch": 319.73525000000006,
+      "transport_moe_dispatch_all_gatherv_bf16": 382.97600000000006,
+      "duration_moe_dispatch_all_gatherv_bf16": 404.66474999999997
+     },
+     "dispatch_split": {
+      "mean_wait_us": 319.73525000000006,
+      "systematic_us": 57.31325,
+      "per_layer_variation_us": 262.4220000000001,
+      "engine_mean_lateness_us": [
+       0.5955431034482758,
+       -0.8766752873563227,
+       0.6587729885057466,
+       -0.37764080459770144
+      ],
+      "last_arriver_share": [
+       0.28735632183908044,
+       0.1724137931034483,
+       0.3333333333333333,
+       0.20689655172413793
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 689.8542500000004,
+      "systematic_us": 212.83124999999995,
+      "per_layer_variation_us": 477.0230000000005,
+      "engine_mean_lateness_us": [
+       0.2615142045454558,
+       2.4185369318181817,
+       -1.2993039772727277,
+       -1.3807471590909086
+      ],
+      "last_arriver_share": [
+       0.23863636363636365,
+       0.4090909090909091,
+       0.20454545454545456,
+       0.14772727272727273
+      ]
+     }
+    },
+    {
+     "rail": 3,
+     "clock_offsets_us": [
+      0.0,
+      792.25,
+      658.375,
+      116.0
+     ],
+     "end_spread_p50_us": 10.75,
+     "end_spread_p99_us": 36.75,
+     "start_skew_us": 1446.75,
+     "prefix_length_us": [
+      449.0,
+      959.0,
+      1488.5,
+      450.0
+     ],
+     "wait_minus_gap_explained_mean_us": 1.6918328571428563,
+     "wait_minus_gap_explained_abs_p50_us": 5.043000000000006,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14395.094,
+      "duration_moe_dispatch_all_gatherv_fp8": 15309.874500000002,
+      "mean_wait_dispatch_layer0": 602.0699999999999,
+      "transport_combine": 12941.200999999997,
+      "duration_combine": 13653.59025,
+      "mean_wait_combine": 712.3892499999998,
+      "mean_wait_dispatch": 335.1814999999999,
+      "transport_moe_dispatch_all_gatherv_bf16": 375.36,
+      "duration_moe_dispatch_all_gatherv_bf16": 397.831
+     },
+     "dispatch_split": {
+      "mean_wait_us": 335.1814999999999,
+      "systematic_us": 91.14550000000006,
+      "per_layer_variation_us": 244.03599999999986,
+      "engine_mean_lateness_us": [
+       1.0476494252873567,
+       0.04232758620689595,
+       -0.7066724137931045,
+       -0.38330459770114905
+      ],
+      "last_arriver_share": [
+       0.3333333333333333,
+       0.19540229885057472,
+       0.20689655172413793,
+       0.26436781609195403
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 712.3892499999998,
+      "systematic_us": 330.50925,
+      "per_layer_variation_us": 381.8799999999998,
+      "engine_mean_lateness_us": [
+       -3.4506562499999998,
+       0.38228693181818296,
+       3.7557869318181827,
+       -0.687417613636363
+      ],
+      "last_arriver_share": [
+       0.125,
+       0.26136363636363635,
+       0.4431818181818182,
+       0.17045454545454544
+      ]
+     }
+    },
+    {
+     "rail": 4,
+     "clock_offsets_us": [
+      0.0,
+      791.25,
+      655.75,
+      112.5
+     ],
+     "end_spread_p50_us": 10.375,
+     "end_spread_p99_us": 29.5,
+     "start_skew_us": 1485.75,
+     "prefix_length_us": [
+      2159.5,
+      1265.25,
+      450.75,
+      1103.5
+     ],
+     "wait_minus_gap_explained_mean_us": 1.3036914285714292,
+     "wait_minus_gap_explained_abs_p50_us": 5.753999999999991,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 13916.696999999998,
+      "duration_moe_dispatch_all_gatherv_fp8": 14813.279499999997,
+      "mean_wait_dispatch_layer0": 609.52,
+      "transport_combine": 11869.082999999997,
+      "duration_combine": 12628.004499999997,
+      "mean_wait_combine": 758.9215000000002,
+      "mean_wait_dispatch": 308.912,
+      "transport_moe_dispatch_all_gatherv_bf16": 363.038,
+      "duration_moe_dispatch_all_gatherv_bf16": 384.88750000000005
+     },
+     "dispatch_split": {
+      "mean_wait_us": 308.912,
+      "systematic_us": 96.46400000000004,
+      "per_layer_variation_us": 212.44799999999992,
+      "engine_mean_lateness_us": [
+       1.108781609195401,
+       -1.1946551724137942,
+       -0.3745402298850607,
+       0.46041379310344693
+      ],
+      "last_arriver_share": [
+       0.39080459770114945,
+       0.16091954022988506,
+       0.1724137931034483,
+       0.27586206896551724
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 758.9215000000002,
+      "systematic_us": 331.3005,
+      "per_layer_variation_us": 427.62100000000015,
+      "engine_mean_lateness_us": [
+       -0.8148238636363626,
+       3.7647784090909098,
+       1.7643125,
+       -4.714267045454545
+      ],
+      "last_arriver_share": [
+       0.22727272727272727,
+       0.4090909090909091,
+       0.29545454545454547,
+       0.06818181818181818
+      ]
+     }
+    },
+    {
+     "rail": 5,
+     "clock_offsets_us": [
+      0.0,
+      791.625,
+      655.75,
+      114.5
+     ],
+     "end_spread_p50_us": 10.0,
+     "end_spread_p99_us": 26.5,
+     "start_skew_us": 846.25,
+     "prefix_length_us": [
+      2324.75,
+      1101.75,
+      1124.75,
+      563.75
+     ],
+     "wait_minus_gap_explained_mean_us": 1.0761857142857147,
+     "wait_minus_gap_explained_abs_p50_us": 4.5745000000000005,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14198.347999999996,
+      "duration_moe_dispatch_all_gatherv_fp8": 15120.055249999994,
+      "mean_wait_dispatch_layer0": 611.688,
+      "transport_combine": 12451.234999999997,
+      "duration_combine": 13042.707999999997,
+      "mean_wait_combine": 591.4730000000001,
+      "mean_wait_dispatch": 329.48450000000014,
+      "transport_moe_dispatch_all_gatherv_bf16": 387.807,
+      "duration_moe_dispatch_all_gatherv_bf16": 407.27225000000004
+     },
+     "dispatch_split": {
+      "mean_wait_us": 329.48450000000014,
+      "systematic_us": 74.95349999999998,
+      "per_layer_variation_us": 254.53100000000018,
+      "engine_mean_lateness_us": [
+       0.7266379310344823,
+       -0.7953390804597695,
+       0.8615344827586202,
+       -0.7928333333333338
+      ],
+      "last_arriver_share": [
+       0.3333333333333333,
+       0.13793103448275862,
+       0.367816091954023,
+       0.16091954022988506
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 591.4730000000001,
+      "systematic_us": 92.56100000000013,
+      "per_layer_variation_us": 498.9119999999999,
+      "engine_mean_lateness_us": [
+       -0.46905681818181866,
+       1.0518295454545472,
+       -0.5126250000000012,
+       -0.07014772727272665
+      ],
+      "last_arriver_share": [
+       0.26136363636363635,
+       0.32954545454545453,
+       0.17045454545454544,
+       0.23863636363636365
+      ]
+     }
+    },
+    {
+     "rail": 6,
+     "clock_offsets_us": [
+      0.0,
+      793.625,
+      656.0,
+      117.0
+     ],
+     "end_spread_p50_us": 10.75,
+     "end_spread_p99_us": 37.25,
+     "start_skew_us": 411.25,
+     "prefix_length_us": [
+      1994.25,
+      1469.75,
+      1656.0,
+      1210.5
+     ],
+     "wait_minus_gap_explained_mean_us": 0.8446214285714281,
+     "wait_minus_gap_explained_abs_p50_us": 4.895499999999998,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 13998.585000000005,
+      "duration_moe_dispatch_all_gatherv_fp8": 14896.101500000002,
+      "mean_wait_dispatch_layer0": 611.4335000000001,
+      "transport_combine": 11921.649,
+      "duration_combine": 12597.670749999996,
+      "mean_wait_combine": 676.0217499999999,
+      "mean_wait_dispatch": 309.47450000000003,
+      "transport_moe_dispatch_all_gatherv_bf16": 370.145,
+      "duration_moe_dispatch_all_gatherv_bf16": 393.5365
+     },
+     "dispatch_split": {
+      "mean_wait_us": 309.47450000000003,
+      "systematic_us": 51.91350000000005,
+      "per_layer_variation_us": 257.561,
+      "engine_mean_lateness_us": [
+       0.5967068965517259,
+       0.05645402298850726,
+       -0.30464942528735545,
+       -0.3485114942528727
+      ],
+      "last_arriver_share": [
+       0.3103448275862069,
+       0.27586206896551724,
+       0.19540229885057472,
+       0.21839080459770116
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 676.0217499999999,
+      "systematic_us": 126.46774999999998,
+      "per_layer_variation_us": 549.5539999999999,
+      "engine_mean_lateness_us": [
+       -1.8368551136363633,
+       1.4371335227272732,
+       0.4386448863636382,
+       -0.0389232954545452
+      ],
+      "last_arriver_share": [
+       0.23863636363636365,
+       0.2840909090909091,
+       0.2159090909090909,
+       0.26136363636363635
+      ]
+     }
+    },
+    {
+     "rail": 7,
+     "clock_offsets_us": [
+      0.0,
+      790.625,
+      654.5,
+      114.5
+     ],
+     "end_spread_p50_us": 10.25,
+     "end_spread_p99_us": 25.25,
+     "start_skew_us": 716.5,
+     "prefix_length_us": [
+      2076.5,
+      1245.25,
+      1112.0,
+      989.25
+     ],
+     "wait_minus_gap_explained_mean_us": 0.9676371428571428,
+     "wait_minus_gap_explained_abs_p50_us": 4.653499999999994,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14207.765000000001,
+      "duration_moe_dispatch_all_gatherv_fp8": 15123.436749999997,
+      "mean_wait_dispatch_layer0": 609.6569999999999,
+      "transport_combine": 12254.802000000003,
+      "duration_combine": 12842.7685,
+      "mean_wait_combine": 587.9665,
+      "mean_wait_dispatch": 327.55749999999995,
+      "transport_moe_dispatch_all_gatherv_bf16": 378.914,
+      "duration_moe_dispatch_all_gatherv_bf16": 400.45675
+     },
+     "dispatch_split": {
+      "mean_wait_us": 327.55749999999995,
+      "systematic_us": 61.49150000000011,
+      "per_layer_variation_us": 266.06599999999986,
+      "engine_mean_lateness_us": [
+       0.7067988505747139,
+       -0.8397643678160924,
+       -0.07774137931034475,
+       0.21070689655172306
+      ],
+      "last_arriver_share": [
+       0.26436781609195403,
+       0.16091954022988506,
+       0.26436781609195403,
+       0.3103448275862069
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 587.9665,
+      "systematic_us": 150.3504999999998,
+      "per_layer_variation_us": 437.6160000000002,
+      "engine_mean_lateness_us": [
+       0.3230625000000002,
+       1.7085284090909072,
+       -1.0081193181818173,
+       -1.0234715909090895
+      ],
+      "last_arriver_share": [
+       0.25,
+       0.3977272727272727,
+       0.13636363636363635,
+       0.2159090909090909
+      ]
+     }
+    }
+   ],
+   "critical_rank_sums_us": {
+    "duration_moe_dispatch_all_gatherv_fp8": 15557.903,
+    "transport_moe_dispatch_all_gatherv_fp8": 14631.971000000001,
+    "wait_dispatch_layer0": 602.0699999999999,
+    "duration_combine": 14270.088000000002,
+    "transport_combine": 13132.893750000005,
+    "wait_combine": 1137.194250000001,
+    "wait_dispatch": 341.6220000000001,
+    "duration_moe_dispatch_all_gatherv_bf16": 400.288,
+    "transport_moe_dispatch_all_gatherv_bf16": 382.52799999999996
+   }
+  },
+  {
+   "decode_requests": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "rails": [
+    {
+     "rail": 0,
+     "clock_offsets_us": [
+      0.0,
+      791.75,
+      656.625,
+      116.25
+     ],
+     "end_spread_p50_us": 11.0,
+     "end_spread_p99_us": 28.25,
+     "start_skew_us": 361.75,
+     "prefix_length_us": [
+      1867.0,
+      449.5,
+      1689.5,
+      600.0
+     ],
+     "wait_minus_gap_explained_mean_us": 1.2057557142857134,
+     "wait_minus_gap_explained_abs_p50_us": 5.0375000000000085,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14228.766000000005,
+      "duration_moe_dispatch_all_gatherv_fp8": 15162.539250000002,
+      "mean_wait_dispatch_layer0": 616.08825,
+      "transport_combine": 12645.212000000003,
+      "duration_combine": 13361.817999999997,
+      "mean_wait_combine": 716.6059999999998,
+      "mean_wait_dispatch": 350.21375,
+      "transport_moe_dispatch_all_gatherv_bf16": 365.855,
+      "duration_moe_dispatch_all_gatherv_bf16": 398.38375
+     },
+     "dispatch_split": {
+      "mean_wait_us": 350.21375,
+      "systematic_us": 89.98374999999997,
+      "per_layer_variation_us": 260.23,
+      "engine_mean_lateness_us": [
+       1.0342959770114943,
+       0.32611206896551864,
+       -0.44273850574712703,
+       -0.9176695402298846
+      ],
+      "last_arriver_share": [
+       0.27586206896551724,
+       0.22988505747126436,
+       0.28735632183908044,
+       0.20689655172413793
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 716.6059999999998,
+      "systematic_us": 177.07399999999998,
+      "per_layer_variation_us": 539.5319999999998,
+      "engine_mean_lateness_us": [
+       2.0122045454545456,
+       1.7129886363636366,
+       -2.8722840909090896,
+       -0.8529090909090905
+      ],
+      "last_arriver_share": [
+       0.38636363636363635,
+       0.3522727272727273,
+       0.10227272727272728,
+       0.1590909090909091
+      ]
+     }
+    },
+    {
+     "rail": 1,
+     "clock_offsets_us": [
+      0.0,
+      790.5,
+      657.0,
+      116.75
+     ],
+     "end_spread_p50_us": 11.25,
+     "end_spread_p99_us": 30.25,
+     "start_skew_us": 154.75,
+     "prefix_length_us": [
+      1685.5,
+      767.75,
+      1596.25,
+      510.5
+     ],
+     "wait_minus_gap_explained_mean_us": 1.58164,
+     "wait_minus_gap_explained_abs_p50_us": 4.290500000000009,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14378.500999999993,
+      "duration_moe_dispatch_all_gatherv_fp8": 15307.890500000009,
+      "mean_wait_dispatch_layer0": 611.53325,
+      "transport_combine": 13023.897,
+      "duration_combine": 13637.484,
+      "mean_wait_combine": 613.5869999999999,
+      "mean_wait_dispatch": 351.82500000000005,
+      "transport_moe_dispatch_all_gatherv_bf16": 376.831,
+      "duration_moe_dispatch_all_gatherv_bf16": 410.79974999999996
+     },
+     "dispatch_split": {
+      "mean_wait_us": 351.82500000000005,
+      "systematic_us": 137.04700000000005,
+      "per_layer_variation_us": 214.778,
+      "engine_mean_lateness_us": [
+       1.575252873563219,
+       0.6777816091954028,
+       -0.911747126436782,
+       -1.3412873563218393
+      ],
+      "last_arriver_share": [
+       0.367816091954023,
+       0.25287356321839083,
+       0.1839080459770115,
+       0.19540229885057472
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 613.5869999999999,
+      "systematic_us": 61.00200000000006,
+      "per_layer_variation_us": 552.5849999999998,
+      "engine_mean_lateness_us": [
+       -0.869681818181818,
+       0.6932045454545459,
+       -0.3584431818181816,
+       0.5349204545454527
+      ],
+      "last_arriver_share": [
+       0.22727272727272727,
+       0.36363636363636365,
+       0.14772727272727273,
+       0.26136363636363635
+      ]
+     }
+    },
+    {
+     "rail": 2,
+     "clock_offsets_us": [
+      0.0,
+      792.0,
+      656.875,
+      115.625
+     ],
+     "end_spread_p50_us": 10.25,
+     "end_spread_p99_us": 26.25,
+     "start_skew_us": 333.75,
+     "prefix_length_us": [
+      1716.0,
+      464.0,
+      1673.0,
+      498.25
+     ],
+     "wait_minus_gap_explained_mean_us": 1.0573457142857137,
+     "wait_minus_gap_explained_abs_p50_us": 4.744,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14374.259000000002,
+      "duration_moe_dispatch_all_gatherv_fp8": 15342.670250000005,
+      "mean_wait_dispatch_layer0": 616.3987500000001,
+      "transport_combine": 12750.134000000002,
+      "duration_combine": 13368.516000000001,
+      "mean_wait_combine": 618.382,
+      "mean_wait_dispatch": 384.71600000000007,
+      "transport_moe_dispatch_all_gatherv_bf16": 366.24,
+      "duration_moe_dispatch_all_gatherv_bf16": 398.94350000000003
+     },
+     "dispatch_split": {
+      "mean_wait_us": 384.71600000000007,
+      "systematic_us": 96.358,
+      "per_layer_variation_us": 288.35800000000006,
+      "engine_mean_lateness_us": [
+       1.1075632183908048,
+       0.8322988505747118,
+       -1.1418045977011502,
+       -0.7980574712643653
+      ],
+      "last_arriver_share": [
+       0.2413793103448276,
+       0.3793103448275862,
+       0.1839080459770115,
+       0.19540229885057472
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 618.382,
+      "systematic_us": 256.9580000000001,
+      "per_layer_variation_us": 361.42399999999986,
+      "engine_mean_lateness_us": [
+       0.1732613636363651,
+       2.919977272727275,
+       -0.41006818181818067,
+       -2.683170454545454
+      ],
+      "last_arriver_share": [
+       0.3068181818181818,
+       0.375,
+       0.19318181818181818,
+       0.125
+      ]
+     }
+    },
+    {
+     "rail": 3,
+     "clock_offsets_us": [
+      0.0,
+      793.25,
+      658.25,
+      116.0
+     ],
+     "end_spread_p50_us": 10.625,
+     "end_spread_p99_us": 27.5,
+     "start_skew_us": 1737.75,
+     "prefix_length_us": [
+      450.0,
+      897.25,
+      1998.25,
+      453.0
+     ],
+     "wait_minus_gap_explained_mean_us": 1.195734285714285,
+     "wait_minus_gap_explained_abs_p50_us": 4.428999999999988,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14319.734000000002,
+      "duration_moe_dispatch_all_gatherv_fp8": 15272.811999999994,
+      "mean_wait_dispatch_layer0": 613.55025,
+      "transport_combine": 12820.246000000005,
+      "duration_combine": 13446.762750000002,
+      "mean_wait_combine": 626.5167500000001,
+      "mean_wait_dispatch": 366.7367499999999,
+      "transport_moe_dispatch_all_gatherv_bf16": 426.366,
+      "duration_moe_dispatch_all_gatherv_bf16": 453.57500000000005
+     },
+     "dispatch_split": {
+      "mean_wait_us": 366.7367499999999,
+      "systematic_us": 136.02874999999997,
+      "per_layer_variation_us": 230.70799999999994,
+      "engine_mean_lateness_us": [
+       1.563548850574712,
+       0.1758362068965515,
+       -0.6664511494252876,
+       -1.0729339080459777
+      ],
+      "last_arriver_share": [
+       0.3793103448275862,
+       0.16091954022988506,
+       0.2413793103448276,
+       0.21839080459770116
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 626.5167500000001,
+      "systematic_us": 209.4787499999999,
+      "per_layer_variation_us": 417.03800000000024,
+      "engine_mean_lateness_us": [
+       -3.0166732954545465,
+       1.5952244318181827,
+       2.38044034090909,
+       -0.9589914772727258
+      ],
+      "last_arriver_share": [
+       0.125,
+       0.29545454545454547,
+       0.3522727272727273,
+       0.22727272727272727
+      ]
+     }
+    },
+    {
+     "rail": 4,
+     "clock_offsets_us": [
+      0.0,
+      792.125,
+      657.0,
+      116.0
+     ],
+     "end_spread_p50_us": 10.0,
+     "end_spread_p99_us": 30.25,
+     "start_skew_us": 1615.25,
+     "prefix_length_us": [
+      1978.25,
+      987.5,
+      451.5,
+      1044.25
+     ],
+     "wait_minus_gap_explained_mean_us": 0.8150485714285711,
+     "wait_minus_gap_explained_abs_p50_us": 5.63300000000001,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 13849.841999999991,
+      "duration_moe_dispatch_all_gatherv_fp8": 14802.042000000003,
+      "mean_wait_dispatch_layer0": 614.367,
+      "transport_combine": 11852.775000000001,
+      "duration_combine": 12578.905749999996,
+      "mean_wait_combine": 726.1307499999998,
+      "mean_wait_dispatch": 367.12775,
+      "transport_moe_dispatch_all_gatherv_bf16": 368.256,
+      "duration_moe_dispatch_all_gatherv_bf16": 397.55075
+     },
+     "dispatch_split": {
+      "mean_wait_us": 367.12775,
+      "systematic_us": 109.23974999999996,
+      "per_layer_variation_us": 257.88800000000003,
+      "engine_mean_lateness_us": [
+       1.2556293103448264,
+       0.23606609195402253,
+       -1.6399683908045979,
+       0.1482729885057466
+      ],
+      "last_arriver_share": [
+       0.3333333333333333,
+       0.1839080459770115,
+       0.13793103448275862,
+       0.3448275862068966
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 726.1307499999998,
+      "systematic_us": 415.24774999999994,
+      "per_layer_variation_us": 310.88299999999987,
+      "engine_mean_lateness_us": [
+       -1.1257869318181832,
+       4.71872443181818,
+       2.06319034090909,
+       -5.656127840909091
+      ],
+      "last_arriver_share": [
+       0.25,
+       0.4659090909090909,
+       0.23863636363636365,
+       0.045454545454545456
+      ]
+     }
+    },
+    {
+     "rail": 5,
+     "clock_offsets_us": [
+      0.0,
+      789.75,
+      656.125,
+      114.5
+     ],
+     "end_spread_p50_us": 10.0,
+     "end_spread_p99_us": 25.25,
+     "start_skew_us": 834.25,
+     "prefix_length_us": [
+      2383.0,
+      1021.75,
+      1357.0,
+      667.25
+     ],
+     "wait_minus_gap_explained_mean_us": 0.8108414285714284,
+     "wait_minus_gap_explained_abs_p50_us": 4.091999999999999,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14174.848000000007,
+      "duration_moe_dispatch_all_gatherv_fp8": 15100.090500000002,
+      "mean_wait_dispatch_layer0": 612.648,
+      "transport_combine": 12495.205000000004,
+      "duration_combine": 13036.144500000002,
+      "mean_wait_combine": 540.9394999999998,
+      "mean_wait_dispatch": 347.77025000000015,
+      "transport_moe_dispatch_all_gatherv_bf16": 372.416,
+      "duration_moe_dispatch_all_gatherv_bf16": 407.59175000000005
+     },
+     "dispatch_split": {
+      "mean_wait_us": 347.77025000000015,
+      "systematic_us": 128.00025,
+      "per_layer_variation_us": 219.77000000000015,
+      "engine_mean_lateness_us": [
+       1.4712672413793113,
+       -0.28591666666666643,
+       -0.4175833333333316,
+       -0.7677672413793093
+      ],
+      "last_arriver_share": [
+       0.3448275862068966,
+       0.19540229885057472,
+       0.19540229885057472,
+       0.26436781609195403
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 540.9394999999998,
+      "systematic_us": 237.77249999999992,
+      "per_layer_variation_us": 303.1669999999999,
+      "engine_mean_lateness_us": [
+       0.5370397727272742,
+       2.701960227272727,
+       -0.35105113636363716,
+       -2.887948863636362
+      ],
+      "last_arriver_share": [
+       0.2159090909090909,
+       0.4431818181818182,
+       0.23863636363636365,
+       0.10227272727272728
+      ]
+     }
+    },
+    {
+     "rail": 6,
+     "clock_offsets_us": [
+      0.0,
+      792.25,
+      656.875,
+      117.75
+     ],
+     "end_spread_p50_us": 11.0,
+     "end_spread_p99_us": 27.25,
+     "start_skew_us": 419.5,
+     "prefix_length_us": [
+      1977.75,
+      1326.5,
+      2008.25,
+      946.0
+     ],
+     "wait_minus_gap_explained_mean_us": 0.710334285714287,
+     "wait_minus_gap_explained_abs_p50_us": 6.0,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 13985.592000000004,
+      "duration_moe_dispatch_all_gatherv_fp8": 14897.289749999996,
+      "mean_wait_dispatch_layer0": 617.32975,
+      "transport_combine": 12012.925000000003,
+      "duration_combine": 12713.811250000004,
+      "mean_wait_combine": 700.8862500000001,
+      "mean_wait_dispatch": 325.3597500000002,
+      "transport_moe_dispatch_all_gatherv_bf16": 363.233,
+      "duration_moe_dispatch_all_gatherv_bf16": 394.22475
+     },
+     "dispatch_split": {
+      "mean_wait_us": 325.3597500000002,
+      "systematic_us": 83.27775000000004,
+      "per_layer_variation_us": 242.08200000000016,
+      "engine_mean_lateness_us": [
+       0.9141695402298838,
+       0.9572155172413778,
+       -0.7786580459770139,
+       -1.0927270114942558
+      ],
+      "last_arriver_share": [
+       0.2988505747126437,
+       0.40229885057471265,
+       0.16091954022988506,
+       0.13793103448275862
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 700.8862500000001,
+      "systematic_us": 136.35025000000002,
+      "per_layer_variation_us": 564.5360000000001,
+      "engine_mean_lateness_us": [
+       -0.15898579545454553,
+       -0.7503380681818176,
+       -0.6401107954545452,
+       1.5494346590909094
+      ],
+      "last_arriver_share": [
+       0.19318181818181818,
+       0.2159090909090909,
+       0.23863636363636365,
+       0.3522727272727273
+      ]
+     }
+    },
+    {
+     "rail": 7,
+     "clock_offsets_us": [
+      0.0,
+      792.0,
+      656.75,
+      115.875
+     ],
+     "end_spread_p50_us": 10.0,
+     "end_spread_p99_us": 25.5,
+     "start_skew_us": 953.5,
+     "prefix_length_us": [
+      2113.25,
+      1472.0,
+      1395.5,
+      920.75
+     ],
+     "wait_minus_gap_explained_mean_us": 1.0710185714285707,
+     "wait_minus_gap_explained_abs_p50_us": 5.07950000000001,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14175.634999999998,
+      "duration_moe_dispatch_all_gatherv_fp8": 15103.433000000005,
+      "mean_wait_dispatch_layer0": 610.96875,
+      "transport_combine": 12221.452000000003,
+      "duration_combine": 12855.472,
+      "mean_wait_combine": 634.02,
+      "mean_wait_dispatch": 347.84574999999995,
+      "transport_moe_dispatch_all_gatherv_bf16": 373.28,
+      "duration_moe_dispatch_all_gatherv_bf16": 404.29650000000004
+     },
+     "dispatch_split": {
+      "mean_wait_us": 347.84574999999995,
+      "systematic_us": 144.1567500000001,
+      "per_layer_variation_us": 203.68899999999985,
+      "engine_mean_lateness_us": [
+       1.6569741379310354,
+       0.23946839080459567,
+       -0.8464971264367807,
+       -1.0499454022988515
+      ],
+      "last_arriver_share": [
+       0.2988505747126437,
+       0.20689655172413793,
+       0.26436781609195403,
+       0.22988505747126436
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 634.02,
+      "systematic_us": 161.64700000000002,
+      "per_layer_variation_us": 472.37299999999993,
+      "engine_mean_lateness_us": [
+       -1.4833750000000008,
+       1.8368977272727263,
+       0.3728522727272715,
+       -0.7263750000000013
+      ],
+      "last_arriver_share": [
+       0.11363636363636363,
+       0.3977272727272727,
+       0.32954545454545453,
+       0.1590909090909091
+      ]
+     }
+    }
+   ],
+   "critical_rank_sums_us": {
+    "duration_moe_dispatch_all_gatherv_fp8": 15309.194250000002,
+    "transport_moe_dispatch_all_gatherv_fp8": 14392.840750000014,
+    "wait_dispatch_layer0": 611.53325,
+    "duration_combine": 14197.355750000002,
+    "transport_combine": 13088.824000000004,
+    "wait_combine": 1108.53175,
+    "wait_dispatch": 334.74075,
+    "duration_moe_dispatch_all_gatherv_bf16": 452.31949999999995,
+    "transport_moe_dispatch_all_gatherv_bf16": 422.399
+   }
+  },
+  {
+   "decode_requests": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "rails": [
+    {
+     "rail": 0,
+     "clock_offsets_us": [
+      0.0,
+      788.75,
+      647.25,
+      108.75
+     ],
+     "end_spread_p50_us": 10.625,
+     "end_spread_p99_us": 25.5,
+     "start_skew_us": 325.5,
+     "prefix_length_us": [
+      2032.25,
+      465.25,
+      1674.0,
+      579.75
+     ],
+     "wait_minus_gap_explained_mean_us": 1.3079871428571428,
+     "wait_minus_gap_explained_abs_p50_us": 4.736999999999995,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14199.496000000006,
+      "duration_moe_dispatch_all_gatherv_fp8": 15248.362000000005,
+      "mean_wait_dispatch_layer0": 689.279,
+      "transport_combine": 12785.970999999996,
+      "duration_combine": 13432.27475,
+      "mean_wait_combine": 646.3037500000002,
+      "mean_wait_dispatch": 387.1564999999999,
+      "transport_moe_dispatch_all_gatherv_bf16": 364.67,
+      "duration_moe_dispatch_all_gatherv_bf16": 392.2395
+     },
+     "dispatch_split": {
+      "mean_wait_us": 387.1564999999999,
+      "systematic_us": 74.98050000000009,
+      "per_layer_variation_us": 312.1759999999998,
+      "engine_mean_lateness_us": [
+       -0.8393390804597731,
+       -0.16544252873563484,
+       0.8618448275862056,
+       0.14293678160919318
+      ],
+      "last_arriver_share": [
+       0.1724137931034483,
+       0.19540229885057472,
+       0.367816091954023,
+       0.26436781609195403
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 646.3037500000002,
+      "systematic_us": 285.04575000000006,
+      "per_layer_variation_us": 361.2580000000001,
+      "engine_mean_lateness_us": [
+       3.2391562500000006,
+       1.275985795454545,
+       -3.953105113636364,
+       -0.5620369318181815
+      ],
+      "last_arriver_share": [
+       0.4431818181818182,
+       0.3068181818181818,
+       0.09090909090909091,
+       0.1590909090909091
+      ]
+     }
+    },
+    {
+     "rail": 1,
+     "clock_offsets_us": [
+      0.0,
+      788.5,
+      647.125,
+      108.125
+     ],
+     "end_spread_p50_us": 10.125,
+     "end_spread_p99_us": 25.25,
+     "start_skew_us": 360.25,
+     "prefix_length_us": [
+      1866.5,
+      917.75,
+      1897.0,
+      492.25
+     ],
+     "wait_minus_gap_explained_mean_us": 1.9262114285714291,
+     "wait_minus_gap_explained_abs_p50_us": 4.603999999999999,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14315.990000000005,
+      "duration_moe_dispatch_all_gatherv_fp8": 15369.275999999994,
+      "mean_wait_dispatch_layer0": 678.73375,
+      "transport_combine": 12989.997999999998,
+      "duration_combine": 13632.279750000005,
+      "mean_wait_combine": 642.2817500000003,
+      "mean_wait_dispatch": 400.74275,
+      "transport_moe_dispatch_all_gatherv_bf16": 383.105,
+      "duration_moe_dispatch_all_gatherv_bf16": 409.29549999999995
+     },
+     "dispatch_split": {
+      "mean_wait_us": 400.74275,
+      "systematic_us": 64.00774999999997,
+      "per_layer_variation_us": 336.735,
+      "engine_mean_lateness_us": [
+       -0.8264511494252877,
+       0.2347212643678151,
+       0.7357212643678148,
+       -0.14399137931034608
+      ],
+      "last_arriver_share": [
+       0.20689655172413793,
+       0.21839080459770116,
+       0.3563218390804598,
+       0.21839080459770116
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 642.2817500000003,
+      "systematic_us": 174.58974999999992,
+      "per_layer_variation_us": 467.6920000000004,
+      "engine_mean_lateness_us": [
+       1.9839744318181787,
+       1.0246221590909064,
+       -3.0187755681818205,
+       0.01017897727272525
+      ],
+      "last_arriver_share": [
+       0.2840909090909091,
+       0.3977272727272727,
+       0.06818181818181818,
+       0.25
+      ]
+     }
+    },
+    {
+     "rail": 2,
+     "clock_offsets_us": [
+      0.0,
+      787.25,
+      647.75,
+      109.625
+     ],
+     "end_spread_p50_us": 9.625,
+     "end_spread_p99_us": 25.5,
+     "start_skew_us": 139.25,
+     "prefix_length_us": [
+      1831.75,
+      449.25,
+      1512.5,
+      519.5
+     ],
+     "wait_minus_gap_explained_mean_us": 1.0776571428571422,
+     "wait_minus_gap_explained_abs_p50_us": 4.384500000000003,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14249.723999999998,
+      "duration_moe_dispatch_all_gatherv_fp8": 15279.320999999994,
+      "mean_wait_dispatch_layer0": 687.39725,
+      "transport_combine": 12605.33,
+      "duration_combine": 13243.886,
+      "mean_wait_combine": 638.5560000000003,
+      "mean_wait_dispatch": 370.7839999999999,
+      "transport_moe_dispatch_all_gatherv_bf16": 364.991,
+      "duration_moe_dispatch_all_gatherv_bf16": 393.57525
+     },
+     "dispatch_split": {
+      "mean_wait_us": 370.7839999999999,
+      "systematic_us": 86.20399999999995,
+      "per_layer_variation_us": 284.5799999999999,
+      "engine_mean_lateness_us": [
+       -0.8139080459770114,
+       0.11639080459770022,
+       0.9908505747126422,
+       -0.2933333333333346
+      ],
+      "last_arriver_share": [
+       0.22988505747126436,
+       0.20689655172413793,
+       0.3103448275862069,
+       0.25287356321839083
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 638.5560000000003,
+      "systematic_us": 207.13199999999995,
+      "per_layer_variation_us": 431.4240000000003,
+      "engine_mean_lateness_us": [
+       1.929295454545455,
+       -1.1542499999999996,
+       -3.128818181818182,
+       2.3537727272727267
+      ],
+      "last_arriver_share": [
+       0.29545454545454547,
+       0.19318181818181818,
+       0.13636363636363635,
+       0.375
+      ]
+     }
+    },
+    {
+     "rail": 3,
+     "clock_offsets_us": [
+      0.0,
+      791.25,
+      650.0,
+      110.5
+     ],
+     "end_spread_p50_us": 9.25,
+     "end_spread_p99_us": 122.0,
+     "start_skew_us": 1709.75,
+     "prefix_length_us": [
+      449.25,
+      924.25,
+      1765.0,
+      451.0
+     ],
+     "wait_minus_gap_explained_mean_us": 3.6268942857142865,
+     "wait_minus_gap_explained_abs_p50_us": 4.216500000000011,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 15916.360999999994,
+      "duration_moe_dispatch_all_gatherv_fp8": 16980.328749999993,
+      "mean_wait_dispatch_layer0": 622.1179999999999,
+      "transport_combine": 12907.594000000005,
+      "duration_combine": 13714.820999999996,
+      "mean_wait_combine": 807.2270000000001,
+      "mean_wait_dispatch": 471.6669999999999,
+      "transport_moe_dispatch_all_gatherv_bf16": 373.918,
+      "duration_moe_dispatch_all_gatherv_bf16": 403.73525
+     },
+     "dispatch_split": {
+      "mean_wait_us": 471.6669999999999,
+      "systematic_us": 102.58399999999999,
+      "per_layer_variation_us": 369.0829999999999,
+      "engine_mean_lateness_us": [
+       -1.8950114942528722,
+       1.0746206896551715,
+       1.1791264367816086,
+       -0.3587356321839093
+      ],
+      "last_arriver_share": [
+       0.20689655172413793,
+       0.21839080459770116,
+       0.27586206896551724,
+       0.2988505747126437
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 807.2270000000001,
+      "systematic_us": 318.07800000000003,
+      "per_layer_variation_us": 489.14900000000006,
+      "engine_mean_lateness_us": [
+       0.6778749999999996,
+       -2.9112954545454555,
+       -1.3811022727272741,
+       3.6145227272727265
+      ],
+      "last_arriver_share": [
+       0.20454545454545456,
+       0.19318181818181818,
+       0.20454545454545456,
+       0.3977272727272727
+      ]
+     }
+    },
+    {
+     "rail": 4,
+     "clock_offsets_us": [
+      0.0,
+      791.0,
+      653.5,
+      111.0
+     ],
+     "end_spread_p50_us": 10.625,
+     "end_spread_p99_us": 25.5,
+     "start_skew_us": 1731.75,
+     "prefix_length_us": [
+      2239.75,
+      1071.0,
+      450.75,
+      1109.75
+     ],
+     "wait_minus_gap_explained_mean_us": 0.902021428571429,
+     "wait_minus_gap_explained_abs_p50_us": 5.724500000000006,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 13854.747999999996,
+      "duration_moe_dispatch_all_gatherv_fp8": 14864.730749999999,
+      "mean_wait_dispatch_layer0": 686.479,
+      "transport_combine": 11708.480999999994,
+      "duration_combine": 12440.066,
+      "mean_wait_combine": 731.5850000000002,
+      "mean_wait_dispatch": 352.45625,
+      "transport_moe_dispatch_all_gatherv_bf16": 355.263,
+      "duration_moe_dispatch_all_gatherv_bf16": 384.2155
+     },
+     "dispatch_split": {
+      "mean_wait_us": 352.45625,
+      "systematic_us": 81.54125,
+      "per_layer_variation_us": 270.915,
+      "engine_mean_lateness_us": [
+       -0.8353304597701156,
+       -0.5782614942528721,
+       0.4763362068965514,
+       0.9372557471264369
+      ],
+      "last_arriver_share": [
+       0.13793103448275862,
+       0.10344827586206896,
+       0.3563218390804598,
+       0.40229885057471265
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 731.5850000000002,
+      "systematic_us": 298.2389999999999,
+      "per_layer_variation_us": 433.34600000000023,
+      "engine_mean_lateness_us": [
+       -3.612636363636365,
+       2.670977272727274,
+       3.3890795454545444,
+       -2.4474204545454543
+      ],
+      "last_arriver_share": [
+       0.13636363636363635,
+       0.3409090909090909,
+       0.4318181818181818,
+       0.09090909090909091
+      ]
+     }
+    },
+    {
+     "rail": 5,
+     "clock_offsets_us": [
+      0.0,
+      790.25,
+      650.5,
+      111.125
+     ],
+     "end_spread_p50_us": 9.25,
+     "end_spread_p99_us": 22.0,
+     "start_skew_us": 779.5,
+     "prefix_length_us": [
+      2498.5,
+      935.25,
+      1486.25,
+      714.0
+     ],
+     "wait_minus_gap_explained_mean_us": 0.7445199999999995,
+     "wait_minus_gap_explained_abs_p50_us": 4.235500000000002,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14149.648999999994,
+      "duration_moe_dispatch_all_gatherv_fp8": 15188.863750000002,
+      "mean_wait_dispatch_layer0": 684.735,
+      "transport_combine": 12407.016,
+      "duration_combine": 12916.8175,
+      "mean_wait_combine": 509.8015,
+      "mean_wait_dispatch": 388.55199999999985,
+      "transport_moe_dispatch_all_gatherv_bf16": 371.072,
+      "duration_moe_dispatch_all_gatherv_bf16": 405.14425000000006
+     },
+     "dispatch_split": {
+      "mean_wait_us": 388.55199999999985,
+      "systematic_us": 65.96800000000009,
+      "per_layer_variation_us": 322.5839999999998,
+      "engine_mean_lateness_us": [
+       -0.7604482758620705,
+       -0.5217816091954041,
+       0.7582528735632181,
+       0.5239770114942516
+      ],
+      "last_arriver_share": [
+       0.20689655172413793,
+       0.13793103448275862,
+       0.41379310344827586,
+       0.2413793103448276
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 509.8015,
+      "systematic_us": 131.54449999999997,
+      "per_layer_variation_us": 378.257,
+      "engine_mean_lateness_us": [
+       -2.2770965909090903,
+       1.1738920454545443,
+       1.4948238636363635,
+       -0.39161931818181694
+      ],
+      "last_arriver_share": [
+       0.13636363636363635,
+       0.3068181818181818,
+       0.3181818181818182,
+       0.23863636363636365
+      ]
+     }
+    },
+    {
+     "rail": 6,
+     "clock_offsets_us": [
+      0.0,
+      790.0,
+      650.0,
+      111.5
+     ],
+     "end_spread_p50_us": 10.25,
+     "end_spread_p99_us": 27.0,
+     "start_skew_us": 416.5,
+     "prefix_length_us": [
+      2169.5,
+      1166.0,
+      1756.75,
+      987.5
+     ],
+     "wait_minus_gap_explained_mean_us": 1.0292714285714288,
+     "wait_minus_gap_explained_abs_p50_us": 4.693999999999988,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14116.283000000003,
+      "duration_moe_dispatch_all_gatherv_fp8": 15146.977,
+      "mean_wait_dispatch_layer0": 682.4327499999999,
+      "transport_combine": 11933.151999999996,
+      "duration_combine": 12586.396499999995,
+      "mean_wait_combine": 653.2444999999999,
+      "mean_wait_dispatch": 379.5654999999999,
+      "transport_moe_dispatch_all_gatherv_bf16": 362.145,
+      "duration_moe_dispatch_all_gatherv_bf16": 393.44925
+     },
+     "dispatch_split": {
+      "mean_wait_us": 379.5654999999999,
+      "systematic_us": 59.36549999999999,
+      "per_layer_variation_us": 320.1999999999999,
+      "engine_mean_lateness_us": [
+       -0.8731091954022981,
+       0.6823620689655179,
+       0.2155689655172421,
+       -0.024821839080458725
+      ],
+      "last_arriver_share": [
+       0.1839080459770115,
+       0.26436781609195403,
+       0.3333333333333333,
+       0.21839080459770116
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 653.2444999999999,
+      "systematic_us": 180.6365000000001,
+      "per_layer_variation_us": 472.60799999999983,
+      "engine_mean_lateness_us": [
+       -2.455926136363635,
+       -1.1655511363636362,
+       2.052687500000002,
+       1.5687897727272726
+      ],
+      "last_arriver_share": [
+       0.09090909090909091,
+       0.25,
+       0.3522727272727273,
+       0.3068181818181818
+      ]
+     }
+    },
+    {
+     "rail": 7,
+     "clock_offsets_us": [
+      0.0,
+      789.75,
+      650.5,
+      111.375
+     ],
+     "end_spread_p50_us": 10.25,
+     "end_spread_p99_us": 27.75,
+     "start_skew_us": 789.5,
+     "prefix_length_us": [
+      2080.5,
+      1119.0,
+      1338.0,
+      676.25
+     ],
+     "wait_minus_gap_explained_mean_us": 0.8168714285714287,
+     "wait_minus_gap_explained_abs_p50_us": 4.479500000000002,
+     "sums_us": {
+      "transport_moe_dispatch_all_gatherv_fp8": 14202.638000000003,
+      "duration_moe_dispatch_all_gatherv_fp8": 15240.821,
+      "mean_wait_dispatch_layer0": 686.009,
+      "transport_combine": 12185.997000000001,
+      "duration_combine": 12802.552000000001,
+      "mean_wait_combine": 616.5549999999997,
+      "mean_wait_dispatch": 382.71000000000015,
+      "transport_moe_dispatch_all_gatherv_bf16": 369.729,
+      "duration_moe_dispatch_all_gatherv_bf16": 400.26499999999993
+     },
+     "dispatch_split": {
+      "mean_wait_us": 382.71000000000015,
+      "systematic_us": 59.67900000000004,
+      "per_layer_variation_us": 323.0310000000001,
+      "engine_mean_lateness_us": [
+       -0.993896551724138,
+       -0.29527586206896805,
+       0.6859655172413787,
+       0.603206896551723
+      ],
+      "last_arriver_share": [
+       0.1724137931034483,
+       0.13793103448275862,
+       0.41379310344827586,
+       0.27586206896551724
+      ]
+     },
+     "combine_split": {
+      "mean_wait_us": 616.5549999999997,
+      "systematic_us": 68.97799999999994,
+      "per_layer_variation_us": 547.5769999999998,
+      "engine_mean_lateness_us": [
+       -1.9194318181818169,
+       0.7122954545454547,
+       0.783840909090909,
+       0.4232954545454552
+      ],
+      "last_arriver_share": [
+       0.10227272727272728,
+       0.3181818181818182,
+       0.26136363636363635,
+       0.3181818181818182
+      ]
+     }
+    }
+   ],
+   "critical_rank_sums_us": {
+    "duration_moe_dispatch_all_gatherv_fp8": 17028.734000000008,
+    "transport_moe_dispatch_all_gatherv_fp8": 15961.674250000004,
+    "wait_dispatch_layer0": 622.1179999999999,
+    "duration_combine": 14300.0965,
+    "transport_combine": 13158.486250000007,
+    "wait_combine": 1141.61025,
+    "wait_dispatch": 474.28674999999987,
+    "duration_moe_dispatch_all_gatherv_bf16": 403.74375,
+    "transport_moe_dispatch_all_gatherv_bf16": 374.39875
+   }
+  }
+ ]
+}

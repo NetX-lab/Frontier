@@ -1,0 +1,14 @@
+steps 23
+dispatch median per-rail transport sum (ms) [14.95, 15.23, 15.2, 15.12, 15.02, 15.05, 15.05, 14.95]
+dispatch sum over layers of (max - mean) rail transport (ms): median 2.194 mean 3.14
+dispatch arrival position 0 aligned end - mean end (us): mean -2.74 median -2.97 | duration - min (us): mean 32.0
+dispatch arrival position 1 aligned end - mean end (us): mean -1.77 median -1.96 | duration - min (us): mean 22.42
+dispatch arrival position 2 aligned end - mean end (us): mean 0.19 median 0.22 | duration - min (us): mean 12.41
+dispatch arrival position 3 aligned end - mean end (us): mean 4.32 median 4.38 | duration - min (us): mean 1.5
+combine median per-rail transport sum (ms) [11.33, 11.36, 11.82, 11.49, 11.66, 11.69, 12.32, 11.86]
+combine sum over layers of (max - mean) rail transport (ms): median 1.97 mean 2.397
+combine arrival position 0 aligned end - mean end (us): mean 1.2 median 1.09 | duration - min (us): mean 45.99
+combine arrival position 1 aligned end - mean end (us): mean 0.69 median 0.62 | duration - min (us): mean 28.0
+combine arrival position 2 aligned end - mean end (us): mean -0.89 median -0.57 | duration - min (us): mean 14.85
+combine arrival position 3 aligned end - mean end (us): mean -1.0 median -0.57 | duration - min (us): mean 2.03
+rc=0

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-02 | D31.13 follow-up: YC closes P1 with the current prices; CPU-only decomposition of the native DP4 DP-collective wait (step start small; per-layer slowest rail, expert-phase imbalance already in Frontier's routed maximum, dispatch-side waits; Frontier non-MoE device time 2.4–2.7 ms low). |
 | 2026-11-02 | D31.13 P1: DP4/DP2 GPU runs succeeded; admission NOT ADMITTED (A1, A2, A4, A5 fail); no candidate, G/E reruns not run; `math.fsum` fix for the cross-Python gap total. |
 | 2026-11-02 | D31.13 P1: DP4/DP2 GPU stages built in a clean worktree at `6a4bcaee`; 24 CPU stage checks pass; A4 runtime reference written. |
 | 2026-11-02 | D31.13 P1: `prepare.py` passes `decode_sequence` through to staged jobs; 433 tests pass. |
@@ -4810,4 +4811,50 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
 - **diagnostic (not admitted, not used):** event-free profiled prices at DP4 b16: FP8 183.0 (base 172.9, native 219.9), BF16 134.6 (141.9), combine 161.4 (143.2, native 178.0) µs. DP sum per step at DP4 b16: base 27.7, P1 30.2, native ≈ 34.8 ms, so P1 explains about 2.4 of the 7.1 ms gap. DP2 profiled sums are 1.8–2.6 ms per step below base at every width; using them would lower E's TPOT further. Closure: plain whole-sequence time minus the profiled DP sum is 0.7–3.4 ms (TP all-reduces + logits).
 - **decision (predeclared rule):** no candidate table, no price change; G/E CPU reruns not run. `ge09/run_ge09.sh` and `ge09/run_candidate.py` are kept for a future admitted candidate (path substitution checked: DP4 substituted, DP2 rejected, frozen source clean).
 - Report: `test_report_2026-11-02_p1_decode_sequence_admission.md`. Evidence: `evidence/d31_13_p1_decode_sequence/run_20261102a/` (`admission02.json`, `unheld_diagnostic.json`, `price_table.json`, receipts, per-run totals, summaries and checks); scripts `unheld_replay_diagnostic.py`, `price_table.py`. Raw logs `/data/ycfeng/tmp/d31_13_p1_20261102/`.
-- **pending:** YC decision on the next step for the TPOT gap (close P1 / revised P1 design and a new GPU run / CPU-only what-if run with the non-admitted values).
+- **decision (YC, 2026-11-02):** close P1 with the current prices; analyze the native DP4 wait on CPU only (step-start skew vs per-layer variation); no GPU run and no modeling until reported.
+
+### D31.13 follow-up: native DP4 DP-collective wait decomposition (CPU only)
+
+- **completed / method.** `evidence/d31_13_dp4_wait_decomposition/dp_wait_decomposition.py` splits the critical-rank DP time into these parts:
+  - mean-rail transport (min-peer duration);
+  - critical-rail excess;
+  - waits: layer-0 dispatch, dispatch layers 1–87, and combine.
+
+  The first gap-based systematic/variation split did not close (dispatch 0.98 vs 0.48 ms), because dispatch ends depend on arrival order (−3.3 to +4.7 µs). It was replaced by a clock-free lateness split (mean peer duration − own duration), which closes exactly. Added scripts:
+  - `lateness_structure.py`: engine share, step-to-step persistence.
+  - `rail_and_end_probe.py`: per-rail sums, end deviation by arrival order.
+  - `expert_phase_kernels.py`: late-peer busy/idle and kernels; per-step max over 32 ranks.
+
+  All runs exit 0; outputs are in `evidence/d31_13_dp4_wait_decomposition/outputs/`.
+- **result (means, P1 b16 / native t036 / t048, ms per step):**
+
+  | Part | P1 b16 | t036 | t048 |
+  | --- | --- | --- | --- |
+  | Total | 30.42 | 34.79 | 37.07 |
+  | Transport | 26.99 | 27.35 | 27.47 |
+  | Critical-rail excess | 1.36 | 3.08 | 4.50 |
+  | Layer-0 wait | 0.58 | 1.25 (median 0.50) | 0.72 (median 0.41) |
+  | Dispatch wait, layers 1–87 | 0.38 | 0.62 | 1.16 |
+  | Combine wait | 1.10 | 2.49 | 3.23 |
+
+  Frontier's DP price is 27.73.
+- **Step-start host skew is small.** The first collective starts 7–10 ms apart, but the dense prefix absorbs it; the residual is in the layer-0 wait.
+- **Per-layer parts:**
+  - The slowest of the 8 rails changes by layer; per-rail sums are equal.
+  - **Combine (expert phase):** one rank per rail is about 17 µs late in every layer of a step. 17.0 of the 17.3 µs is kernel time in the FP8 DeepGEMM grouped GEMMs (about 12 µs) and the EP gather/scatter (about 3.5 µs). The rank is not engine-wide (engine share 0.07–0.19) and changes between steps (repeat 0.33–0.36 vs 0.25 random). Inference: routed-token load imbalance.
+  - **Dispatch (attention phase):** the lateness is engine-wide (share 0.95) and does not follow request count.
+- **Reconciliation with Frontier (t036 / t048, native − Frontier):**
+  - Frontier's routed term, the per-layer max over EP lanes (11.40 ms), matches the native sum of per-layer maxima over 32 ranks (11.64 / 11.59 ms). The expert phase + combine block agrees within +0.09 / +1.03 ms.
+  - The dispatch block is +4.01 / +5.16 ms.
+  - Other device time is +2.68 / +2.38 ms; the native critical path includes 2.9 ms of idle between kernels.
+  - A combine-wait term would double count Frontier's routed maximum.
+- **Not tested:**
+  - KV-pull interference for the slow steps: `server.log` has only 10-second KV aggregates.
+  - Routing data: absent from the traces.
+  - Whether the G run prices Step-5 kernel gaps: Step-5 compute profiles are not under `data/profiling/`.
+- Report: `test_report_2026-11-02_dp4_dp_wait_decomposition.md`.
+- **pending:** YC decision. Options:
+  1. CPU-only check of the 2.4–2.7 ms non-MoE device gap (recommended first).
+  2. Modeling a dispatch-side synchronization term (4.0–5.2 ms).
+  3. A GPU test of KV-pull interference.
+  4. Accept the gap as a known limitation.

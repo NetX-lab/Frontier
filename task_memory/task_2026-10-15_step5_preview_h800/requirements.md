@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-02 | D31.13 follow-up: YC closes P1 with the current prices and approves a CPU-only decomposition of the native DP4 cross-rank wait (no GPU run, no modeling). |
 | 2026-11-02 | D31.13: YC approves P1 (decode-shaped DP collective measurement, profiling source change, 32 + 16 H200) and asks for a TTFT interference measurement design in parallel (investigate and measure only, no modeling). |
 | 2026-11-02 | D31.12 follow-up: YC confirms C3 (estimate under 1.5% of TPOT) and the ge08 profile correction; continue. |
 | 2026-11-02 | D31.12: estimate the routing effect on TPOT before any source change; start balanced clean G/E on the frozen source now. |
@@ -1550,3 +1551,8 @@ Decisions:
 - If P1 admits, the follow-up G/E CPU reruns are part of P1 verification; a candidate that fails admission is reported, not used.
 - In parallel, write a measurement design for the G TTFT interference (a native PREFILL slows while the previous request's KV transfer and first decode step are still running). Scope: investigate and measure the effect only; no Frontier contention model. GPU execution of that design needs a separate approval with the design in hand.
 
+Follow-up, 2026-11-02: I reported P1 as NOT ADMITTED (A1, A2, A4, A5 fail; event-free values explain about 2.4 of the 7.1 ms per-step DP gap at DP4 b16), answered why the profiling was run, and recommended (1) closing P1 with the current prices and (2) a CPU-only analysis of the existing native traces to find where the remaining DP waiting comes from: host step-start skew or per-layer compute variation. [Original Request] YC asked: "我们为什么要做这些 profiling 测试和对比？意图是什么？是否值得？该部分引入了不可忽略误差吗？", then: "采纳你的推荐，继续".
+
+- P1 is closed; the measured collective prices stay unchanged.
+- Decompose the native DP4 decode collective wait on CPU from the existing Item 5 traces: per call, transport versus waiting for DP peers, and the waiting split into step-start skew, attention-phase variation and expert-phase variation. Apply the same split to the P1 DP4 profiled replays.
+- No new GPU run and no Frontier modeling until this decomposition is reported.
