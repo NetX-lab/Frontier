@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-02 | D31.13: YC approves P1 (decode-shaped DP collective measurement, profiling source change, 32 + 16 H200) and asks for a TTFT interference measurement design in parallel (investigate and measure only, no modeling). |
 | 2026-11-02 | D31.12 follow-up: YC confirms C3 (estimate under 1.5% of TPOT) and the ge08 profile correction; continue. |
 | 2026-11-02 | D31.12: estimate the routing effect on TPOT before any source change; start balanced clean G/E on the frozen source now. |
 | 2026-11-01 | D31.11 position run: YC adopts option A (frozen-source 48 h interrupt-safe observer, both cases, host terminal) plus option B step 1 (one profiling run). |
@@ -1538,3 +1539,14 @@ Follow-up, 2026-11-02: I reported the estimate (switch effect +0.85% G and −0.
 - C3 is confirmed: Frontier E2E keeps `balanced`; position coverage, routing review, the PIECEWISE check fix and position speed-ups are parked.
 - The balanced clean G/E is ge08 with the `w01_q2` profile; this replaces the "D31.11 qualified MoE inputs" wording above.
 - After ge08, propose the next TPOT-gap diagnosis with evidence before any source work.
+
+## D31.13 P1 decode-shaped DP collective measurement; TTFT interference measurement design — 2026-11-02
+
+[Original Request] After the ge08 report (E PASS 14/14, G FAIL 2/14) with options P1 for the G TPOT gap and "known limitation or measurement design first" for the G TTFT gap: "批准p1，并并行设计ttft的测量设计（只探究和测量干扰现象，暂不建模）".
+
+Decisions:
+
+- P1 is approved: add a decode-shaped DP collective measurement mode to `frontier/profiling/collectives/vllm_collective_benchmark.py` and run it on DP4 (32 H200) and DP2 (16 H200), 48 H200 in total, within the 64-GPU cap. Results enter Frontier only through the existing measured-collective `summary.csv` format; no Simulator core change (D31.10). Admission stays CV <= 5% (D31.5).
+- If P1 admits, the follow-up G/E CPU reruns are part of P1 verification; a candidate that fails admission is reported, not used.
+- In parallel, write a measurement design for the G TTFT interference (a native PREFILL slows while the previous request's KV transfer and first decode step are still running). Scope: investigate and measure the effect only; no Frontier contention model. GPU execution of that design needs a separate approval with the design in hand.
+

@@ -6,6 +6,7 @@
 | --- | --- |
 | 2026-11-02 | Record the CPU-only routing effect estimate, the ge07 profile failure and the ge08 launch. |
 | 2026-11-02 | Record ge08 E (PASS) and G (FAIL, 2/14), the TPOT gap budget, and the native G PREFILL slowdown that overlaps the previous request's KV transfer. |
+| 2026-11-02 | Correction: the KV-pull interference inference in the G TTFT section is withdrawn; host-probe measurement shows a PREFILL device backlog (`test_report_2026-11-02_ttft_prefill_wait.md`). |
 
 ## Purpose
 
@@ -284,6 +285,10 @@ Reading:
   (1,036.1 vs 1,028.7 ms) and its PREFILL compute is within −3.4%. The G TTFT error comes from
   the 90% of requests whose PREFILL overlaps the previous request's post-prefill phase, which
   Frontier models as independent.
+- **Correction (2026-11-02, D31.13):** the inference below is withdrawn. Host-probe stamps show the
+  prefill's device time is constant (570 ms) whatever the overlap; the slowdown is the PREFILL
+  engine's wait for its own GPU to finish the DP wave's 15 dummy forwards (mean 186 ms at G,
+  1 ms at E). See `test_report_2026-11-02_ttft_prefill_wait.md`.
 - Inference, not measured: the slowdown is interference between the previous request's KV pull
   (NIXL/UCX reads from the PREFILL GPUs) and the next PREFILL forward, for example over the NICs
   that carry the PREFILL EP32 all-to-all across 4 nodes. No native PREFILL device timeline exists

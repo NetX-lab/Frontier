@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-02 | D31.13: P1 plan (decode-sequence DP collective measurement, admission A1–A7, candidate table, G/E CPU reruns); TTFT measured on existing data (PREFILL device backlog, not KV interference), which corrects the D31.12 entry below. |
 | 2026-11-02 | D31.12: ge08 E PASS 14/14, G FAIL 2/14; G TTFT gap traced to native PREFILL slowdown during the previous request's KV transfer. |
 | 2026-11-02 | D31.12: the routing switch changes DECODE TPOT by under 1.5%, so Frontier E2E keeps `balanced` (C3); position coverage work is parked; ge08 balanced clean G/E is the next gate. |
 | 2026-11-01 | Both once-only current-cache recoveries are running; entry/provenance checks pass and startup records show 80 real seed hits per case, zero refits. |
@@ -1373,3 +1374,24 @@ Next: exact five-file commit and Git=current=frozen check -> distinct corrected 
 Ticket08 source preparation is documented in [the source record](native_pd_source_preparation_20261019.md); four acquisition units remain pending. They may proceed with existing owners during06, but native08 still requires complete06. No new architecture or metric decision is implied.
 
 FIFO source commit: `94d154e1f787685032db0242fbc4b99d937bbf14`. `native_physical_20261019_01/fifo_export_01/post_commit03.json` verifies exact five changed paths, parentb5b2005 and Git=current=frozen. Tracked worktree is clean; unrelated `.pi/` remains; no push or ignored-record staging. Source identity grants no new native criterion. Continue the distinct corrected H800-first witness with unchanged budgets.
+
+
+## D31.13 P1 decode-sequence DP collective measurement and TTFT measurement — 2026-11-02
+
+Scope (YC, D31.13): P1 profiling-side measurement in `frontier/profiling/collectives/` on DP4 (32 H200) + DP2 (16 H200); results enter Frontier only through the measured `summary.csv` format; no Simulator core change (D31.10); CV ≤ 5% (D31.5). TTFT: investigate and measure only, no modeling.
+
+TTFT status: measured from existing native host-probe runs, CPU only (`test_report_2026-11-02_ttft_prefill_wait.md`). The G slowdown is the PREFILL device backlog of DP-wave dummy forwards, not KV-transfer interference; the D31.12 inference is withdrawn. An optional 64-GPU confirmation needs YC approval and would run after P1.
+
+P1 steps and dependencies (design: `design_2026-11-02_p1_decode_sequence_collective.md`, second version after Codex review `3fe2c025`):
+
+1. Implementation (codex-implement): sequence mode in `frontier/profiling/collectives/`; post-run admission analyzer and candidate builder in `tests/integration/step5_pd/`; unit tests in `tests/unit/`.
+2. CPU checks: new and existing unit tests; `--list-cases` stage check (7 widths × 2 geometries, 8 sensitivity cases, counts 273/85/3/88/1, ten control calls); review; commit.
+3. Native counterpart: P1-rule values on the Item 5 DP4 traces (CPU), in parallel with 2.
+4. Stages from a clean checkout -> source check -> StepMind dry run -> one submission of DP4 + DP2 (48 H200) through ds4-exec.
+5. Admission A1–A7 (CPU) -> if admitted: candidate tables -> `MeasuredCCBackend` load checks -> G/E CPU reruns on `604385e0` with `--measured_cc_backend_config_summary_csv_path` (G and E in parallel) -> 14-metric comparison.
+6. If not admitted: report the failing gate and the measured values; no price change.
+
+`1 -> 2 -> 4 -> 5 -> {G rerun, E rerun}`; `3` runs in parallel with `1`/`2`.
+
+Acceptance: A1–A7 decide price admission; the G/E reruns report all 14 metrics against native with the 10% gate, plus the fixed-width component delta `85 × ΔFP8 + 3 × ΔBF16 + 88 × Δcombine` next to the observed TPOT change.
+
