@@ -88,6 +88,11 @@ The call graph reaches the other ten entries: `groundtruth-run-check`,
 - Fix `simulation_logic` errors first. Re-collecting or tuning measurement
   tables runs only when the user approves it for the task, and a Frontier
   change never models a ground-truth defect.
+- Model only what follows from the configuration and the payload. A
+  collective with the same payload costs the same on every rank. Rank-specific
+  gaps, hardware or cluster instability, and gaps that only root-cause analysis
+  of one deployment reveals stay recorded residuals (`references/contract.md`,
+  "Uniform collective cost").
 - One correction is one ticket and one scoped commit, followed by the
   regression set and fresh evidence (`references/repair-approval.md`).
 - Published tables, readings, and run directories are never edited; a new

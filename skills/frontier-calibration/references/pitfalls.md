@@ -64,6 +64,12 @@ engine binding verifies the same behavior.
   more rows.
 - Exclude the engine's first step from idle-gap rows; it is startup, not idle.
 - Price from a median only when the samples behind it are dense and unimodal.
+- Price a collective from the participant that entered last, not from the
+  critical path (first entry to last exit). A critical-path median adds the
+  measured ranks' entry skew and slowest-of-N tail to every simulated call. In
+  a measurement with uneven per-rank payloads, groups that carry fewer rows
+  finish early and pull an equal-payload pool down, so leave them out
+  (`contract.md`, Uniform collective cost).
 - Re-measure every hardware-dependent quantity on a new device generation:
   operator tables, `kernel_gap.csv`, collective and KV fits, KV block counts,
   and load levels. A table relabeled with another device name is not a

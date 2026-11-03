@@ -67,6 +67,35 @@ fault or a reason to exclude behavior. If evidence or value remains unclear,
 record an unresolved limitation and the next evidence needed; neither a
 speculative patch nor a narrower accuracy claim fixes the missing model.
 
+### Uniform collective cost
+
+By default, a collective with the same payload, group, and execution mode
+costs the same on every participating rank, in every step and every repeat.
+Frontier prices it from that payload. It never gives one rank, rail, node,
+engine, or layer its own collective time. Participants differ only through
+their own work: a participant that schedules more tokens, holds a more loaded
+expert, or runs a longer host step reaches the collective later. The others
+then wait for it in the simulated schedule.
+
+Gaps that come from the hardware or the cluster rather than from the payload
+stay out of the model. Examples are entry skew between ranks with equal work,
+the slowest of N equal ranks, a rank or node that is consistently slower, exit
+skew, and rare stalls. Such a pattern belongs to one cluster and one run
+generation. It gives no basis for extending to another scale, topology, model,
+or cluster. A mechanism that only a fine-grained trace or root-cause analysis
+of one deployment reveals also fails the input rule of "Correct general
+behavior". Record each such gap as a `declared_abstraction` with its measured
+bound: the per-step contribution, its frequency, and the runs that show it.
+Keep it in the error budget.
+
+Collective tables follow the same rule. Price a collective from the duration
+of the participant that entered last. The table then holds the collective's
+own cost, not the entry skew of the measured ranks. Pool only groups that carry
+the call's full per-rank payload. Keep the critical-path time, from first entry
+to last exit, beside it as a diagnostic. A proposal to add a rank-specific or
+variability term needs the user's decision under `repair-approval.md`, with
+evidence that the mechanism recurs across clusters and configurations.
+
 ### Warm steady state
 
 Comparison and calibration target the selected engine's warm steady state.

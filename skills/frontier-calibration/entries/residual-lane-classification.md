@@ -18,7 +18,10 @@ following file names describe the existing vLLM profile:
 Test each lane with its own identity, topology, scope, overlap, and timing
 fields. Remove PP rank copies, EP sub-batches, and duplicate transfer events
 without inventing batches. Separate a collective's wire time from its wait for
-peer ranks; the wait belongs to the peers' work.
+peer ranks; the wait belongs to the peers' work. When ranks carry equal work,
+the wait has no payload cause: entry skew, the slowest of N, and rare stalls
+are `declared_abstraction` items under `../references/contract.md`, Uniform
+collective cost, and never a collective repair.
 
 Assign one evidence-backed primary class: `pp_overhead`,
 `collective_communication`, `kv_or_m2n_transfer`, `mixed`, or `still_unclear`.
