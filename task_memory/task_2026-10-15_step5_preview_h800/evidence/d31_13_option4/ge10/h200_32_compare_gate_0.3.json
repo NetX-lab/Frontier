@@ -1,0 +1,118 @@
+{
+  "gate": 0.3,
+  "rows": [
+    {
+      "metric": "ttft_ms.mean",
+      "frontier": 917.7270373660631,
+      "native": 912.2389631253706,
+      "abs_error": 5.4880742406925265,
+      "rel_error": 0.00601604893293545,
+      "status": "PASS"
+    },
+    {
+      "metric": "ttft_ms.p50",
+      "frontier": 926.2238420331865,
+      "native": 918.3456761141618,
+      "abs_error": 7.8781659190246955,
+      "rel_error": 0.008578649765478223,
+      "status": "PASS"
+    },
+    {
+      "metric": "ttft_ms.p90",
+      "frontier": 949.0371512560642,
+      "native": 949.9693140387535,
+      "abs_error": -0.9321627826892609,
+      "rel_error": -0.0009812556773294192,
+      "status": "PASS"
+    },
+    {
+      "metric": "ttft_ms.p95",
+      "frontier": 954.0973481707908,
+      "native": 957.3821422333518,
+      "abs_error": -3.284794062560991,
+      "rel_error": -0.003431016641796058,
+      "status": "PASS"
+    },
+    {
+      "metric": "tpot_ms.mean",
+      "frontier": 48.23470631301778,
+      "native": 53.30255372590031,
+      "abs_error": -5.067847412882529,
+      "rel_error": -0.09507700961089233,
+      "status": "PASS"
+    },
+    {
+      "metric": "tpot_ms.p50",
+      "frontier": 49.07029928745905,
+      "native": 54.81520103750117,
+      "abs_error": -5.744901750042118,
+      "rel_error": -0.1048049015839933,
+      "status": "PASS"
+    },
+    {
+      "metric": "tpot_ms.p90",
+      "frontier": 50.00872008442531,
+      "native": 55.232691543668984,
+      "abs_error": -5.223971459243671,
+      "rel_error": -0.09458114955548397,
+      "status": "PASS"
+    },
+    {
+      "metric": "tpot_ms.p95",
+      "frontier": 50.027614911827875,
+      "native": 55.26150235497784,
+      "abs_error": -5.233887443149968,
+      "rel_error": -0.09471127674976267,
+      "status": "PASS"
+    },
+    {
+      "metric": "e2e_ms.mean",
+      "frontier": 50261.83159558325,
+      "native": 55440.751424721384,
+      "abs_error": -5178.919829138133,
+      "rel_error": -0.09341359372031922,
+      "status": "PASS"
+    },
+    {
+      "metric": "e2e_ms.p50",
+      "frontier": 51138.25340111338,
+      "native": 56990.02518039197,
+      "abs_error": -5851.771779278584,
+      "rel_error": -0.10268063157992689,
+      "status": "PASS"
+    },
+    {
+      "metric": "e2e_ms.p90",
+      "frontier": 52091.28862501524,
+      "native": 57432.65109695494,
+      "abs_error": -5341.362471939705,
+      "rel_error": -0.09300219247972173,
+      "status": "PASS"
+    },
+    {
+      "metric": "e2e_ms.p95",
+      "frontier": 52103.32519415951,
+      "native": 57455.46641231825,
+      "abs_error": -5352.141218158744,
+      "rel_error": -0.09315286346733517,
+      "status": "PASS"
+    },
+    {
+      "metric": "total_thpt_tokens_s",
+      "frontier": 5325.59606439476,
+      "native": 5219.819137649231,
+      "abs_error": 105.77692674552873,
+      "rel_error": 0.02026448119295678,
+      "status": "PASS"
+    },
+    {
+      "metric": "output_thpt_tokens_s",
+      "frontier": 760.79943777068,
+      "native": 745.6884482356045,
+      "abs_error": 15.110989535075532,
+      "rel_error": 0.02026448119295678,
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS"
+}

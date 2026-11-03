@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 option 4: ge10 G/E completed; TPOT falls about 3 ms per step in both cases; E 12/14 (ge08 14/14), G 2/14 (ge08 2/14) at 0.1, all 14/14 at 0.3; decision on the remaining gap is YC's. |
 | 2026-11-03 | D31.13 option 4: ge09 G/E both failed on a TP eager coverage gap at 1 token; summaries now give one row per group payload so the one-row TP groups of uneven measurements price that point; ge10 launched on a new frozen commit. |
 | 2026-11-03 | D31.13 option 4 implemented: last-entry collective prices, TP all-reduce keyed by graph mode, summaries regenerated; principle review and skill commit; stale temporary trees deleted; ge09 G/E launched. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A 2: option 2 withdrawn under YC's modeling principle; purpose of each DP item; option 4 restated as removing the benchmark's entry skew from collective prices; G/E consequences. |
@@ -5025,7 +5026,9 @@ Approval: YC adopted option 4 and approved deleting stale artifacts (Q&A 3 in `r
   - Static coverage check for ge10: capture sizes 1–256 give graph TP requests up to 2 MiB inside (8192, 4194304); eager requests up to 8192 tokens (67108864 bytes) inside (8192, 67117056); DP curve ranges are those ge08 ran with.
   - Tests: `tests/unit/test_collective_benchmark_helpers.py` and `tests/unit/test_measured_cc_backend.py` updated (one-row-per-payload summary, uneven TP rows as samples, H800 eager TP coverage now starts at 8192). The four related files (`test_collective_benchmark_helpers`, `test_measured_cc_backend`, `test_step5_moe_curves_runtime`, `test_comm_operator_families`) 186 passed; summary and backend consumer files 435 passed, 142 skipped (`torch` missing). `forward_totals.csv` (diagnostic): balanced scenarios unchanged, uneven ones lower by at most 0.51%. The fidelity matrix was not rerun: its 77 cases never select the measured backend.
   - `/data/ycfeng/tmp/d31_13_option4/resummarize_payload/` is kept as the evidence source.
-- in-progress — **G/E reruns (ge10)** on a frozen worktree at the payload-row commit.
+- completed — **G/E reruns (ge10)** on a frozen worktree at the payload-row commit.
   - Commit `e7544abe` on `feat/step5-preview`. Frozen worktree `git worktree add --detach /data/ycfeng/Frontier/.worktrees/step5-d31-13-payload e7544abe` (clean; H200 summary hashes match the test report, section 5).
   - Launched 2026-11-03 11:21 UTC, both in parallel, CPU only, no automatic retry: `nohup bash <worktree>/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_option4/run_ge10.sh <case> <worktree> e7544abe1d099574620a6ad5ed74f76bb524f435`. Records `/data/ycfeng/tmp/d31_ge10/<case>.launch.json`; wrapper PIDs h200_32 1687589, h200_64 1687590; outputs `/data/ycfeng/tmp/d31_ge10/<case>/`. Expected duration from ge08: E about 4.0 h, G about 5.4 h.
   - Acceptance: both report all 14 metrics with no `MeasuredCCOutOfRangeError`; compare against ge08 and native at gates 0.3 and 0.1.
+  - Result: both exit 0 (E 16018 s, G 20107 s); no `MeasuredCCOutOfRangeError` or traceback in either `run.log`. E: 14/14 within 0.3, 12/14 within 0.1 (TPOT p50 −10.5%, E2E p50 −10.3% fail; ge08 14/14). G: 14/14 within 0.3, 2/14 within 0.1 (ge08 2/14). TPOT mean −2.73 ms (E) and −2.99 ms (G) against ge08, in the expected direction; relative errors E −4.4% → −9.5%, G −11.5% → −16.4%. Tables in the test report, section 6; copies in `evidence/d31_13_option4/ge10/`.
+  - Reading: the price no longer carries entry skew; under YC's principle the native skew and slowest-of-N waits stay residuals, so the underestimate grows. No new modeling started; next step needs YC's decision.

@@ -1,0 +1,24 @@
+{
+ "case": "h200_32",
+ "command": [
+  "bash",
+  "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_option4/run_ge10.sh",
+  "h200_32",
+  "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload",
+  "e7544abe1d099574620a6ad5ed74f76bb524f435"
+ ],
+ "source_repo": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload",
+ "source_commit": "e7544abe1d099574620a6ad5ed74f76bb524f435",
+ "started_at_utc": "2026-11-03T11:21:16.456455+00:00",
+ "wrapper_pid": 1687589,
+ "output_dir": "/data/ycfeng/tmp/d31_ge10/h200_32",
+ "exit_record": "/data/ycfeng/tmp/d31_ge10/h200_32.exit",
+ "timeout_s": 36000,
+ "rlimit_as_kib": 31457280,
+ "routing": "balanced",
+ "measured_collectives": true,
+ "predictor_options": "/data/ycfeng/tmp/step5_d31_profiles_20261026/options05/predictor_options_h200_32_host.json",
+ "gpu_count": 0,
+ "automatic_retry": false,
+ "basis": "d31_ge09 (f01277cf) stopped on the one-token eager TP all-reduce coverage gap; this commit adds per-group-payload summary rows from the same raw measurements"
+}

@@ -7,6 +7,7 @@
 | 2026-11-03 | CPU checks: regenerated summaries, old-vs-new price table, unit suite, fidelity matrix. |
 | 2026-11-03 | Unit results with the graph-mode fixture fix; fidelity 77/77 identical. |
 | 2026-11-03 | Section 5: ge09 coverage gap and the per-group-payload summary rows. |
+| 2026-11-03 | Section 6: ge10 G/E results against ge08 and native. |
 
 ## Scope
 
@@ -180,8 +181,66 @@ Static coverage for the rerun: capture sizes 1–256 give graph TP requests of a
 
 The 77-case fidelity matrix was not rerun: none of its cases selects the measured backend, and section 4 showed it identical for option 4.
 
+## 6. ge10 G/E reruns
+
+Source: frozen detached worktree `/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload` at `e7544abe` (clean). Script `evidence/d31_13_option4/run_ge10.sh`, launched 2026-11-03 11:21 UTC, CPU only, no automatic retry. Inputs as ge08: `options05/predictor_options_<case>_host.json`, merged04 MoE inputs, balanced routing, measured collectives. Python `/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python`. The runtime source differs from ge08's `604385e0` only by option 4 and the payload rows.
+
+| Case | Exit | Wall time | `MeasuredCCOutOfRangeError` | Metrics within 0.3 | Metrics within 0.1 | ge08 within 0.1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| E `h200_32` | 0 | 16018 s (ge08 14297 s) | none | 14/14 | 12/14 | 14/14 |
+| G `h200_64` | 0 | 20107 s (ge08 19436 s) | none | 14/14 | 2/14 | 2/14 |
+
+Expected direction (plan): TPOT decreases, because TP graph and DP collective prices fell. Actual: TPOT mean falls 2.73 ms (E) and 2.99 ms (G), larger than the Q&A 2 estimate for G (1.2–1.8 ms), as the plan anticipated from the DP4 rows. Because Frontier was already below native, the relative errors grow: E TPOT mean −4.4% → −9.5%, G −11.5% → −16.4%. E now fails TPOT p50 (−10.5%) and E2E p50 (−10.3%) at 0.1.
+
+Comparison tables (`evidence/d31_13_option4/compare_ge.py`; copies of the gate JSONs and summaries in `evidence/d31_13_option4/ge10/`):
+
+E `h200_32`, native `d31_h200_32_sweep03_native_metrics.json`:
+
+| Metric | Native | Old Frontier | Old rel. error | New Frontier | New rel. error | New - old (Frontier) | New <= 0.1 | New <= 0.3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ttft_ms.mean | 912.239 | 906.321 | -0.0065 | 917.727 | +0.0060 | +11.406 | PASS | PASS |
+| ttft_ms.p50 | 918.346 | 906.513 | -0.0129 | 926.224 | +0.0086 | +19.711 | PASS | PASS |
+| ttft_ms.p90 | 949.969 | 942.207 | -0.0082 | 949.037 | -0.0010 | +6.830 | PASS | PASS |
+| ttft_ms.p95 | 957.382 | 950.306 | -0.0074 | 954.097 | -0.0034 | +3.792 | PASS | PASS |
+| tpot_ms.mean | 53.303 | 50.964 | -0.0439 | 48.235 | -0.0951 | -2.729 | PASS | PASS |
+| tpot_ms.p50 | 54.815 | 51.912 | -0.0530 | 49.070 | -0.1048 | -2.842 | FAIL | PASS |
+| tpot_ms.p90 | 55.233 | 52.749 | -0.0450 | 50.009 | -0.0946 | -2.740 | PASS | PASS |
+| tpot_ms.p95 | 55.262 | 52.751 | -0.0454 | 50.028 | -0.0947 | -2.724 | PASS | PASS |
+| e2e_ms.mean | 55440.751 | 53042.309 | -0.0433 | 50261.832 | -0.0934 | -2780.477 | PASS | PASS |
+| e2e_ms.p50 | 56990.025 | 54017.520 | -0.0522 | 51138.253 | -0.1027 | -2879.267 | FAIL | PASS |
+| e2e_ms.p90 | 57432.651 | 54856.027 | -0.0449 | 52091.289 | -0.0930 | -2764.738 | PASS | PASS |
+| e2e_ms.p95 | 57455.466 | 54872.379 | -0.0450 | 52103.325 | -0.0932 | -2769.054 | PASS | PASS |
+| total_thpt_tokens_s | 5219.819 | 5245.374 | +0.0049 | 5325.596 | +0.0203 | +80.222 | PASS | PASS |
+| output_thpt_tokens_s | 745.688 | 749.339 | +0.0049 | 760.799 | +0.0203 | +11.460 | PASS | PASS |
+
+New: 12/14 metrics within 0.1, 14/14 within 0.3.
+
+G `h200_64`, native `d31_h200_64_sweep02_native_metrics.json`:
+
+| Metric | Native | Old Frontier | Old rel. error | New Frontier | New rel. error | New - old (Frontier) | New <= 0.1 | New <= 0.3 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ttft_ms.mean | 1179.878 | 1036.101 | -0.1219 | 1021.910 | -0.1339 | -14.190 | FAIL | PASS |
+| ttft_ms.p50 | 1184.370 | 1049.872 | -0.1136 | 1037.172 | -0.1243 | -12.700 | FAIL | PASS |
+| ttft_ms.p90 | 1341.272 | 1078.938 | -0.1956 | 1068.044 | -0.2037 | -10.894 | FAIL | PASS |
+| ttft_ms.p95 | 1366.969 | 1083.292 | -0.2075 | 1077.479 | -0.2118 | -5.813 | FAIL | PASS |
+| tpot_ms.mean | 61.258 | 54.211 | -0.1150 | 51.225 | -0.1638 | -2.986 | FAIL | PASS |
+| tpot_ms.p50 | 62.443 | 55.702 | -0.1080 | 52.871 | -0.1533 | -2.831 | FAIL | PASS |
+| tpot_ms.p90 | 63.482 | 56.337 | -0.1126 | 53.158 | -0.1626 | -3.179 | FAIL | PASS |
+| tpot_ms.p95 | 63.750 | 56.346 | -0.1161 | 53.160 | -0.1661 | -3.186 | FAIL | PASS |
+| e2e_ms.mean | 63847.022 | 56493.914 | -0.1152 | 53424.705 | -0.1632 | -3069.209 | FAIL | PASS |
+| e2e_ms.p50 | 65074.753 | 58056.594 | -0.1078 | 55121.898 | -0.1529 | -2934.696 | FAIL | PASS |
+| e2e_ms.p90 | 66161.653 | 58685.829 | -0.1130 | 55421.653 | -0.1623 | -3264.176 | FAIL | PASS |
+| e2e_ms.p95 | 66354.582 | 58706.786 | -0.1153 | 55436.972 | -0.1645 | -3269.813 | FAIL | PASS |
+| total_thpt_tokens_s | 4994.473 | 5190.738 | +0.0393 | 5266.441 | +0.0545 | +75.703 | PASS | PASS |
+| output_thpt_tokens_s | 713.496 | 741.534 | +0.0393 | 752.349 | +0.0545 | +10.815 | PASS | PASS |
+
+New: 2/14 metrics within 0.1, 14/14 within 0.3.
+
+Reading (inference, not separately measured): option 4 removed the benchmark's entry skew from every collective price. Under YC's principle that skew, the slowest-of-N rail wait, rare host-side stalls and layer-0 engine arrival are not modeled, so the native step time that they cause now appears as Frontier underestimation. Follow-up 3 measured the dispatch-side part of these in G at about 4.3–5.3 ms per step (review section C); the non-MoE decode device-time gap from follow-up 2 adds about 1.5–1.6 ms. Together with the 2.7–3.0 ms that collective prices no longer carry, these are of the size of the G TPOT gap (10.0 ms). TTFT moves by +11 ms (E) and −14 ms (G); the G TTFT gap is the PREFILL device backlog recorded in D31.13 and is not addressed by this change.
+
 ## Verification limits
 
-- The price table compares curve points, not simulated steps. The step-level effect is measured by the G/E reruns, recorded in a later section of this report.
+- The price table compares curve points, not simulated steps. The step-level effect is measured by the G/E reruns in section 6.
 - H800 summaries were regenerated with the same rule and hash-checked, but no H800 price table or H800 E2E rerun was made.
 - Section 5 ran only the unit files that use the changed functions or summaries, not the full unit suite.
+- Section 6 compares one Frontier run per case with the recorded native readings; the split of the remaining G TPOT gap into residual sources comes from earlier evidence and is an inference, not a new measurement.
