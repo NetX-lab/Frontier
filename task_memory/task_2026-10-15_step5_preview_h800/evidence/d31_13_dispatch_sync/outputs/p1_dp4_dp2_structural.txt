@@ -1,0 +1,18 @@
+---- rails_p1
+ case            transport crit_excess wait_L1+ (crit_excess+wait_L1+) | stalls late gaps>200us
+  graph_decode_b1          6.96  0.36  0.74  1.10 | 0 0 0
+  graph_decode_b2          7.14  0.35  0.76  1.11 | 0 0 0
+  graph_decode_b4          9.99  0.36  0.79  1.15 | 0 0 0
+  graph_decode_b8         14.01  0.61  0.33  0.94 | 0 0 0
+  graph_decode_b16        14.60  0.68  0.38  1.06 | 0 0 0
+  graph_decode_b24        14.62  0.52  0.33  0.85 | 0 0 0
+  graph_decode_b32        14.95  0.87  0.30  1.17 | 1 0 0
+---- rails_p1_dp2
+ case            transport crit_excess wait_L1+ (crit_excess+wait_L1+) | stalls late gaps>200us
+  graph_decode_b1          4.34  0.20  0.08  0.28 | 0 0 0
+  graph_decode_b2          4.37  0.19  0.26  0.45 | 0 1 1
+  graph_decode_b4          4.41  0.19  0.09  0.27 | 0 0 0
+  graph_decode_b8          5.90  0.17  0.18  0.35 | 0 0 0
+  graph_decode_b16         7.70  0.29  0.14  0.43 | 0 0 0
+  graph_decode_b24         7.95  0.28  0.12  0.40 | 0 0 0
+  graph_decode_b32         8.16  0.24  0.17  0.41 | 0 0 0

@@ -1,0 +1,87 @@
+---- t036 native steps 27
+ dispatch: transport 15.41 rail_excess 2.19 (stall 1.25) crit_excess 1.85 (stall 1.22) wait_L0 1.25 (late-launch 0.63) wait_L1+ 0.62 (late-launch 0.00, stall 0.00)
+   stalls: steps 11 calls 16 L0 7 ms [12.27, 6.16, 4.44, 3.92, 3.21, 1.7, 1.54, 1.51]
+   late launches: steps 5 n 5 L0 5 gaps_ms [9.58, 5.65, 5.15, 1.8, 1.74] gaps>200us 12
+ combine: transport 11.94 rail_excess 1.81 (stall 0.29) crit_excess 1.23 (stall 0.21) wait_L0 0.06 (late-launch 0.00) wait_L1+ 2.43 (late-launch 0.05, stall 0.00)
+   stalls: steps 3 calls 3 L0 1 ms [4.27, 2.54, 2.24]
+   late launches: steps 1 n 1 L0 0 gaps_ms [1.92] gaps>200us 1
+ tp_all_reduce {'calls': 29484, 'stall_calls': 0, 'max_above_median_us': 4.128000000000001}
+ layer0 {'steps': 26, 'late_engine_counts': {'0': 8, '1': 5, '2': 5, '3': 8}, 'mean_late_minus_early_ms': 1.22056201171875, 'mean_late_minus_early_busy_ms': 0.9525865290715144, 'mean_late_minus_early_idle_ms': 0.2675011268028846}
+ per-step late launches (dispatch):
+   7 [(0, 1, 3, 1.8)] wait L0 1.37 L1+ late 0.0
+   8 [(0, 5, 1, 9.58)] wait L0 7.13 L1+ late 0.0
+   17 [(0, 4, 1, 1.74)] wait L0 1.33 L1+ late 0.0
+   18 [(0, 4, 1, 5.65)] wait L0 3.69 L1+ late 0.0
+   20 [(0, 4, 1, 5.15)] wait L0 3.38 L1+ late 0.0
+ per-step late launches (combine):
+   11 [(4, 6, 0, 1.92)] L1+ late wait 1.45
+---- t048 native steps 23
+ dispatch: transport 15.59 rail_excess 3.14 (stall 1.55) crit_excess 2.81 (stall 1.55) wait_L0 0.72 (late-launch 0.06) wait_L1+ 1.16 (late-launch 0.15, stall 0.06)
+   stalls: steps 11 calls 12 L0 5 ms [7.68, 5.9, 5.13, 5.02, 3.8, 2.54, 2.28, 2.28]
+   late launches: steps 3 n 3 L0 1 gaps_ms [2.87, 1.7, 1.45] gaps>200us 7
+ combine: transport 11.87 rail_excess 2.40 (stall 0.23) crit_excess 1.69 (stall 0.23) wait_L0 0.05 (late-launch 0.00) wait_L1+ 3.18 (late-launch 0.00, stall 0.00)
+   stalls: steps 3 calls 3 L0 1 ms [2.85, 1.71, 1.43]
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ tp_all_reduce {'calls': 25116, 'stall_calls': 0, 'max_above_median_us': 3.3280000000000003}
+ layer0 {'steps': 23, 'late_engine_counts': {'0': 5, '1': 5, '2': 2, '3': 11}, 'mean_late_minus_early_ms': 1.0714087232506793, 'mean_late_minus_early_busy_ms': 0.5413386973505435, 'mean_late_minus_early_idle_ms': 0.546568507982337}
+ per-step late launches (dispatch):
+   8 [(5, 5, 2, 2.87)] wait L0 1.03 L1+ late 2.14
+   17 [(0, 3, 3, 1.45)] wait L0 1.28 L1+ late 0.0
+   20 [(1, 5, 2, 1.7)] wait L0 0.41 L1+ late 1.26
+ per-step late launches (combine):
+---- p1 graph_decode_b1:spin=1:expert=1 steps 5
+ dispatch: transport 6.96 rail_excess 0.49 (stall 0.00) crit_excess 0.36 (stall 0.00) wait_L0 2.16 (late-launch 0.00) wait_L1+ 0.74 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ combine: transport 2.63 rail_excess 0.36 (stall 0.00) crit_excess 0.03 (stall 0.00) wait_L0 0.05 (late-launch 0.00) wait_L1+ 1.11 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ tp_all_reduce {'calls': 5460, 'stall_calls': 0, 'max_above_median_us': 3.7439999999999998}
+---- p1 graph_decode_b2:spin=1:expert=1 steps 5
+ dispatch: transport 7.14 rail_excess 0.51 (stall 0.00) crit_excess 0.35 (stall 0.00) wait_L0 0.73 (late-launch 0.00) wait_L1+ 0.76 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ combine: transport 3.12 rail_excess 0.39 (stall 0.00) crit_excess 0.04 (stall 0.00) wait_L0 0.06 (late-launch 0.00) wait_L1+ 1.24 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ tp_all_reduce {'calls': 5460, 'stall_calls': 0, 'max_above_median_us': 2.303}
+---- p1 graph_decode_b4:spin=1:expert=1 steps 5
+ dispatch: transport 9.99 rail_excess 0.53 (stall 0.00) crit_excess 0.36 (stall 0.00) wait_L0 0.63 (late-launch 0.00) wait_L1+ 0.79 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ combine: transport 3.94 rail_excess 0.39 (stall 0.00) crit_excess 0.06 (stall 0.00) wait_L0 0.26 (late-launch 0.00) wait_L1+ 1.20 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ tp_all_reduce {'calls': 5460, 'stall_calls': 0, 'max_above_median_us': 1.8880000000000008}
+---- p1 graph_decode_b8:spin=1:expert=1 steps 5
+ dispatch: transport 14.01 rail_excess 0.81 (stall 0.00) crit_excess 0.61 (stall 0.00) wait_L0 0.52 (late-launch 0.00) wait_L1+ 0.33 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ combine: transport 6.12 rail_excess 0.53 (stall 0.00) crit_excess 0.10 (stall 0.00) wait_L0 0.05 (late-launch 0.00) wait_L1+ 1.51 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ tp_all_reduce {'calls': 5460, 'stall_calls': 0, 'max_above_median_us': 4.512}
+---- p1 graph_decode_b16:spin=1:expert=1 steps 5
+ dispatch: transport 14.60 rail_excess 0.85 (stall 0.00) crit_excess 0.68 (stall 0.00) wait_L0 0.58 (late-launch 0.00) wait_L1+ 0.38 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ combine: transport 12.39 rail_excess 1.01 (stall 0.00) crit_excess 0.68 (stall 0.00) wait_L0 0.04 (late-launch 0.00) wait_L1+ 1.06 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ tp_all_reduce {'calls': 5460, 'stall_calls': 0, 'max_above_median_us': 3.2640000000000002}
+---- p1 graph_decode_b24:spin=1:expert=1 steps 5
+ dispatch: transport 14.62 rail_excess 0.66 (stall 0.00) crit_excess 0.52 (stall 0.00) wait_L0 1.17 (late-launch 0.00) wait_L1+ 0.33 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ combine: transport 5.45 rail_excess 0.33 (stall 0.00) crit_excess 0.02 (stall 0.00) wait_L0 0.01 (late-launch 0.00) wait_L1+ 1.07 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ tp_all_reduce {'calls': 5460, 'stall_calls': 0, 'max_above_median_us': 2.0490000000000013}
+---- p1 graph_decode_b32:spin=1:expert=1 steps 5
+ dispatch: transport 14.95 rail_excess 1.00 (stall 0.24) crit_excess 0.87 (stall 0.24) wait_L0 0.47 (late-launch 0.00) wait_L1+ 0.30 (late-launch 0.00, stall 0.00)
+   stalls: steps 1 calls 1 L0 0 ms [1.37]
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ combine: transport 6.11 rail_excess 0.33 (stall 0.00) crit_excess 0.01 (stall 0.00) wait_L0 0.06 (late-launch 0.00) wait_L1+ 1.01 (late-launch 0.00, stall 0.00)
+   stalls: steps 0 calls 0 L0 0 ms []
+   late launches: steps 0 n 0 L0 0 gaps_ms [] gaps>200us 0
+ tp_all_reduce {'calls': 5460, 'stall_calls': 0, 'max_above_median_us': 1.5359999999999996}

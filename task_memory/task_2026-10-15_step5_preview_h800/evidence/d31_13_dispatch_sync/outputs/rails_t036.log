@@ -1,0 +1,110 @@
+{
+ "native": {
+  "steps": 27,
+  "dispatch": {
+   "mean_transport_mean_ms": 15.411415712962965,
+   "mean_rail_excess_ms": 2.1919038055555555,
+   "mean_rail_excess_stall_layers_ms": 1.2528042916666666,
+   "mean_critical_rail_excess_ms": 1.8457026481481482,
+   "mean_critical_rail_excess_stall_layers_ms": 1.2170304398148148,
+   "mean_critical_wait_layer0_ms": 1.2496883796296299,
+   "mean_critical_wait_layers1_ms": 0.6187959074074074,
+   "mean_critical_wait_layers1_stall_layers_ms": 0.0023853611111111206,
+   "mean_critical_wait_layer0_late_launch_ms": 0.6258417037037037,
+   "mean_critical_wait_layers1_late_launch_ms": 0.0,
+   "steps_with_stall": 11,
+   "stall_calls": 16,
+   "stall_calls_at_layer0": 7,
+   "stall_rails": {
+    "0": 1,
+    "1": 3,
+    "2": 3,
+    "3": 1,
+    "4": 2,
+    "6": 3,
+    "7": 3
+   },
+   "stall_above_median_ms": [
+    12.27,
+    6.16,
+    4.44,
+    3.92,
+    3.21,
+    1.7,
+    1.54,
+    1.51,
+    1.45,
+    1.38,
+    1.23,
+    1.13,
+    1.12,
+    1.1,
+    1.05,
+    1.01
+   ],
+   "stall_aligned_start_spread_us_median": 18.791748046875,
+   "steps_with_late_launch": 5,
+   "late_launches": 5,
+   "late_launches_at_layer0": 5,
+   "late_launch_gaps_ms": [
+    9.58,
+    5.65,
+    5.15,
+    1.8,
+    1.74
+   ],
+   "launch_gaps_over_200us": 12
+  },
+  "combine": {
+   "mean_transport_mean_ms": 11.941615370370371,
+   "mean_rail_excess_ms": 1.813222925925926,
+   "mean_rail_excess_stall_layers_ms": 0.2927096435185185,
+   "mean_critical_rail_excess_ms": 1.23345537962963,
+   "mean_critical_rail_excess_stall_layers_ms": 0.20921638425925926,
+   "mean_critical_wait_layer0_ms": 0.05554378703703704,
+   "mean_critical_wait_layers1_ms": 2.4302930833333334,
+   "mean_critical_wait_layers1_stall_layers_ms": 0.0012401111111111135,
+   "mean_critical_wait_layer0_late_launch_ms": 0.0,
+   "mean_critical_wait_layers1_late_launch_ms": 0.05378681481481481,
+   "steps_with_stall": 3,
+   "stall_calls": 3,
+   "stall_calls_at_layer0": 1,
+   "stall_rails": {
+    "2": 1,
+    "6": 1,
+    "7": 1
+   },
+   "stall_above_median_ms": [
+    4.27,
+    2.54,
+    2.24
+   ],
+   "stall_aligned_start_spread_us_median": 44.328125,
+   "steps_with_late_launch": 1,
+   "late_launches": 1,
+   "late_launches_at_layer0": 0,
+   "late_launch_gaps_ms": [
+    1.92
+   ],
+   "launch_gaps_over_200us": 1
+  },
+  "tp_all_reduce": {
+   "calls": 29484,
+   "stall_calls": 0,
+   "max_above_median_us": 4.128000000000001
+  },
+  "layer0": {
+   "steps": 26,
+   "late_engine_counts": {
+    "0": 8,
+    "1": 5,
+    "2": 5,
+    "3": 8
+   },
+   "mean_late_minus_early_ms": 1.22056201171875,
+   "mean_late_minus_early_busy_ms": 0.9525865290715144,
+   "mean_late_minus_early_idle_ms": 0.2675011268028846
+  }
+ }
+}
+t036 exit=0

@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 follow-up 3 completed: native DP4 dispatch AllGather gap (+4.01 / +5.16 ms) split into typical transport, rare host-side events on inter-node collectives, structural slowest-of-N synchronization (P1: 1.0 ms DP4, 0.4 ms DP2) and layer-0 engine arrival; KV pulls do not explain the structural part; YC decision pending. |
 | 2026-11-03 | D31.13 follow-up 2 completed: per-block reconciliation (non-MoE +1.60 / +1.49 ms), TP all-reduce eager/graph pooling, routing-policy share, tracing check; 11-02 report corrected; D31.12 routing estimate addendum. |
 | 2026-11-03 | D31.13 follow-up 2: YC adopts option 1 (CPU-only check of the non-MoE decode device-time gap); the Frontier curve used in the previous reconciliation is from D31.10, not ge08. |
 | 2026-11-02 | D31.13 follow-up: YC closes P1 with the current prices; CPU-only decomposition of the native DP4 DP-collective wait (step start small; per-layer slowest rail, expert-phase imbalance already in Frontier's routed maximum, dispatch-side waits; Frontier non-MoE device time 2.4–2.7 ms low). |
@@ -4894,3 +4895,33 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
   4. GPU tracing check.
   5. Dispatch-side synchronization term.
   6. Accept.
+
+## D31.13 follow-up 3: dispatch-side synchronization at DP4 (CPU only) — 2026-11-03
+
+- **decision:** YC adopts the recommendation ("采纳你的推荐，继续"): option 5 first, routing kernels recorded as a difference specific to the native benchmark, TP all-reduce price basis deferred. Recorded in `requirements.md`. No GPU run, no modeling, no source change.
+- **completed, per-rail decomposition:** `evidence/d31_13_dispatch_sync/dispatch_rail_structure.py` (diagnostic only). It reads the Item 5 native traces `/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t0{36,48}.json.gz` and the P1 `sequence_profiled.jsonl` files (DP4 and DP2). Per layer it computes the transport on each rail (shortest DP-peer duration), the critical rank (the 11-02 rule), stalls (transport more than 1 ms above the rail median) and late launches (NCCL kernel more than 1 ms after the preceding kernels on one GPU). All four runs exit 0; outputs `/data/ycfeng/tmp/d31_13_dispatch/rails_{t036,t048,p1,p1_dp2}.json`. Reason: split the dispatch gap into configuration-driven and event-driven parts.
+  - Native − Frontier dispatch kernel time: +4.01 / +5.16 ms per step (critical path 19.13 / 20.28 ms against 15.12). The follow-up 2 per-block figure (+4.70 / +5.70) also counted 0.69 / 0.55 ms of idle time just before each dispatch.
+  - Split (t036 / t048): typical transport +0.29 / +0.47; rare events 1.85 / 1.82; structural slowest-of-N synchronization 1.25 / 2.21; layer-0 engine arrival 0.62 / 0.66. The sum closes exactly.
+  - Rare events occur only on inter-node DP collectives:
+    - Dispatch stalls: 16 / 12, up to 12.3 ms, with the DP peers entering within 19–57 µs (median start spread). Combine stalls: 3 per window.
+    - Single-GPU late launches: 5 / 3, of 1.5–9.6 ms. The preceding routing and FP8 quantization kernels on that GPU run on time.
+    - At least half of the steps have one; per step, median 1.00 / 1.28 ms and maximum 11.6 / 7.0 ms.
+    - The TP all-reduce never stalls: at most 4.1 / 3.3 µs above its median.
+  - P1 structural part (critical-rail excess + layer 1–87 wait): DP4 0.85–1.17 ms, DP2 0.27–0.45 ms per step. In 35 replays each: DP4 1 stall, DP2 1 late launch.
+- **completed, step context:** `evidence/d31_13_dispatch_sync/step_context.py`, exit 0 for both windows.
+  - KV pulls: steps that overlap a pull have the same structural values as other steps (t036 diffuse rail excess 0.76 vs 0.57 ms; t048 1.33 vs 1.21).
+  - 6 of 8 late launches fall in pull steps (about 2.9 expected if independent), but never on the receiving engine.
+  - Layer-0 engine spread: 0.04–0.06 ms when the host time between steps is about 0.9 ms (4 steps); 0.1–6.3 ms when it is 9–30 ms under tracing (45 steps). The input-preparation kernel count (105 vs 269) does not decide which engine is late (12 more, 10 fewer, 27 equal).
+- **observation (tracing):** the traced body per engine-step has median 57.57 / 58.69 ms and mean 57.43 / 59.35 ms. The untraced host-probe span has median 57.82 / 59.06 ms and mean 60.18 / 61.99 ms. The boundaries differ, so this cannot show whether rare events persist without tracing.
+- **inference (unverified):** host-side delays on graph-captured NCCL network collectives (host callback or proxy thread) cause both the stalls and the late launches. Tracing may increase them.
+- **completed, records:**
+  - Report: `test_report_2026-11-03_dispatch_sync_decomposition.md`.
+  - Outputs: `evidence/d31_13_dispatch_sync/outputs/`. `kv_pull_overlap.txt` and `layer0_engine_arrival.txt` there are first inline copies, identical to `step_context_t0{36,48}.txt`, and are not committed.
+  - Frozen source `604385e0` clean.
+- **pending:** YC decision. Options (report section "Next options"):
+  1. Record the rare events as an environment effect.
+  2. Model a DP synchronization term from P1 (about 1.0 ms DP4, 0.4 ms DP2).
+  3. Untraced GPU check.
+  4. TP all-reduce price basis.
+  5. Accept.
+  - Recommended: 1, then 2 and 4 as one modeling change.

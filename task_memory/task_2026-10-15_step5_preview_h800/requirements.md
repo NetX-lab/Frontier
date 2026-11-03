@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 follow-up 3: YC adopts the recommendation: decompose the dispatch-side synchronization term on CPU from existing traces; record the routing-kernel difference as benchmark-specific; defer the TP all-reduce price basis. |
 | 2026-11-03 | D31.13 follow-up 2: YC adopts option 1, a CPU-only check of why Frontier's non-MoE decode device time is below native (no GPU run, no modeling). |
 | 2026-11-02 | D31.13 follow-up: YC closes P1 with the current prices and approves a CPU-only decomposition of the native DP4 cross-rank wait (no GPU run, no modeling). |
 | 2026-11-02 | D31.13: YC approves P1 (decode-shaped DP collective measurement, profiling source change, 32 + 16 H200) and asks for a TTFT interference measurement design in parallel (investigate and measure only, no modeling). |
@@ -1562,3 +1563,10 @@ Follow-up, 2026-11-03: I reported the decomposition (step-start skew leaves 0.4�
 
 - Option 1 is adopted: on CPU only, find why Frontier's non-MoE decode device time per step is 2.4–2.7 ms below the native critical path at DP4 (9–13 requests per engine). Compare per-kernel classes, TP all-reduce time and the idle time between kernels with what the ge08 G configuration prices.
 - No new GPU run and no Frontier modeling or source change until this check is reported.
+
+Follow-up, 2026-11-03: I reported the non-MoE reconciliation (per-block gap +1.60 / +1.49 ms: about 3.0 ms underpriced, TP all-reduce overpriced by 1.45 ms; about 1.1 ms per step from the native benchmark's `position_cyclic` routing simulator; tracing inflates host time between steps, not the device body) with six options. I recommended option 5 first (dispatch-side synchronization term, CPU only from existing traces), recording option 2 as a benchmark-specific difference without a code change, and deferring option 1 until option 5 is reported. [Original Request] YC: "采纳你的推荐，继续".
+
+- Option 5 is adopted: on CPU only, from the existing Item 5 native traces and P1 replays, decompose the dispatch-block gap (native − Frontier 4.0–5.2 ms per step at DP4, 9–13 requests per engine) into parts that follow from the configuration (for example the slowest of 8 rails under per-layer jitter, or engine load differences) and parts tied to identifiable events (for example KV pulls) or to the benchmark.
+- The routing-kernel difference (about 1.1 ms per step) is recorded as a difference specific to the native benchmark's `position_cyclic` routing simulator; no code change.
+- The TP all-reduce price basis stays unchanged until option 5 is reported.
+- No new GPU run and no Frontier modeling or source change until this decomposition is reported.

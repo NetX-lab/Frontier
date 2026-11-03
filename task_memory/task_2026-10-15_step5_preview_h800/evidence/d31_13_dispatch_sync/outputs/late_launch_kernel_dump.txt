@@ -1,0 +1,120 @@
+---- step 8 rank (1, 5): kernels between 9th TP all-reduce (idx 88) and layer-0 dispatch (idx 105)
+   idx 88 start+     -6.5 gap     -6.5 dur      6.5 kernel     void flashinfer::trtllm_allreduce_fusion::allreduce_fusion_kernel_oneshot_lamport<(flashinfer::trtllm_allreduc
+   idx 89 start+     -5.2 gap     -5.2 dur     11.3 kernel     void fp32_router_gemm_kernel<__nv_bfloat16, 128, 16, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float cons
+   idx 90 start+      6.6 gap      0.4 dur      1.2 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::bina
+   idx 91 start+      8.2 gap      0.4 dur      0.8 kernel     void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&,
+   idx 92 start+      9.4 gap      0.4 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<lon
+   idx 93 start+     11.3 gap      0.7 dur      1.5 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::rema
+   idx 94 start+     13.2 gap      0.4 dur      1.8 kernel     void at::native::_scatter_gather_elementwise_kernel<128, 8, at::native::_cuda_scatter_gather_internal_kernel<f
+   idx 95 start+     15.4 gap      0.4 dur      1.2 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::sigmoid_kernel_cuda(at::TensorIteratorBase&)::{l
+   idx 96 start+     17.1 gap      0.5 dur      2.1 kernel     void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::nativ
+   idx 97 start+     19.6 gap      0.4 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float
+   idx 98 start+     21.2 gap      0.4 dur      1.1 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::b
+   idx 99 start+     22.8 gap      0.5 dur      1.2 kernel     void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{la
+   idx 100 start+     24.4 gap      0.4 dur      0.9 kernel     memcpy32_post
+   idx 101 start+     25.8 gap      0.4 dur      1.3 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 102 start+     27.5 gap      0.4 dur      0.9 kernel     memcpy32_post
+   idx 103 start+     28.8 gap      0.4 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 104 start+     30.3 gap      0.2 dur      2.4 kernel     void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFlo
+   idx 105 start+   9616.1 gap   9583.5 dur    330.2 kernel     ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<4096ul>)
+   overlapping kernels outside index range: []
+---- step 8 rank (1, 0): kernels between 9th TP all-reduce (idx 88) and layer-0 dispatch (idx 105)
+   idx 88 start+     -6.9 gap     -6.9 dur      6.9 kernel     void flashinfer::trtllm_allreduce_fusion::allreduce_fusion_kernel_oneshot_lamport<(flashinfer::trtllm_allreduc
+   idx 89 start+     -5.9 gap     -5.9 dur     12.0 kernel     void fp32_router_gemm_kernel<__nv_bfloat16, 128, 16, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float cons
+   idx 90 start+      6.6 gap      0.5 dur      1.2 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::bina
+   idx 91 start+      8.3 gap      0.4 dur      0.8 kernel     void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&,
+   idx 92 start+      9.6 gap      0.6 dur      1.1 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<lon
+   idx 93 start+     11.2 gap      0.4 dur      1.6 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::rema
+   idx 94 start+     13.2 gap      0.4 dur      1.8 kernel     void at::native::_scatter_gather_elementwise_kernel<128, 8, at::native::_cuda_scatter_gather_internal_kernel<f
+   idx 95 start+     15.5 gap      0.5 dur      1.3 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::sigmoid_kernel_cuda(at::TensorIteratorBase&)::{l
+   idx 96 start+     17.2 gap      0.4 dur      2.8 kernel     void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::nativ
+   idx 97 start+     20.4 gap      0.4 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float
+   idx 98 start+     22.0 gap      0.4 dur      1.2 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::b
+   idx 99 start+     23.8 gap      0.6 dur      1.2 kernel     void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{la
+   idx 100 start+     25.5 gap      0.4 dur      0.9 kernel     memcpy32_post
+   idx 101 start+     26.9 gap      0.4 dur      1.3 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 102 start+     28.6 gap      0.4 dur      1.0 kernel     memcpy32_post
+   idx 103 start+     30.0 gap      0.4 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 104 start+     31.3 gap      0.2 dur      2.4 kernel     void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFlo
+   idx 105 start+     42.9 gap      9.2 dur    466.5 kernel     ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<4096ul>)
+   overlapping kernels outside index range: []
+---- step 18 rank (1, 4): kernels between 9th TP all-reduce (idx 88) and layer-0 dispatch (idx 105)
+   idx 88 start+     -8.0 gap     -8.0 dur      8.0 kernel     void flashinfer::trtllm_allreduce_fusion::allreduce_fusion_kernel_oneshot_lamport<(flashinfer::trtllm_allreduc
+   idx 89 start+     -7.3 gap     -7.3 dur     13.4 kernel     void fp32_router_gemm_kernel<__nv_bfloat16, 128, 16, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float cons
+   idx 90 start+      6.3 gap      0.1 dur      1.1 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::bina
+   idx 91 start+      7.5 gap      0.1 dur      0.8 kernel     void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&,
+   idx 92 start+      8.4 gap      0.1 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<lon
+   idx 93 start+      9.7 gap      0.1 dur      1.5 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::rema
+   idx 94 start+     11.4 gap      0.1 dur      1.7 kernel     void at::native::_scatter_gather_elementwise_kernel<128, 8, at::native::_cuda_scatter_gather_internal_kernel<f
+   idx 95 start+     13.2 gap      0.1 dur      1.4 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::sigmoid_kernel_cuda(at::TensorIteratorBase&)::{l
+   idx 96 start+     14.7 gap      0.1 dur      2.1 kernel     void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::nativ
+   idx 97 start+     16.9 gap      0.1 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float
+   idx 98 start+     18.2 gap      0.1 dur      1.2 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::b
+   idx 99 start+     19.4 gap      0.1 dur      1.3 kernel     void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{la
+   idx 100 start+     20.8 gap      0.1 dur      1.0 kernel     memcpy32_post
+   idx 101 start+     21.8 gap      0.1 dur      1.3 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 102 start+     23.2 gap      0.1 dur      0.9 kernel     memcpy32_post
+   idx 103 start+     24.2 gap      0.1 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 104 start+     25.2 gap     -0.2 dur      2.4 kernel     void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFlo
+   idx 105 start+   5676.1 gap   5648.4 dur    201.1 kernel     ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<4096ul>)
+   overlapping kernels outside index range: []
+---- step 18 rank (1, 0): kernels between 9th TP all-reduce (idx 88) and layer-0 dispatch (idx 105)
+   idx 88 start+     -7.8 gap     -7.8 dur      7.8 kernel     void flashinfer::trtllm_allreduce_fusion::allreduce_fusion_kernel_oneshot_lamport<(flashinfer::trtllm_allreduc
+   idx 89 start+     -7.1 gap     -7.1 dur     13.2 kernel     void fp32_router_gemm_kernel<__nv_bfloat16, 128, 16, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float cons
+   idx 90 start+      6.3 gap      0.1 dur      1.2 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::bina
+   idx 91 start+      7.6 gap      0.1 dur      0.8 kernel     void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&,
+   idx 92 start+      8.5 gap      0.1 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<lon
+   idx 93 start+      9.8 gap      0.1 dur      1.5 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::rema
+   idx 94 start+     11.4 gap      0.1 dur      1.7 kernel     void at::native::_scatter_gather_elementwise_kernel<128, 8, at::native::_cuda_scatter_gather_internal_kernel<f
+   idx 95 start+     13.2 gap      0.1 dur      1.3 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::sigmoid_kernel_cuda(at::TensorIteratorBase&)::{l
+   idx 96 start+     14.6 gap      0.1 dur      2.3 kernel     void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::nativ
+   idx 97 start+     17.0 gap      0.1 dur      1.3 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float
+   idx 98 start+     18.4 gap      0.1 dur      1.2 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::b
+   idx 99 start+     19.6 gap      0.1 dur      1.3 kernel     void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{la
+   idx 100 start+     21.0 gap      0.1 dur      1.0 kernel     memcpy32_post
+   idx 101 start+     22.0 gap      0.0 dur      1.3 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 102 start+     23.4 gap      0.1 dur      0.9 kernel     memcpy32_post
+   idx 103 start+     24.4 gap      0.1 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 104 start+     25.5 gap     -0.2 dur      2.4 kernel     void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFlo
+   idx 105 start+     36.3 gap      8.4 dur   1280.3 kernel     ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<4096ul>)
+   overlapping kernels outside index range: []
+---- step 20 rank (1, 4): kernels between 9th TP all-reduce (idx 88) and layer-0 dispatch (idx 105)
+   idx 88 start+     -6.7 gap     -6.7 dur      6.7 kernel     void flashinfer::trtllm_allreduce_fusion::allreduce_fusion_kernel_oneshot_lamport<(flashinfer::trtllm_allreduc
+   idx 89 start+     -5.7 gap     -5.7 dur     12.3 kernel     void fp32_router_gemm_kernel<__nv_bfloat16, 128, 16, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float cons
+   idx 90 start+      7.2 gap      0.7 dur      1.1 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::bina
+   idx 91 start+      8.7 gap      0.4 dur      0.8 kernel     void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&,
+   idx 92 start+     10.0 gap      0.4 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<lon
+   idx 93 start+     11.7 gap      0.6 dur      1.5 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::rema
+   idx 94 start+     13.7 gap      0.4 dur      1.8 kernel     void at::native::_scatter_gather_elementwise_kernel<128, 8, at::native::_cuda_scatter_gather_internal_kernel<f
+   idx 95 start+     15.8 gap      0.4 dur      1.2 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::sigmoid_kernel_cuda(at::TensorIteratorBase&)::{l
+   idx 96 start+     17.6 gap      0.5 dur      2.1 kernel     void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::nativ
+   idx 97 start+     20.1 gap      0.4 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float
+   idx 98 start+     21.7 gap      0.4 dur      1.1 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::b
+   idx 99 start+     23.4 gap      0.6 dur      1.2 kernel     void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{la
+   idx 100 start+     25.0 gap      0.4 dur      0.9 kernel     memcpy32_post
+   idx 101 start+     26.5 gap      0.5 dur      1.3 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 102 start+     28.2 gap      0.4 dur      0.9 kernel     memcpy32_post
+   idx 103 start+     29.6 gap      0.4 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 104 start+     30.9 gap      0.1 dur      2.4 kernel     void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFlo
+   idx 105 start+   5179.6 gap   5146.3 dur    229.0 kernel     ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<4096ul>)
+   overlapping kernels outside index range: []
+---- step 20 rank (1, 0): kernels between 9th TP all-reduce (idx 88) and layer-0 dispatch (idx 105)
+   idx 88 start+     -6.2 gap     -6.2 dur      6.2 kernel     void flashinfer::trtllm_allreduce_fusion::allreduce_fusion_kernel_oneshot_lamport<(flashinfer::trtllm_allreduc
+   idx 89 start+     -5.2 gap     -5.2 dur     11.4 kernel     void fp32_router_gemm_kernel<__nv_bfloat16, 128, 16, 1, 352, 4096, 1>(float*, __nv_bfloat16 const*, float cons
+   idx 90 start+      6.5 gap      0.4 dur      1.2 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, long, at::native::bina
+   idx 91 start+      8.1 gap      0.4 dur      0.8 kernel     void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out(c10::Scalar const&,
+   idx 92 start+      9.4 gap      0.4 dur      1.1 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<lon
+   idx 93 start+     10.9 gap      0.4 dur      1.6 kernel     void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, long, at::native::rema
+   idx 94 start+     12.9 gap      0.4 dur      1.8 kernel     void at::native::_scatter_gather_elementwise_kernel<128, 8, at::native::_cuda_scatter_gather_internal_kernel<f
+   idx 95 start+     15.1 gap      0.4 dur      1.3 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::sigmoid_kernel_cuda(at::TensorIteratorBase&)::{l
+   idx 96 start+     17.1 gap      0.7 dur      2.2 kernel     void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrapper_t<float, at::nativ
+   idx 97 start+     19.8 gap      0.6 dur      1.3 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float
+   idx 98 start+     21.5 gap      0.4 dur      1.0 kernel     void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, float, at::native::b
+   idx 99 start+     23.0 gap      0.4 dur      1.3 kernel     void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{la
+   idx 100 start+     24.8 gap      0.5 dur      1.0 kernel     memcpy32_post
+   idx 101 start+     26.2 gap      0.4 dur      1.4 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 102 start+     28.1 gap      0.4 dur      0.9 kernel     memcpy32_post
+   idx 103 start+     29.4 gap      0.4 dur      1.2 kernel     void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::(anonymous namespac
+   idx 104 start+     30.8 gap      0.2 dur      2.5 kernel     void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, true, 128>(c10::BFlo
+   idx 105 start+     39.3 gap      6.0 dur   1304.6 kernel     ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<4096ul>)
+   overlapping kernels outside index range: []
