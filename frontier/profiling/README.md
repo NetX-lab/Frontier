@@ -1096,7 +1096,7 @@ backend = CCBackendFactory.create(
 )
 
 # Predicted all-reduce time in ms
-allreduce_ms = backend.predict_allreduce(data_size_bytes=1024 * 1024, num_devices=8)
+allreduce_ms = backend.predict_allreduce(data_size_bytes=1024 * 1024, num_devices=8, cuda_graph=False)
 ```
 
 ---

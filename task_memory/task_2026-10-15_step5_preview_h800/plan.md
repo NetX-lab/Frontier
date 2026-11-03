@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 Q&A 3: option 4 (last-entry collective prices, TP curves keyed by graph mode), principle review, skill update, and G/E reruns on a new frozen commit. |
 | 2026-11-02 | D31.13: P1 plan (decode-sequence DP collective measurement, admission A1–A7, candidate table, G/E CPU reruns); TTFT measured on existing data (PREFILL device backlog, not KV interference), which corrects the D31.12 entry below. |
 | 2026-11-02 | D31.12: ge08 E PASS 14/14, G FAIL 2/14; G TTFT gap traced to native PREFILL slowdown during the previous request's KV transfer. |
 | 2026-11-02 | D31.12: the routing switch changes DECODE TPOT by under 1.5%, so Frontier E2E keeps `balanced` (C3); position coverage work is parked; ge08 balanced clean G/E is the next gate. |
@@ -1394,4 +1395,27 @@ P1 steps and dependencies (design: `design_2026-11-02_p1_decode_sequence_collect
 `1 -> 2 -> 4 -> 5 -> {G rerun, E rerun}`; `3` runs in parallel with `1`/`2`.
 
 Acceptance: A1–A7 decide price admission; the G/E reruns report all 14 metrics against native with the 10% gate, plus the fixed-width component delta `85 × ΔFP8 + 3 × ΔBF16 + 88 × Δcombine` next to the observed TPOT change.
+
+
+## D31.13 option 4, principle review and skill update — 2026-11-03
+
+Scope (YC, Q&A 3 in `requirements.md`): price every measured collective from the last-entry statistic, key TP all-reduce curves by graph mode, and add `cuda_graph` to `predict_allreduce` on every CC backend. Regenerate the summaries from the existing raw `measurements.jsonl` (no GPU run). Review the branch's decisions and modeling against YC's principle and add the principle to the calibration skill. Delete invalid or stale task artifacts and list each deletion. Any other new modeling needs approval.
+
+Steps and dependencies:
+
+1. Source and data change (done in the worktree): `last_entry_median_us` in `vllm_collective_benchmark.py`; four regenerated summaries under `data/profiling/network/{h200_dgx,h800_dgx}/step5_tp8_dp{4,2}/` with Python 3.12; `MeasuredCCBackend` reads the new column; `predict_allreduce(..., *, cuda_graph)` on all backends; predictor call sites pass the batch's graph mode; tests and docs.
+2. Principle review: `review_2026-11-03_uniform_collective_principle.md`.
+3. Skill update: commit `d05c45b4` on `main` of `/data/ycfeng/Frontier` (`skills/frontier-calibration`).
+4. CPU checks: affected unit tests; full unit suite against a HEAD export (same failure set expected); old-vs-new price table (`evidence/d31_13_option4/compare_prices.py`); 77-case fidelity matrix, baseline HEAD export against HEAD plus the option-4 files (identical expected, because the matrix uses non-measured backends).
+5. Commit the option-4 files, the review and the evidence.
+6. New frozen detached worktree at that commit -> G and E reruns with the ge08 profiles (`options05/predictor_options_<case>_host.json`) and new output roots -> 14-metric comparison at gates 0.3 and 0.1 -> test report.
+7. Records and cleanup.
+
+`1 -> 4 -> 5 -> 6 -> 7`; `2` and `3` run in parallel with `1`.
+
+Acceptance:
+
+- Unit failures equal the HEAD failures; fidelity 77/77 identical.
+- The runtime source between ge08's `604385e0` and the new commit differs only by option 4 (checked: `git diff 604385e0 HEAD` touches only `frontier/profiling/collectives/`), so the G/E change is the option-4 effect.
+- The G/E reruns report all 14 metrics against native, with no `MeasuredCCOutOfRangeError`. Expected direction: TPOT decreases. The Q&A 2 estimate (G −1.2 to −1.8 ms per step, E to about −6.7% to −7.7%) did not include the DP4 rows, which fall 2.5–10% at decode graph sizes (`evidence/d31_13_option4/compare_h200_dp4.json`), so the decrease can be larger; the reruns measure it.
 

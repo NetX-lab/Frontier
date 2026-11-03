@@ -105,6 +105,8 @@ def build_candidate(base_rows: list[dict], sequence_rows: list[dict]) -> tuple[l
         if not math.isfinite(float(row["median_us"])) or float(row["median_us"]) <= 0:
             raise ValueError("Invalid candidate price")
         replacement = dict(row)
+        # A sequence row has one price; the measured backend reads it from this column.
+        replacement["last_entry_median_us"] = replacement["median_us"]
         if replacement["op"] == "reduce_scatterv_into_output":
             replacement["source"] = (str(replacement.get("source", "")) +
                                      "; entrypoint=reduce_scatterv_into_output").lstrip("; ")

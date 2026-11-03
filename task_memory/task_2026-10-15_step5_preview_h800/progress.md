@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 option 4 implemented: last-entry collective prices, TP all-reduce keyed by graph mode, summaries regenerated; principle review and skill commit; stale temporary trees deleted; ge09 G/E launched. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A 2: option 2 withdrawn under YC's modeling principle; purpose of each DP item; option 4 restated as removing the benchmark's entry skew from collective prices; G/E consequences. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A: DP stagger source, Frontier DP communications per request, TP price problem and fix; answered from the frozen source, no change. |
 | 2026-11-03 | D31.13 follow-up 3 completed: native DP4 dispatch AllGather gap (+4.01 / +5.16 ms) split into typical transport, rare host-side events on inter-node collectives, structural slowest-of-N synchronization (P1: 1.0 ms DP4, 0.4 ms DP2) and layer-0 engine arrival; KV pulls do not explain the structural part; YC decision pending. |
@@ -4918,7 +4919,7 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
 - **inference (unverified):** host-side delays on graph-captured NCCL network collectives (host callback or proxy thread) cause both the stalls and the late launches. Tracing may increase them.
 - **completed, records:**
   - Report: `test_report_2026-11-03_dispatch_sync_decomposition.md`.
-  - Outputs: `evidence/d31_13_dispatch_sync/outputs/`. `kv_pull_overlap.txt` and `layer0_engine_arrival.txt` there are first inline copies, identical to `step_context_t0{36,48}.txt`, and are not committed.
+  - Outputs: `evidence/d31_13_dispatch_sync/outputs/`. `kv_pull_overlap.txt` and `layer0_engine_arrival.txt` were first inline copies with the same data as `step_context_t0{36,48}.txt` but different headers (correction 2026-11-03: an earlier version said "identical"). They were never committed and were deleted on 2026-11-03 under YC's cleanup approval.
   - Frozen source `604385e0` clean.
 - **pending:** YC decision. Options (report section "Next options"):
   1. Record the rare events as an environment effect.
@@ -4974,3 +4975,36 @@ YC set the modeling principle recorded in `requirements.md`. Read only; no code 
   - G TPOT mean 54.21 ms (native 61.26 ms, −11.5%) becomes about 52.8–53.0 ms with the TP fix (−13.5% to −13.9%), and about 52.4–52.7 ms if DP prices use the same statistic (about −0.3 ms more; DP4 rows not checked).
   - The general underpriced items still open (idle between kernels without the routing chain about 0.2 ms, attention timing basis 0.36–0.42, FP8 quantization 0.2, small kernels 0.33) would bring G back to about 53.5–54 ms. G TPOT stays outside 10% unless the residuals are modeled, which the principle excludes.
   - E TPOT mean 50.96 ms (native 53.30 ms, −4.4%; p50 −5.3%) moves to about −6.7% to −7.7% (p50 about −7.5% to −8.4%) and must be re-gated.
+
+### D31.13 option 4: last-entry collective prices — 2026-11-03
+
+Approval: YC adopted option 4 and approved deleting stale artifacts (Q&A 3 in `requirements.md`). Plan: `plan.md`, "D31.13 option 4, principle review and skill update". Test report: `test_report_2026-11-03_option4_collective_prices.md`.
+
+- completed — **Principle review and skill.**
+  - `review_2026-11-03_uniform_collective_principle.md` lists every current modeling decision against YC's principle: A, the fixed violation (benchmark entry skew inside collective prices); B, items that already follow it; C, recorded residuals that stay unmodeled; D1–D4, flagged items; E, a simple native vLLM case for the DP finish check.
+  - Skill `/data/ycfeng/Frontier/skills/frontier-calibration`: `SKILL.md` rule, `references/contract.md` "Uniform collective cost", `references/pitfalls.md`, `entries/residual-lane-classification.md`. Commit `d05c45b4` on `main` of `/data/ycfeng/Frontier`.
+- completed — **Implementation.** `codex-implement` request `adf0fe0c` failed at start (the executor's pinned version did not match); its record is kept in `evidence/d31_13_option4/codex-implement-adf0fe0c-15ed-4bd6-b6d2-fbd1f088dc05/`. The change was made directly.
+  - Benchmark summary (`vllm_collective_benchmark.py`): new column `last_entry_median_us`. Reason: the old `median_us` spans the first entry to the last exit over all ranks, so it contains the benchmark processes' entry difference (1.8–3.8 µs at every TP size), which is not a property of the payload. Method: per repeat and group, the shortest participating rank; only groups at `max(shard_rows)` are pooled; median over repeats. `median_us` stays as a diagnostic.
+  - Defect found while doing this: in eager TP rows with uneven per-rank payloads, groups with fewer rows finish early and pulled the pooled value down (345 H200 DP4 records). Fixed by the `max(shard_rows)` rule.
+  - Measured backend: every curve reads `last_entry_median_us`; non-DP `all_reduce` curves are keyed by graph mode (other non-DP operations keep one curve; the DP key is unchanged). `predict_allreduce(..., *, cuda_graph)` is on every CC backend; the predictor passes `_replays_cuda_graph(batch)` from the TP and EP call sites.
+  - Summaries regenerated from the unchanged raw `measurements.jsonl` with `--resummarize` under Python 3.12 (`/data/ycfeng/envs/cpython-3.12.13-linux-x86_64-gnu/bin/python`); Python 3.10's `statistics.pstdev` differs by one last-place unit in some `std_us` cells. All old columns byte-identical; new hashes in the test report. H800 DP4/DP2 summaries regenerated with the same rule (no H800 E2E rerun).
+  - Unit fixture fix: `tests/unit/test_step5_moe_curves_runtime.py` wrote only eager TP rows; the PREFILL piecewise-graph batch now asks for the graph curve. The fixture writes both modes.
+- completed — **CPU checks** (details in the test report):
+  - Prices, H200: TP graph all-reduce falls 37–45% at 1–16 tokens and 13–31% at 64–512 tokens; DP4 dispatch graph −5.1% median, combine graph −9.8% median. The per-call-site spread at the same payload drops from 2.9% to 0.3% (TP graph, DP4).
+  - Unit suite: no test fails only on the option-4 tree after the fixture fix (2 found and fixed; 252 HEAD-export-only failures are export artifacts). 184 passed in the four related files.
+  - Fidelity matrix: 77/77 identical against HEAD `f1b67cc3`.
+- completed — **Corrections and deletions.**
+  - Earlier today: the duplicate `kv_pull_overlap.txt` and `layer0_engine_arrival.txt` (same data, different headers, never committed) were deleted; the line-4921 wording above was corrected.
+  - Stale temporary trees deleted under YC's approval by `evidence/d31_13_option4/cleanup/delete_stale.py`; manifest `cleanup/manifest.json`. Each tree's top-level fidelity `comparison.json` was kept beside the manifest. Freed 8,822,304,768 allocated bytes (8.216 GiB):
+
+| Path under `/data/ycfeng/tmp` | Reason | GiB |
+| --- | --- | --- |
+| `d31_fidelity_{da,dbc,dbc2,dde,dfi}` | superseded fidelity runs against `e275c83` (results recorded in their 10-26/10-27 reports) | 5 × 0.516 |
+| `d31_fidelity_dmf`, `d31_fidelity_wf`, `d31_fidelity_kvz`, `d31_fidelity_wave` | superseded fidelity runs | 1.312, 0.656, 0.258, 0.258 |
+| `d31_head_snapshot`, `d31_head_src`, `d31_head_src.tar`, `d31_head_tree` | old HEAD exports | 0.371, 0.023, 0.018, 0.023 |
+| `d31_ge07` | failed G/E attempt (both cases exit 1), replaced by ge08 | 0.016 |
+| `d31_13_option4/head_src`, `head_src.tar` | option-4 HEAD export (unit log and price dump kept) | 0.025, 0.019 |
+| `d31_13_option4/fid/{base_src,cand_src,out}` | option-4 fidelity copies and outputs (comparison kept in `evidence/d31_13_option4/fidelity/`) | 0.674, 0.674, 1.312 |
+
+  - Kept on purpose (inputs or evidence sources of recorded results): `step5_d31_profiles_20261026`, `step5_d31_comm_20261026`, `d31_item5_20261029`, `d31_raw_restore`, `d31_11b_rebuild`, `d31_ge08`, `d31_13_option4/resummarize`, `d31_13_option4/unit`.
+- in-progress — **G/E reruns (ge09)** on a frozen worktree at the option-4 commit; launch record below.

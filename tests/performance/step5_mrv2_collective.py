@@ -53,8 +53,9 @@ def main(args):
             start = time.perf_counter()
             profile.enable()
             method = backend.predict_allreduce if kind == "allreduce" else backend.predict_all_to_all
+            graph = {"cuda_graph": False} if kind == "allreduce" else {}
             value = method(data_size_bytes=byte_count, num_devices=devices,
-                           cluster_type=ClusterType.DECODE, comm_domain=domain)
+                           cluster_type=ClusterType.DECODE, comm_domain=domain, **graph)
             profile.disable()
             seconds = time.perf_counter() - start
             rows.append(dict(kind=kind, domain=domain, devices=devices, tensor_bytes=byte_count,

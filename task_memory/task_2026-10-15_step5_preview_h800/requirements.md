@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 follow-up 3 Q&A 3: YC withdraws option 2, adopts the option-4 scheme (last-entry statistic, TP curves keyed by graph mode, `cuda_graph` on `predict_allreduce`), approves cleanup of stale task artifacts, asks for a principle review of current decisions and modeling and a skill update, and asks whether the DP finish check is necessary. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A 2: YC sets the modeling principle (same payload means the same collective cost on every rank; gaps found only by measurement and RCA are not modeled) and asks to reconfirm option 2, the purpose of each DP item and the meaning of option 4. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A: YC asks which collective carries the DP stagger of option 2, which DP communications Frontier runs per request, and how option 4 would fix the TP price; answered from the frozen source, no decision taken. |
 | 2026-11-03 | D31.13 follow-up 3: YC adopts the recommendation: decompose the dispatch-side synchronization term on CPU from existing traces; record the routing-kernel difference as benchmark-specific; defer the TP all-reduce price basis. |
@@ -1586,3 +1587,14 @@ Decision (YC, modeling principle for this task):
 - The simulator must extend the main simulation workflow to other scales, models and settings without depending on such error sources.
 
 Answered in conversation (summary in `progress.md`): I withdraw option 2 under this principle, and restate option 4 as removing the benchmark's entry skew from the price, without a skew term. The option decision and the deletion of the two duplicate output files remain open.
+
+Follow-up, 2026-11-03: after that answer, [Original Request] YC: "- 同意回撤选项2，并请你回顾已有的关键决策和建模（当前branch），如果存在类似问题，请统一梳理和指出。然后，提炼我上述的原则，添加到skill的合适位置中：/data/ycfeng/Frontier/skills/frontier-calibration，只要payload一致，comm collective的耗时应该默认是一致的，无需建模因为硬件集群不稳定性带来的gap（因为这缺乏扩展和通用的依据） - 我不理解你描述的 6项目的中的 第五个“结束判断”中“否则有请求的 engine 会卡在 MoE 集合通信里等不到其他参与者”，该部分的建模必要吗？给出具体简单易懂的case（native vllm的逻辑）帮助我理解该部分模拟的必要性。 - 采纳选项4的推荐处理方案 - 同意删除清理 无效、过期产物"
+
+Decisions:
+
+- Option 2 (modeling DP stagger) is withdrawn.
+- Option 4 is adopted as restated. Each measured collective is priced from the last-entry statistic: per repeat, the shortest rank of each collective group, then the median over repeats. No skew term is added. TP curves are keyed by graph mode. `cuda_graph` is added to `predict_allreduce` on every CC backend. The new summary column is regenerated from the existing raw `measurements.jsonl`; no GPU run is needed. The source and data-format change is approved; any other new modeling still needs approval.
+- Deleting invalid or stale task artifacts is approved. Each deletion is listed in `progress.md`. Worktrees and branches are listed before any removal.
+- Review the decisions and modeling on `feat/step5-preview` against the principle and list every similar case in one place.
+- Add the principle to the skill `/data/ycfeng/Frontier/skills/frontier-calibration`.
+- Explain, with a simple native vLLM case, what the DP finish check does and whether Frontier needs to model it.

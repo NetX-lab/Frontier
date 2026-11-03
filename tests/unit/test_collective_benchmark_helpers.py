@@ -32,9 +32,11 @@ from frontier.profiling.collectives.vllm_collective_benchmark import (
     actual_communicator,
     active_dp_rails,
     forward_totals,
+    last_entry,
     main as collective_main,
     network_all_reduce_rows,
     pass_order,
+    resummarize,
     summarize,
     write_csv,
 )
@@ -58,7 +60,7 @@ def _record(call="c", op="all_reduce", group="tp", graph=False, timings=None, nb
             "cuda_graph": graph, "calls_per_forward": 3, "tokens_per_dp_rank": [4, 1],
             "useful_tokens_per_dp_rank": [4, 0], "padded_tokens_per_dp_rank": [4, 1],
             "dtypes": ["bfloat16"], "columns": [4096], "concurrent_dp_rails": None,
-            "participating_ranks": [0, 1], "group_ranks": [[0, 1]],
+            "participating_ranks": [0, 1], "group_ranks": [[0, 1]], "shard_rows": [4, 4, 1],
             "max_input_bytes": nbytes, "max_output_bytes": nbytes, "kernels": ["k"],
             "per_rank_call_us": timings,
             "per_rank_launch_call_us": [r and [10 * v for v in r] for r in timings],
@@ -68,6 +70,7 @@ def _record(call="c", op="all_reduce", group="tp", graph=False, timings=None, nb
 def test_summary_takes_slowest_rank_per_repeat():
     row = summarize(_record())
     assert (row["median_us"], row["min_us"], row["max_us"]) == (3.0, 2.0, 4.0)
+    assert row["last_entry_median_us"] == 1.0
     assert row["launch_median_us"] == 30.0
     assert row["queue_held_fraction"] == pytest.approx(2 / 3)
     assert row["tokens_per_dp_rank"] == "4/1"
@@ -665,15 +668,42 @@ def test_collector_identity_fault_is_soft_and_native_failure_is_original(tmp_pat
     assert calls == ["moe_combine_reduce_scatterv"]
 
 
+def test_last_entry_pools_groups_that_carry_the_largest_rows():
+    per_rank = [[5.0, 9.0], [3.0, 7.0], [8.0, 2.0], [6.0, 6.0], [0.5, 0.5], None]
+    # The third group carries one row per rank, a smaller payload than the row's bytes.
+    assert last_entry(per_rank, [[0, 1], [2, 3], [4, 5]], [4, 4, 4, 3, 1, 1]) == [3.0, 7.0, 6.0, 2.0]
+
+
+def test_resummarize_rewrites_summaries_from_raw_logs(tmp_path):
+    records = [_record(), _record(call="d", graph=True)]
+    (tmp_path / "plan.json").write_text(json.dumps({"config": {"gpus_per_node": 8}}))
+    (tmp_path / "measurements.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+    kernels = "".join(json.dumps({"scenario": "s", "call": c, "kernels": ["k"]}) + "\n" for c in "cd")
+    (tmp_path / "kernels.jsonl").write_text(kernels)
+    resummarize(tmp_path)
+    with (tmp_path / "summary.csv").open() as handle:
+        rows = list(csv.DictReader(handle))
+    assert [(r["call"], r["median_us"], r["last_entry_median_us"]) for r in rows] == [
+        ("c", "3.0", "1.0"), ("d", "3.0", "1.0")]
+    with (tmp_path / "all_reduce.csv").open() as handle:
+        (network,) = csv.DictReader(handle)
+    assert float(network["time_stats.all_reduce.median"]) == 1e-3
+    (tmp_path / "kernels.jsonl").write_text(kernels + kernels)
+    with pytest.raises(ValueError, match="repeats case"):
+        resummarize(tmp_path)
+
+
 def test_network_rows_keep_eager_single_node_tp_all_reduce():
-    rows = [summarize(_record(nbytes=4096)),
-            summarize(_record(nbytes=2048, timings=[[1.0, 1.0, 1.0]])),
+    rows = [summarize(_record(nbytes=4096, timings=[[1.0, 2.0, 3.0], [4.0, 3.0, 5.0], None])),
+            summarize(_record(nbytes=2048, timings=[[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], None])),
             summarize(_record(graph=True)),
             summarize(_record(op="all_gather")),
             summarize(_record(group="dp"))]
     small, large = network_all_reduce_rows(rows, gpus_per_node=8)
     assert small["size"] == 2048 and small["time_stats.all_reduce.median"] == 1e-3
-    assert large["size"] == 4096 and large["time_stats.all_reduce.median"] == 3e-3
+    # The median is the last-entry duration; the other statistics stay critical-path.
+    assert large["size"] == 4096 and large["time_stats.all_reduce.median"] == 2e-3
+    assert large["time_stats.all_reduce.max"] == 5e-3
     assert small["num_workers"] == small["devices_per_node"] == 8
     assert network_all_reduce_rows(rows, gpus_per_node=4) == []
 

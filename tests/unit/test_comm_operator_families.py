@@ -86,6 +86,7 @@ class _SpyCCBackend:
         num_devices: int,
         cluster_type: ClusterType,
         comm_domain: str | None = None,
+        cuda_graph: bool,
     ) -> float:
         self.calls.append(
             {
@@ -499,17 +500,21 @@ def _lane_workload(per_expert_tokens: dict[int, int]) -> EPLaneWorkload:
 
 def _ep_batch_group(per_expert_tokens: dict[int, int]) -> EPBatchGroup:
     lane_workload = _lane_workload(per_expert_tokens)
-    return EPBatchGroup(
+    source = Batch(replica_id=0, requests=[Request(0.0, 5, 0)], num_tokens=[5], is_moe=True)
+    group = EPBatchGroup(
         requests=[Request(0.0, 5, 0)],
         num_tokens=[5],
         replica_id=0,
         ep_id=lane_workload.ep_id,
         time=0.0,
-        source_batch_ids=[1],
+        source_batch_ids=[source.id],
         lane_workload=lane_workload,
         cluster_type=ClusterType.MONOLITHIC,
         is_moe=True,
     )
+    # The scheduler attaches the forward step's batches to every EP lane batch.
+    group.source_batches = [source]
+    return group
 
 
 def test_zero_routed_ep_lane_preserves_shared_moe_tp_allreduce_payload() -> None:

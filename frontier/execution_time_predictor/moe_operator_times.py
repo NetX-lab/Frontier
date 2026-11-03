@@ -706,6 +706,7 @@ class MoeOperatorTimes:
                 num_devices=self._moe_ep_size,
                 cluster_type=self._cluster_type,
                 comm_domain="EP",
+                cuda_graph=self._replays_cuda_graph(batch),
             )
             result = self._strip_collective_sim_allreduce_launch_overhead_if_needed(
                 batch=batch,

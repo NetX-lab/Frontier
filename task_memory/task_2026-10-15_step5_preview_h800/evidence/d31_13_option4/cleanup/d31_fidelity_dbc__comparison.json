@@ -1,0 +1,804 @@
+{
+  "baseline": {
+    "git_head": "e275c83abe278e490d9e9a98c28a68a870e7c59c",
+    "label": "baseline",
+    "repo_root": "/data/ycfeng/Frontier/.worktrees/step5-d31-native-e275c83"
+  },
+  "baseline_failures": [],
+  "candidate": {
+    "git_head": "986480f7c29ad88c292f26b70ad177dc2f22d3be",
+    "label": "candidate",
+    "repo_root": "/data/ycfeng/Frontier/.worktrees/step5-preview"
+  },
+  "candidate_only_failures": [],
+  "case_table_size": 77,
+  "cases_absent_from_both_sides": [],
+  "cases_compared": 77,
+  "cases_missing_from_one_side": [],
+  "cases_not_compared": [],
+  "cases_not_compared_without_explanation": [],
+  "cases_with_differing_definitions": [],
+  "cases_with_missing_evidence": [],
+  "complete_comparison": true,
+  "identical_cases": [],
+  "mismatched_cases": [
+    {
+      "case_id": "coloc_dense_offline_attn_dp2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_attn_dp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_attn_dp2' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_attn_dp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_attn_dp2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_cuda_graph_piecewise",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_cuda_graph_piecewise/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_cuda_graph_piecewise' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_cuda_graph_piecewise/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_cuda_graph_piecewise'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_default",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_default/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_default' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_default/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_default'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_dummy_time_quarter",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_dummy_time_quarter/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_dummy_time_quarter' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_dummy_time_quarter/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_dummy_time_quarter'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_long_prefill",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_long_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_long_prefill' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_long_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_long_prefill'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_many_requests",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_many_requests/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_many_requests' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_many_requests/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_many_requests'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_no_chunked_prefill",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_no_chunked_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_no_chunked_prefill' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_no_chunked_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_no_chunked_prefill'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_pp2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_pp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp2' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_pp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_pp4",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_pp4/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp4' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_pp4/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_pp4'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_sarathi",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_sarathi/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_sarathi' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_sarathi/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_sarathi'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_sglang",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_sglang/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_sglang' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_sglang/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_sglang'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_small",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_small/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_small' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_small/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_small'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_tp1",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_tp1/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_tp1' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_tp1/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_tp1'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_offline_two_replicas",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_offline_two_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_two_replicas' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_offline_two_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_dense_offline_two_replicas'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_online_qps0p5",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_online_qps0p5/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps0p5' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_online_qps0p5/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps0p5'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_online_qps2p0",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_online_qps2p0/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps2p0' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_online_qps2p0/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps2p0'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_dense_online_qps8p0",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_dense_online_qps8p0/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps8p0' != '<FIDELITY_LABEL_ROOT>/cases/coloc_dense_online_qps8p0/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_dense_online_qps8p0'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_cuda_graph_none",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_cuda_graph_none/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_cuda_graph_none' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_cuda_graph_none/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_cuda_graph_none'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_default",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_default'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_ep1",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep1' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep1'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_ep4",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_ep4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep4' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_ep4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_ep4'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_long_prefill",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_long_prefill/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_long_prefill' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_long_prefill/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_long_prefill'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_many_requests",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_many_requests/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_many_requests' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_many_requests/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_many_requests'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_moe_tp1",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_moe_tp1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_moe_tp1' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_moe_tp1/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_moe_tp1'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_routing_random",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_routing_random/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_random' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_routing_random/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_random'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_routing_skewed",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_skewed' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_skewed'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_routing_zipf",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_routing_zipf/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_zipf' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_routing_zipf/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_routing_zipf'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_offline_topk4",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_offline_topk4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_topk4' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_offline_topk4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_moe_offline_topk4'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_online_qps0p5",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_online_qps0p5/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps0p5' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_online_qps0p5/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps0p5'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_online_qps2p0",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_online_qps2p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps2p0' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_online_qps2p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps2p0'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_moe_online_qps8p0",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_moe_online_qps8p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps8p0' != '<FIDELITY_LABEL_ROOT>/cases/coloc_moe_online_qps8p0/metrics/phi_tiny_moe_instruct/online_serving/coloc_moe_online_qps8p0'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_mtp_offline_pp2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_mtp_offline_pp2/metrics/phi_tiny_moe_instruct/offline_batch/coloc_mtp_offline_pp2' != '<FIDELITY_LABEL_ROOT>/cases/coloc_mtp_offline_pp2/metrics/phi_tiny_moe_instruct/offline_batch/coloc_mtp_offline_pp2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_prefix_cache_offline",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_prefix_cache_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_prefix_cache_offline' != '<FIDELITY_LABEL_ROOT>/cases/coloc_prefix_cache_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_prefix_cache_offline'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_prefix_cache_online",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_prefix_cache_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_prefix_cache_online' != '<FIDELITY_LABEL_ROOT>/cases/coloc_prefix_cache_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_prefix_cache_online'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_spec_dec_offline",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline' != '<FIDELITY_LABEL_ROOT>/cases/coloc_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_spec_dec_offline_ntokens4",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_spec_dec_offline_ntokens4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline_ntokens4' != '<FIDELITY_LABEL_ROOT>/cases/coloc_spec_dec_offline_ntokens4/metrics/phi_tiny_moe_instruct/offline_batch/coloc_spec_dec_offline_ntokens4'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_spec_dec_online",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_spec_dec_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_spec_dec_online' != '<FIDELITY_LABEL_ROOT>/cases/coloc_spec_dec_online/metrics/phi_tiny_moe_instruct/online_serving/coloc_spec_dec_online'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_thinking_offline",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_thinking_offline/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_thinking_offline' != '<FIDELITY_LABEL_ROOT>/cases/coloc_thinking_offline/metrics/meta_llama_llama_2_7b_hf/offline_batch/coloc_thinking_offline'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "coloc_thinking_online",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/coloc_thinking_online/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_thinking_online' != '<FIDELITY_LABEL_ROOT>/cases/coloc_thinking_online/metrics/meta_llama_llama_2_7b_hf/online_serving/coloc_thinking_online'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "dp_dense_offline_lanes2_replicas2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/dp_dense_offline_lanes2_replicas2/metrics/meta_llama_llama_2_7b_hf/offline_batch/dp_dense_offline_lanes2_replicas2' != '<FIDELITY_LABEL_ROOT>/cases/dp_dense_offline_lanes2_replicas2/metrics/meta_llama_llama_2_7b_hf/offline_batch/dp_dense_offline_lanes2_replicas2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "dp_dense_online_lanes2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/dp_dense_online_lanes2/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes2' != '<FIDELITY_LABEL_ROOT>/cases/dp_dense_online_lanes2/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "dp_dense_online_lanes2_replicas2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/dp_dense_online_lanes2_replicas2/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes2_replicas2' != '<FIDELITY_LABEL_ROOT>/cases/dp_dense_online_lanes2_replicas2/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes2_replicas2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "dp_dense_online_lanes4",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/dp_dense_online_lanes4/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes4' != '<FIDELITY_LABEL_ROOT>/cases/dp_dense_online_lanes4/metrics/meta_llama_llama_2_7b_hf/online_serving/dp_dense_online_lanes4'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "dp_moe_coloc_online_lanes2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/dp_moe_coloc_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_coloc_online_lanes2' != '<FIDELITY_LABEL_ROOT>/cases/dp_moe_coloc_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_coloc_online_lanes2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "dp_moe_pdd_online_lanes2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/dp_moe_pdd_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_pdd_online_lanes2' != '<FIDELITY_LABEL_ROOT>/cases/dp_moe_pdd_online_lanes2/metrics/phi_tiny_moe_instruct/online_serving/dp_moe_pdd_online_lanes2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "dp_moe_pdd_online_lanes2_trained",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/dp_moe_pdd_online_lanes2_trained/metrics/qwen3_30b_a3b_tiny/online_serving/dp_moe_pdd_online_lanes2_trained' != '<FIDELITY_LABEL_ROOT>/cases/dp_moe_pdd_online_lanes2_trained/metrics/qwen3_30b_a3b_tiny/online_serving/dp_moe_pdd_online_lanes2_trained'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdaf_dense_offline_cuda_graph",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph' != '<FIDELITY_LABEL_ROOT>/cases/pdaf_dense_offline_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_cuda_graph'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdaf_dense_offline_default",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default' != '<FIDELITY_LABEL_ROOT>/cases/pdaf_dense_offline_default/metrics/llama2_7b_dense_example/offline_batch/pdaf_dense_offline_default'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdaf_dense_online_default",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default' != '<FIDELITY_LABEL_ROOT>/cases/pdaf_dense_online_default/metrics/llama2_7b_dense_example/online_serving/pdaf_dense_online_default'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdaf_moe_offline_cuda_graph",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph' != '<FIDELITY_LABEL_ROOT>/cases/pdaf_moe_offline_cuda_graph/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_cuda_graph'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdaf_moe_offline_default",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default' != '<FIDELITY_LABEL_ROOT>/cases/pdaf_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_default'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdaf_moe_offline_ep2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2' != '<FIDELITY_LABEL_ROOT>/cases/pdaf_moe_offline_ep2/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdaf_moe_offline_ep2_many",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many' != '<FIDELITY_LABEL_ROOT>/cases/pdaf_moe_offline_ep2_many/metrics/phi_tiny_moe_instruct/offline_batch/pdaf_moe_offline_ep2_many'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdaf_moe_online_cuda_graph",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph' != '<FIDELITY_LABEL_ROOT>/cases/pdaf_moe_online_cuda_graph/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_cuda_graph'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdaf_moe_online_default",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default' != '<FIDELITY_LABEL_ROOT>/cases/pdaf_moe_online_default/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_default'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdaf_moe_online_ep2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2' != '<FIDELITY_LABEL_ROOT>/cases/pdaf_moe_online_ep2/metrics/phi_tiny_moe_instruct/online_serving/pdaf_moe_online_ep2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_dense_offline_astra_sim_analytical",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_dense_offline_astra_sim_analytical/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_astra_sim_analytical' != '<FIDELITY_LABEL_ROOT>/cases/pdd_dense_offline_astra_sim_analytical/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_astra_sim_analytical'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_dense_offline_default",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_dense_offline_default/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_default' != '<FIDELITY_LABEL_ROOT>/cases/pdd_dense_offline_default/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_default'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_dense_offline_no_chunked_prefill",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_dense_offline_no_chunked_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_no_chunked_prefill' != '<FIDELITY_LABEL_ROOT>/cases/pdd_dense_offline_no_chunked_prefill/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_no_chunked_prefill'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_dense_offline_tp2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_dense_offline_tp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_tp2' != '<FIDELITY_LABEL_ROOT>/cases/pdd_dense_offline_tp2/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_tp2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_dense_offline_two_decode_replicas",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_dense_offline_two_decode_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_two_decode_replicas' != '<FIDELITY_LABEL_ROOT>/cases/pdd_dense_offline_two_decode_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_two_decode_replicas'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_dense_offline_two_prefill_replicas",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_dense_offline_two_prefill_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_two_prefill_replicas' != '<FIDELITY_LABEL_ROOT>/cases/pdd_dense_offline_two_prefill_replicas/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_dense_offline_two_prefill_replicas'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_dense_online_qps2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_dense_online_qps2/metrics/meta_llama_llama_2_7b_hf/online_serving/pdd_dense_online_qps2' != '<FIDELITY_LABEL_ROOT>/cases/pdd_dense_online_qps2/metrics/meta_llama_llama_2_7b_hf/online_serving/pdd_dense_online_qps2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_dense_online_qps8",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_dense_online_qps8/metrics/meta_llama_llama_2_7b_hf/online_serving/pdd_dense_online_qps8' != '<FIDELITY_LABEL_ROOT>/cases/pdd_dense_online_qps8/metrics/meta_llama_llama_2_7b_hf/online_serving/pdd_dense_online_qps8'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_moe_offline_default",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default' != '<FIDELITY_LABEL_ROOT>/cases/pdd_moe_offline_default/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_default'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_moe_offline_ep1",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_ep1' != '<FIDELITY_LABEL_ROOT>/cases/pdd_moe_offline_ep1/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_ep1'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_moe_offline_routing_skewed",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_routing_skewed' != '<FIDELITY_LABEL_ROOT>/cases/pdd_moe_offline_routing_skewed/metrics/phi_tiny_moe_instruct/offline_batch/pdd_moe_offline_routing_skewed'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_moe_online_qps2",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_moe_online_qps2/metrics/phi_tiny_moe_instruct/online_serving/pdd_moe_online_qps2' != '<FIDELITY_LABEL_ROOT>/cases/pdd_moe_online_qps2/metrics/phi_tiny_moe_instruct/online_serving/pdd_moe_online_qps2'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_prefix_cache_offline",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_prefix_cache_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_prefix_cache_offline' != '<FIDELITY_LABEL_ROOT>/cases/pdd_prefix_cache_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_prefix_cache_offline'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_spec_dec_offline",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_spec_dec_offline' != '<FIDELITY_LABEL_ROOT>/cases/pdd_spec_dec_offline/metrics/phi_tiny_moe_instruct/offline_batch/pdd_spec_dec_offline'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "pdd_thinking_offline",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/pdd_thinking_offline/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_thinking_offline' != '<FIDELITY_LABEL_ROOT>/cases/pdd_thinking_offline/metrics/meta_llama_llama_2_7b_hf/offline_batch/pdd_thinking_offline'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "trained_coloc_dense_h800",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/trained_coloc_dense_h800/metrics/llama2_7b_dense_example/offline_batch/trained_coloc_dense_h800' != '<FIDELITY_LABEL_ROOT>/cases/trained_coloc_dense_h800/metrics/llama2_7b_dense_example/offline_batch/trained_coloc_dense_h800'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "trained_coloc_dense_h800_cuda_graph",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/trained_coloc_dense_h800_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/trained_coloc_dense_h800_cuda_graph' != '<FIDELITY_LABEL_ROOT>/cases/trained_coloc_dense_h800_cuda_graph/metrics/llama2_7b_dense_example/offline_batch/trained_coloc_dense_h800_cuda_graph'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "trained_coloc_moe_phi_h800",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/trained_coloc_moe_phi_h800/metrics/phi_tiny_moe_instruct/offline_batch/trained_coloc_moe_phi_h800' != '<FIDELITY_LABEL_ROOT>/cases/trained_coloc_moe_phi_h800/metrics/phi_tiny_moe_instruct/offline_batch/trained_coloc_moe_phi_h800'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "trained_coloc_moe_qwen3_h800",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/trained_coloc_moe_qwen3_h800/metrics/qwen3_30b_a3b_tiny/offline_batch/trained_coloc_moe_qwen3_h800' != '<FIDELITY_LABEL_ROOT>/cases/trained_coloc_moe_qwen3_h800/metrics/qwen3_30b_a3b_tiny/offline_batch/trained_coloc_moe_qwen3_h800'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "trained_dense_csv_smoke",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/trained_dense_csv_smoke/metrics/qwen2_dense_test/offline_batch/trained_dense_csv_smoke' != '<FIDELITY_LABEL_ROOT>/cases/trained_dense_csv_smoke/metrics/qwen2_dense_test/offline_batch/trained_dense_csv_smoke'",
+          "kind": "content"
+        }
+      ]
+    },
+    {
+      "case_id": "trained_moe_csv_smoke",
+      "differences": [
+        {
+          "artifact": "config.json",
+          "detail": "/metrics_config/output_dir: '/data/ycfeng/tmp/d31_fidelity_da/baseline/cases/trained_moe_csv_smoke/metrics/qwen3_30b_a3b_tiny/offline_batch/trained_moe_csv_smoke' != '<FIDELITY_LABEL_ROOT>/cases/trained_moe_csv_smoke/metrics/qwen3_30b_a3b_tiny/offline_batch/trained_moe_csv_smoke'",
+          "kind": "content"
+        }
+      ]
+    }
+  ],
+  "predictor_cache_compared": false,
+  "predictor_cache_files_only_in_baseline": [],
+  "predictor_cache_files_only_in_candidate": [],
+  "predictor_cache_findings": [],
+  "predictor_cache_populated_cleanly": false,
+  "provenance_findings": [
+    "candidate: measured against a modified working tree at 986480f7c29a, which is not a commit-specific result"
+  ]
+}

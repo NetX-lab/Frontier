@@ -34,8 +34,8 @@ def _row(size=100, time_us=10.0):
     return dict(
         scenario="eager_uniform_t8_r1", call="embedding_all_reduce",
         op="all_reduce", group="tp", group_size=8, tokens_per_dp_rank="8/8/8/8",
-        max_input_bytes=size, max_output_bytes=size, median_us=time_us,
-        cuda_graph=False, launch_median_us=9999.0, concurrent_dp_rails="",
+        max_input_bytes=size, max_output_bytes=size, last_entry_median_us=time_us,
+        median_us=9999.0, cuda_graph=False, launch_median_us=9999.0, concurrent_dp_rails="",
     )
 
 
@@ -67,7 +67,7 @@ def test_lookup_and_log_log_interpolation(tmp_path, size, expected):
     backend = _backend(tmp_path, [_row(), _row(400, 40.0)])
     assert backend.predict_comm_cost(
         "allreduce", data_size_bytes=size, num_devices=8, comm_domain="ATTN_TP",
-        cluster_type=ClusterType.DECODE,
+        cluster_type=ClusterType.DECODE, cuda_graph=False,
     ) == pytest.approx(expected)
     assert not hasattr(backend, "estimate_intra_server_allreduce_launch_overhead_ms")
 
@@ -76,8 +76,8 @@ def test_lookup_and_log_log_interpolation(tmp_path, size, expected):
 def test_outside_range_is_typed_without_extrapolation(tmp_path, size):
     backend = _backend(tmp_path, [_row(), _row(400, 40.0)])
     with pytest.raises(MeasuredCCOutOfRangeError) as caught:
-        backend.predict_allreduce(size, 8, comm_domain="ATTN_TP")
-    assert caught.value.curve_key == ("all_reduce", "tp", 8)
+        backend.predict_allreduce(size, 8, comm_domain="ATTN_TP", cuda_graph=False)
+    assert caught.value.curve_key == ("all_reduce", "tp", 8, False)
     assert caught.value.requested_bytes == size
     assert caught.value.covered_range == (100, 400)
 
@@ -90,9 +90,10 @@ def test_outside_range_is_typed_without_extrapolation(tmp_path, size):
 ])
 def test_unknown_curve_is_typed(tmp_path, operation, domain, size):
     backend = _backend(tmp_path, [_row()])
+    graph = {"cuda_graph": False} if operation == "allreduce" else {}
     with pytest.raises(MeasuredCCOutOfRangeError) as caught:
         backend.predict_comm_cost(
-            operation, data_size_bytes=100, num_devices=size, comm_domain=domain,
+            operation, data_size_bytes=100, num_devices=size, comm_domain=domain, **graph,
         )
     assert caught.value.covered_range is None
     with pytest.raises(MeasuredCCOutOfRangeError):
@@ -112,13 +113,14 @@ def test_domain_mapping(tmp_path, operation, domain, op, group, devices):
     row = _row()
     row.update(op=op, group=group, group_size=devices)
     backend = _backend(tmp_path, [row])
+    graph = {"cuda_graph": False} if operation == "allreduce" else {}
     assert backend.predict_comm_cost(
-        operation, data_size_bytes=100, num_devices=devices, comm_domain=domain,
+        operation, data_size_bytes=100, num_devices=devices, comm_domain=domain, **graph,
     ) == .01
-    assert backend.describe_curves()[0]["key"] == (op, group, devices)
+    assert backend.describe_curves()[0]["key"] == (op, group, devices, False if graph else None)
 
 
-def test_pool_graph_eager_calls_passes_and_ignore_host_launch_time(tmp_path):
+def test_all_reduce_splits_graph_modes_and_pools_calls_and_passes(tmp_path):
     rows = [_row(), _row(100, 20), _row(100, 60), _row(100, 80)]
     rows[1].update(cuda_graph=True)
     rows[2].update(call="dense_layer_all_reduce")
@@ -126,13 +128,21 @@ def test_pool_graph_eager_calls_passes_and_ignore_host_launch_time(tmp_path):
     for i, row in enumerate(rows):
         row["pass"] = i % 2
     backend = _backend(tmp_path, rows)
-    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP") == .04
+    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=False) == .035
+    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=True) == .05
     description = backend.describe_curves()[0]
+    assert description["key"] == ("all_reduce", "tp", 8, False)
     assert description["point_count"] == 1
     assert description["calls"] == ("dense_layer_all_reduce", "embedding_all_reduce")
     assert description["source_files"] == (str(tmp_path / "summary.csv"),)
-    assert description["time_range_us"] == (40, 40)
+    assert description["time_range_us"] == (35, 35)
     assert description["loo_absolute_relative_error"]["median"] is None
+    # Collectives priced without a graph mode pool both modes.
+    for row in rows:
+        row.update(op="all_gather", call=row["call"].replace("all_reduce", "all_gather"))
+    backend = _backend(tmp_path, rows)
+    assert backend.predict_allgather(100, 8, comm_domain="ATTN_TP") == .04
+    assert [c["key"] for c in backend.describe_curves()] == [("all_gather", "tp", 8, None)]
 
 
 def test_uneven_and_cpu_holdouts_and_logits_do_not_fit_the_curves(tmp_path):
@@ -142,7 +152,7 @@ def test_uneven_and_cpu_holdouts_and_logits_do_not_fit_the_curves(tmp_path):
     rows[3].update(op="all_gather", call="logits_all_gather")
     backend = _backend(tmp_path, rows)
     assert len(backend.describe_curves()) == 1
-    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP") == .01
+    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=False) == .01
 
 
 def test_uneven_dispatch_uses_caller_supplied_largest_rank_bytes(tmp_path):
@@ -177,7 +187,7 @@ def test_nonmonotone_points_are_logged_not_smoothed(tmp_path, monkeypatch):
     warnings = []
     monkeypatch.setattr(logger, "warning", lambda *args: warnings.append(args))
     backend = _backend(tmp_path, [_row(), _row(200, 5), _row(400, 40)])
-    assert backend.predict_allreduce(200, 8, comm_domain="ATTN_TP") == .005
+    assert backend.predict_allreduce(200, 8, comm_domain="ATTN_TP", cuda_graph=False) == .005
     assert "Non-monotone measured collective" in warnings[0][0]
     loo = backend.describe_curves()[0]["loo_absolute_relative_error"]
     assert loo == pytest.approx({"point_count": 1, "median": 3.0, "p90": 3.0, "max": 3.0})
@@ -192,7 +202,8 @@ def test_conflicting_call_meanings_are_rejected(tmp_path):
 
 @pytest.mark.parametrize("change", [
     {"op": "all_gatherv"}, {"group_size": 1}, {"max_input_bytes": 0},
-    {"median_us": 0}, {"median_us": "nan"}, {"median_us": "inf"},
+    {"last_entry_median_us": 0}, {"last_entry_median_us": "nan"},
+    {"last_entry_median_us": "inf"}, {"cuda_graph": "yes"},
 ])
 def test_invalid_measured_rows_are_rejected(tmp_path, change):
     row = _row()
@@ -202,8 +213,10 @@ def test_invalid_measured_rows_are_rejected(tmp_path, change):
 
 
 def test_missing_columns_and_no_curves_fail(tmp_path):
-    with pytest.raises(ValueError, match="missing columns"):
-        _backend(tmp_path, [{"median_us": 1}])
+    critical_path_only = _row()
+    del critical_path_only["last_entry_median_us"]
+    with pytest.raises(ValueError, match="missing columns.*last_entry_median_us"):
+        _backend(tmp_path, [critical_path_only])
     row = _row()
     row.update(group="dp", op="cpu_all_reduce")
     with pytest.raises(ValueError, match="no device collective curves"):
@@ -337,7 +350,7 @@ def test_dp_rows_select_layout_graph_mode_and_row_pattern(tmp_path):
 
 @pytest.mark.parametrize("change", [
     {"max_output_bytes": 1}, {"max_input_bytes": 4288 * 16 + 1},
-    {"tokens_per_dp_rank": "16/1/1"}, {"cuda_graph": "yes"},
+    {"tokens_per_dp_rank": "16/1/1"},
 ])
 def test_inconsistent_dp_rows_are_rejected(tmp_path, change):
     row = _dp_row("all_gatherv", (16, 1), 4288, 120.0)
@@ -348,7 +361,7 @@ def test_inconsistent_dp_rows_are_rejected(tmp_path, change):
 
 def _step_medians(path, call, tokens, cuda_graph):
     return [
-        float(row["median_us"]) for row in csv.DictReader(path.open())
+        float(row["last_entry_median_us"]) for row in csv.DictReader(path.open())
         if row["call"] == call and row["tokens_per_dp_rank"] == tokens
         and row["cuda_graph"] == cuda_graph and row["concurrent_dp_rails"] == "8"
     ]
@@ -363,7 +376,8 @@ def test_step_h800_curves_match_measured_medians_and_coverage():
     )
     coverage = {c["key"]: (c["point_count"], c["byte_range"]) for c in backend.describe_curves()}
     assert coverage == {
-        ("all_reduce", "tp", 8): (16, (8192, 67117056)),
+        ("all_reduce", "tp", 8, False): (12, (16 * 8192, 67117056)),
+        ("all_reduce", "tp", 8, True): (10, (8192, 512 * 8192)),
         ("all_gatherv", "dp", 2, 4288, False, False): (12, (16 * 4288, 8193 * 4288)),
         ("all_gatherv", "dp", 2, 4288, False, True): (15, (257 * 4288, 12288 * 4288)),
         ("all_gatherv", "dp", 2, 4288, True, False): (10, (4288, 512 * 4288)),
@@ -374,6 +388,15 @@ def test_step_h800_curves_match_measured_medians_and_coverage():
         ("reduce_scatterv", "dp", 2, 8192, False, True): (4, (256 * 8192, 8192 * 8192)),
         ("reduce_scatterv", "dp", 2, 8192, True, False): (10, (2 * 8192, 1024 * 8192)),
     }
+    # TP all-reduce points pool every call and scenario at equal bytes within one graph mode.
+    tp_b64 = lambda graph: [
+        float(row["last_entry_median_us"]) for row in csv.DictReader(STEP_H800_DP2.open())
+        if row["op"] == "all_reduce" and row["max_input_bytes"] == str(64 * 8192)
+        and row["cuda_graph"] == graph
+    ]
+    tp = lambda graph: backend.predict_allreduce(64 * 8192, 8, comm_domain="ATTN_TP", cuda_graph=graph)
+    assert tp(True) == median(tp_b64("True")) / 1000
+    assert tp(False) == median(tp_b64("False")) / 1000
     dp = lambda op, rows, row_bytes, graph=False: backend.predict_dp_rows(
         op, rows, row_bytes, graph, comm_domain="ATTN_DP")
     fp8_one_prompt = _step_medians(STEP_H800_DP2, "moe_dispatch_all_gatherv_fp8", "8192/1", "False")

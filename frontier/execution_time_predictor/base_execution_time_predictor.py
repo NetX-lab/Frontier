@@ -417,6 +417,8 @@ class BaseExecutionTimePredictor(ABC):
         num_devices: int,
         cluster_type: ClusterType,
         comm_domain: Optional[str] = None,
+        *,
+        cuda_graph: bool,
     ) -> float:
         """
         Predict tensor parallel all-reduce communication time.
@@ -427,6 +429,8 @@ class BaseExecutionTimePredictor(ABC):
             data_size_bytes: Size of data to reduce (in bytes)
             num_devices: Number of devices in the TP group
             cluster_type: Type of cluster
+            comm_domain: Optional communication domain label
+            cuda_graph: Whether the call replays inside a captured CUDA graph
 
         Returns:
             Communication time in milliseconds

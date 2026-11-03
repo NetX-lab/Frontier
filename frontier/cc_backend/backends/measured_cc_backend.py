@@ -3,6 +3,10 @@
 Payloads are the largest rank's input bytes, not wire traffic. Callers own
 payload geometry; unequal rank rows of TP and EP groups are holdouts.
 
+Every point is a last-entry median: the time of the last rank to enter the
+collective, which excludes how long earlier ranks waited for it. A collective
+of a given payload therefore costs the same on every rank.
+
 DP-group gathers and scatters are priced from each rank's row count. Their
 curves are kept per row layout and CUDA-graph mode, because the measured
 FP8 and BF16 dispatch layouts and graph replays differ at equal bytes, and
@@ -28,8 +32,13 @@ from frontier.logger import init_logger
 from frontier.types import CCBackendType, ClusterType
 
 logger = init_logger(__name__)
-# (op, group, group_size); DP curves add (row_bytes, cuda_graph, unequal_rows).
+# (op, group, group_size, cuda_graph); DP curves replace cuda_graph with
+# (row_bytes, cuda_graph, unequal_rows).
 CurveKey = Tuple[Any, ...]
+
+# Only all-reduce prediction receives the caller's CUDA-graph mode; the other
+# non-DP collectives pool graph and eager rows under cuda_graph=None.
+_GRAPH_KEYED_OPS = {"all_reduce"}
 
 # The API domain selects the measured collective, not a model-name branch.
 _COLLECTIVES = {
@@ -119,7 +128,11 @@ class _Curve:
 
 
 class MeasuredCCBackend(BaseCCBackend):
-    """Pool eager/graph device medians and interpolate only inside their range."""
+    """Interpolate last-entry device medians only inside their measured range.
+
+    All-reduce and DP curves are split by CUDA-graph mode; other collectives
+    pool both modes.
+    """
 
     def __init__(
         self, config: MeasuredCCBackendConfig, cluster_type: ClusterType,
@@ -139,7 +152,7 @@ class MeasuredCCBackend(BaseCCBackend):
         meanings = {}
         required = {
             "scenario", "call", "op", "group", "group_size", "tokens_per_dp_rank",
-            "cuda_graph", "max_input_bytes", "max_output_bytes", "median_us",
+            "cuda_graph", "max_input_bytes", "max_output_bytes", "last_entry_median_us",
         }
         with open(self._source_path, newline="") as stream:
             reader = csv.DictReader(stream)
@@ -175,16 +188,19 @@ class MeasuredCCBackend(BaseCCBackend):
                     f"{meanings[call]} vs {meaning}"
                 )
             meanings[call] = meaning
-            size, time_us = int(row["max_input_bytes"]), float(row["median_us"])
-            if key[2] < 2 or size <= 0 or not math.isfinite(time_us) or time_us <= 0:
+            size, time_us = int(row["max_input_bytes"]), float(row["last_entry_median_us"])
+            if (key[2] < 2 or size <= 0 or not math.isfinite(time_us) or time_us <= 0
+                    or row["cuda_graph"] not in ("True", "False")):
                 raise ValueError(f"{self._source_path}:{line}: invalid measured row {key}")
+            cuda_graph = row["cuda_graph"] == "True"
             if key[1] == "dp":
                 row_bytes = self._dp_row_bytes(row, key, tokens, size, line)
-                key = (*key, row_bytes, row["cuda_graph"] == "True", unequal)
+                key = (*key, row_bytes, cuda_graph, unequal)
                 if unequal:
                     size = _unequal_rows_bytes(key[0], tokens, row_bytes)
                 dp_samples[key][size].append(time_us)
             else:
+                key = (*key, cuda_graph if key[0] in _GRAPH_KEYED_OPS else None)
                 samples[key][size].append(time_us)
             calls[key].add(call)
         if not samples and not dp_samples:
@@ -197,11 +213,10 @@ class MeasuredCCBackend(BaseCCBackend):
         row_bytes, remainder = divmod(size, max(tokens) if gather else sum(tokens))
         output_rows = sum(tokens) if gather else max(tokens)
         if (len(tokens) != key[2] or min(tokens) <= 0 or remainder
-                or row["cuda_graph"] not in ("True", "False")
                 or int(row["max_output_bytes"]) != output_rows * row_bytes):
             raise ValueError(
-                f"{self._source_path}:{line}: inconsistent DP rows {tokens}, "
-                f"input/output bytes or graph mode for {key}"
+                f"{self._source_path}:{line}: inconsistent DP rows {tokens} "
+                f"or input/output bytes for {key}"
             )
         return row_bytes
 
@@ -236,9 +251,9 @@ class MeasuredCCBackend(BaseCCBackend):
             raise MeasuredCCOutOfRangeError(key, data_size_bytes, coverage)
         return curve.predict_us(data_size_bytes) / 1000.0
 
-    def _predict(self, operation, data_size_bytes, num_devices, comm_domain):
+    def _predict(self, operation, data_size_bytes, num_devices, comm_domain, cuda_graph=None):
         measured = _COLLECTIVES.get((operation, comm_domain), (operation, comm_domain))
-        return self._lookup(self._curves, (*measured, num_devices), data_size_bytes)
+        return self._lookup(self._curves, (*measured, num_devices, cuda_graph), data_size_bytes)
 
     def predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
         """Price a DP-group gather or scatter from each rank's row count.
@@ -256,8 +271,10 @@ class MeasuredCCBackend(BaseCCBackend):
         key = (*measured, len(rows), row_bytes, cuda_graph, unequal)
         return self._lookup(self._dp_curves, key, size)
 
-    def predict_allreduce(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
-        return self._predict("allreduce", data_size_bytes, num_devices, comm_domain)
+    def predict_allreduce(
+        self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None, *, cuda_graph,
+    ):
+        return self._predict("allreduce", data_size_bytes, num_devices, comm_domain, cuda_graph)
 
     def predict_allgather(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
         return self._predict("allgather", data_size_bytes, num_devices, comm_domain)

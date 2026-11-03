@@ -1,0 +1,149 @@
+[
+ {
+  "path": "/data/ycfeng/tmp/d31_fidelity_da",
+  "reason": "superseded fidelity run against e275c83",
+  "status": "deleted",
+  "allocated_bytes": 554033152,
+  "kept_comparisons": [
+   "d31_fidelity_da__comparison.json"
+  ]
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_fidelity_dbc",
+  "reason": "superseded fidelity run (replaced by dbc2)",
+  "status": "deleted",
+  "allocated_bytes": 554070016,
+  "kept_comparisons": [
+   "d31_fidelity_dbc__comparison.json"
+  ]
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_fidelity_dbc2",
+  "reason": "superseded fidelity run against e275c83",
+  "status": "deleted",
+  "allocated_bytes": 553955328,
+  "kept_comparisons": [
+   "d31_fidelity_dbc2__comparison.json"
+  ]
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_fidelity_dde",
+  "reason": "superseded fidelity run against e275c83",
+  "status": "deleted",
+  "allocated_bytes": 553955328,
+  "kept_comparisons": [
+   "d31_fidelity_dde__comparison.json"
+  ]
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_fidelity_dfi",
+  "reason": "superseded fidelity run (e275c83 baseline outputs)",
+  "status": "deleted",
+  "allocated_bytes": 553955328,
+  "kept_comparisons": [
+   "d31_fidelity_dfi__comparison.json"
+  ]
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_fidelity_dmf",
+  "reason": "superseded fidelity run",
+  "status": "deleted",
+  "allocated_bytes": 1408335872,
+  "kept_comparisons": [
+   "d31_fidelity_dmf__comparison.json"
+  ]
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_fidelity_wf",
+  "reason": "superseded fidelity run",
+  "status": "deleted",
+  "allocated_bytes": 704225280,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_fidelity_kvz",
+  "reason": "superseded fidelity run",
+  "status": "deleted",
+  "allocated_bytes": 276865024,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_fidelity_wave",
+  "reason": "superseded fidelity run",
+  "status": "deleted",
+  "allocated_bytes": 276938752,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_head_snapshot",
+  "reason": "old HEAD export for an earlier unit baseline",
+  "status": "deleted",
+  "allocated_bytes": 397926400,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_head_src",
+  "reason": "old HEAD export for an earlier unit baseline",
+  "status": "deleted",
+  "allocated_bytes": 24326144,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_head_src.tar",
+  "reason": "archive of d31_head_src",
+  "status": "deleted",
+  "allocated_bytes": 19488768,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_head_tree",
+  "reason": "old HEAD export",
+  "status": "deleted",
+  "allocated_bytes": 24686592,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_ge07",
+  "reason": "failed G/E attempt (both exit 1), replaced by ge08",
+  "status": "deleted",
+  "allocated_bytes": 17108992,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_13_option4/head_src",
+  "reason": "option-4 HEAD export; unit log and price dump kept",
+  "status": "deleted",
+  "allocated_bytes": 27025408,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_13_option4/head_src.tar",
+  "reason": "archive of the option-4 HEAD export",
+  "status": "deleted",
+  "allocated_bytes": 20172800,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_13_option4/fid/base_src",
+  "reason": "option-4 fidelity baseline source copy",
+  "status": "deleted",
+  "allocated_bytes": 723226624,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_13_option4/fid/cand_src",
+  "reason": "option-4 fidelity candidate source copy",
+  "status": "deleted",
+  "allocated_bytes": 723349504,
+  "kept_comparisons": []
+ },
+ {
+  "path": "/data/ycfeng/tmp/d31_13_option4/fid/out",
+  "reason": "option-4 fidelity outputs; comparison.json kept in evidence",
+  "status": "deleted",
+  "allocated_bytes": 1408659456,
+  "kept_comparisons": [
+   "../fidelity/comparison.json"
+  ]
+ }
+]

@@ -5017,6 +5017,10 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             return "NONE"
         return str(getattr(metadata, "runtime_mode", "NONE"))
 
+    def _replays_cuda_graph(self, batch: Batch) -> bool:
+        """Whether the forward step that ``batch`` prices replays a captured CUDA graph."""
+        return self._get_decode_cuda_graph_runtime_mode(self._forward_step_batch(batch)) != "NONE"
+
     def _should_strip_collective_sim_allreduce_launch_overhead(
         self, batch: Batch
     ) -> bool:
@@ -5712,6 +5716,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 num_devices=attn_tp_size,
                 cluster_type=self._cluster_type,
                 comm_domain="ATTN_TP",
+                cuda_graph=predictor._replays_cuda_graph(synthetic_batch),
             )
 
         if contract.fusion_requires_allgather and attn_tp_size > 1:
@@ -6201,6 +6206,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 num_devices=num_devices,
                 cluster_type=self._cluster_type,
                 comm_domain="ATTN_TP",
+                cuda_graph=self._replays_cuda_graph(batch),
             )
             result = self._strip_collective_sim_allreduce_launch_overhead_if_needed(
                 batch=batch,
@@ -6326,6 +6332,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 num_devices=num_devices,
                 cluster_type=ctx.cluster_type,
                 comm_domain=comm_domain,
+                cuda_graph=self._replays_cuda_graph(ctx.batch),
             )
             if operator.apply_allreduce_launch_overhead_strip:
                 if comm_domain is None:
@@ -8097,6 +8104,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         num_devices: int,
         cluster_type: ClusterType,
         comm_domain: Optional[str] = None,
+        *,
+        cuda_graph: bool,
     ) -> float:
         """
         Predict tensor parallel all-reduce communication time.
@@ -8107,6 +8116,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             data_size_bytes: Size of data in bytes
             num_devices: Number of participating devices
             cluster_type: Type of cluster for context-aware prediction
+            comm_domain: Optional communication domain label
+            cuda_graph: Whether the call replays inside a captured CUDA graph
 
         Returns:
             Predicted execution time in milliseconds
@@ -8118,6 +8129,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 num_devices=num_devices,
                 cluster_type=cluster_type,
                 comm_domain=comm_domain,
+                cuda_graph=cuda_graph,
             )
             logger.debug(
                 f"predict_allreduce_time: using CC Backend, "

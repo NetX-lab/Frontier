@@ -1,0 +1,60 @@
+h200_dp4 old_columns_identical True rows 1620 forward_totals_identical True all_reduce_identical_except_median True rows 570
+   old_sha 9df50758c8ab15a26b591c3da53512eb52ee3eb0669bb4861bfd608702324875 new_sha d298b759e64d5382b1adb9b25860c155a6b0528020c457a57f0a1176451735a1
+    ('all_gather', 'tp', 'False', 'even') n 93 last/critical min 0.753 median 0.786 max 0.986
+    ('all_gather', 'tp', 'False', 'uneven') n 69 last/critical min 0.751 median 0.786 max 0.959
+    ('all_gatherv', 'dp', 'False', 'even') n 90 last/critical min 0.933 median 0.977 max 0.998
+    ('all_gatherv', 'dp', 'False', 'uneven') n 138 last/critical min 0.958 median 0.983 max 0.998
+    ('all_gatherv', 'dp', 'True', 'even') n 96 last/critical min 0.893 median 0.956 max 0.990
+    ('all_reduce', 'tp', 'False', 'even') n 225 last/critical min 0.552 median 0.859 max 0.986
+    ('all_reduce', 'tp', 'False', 'uneven') n 345 last/critical min 0.781 median 0.951 max 0.993
+    ('all_reduce', 'tp', 'True', 'even') n 240 last/critical min 0.498 median 0.758 max 0.902
+    ('cpu_all_reduce', 'dp', 'False', 'even') n 93 last/critical min 0.956 median 0.976 max 0.987
+    ('cpu_all_reduce', 'dp', 'False', 'uneven') n 69 last/critical min 0.949 median 0.976 max 0.989
+    ('reduce_scatterv', 'dp', 'False', 'even') n 45 last/critical min 0.891 median 0.975 max 0.997
+    ('reduce_scatterv', 'dp', 'False', 'uneven') n 69 last/critical min 0.861 median 0.942 max 0.983
+    ('reduce_scatterv', 'dp', 'True', 'even') n 48 last/critical min 0.794 median 0.920 max 0.976
+h200_dp2 old_columns_identical True rows 1440 forward_totals_identical True all_reduce_identical_except_median True rows 480
+   old_sha 96d5d282a8e01b8c4fbcc6bbf5e27fac5805c9040f93c68e94cbaebc31c4e57d new_sha eb761fd62317a5937a2ade5b18549d9668b4413b918d29df3afee664a58fe164
+    ('all_gather', 'tp', 'False', 'even') n 93 last/critical min 0.762 median 0.816 max 0.991
+    ('all_gather', 'tp', 'False', 'uneven') n 51 last/critical min 0.745 median 0.793 max 0.978
+    ('all_gatherv', 'dp', 'False', 'even') n 90 last/critical min 0.932 median 0.981 max 0.999
+    ('all_gatherv', 'dp', 'False', 'uneven') n 102 last/critical min 0.962 median 0.985 max 0.996
+    ('all_gatherv', 'dp', 'True', 'even') n 96 last/critical min 0.830 median 0.950 max 0.994
+    ('all_reduce', 'tp', 'False', 'even') n 225 last/critical min 0.575 median 0.875 max 0.992
+    ('all_reduce', 'tp', 'False', 'uneven') n 255 last/critical min 0.790 median 0.951 max 0.993
+    ('all_reduce', 'tp', 'True', 'even') n 240 last/critical min 0.534 median 0.797 max 0.948
+    ('cpu_all_reduce', 'dp', 'False', 'even') n 93 last/critical min 0.943 median 0.978 max 0.996
+    ('cpu_all_reduce', 'dp', 'False', 'uneven') n 51 last/critical min 0.949 median 0.982 max 0.992
+    ('reduce_scatterv', 'dp', 'False', 'even') n 45 last/critical min 0.884 median 0.979 max 0.993
+    ('reduce_scatterv', 'dp', 'False', 'uneven') n 51 last/critical min 0.871 median 0.930 max 0.980
+    ('reduce_scatterv', 'dp', 'True', 'even') n 48 last/critical min 0.696 median 0.912 max 0.995
+h800_dp4 old_columns_identical True rows 1500 forward_totals_identical True all_reduce_identical_except_median True rows 510
+   old_sha 307e735e9c3dd1b8062e0c8b48ce02890d87d35be284c0cb22fdbc06bfec36c1 new_sha 2fcea29d73ad0993a8bd4ed0280b0cc1a42e437fdd07cf6f49b8ac4396608a4c
+    ('all_gather', 'tp', 'False', 'even') n 90 last/critical min 0.588 median 0.742 max 0.994
+    ('all_gather', 'tp', 'False', 'uneven') n 60 last/critical min 0.533 median 0.761 max 0.960
+    ('all_gatherv', 'dp', 'False', 'even') n 84 last/critical min 0.907 median 0.973 max 0.998
+    ('all_gatherv', 'dp', 'False', 'uneven') n 120 last/critical min 0.921 median 0.984 max 0.998
+    ('all_gatherv', 'dp', 'True', 'even') n 96 last/critical min 0.810 median 0.919 max 0.993
+    ('all_reduce', 'tp', 'False', 'even') n 210 last/critical min 0.389 median 0.876 max 0.991
+    ('all_reduce', 'tp', 'False', 'uneven') n 300 last/critical min 0.695 median 0.954 max 0.996
+    ('all_reduce', 'tp', 'True', 'even') n 240 last/critical min 0.422 median 0.787 max 0.921
+    ('cpu_all_reduce', 'dp', 'False', 'even') n 90 last/critical min 0.935 median 0.972 max 0.986
+    ('cpu_all_reduce', 'dp', 'False', 'uneven') n 60 last/critical min 0.940 median 0.972 max 0.987
+    ('reduce_scatterv', 'dp', 'False', 'even') n 42 last/critical min 0.787 median 0.983 max 0.999
+    ('reduce_scatterv', 'dp', 'False', 'uneven') n 60 last/critical min 0.835 median 0.936 max 0.987
+    ('reduce_scatterv', 'dp', 'True', 'even') n 48 last/critical min 0.747 median 0.894 max 0.994
+h800_dp2 old_columns_identical True rows 1380 forward_totals_identical True all_reduce_identical_except_median True rows 450
+   old_sha f1294d0e9bc82014fc084617e13e164dd7e032df09a582659a3ab0b3a0996846 new_sha c46b9ec995243b301175dd5df867c0b9fbf2142f86281e1eba91b3b916596df7
+    ('all_gather', 'tp', 'False', 'even') n 90 last/critical min 0.688 median 0.775 max 0.995
+    ('all_gather', 'tp', 'False', 'uneven') n 48 last/critical min 0.690 median 0.782 max 0.974
+    ('all_gatherv', 'dp', 'False', 'even') n 84 last/critical min 0.759 median 0.969 max 0.999
+    ('all_gatherv', 'dp', 'False', 'uneven') n 96 last/critical min 0.881 median 0.986 max 0.998
+    ('all_gatherv', 'dp', 'True', 'even') n 96 last/critical min 0.797 median 0.920 max 0.995
+    ('all_reduce', 'tp', 'False', 'even') n 210 last/critical min 0.639 median 0.896 max 0.992
+    ('all_reduce', 'tp', 'False', 'uneven') n 240 last/critical min 0.796 median 0.954 max 0.995
+    ('all_reduce', 'tp', 'True', 'even') n 240 last/critical min 0.431 median 0.823 max 0.936
+    ('cpu_all_reduce', 'dp', 'False', 'even') n 90 last/critical min 0.946 median 0.976 max 0.999
+    ('cpu_all_reduce', 'dp', 'False', 'uneven') n 48 last/critical min 0.935 median 0.978 max 0.997
+    ('reduce_scatterv', 'dp', 'False', 'even') n 42 last/critical min 0.883 median 0.964 max 0.997
+    ('reduce_scatterv', 'dp', 'False', 'uneven') n 48 last/critical min 0.843 median 0.928 max 0.987
+    ('reduce_scatterv', 'dp', 'True', 'even') n 48 last/critical min 0.620 median 0.891 max 0.989

@@ -32,10 +32,12 @@ Usage:
     ... )
     >>>
     >>> # Predict all-reduce time
-    >>> time_ms = backend.predict_allreduce(data_size_bytes=1024*1024, num_devices=8)
+    >>> time_ms = backend.predict_allreduce(data_size_bytes=1024*1024, num_devices=8, cuda_graph=False)
     >>>
     >>> # Or use unified API
-    >>> time_ms = backend.predict_comm_cost("allreduce", data_size_bytes=1024*1024, num_devices=8)
+    >>> time_ms = backend.predict_comm_cost(
+    ...     "allreduce", data_size_bytes=1024*1024, num_devices=8, cuda_graph=False
+    ... )
 
 Note: Imports are structured to avoid circular dependencies with frontier.config.config.
 The config classes are imported first, then the backend implementations.

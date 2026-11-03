@@ -23,7 +23,8 @@ line per (pass, scenario, collective) to ``<output_dir>/measurements.jsonl``,
 one line of kernel names per case to ``kernels.jsonl``, and writes
 ``summary.csv`` and ``forward_totals.csv`` with one row per pass and, for TP
 all-reduce, ``all_reduce.csv`` in the network-profile format read by the Vidur
-CC backend.
+CC backend. ``--resummarize DIR`` rewrites those three files from the raw logs
+of a finished run.
 """
 
 from __future__ import annotations
@@ -194,8 +195,32 @@ def critical_path(per_rank: list) -> list[float]:
     return [max(values) for values in zip(*(r for r in per_rank if r is not None))]
 
 
+def last_entry(per_rank: list, group_ranks: list[list[int]], shard_rows: list[int]) -> list[float]:
+    """Shortest participating rank of each (group, repeat), pooled over groups.
+
+    Every rank of a group waits in the collective until the last one enters, so
+    the last rank's time is the collective's own duration and the longer times
+    of the others are entry skew. Groups are pooled rather than reduced, so a
+    sample never takes the slowest of several concurrent groups. Only groups
+    holding the largest rank rows are pooled: in unequal TP rows the other
+    groups carry a smaller payload than the row's ``max_input_bytes``.
+    """
+    largest = max(shard_rows)
+    samples = []
+    for members in group_ranks:
+        if max(shard_rows[rank] for rank in members) != largest:
+            continue
+        timings = [per_rank[rank] for rank in members]
+        samples += [min(values) for values in zip(*(t for t in timings if t is not None))]
+    return samples
+
+
 def summarize(record: dict) -> dict:
-    """Reduce per-rank repeat timings of one measurement to critical-path stats."""
+    """Reduce per-rank repeat timings of one measurement to critical-path stats.
+
+    ``last_entry_median_us`` is the collective's own duration and prices the
+    measured CC backend; the critical-path columns keep entry skew as a diagnostic.
+    """
     critical = critical_path(record["per_rank_call_us"])
     launch = critical_path(record["per_rank_launch_call_us"])
     held = [h for rank in record["per_rank_queue_held"] if rank is not None for h in rank]
@@ -223,6 +248,8 @@ def summarize(record: dict) -> dict:
         "launch_median_us": statistics.median(launch) if launch else None,
         "queue_held_fraction": sum(held) / len(held) if held else None,
         "kernels": ";".join(record["kernels"]),
+        "last_entry_median_us": statistics.median(last_entry(
+            record["per_rank_call_us"], record["group_ranks"], record["shard_rows"])),
     }
 
 
@@ -247,13 +274,15 @@ def network_all_reduce_rows(summary_rows: list[dict], gpus_per_node: int) -> lis
     ``size`` is in bytes and times are in milliseconds, as the Vidur CC backend
     reads them. Only eager TP groups within one node qualify, because the
     backend filters ``devices_per_node == num_workers``. Every measurement is
-    kept; the backend fits a regression over size.
+    kept; the backend fits a regression over size. The backend reads the
+    median, which is the last-entry duration; min, max, mean and std remain
+    critical-path diagnostics.
     """
     rows = [{
         "time_stats.all_reduce.min": row["min_us"] / 1e3,
         "time_stats.all_reduce.max": row["max_us"] / 1e3,
         "time_stats.all_reduce.mean": row["mean_us"] / 1e3,
-        "time_stats.all_reduce.median": row["median_us"] / 1e3,
+        "time_stats.all_reduce.median": row["last_entry_median_us"] / 1e3,
         "time_stats.all_reduce.std": row["std_us"] / 1e3,
         "rank": 0, "num_workers": row["group_size"], "size": row["max_input_bytes"],
         "collective": "all_reduce", "devices_per_node": row["group_size"],
@@ -741,14 +770,44 @@ def write_csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
+def write_summaries(output: Path, records, kernels: dict, gpus_per_node: int) -> None:
+    """Write ``summary.csv``, ``forward_totals.csv`` and ``all_reduce.csv`` from raw records."""
+    summary = [summarize({**r, "kernels": kernels[(r["scenario"], r["call"])]})
+               for r in records]
+    write_csv(output / "summary.csv", summary)
+    write_csv(output / "forward_totals.csv", forward_totals(summary))
+    write_csv(output / "all_reduce.csv", network_all_reduce_rows(summary, gpus_per_node))
+
+
+def resummarize(output: Path) -> None:
+    """Rewrite the summaries of a finished run from its raw logs, without GPUs."""
+    gpus_per_node = int(json.loads((output / "plan.json").read_text())["config"]["gpus_per_node"])
+    kernels = {}
+    for line in (output / "kernels.jsonl").read_text().splitlines():
+        entry = json.loads(line)
+        key = (entry["scenario"], entry["call"])
+        if key in kernels:
+            raise ValueError(f"{output / 'kernels.jsonl'} repeats case {key}")
+        kernels[key] = entry["kernels"]
+    with (output / "measurements.jsonl").open() as log:
+        write_summaries(output, (json.loads(line) for line in log), kernels, gpus_per_node)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--resummarize", type=Path, metavar="DIR",
+                        help="Rewrite the summaries of a finished run directory and exit")
     parser.add_argument("--list-cases", action="store_true",
                         help="Print the planned cases without initializing CUDA")
     parser.add_argument("--dp-rail-isolation", action="store_true",
                         help="Issue DP device calls only on the TP-index-0 group")
     args = parser.parse_args()
+    if args.resummarize is not None:
+        resummarize(args.resummarize)
+        return
+    if args.config is None:
+        parser.error("one of --config or --resummarize is required")
     config = json.loads(args.config.read_text())
     parallel = ServingParallelism.from_engine(config["engine"])
     model = ModelShape.from_hf_config(json.loads(Path(config["model_config"]).read_text()))
@@ -881,12 +940,7 @@ def main() -> None:
                                               "kernels": names, **evidence[scenario.name,call.name]}) + "\n")
         if local_records:
             (output/"local_work.jsonl").write_text("".join(json.dumps(r)+"\n" for r in local_records))
-        summary = [summarize({**r, "kernels": kernels[(r["scenario"], r["call"])]})
-                   for r in records]
-        write_csv(output / "summary.csv", summary)
-        write_csv(output / "forward_totals.csv", forward_totals(summary))
-        write_csv(output / "all_reduce.csv",
-                   network_all_reduce_rows(summary, int(config["gpus_per_node"])))
+        write_summaries(output, records, kernels, int(config["gpus_per_node"]))
     runner.torch.distributed.barrier(group=runner.instance_cpu)
 
 

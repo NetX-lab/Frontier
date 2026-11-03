@@ -145,7 +145,8 @@ def runtime(request, curve_rows, tmp_path, monkeypatch):
     config.linear_op_input_file, config.moe_input_file, config.atten_input_file = map(str, families[MeasurementType.CUDA_EVENT])
     config.linear_op_kernel_only_input_file, config.moe_kernel_only_input_file, config.atten_kernel_only_input_file = map(str, families[MeasurementType.KERNEL_ONLY])
     config.kernel_gap_input_file = str(gap)
-    comm = [comm_row(1, 1), comm_row(2**24, 2)]
+    comm = [{**comm_row(size, time_us), 'cuda_graph': graph}
+            for size, time_us in ((1, 1), (2**24, 2)) for graph in (False, True)]
     for fp8 in (None, model.quantization_config.weight_block_size[1]):
         width = bytes_per_row(*step5_dispatch_row(model.embedding_dim, 8, model.torch_dtype, fp8))
         for graph in (False, True):

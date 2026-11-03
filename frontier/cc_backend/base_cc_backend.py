@@ -140,6 +140,8 @@ class BaseCCBackend(ABC):
                 - num_devices (int): Number of participating devices (required for collective ops)
                 - cluster_type (ClusterType, optional): Context-aware cluster type
                 - comm_domain (str, optional): Communication domain label (TP/DP/EP/PP)
+                - cuda_graph (bool): Whether an all-reduce runs inside a captured
+                  CUDA graph (required for "allreduce")
 
         Notes:
             Callers are responsible for providing data_size_bytes that already
@@ -208,6 +210,8 @@ class BaseCCBackend(ABC):
         num_devices: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        cuda_graph: bool,
     ) -> float:
         """
         Predict all-reduce communication time.
@@ -219,6 +223,9 @@ class BaseCCBackend(ABC):
             data_size_bytes: Size of data in bytes
             num_devices: Number of participating devices
             cluster_type: Optional cluster type for context-aware prediction
+            comm_domain: Optional communication domain label
+            cuda_graph: Whether the call runs inside a captured CUDA graph.
+                Backends without graph-specific data ignore it.
 
         Returns:
             Predicted execution time in milliseconds
