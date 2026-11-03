@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | Addendum: the routing top-k kernels, not compared in this estimate, add about 0.72 ms per step on G and 0.71–0.86 ms on E under `position_cyclic`; the corrected G switch effect is about +2.0% (+2.7% with kernel gaps). C3 still follows. |
 | 2026-11-02 | Record the CPU-only routing effect estimate, the ge07 profile failure and the ge08 launch. |
 | 2026-11-02 | Record ge08 E (PASS) and G (FAIL, 2/14), the TPOT gap budget, and the native G PREFILL slowdown that overlaps the previous request's KV transfer. |
 | 2026-11-02 | Correction: the KV-pull interference inference in the G TTFT section is withdrawn; host-probe measurement shows a PREFILL device backlog (`test_report_2026-11-02_ttft_prefill_wait.md`). |
@@ -68,6 +69,15 @@ Reading:
   measured tables agree (G FP8: merged04 123.4 µs at 64 tokens; position table 125.6 µs at 11 active).
 - Inference: the switch would move G TPOT by about +0.9% at most, against a −10.2% gap. The
   routing switch cannot explain or close the TPOT gap. By the D31.12 rule this selects **C3**.
+- Addendum (2026-11-03, `test_report_2026-11-03_nonmoe_device_time.md`): the routing top-k term,
+  listed below as not compared, is not small. The `position_cyclic` DECODE rows in `inputs02` run
+  12 kernels: 15.05 µs per layer at 16 tokens on EP32, and 14.93–16.54 µs at 16–24 tokens on EP16.
+  The merged04 balanced rows run one fused kernel of about 6.8 µs. Over 88 MoE layers the switch
+  adds about 0.72 ms per step on G and 0.71–0.86 ms on E. If the kernel-gap price applies once per
+  profiled kernel, G gains about 0.42 ms more. Corrected switch effect: G about +1.24 ms (+2.0%),
+  or +1.66 ms (+2.7%) with gaps; E about +0.4 to +0.5 ms (+0.7% to +1.0%) before gaps. These
+  values remain much smaller than the −10.2% G gap, so C3 still follows from the rule. The
+  "+0.9% at most" bound above does not hold.
 
 Limits:
 

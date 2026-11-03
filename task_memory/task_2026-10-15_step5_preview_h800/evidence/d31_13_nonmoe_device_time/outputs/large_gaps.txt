@@ -1,0 +1,11 @@
+t036: engine-steps 108; large (>20us) gaps outside step_start, per engine-step:
+   ('attention_swa', 1, 'void at::native::unrolled_elementwise_ke')                           count/step   0.89  ms/step  0.290  mean us   326.6
+   ('moe_dispatch', 9, 'ncclDevKernel_AllGather_RING_LL(ncclDevK')                            count/step   0.06  ms/step  0.231  mean us  3567.0
+   ('attention_swa', 1, 'Memcpy DtoD (Device -> Device)')                                     count/step   0.88  ms/step  0.043  mean us    49.3
+   ('moe_combine', 'L>=12', 'ncclDevKernel_ReduceScatter_Sum_bf16_RIN')                       count/step   0.01  ms/step  0.018  mean us  1924.4
+t048: engine-steps 92; large (>20us) gaps outside step_start, per engine-step:
+   ('attention_swa', 1, 'void at::native::unrolled_elementwise_ke')                           count/step   0.96  ms/step  0.311  mean us   325.0
+   ('moe_dispatch', 'L>=12', 'ncclDevKernel_AllGather_RING_LL(ncclDevK')                      count/step   0.04  ms/step  0.064  mean us  1466.5
+   ('attention_swa', 1, 'Memcpy DtoD (Device -> Device)')                                     count/step   0.96  ms/step  0.043  mean us    45.1
+   ('moe_dispatch', 9, 'ncclDevKernel_AllGather_RING_LL(ncclDevK')                            count/step   0.03  ms/step  0.029  mean us   881.8
+   ('moe_combine', 'L>=12', 'ncclDevKernel_ReduceScatter_Sum_bf16_RIN')                       count/step   0.01  ms/step  0.001  mean us    88.0

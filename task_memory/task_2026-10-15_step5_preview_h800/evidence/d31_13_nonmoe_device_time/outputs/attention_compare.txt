@@ -1,0 +1,253 @@
+
+swa bs8 ctx [6144, 6144, 6144, 6144, 6144, 6144, 614 (layer0_decode_full_batch8_q1_c6144_attempt7.json)
+  Kineto span 41.82 us, kernel sum 41.44 us (9 kernels); single-replay CUDA event 36.13 us; amortized layer_e2e 33.98 us
+   profile  blocks_t036  blocks_t048  kernel
+     11.17         9.70        10.04  void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAt
+      8.26         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_splitK_TNT
+      0.00         8.12         8.07  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+      0.00         7.24         7.21  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      7.01         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
+      4.03         4.20         4.20  nvjet_sm90_tst_8x64_64x16_1x1_h_bz_splitK_TNN
+      3.17         3.50         3.47  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      2.98         3.35         3.36  void vllm::(anonymous namespace)::qknorm_rope_cache_kernel<c10::BFloat
+      3.26         2.65         2.64  void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cut
+      0.00         2.45         2.46  void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, 
+      0.00         2.11         2.11  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      1.57         2.00         2.03  _headwise_sigmoid_gate
+      0.00         1.64         1.64  _add_fp32
+      0.00         0.06         0.06  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         0.05         0.05  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_k
+      0.00         0.01         0.02  Memcpy DtoD (Device -> Device)
+  native blocks_t036: kernel sum per layer 47.06 us
+  native blocks_t048: kernel sum per layer 47.33 us
+
+swa bs8 ctx [7166, 7166, 7166, 7166, 7166, 7166, 716 (layer0_decode_full_batch8_q1_c7166_attempt8.json)
+  Kineto span 43.45 us, kernel sum 43.23 us (9 kernels); single-replay CUDA event 36.58 us; amortized layer_e2e 34.38 us
+   profile  blocks_t036  blocks_t048  kernel
+     11.42         9.70        10.04  void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAt
+      9.38         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_splitK_TNT
+      0.00         8.12         8.07  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+      0.00         7.24         7.21  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      6.88         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
+      4.35         4.20         4.20  nvjet_sm90_tst_8x64_64x16_1x1_h_bz_splitK_TNN
+      3.14         3.50         3.47  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      3.10         3.35         3.36  void vllm::(anonymous namespace)::qknorm_rope_cache_kernel<c10::BFloat
+      3.33         2.65         2.64  void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cut
+      0.00         2.45         2.46  void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, 
+      0.00         2.11         2.11  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      1.63         2.00         2.03  _headwise_sigmoid_gate
+      0.00         1.64         1.64  _add_fp32
+      0.00         0.06         0.06  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         0.05         0.05  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_k
+      0.00         0.01         0.02  Memcpy DtoD (Device -> Device)
+  native blocks_t036: kernel sum per layer 47.06 us
+  native blocks_t048: kernel sum per layer 47.33 us
+
+swa bs16 ctx [6144, 6144, 6144, 6144, 6144, 6144, 614 (layer0_decode_full_batch16_q1_c6144_attempt9.json)
+  Kineto span 44.00 us, kernel sum 43.84 us (9 kernels); single-replay CUDA event 38.46 us; amortized layer_e2e 36.33 us
+   profile  blocks_t036  blocks_t048  kernel
+     12.45         9.70        10.04  void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAt
+      8.22         8.12         8.07  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+      7.26         7.24         7.21  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      4.10         4.20         4.20  nvjet_sm90_tst_8x64_64x16_1x1_h_bz_splitK_TNN
+      3.71         2.65         2.64  void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cut
+      3.36         3.50         3.47  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      3.04         3.35         3.36  void vllm::(anonymous namespace)::qknorm_rope_cache_kernel<c10::BFloat
+      0.00         2.45         2.46  void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, 
+      0.00         2.11         2.11  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      1.70         2.00         2.03  _headwise_sigmoid_gate
+      0.00         1.64         1.64  _add_fp32
+      0.00         0.06         0.06  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         0.05         0.05  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_k
+      0.00         0.01         0.02  Memcpy DtoD (Device -> Device)
+  native blocks_t036: kernel sum per layer 47.06 us
+  native blocks_t048: kernel sum per layer 47.33 us
+
+swa bs16 ctx [7166, 7166, 7166, 7166, 7166, 7166, 716 (layer0_decode_full_batch16_q1_c7166_attempt10.json)
+  Kineto span 43.55 us, kernel sum 43.33 us (9 kernels); single-replay CUDA event 38.24 us; amortized layer_e2e 36.06 us
+   profile  blocks_t036  blocks_t048  kernel
+     11.90         9.70        10.04  void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAt
+      8.48         8.12         8.07  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+      7.20         7.24         7.21  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      4.07         4.20         4.20  nvjet_sm90_tst_8x64_64x16_1x1_h_bz_splitK_TNN
+      3.52         2.65         2.64  void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cut
+      3.30         3.50         3.47  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      3.17         3.35         3.36  void vllm::(anonymous namespace)::qknorm_rope_cache_kernel<c10::BFloat
+      0.00         2.45         2.46  void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, 
+      0.00         2.11         2.11  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      1.70         2.00         2.03  _headwise_sigmoid_gate
+      0.00         1.64         1.64  _add_fp32
+      0.00         0.06         0.06  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         0.05         0.05  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_k
+      0.00         0.01         0.02  Memcpy DtoD (Device -> Device)
+  native blocks_t036: kernel sum per layer 47.06 us
+  native blocks_t048: kernel sum per layer 47.33 us
+
+swa bs8 ctx [6656, 6656, 6656, 6656, 6656, 6656, 665 (layer0_decode_full_batch8_q1_c6656_attempt17.json)
+  Kineto span 43.36 us, kernel sum 42.66 us (9 kernels); single-replay CUDA event 36.94 us; amortized layer_e2e 34.75 us
+   profile  blocks_t036  blocks_t048  kernel
+     11.65         9.70        10.04  void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAt
+      8.32         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_splitK_TNT
+      0.00         8.12         8.07  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+      0.00         7.24         7.21  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      7.17         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
+      4.29         4.20         4.20  nvjet_sm90_tst_8x64_64x16_1x1_h_bz_splitK_TNN
+      3.20         3.50         3.47  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      3.14         3.35         3.36  void vllm::(anonymous namespace)::qknorm_rope_cache_kernel<c10::BFloat
+      3.30         2.65         2.64  void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cut
+      0.00         2.45         2.46  void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, 
+      0.00         2.11         2.11  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      1.60         2.00         2.03  _headwise_sigmoid_gate
+      0.00         1.64         1.64  _add_fp32
+      0.00         0.06         0.06  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         0.05         0.05  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_k
+      0.00         0.01         0.02  Memcpy DtoD (Device -> Device)
+  native blocks_t036: kernel sum per layer 47.06 us
+  native blocks_t048: kernel sum per layer 47.33 us
+
+swa bs16 ctx [7166, 7166, 7166, 7166, 7166, 7166, 716 (layer0_decode_full_batch16_q1_c7166_attempt26.json)
+  Kineto span 47.33 us, kernel sum 47.26 us (8 kernels); single-replay CUDA event 43.86 us; amortized layer_e2e 42.09 us
+   profile  blocks_t036  blocks_t048  kernel
+     13.09         9.70        10.04  void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAt
+     11.04         0.00         0.00  nvjet_sm90_tst_64x32_64x16_2x4_h_bz_TNT
+      0.00         8.12         8.07  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+      7.39         0.00         0.00  nvjet_sm90_tst_64x64_64x13_2x1_v_bz_TNT
+      0.00         7.24         7.21  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      4.22         0.00         0.00  nvjet_sm90_tst_8x64_64x16_1x2_h_bz_splitK_TNN
+      0.00         4.20         4.20  nvjet_sm90_tst_8x64_64x16_1x1_h_bz_splitK_TNN
+      4.19         3.35         3.36  void vllm::(anonymous namespace)::qknorm_rope_cache_kernel<c10::BFloat
+      3.62         2.65         2.64  void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cut
+      1.57         3.50         3.47  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      0.00         2.45         2.46  void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, 
+      2.14         2.00         2.03  _headwise_sigmoid_gate
+      0.00         2.11         2.11  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         1.64         1.64  _add_fp32
+      0.00         0.06         0.06  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         0.05         0.05  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_k
+      0.00         0.01         0.02  Memcpy DtoD (Device -> Device)
+  native blocks_t036: kernel sum per layer 47.06 us
+  native blocks_t048: kernel sum per layer 47.33 us
+
+sparse_gqa bs8 ctx [6144, 6144, 6144, 6144, 6144, 6144, 614 (layer3_decode_full_batch8_q1_c6144_attempt7.json)
+  Kineto span 70.24 us, kernel sum 68.74 us (11 kernels); single-replay CUDA event 68.98 us; amortized layer_e2e 67.41 us
+   profile  blocks_t036  blocks_t048  kernel
+     14.59        18.90        20.32  _sparse_decode_split
+     12.13         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_splitK_TNT
+      0.00        12.12        12.04  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+     10.46        10.66        10.69  _stable_topk_regions
+      4.93         8.89         9.46  void vllm::topKPerRowDecode<512, false, false, false>(float const*, in
+      0.00         6.50         6.42  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      6.30         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
+      4.90         5.33         5.31  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      4.64         4.80         5.00  _direct_scores
+      4.00         4.13         4.14  _joint_prepare
+      3.97         4.06         4.06  void cutlass::Kernel2<cutlass_80_wmma_tensorop_s161616gemm_bf16_16x16_
+      2.82         2.86         3.17  _sparse_decode_combine
+      0.00         2.07         2.07  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         1.63         1.62  _add_fp32
+      0.00         0.09         0.09  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+  native blocks_t036: kernel sum per layer 82.03 us
+  native blocks_t048: kernel sum per layer 84.38 us
+
+sparse_gqa bs8 ctx [7160, 7160, 7160, 7160, 7160, 7160, 716 (layer3_decode_full_batch8_q1_c7160_attempt8.json)
+  Kineto span 70.94 us, kernel sum 69.18 us (11 kernels); single-replay CUDA event 70.06 us; amortized layer_e2e 67.48 us
+   profile  blocks_t036  blocks_t048  kernel
+     14.82        18.90        20.32  _sparse_decode_split
+      0.00        12.12        12.04  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+     12.00         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_splitK_TNT
+     10.43        10.66        10.69  _stable_topk_regions
+      4.83         8.89         9.46  void vllm::topKPerRowDecode<512, false, false, false>(float const*, in
+      0.00         6.50         6.42  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      6.40         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
+      4.96         5.33         5.31  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      4.64         4.80         5.00  _direct_scores
+      4.26         4.13         4.14  _joint_prepare
+      4.22         4.06         4.06  void cutlass::Kernel2<cutlass_80_wmma_tensorop_s161616gemm_bf16_16x16_
+      2.62         2.86         3.17  _sparse_decode_combine
+      0.00         2.07         2.07  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         1.63         1.62  _add_fp32
+      0.00         0.09         0.09  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+  native blocks_t036: kernel sum per layer 82.03 us
+  native blocks_t048: kernel sum per layer 84.38 us
+
+sparse_gqa bs16 ctx [6144, 6144, 6144, 6144, 6144, 6144, 614 (layer3_decode_full_batch16_q1_c6144_attempt9.json)
+  Kineto span 81.18 us, kernel sum 79.90 us (11 kernels); single-replay CUDA event 79.30 us; amortized layer_e2e 77.55 us
+   profile  blocks_t036  blocks_t048  kernel
+     22.62        18.90        20.32  _sparse_decode_split
+     12.06        12.12        12.04  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+     10.56        10.66        10.69  _stable_topk_regions
+      7.46         8.89         9.46  void vllm::topKPerRowDecode<512, false, false, false>(float const*, in
+      6.30         6.50         6.42  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      5.02         5.33         5.31  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      5.28         4.80         5.00  _direct_scores
+      3.94         4.13         4.14  _joint_prepare
+      4.00         4.06         4.06  void cutlass::Kernel2<cutlass_80_wmma_tensorop_s161616gemm_bf16_16x16_
+      2.66         2.86         3.17  _sparse_decode_combine
+      0.00         2.07         2.07  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         1.63         1.62  _add_fp32
+      0.00         0.09         0.09  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+  native blocks_t036: kernel sum per layer 82.03 us
+  native blocks_t048: kernel sum per layer 84.38 us
+
+sparse_gqa bs16 ctx [7160, 7160, 7160, 7160, 7160, 7160, 716 (layer3_decode_full_batch16_q1_c7160_attempt10.json)
+  Kineto span 79.81 us, kernel sum 78.69 us (11 kernels); single-replay CUDA event 79.06 us; amortized layer_e2e 76.75 us
+   profile  blocks_t036  blocks_t048  kernel
+     21.47        18.90        20.32  _sparse_decode_split
+     12.54        12.12        12.04  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+     10.53        10.66        10.69  _stable_topk_regions
+      6.46         8.89         9.46  void vllm::topKPerRowDecode<512, false, false, false>(float const*, in
+      6.53         6.50         6.42  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      5.12         5.33         5.31  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      5.31         4.80         5.00  _direct_scores
+      3.87         4.13         4.14  _joint_prepare
+      4.10         4.06         4.06  void cutlass::Kernel2<cutlass_80_wmma_tensorop_s161616gemm_bf16_16x16_
+      2.75         2.86         3.17  _sparse_decode_combine
+      0.00         2.07         2.07  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         1.63         1.62  _add_fp32
+      0.00         0.09         0.09  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+  native blocks_t036: kernel sum per layer 82.03 us
+  native blocks_t048: kernel sum per layer 84.38 us
+
+sparse_gqa bs8 ctx [6656, 6656, 6656, 6656, 6656, 6656, 665 (layer3_decode_full_batch8_q1_c6656_attempt17.json)
+  Kineto span 71.58 us, kernel sum 69.82 us (11 kernels); single-replay CUDA event 69.73 us; amortized layer_e2e 67.71 us
+   profile  blocks_t036  blocks_t048  kernel
+     14.91        18.90        20.32  _sparse_decode_split
+     13.25         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_splitK_TNT
+      0.00        12.12        12.04  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+     10.40        10.66        10.69  _stable_topk_regions
+      4.48         8.89         9.46  void vllm::topKPerRowDecode<512, false, false, false>(float const*, in
+      0.00         6.50         6.42  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      6.30         0.00         0.00  nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT
+      4.77         5.33         5.31  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      5.06         4.80         5.00  _direct_scores
+      3.90         4.13         4.14  _joint_prepare
+      4.13         4.06         4.06  void cutlass::Kernel2<cutlass_80_wmma_tensorop_s161616gemm_bf16_16x16_
+      2.62         2.86         3.17  _sparse_decode_combine
+      0.00         2.07         2.07  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         1.63         1.62  _add_fp32
+      0.00         0.09         0.09  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+  native blocks_t036: kernel sum per layer 82.03 us
+  native blocks_t048: kernel sum per layer 84.38 us
+
+sparse_gqa bs16 ctx [7160, 7160, 7160, 7160, 7160, 7160, 716 (layer3_decode_full_batch16_q1_c7160_attempt26.json)
+  Kineto span 149.12 us, kernel sum 148.10 us (10 kernels); single-replay CUDA event 148.83 us; amortized layer_e2e 147.80 us
+   profile  blocks_t036  blocks_t048  kernel
+     84.55        18.90        20.32  _sparse_decode_split
+     14.75         0.00         0.00  nvjet_sm90_tst_56x64_64x14_2x1_v_bz_TNN
+      0.00        12.12        12.04  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+     10.66        10.66        10.69  _stable_topk_regions
+     10.05         4.80         5.00  _direct_scores
+      6.85         8.89         9.46  void vllm::topKPerRowDecode<512, false, false, false>(float const*, in
+      6.66         0.00         0.00  nvjet_sm90_tst_64x64_64x13_2x1_v_bz_TNT
+      0.00         6.50         6.42  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+      5.89         4.13         4.14  _joint_prepare
+      2.34         5.33         5.31  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, 
+      0.00         4.06         4.06  void cutlass::Kernel2<cutlass_80_wmma_tensorop_s161616gemm_bf16_16x16_
+      3.42         0.00         0.00  void cutlass::Kernel2<cutlass_80_wmma_tensorop_s161616gemm_bf16_32x32_
+      2.94         2.86         3.17  _sparse_decode_combine
+      0.00         2.07         2.07  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+      0.00         1.63         1.62  _add_fp32
+      0.00         0.09         0.09  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_ob
+  native blocks_t036: kernel sum per layer 82.03 us
+  native blocks_t048: kernel sum per layer 84.38 us
+exit 0

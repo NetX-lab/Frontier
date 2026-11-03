@@ -1,0 +1,206 @@
+===== t036 engine_steps 108
+--- attention_swa: total 4.354 idle 0.615 tp_ar 0.445 skew 0.046 kernels 827.0 tp_calls 69.0
+    device_ms: {'attention': 1.252, 'copy': 0.001, 'dense_gemm': 1.591, 'norm': 0.15, 'other': 0.254}
+    gap_ms_by_bin: {'0.5': 0.216, '1.0': 0.053, '2.0': 0.003, '5.0': 0.0, '10.0': 0.009, '50.0': 0.02, 'inf': 0.313}
+    gap_cnt_by_bin: {'0.5': 651.1, '1.0': 86.9, '2.0': 2.2, '5.0': 0.1, '10.0': 1.1, '50.0': 0.5, 'inf': 1.3}
+        0.669 ms    69.0 x     9.70 us  void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::Col
+        0.560 ms    69.0 x     8.12 us  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+        0.500 ms    69.0 x     7.24 us  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+        0.290 ms    69.0 x     4.20 us  nvjet_sm90_tst_8x64_64x16_1x1_h_bz_splitK_TNN
+        0.241 ms   138.0 x     1.75 us  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16
+        0.231 ms    69.0 x     3.35 us  void vllm::(anonymous namespace)::qknorm_rope_cache_kernel<c10::BFloat16, float, c10::BFlo
+        0.183 ms    69.0 x     2.65 us  void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<8>, cute::C<128
+        0.169 ms    69.0 x     2.45 us  void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, int const*, int cons
+        0.145 ms    67.0 x     2.17 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf3
+        0.138 ms    69.0 x     2.00 us  _headwise_sigmoid_gate
+        0.113 ms    66.0 x     1.71 us  _add_fp32
+        0.004 ms     2.0 x     2.05 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf
+        0.003 ms     1.0 x     3.50 us  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::Tenso
+        0.001 ms     1.0 x     1.01 us  Memcpy DtoD (Device -> Device)
+--- attention_dsa: total 2.178 idle 0.123 tp_ar 0.152 skew 0.016 kernels 298.0 tp_calls 23.0
+    device_ms: {'attention': 0.501, 'dense_gemm': 0.644, 'dsa_indexer': 0.655, 'norm': 0.05, 'other': 0.038}
+    gap_ms_by_bin: {'0.5': 0.087, '1.0': 0.035, '2.0': 0.002}
+    gap_cnt_by_bin: {'0.5': 252.4, '1.0': 58.1, '2.0': 1.3}
+        0.435 ms    23.0 x    18.90 us  _sparse_decode_split
+        0.279 ms    23.0 x    12.12 us  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+        0.245 ms    23.0 x    10.66 us  _stable_topk_regions
+        0.204 ms    23.0 x     8.89 us  void vllm::topKPerRowDecode<512, false, false, false>(float const*, int const*, int*, int,
+        0.150 ms    23.0 x     6.50 us  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+        0.123 ms    46.0 x     2.67 us  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16
+        0.110 ms    23.0 x     4.80 us  _direct_scores
+        0.095 ms    23.0 x     4.13 us  _joint_prepare
+        0.093 ms    23.0 x     4.06 us  void cutlass::Kernel2<cutlass_80_wmma_tensorop_s161616gemm_bf16_16x16_128x2_tn_align2>(cut
+        0.066 ms    23.0 x     2.86 us  _sparse_decode_combine
+        0.048 ms    22.0 x     2.16 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf3
+        0.038 ms    22.0 x     1.71 us  _add_fp32
+        0.002 ms     1.0 x     2.07 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf
+--- shared_expert: total 1.964 idle 0.190 tp_ar 0.575 skew 0.041 kernels 440.0 tp_calls 88.0
+    device_ms: {'dense_gemm': 0.877, 'ffn_activation': 0.106, 'norm': 0.175}
+    gap_ms_by_bin: {'0.5': 0.134, '1.0': 0.051, '2.0': 0.005}
+    gap_cnt_by_bin: {'0.5': 423.4, '1.0': 81.1, '2.0': 4.6}
+        0.438 ms    88.0 x     4.97 us  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+        0.280 ms    88.0 x     3.19 us  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+        0.175 ms    88.0 x     1.99 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf
+        0.159 ms    88.0 x     1.81 us  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16
+        0.106 ms    88.0 x     1.21 us  _swiglustep_and_mul_kernel
+--- moe_pre_dispatch: total 2.767 idle 0.518 tp_ar 0.000 skew 0.000 kernels 1405.0 tp_calls 0.0
+    device_ms: {'other': 1.523, 'routed_expert': 0.201, 'router': 0.525}
+    gap_ms_by_bin: {'0.5': 0.399, '1.0': 0.114, '2.0': 0.004}
+    gap_cnt_by_bin: {'0.5': 1114.0, '1.0': 189.4, '2.0': 3.9}
+        0.525 ms    88.0 x     5.97 us  void fp32_router_gemm_kernel<__nv_bfloat16, 128, 16, 1, 352, 4096, 1>(float*, __nv_bfloat1
+        0.420 ms   352.0 x     1.19 us  void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native:
+        0.201 ms    85.0 x     2.36 us  void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, 
+        0.186 ms    88.0 x     2.12 us  void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrappe
+        0.156 ms    88.0 x     1.77 us  void at::native::_scatter_gather_elementwise_kernel<128, 8, at::native::_cuda_scatter_gath
+        0.153 ms   176.0 x     0.87 us  memcpy32_post
+        0.133 ms    88.0 x     1.51 us  void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, lo
+        0.113 ms    88.0 x     1.28 us  void at::native::vectorized_elementwise_kernel<4, at::native::sigmoid_kernel_cuda(at::Tens
+        0.105 ms    88.0 x     1.20 us  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::Tenso
+        0.096 ms    88.0 x     1.09 us  void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, lo
+        0.090 ms    88.0 x     1.02 us  void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, 
+        0.071 ms    88.0 x     0.81 us  void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out
+--- moe_post_combine: total 0.754 idle 0.000 tp_ar 0.642 skew 0.113 kernels 0.0 tp_calls 88.0
+    device_ms: {}
+    gap_ms_by_bin: {}
+    gap_cnt_by_bin: {}
+--- dense_mlp: total 0.130 idle 0.008 tp_ar 0.026 skew 0.002 kernels 20.0 tp_calls 4.0
+    device_ms: {'dense_gemm': 0.08, 'ffn_activation': 0.005, 'norm': 0.008}
+    gap_ms_by_bin: {'0.5': 0.006, '1.0': 0.002, '2.0': 0.0}
+    gap_cnt_by_bin: {'0.5': 19.8, '1.0': 3.2, '2.0': 0.2}
+        0.045 ms     4.0 x    11.23 us  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+        0.028 ms     4.0 x     6.88 us  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+        0.008 ms     4.0 x     2.01 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf
+        0.008 ms     4.0 x     1.88 us  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16
+        0.005 ms     4.0 x     1.27 us  _swiglustep_and_mul_kernel
+--- tail_logits: total 0.081 idle 0.013 tp_ar 0.025 skew 0.000 kernels 6.0 tp_calls 1.0
+    device_ms: {'dense_gemm': 0.035, 'norm': 0.002, 'other': 0.006}
+    gap_ms_by_bin: {'0.5': 0.001, '1.0': 0.0, '2.0': 0.004, '5.0': 0.005, '10.0': 0.002, '50.0': 0.001}
+    gap_cnt_by_bin: {'0.5': 1.7, '1.0': 0.2, '2.0': 3.2, '5.0': 1.4, '10.0': 0.2, '50.0': 0.1}
+        0.035 ms     1.0 x    34.88 us  nvjet_sm90_tst_128x16_64x11_2x1_v_bz_TNT
+        0.002 ms     1.0 x     1.82 us  void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, 
+        0.002 ms     1.0 x     1.78 us  memcpy32_post
+        0.002 ms     1.0 x     1.63 us  _add_fp32
+        0.002 ms     1.0 x     1.62 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf
+        0.001 ms     1.0 x     1.15 us  void at::native::vectorized_elementwise_kernel<8, at::native::bfloat16_copy_kernel_cuda(at
+--- moe_expert: total 9.306 idle 0.311 tp_ar 0.000 skew 0.000 kernels 953.0 tp_calls 0.0
+    device_ms: {'ffn_activation': 0.451, 'other': 0.167, 'routed_expert': 8.377}
+    gap_ms_by_bin: {'0.5': 0.194, '1.0': 0.116, '2.0': 0.002}
+    gap_cnt_by_bin: {'0.5': 662.9, '1.0': 178.9, '2.0': 1.7}
+        3.680 ms    85.0 x    43.29 us  void deep_gemm::sm90_fp8_gemm_1d2d_impl<(cute::UMMA::Major)0, 0u, 3072u, 4096u, 11u, 128u,
+        2.381 ms    85.0 x    28.01 us  void deep_gemm::sm90_fp8_gemm_1d2d_impl<(cute::UMMA::Major)0, 0u, 4096u, 1536u, 11u, 128u,
+        0.575 ms    85.0 x     6.76 us  _fwd_kernel_ep_gather
+        0.519 ms    85.0 x     6.11 us  void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, true, t
+        0.516 ms    85.0 x     6.07 us  _fwd_kernel_ep_scatter_2
+        0.451 ms    88.0 x     5.12 us  _swiglustep_and_mul_kernel
+        0.290 ms     6.0 x    48.29 us  fused_moe_kernel
+        0.149 ms    85.0 x     1.75 us  void deep_gemm::transpose_fp32<512u, 64u, 32u, 128u, 33u>(float const*, float*, unsigned i
+        0.132 ms    85.0 x     1.56 us  _count_expert_num_tokens
+        0.110 ms    85.0 x     1.29 us  _fwd_kernel_ep_scatter_1
+        0.085 ms    85.0 x     0.99 us  void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array
+        0.083 ms    85.0 x     0.97 us  void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::arr
+        0.012 ms     3.0 x     4.04 us  void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, true>(c10::BFloat16*, c10::BFloa
+        0.010 ms     3.0 x     3.31 us  void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, 
+        0.004 ms     3.0 x     1.40 us  void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, uns
+===== t048 engine_steps 92
+--- attention_swa: total 4.379 idle 0.620 tp_ar 0.446 skew 0.048 kernels 827.0 tp_calls 69.0
+    device_ms: {'attention': 1.276, 'copy': 0.001, 'dense_gemm': 1.583, 'norm': 0.149, 'other': 0.257}
+    gap_ms_by_bin: {'0.5': 0.206, '1.0': 0.049, '2.0': 0.002, '5.0': 0.0, '10.0': 0.009, '50.0': 0.024, 'inf': 0.33}
+    gap_cnt_by_bin: {'0.5': 644.2, '1.0': 79.7, '2.0': 1.8, '5.0': 0.0, '10.0': 1.1, '50.0': 0.6, 'inf': 1.3}
+        0.693 ms    69.0 x    10.04 us  void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::Col
+        0.557 ms    69.0 x     8.07 us  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+        0.497 ms    69.0 x     7.21 us  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+        0.290 ms    69.0 x     4.20 us  nvjet_sm90_tst_8x64_64x16_1x1_h_bz_splitK_TNN
+        0.240 ms   138.0 x     1.74 us  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16
+        0.232 ms    69.0 x     3.36 us  void vllm::(anonymous namespace)::qknorm_rope_cache_kernel<c10::BFloat16, float, c10::BFlo
+        0.182 ms    69.0 x     2.64 us  void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<8>, cute::C<128
+        0.170 ms    69.0 x     2.46 us  void flash::prepare_varlen_num_blocks_kernel<1, false>(int, int, int, int const*, int cons
+        0.145 ms    67.0 x     2.17 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf3
+        0.140 ms    69.0 x     2.03 us  _headwise_sigmoid_gate
+        0.113 ms    66.0 x     1.71 us  _add_fp32
+        0.004 ms     2.0 x     2.02 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf
+        0.003 ms     1.0 x     3.47 us  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::Tenso
+        0.001 ms     1.0 x     1.06 us  Memcpy DtoD (Device -> Device)
+--- attention_dsa: total 2.225 idle 0.115 tp_ar 0.152 skew 0.017 kernels 298.0 tp_calls 23.0
+    device_ms: {'attention': 0.54, 'dense_gemm': 0.64, 'dsa_indexer': 0.674, 'norm': 0.05, 'other': 0.037}
+    gap_ms_by_bin: {'0.5': 0.081, '1.0': 0.032, '2.0': 0.001}
+    gap_cnt_by_bin: {'0.5': 247.7, '1.0': 54.1, '2.0': 1.1}
+        0.467 ms    23.0 x    20.32 us  _sparse_decode_split
+        0.277 ms    23.0 x    12.04 us  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+        0.246 ms    23.0 x    10.69 us  _stable_topk_regions
+        0.218 ms    23.0 x     9.46 us  void vllm::topKPerRowDecode<512, false, false, false>(float const*, int const*, int*, int,
+        0.148 ms    23.0 x     6.42 us  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+        0.122 ms    46.0 x     2.66 us  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16
+        0.115 ms    23.0 x     5.00 us  _direct_scores
+        0.095 ms    23.0 x     4.14 us  _joint_prepare
+        0.093 ms    23.0 x     4.06 us  void cutlass::Kernel2<cutlass_80_wmma_tensorop_s161616gemm_bf16_16x16_128x2_tn_align2>(cut
+        0.073 ms    23.0 x     3.17 us  _sparse_decode_combine
+        0.048 ms    22.0 x     2.16 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrf3
+        0.037 ms    22.0 x     1.69 us  _add_fp32
+        0.002 ms     1.0 x     2.03 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf
+--- shared_expert: total 1.946 idle 0.180 tp_ar 0.573 skew 0.041 kernels 440.0 tp_calls 88.0
+    device_ms: {'dense_gemm': 0.871, 'ffn_activation': 0.106, 'norm': 0.174}
+    gap_ms_by_bin: {'0.5': 0.128, '1.0': 0.046, '2.0': 0.005}
+    gap_cnt_by_bin: {'0.5': 416.7, '1.0': 73.3, '2.0': 4.4}
+        0.436 ms    88.0 x     4.96 us  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+        0.276 ms    88.0 x     3.14 us  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+        0.174 ms    88.0 x     1.98 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf
+        0.158 ms    88.0 x     1.80 us  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16
+        0.106 ms    88.0 x     1.21 us  _swiglustep_and_mul_kernel
+--- moe_pre_dispatch: total 2.730 idle 0.479 tp_ar 0.000 skew 0.000 kernels 1405.0 tp_calls 0.0
+    device_ms: {'other': 1.525, 'routed_expert': 0.2, 'router': 0.525}
+    gap_ms_by_bin: {'0.5': 0.373, '1.0': 0.102, '2.0': 0.004}
+    gap_cnt_by_bin: {'0.5': 1127.0, '1.0': 169.2, '2.0': 3.7}
+        0.525 ms    88.0 x     5.97 us  void fp32_router_gemm_kernel<__nv_bfloat16, 128, 16, 1, 352, 4096, 1>(float*, __nv_bfloat1
+        0.421 ms   352.0 x     1.20 us  void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native:
+        0.200 ms    85.0 x     2.36 us  void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, false, 
+        0.186 ms    88.0 x     2.12 us  void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::func_wrappe
+        0.155 ms    88.0 x     1.76 us  void at::native::_scatter_gather_elementwise_kernel<128, 8, at::native::_cuda_scatter_gath
+        0.153 ms   176.0 x     0.87 us  memcpy32_post
+        0.133 ms    88.0 x     1.51 us  void at::native::vectorized_elementwise_kernel<2, at::native::BUnaryFunctor<long, long, lo
+        0.114 ms    88.0 x     1.29 us  void at::native::vectorized_elementwise_kernel<4, at::native::sigmoid_kernel_cuda(at::Tens
+        0.106 ms    88.0 x     1.20 us  void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::Tenso
+        0.097 ms    88.0 x     1.10 us  void at::native::vectorized_elementwise_kernel<2, at::native::AUnaryFunctor<long, long, lo
+        0.090 ms    88.0 x     1.02 us  void at::native::vectorized_elementwise_kernel<4, at::native::AUnaryFunctor<float, float, 
+        0.071 ms    88.0 x     0.81 us  void (anonymous namespace)::elementwise_kernel_with_index<int, at::native::arange_cuda_out
+--- moe_post_combine: total 0.754 idle 0.000 tp_ar 0.640 skew 0.114 kernels 0.0 tp_calls 88.0
+    device_ms: {}
+    gap_ms_by_bin: {}
+    gap_cnt_by_bin: {}
+--- dense_mlp: total 0.130 idle 0.008 tp_ar 0.026 skew 0.002 kernels 20.0 tp_calls 4.0
+    device_ms: {'dense_gemm': 0.081, 'ffn_activation': 0.005, 'norm': 0.008}
+    gap_ms_by_bin: {'0.5': 0.006, '1.0': 0.002, '2.0': 0.0}
+    gap_cnt_by_bin: {'0.5': 19.6, '1.0': 2.6, '2.0': 0.1}
+        0.045 ms     4.0 x    11.34 us  nvjet_sm90_tst_64x16_64x16_4x1_v_bz_splitK_TNT
+        0.028 ms     4.0 x     6.92 us  nvjet_sm90_tst_64x8_64x16_1x2_h_bz_TNT
+        0.008 ms     4.0 x     2.01 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf
+        0.007 ms     4.0 x     1.87 us  void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16
+        0.005 ms     4.0 x     1.26 us  _swiglustep_and_mul_kernel
+--- tail_logits: total 0.084 idle 0.011 tp_ar 0.030 skew 0.000 kernels 6.0 tp_calls 1.0
+    device_ms: {'dense_gemm': 0.035, 'norm': 0.002, 'other': 0.006}
+    gap_ms_by_bin: {'0.5': 0.0, '1.0': 0.0, '2.0': 0.005, '5.0': 0.005, '10.0': 0.001, '50.0': 0.0}
+    gap_cnt_by_bin: {'0.5': 1.6, '1.0': 0.2, '2.0': 3.7, '5.0': 1.2, '10.0': 0.1, '50.0': 0.0}
+        0.035 ms     1.0 x    35.11 us  nvjet_sm90_tst_128x16_64x11_2x1_v_bz_TNT
+        0.002 ms     1.0 x     1.78 us  memcpy32_post
+        0.002 ms     1.0 x     1.73 us  void at::native::vectorized_gather_kernel<16, long>(char*, char*, long*, int, long, long, 
+        0.002 ms     1.0 x     1.64 us  kernel_cutlass_kernel_vllmmodelsstep5nvidiaopsrms_normRMSNormKernel_object_at__tensorptrbf
+        0.002 ms     1.0 x     1.59 us  _add_fp32
+        0.001 ms     1.0 x     1.16 us  void at::native::vectorized_elementwise_kernel<8, at::native::bfloat16_copy_kernel_cuda(at
+--- moe_expert: total 9.092 idle 0.289 tp_ar 0.000 skew 0.000 kernels 953.0 tp_calls 0.0
+    device_ms: {'ffn_activation': 0.451, 'other': 0.167, 'routed_expert': 8.185}
+    gap_ms_by_bin: {'0.5': 0.183, '1.0': 0.104, '2.0': 0.002}
+    gap_cnt_by_bin: {'0.5': 650.9, '1.0': 159.9, '2.0': 1.9}
+        3.587 ms    85.0 x    42.20 us  void deep_gemm::sm90_fp8_gemm_1d2d_impl<(cute::UMMA::Major)0, 0u, 3072u, 4096u, 11u, 128u,
+        2.343 ms    85.0 x    27.57 us  void deep_gemm::sm90_fp8_gemm_1d2d_impl<(cute::UMMA::Major)0, 0u, 4096u, 1536u, 11u, 128u,
+        0.551 ms    85.0 x     6.49 us  _fwd_kernel_ep_gather
+        0.516 ms    85.0 x     6.07 us  void per_token_group_quant_8bit_register_kernel<c10::BFloat16, c10::Float8_e4m3fn, true, t
+        0.499 ms    85.0 x     5.88 us  _fwd_kernel_ep_scatter_2
+        0.451 ms    88.0 x     5.12 us  _swiglustep_and_mul_kernel
+        0.272 ms     6.0 x    45.29 us  fused_moe_kernel
+        0.148 ms    85.0 x     1.74 us  void deep_gemm::transpose_fp32<512u, 64u, 32u, 128u, 33u>(float const*, float*, unsigned i
+        0.133 ms    85.0 x     1.57 us  _count_expert_num_tokens
+        0.109 ms    85.0 x     1.29 us  _fwd_kernel_ep_scatter_1
+        0.085 ms    85.0 x     1.00 us  void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<int>, std::array
+        0.083 ms    85.0 x     0.97 us  void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::arr
+        0.012 ms     3.0 x     3.91 us  void vllm::moe::moe_sum_vec_kernel<c10::BFloat16, int, 8, true>(c10::BFloat16*, c10::BFloa
+        0.010 ms     3.0 x     3.31 us  void vllm::moe::moe_align_block_size_kernel<int>(int const*, int*, int*, int*, int*, int, 
+        0.004 ms     3.0 x     1.40 us  void vllm::moe::count_and_sort_expert_tokens_kernel<int>(int const*, int*, int*, int*, uns

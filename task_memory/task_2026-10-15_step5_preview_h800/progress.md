@@ -4,6 +4,8 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 follow-up 2 completed: per-block reconciliation (non-MoE +1.60 / +1.49 ms), TP all-reduce eager/graph pooling, routing-policy share, tracing check; 11-02 report corrected; D31.12 routing estimate addendum. |
+| 2026-11-03 | D31.13 follow-up 2: YC adopts option 1 (CPU-only check of the non-MoE decode device-time gap); the Frontier curve used in the previous reconciliation is from D31.10, not ge08. |
 | 2026-11-02 | D31.13 follow-up: YC closes P1 with the current prices; CPU-only decomposition of the native DP4 DP-collective wait (step start small; per-layer slowest rail, expert-phase imbalance already in Frontier's routed maximum, dispatch-side waits; Frontier non-MoE device time 2.4–2.7 ms low). |
 | 2026-11-02 | D31.13 P1: DP4/DP2 GPU runs succeeded; admission NOT ADMITTED (A1, A2, A4, A5 fail); no candidate, G/E reruns not run; `math.fsum` fix for the cross-Python gap total. |
 | 2026-11-02 | D31.13 P1: DP4/DP2 GPU stages built in a clean worktree at `6a4bcaee`; 24 CPU stage checks pass; A4 runtime reference written. |
@@ -4858,3 +4860,37 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
   2. Modeling a dispatch-side synchronization term (4.0–5.2 ms).
   3. A GPU test of KV-pull interference.
   4. Accept the gap as a known limitation.
+
+## D31.13 follow-up 2: non-MoE decode device time, native vs ge08 Frontier (CPU only) — 2026-11-03
+
+- **decision:** YC adopts option 1 ("采纳你的推荐，继续"). Recorded in `requirements.md`. No GPU run, no modeling.
+- **correction (observation):** the Frontier step terms used in the 2026-11-02 reconciliation (`/data/ycfeng/tmp/d31_diag/dp4_tpot/curve_analyze_window.txt`) come from the D31.10 curve run (2026-10-27, checkout `d5b11f63`, `h200_64_w01_q2` command, `m04_host` cache, ledgers since removed), not from the ge08 configuration on `604385e0` as the report states. The report is corrected once the ge08-configuration values are in.
+- **observation:** ge08 G prices kernel gaps with `evidence/d31_h200_step5_kernel_gap_proxy.csv` (Qwen3-235B proxy: CUDA Graph 0.430 µs, eager 1.238 µs per gap, TP8). Predictor inputs: `/data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/` (`options05/predictor_options_h200_64_host.json`). Simulator source under `frontier/` is unchanged between `604385e0` and HEAD apart from `frontier/profiling/collectives/`.
+- **completed (was in-progress):** (a) native per-kernel-class, kernel-count and idle-gap attribution on the critical path; (b) a short ge08-configuration Frontier curve with the stage-batch and EP-wave ledgers on frozen `604385e0`, cache copied from ge08; (c) per-class comparison.
+- **completed (a), native per-block attribution:** `evidence/d31_13_nonmoe_device_time/native_block_attribution.py` walks the same critical path as `engine_phases` and tags each interval with its layer block (SWA attention, DSA attention, dense MLP, shared expert, pre-dispatch, dispatch, expert phase, combine, routed all-reduce, logits). Command: `PYTHONPATH=$PWD; ulimit -v 31457280; timeout 900s python -B $E/native_block_attribution.py $N/load_t0{36,48}.json.gz --output /data/ycfeng/tmp/d31_13_nonmoe/native/blocks_t0{36,48}.json`; exit 0 both. Body 57.43 / 59.35 ms equals `critical02`; max closure error 0.007 µs.
+  - Per step, t036 (ms): SWA attention ×69 4.354 (compute 3.247, idle 0.615, TP AR 0.445); DSA attention ×23 2.178 (compute 1.887, idle 0.123, TP AR 0.152); shared expert ×88 1.964 (compute 1.158, idle 0.190, TP AR 0.575); pre-dispatch 2.767 (router GEMM 0.525, 13 at::native routing kernels 1.523, FP8 quant 0.201, idle 0.518); idle before dispatch 0.691 and before combine 0.453; expert phase 9.306 (routed 8.377, swiglu 0.451, idle 0.311); routed all-reduce 0.642 + exit skew 0.113. t048 is within 0.05 ms per block except the DP collectives.
+  - Large gaps (> 20 µs) outside the step start: in 0.9–1.0 of every engine-step, the layer-0 attention segment (right after the embedding all-reduce) waits about 325 µs before an `at::native` elementwise kernel and about 47 µs before a DtoD copy: about 0.33 ms per step of host-side pause inside the body. Rare multi-ms gaps before a dispatch account for 0.23 / 0.09 ms per step.
+- **observation (Frontier inputs):** the FULL-graph Step-5 attention price is the CUDA_EVENT `step5_layer_e2e` of `merged04/step5_attention.csv`: one layer, captured alone, replayed back to back on one GPU, amortized over the window. At 8–16 requests and 6144–7166 context: SWA 34.0–36.4 µs, DSA 67.4–77.6 µs. Native SWA layer (attention kernels and gaps, without norm, residual add and TP all-reduce) is about 47.7 µs; DSA about 83.5 µs. Correction: the profile traces were later opened from the local download `/data/ycfeng/tmp/step5_d31_profiles_20261026/downloads/d31_h200_decode_20261026_03/artifacts/attention/traces` (results below).
+- **observation (partial Frontier wave ledger, curve at simulated 6.6 s, 11 requests per lane):** per MoE layer, slowest lane: pre-dispatch 32.2 µs (gating linear 2.55, routing top-k 6.32, post-attention norm 1.49, shared expert 9.55 + its TP AR 8.41, kernel gap 3.87); dispatch 102.5 µs; routed 117.5 µs; combine 55.3 µs; post-combine 10.4 µs. The dispatch and combine prices differ from the D31.10 table; this is checked against full steps once the run ends.
+- **completed (b), Frontier ge08-configuration curve:** `evidence/d31_13_nonmoe_device_time/run_curve_ge08.sh` on frozen `604385e0` (clean before and after), exit 0. FULL decode lane-steps without host delay: body 49.773 ms at 9 requests and 49.899 ms at 13 (stage 5.866 / 5.991, pre-dispatch 3.510, dispatch 15.120, routed 11.403, combine 12.606, post-combine 1.268). Steps with host delay add 5.92–6.04 ms.
+- **completed (c), reconciliation** (`nonmoe_reconciliation.py`, exit 0). Reason: find the non-MoE gap by class. Result, native t036 vs Frontier 9 / t048 vs 13 (ms per step):
+  - Non-MoE gap: +1.595 / +1.489 with the per-block split; +3.57 / +3.27 with the 2026-11-02 split. The earlier +2.68 / +2.38 used the D31.10 curve (pre-dispatch 4.40 vs 3.51 ms).
+  - Underpriced, about 3.0 ms: routing chain +0.92; idle between kernels +0.63 / +0.55; attention kernels +0.42 / +0.36; layer-0 pause +0.33 / +0.35; TP exit skew +0.22; FP8 quantization +0.20; small items +0.33.
+  - Overpriced: TP all-reduce −1.45 (Frontier 272 × 12.21 µs; native last entry 6.5–7.3 µs).
+  - Body +7.66 / +9.45; dispatch +4.70 / +5.70; expert −2.10 / −2.31; combine +3.36 / +4.47.
+- **observation (TP all-reduce price):** frozen `measured_cc_backend.py` keys non-DP curves without `cuda_graph` (line 163; DP keys include it, line 183) and `_fit` takes the median over all rows at a size (line 213). At 131,072 bytes, 15 graph rows (median 11.15 µs) pool with 15 eager rows (13.29 µs) into 12.21 µs. Graph-only pricing would be 0.29 ms per step lower; the remaining 0.95–1.16 ms is the benchmark statistic (maximum over ranks of back-to-back calls).
+- **observation (routing price):** merged04 rows are `standard_fused_topk` only (one kernel, 6.75 µs at 16 tokens on EP32). The native benchmark runs vLLM's `position_cyclic` simulator chain (12 kernels, 17.3 µs per layer traced). The D31.11 `inputs02` position rows have the same 12 kernels and cost 15.05 µs at 16 tokens (EP32). So 0.72 ms of the 0.92 ms routing difference is the routing policy (D31.9 `balanced` vs native `position_cyclic`); with its extra kernel gaps, about 1.1 ms per step.
+- **observation (attention basis):** SWA at 16 requests and context 6144: profile traced kernel sum 43.84 µs, single-replay CUDA event 38.46 µs, amortized `step5_layer_e2e` 36.33 µs (the Frontier price); native traced kernels about 43.26 µs, including `prepare_varlen_num_blocks_kernel` 2.45 µs, which the profile lacks.
+- **observation (tracing):** the traced period is 69.07 / 70.56 ms, against an untraced period of 61.71 / 63.89 ms. But the traced body (57.43 / 59.35 ms) is within 0.4 ms of the untraced host-probe forward span (57.82 / 59.06 ms). Inference: tracing inflated host time between steps, not the device body (interval boundaries differ, so this is not proof).
+- **correction:** the D31.12 routing estimate omitted the routing kernels. Adding them gives a G switch effect of about +2.0% (+2.7% with gaps); C3 still follows. An addendum was added to `test_report_2026-11-02_d31_12_routing_estimate.md`.
+- **completed (d), records:**
+  - Report: `test_report_2026-11-03_nonmoe_device_time.md`.
+  - Dated correction of `test_report_2026-11-02_dp4_dp_wait_decomposition.md`: source label, table 5 with ge08 values, non-MoE figures.
+  - Outputs copied to `evidence/d31_13_nonmoe_device_time/outputs/`.
+- **pending:** YC decision. Options (report section "Next options"):
+  1. TP all-reduce price basis (source change).
+  2. Routing kernels: price `position_cyclic`, or record as a benchmark difference.
+  3. Attention timing basis.
+  4. GPU tracing check.
+  5. Dispatch-side synchronization term.
+  6. Accept.

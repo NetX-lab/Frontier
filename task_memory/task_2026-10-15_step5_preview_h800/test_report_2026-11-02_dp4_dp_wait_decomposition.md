@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | Corrected the Frontier source: the step terms came from the D31.10 curve (`d5b11f63`, pre-dispatch 4.40 ms), not from ge08 on `604385e0` (3.51 ms). With ge08 values, other device time is +3.57 / +3.27 ms and the body +7.66 / +9.45 ms. The per-block split (+1.60 / +1.49 ms) is in `test_report_2026-11-03_nonmoe_device_time.md`. |
 | 2026-11-02 | Created: decomposition of the native DP4 decode DP-collective time into transport, slowest-rail excess and peer waits; step-start vs per-layer attribution; expert-phase late-peer kernels; reconciliation with Frontier's G step. |
 
 ## Question and result
@@ -19,7 +20,7 @@ Result:
    - **Attention-phase (dispatch, layers 1–87) wait:** 0.6 / 1.2 ms. This is engine-wide.
 3. **Reconciliation with Frontier:** Frontier's routed term already contains the expert-phase imbalance. Its per-layer maximum over EP lanes (11.40 ms per step) matches the native per-layer maximum over the 32 ranks (11.6 ms). The native combine wait is the same effect, booked in a different place. Frontier is short on the native critical path in two places, by these amounts:
    - **The dispatch block:** 4.0 / 5.2 ms (slowest-rail excess, dispatch-side waits and a small transport difference).
-   - **Non-MoE device time:** 2.7 / 2.4 ms.
+   - **Non-MoE device time:** 3.6 / 3.3 ms (corrected on 2026-11-03 from 2.7 / 2.4 ms; 1.6 / 1.5 ms with a per-block split, see `test_report_2026-11-03_nonmoe_device_time.md`).
 
    The expert phase plus combine block agrees within 0.1 / 1.0 ms.
 
@@ -31,7 +32,7 @@ Result:
   - Matched decode steps: 27 at 9–10 requests per engine (t036) and 23 at 12–13 (t048).
   - Per-engine critical-path budgets: `load_t0{36,48}_critical02.json` (per-step closure error ≤ 0.007 µs).
 - P1 profiled replays: `/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp4_20261102a/collectives/sequence_profiled.jsonl`, case `graph_decode_b16:spin=1:expert=1`, 5 replays.
-- Frontier G step terms: `/data/ycfeng/tmp/d31_diag/dp4_tpot/curve_analyze_window.txt` (ge08 configuration, frozen source `604385e0`, FULL graph rows).
+- Frontier G step terms: `/data/ycfeng/tmp/d31_diag/dp4_tpot/curve_analyze_window.txt`, FULL graph rows. Corrected on 2026-11-03: this file comes from the D31.10 curve run (2026-10-27, checkout `d5b11f63`, `h200_64_w01_q2` command), not from the ge08 configuration on frozen source `604385e0`. Table 5 now uses the ge08-configuration curve `/data/ycfeng/tmp/d31_13_nonmoe/curve_ge08/` (frozen `604385e0`).
 - Scripts (diagnostic only) in `evidence/d31_13_dp4_wait_decomposition/`:
 
 ```bash
@@ -161,14 +162,14 @@ The expert phase runs from the end of the dispatch to the start of the combine, 
 
 ### 5. Reconciliation with Frontier's step (ms per step)
 
-Native values are the `critical02` critical-path means. Frontier values are the curve rows at 9 and 13 requests per engine.
+Native values are the `critical02` critical-path means. Frontier values are the ge08-configuration curve rows at 9 and 13 requests per engine (corrected on 2026-11-03; the D31.10 curve gave other 11.53 / 11.66 ms and body 50.66 / 50.78 ms).
 
 | Block | Native t036 | Native t048 | Frontier t036 / t048 | Native − Frontier t036 / t048 |
 | --- | --- | --- | --- | --- |
 | Expert phase + combine: critical rank's routed time + combine transport on its rail + combine wait | 8.58 + 13.15 + 2.37 = 24.10 | 8.39 + 13.54 + 3.11 = 25.04 | routed 11.40 + combine 12.61 = 24.01 | +0.09 / +1.03 |
 | Dispatch: transport on the critical rail + wait | 17.26 + 1.87 = 19.13 | 18.40 + 1.88 = 20.28 | 15.12 | +4.01 / +5.16 |
-| Other device time on the critical path | 14.21 | 14.04 | stage + pre-dispatch + post-combine: 11.53 / 11.66 | +2.68 / +2.38 |
-| Device body | 57.43 | 59.35 | 50.66 / 50.78 | +6.77 / +8.57 |
+| Other device time on the critical path | 14.21 | 14.04 | stage + pre-dispatch + post-combine: 10.64 / 10.77 | +3.57 / +3.27 |
+| Device body | 57.43 | 59.35 | 49.77 / 49.90 | +7.66 / +9.45 |
 
 Native "other device time" for t036:
 - Compute 9.10 ms: attention 1.75, dense GEMM 3.23, DSA indexer 0.66, FFN activation 0.56, norm 0.38, router 0.53, other 1.99.
@@ -197,7 +198,7 @@ Inferences (not tested):
   Together these are 4.0 / 5.2 ms per step at these loads. P1 (collective-only, launch jitter only) reproduces 1.4 ms of rail excess and 1.0 ms of dispatch-side wait.
 - **The heavy tail of the rail excess (slow steps) may come from network traffic sharing the D NICs,** for example NIXL KV pulls. The DP collectives cross nodes on the same rails.
   - Not tested: the D `server.log` reports KV transfers only as 10-second aggregates (for example `Num successful transfers=120, Avg xfer time (ms)=13.546`), with no per-transfer timing; Kineto has no NIXL annotations.
-- **Frontier's non-MoE device time is 2.4–2.7 ms below the native critical path.** This was previously masked by reading Frontier's routed term as 2.8 ms too high. The native critical path includes 2.9 ms of idle between kernels. Whether the G run prices kernel gaps for Step-5 was not checked: the Step-5 compute profiles are not under `data/profiling/` of either worktree.
+- **Frontier's non-MoE device time is 3.3–3.6 ms below the native critical path in this split, and 1.5–1.6 ms in a per-block split (corrected on 2026-11-03).** This was previously masked by reading Frontier's routed term as 2.8 ms too high. The native critical path includes 2.9 ms of idle between kernels. Corrected on 2026-11-03: ge08 prices kernel gaps from `evidence/d31_h200_step5_kernel_gap_proxy.csv` (0.430 µs per gap). The class breakdown is in `test_report_2026-11-03_nonmoe_device_time.md`.
 
 ## Verification limits
 

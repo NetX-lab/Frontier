@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 follow-up 2: YC adopts option 1, a CPU-only check of why Frontier's non-MoE decode device time is below native (no GPU run, no modeling). |
 | 2026-11-02 | D31.13 follow-up: YC closes P1 with the current prices and approves a CPU-only decomposition of the native DP4 cross-rank wait (no GPU run, no modeling). |
 | 2026-11-02 | D31.13: YC approves P1 (decode-shaped DP collective measurement, profiling source change, 32 + 16 H200) and asks for a TTFT interference measurement design in parallel (investigate and measure only, no modeling). |
 | 2026-11-02 | D31.12 follow-up: YC confirms C3 (estimate under 1.5% of TPOT) and the ge08 profile correction; continue. |
@@ -1556,3 +1557,8 @@ Follow-up, 2026-11-02: I reported P1 as NOT ADMITTED (A1, A2, A4, A5 fail; event
 - P1 is closed; the measured collective prices stay unchanged.
 - Decompose the native DP4 decode collective wait on CPU from the existing Item 5 traces: per call, transport versus waiting for DP peers, and the waiting split into step-start skew, attention-phase variation and expert-phase variation. Apply the same split to the P1 DP4 profiled replays.
 - No new GPU run and no Frontier modeling until this decomposition is reported.
+
+Follow-up, 2026-11-03: I reported the decomposition (step-start skew leaves 0.4–0.5 ms; the rest arises per layer: slowest of 8 rails, expert-phase late rank already covered by Frontier's routed maximum, dispatch-side waits; Frontier is short by 4.0–5.2 ms in the dispatch block and 2.4–2.7 ms in non-MoE device time) with four options, recommending option 1. [Original Request] YC: "采纳你的推荐，继续".
+
+- Option 1 is adopted: on CPU only, find why Frontier's non-MoE decode device time per step is 2.4–2.7 ms below the native critical path at DP4 (9–13 requests per engine). Compare per-kernel classes, TP all-reduce time and the idle time between kernels with what the ge08 G configuration prices.
+- No new GPU run and no Frontier modeling or source change until this check is reported.

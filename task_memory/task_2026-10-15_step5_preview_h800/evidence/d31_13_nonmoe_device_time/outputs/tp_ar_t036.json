@@ -1,0 +1,125 @@
+{
+ "diagnostic_only": true,
+ "path": "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036.json.gz",
+ "matched_steps": 27,
+ "kernel_names": {
+  "void flashinfer::trtllm_allreduce_fusion::allreduce_fusion_kernel_oneshot_lamport<(flashinfer::trtllm_allreduce_fusion::": 29484,
+  "ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<4096ul>)": 108
+ },
+ "blocks": {
+  "attention": {
+   "calls": 9936,
+   "last_entry_us": {
+    "mean": 6.493793377616747,
+    "median": 6.56
+   },
+   "first_entry_us": {
+    "mean": 13.322669283413846,
+    "median": 9.472
+   },
+   "mean_over_ranks_us": {
+    "mean": 11.360400991344605,
+    "median": 8.108
+   },
+   "entry_spread_us": {
+    "mean": 6.428434461019274,
+    "median": 2.55615234375
+   }
+  },
+  "dense_mlp": {
+   "calls": 432,
+   "last_entry_us": {
+    "mean": 6.607951388888889,
+    "median": 6.624
+   },
+   "first_entry_us": {
+    "mean": 8.510240740740741,
+    "median": 8.416
+   },
+   "mean_over_ranks_us": {
+    "mean": 7.712603587962963,
+    "median": 7.666062500000001
+   },
+   "entry_spread_us": {
+    "mean": 1.7046734845196758,
+    "median": 1.615966796875
+   }
+  },
+  "embedding": {
+   "calls": 108,
+   "last_entry_us": {
+    "mean": 4.9119722222222215,
+    "median": 4.8805
+   },
+   "first_entry_us": {
+    "mean": 3498.385175925926,
+    "median": 3235.353
+   },
+   "mean_over_ranks_us": {
+    "mean": 1972.0101921296296,
+    "median": 1602.438375
+   },
+   "entry_spread_us": {
+    "mean": 3492.374565972222,
+    "median": 3229.305908203125
+   }
+  },
+  "routed_expert": {
+   "calls": 9504,
+   "last_entry_us": {
+    "mean": 7.290013047138047,
+    "median": 7.232
+   },
+   "first_entry_us": {
+    "mean": 101.49261447811448,
+    "median": 62.624
+   },
+   "mean_over_ranks_us": {
+    "mean": 65.48076282354798,
+    "median": 31.095937499999998
+   },
+   "entry_spread_us": {
+    "mean": 93.16919346048374,
+    "median": 54.301025390625
+   }
+  },
+  "shared_expert": {
+   "calls": 9504,
+   "last_entry_us": {
+    "mean": 6.5289509680134685,
+    "median": 6.56
+   },
+   "first_entry_us": {
+    "mean": 7.916543139730639,
+    "median": 7.809
+   },
+   "mean_over_ranks_us": {
+    "mean": 7.333050518202862,
+    "median": 7.2803125
+   },
+   "entry_spread_us": {
+    "mean": 1.2906743829900569,
+    "median": 1.19189453125
+   }
+  },
+  "tail_logits": {
+   "calls": 108,
+   "last_entry_us": {
+    "mean": 24.597111111111108,
+    "median": 24.192
+   },
+   "first_entry_us": {
+    "mean": 26.2925,
+    "median": 25.712000000000003
+   },
+   "mean_over_ranks_us": {
+    "mean": 25.266043981481484,
+    "median": 24.584125
+   },
+   "entry_spread_us": {
+    "mean": 3.9989601417824074,
+    "median": 3.243408203125
+   }
+  }
+ }
+}

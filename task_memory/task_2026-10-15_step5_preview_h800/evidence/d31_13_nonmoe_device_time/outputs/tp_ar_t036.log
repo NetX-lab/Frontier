@@ -1,0 +1,15 @@
+{
+ "matched_steps": 27,
+ "kernel_names": {
+  "void flashinfer::trtllm_allreduce_fusion::allreduce_fusion_kernel_oneshot_lamport<(flashinfer::trtllm_allreduce_fusion::": 29484,
+  "ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<4096ul>)": 108
+ }
+}
+block             calls      last_entry mean/med          mean_over_ranks              first_entry             entry_spread
+attention          9936          6.49/6.56               11.36/8.11               13.32/9.47                6.43/2.56      
+dense_mlp           432          6.61/6.62                7.71/7.67                8.51/8.42                1.70/1.62      
+embedding           108          4.91/4.88             1972.01/1602.44          3498.39/3235.35          3492.37/3229.31   
+routed_expert      9504          7.29/7.23               65.48/31.10             101.49/62.62              93.17/54.30     
+shared_expert      9504          6.53/6.56                7.33/7.28                7.92/7.81                1.29/1.19      
+tail_logits         108         24.60/24.19              25.27/24.58              26.29/25.71               4.00/3.24      
+exit 0

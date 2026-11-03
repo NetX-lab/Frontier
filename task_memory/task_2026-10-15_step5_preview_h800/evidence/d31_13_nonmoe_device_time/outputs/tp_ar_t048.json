@@ -1,0 +1,125 @@
+{
+ "diagnostic_only": true,
+ "path": "/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t048.json.gz",
+ "matched_steps": 23,
+ "kernel_names": {
+  "void flashinfer::trtllm_allreduce_fusion::allreduce_fusion_kernel_oneshot_lamport<(flashinfer::trtllm_allreduce_fusion::": 25116,
+  "ncclDevKernel_AllGather_RING_LL(ncclDevKernelArgsStorage<4096ul>)": 92
+ },
+ "blocks": {
+  "attention": {
+   "calls": 8464,
+   "last_entry_us": {
+    "mean": 6.49731190926276,
+    "median": 6.528
+   },
+   "first_entry_us": {
+    "mean": 13.49490418241966,
+    "median": 9.44
+   },
+   "mean_over_ranks_us": {
+    "mean": 11.524164402173913,
+    "median": 8.124125
+   },
+   "entry_spread_us": {
+    "mean": 6.568925075134393,
+    "median": 2.51611328125
+   }
+  },
+  "dense_mlp": {
+   "calls": 368,
+   "last_entry_us": {
+    "mean": 6.6056711956521745,
+    "median": 6.624
+   },
+   "first_entry_us": {
+    "mean": 8.46846195652174,
+    "median": 8.352
+   },
+   "mean_over_ranks_us": {
+    "mean": 7.711028872282609,
+    "median": 7.672
+   },
+   "entry_spread_us": {
+    "mean": 1.6477236540421196,
+    "median": 1.572265625
+   }
+  },
+  "embedding": {
+   "calls": 92,
+   "last_entry_us": {
+    "mean": 5.697336956521739,
+    "median": 5.584
+   },
+   "first_entry_us": {
+    "mean": 4041.623652173913,
+    "median": 2958.612
+   },
+   "mean_over_ranks_us": {
+    "mean": 2326.577346467391,
+    "median": 1473.9180625
+   },
+   "entry_spread_us": {
+    "mean": 4035.0231084408965,
+    "median": 2951.99560546875
+   }
+  },
+  "routed_expert": {
+   "calls": 8096,
+   "last_entry_us": {
+    "mean": 7.277425518774703,
+    "median": 7.201
+   },
+   "first_entry_us": {
+    "mean": 111.13635326086956,
+    "median": 70.9765
+   },
+   "mean_over_ranks_us": {
+    "mean": 78.23060244256423,
+    "median": 43.2761875
+   },
+   "entry_spread_us": {
+    "mean": 102.8271964453897,
+    "median": 62.571533203125
+   }
+  },
+  "shared_expert": {
+   "calls": 8096,
+   "last_entry_us": {
+    "mean": 6.514899703557312,
+    "median": 6.56
+   },
+   "first_entry_us": {
+    "mean": 7.892933917984189,
+    "median": 7.84
+   },
+   "mean_over_ranks_us": {
+    "mean": 7.324714704792489,
+    "median": 7.276
+   },
+   "entry_spread_us": {
+    "mean": 1.2739927872367527,
+    "median": 1.192138671875
+   }
+  },
+  "tail_logits": {
+   "calls": 92,
+   "last_entry_us": {
+    "mean": 30.13771739130435,
+    "median": 31.4555
+   },
+   "first_entry_us": {
+    "mean": 31.092608695652174,
+    "median": 31.9045
+   },
+   "mean_over_ranks_us": {
+    "mean": 30.43348233695652,
+    "median": 31.796125
+   },
+   "entry_spread_us": {
+    "mean": 3.459854789402174,
+    "median": 3.23193359375
+   }
+  }
+ }
+}
