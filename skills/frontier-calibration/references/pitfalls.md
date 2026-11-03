@@ -67,9 +67,13 @@ engine binding verifies the same behavior.
 - Price a collective from the participant that entered last, not from the
   critical path (first entry to last exit). A critical-path median adds the
   measured ranks' entry skew and slowest-of-N tail to every simulated call. In
-  a measurement with uneven per-rank payloads, groups that carry fewer rows
-  finish early and pull an equal-payload pool down, so leave them out
-  (`contract.md`, Uniform collective cost).
+  a measurement with uneven per-rank payloads, summarize each group at its own
+  payload. Groups that carry fewer rows finish early and pull a larger
+  payload's pool down, so keep them out of that pool, but keep an equal-work
+  group as a sample at its own payload; dropping such groups can remove the
+  only small-payload point, such as the one-token eager TP call of an idle DP
+  engine. Leave out groups whose ranks hold unequal work (`contract.md`,
+  Uniform collective cost).
 - Re-measure every hardware-dependent quantity on a new device generation:
   operator tables, `kernel_gap.csv`, collective and KV fits, KV block counts,
   and load levels. A table relabeled with another device name is not a

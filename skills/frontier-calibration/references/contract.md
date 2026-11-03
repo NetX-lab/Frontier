@@ -91,10 +91,15 @@ Keep it in the error budget.
 Collective tables follow the same rule. Price a collective from the duration
 of the participant that entered last. The table then holds the collective's
 own cost, not the entry skew of the measured ranks. Pool only groups that carry
-the call's full per-rank payload. Keep the critical-path time, from first entry
-to last exit, beside it as a diagnostic. A proposal to add a rank-specific or
-variability term needs the user's decision under `repair-approval.md`, with
-evidence that the mechanism recurs across clusters and configurations.
+the same per-rank payload, and never mix payloads in one pool. A group whose
+ranks hold equal work is a sample at its own payload, even when other groups in
+the same measurement carry more; for example, a TP group inside one DP rank of
+an uneven DP scenario. Leave out a group whose ranks hold unequal work, such as
+an EP group spanning uneven DP ranks, unless the table records that geometry.
+Keep the critical-path time, from first entry to last exit, beside it as a
+diagnostic. A proposal to add a rank-specific or variability term needs the
+user's decision under `repair-approval.md`, with evidence that the mechanism
+recurs across clusters and configurations.
 
 ### Warm steady state
 
