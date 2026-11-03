@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | Section A: each group payload is now its own sample (commit `e7544abe`), replacing the largest-rows-only pooling. |
 | 2026-11-03 | Created: principle statement, inspected artifacts, per-item findings, one fixed violation (collective pricing, option 4), flagged items and the DP finish check case. |
 
 ## Scope
@@ -37,7 +38,7 @@ Test applied to each item: does the term follow from the configuration and the p
 
 | Item | Before | Why it conflicts | Remediation |
 | --- | --- | --- | --- |
-| Measured collective price | `median_us`: per repeat, the longest participating rank (first entry to last exit), median over repeats. TP all-reduce pooled graph and eager calls. | The longest rank includes the measured ranks' entry skew and the slowest-of-N tail, a property of the benchmark cluster, and applies it to every call. | Price from `last_entry_median_us`: per repeat and group, the duration of the rank that entered last, pooled over the groups that carry the largest per-rank rows. `median_us` stays as a diagnostic. TP all-reduce curves are keyed by graph mode, an execution setting, not a rank property. |
+| Measured collective price | `median_us`: per repeat, the longest participating rank (first entry to last exit), median over repeats. TP all-reduce pooled graph and eager calls. | The longest rank includes the measured ranks' entry skew and the slowest-of-N tail, a property of the benchmark cluster, and applies it to every call. | Price from `last_entry_median_us`: per repeat and group, the duration of the rank that entered last, pooled over the groups of one payload; each group payload is its own sample, because a TP group lies inside one DP rank and holds equal rows (commit `e7544abe`, after ge09 found the missing one-token eager point). `median_us` stays as a diagnostic. TP all-reduce curves are keyed by graph mode, an execution setting, not a rank property. |
 
 ### B. Consistent with the principle (no action)
 
