@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 follow-up 3 Q&A 2: option 2 withdrawn under YC's modeling principle; purpose of each DP item; option 4 restated as removing the benchmark's entry skew from collective prices; G/E consequences. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A: DP stagger source, Frontier DP communications per request, TP price problem and fix; answered from the frozen source, no change. |
 | 2026-11-03 | D31.13 follow-up 3 completed: native DP4 dispatch AllGather gap (+4.01 / +5.16 ms) split into typical transport, rare host-side events on inter-node collectives, structural slowest-of-N synchronization (P1: 1.0 ms DP4, 0.4 ms DP2) and layer-0 engine arrival; KV pulls do not explain the structural part; YC decision pending. |
 | 2026-11-03 | D31.13 follow-up 2 completed: per-block reconciliation (non-MoE +1.60 / +1.49 ms), TP all-reduce eager/graph pooling, routing-policy share, tracing check; 11-02 report corrected; D31.12 routing estimate addendum. |
@@ -4947,3 +4948,29 @@ Read only, frozen source `604385e0`; no code or data change.
     - price from a last-entry statistic of the raw measurements, which is a new summary column;
     - keep the TP skew (+0.22 ms) separate.
   - Both need approval.
+
+### Q&A 2 after follow-up 3 — 2026-11-03
+
+YC set the modeling principle recorded in `requirements.md`. Read only; no code or data change.
+
+- **Option 2 is withdrawn.**
+  - In CUDA Graph decode every engine pads to the largest token count (native `v1/worker/gpu/dp_utils.py`, `synced_num_tokens = max`), so the dispatch and combine payload is the same on every rank. Frontier already prices it the same for all lanes.
+  - The P1 wait at equal loads (DP4 0.85–1.17 ms, DP2 0.27–0.45 ms per step) is the slowest of N ranks under random per-rank timing variation, plus rank-specific slowdowns (t048: one rail slow for 32–34 consecutive layers). Its size depends on this cluster's timing noise and cannot be derived from payload or configuration.
+  - Kept: arrival differences caused by different engine loads (`sync_entry.py:232`).
+  - Recorded as unmodeled residuals: rare events 1.85 / 1.82 ms, slowest-of-N 1.25 / 2.21, layer-0 engine arrival 0.62 / 0.66, layer-0 pause 0.33 / 0.35, TP exit skew 0.22.
+- **Purpose of each DP item:**
+  1. Token-count sync before each forward: native CPU all-reduce of int32 `[6, dp]` (token count, graph mode, uniform query length, maximum query length, micro-batching vote, request count). Every engine learns the others' token counts (sizes for AllGatherV / ReduceScatterV). The engines agree on one graph mode (any eager means all eager) and one padded token count, because collectives inside a graph have fixed shapes. When every engine has zero tokens, no engine runs a forward.
+  2. Per-layer room: not a native communication. The event simulation needs every lane's arrival before it can compute the collective's end time (latest arrival plus price). At the 4 dense layers native has no cross-DP wait. Inference, not measured: the effect is small, because the same lane is usually slowest in every layer and layer 91 starts after an aligned combine.
+  3. Dispatch AllGatherV: EP32 spans TP8 × DP4, and each GPU holds 11 experts. The 4 GPUs of a rail (same TP index in the 4 engines) gather every engine's tokens, top-k weights and expert ids, so each GPU finds the tokens routed to its experts.
+  4. Combine ReduceScatterV: sums the partial expert outputs over the rail and returns each engine its own rows. The TP8 `routed_expert_all_reduce` then sums over the 8 rails.
+  5. Finish sync every 16 iterations plus the first (native CPU all-reduce): while any engine has requests, every engine must run forwards, because MoE collectives need all participants. The group checks periodically whether all engines are idle, so they stop together. Checking every 16 steps avoids one collective per step, at the cost of up to 15 extra dummy forwards.
+  6. Dummy forward: not a communication; an idle engine runs a one-token forward to take part in the dispatch and combine.
+- **Option 4, restated:**
+  - The benchmark takes, for each call, the longest kernel of the 8 ranks. The one-shot kernel waits on the GPU until every peer's data has arrived, so the longest kernel is the transfer plus the entry difference of the benchmark's 8 processes.
+  - Raw DP2 measurements (`/data/ycfeng/tmp/d31_diag/critpath/own_cost_all_dp2.txt`): for every TP all-reduce size from b1 to b512, the longest is 1.8–3.8 µs (mostly 3.0–3.7 µs) above the shortest (b16: 11.35 vs 7.67 µs). The difference does not grow with data size, so it is the benchmark's launch skew. For DP dispatch and combine it is about 1–4 µs per call (one combine outlier of 11.7 µs at b8).
+  - Fix: price every measured collective from the shortest rank of each call (the last to enter, which does not wait), and select TP rows by graph mode as the DP rows already are. No skew term; the TP exit-skew term is dropped. Prices then depend only on payload, group size, interconnect and graph mode.
+  - Approval needed: `cuda_graph` on `BaseCCBackend.predict_allreduce` (interface) and a new statistic column in the measured summary (data format), regenerated from the existing raw `measurements.jsonl`; no GPU run.
+- **Consequences (estimates, not run):**
+  - G TPOT mean 54.21 ms (native 61.26 ms, −11.5%) becomes about 52.8–53.0 ms with the TP fix (−13.5% to −13.9%), and about 52.4–52.7 ms if DP prices use the same statistic (about −0.3 ms more; DP4 rows not checked).
+  - The general underpriced items still open (idle between kernels without the routing chain about 0.2 ms, attention timing basis 0.36–0.42, FP8 quantization 0.2, small kernels 0.33) would bring G back to about 53.5–54 ms. G TPOT stays outside 10% unless the residuals are modeled, which the principle excludes.
+  - E TPOT mean 50.96 ms (native 53.30 ms, −4.4%; p50 −5.3%) moves to about −6.7% to −7.7% (p50 about −7.5% to −8.4%) and must be re-gated.

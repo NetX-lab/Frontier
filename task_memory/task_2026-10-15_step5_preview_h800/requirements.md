@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 follow-up 3 Q&A 2: YC sets the modeling principle (same payload means the same collective cost on every rank; gaps found only by measurement and RCA are not modeled) and asks to reconfirm option 2, the purpose of each DP item and the meaning of option 4. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A: YC asks which collective carries the DP stagger of option 2, which DP communications Frontier runs per request, and how option 4 would fix the TP price; answered from the frozen source, no decision taken. |
 | 2026-11-03 | D31.13 follow-up 3: YC adopts the recommendation: decompose the dispatch-side synchronization term on CPU from existing traces; record the routing-kernel difference as benchmark-specific; defer the TP all-reduce price basis. |
 | 2026-11-03 | D31.13 follow-up 2: YC adopts option 1, a CPU-only check of why Frontier's non-MoE decode device time is below native (no GPU run, no modeling). |
@@ -1575,3 +1576,13 @@ Follow-up, 2026-11-03: I reported the non-MoE reconciliation (per-block gap +1.6
 Follow-up, 2026-11-03: I reported the dispatch-side decomposition (typical transport +0.29 / +0.47 ms, rare events 1.85 / 1.82, structural slowest-of-N 1.25 / 2.21, layer-0 engine arrival 0.62 / 0.66) with five options, recommending option 1, then options 2 and 4 as one modeling change. [Original Request] YC asked, without choosing an option: "2中描述的 dp stagger来自于哪次通信操作？当前fronteir在一次完整req的运行中会有几次req的dp通信，分别位于哪些位置（被触发）？对于4，你要如何修正该 tp 定价？本身问题是什么？"
 
 - Answered in conversation from the frozen source `604385e0` (summary in `progress.md`). The option decision and the deletion of the two duplicate output files remain open.
+
+Follow-up, 2026-11-03: after that answer, [Original Request] YC: "我对选项2提到的 dp stagger还不理解。首先声明一个原则：对于同负载（payload一致）dp通信，我们应该默认其dp通信一致，tp collective也是，我们不应该为某些rank进行特别建模，因为这样的建模无任何普遍性意义（换一个配置和集群，这样子的规律可能就消失了）。请你再次确认，当前你描述的 选项2是否存在类似问题：是一个需要修正的可建模问题，还是纯耗时分布存在难解释的不均衡。请你补充你列出的 fronteir的同一个step中的经历的6次dp通信的目的是什么（为什么需要该dp通信）。我还是没理解 选项4说的 统计口径不对的含义；我认为进入差这种很难解释的gap不应该被建模，这些细节无法通用性对其他一个场景/模型 适配，类似gap都不应该被复杂处理。我们的simulator的核心目标是，能够将主要的simulation workflow 扩展模拟到不同规模、model（setting），而无需依赖这些需要测量rca后才能发现的误差来源"
+
+Decision (YC, modeling principle for this task):
+
+- DP and TP collectives with the same payload cost the same on every rank. Frontier does not model particular ranks, rails or engines.
+- Gaps that only measurement and root-cause analysis reveal, such as entry skew between ranks or uneven timing without a payload explanation, are not modeled; they are recorded as residuals.
+- The simulator must extend the main simulation workflow to other scales, models and settings without depending on such error sources.
+
+Answered in conversation (summary in `progress.md`): I withdraw option 2 under this principle, and restate option 4 as removing the benchmark's entry skew from the price, without a skew term. The option decision and the deletion of the two duplicate output files remain open.
