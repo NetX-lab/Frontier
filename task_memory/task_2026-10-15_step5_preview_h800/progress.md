@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 ge10 review: two Codex review rounds, agreed post-option-4 budget audit, F003 skill and plan corrections, ge10 decode curve launched. |
 | 2026-11-03 | D31.13 option 4: ge10 G/E completed; TPOT falls about 3 ms per step in both cases; E 12/14 (ge08 14/14), G 2/14 (ge08 2/14) at 0.1, all 14/14 at 0.3; decision on the remaining gap is YC's. |
 | 2026-11-03 | D31.13 option 4: ge09 G/E both failed on a TP eager coverage gap at 1 token; summaries now give one row per group payload so the one-row TP groups of uneven measurements price that point; ge10 launched on a new frozen commit. |
 | 2026-11-03 | D31.13 option 4 implemented: last-entry collective prices, TP all-reduce keyed by graph mode, summaries regenerated; principle review and skill commit; stale temporary trees deleted; ge09 G/E launched. |
@@ -5032,3 +5033,25 @@ Approval: YC adopted option 4 and approved deleting stale artifacts (Q&A 3 in `r
   - Acceptance: both report all 14 metrics with no `MeasuredCCOutOfRangeError`; compare against ge08 and native at gates 0.3 and 0.1.
   - Result: both exit 0 (E 16018 s, G 20107 s); no `MeasuredCCOutOfRangeError` or traceback in either `run.log`. E: 14/14 within 0.3, 12/14 within 0.1 (TPOT p50 −10.5%, E2E p50 −10.3% fail; ge08 14/14). G: 14/14 within 0.3, 2/14 within 0.1 (ge08 2/14). TPOT mean −2.73 ms (E) and −2.99 ms (G) against ge08, in the expected direction; relative errors E −4.4% → −9.5%, G −11.5% → −16.4%. Tables in the test report, section 6; copies in `evidence/d31_13_option4/ge10/`.
   - Reading: the price no longer carries entry skew; under YC's principle the native skew and slowest-of-N waits stay residuals, so the underestimate grows. No new modeling started; next step needs YC's decision.
+
+## D31.13 ge10 review and agreed post-option-4 budget audit (2026-11-03)
+
+YC's instruction (`requirements.md`, last paragraph): have Codex review the ge10 results, analysis and recommendation; adopt it if it passes, otherwise discuss until agreement and execute the agreed step through `codex-implement`.
+
+- completed — **Review round 1** (`5e55d340-ea84-46b7-b835-7cfcd3b1abfd`; request `codex_review_request_ge10_recommendation.md`; report `codex-review-5e55d340-ea84-46b7-b835-7cfcd3b1abfd/review.md`). Verdict `changes_required`: results pass; payload-row fix pass; section-6 analysis fail; recommendation (1) fail as written; principle review and skill pass with corrections.
+  - F001 (P1): section 6 mixed incompatible budgets. Section C's residual sum and the non-MoE classes both contain the layer-0 pause and TP exit skew (0.55 / 0.58 ms counted twice). The 1.60 / 1.49 ms non-MoE figure is the ge08 net gap; at current TP prices it is 2.843 / 2.738 ms. The expert-phase-plus-combine block (+2.664 / +3.552 ms after the combine price fell 1.398 ms) was omitted. Fixed-footprint repricing: TP −1.248154, dispatch −0.665318, combine −1.398144, total −3.311616 ms; complete device-body gap 10.971 / 12.758 ms (a counterfactual, not the formal TPOT gap).
+  - F002 (P2): recommendation (1) repeated follow-up 2 with the superseded net gap. Withdrawn.
+  - F003 (P2): the skill still told users to drop smaller-payload groups, contradicting `e7544abe`.
+  - Lead check: the arithmetic was recomputed from `test_report_2026-11-03_nonmoe_device_time.md` section 2 and matches. The reviewer's 60 setup errors came from its read-only scratch directory; the lead reran the four affected files (`--basetemp=/data/ycfeng/tmp/d31_13_review2/pytest`): 186 passed (`/data/ycfeng/tmp/d31_13_review2/unit_affected.log`).
+- completed — **Review round 2** (`8e619d45-d008-4b90-af25-c580d2128375`; request `codex_review_request_ge10_round2.md`, the lead's response plus refinements R1–R5; report `codex-review-8e619d45-d008-4b90-af25-c580d2128375/review.md`).
+  - The reviewer agreed with R2–R5, the authority classification of R1 (a CPU run of the frozen simulator is neither new modeling nor re-collection), and the F001/F003 corrections. It required one amendment, F004 (P2): reusing the ge08 curve command would keep the ge08 collective table, which the ge10 loader rejects (`missing columns ['last_entry_median_us']`). R4's projection must be labeled as a hypothetical sensitivity analysis, with the bounds in that report section 2.
+  - Consensus: the agreed step is R1–R5 with F004's command binding and R4's bounds. No further disagreement remains.
+- completed — **Corrections.**
+  - F003: `skills/frontier-calibration/references/contract.md` (Uniform collective cost paragraph) and `references/pitfalls.md` (collective pricing bullet) in `/data/ycfeng/Frontier` now require pooling by equal per-rank payload. An equal-work group is kept as a sample at its own payload, payloads are never mixed in one pool, and unequal-work groups are left out. The round-2 reviewer inspected the text and passed it.
+  - `plan.md` step-8 acceptance: corrected the source-diff statement. `604385e0..e7544abe` touches the CC backends, the base CC backend and the predictor files (option 4), plus `frontier/profiling/collectives/` (P1 tooling, payload rows).
+  - The section-6 "Reading" rewrite waits for the audit's budget.
+- in-progress — **ge10 decode curve (R1, F004 amendment).**
+  - `evidence/d31_13_nonmoe_device_time/build_curve_ge08.py` gained an optional `run_id` argument; the recorded ge08 usage is unchanged. New runner `evidence/d31_13_post_option4_budget/run_curve_ge10.sh` checks a clean frozen `e7544abe`.
+  - Command: built from the ge10 G command `/data/ycfeng/tmp/d31_ge10/h200_64/command.json` (`build_curve_ge08.py ... $O $O/cache 30 curve_ge10`), with `O=/data/ycfeng/tmp/d31_13_post_option4_budget/curve_ge10` and the predictor cache copied from the ge10 G cache.
+  - Preflight (`$O/preflight.txt`): it differs from the ge08 curve command only in the summary, trace, metrics, cache and run-ID values. The summary is `step5-d31-13-payload/.../step5_tp8_dp4/summary.csv`, sha256 `89eaf12e…f62`. The frozen loader reads 2 + 9 curves. The stage-batch ledger is on, with `--time_limit 30`.
+  - Launched 2026-11-03T18:01:54Z with `setsid nohup bash run_curve_ge10.sh $O`; simulator PID 1915664. Expected about 67 min (ge08 curve 3997 s).

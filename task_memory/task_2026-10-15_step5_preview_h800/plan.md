@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 review 5e55d340: corrected the step-8 source-diff statement. |
 | 2026-11-03 | D31.13 option 4: ge09 stopped on a one-token eager TP coverage gap; per-group-payload summary rows (existing measurements) and ge10 reruns added. |
 | 2026-11-03 | D31.13 Q&A 3: option 4 (last-entry collective prices, TP curves keyed by graph mode), principle review, skill update, and G/E reruns on a new frozen commit. |
 | 2026-11-02 | D31.13: P1 plan (decode-sequence DP collective measurement, admission A1–A7, candidate table, G/E CPU reruns); TTFT measured on existing data (PREFILL device backlog, not KV interference), which corrects the D31.12 entry below. |
@@ -1418,6 +1419,6 @@ Steps and dependencies:
 Acceptance:
 
 - Unit failures equal the HEAD failures; fidelity 77/77 identical.
-- The runtime source between ge08's `604385e0` and the new commit differs only by option 4 (checked: `git diff 604385e0 HEAD` touches only `frontier/profiling/collectives/`), so the G/E change is the option-4 effect.
+- The runtime source between ge08's `604385e0` and the new commit differs only by option 4 (checked: `git diff --stat 604385e0 e7544abe -- frontier` touches the CC backends, the base CC backend and the predictor files for option 4, and `frontier/profiling/collectives/` for the P1 tooling and the payload rows; corrected after review 5e55d340), so the G/E change is the option-4 effect.
 - The G/E reruns report all 14 metrics against native, with no `MeasuredCCOutOfRangeError`. Expected direction: TPOT decreases. The Q&A 2 estimate (G −1.2 to −1.8 ms per step, E to about −6.7% to −7.7%) did not include the DP4 rows, which fall 2.5–10% at decode graph sizes (`evidence/d31_13_option4/compare_h200_dp4.json`), so the decrease can be larger; the reruns measure it.
 

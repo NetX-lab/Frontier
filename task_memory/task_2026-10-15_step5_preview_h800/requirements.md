@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 option 4 results: YC asks for a Codex review of the ge10 results, analysis and recommended decision; adopt it if it passes, otherwise discuss with the reviewer until agreement, then execute through codex-implement. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A 3: YC withdraws option 2, adopts the option-4 scheme (last-entry statistic, TP curves keyed by graph mode, `cuda_graph` on `predict_allreduce`), approves cleanup of stale task artifacts, asks for a principle review of current decisions and modeling and a skill update, and asks whether the DP finish check is necessary. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A 2: YC sets the modeling principle (same payload means the same collective cost on every rank; gaps found only by measurement and RCA are not modeled) and asks to reconfirm option 2, the purpose of each DP item and the meaning of option 4. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A: YC asks which collective carries the DP stagger of option 2, which DP communications Frontier runs per request, and how option 4 would fix the TP price; answered from the frozen source, no decision taken. |
@@ -1598,3 +1599,9 @@ Decisions:
 - Review the decisions and modeling on `feat/step5-preview` against the principle and list every similar case in one place.
 - Add the principle to the skill `/data/ycfeng/Frontier/skills/frontier-calibration`.
 - Explain, with a simple native vLLM case, what the DP finish check does and whether Frontier needs to model it.
+
+Follow-up, 2026-11-03: I reported the ge10 results (TPOT about 3 ms lower per step; E 12/14, G 2/14 within 0.1; 14/14 within 0.3), the analysis of the remaining gap, and three options, recommending a CPU-only check of the non-MoE decode device-time gap. [Original Request] YC (via `/codex-review`): "审阅上述结果和分析和推荐决策，如果通过，采纳推荐；如果不通过，探讨直至观点一致，然后调用codex-implement执行"
+
+- Codex reviews the results, the analysis and the recommendation (request `codex_review_request_ge10_recommendation.md`).
+- If the recommendation passes, it is adopted. If not, the lead and the reviewer discuss until they agree; the agreed step is then executed through `codex-implement`.
+- The authority limits above still apply: new modeling, measurement re-collection and GPU runs need YC's approval.
