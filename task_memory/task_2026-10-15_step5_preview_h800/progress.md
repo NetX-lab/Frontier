@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 follow-up 3 Q&A: DP stagger source, Frontier DP communications per request, TP price problem and fix; answered from the frozen source, no change. |
 | 2026-11-03 | D31.13 follow-up 3 completed: native DP4 dispatch AllGather gap (+4.01 / +5.16 ms) split into typical transport, rare host-side events on inter-node collectives, structural slowest-of-N synchronization (P1: 1.0 ms DP4, 0.4 ms DP2) and layer-0 engine arrival; KV pulls do not explain the structural part; YC decision pending. |
 | 2026-11-03 | D31.13 follow-up 2 completed: per-block reconciliation (non-MoE +1.60 / +1.49 ms), TP all-reduce eager/graph pooling, routing-policy share, tracing check; 11-02 report corrected; D31.12 routing estimate addendum. |
 | 2026-11-03 | D31.13 follow-up 2: YC adopts option 1 (CPU-only check of the non-MoE decode device-time gap); the Frontier curve used in the previous reconciliation is from D31.10, not ge08. |
@@ -4925,3 +4926,24 @@ Differences are artifact schemas/IDs, further-resolved GLM runtime settings (716
   4. TP all-reduce price basis.
   5. Accept.
   - Recommended: 1, then 2 and 4 as one modeling change.
+
+### Q&A after follow-up 3 — 2026-11-03
+
+Read only, frozen source `604385e0`; no code or data change.
+
+- **DP stagger of option 2:** measured inside the per-MoE-layer dispatch AllGather (`ncclDevKernel_AllGather_RING_LL`, AllGatherV over attention DP, one per rail of 4 DP peers) in layers 1–87. Two parts: the slowest of 8 rails (critical-rail excess) and waiting for the latest DP peer on the rail. Frontier prices one curve value per layer (`moe_operator_times.py:395`), identical for all lanes, so `max(dispatch)` in `calculate_ep_wave_timing` adds nothing, and it has no rail dimension. Arrival differences enter only from different lane loads (`sync_entry.py:232`).
+- **Frontier DP communications (G: 6144/1024, unchunked prefill):**
+  - per forward, a token-count sync folded into `max(_forward_launch_start_time)` (`sync_entry.py:237-241`), not priced (`measured_cc_backend.py:157-161` drops `cpu_all_reduce`);
+  - per layer, a cost-free wait for all lanes (`DecodeSyncEvent`, `replica_stage_schedule_event.py:606`, `decode_collective.py:143`), including the 4 dense layers;
+  - per MoE layer, priced AllGatherV dispatch and ReduceScatterV combine (`moe_operator_times.py:363-402`): 176 per forward;
+  - every 16 engine iterations plus the first, a cost-free finish sync (`vllm_v1_engine_replica_scheduler.py:64, 659-685`);
+  - idle engines join through dummy forwards.
+  - One request: P 1 forward (176), D about 1023 steps (about 180,000), shared by every request in the step.
+- **TP price (option 4):**
+  - (1) Non-DP curves are keyed without `cuda_graph` (`measured_cc_backend.py:163`), so eager and graph rows are pooled and the median taken (`:213`): 12.21 instead of 11.15 µs at 131,072 B, −0.29 ms per step.
+  - (2) The benchmark value is the maximum over ranks in a back-to-back loop, against a native last-entry duration of 6.5–7.3 µs: −0.95 to −1.16 ms.
+  - Fix:
+    - key TP curves by graph mode and pass the batch's graph mode from the TP call sites (`sklearn_execution_time_predictor.py:6199, 8116`), which is an interface change of `BaseCCBackend.predict_allreduce`;
+    - price from a last-entry statistic of the raw measurements, which is a new summary column;
+    - keep the TP skew (+0.22 ms) separate.
+  - Both need approval.
