@@ -6,12 +6,13 @@
 | --- | --- |
 | 2026-11-03 | CPU checks: regenerated summaries, old-vs-new price table, unit suite, fidelity matrix. |
 | 2026-11-03 | Unit results with the graph-mode fixture fix; fidelity 77/77 identical. |
+| 2026-11-03 | Section 5: ge09 coverage gap and the per-group-payload summary rows. |
 
 ## Scope
 
 YC adopted option 4 (Q&A 3 in `requirements.md`):
 
-- Every measured collective is priced from `last_entry_median_us`. For each repeat and each collective group, the benchmark takes the duration of the shortest participating rank, which is the rank that entered last and did not wait for peers. Only groups at the largest per-group row count (`max(shard_rows)`) are pooled, then the median is taken over repeats.
+- Every measured collective is priced from `last_entry_median_us`. For each repeat and each collective group, the benchmark takes the duration of the shortest participating rank, which is the rank that entered last and did not wait for peers. Only groups at the largest per-group row count (`max(shard_rows)`) are pooled, then the median is taken over repeats. Section 5 replaces this restriction: each group payload now gets its own summary row.
 - `median_us` (first entry to last exit over all ranks) stays in the summary as a diagnostic.
 - Non-DP all-reduce curves are keyed by graph mode. The other non-DP operations keep one curve.
 - `predict_allreduce(..., *, cuda_graph)` is part of every CC backend's interface. The predictor passes the batch's decode graph mode.
@@ -129,7 +130,58 @@ Expected: every case byte-identical in metrics and key intermediate outputs, bec
 
 The fidelity run used the option-4 files before the test-fixture fix in section 3. The fix touches only a unit-test file that the matrix does not execute.
 
+## 5. ge09 coverage gap and per-group-payload summary rows
+
+ge09 (G and E on frozen commit `f01277cf`, launched 10:46 UTC) stopped after about 7 minutes in both cases, before any metric. Both `/data/ycfeng/tmp/d31_ge09/<case>/run.log` end with:
+
+```text
+MeasuredCCOutOfRangeError: no measured coverage: key=('all_reduce', 'tp', 8, False), requested_bytes=8192, covered_range=(131072, 67117056)
+```
+
+The request comes from `dp_dummy_forward.start_dummy_forward`: an idle PREFILL engine runs a one-token dummy step, and native vLLM runs it eager because one eager DP rank makes every rank eager (`vllm/v1/worker/gpu/dp_utils.py:156-171`). The simulated step is correct. The balanced eager TP measurements start at 16 tokens; before option 4 the pooled curve held graph one-token points, so keying by graph mode exposed the gap.
+
+Fix with the existing raw measurements (no GPU run). A TP group lies inside one DP rank, so in uneven eager scenarios the TP groups of a one-token DP rank all carry one row. Each group payload is a sample at its own size:
+
+- `summarize` returns one row per group payload, with new column `group_rows`; timings, participating ranks, group list and last-entry median use only that payload's groups; byte columns scale linearly from the largest rank and raise `ValueError` otherwise. `forward_totals` counts the slowest payload of a call.
+- `MeasuredCCBackend` keeps uneven TP rows as samples; uneven EP rows stay holdouts; DP keys are unchanged.
+
+Commands:
+
+```bash
+# per case, raw inputs copied unchanged into resummarize_payload/<case>
+PYTHONPATH=$PWD /data/ycfeng/envs/cpython-3.12.13-linux-x86_64-gnu/bin/python \
+  -m frontier.profiling.collectives.vllm_collective_benchmark --resummarize /data/ycfeng/tmp/d31_13_option4/resummarize_payload/<case>
+# curve dumps: evidence/d31_13_option4/compare_prices.py dump, then a direct point diff (resummarize_payload/curve_diff.txt)
+PYTHONPATH=$PWD /data/ycfeng/envs/frontier-py310/bin/python -B -m pytest -q -p no:cacheprovider \
+  tests/unit/test_collective_benchmark_helpers.py tests/unit/test_measured_cc_backend.py \
+  tests/unit/test_step5_moe_curves_runtime.py tests/unit/test_comm_operator_families.py
+```
+
+Evidence (all under `/data/ycfeng/tmp/d31_13_option4/resummarize_payload/`):
+
+| Check | Expected | Actual | Result |
+| --- | --- | --- | --- |
+| One-row eager TP8 groups, last-entry median | close to graph one token (4.63 µs) and below eager 16 tokens (8.01 µs) | H200 DP4 4.89 µs (510 samples, per-row 4.80–4.95), DP2 4.89 µs (75); H800 5.32 / 5.31 µs | PASS |
+| Uneven largest groups vs balanced rows at the same size | equal under "same payload, same cost" | within 0.35% (DP4) and 0.15% (DP2) | PASS |
+| H200 curve diff (`curve_diff.txt`) | only the eager TP curve changes | only `('all_reduce','tp',8,False)`: new point 8192 B = 4.8896 µs; nine existing points move by at most 0.35% (DP4) and 0.12% (DP2); graph TP, DP and all_gather curves unchanged | PASS |
+| Lookup at 1/2/8/16 tokens, eager TP8 (`lookup_check.txt`) | no out-of-range error, increasing | DP4 4.89 / 5.532 / 7.082 / 8.013 µs; DP2 4.89 / 5.533 / 7.086 / 8.019 µs | PASS |
+| `forward_totals.csv` (diagnostic, `forward_totals_diff.txt`) | balanced scenarios unchanged | balanced unchanged; uneven scenarios lower by at most 0.07% (H200), 0.51% (H800 DP2) | PASS |
+| Unit, the four files in the command above (after the final docstring edit) | all pass | 186 passed (`unit_related_final.log`) | PASS |
+| Unit, files that read summaries or the measured backend | no failures | 435 passed, 142 skipped for missing `torch` (`unit_consumers.log`) | PASS |
+
+Static coverage for the rerun: capture sizes 1–256 give graph TP requests of at most 2 MiB, inside the graph curve (8192, 4194304); eager requests reach 8192 tokens (67108864 bytes), inside (8192, 67117056); DP curve ranges are those ge08 ran with.
+
+| Summary | sha256 (payload rows) |
+| --- | --- |
+| `h200_dgx/step5_tp8_dp4` | `89eaf12eb443ac26ccf4f822e1d9886d2bd869bd677163864d071f0a76f7bf62` |
+| `h200_dgx/step5_tp8_dp2` | `a26b27439865790c2ea50482816ad4f1edd1723fe9d65109a751387564f7552e` |
+| `h800_dgx/step5_tp8_dp4` | `2f991b26ad7cd68e2bbe07a0e14df4243bcf23b0c24dc1263809e68f18e2b607` |
+| `h800_dgx/step5_tp8_dp2` | `9f8bd4b103445463b82993c289b8b78a457b41833e6663eadcd0b81f2d1a0295` |
+
+The 77-case fidelity matrix was not rerun: none of its cases selects the measured backend, and section 4 showed it identical for option 4.
+
 ## Verification limits
 
 - The price table compares curve points, not simulated steps. The step-level effect is measured by the G/E reruns, recorded in a later section of this report.
 - H800 summaries were regenerated with the same rule and hash-checked, but no H800 price table or H800 E2E rerun was made.
+- Section 5 ran only the unit files that use the changed functions or summaries, not the full unit suite.

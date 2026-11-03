@@ -1,7 +1,9 @@
 """Collective device-time curves from vLLM serving process groups.
 
 Payloads are the largest rank's input bytes, not wire traffic. Callers own
-payload geometry; unequal rank rows of TP and EP groups are holdouts.
+payload geometry. A TP group lies inside one DP rank, so measurements with
+uneven DP ranks give one row per TP group payload and every row is a sample;
+unequal rank rows of EP groups are holdouts.
 
 Every point is a last-entry median: the time of the last rank to enter the
 collective, which excludes how long earlier ranks waited for it. A collective
@@ -176,7 +178,7 @@ class MeasuredCCBackend(BaseCCBackend):
             key = (row["op"], row["group"], int(row["group_size"]))
             tokens = tuple(int(value) for value in row["tokens_per_dp_rank"].split("/"))
             unequal = min(tokens) != max(tokens)
-            if unequal and key[1] != "dp":
+            if unequal and key[1] == "ep":
                 continue
             if key[:2] not in _COLLECTIVES.values():
                 raise ValueError(f"{self._source_path}:{line}: unsupported curve {key}")

@@ -145,14 +145,27 @@ def test_all_reduce_splits_graph_modes_and_pools_calls_and_passes(tmp_path):
     assert [c["key"] for c in backend.describe_curves()] == [("all_gather", "tp", 8, None)]
 
 
-def test_uneven_and_cpu_holdouts_and_logits_do_not_fit_the_curves(tmp_path):
+def test_uneven_ep_and_cpu_holdouts_and_logits_do_not_fit_the_curves(tmp_path):
     rows = [_row(), _row(100, 1000), _row(100, 2000), _row(100, 3000)]
-    rows[1].update(scenario="eager_single_active_t64_r1", tokens_per_dp_rank="64/1/1/1")
+    rows[1].update(scenario="eager_single_active_t64_r1", tokens_per_dp_rank="64/1/1/1",
+                   op="all_gatherv", group="ep", call="moe_all_gatherv")
     rows[2].update(group="dp", op="cpu_all_reduce", call="dp_batch_sync_all_reduce")
     rows[3].update(op="all_gather", call="logits_all_gather")
     backend = _backend(tmp_path, rows)
     assert len(backend.describe_curves()) == 1
     assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=False) == .01
+
+
+def test_uneven_tp_rows_are_samples_at_their_group_payload(tmp_path):
+    # The one-row TP groups of a 64/1/1/1 measurement extend the curve below
+    # the smallest balanced payload; its 64-row groups join the balanced point.
+    uneven = dict(scenario="eager_single_active_t64_r1", tokens_per_dp_rank="64/1/1/1")
+    rows = [_row(), {**_row(100, 30.0), **uneven}, {**_row(25, 5.0), **uneven}]
+    backend = _backend(tmp_path, rows)
+    (curve,) = backend.describe_curves()
+    assert curve["byte_range"] == (25, 100)
+    assert backend.predict_allreduce(25, 8, comm_domain="ATTN_TP", cuda_graph=False) == .005
+    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=False) == .02
 
 
 def test_uneven_dispatch_uses_caller_supplied_largest_rank_bytes(tmp_path):
@@ -376,7 +389,8 @@ def test_step_h800_curves_match_measured_medians_and_coverage():
     )
     coverage = {c["key"]: (c["point_count"], c["byte_range"]) for c in backend.describe_curves()}
     assert coverage == {
-        ("all_reduce", "tp", 8, False): (12, (16 * 8192, 67117056)),
+        # The one-row TP groups of uneven eager measurements give the 8192-byte point.
+        ("all_reduce", "tp", 8, False): (13, (8192, 67117056)),
         ("all_reduce", "tp", 8, True): (10, (8192, 512 * 8192)),
         ("all_gatherv", "dp", 2, 4288, False, False): (12, (16 * 4288, 8193 * 4288)),
         ("all_gatherv", "dp", 2, 4288, False, True): (15, (257 * 4288, 12288 * 4288)),

@@ -21,10 +21,10 @@ The plan runs ``passes`` times, each pass in an order shuffled with
 ``shuffle_seed + pass`` and identical on every rank. Rank 0 appends one JSON
 line per (pass, scenario, collective) to ``<output_dir>/measurements.jsonl``,
 one line of kernel names per case to ``kernels.jsonl``, and writes
-``summary.csv`` and ``forward_totals.csv`` with one row per pass and, for TP
-all-reduce, ``all_reduce.csv`` in the network-profile format read by the Vidur
-CC backend. ``--resummarize DIR`` rewrites those three files from the raw logs
-of a finished run.
+``summary.csv`` with one row per pass and group payload, ``forward_totals.csv``
+with one row per pass and, for TP all-reduce, ``all_reduce.csv`` in the
+network-profile format read by the Vidur CC backend. ``--resummarize DIR``
+rewrites those three files from the raw logs of a finished run.
 """
 
 from __future__ import annotations
@@ -195,66 +195,95 @@ def critical_path(per_rank: list) -> list[float]:
     return [max(values) for values in zip(*(r for r in per_rank if r is not None))]
 
 
-def last_entry(per_rank: list, group_ranks: list[list[int]], shard_rows: list[int]) -> list[float]:
+def last_entry(per_rank: list, group_ranks: list[list[int]]) -> list[float]:
     """Shortest participating rank of each (group, repeat), pooled over groups.
 
     Every rank of a group waits in the collective until the last one enters, so
     the last rank's time is the collective's own duration and the longer times
     of the others are entry skew. Groups are pooled rather than reduced, so a
-    sample never takes the slowest of several concurrent groups. Only groups
-    holding the largest rank rows are pooled: in unequal TP rows the other
-    groups carry a smaller payload than the row's ``max_input_bytes``.
+    sample never takes the slowest of several concurrent groups.
     """
-    largest = max(shard_rows)
     samples = []
     for members in group_ranks:
-        if max(shard_rows[rank] for rank in members) != largest:
-            continue
         timings = [per_rank[rank] for rank in members]
         samples += [min(values) for values in zip(*(t for t in timings if t is not None))]
     return samples
 
 
-def summarize(record: dict) -> dict:
-    """Reduce per-rank repeat timings of one measurement to critical-path stats.
+def payload_groups(record: dict) -> dict[int, list[list[int]]]:
+    """Groups of one measurement keyed by the rows of their largest rank.
 
+    A TP group lies inside one DP rank, so DP ranks with uneven tokens give TP
+    groups of different payloads; a DP group spans every DP rank and gives one.
+    """
+    groups: dict[int, list[list[int]]] = {}
+    for members in record["group_ranks"]:
+        groups.setdefault(max(record["shard_rows"][rank] for rank in members), []).append(members)
+    return groups
+
+
+def summarize(record: dict) -> list[dict]:
+    """Reduce per-rank repeat timings of one measurement to one row per group payload.
+
+    Each row covers only the ranks of its groups; ``group_rows`` is the rows of
+    their largest rank, and its byte columns are that rank's.
     ``last_entry_median_us`` is the collective's own duration and prices the
     measured CC backend; the critical-path columns keep entry skew as a diagnostic.
     """
-    critical = critical_path(record["per_rank_call_us"])
-    launch = critical_path(record["per_rank_launch_call_us"])
-    held = [h for rank in record["per_rank_queue_held"] if rank is not None for h in rank]
-    return {
-        "pass": record["pass"],
-        "scenario": record["scenario"], "call": record["call"], "op": record["op"],
-        "group": record["group"], "group_size": record["group_size"],
-        "cuda_graph": record["cuda_graph"], "calls_per_forward": record["calls_per_forward"],
-        "tokens_per_dp_rank": "/".join(map(str, record["tokens_per_dp_rank"])),
-        "max_input_bytes": record["max_input_bytes"],
-        "max_output_bytes": record["max_output_bytes"],
-        "useful_tokens_per_dp_rank": "/".join(map(str, record["useful_tokens_per_dp_rank"])),
-        "padded_tokens_per_dp_rank": "/".join(map(str, record["padded_tokens_per_dp_rank"])),
-        "dtypes": ";".join(record["dtypes"]),
-        "columns": "/".join(map(str, record["columns"])),
-        "concurrent_dp_rails": record["concurrent_dp_rails"],
-        "participating_ranks": "/".join(map(str, record["participating_ranks"])),
-        "group_ranks": json.dumps(record["group_ranks"]),
-        "timing_domain": "host" if record["op"] == "cpu_all_reduce" else "device",
-        "communicator": actual_communicator(record["op"], record["kernels"]),
-        "median_us": statistics.median(critical), "mean_us": statistics.fmean(critical),
-        "std_us": statistics.pstdev(critical), "min_us": min(critical),
-        "max_us": max(critical), "p10_us": _percentile(critical, 0.1),
-        "p90_us": _percentile(critical, 0.9),
-        "launch_median_us": statistics.median(launch) if launch else None,
-        "queue_held_fraction": sum(held) / len(held) if held else None,
-        "kernels": ";".join(record["kernels"]),
-        "last_entry_median_us": statistics.median(last_entry(
-            record["per_rank_call_us"], record["group_ranks"], record["shard_rows"])),
-    }
+    largest = max(record["shard_rows"])
+    rows = []
+    for group_rows, groups in sorted(payload_groups(record).items(), reverse=True):
+        ranks = {rank for members in groups for rank in members}
+        own = {column: [v if rank in ranks else None for rank, v in enumerate(record[column])]
+               for column in ("per_rank_call_us", "per_rank_launch_call_us", "per_rank_queue_held")}
+        critical = critical_path(own["per_rank_call_us"])
+        launch = critical_path(own["per_rank_launch_call_us"])
+        held = [h for rank in own["per_rank_queue_held"] if rank is not None for h in rank]
+        payload_bytes = {}
+        for column in ("max_input_bytes", "max_output_bytes"):
+            if group_rows == largest:
+                payload_bytes[column] = record[column]
+                continue
+            row_bytes, remainder = divmod(record[column], largest)
+            if remainder:
+                raise ValueError(f"{record['scenario']}/{record['call']}: {column} "
+                                 f"{record[column]} is not linear in {largest} rows")
+            payload_bytes[column] = row_bytes * group_rows
+        rows.append({
+            "pass": record["pass"],
+            "scenario": record["scenario"], "call": record["call"], "op": record["op"],
+            "group": record["group"], "group_size": record["group_size"],
+            "cuda_graph": record["cuda_graph"], "calls_per_forward": record["calls_per_forward"],
+            "tokens_per_dp_rank": "/".join(map(str, record["tokens_per_dp_rank"])),
+            **payload_bytes,
+            "useful_tokens_per_dp_rank": "/".join(map(str, record["useful_tokens_per_dp_rank"])),
+            "padded_tokens_per_dp_rank": "/".join(map(str, record["padded_tokens_per_dp_rank"])),
+            "dtypes": ";".join(record["dtypes"]),
+            "columns": "/".join(map(str, record["columns"])),
+            "concurrent_dp_rails": record["concurrent_dp_rails"],
+            "participating_ranks": "/".join(
+                map(str, (r for r in record["participating_ranks"] if r in ranks))),
+            "group_ranks": json.dumps(groups),
+            "timing_domain": "host" if record["op"] == "cpu_all_reduce" else "device",
+            "communicator": actual_communicator(record["op"], record["kernels"]),
+            "median_us": statistics.median(critical), "mean_us": statistics.fmean(critical),
+            "std_us": statistics.pstdev(critical), "min_us": min(critical),
+            "max_us": max(critical), "p10_us": _percentile(critical, 0.1),
+            "p90_us": _percentile(critical, 0.9),
+            "launch_median_us": statistics.median(launch) if launch else None,
+            "queue_held_fraction": sum(held) / len(held) if held else None,
+            "kernels": ";".join(record["kernels"]),
+            "last_entry_median_us": statistics.median(last_entry(record["per_rank_call_us"], groups)),
+            "group_rows": group_rows,
+        })
+    return rows
 
 
 def forward_totals(summary_rows: list[dict]) -> list[dict]:
-    """Per-pass, per-scenario communication time of one forward pass (median-based)."""
+    """Per-pass, per-scenario communication time of one forward pass (median-based).
+
+    A call measured at several group payloads counts its slowest one.
+    """
     totals: dict[tuple, dict] = {}
     for row in summary_rows:
         total = totals.setdefault((row["pass"], row["scenario"]), {
@@ -262,9 +291,11 @@ def forward_totals(summary_rows: list[dict]) -> list[dict]:
             "tokens_per_dp_rank": row["tokens_per_dp_rank"],
             "forward_device_comm_us": 0.0, "forward_host_comm_us": 0.0})
         total["cuda_graph"] = total["cuda_graph"] or row["cuda_graph"]
-        total[f"forward_{row['timing_domain']}_comm_us"] += (
-            row["calls_per_forward"] * row["median_us"])
-        total[f"{row['call']}_us"] = row["calls_per_forward"] * row["median_us"]
+        call_us = row["calls_per_forward"] * row["median_us"]
+        counted = total.get(f"{row['call']}_us", 0.0)
+        if call_us > counted:
+            total[f"forward_{row['timing_domain']}_comm_us"] += call_us - counted
+            total[f"{row['call']}_us"] = call_us
     return list(totals.values())
 
 
@@ -772,8 +803,8 @@ def write_csv(path: Path, rows: list[dict]) -> None:
 
 def write_summaries(output: Path, records, kernels: dict, gpus_per_node: int) -> None:
     """Write ``summary.csv``, ``forward_totals.csv`` and ``all_reduce.csv`` from raw records."""
-    summary = [summarize({**r, "kernels": kernels[(r["scenario"], r["call"])]})
-               for r in records]
+    summary = [row for r in records
+               for row in summarize({**r, "kernels": kernels[(r["scenario"], r["call"])]})]
     write_csv(output / "summary.csv", summary)
     write_csv(output / "forward_totals.csv", forward_totals(summary))
     write_csv(output / "all_reduce.csv", network_all_reduce_rows(summary, gpus_per_node))

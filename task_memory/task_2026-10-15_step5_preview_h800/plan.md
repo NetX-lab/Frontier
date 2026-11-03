@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-03 | D31.13 option 4: ge09 stopped on a one-token eager TP coverage gap; per-group-payload summary rows (existing measurements) and ge10 reruns added. |
 | 2026-11-03 | D31.13 Q&A 3: option 4 (last-entry collective prices, TP curves keyed by graph mode), principle review, skill update, and G/E reruns on a new frozen commit. |
 | 2026-11-02 | D31.13: P1 plan (decode-sequence DP collective measurement, admission A1–A7, candidate table, G/E CPU reruns); TTFT measured on existing data (PREFILL device backlog, not KV interference), which corrects the D31.12 entry below. |
 | 2026-11-02 | D31.12: ge08 E PASS 14/14, G FAIL 2/14; G TTFT gap traced to native PREFILL slowdown during the previous request's KV transfer. |
@@ -1410,6 +1411,7 @@ Steps and dependencies:
 5. Commit the option-4 files, the review and the evidence.
 6. New frozen detached worktree at that commit -> G and E reruns with the ge08 profiles (`options05/predictor_options_<case>_host.json`) and new output roots -> 14-metric comparison at gates 0.3 and 0.1 -> test report.
 7. Records and cleanup.
+8. ge09 stopped on the missing one-token eager TP all-reduce point (an idle PREFILL engine's eager dummy step). Fix with existing measurements: one summary row per group payload, uneven TP rows as samples, uneven EP rows still holdouts. Commit, new frozen detached worktree, ge10 G/E reruns under `/data/ycfeng/tmp/d31_ge10` with the same profiles; ge09 is kept as the failure record and not restarted.
 
 `1 -> 4 -> 5 -> 6 -> 7`; `2` and `3` run in parallel with `1`.
 

@@ -68,7 +68,7 @@ def _record(call="c", op="all_reduce", group="tp", graph=False, timings=None, nb
 
 
 def test_summary_takes_slowest_rank_per_repeat():
-    row = summarize(_record())
+    (row,) = summarize(_record())
     assert (row["median_us"], row["min_us"], row["max_us"]) == (3.0, 2.0, 4.0)
     assert row["last_entry_median_us"] == 1.0
     assert row["launch_median_us"] == 30.0
@@ -76,9 +76,10 @@ def test_summary_takes_slowest_rank_per_repeat():
     assert row["tokens_per_dp_rank"] == "4/1"
     cpu = {**_record(op="cpu_all_reduce"), "per_rank_launch_call_us": [None, None, None],
            "per_rank_queue_held": [None, None, None]}
-    assert summarize(cpu)["launch_median_us"] is None
-    assert summarize(cpu)["queue_held_fraction"] is None
-    totals = forward_totals([row, summarize(_record(call="d"))])
+    (cpu_row,) = summarize(cpu)
+    assert cpu_row["launch_median_us"] is None
+    assert cpu_row["queue_held_fraction"] is None
+    totals = forward_totals([row, *summarize(_record(call="d"))])
     assert totals == [{"pass": 1, "scenario": "s", "cuda_graph": False,
                        "tokens_per_dp_rank": "4/1", "forward_device_comm_us": 18.0,
                        "forward_host_comm_us": 0.0,
@@ -200,10 +201,10 @@ def test_actual_communicator_uses_kernel_evidence(op, kernels, expected):
 
 
 def test_summary_csv_schema_and_separate_host_device_totals(tmp_path):
-    device = summarize({**_record(), "kernels": ["ncclDevKernel_AllReduce"]})
-    host = summarize({**_record(call="dp_sync", op="cpu_all_reduce", group="dp"),
-                      "kernels": [], "per_rank_launch_call_us": [None] * 3,
-                      "per_rank_queue_held": [None] * 3, "concurrent_dp_rails": 1})
+    (device,) = summarize({**_record(), "kernels": ["ncclDevKernel_AllReduce"]})
+    (host,) = summarize({**_record(call="dp_sync", op="cpu_all_reduce", group="dp"),
+                         "kernels": [], "per_rank_launch_call_us": [None] * 3,
+                         "per_rank_queue_held": [None] * 3, "concurrent_dp_rails": 1})
     path = tmp_path / "summary.csv"
     write_csv(path, [device, host])
     with path.open() as handle:
@@ -222,10 +223,10 @@ def test_summary_csv_schema_and_separate_host_device_totals(tmp_path):
 
 @pytest.mark.parametrize("host_first", [False, True])
 def test_forward_graph_identity_is_independent_of_shuffled_host_sync(host_first):
-    device = summarize(_record(graph=True))
-    host = summarize({**_record(call="dp_sync", op="cpu_all_reduce", group="dp"),
-                      "kernels": [], "per_rank_launch_call_us": [None] * 3,
-                      "per_rank_queue_held": [None] * 3})
+    (device,) = summarize(_record(graph=True))
+    (host,) = summarize({**_record(call="dp_sync", op="cpu_all_reduce", group="dp"),
+                         "kernels": [], "per_rank_launch_call_us": [None] * 3,
+                         "per_rank_queue_held": [None] * 3})
     (result,) = forward_totals([host, device] if host_first else [device, host])
     assert result["cuda_graph"] is True
 
@@ -668,10 +669,31 @@ def test_collector_identity_fault_is_soft_and_native_failure_is_original(tmp_pat
     assert calls == ["moe_combine_reduce_scatterv"]
 
 
-def test_last_entry_pools_groups_that_carry_the_largest_rows():
+def test_last_entry_pools_the_shortest_rank_of_each_group():
     per_rank = [[5.0, 9.0], [3.0, 7.0], [8.0, 2.0], [6.0, 6.0], [0.5, 0.5], None]
-    # The third group carries one row per rank, a smaller payload than the row's bytes.
-    assert last_entry(per_rank, [[0, 1], [2, 3], [4, 5]], [4, 4, 4, 3, 1, 1]) == [3.0, 7.0, 6.0, 2.0]
+    assert last_entry(per_rank, [[0, 1], [2, 3], [4, 5]]) == [3.0, 7.0, 6.0, 2.0, 0.5, 0.5]
+
+
+def test_summary_prices_each_group_payload_from_its_own_groups():
+    # TP groups of DP ranks with 4, 4 and 1 tokens: two payloads, two rows.
+    timings = [[5.0, 9.0], [3.0, 7.0], [8.0, 2.0], [6.0, 6.0], [0.5, 0.7], None]
+    record = {**_record(timings=timings, nbytes=4 * 8192), "tokens_per_dp_rank": [4, 4, 1],
+              "participating_ranks": [0, 1, 2, 3, 4], "group_ranks": [[0, 1], [2, 3], [4, 5]],
+              "shard_rows": [4, 4, 4, 4, 1, 1]}
+    large, small = summarize(record)
+    assert (large["group_rows"], large["max_input_bytes"], large["last_entry_median_us"]) == (
+        4, 4 * 8192, 4.5)
+    assert json.loads(large["group_ranks"]) == [[0, 1], [2, 3]]
+    assert large["participating_ranks"] == "0/1/2/3" and large["median_us"] == 8.5
+    assert (small["group_rows"], small["max_input_bytes"], small["max_output_bytes"]) == (
+        1, 8192, 8192)
+    assert (small["last_entry_median_us"], small["median_us"], small["participating_ranks"]) == (
+        0.6, 0.6, "4")
+    # The forward total counts each call once, at its slowest payload.
+    (total,) = forward_totals([large, small])
+    assert total["c_us"] == total["forward_device_comm_us"] == 3 * 8.5
+    with pytest.raises(ValueError, match="not linear"):
+        summarize({**record, "max_input_bytes": 4 * 8192 + 1})
 
 
 def test_resummarize_rewrites_summaries_from_raw_logs(tmp_path):
@@ -694,11 +716,11 @@ def test_resummarize_rewrites_summaries_from_raw_logs(tmp_path):
 
 
 def test_network_rows_keep_eager_single_node_tp_all_reduce():
-    rows = [summarize(_record(nbytes=4096, timings=[[1.0, 2.0, 3.0], [4.0, 3.0, 5.0], None])),
-            summarize(_record(nbytes=2048, timings=[[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], None])),
-            summarize(_record(graph=True)),
-            summarize(_record(op="all_gather")),
-            summarize(_record(group="dp"))]
+    rows = [*summarize(_record(nbytes=4096, timings=[[1.0, 2.0, 3.0], [4.0, 3.0, 5.0], None])),
+            *summarize(_record(nbytes=2048, timings=[[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], None])),
+            *summarize(_record(graph=True)),
+            *summarize(_record(op="all_gather")),
+            *summarize(_record(group="dp"))]
     small, large = network_all_reduce_rows(rows, gpus_per_node=8)
     assert small["size"] == 2048 and small["time_stats.all_reduce.median"] == 1e-3
     # The median is the last-entry duration; the other statistics stay critical-path.
