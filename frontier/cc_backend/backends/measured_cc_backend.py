@@ -140,9 +140,7 @@ class MeasuredCCBackend(BaseCCBackend):
         device_type: str, network_device: str, num_devices: int,
     ) -> None:
         super().__init__(config, cluster_type, device_type, network_device, num_devices)
-        self._source_path = str(Path(config.summary_csv_path.format(
-            profiling_data_dir=config.profiling_data_dir, NETWORK_DEVICE=network_device,
-        )).resolve())
+        self._source_path = str(Path(self._resolve_path(config.summary_csv_path)).resolve())
         self._curves = self._load_curves()
         logger.info("Measured collective coverage: %s; holdout rows: %s",
                     self.describe_curves(), len(self._holdouts))

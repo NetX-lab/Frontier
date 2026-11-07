@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 import math
 from typing import Optional, TYPE_CHECKING
 
+from frontier.config import global_vars
 from frontier.logger import init_logger
 from frontier.types import ClusterType
 
@@ -104,6 +105,25 @@ class BaseCCBackend(ABC):
     def num_devices(self) -> int:
         """Get the number of devices."""
         return self._num_devices
+
+    def _resolve_path(self, path_template: str) -> str:
+        """
+        Resolve path template with actual values.
+
+        Args:
+            path_template: Path template with placeholders like {profiling_data_dir}
+                          and {NETWORK_DEVICE}; profiling_data_dir may contain
+                          {VLLM_VERSION}
+
+        Returns:
+            Resolved path string
+        """
+        return path_template.format(
+            profiling_data_dir=self._config.profiling_data_dir.replace(
+                "{VLLM_VERSION}", global_vars.get_vllm_version()
+            ),
+            NETWORK_DEVICE=self._network_device,
+        )
 
     def predict_comm_cost(self, comm_op: str, **kwargs) -> float:
         """
