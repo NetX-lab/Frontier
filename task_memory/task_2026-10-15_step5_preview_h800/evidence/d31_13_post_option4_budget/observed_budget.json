@@ -1,0 +1,1875 @@
+{
+ "diagnostic_only": true,
+ "mode": "observed_and_fixed",
+ "source": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload",
+ "summary_path": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv",
+ "summary_sha256": "89eaf12eb443ac26ccf4f822e1d9886d2bd869bd677163864d071f0a76f7bf62",
+ "price_per_call_ms": {
+  "tp": 0.0076223999261856076,
+  "dispatch_fp8": 0.16533439755439758,
+  "dispatch_bf16": 0.13364479541778565,
+  "combine": 0.12735999822616578
+ },
+ "tolerance_ms": 0.01,
+ "columns": [
+  {
+   "native_window": "t036",
+   "frontier_requests": 9,
+   "baseline_steps": 46,
+   "fixed_footprint_repricing": {
+    "tp_all_reduce": {
+     "ge08_ms": 3.3214464063550984,
+     "ge10_fixed_ms": 2.073292779922485,
+     "signed_change_ms": -1.2481536264326132,
+     "reference_signed_change_ms": -1.248154,
+     "reference_error_ms": 3.7356738680216495e-07
+    },
+    "moe_dispatch": {
+     "ge08_ms": 15.119676595926283,
+     "ge10_fixed_ms": 14.454358178377152,
+     "signed_change_ms": -0.6653184175491305,
+     "reference_signed_change_ms": -0.665318,
+     "reference_error_ms": -4.1754913049363296e-07
+    },
+    "moe_combine": {
+     "ge08_ms": 12.60582380294798,
+     "ge10_fixed_ms": 11.20767984390259,
+     "signed_change_ms": -1.39814395904539,
+     "reference_signed_change_ms": -1.398144,
+     "reference_error_ms": 4.095461014763657e-08
+    }
+   },
+   "total_signed_change_ms": -3.3116160030271335,
+   "total_reference_error_ms": -3.027133654853742e-09,
+   "fixed_partition": {
+    "rows": {
+     "non_moe": {
+      "native_ms": 12.23463578870081,
+      "frontier_ms": 9.391744622366327,
+      "native_minus_frontier_ms": 2.842891166334484
+     },
+     "dispatch_block": {
+      "native_ms": 19.816509462709778,
+      "frontier_ms": 14.454358178377152,
+      "native_minus_frontier_ms": 5.362151284332626
+     },
+     "expert_phase_plus_combine": {
+      "native_ms": 25.274967226381655,
+      "frontier_ms": 22.61088461670534,
+      "native_minus_frontier_ms": 2.6640826096763135
+     },
+     "native_tail": {
+      "native_ms": 0.10612697442853403,
+      "frontier_ms": 0.0,
+      "native_minus_frontier_ms": 0.10612697442853403
+     },
+     "unmatched_frontier": {
+      "native_ms": 0.0,
+      "frontier_ms": 0.0046920060291597565,
+      "native_minus_frontier_ms": -0.0046920060291597565
+     }
+    },
+    "native_body_ms": 57.43223945222078,
+    "frontier_body_ms": 46.46167942347798,
+    "body_gap_ms": 10.970560028742796,
+    "closure_errors": {
+     "native_ms": 0.0,
+     "frontier_ms": 0.0,
+     "gap_ms": 1.7763568394002505e-15,
+     "non_moe_mapping_ms": -4.440892098500626e-16
+    },
+    "status": "PASS"
+   },
+   "native_classes_ms": {
+    "attention_layer_kernels": 4.784411729600695,
+    "input_norm": 0.19910993561921297,
+    "residual_add_or_ffn_merge": 0.15041400372540512,
+    "shared_expert_compute": 1.1582462610315396,
+    "router_gemm": 0.5249936252170138,
+    "routing_chain": 1.523192654079861,
+    "dispatch_fp8_quant": 0.2007483091001157,
+    "dense_mlp_compute": 0.09309145779079858,
+    "logits_tail_compute": 0.04288297526041668,
+    "tp_all_reduce": 1.869438712962963,
+    "tp_exit_skew": 0.21984062138310184,
+    "idle_layer0_pause": 0.33371656629774304,
+    "idle_between_kernels": 1.1345489366319446,
+    "moe_dispatch": 19.816509462709778,
+    "moe_expert": 9.306379163953991,
+    "moe_combine": 15.968588062427662
+   },
+   "native_independent_closure_errors": {
+    "max_record_closure_error_ms": 6.871093748486601e-06,
+    "class_sum_plus_retained_tail_minus_body_ms": 9.778645804203734e-07,
+    "block_sum_plus_retained_tail_minus_body_ms": 9.77864573314946e-07
+   },
+   "native_tp_scope": {
+    "inherited_tp_ending_class_ms": 1.869438712962963,
+    "native_embedding_reduction_ms": 0.004911972222222221,
+    "native_logits_all_gather_ms": 0.024597111111111108,
+    "matched_272_native_reductions_ms": 1.8399296296296297,
+    "matched_272_native_minus_ge10_ms": -0.23336315029285548
+   },
+   "native_dispatch_idle_ms": 0.6909069010416666,
+   "fixed_unmatched_independent_closure_error_ms": 1.002915975701485e-08,
+   "native_retained_tail_ms": 0.10612795229311342,
+   "ge08_classes_ms": {
+    "attention_layer_kernels": 4.369576639,
+    "input_norm": 0.15157,
+    "residual_add_or_ffn_merge": 0.11825000000000015,
+    "shared_expert_compute": 1.0327460000000006,
+    "router_gemm": 0.4621650000000005,
+    "routing_chain": 0.6005339999999989,
+    "dispatch_fp8_quant": 0,
+    "dense_mlp_compute": 0.07808000000000001,
+    "logits_tail_compute": 0,
+    "tp_all_reduce": 3.3214464063550984,
+    "tp_exit_skew": 0,
+    "idle_layer0_pause": 0,
+    "idle_between_kernels": 0.5055302034438416,
+    "moe_dispatch": 15.119676595926283,
+    "moe_expert": 11.403204772802752,
+    "moe_combine": 12.60582380294798
+   },
+   "fixed_classes_ms": {
+    "attention_layer_kernels": 4.369576639,
+    "input_norm": 0.15157,
+    "residual_add_or_ffn_merge": 0.11825000000000015,
+    "shared_expert_compute": 1.0327460000000006,
+    "router_gemm": 0.4621650000000005,
+    "routing_chain": 0.6005339999999989,
+    "dispatch_fp8_quant": 0,
+    "dense_mlp_compute": 0.07808000000000001,
+    "logits_tail_compute": 0,
+    "tp_all_reduce": 2.073292779922485,
+    "tp_exit_skew": 0,
+    "idle_layer0_pause": 0,
+    "idle_between_kernels": 0.5055302034438416,
+    "moe_dispatch": 14.454358178377152,
+    "moe_expert": 11.403204772802752,
+    "moe_combine": 11.20767984390259
+   },
+   "fixed_dispatch_detail": {
+    "parts": {
+     "transport_minus_price_ms": 0.9570575345858128,
+     "rare_events_ms": 1.8452575046296298,
+     "ordinary_rail_peer_wait_ms": 1.2450827546296297,
+     "engine_arrival_layer0_ms": 0.6238466759259261,
+     "preceding_idle_ms": 0.6909068145616275
+    },
+    "closure_error_ms": 0.0,
+    "status": "PASS"
+   },
+   "fixed_expert_combine_detail": {
+    "parts": {
+     "combine_transport_minus_price_ms": 0.733935526467782,
+     "combine_critical_rail_excess_ms": 1.23345537962963,
+     "expert_work_peer_wait_and_boundary_remainder_ms": 0.6966917035789015
+    },
+    "closure_error_ms": 0.0,
+    "native_peer_wait_ms_diagnostic_only": 2.4858368703703704,
+    "status": "PASS"
+   },
+   "observed_total_collective_check": {
+    "observed_signed_change_ms": -3.311615995940944,
+    "fixed_signed_change_ms": -3.3116160030271335,
+    "observed_minus_fixed_ms": 7.086189413030297e-09,
+    "status": "PASS"
+   },
+   "unmatched_independent_closure_error_ms": -1.0093987546852534e-09,
+   "observed_body_signed_change_ms": -3.3116160069795058,
+   "observed_body_change_minus_fixed_collectives_ms": -3.952372207294275e-09,
+   "observed_tp_term_checks": {
+    "stage:attention_all_reduce_time": {
+     "count": 92,
+     "ge08_ms": 1.1234304,
+     "ge10_ms": 0.7012608,
+     "fixed_ge10_ms": 0.7012607932090759,
+     "observed_minus_fixed_ms": 6.790924156341305e-09,
+     "status": "PASS"
+    },
+    "stage:mlp_all_reduce_time": {
+     "count": 4,
+     "ge08_ms": 0.0488448,
+     "ge10_ms": 0.0304896,
+     "fixed_ge10_ms": 0.03048959970474243,
+     "observed_minus_fixed_ms": 2.9525756839454687e-10,
+     "status": "PASS"
+    },
+    "pre_dispatch:share_expert_tensor_parallel_allreduce": {
+     "count": 88,
+     "ge08_ms": 1.0745856031775491,
+     "ge10_ms": 0.6707711935043346,
+     "fixed_ge10_ms": 0.6707711935043335,
+     "observed_minus_fixed_ms": 1.1102230246251565e-15,
+     "status": "PASS"
+    },
+    "post_combine:moe_tensor_parallel_allreduce": {
+     "count": 88,
+     "ge08_ms": 1.0745856031775491,
+     "ge10_ms": 0.6707711935043346,
+     "fixed_ge10_ms": 0.6707711935043335,
+     "observed_minus_fixed_ms": 1.1102230246251565e-15,
+     "status": "PASS"
+    }
+   },
+   "observed_steps": 51,
+   "observed_partition": {
+    "rows": {
+     "non_moe": {
+      "native_ms": 12.23463578870081,
+      "frontier_ms": 9.39174462945251,
+      "native_minus_frontier_ms": 2.8428911592482997
+     },
+     "dispatch_block": {
+      "native_ms": 19.816509462709778,
+      "frontier_ms": 14.45435817837717,
+      "native_minus_frontier_ms": 5.362151284332608
+     },
+     "expert_phase_plus_combine": {
+      "native_ms": 25.274967226381655,
+      "frontier_ms": 22.610884616705327,
+      "native_minus_frontier_ms": 2.6640826096763277
+     },
+     "native_tail": {
+      "native_ms": 0.10612697442853403,
+      "frontier_ms": 0.0,
+      "native_minus_frontier_ms": 0.10612697442853403
+     },
+     "unmatched_frontier": {
+      "native_ms": 0.0,
+      "frontier_ms": 0.004691994990601245,
+      "native_minus_frontier_ms": -0.004691994990601245
+     }
+    },
+    "native_body_ms": 57.43223945222078,
+    "frontier_body_ms": 46.46167941952561,
+    "body_gap_ms": 10.970560032695168,
+    "closure_errors": {
+     "native_ms": 0.0,
+     "frontier_ms": 0.0,
+     "gap_ms": 0.0,
+     "non_moe_mapping_ms": -4.440892098500626e-16
+    },
+    "status": "PASS"
+   },
+   "observed_classes_ms": {
+    "attention_layer_kernels": 4.369576639,
+    "input_norm": 0.15157,
+    "residual_add_or_ffn_merge": 0.11825000000000015,
+    "shared_expert_compute": 1.0327460000000006,
+    "router_gemm": 0.4621650000000005,
+    "routing_chain": 0.6005339999999989,
+    "dispatch_fp8_quant": 0,
+    "dense_mlp_compute": 0.07808000000000001,
+    "logits_tail_compute": 0,
+    "tp_all_reduce": 2.0732927870086693,
+    "tp_exit_skew": 0,
+    "idle_layer0_pause": 0,
+    "idle_between_kernels": 0.5055302034438416,
+    "moe_dispatch": 14.45435817837717,
+    "moe_expert": 11.403204772802752,
+    "moe_combine": 11.207679843902577
+   },
+   "observed_vs_repriced": {
+    "tp_all_reduce": {
+     "observed_ge10_ms": 2.0732927870086693,
+     "observed_signed_change_ms": -1.248153619346429,
+     "fixed_signed_change_ms": -1.2481536264326132,
+     "observed_minus_fixed_ms": 7.086184083959779e-09,
+     "status": "PASS"
+    },
+    "moe_dispatch": {
+     "observed_ge10_ms": 14.45435817837717,
+     "observed_signed_change_ms": -0.6653184175491127,
+     "fixed_signed_change_ms": -0.6653184175491305,
+     "observed_minus_fixed_ms": 1.7763568394002505e-14,
+     "status": "PASS"
+    },
+    "moe_combine": {
+     "observed_ge10_ms": 11.207679843902577,
+     "observed_signed_change_ms": -1.3981439590454023,
+     "fixed_signed_change_ms": -1.39814395904539,
+     "observed_minus_fixed_ms": -1.2434497875801753e-14,
+     "status": "PASS"
+    }
+   },
+   "all_term_changes": {
+    "combine:expert_parallel_alltoall_combine": {
+     "ge08_ms": 12.60582380294798,
+     "ge10_ms": 11.207679843902577,
+     "signed_change_ms": -1.3981439590454023,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "dispatch:expert_parallel_alltoall_dispatch": {
+     "ge08_ms": 15.119676595926283,
+     "ge10_ms": 14.45435817837717,
+     "signed_change_ms": -0.6653184175491127,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "gap:combine": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "gap:dispatch": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "gap:post_combine": {
+     "ge08_ms": 0.07565758535342579,
+     "ge10_ms": 0.07565758535342579,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "gap:pre_dispatch": {
+     "ge08_ms": 0.3404591340904158,
+     "ge10_ms": 0.3404591340904158,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "gap:routed_compute": {
+     "ge08_ms": 0.4840365972043039,
+     "ge10_ms": 0.4840365972043039,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "host_delay_ms": {
+     "ge08_ms": -0.036221915556311934,
+     "ge10_ms": -0.03622191512753048,
+     "signed_change_ms": 4.2878145478653096e-10,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "outside_waves_ms": {
+     "ge08_ms": 5.829385413443688,
+     "ge10_ms": 5.3888606028724695,
+     "signed_change_ms": -0.44052481057121895,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "phase:combine": {
+     "ge08_ms": 12.60582380294798,
+     "ge10_ms": 11.207679843902577,
+     "signed_change_ms": -1.3981439590454023,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "phase:dispatch": {
+     "ge08_ms": 15.119676595926283,
+     "ge10_ms": 14.45435817837717,
+     "signed_change_ms": -0.6653184175491127,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "phase:post_combine": {
+     "ge08_ms": 1.2684931885309734,
+     "ge10_ms": 0.8646787788577576,
+     "signed_change_ms": -0.4038144096732158,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "phase:pre_dispatch": {
+     "ge08_ms": 3.510489737267957,
+     "ge10_ms": 3.106675327594743,
+     "signed_change_ms": -0.40381440967321414,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "phase:routed_compute": {
+     "ge08_ms": 11.403204772802752,
+     "ge10_ms": 11.403204772802752,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "post_combine:add_ffn_residual": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "post_combine:dp_output_allreduce": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "post_combine:moe_tensor_parallel_allreduce": {
+     "ge08_ms": 1.0745856031775491,
+     "ge10_ms": 0.6707711935043346,
+     "signed_change_ms": -0.4038144096732146,
+     "is_atomic_cost": true,
+     "is_tp_cost": true
+    },
+    "post_combine:step5_ffn_merge": {
+     "ge08_ms": 0.11825000000000015,
+     "ge10_ms": 0.11825000000000015,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:add_attn_residual": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:dp_input_allreduce": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:moe_gating_linear": {
+     "ge08_ms": 0.4621650000000005,
+     "ge10_ms": 0.4621650000000005,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:moe_gating_routing_topk": {
+     "ge08_ms": 0.6005339999999989,
+     "ge10_ms": 0.6005339999999989,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:moe_shuffling": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:moe_tensor_parallel_allgather": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:post_attention_layernorm": {
+     "ge08_ms": 0.13939200000000013,
+     "ge10_ms": 0.13939200000000013,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:share_expert_act": {
+     "ge08_ms": 0.09574400000000012,
+     "ge10_ms": 0.09574400000000012,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:share_expert_down_proj": {
+     "ge08_ms": 0.24780800000000053,
+     "ge10_ms": 0.24780800000000053,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:share_expert_tensor_parallel_allreduce": {
+     "ge08_ms": 1.0745856031775491,
+     "ge10_ms": 0.6707711935043346,
+     "signed_change_ms": -0.4038144096732146,
+     "is_atomic_cost": true,
+     "is_tp_cost": true
+    },
+    "pre_dispatch:share_expert_up_proj": {
+     "ge08_ms": 0.5498019999999998,
+     "ge10_ms": 0.5498019999999998,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "routed_compute:moe_grouped_gemm": {
+     "ge08_ms": 10.919168175598452,
+     "ge10_ms": 10.919168175598452,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:add_attn_residual_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:add_ffn_residual_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_all_reduce_time": {
+     "ge08_ms": 1.1234304,
+     "ge10_ms": 0.7012608,
+     "signed_change_ms": -0.4221695999999999,
+     "is_atomic_cost": true,
+     "is_tp_cost": true
+    },
+    "stage:attention_decode_execution_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_kv_cache_extract_execution_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_kv_cache_save_execution_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_post_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_pre_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_prefill_execution_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_rope_execution_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_decode_q_latent_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_decode_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_kv_cache_save_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_prefill_kv_up_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_prefill_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_v_up_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_norm_time": {
+     "ge08_ms": 0.15157,
+     "ge10_ms": 0.15157,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:decode_draft_proposer_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:dp_input_allreduce_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:dp_output_allreduce_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:expert_parallel_communication_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:final_residual": {
+     "ge08_ms": 0.00128,
+     "ge10_ms": 0.00128,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:final_residual_kernel_gap_time": {
+     "ge08_ms": 0.000429873,
+     "ge10_ms": 0.000429873,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:input_cast": {
+     "ge08_ms": 0.00255225,
+     "ge10_ms": 0.00255225,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:input_cast_kernel_gap_time": {
+     "ge08_ms": 0.000429873,
+     "ge10_ms": 0.000429873,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:kernel_gap_time": {
+     "ge08_ms": 0.089413484,
+     "ge10_ms": 0.089413484,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:mlp_all_reduce_time": {
+     "ge08_ms": 0.0488448,
+     "ge10_ms": 0.0304896,
+     "signed_change_ms": -0.018355200000000002,
+     "is_atomic_cost": true,
+     "is_tp_cost": true
+    },
+    "stage:mlp_layer_act_execution_time": {
+     "ge08_ms": 0.004544,
+     "ge10_ms": 0.004544,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:mlp_layer_down_proj_execution_time": {
+     "ge08_ms": 0.024257,
+     "ge10_ms": 0.024257,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:mlp_layer_up_proj_execution_time": {
+     "ge08_ms": 0.042943,
+     "ge10_ms": 0.042943,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:mlp_norm_time": {
+     "ge08_ms": 0.006336,
+     "ge10_ms": 0.006336,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:moe_gating_linear_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:moe_gating_routing_topk_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:moe_grouped_gemm_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:moe_shuffling_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:moe_tensor_parallel_allgather_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:mtp_terminal_overshoot_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:pipeline_parallel_communication_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:pp_prefill_consumer_active_runtime_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:pp_producer_send_path_runtime_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:pp_receiver_head_runtime_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:pp_stage_boundary_residual_runtime_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:prepare_inputs_e2e_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:process_model_outputs_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:ray_comm_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:sampler_e2e_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:schedule_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:share_expert_act_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:share_expert_down_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:share_expert_tensor_parallel_allreduce_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:share_expert_up_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:step5_layer_e2e": {
+     "ge08_ms": 4.369576639,
+     "ge10_ms": 4.369576639,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage_scalar:diagnostic_total_time_ms": {
+     "ge08_ms": 5.865607329,
+     "ge10_ms": 5.425082518,
+     "signed_change_ms": -0.4405248110000004,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "stage_scalar:model_time_ms": {
+     "ge08_ms": 5.865607329,
+     "ge10_ms": 5.425082518,
+     "signed_change_ms": -0.4405248110000004,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "stage_scalar:total_time_ms": {
+     "ge08_ms": 5.865607329,
+     "ge10_ms": 5.425082518,
+     "signed_change_ms": -0.4405248110000004,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "step_ms": {
+     "ge08_ms": 49.737073510948804,
+     "ge10_ms": 46.42545750439808,
+     "signed_change_ms": -3.3116160065507216,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "wave_span_ms": {
+     "ge08_ms": 43.907688097505115,
+     "ge10_ms": 41.03659690152561,
+     "signed_change_ms": -2.8710911959795027,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "waves": {
+     "ge08_ms": 88.0,
+     "ge10_ms": 88,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    }
+   },
+   "noncollective_changes_over_0_01_ms": {},
+   "observed_dispatch_detail": {
+    "parts": {
+     "transport_minus_price_ms": 0.957057534585795,
+     "rare_events_ms": 1.8452575046296298,
+     "ordinary_rail_peer_wait_ms": 1.2450827546296297,
+     "engine_arrival_layer0_ms": 0.6238466759259261,
+     "preceding_idle_ms": 0.6909068145616275
+    },
+    "closure_error_ms": 0.0,
+    "status": "PASS"
+   },
+   "observed_expert_combine_detail": {
+    "parts": {
+     "combine_transport_minus_price_ms": 0.7339355264677945,
+     "combine_critical_rail_excess_ms": 1.23345537962963,
+     "expert_work_peer_wait_and_boundary_remainder_ms": 0.6966917035789015
+    },
+    "closure_error_ms": 0.0,
+    "native_peer_wait_ms_diagnostic_only": 2.4858368703703704,
+    "status": "PASS"
+   },
+   "unmatched_stage_operators_ms": {
+    "stage:input_cast": 0.00255225,
+    "stage:final_residual": 0.00128,
+    "stage:input_cast_kernel_gap_time": 0.000429873,
+    "stage:final_residual_kernel_gap_time": 0.000429873
+   }
+  },
+  {
+   "native_window": "t048",
+   "frontier_requests": 13,
+   "baseline_steps": 30,
+   "fixed_footprint_repricing": {
+    "tp_all_reduce": {
+     "ge08_ms": 3.3214464063550984,
+     "ge10_fixed_ms": 2.073292779922485,
+     "signed_change_ms": -1.2481536264326132,
+     "reference_signed_change_ms": -1.248154,
+     "reference_error_ms": 3.7356738680216495e-07
+    },
+    "moe_dispatch": {
+     "ge08_ms": 15.119676595926283,
+     "ge10_fixed_ms": 14.454358178377152,
+     "signed_change_ms": -0.6653184175491305,
+     "reference_signed_change_ms": -0.665318,
+     "reference_error_ms": -4.1754913049363296e-07
+    },
+    "moe_combine": {
+     "ge08_ms": 12.60582380294798,
+     "ge10_fixed_ms": 11.20767984390259,
+     "signed_change_ms": -1.39814395904539,
+     "reference_signed_change_ms": -1.398144,
+     "reference_error_ms": 4.095461014763657e-08
+    }
+   },
+   "total_signed_change_ms": -3.3116160030271335,
+   "total_reference_error_ms": -3.027133654853742e-09,
+   "fixed_partition": {
+    "rows": {
+     "non_moe": {
+      "native_ms": 12.254832853897756,
+      "frontier_ms": 9.517248285366326,
+      "native_minus_frontier_ms": 2.73758456853143
+     },
+     "dispatch_block": {
+      "native_ms": 20.823887743079144,
+      "frontier_ms": 14.454358178377152,
+      "native_minus_frontier_ms": 6.369529564701992
+     },
+     "expert_phase_plus_combine": {
+      "native_ms": 26.16286361561651,
+      "frontier_ms": 22.61088461670534,
+      "native_minus_frontier_ms": 3.551978998911167
+     },
+     "native_tail": {
+      "native_ms": 0.1036466807489802,
+      "frontier_ms": 0.0,
+      "native_minus_frontier_ms": 0.1036466807489802
+     },
+     "unmatched_frontier": {
+      "native_ms": 0.0,
+      "frontier_ms": 0.004692032883504282,
+      "native_minus_frontier_ms": -0.004692032883504282
+     }
+    },
+    "native_body_ms": 59.34523089334239,
+    "frontier_body_ms": 46.58718311333232,
+    "body_gap_ms": 12.758047780010067,
+    "closure_errors": {
+     "native_ms": 0.0,
+     "frontier_ms": 0.0,
+     "gap_ms": -1.7763568394002505e-15,
+     "non_moe_mapping_ms": -1.7763568394002505e-15
+    },
+    "status": "PASS"
+   },
+   "native_classes_ms": {
+    "attention_layer_kernels": 4.857450938349185,
+    "input_norm": 0.19895962126358693,
+    "residual_add_or_ffn_merge": 0.1501859767747962,
+    "shared_expert_compute": 1.1515265051800272,
+    "router_gemm": 0.5251332954738451,
+    "routing_chain": 1.525202196204144,
+    "dispatch_fp8_quant": 0.2004092805281929,
+    "dense_mlp_compute": 0.09359425420346466,
+    "logits_tail_compute": 0.043007764733355984,
+    "tp_all_reduce": 1.8737350543478262,
+    "tp_exit_skew": 0.223578565514606,
+    "idle_layer0_pause": 0.3540245202105978,
+    "idle_between_kernels": 1.0580248811141304,
+    "moe_dispatch": 20.823887743079144,
+    "moe_expert": 9.091903951893682,
+    "moe_combine": 17.070959663722828
+   },
+   "native_independent_closure_errors": {
+    "max_record_closure_error_ms": 5.789062503026799e-06,
+    "class_sum_plus_retained_tail_minus_body_ms": 7.536514985417853e-07,
+    "block_sum_plus_retained_tail_minus_body_ms": 7.536514985417853e-07
+   },
+   "native_tp_scope": {
+    "inherited_tp_ending_class_ms": 1.8737350543478262,
+    "native_embedding_reduction_ms": 0.005697336956521739,
+    "native_logits_all_gather_ms": 0.030137717391304348,
+    "matched_272_native_reductions_ms": 1.8379,
+    "matched_272_native_minus_ge10_ms": -0.23539277992248508
+   },
+   "native_dispatch_idle_ms": 0.546861083984375,
+   "fixed_unmatched_independent_closure_error_ms": 3.6883504282887725e-08,
+   "native_retained_tail_ms": 0.10364743440047555,
+   "ge08_classes_ms": {
+    "attention_layer_kernels": 4.495080302,
+    "input_norm": 0.15157,
+    "residual_add_or_ffn_merge": 0.11825000000000015,
+    "shared_expert_compute": 1.0327460000000006,
+    "router_gemm": 0.4621650000000005,
+    "routing_chain": 0.6005339999999989,
+    "dispatch_fp8_quant": 0,
+    "dense_mlp_compute": 0.07808000000000001,
+    "logits_tail_compute": 0,
+    "tp_all_reduce": 3.3214464063550984,
+    "tp_exit_skew": 0,
+    "idle_layer0_pause": 0,
+    "idle_between_kernels": 0.5055302034438416,
+    "moe_dispatch": 15.119676595926283,
+    "moe_expert": 11.403204772802752,
+    "moe_combine": 12.60582380294798
+   },
+   "fixed_classes_ms": {
+    "attention_layer_kernels": 4.495080302,
+    "input_norm": 0.15157,
+    "residual_add_or_ffn_merge": 0.11825000000000015,
+    "shared_expert_compute": 1.0327460000000006,
+    "router_gemm": 0.4621650000000005,
+    "routing_chain": 0.6005339999999989,
+    "dispatch_fp8_quant": 0,
+    "dense_mlp_compute": 0.07808000000000001,
+    "logits_tail_compute": 0,
+    "tp_all_reduce": 2.073292779922485,
+    "tp_exit_skew": 0,
+    "idle_layer0_pause": 0,
+    "idle_between_kernels": 0.5055302034438416,
+    "moe_dispatch": 14.454358178377152,
+    "moe_expert": 11.403204772802752,
+    "moe_combine": 11.20767984390259
+   },
+   "fixed_dispatch_detail": {
+    "parts": {
+     "transport_minus_price_ms": 1.1383785444489352,
+     "rare_events_ms": 1.8146668532608696,
+     "ordinary_rail_peer_wait_ms": 2.2063847934782608,
+     "engine_arrival_layer0_ms": 0.6632383913043478,
+     "preceding_idle_ms": 0.5468609822095787
+    },
+    "closure_error_ms": 0.0,
+    "status": "PASS"
+   },
+   "fixed_expert_combine_detail": {
+    "parts": {
+     "combine_transport_minus_price_ms": 0.6649050419669766,
+     "combine_critical_rail_excess_ms": 1.688957668478261,
+     "expert_work_peer_wait_and_boundary_remainder_ms": 1.1981162884659295
+    },
+    "closure_error_ms": 0.0,
+    "native_peer_wait_ms_diagnostic_only": 3.229431869565217,
+    "status": "PASS"
+   },
+   "observed_total_collective_check": {
+    "observed_signed_change_ms": -3.311615995940944,
+    "fixed_signed_change_ms": -3.3116160030271335,
+    "observed_minus_fixed_ms": 7.086189413030297e-09,
+    "status": "PASS"
+   },
+   "unmatched_independent_closure_error_ms": 2.6995932632563335e-08,
+   "observed_body_signed_change_ms": -3.311616005828512,
+   "observed_body_change_minus_fixed_collectives_ms": -2.8013782404912035e-09,
+   "observed_tp_term_checks": {
+    "stage:attention_all_reduce_time": {
+     "count": 92,
+     "ge08_ms": 1.1234304,
+     "ge10_ms": 0.7012608,
+     "fixed_ge10_ms": 0.7012607932090759,
+     "observed_minus_fixed_ms": 6.790924156341305e-09,
+     "status": "PASS"
+    },
+    "stage:mlp_all_reduce_time": {
+     "count": 4,
+     "ge08_ms": 0.0488448,
+     "ge10_ms": 0.0304896,
+     "fixed_ge10_ms": 0.03048959970474243,
+     "observed_minus_fixed_ms": 2.9525756839454687e-10,
+     "status": "PASS"
+    },
+    "pre_dispatch:share_expert_tensor_parallel_allreduce": {
+     "count": 88,
+     "ge08_ms": 1.0745856031775491,
+     "ge10_ms": 0.6707711935043346,
+     "fixed_ge10_ms": 0.6707711935043335,
+     "observed_minus_fixed_ms": 1.1102230246251565e-15,
+     "status": "PASS"
+    },
+    "post_combine:moe_tensor_parallel_allreduce": {
+     "count": 88,
+     "ge08_ms": 1.0745856031775491,
+     "ge10_ms": 0.6707711935043346,
+     "fixed_ge10_ms": 0.6707711935043335,
+     "observed_minus_fixed_ms": 1.1102230246251565e-15,
+     "status": "PASS"
+    }
+   },
+   "observed_steps": 37,
+   "observed_partition": {
+    "rows": {
+     "non_moe": {
+      "native_ms": 12.254832853897756,
+      "frontier_ms": 9.51724829245251,
+      "native_minus_frontier_ms": 2.737584561445246
+     },
+     "dispatch_block": {
+      "native_ms": 20.823887743079144,
+      "frontier_ms": 14.45435817837717,
+      "native_minus_frontier_ms": 6.369529564701974
+     },
+     "expert_phase_plus_combine": {
+      "native_ms": 26.16286361561651,
+      "frontier_ms": 22.610884616705327,
+      "native_minus_frontier_ms": 3.5519789989111814
+     },
+     "native_tail": {
+      "native_ms": 0.1036466807489802,
+      "frontier_ms": 0.0,
+      "native_minus_frontier_ms": 0.1036466807489802
+     },
+     "unmatched_frontier": {
+      "native_ms": 0.0,
+      "frontier_ms": 0.004692022995932632,
+      "native_minus_frontier_ms": -0.004692022995932632
+     }
+    },
+    "native_body_ms": 59.34523089334239,
+    "frontier_body_ms": 46.587183110530944,
+    "body_gap_ms": 12.758047782811445,
+    "closure_errors": {
+     "native_ms": 0.0,
+     "frontier_ms": -7.105427357601002e-15,
+     "gap_ms": 3.552713678800501e-15,
+     "non_moe_mapping_ms": -1.7763568394002505e-15
+    },
+    "status": "PASS"
+   },
+   "observed_classes_ms": {
+    "attention_layer_kernels": 4.495080302,
+    "input_norm": 0.15157,
+    "residual_add_or_ffn_merge": 0.11825000000000015,
+    "shared_expert_compute": 1.0327460000000006,
+    "router_gemm": 0.4621650000000005,
+    "routing_chain": 0.6005339999999989,
+    "dispatch_fp8_quant": 0,
+    "dense_mlp_compute": 0.07808000000000001,
+    "logits_tail_compute": 0,
+    "tp_all_reduce": 2.0732927870086693,
+    "tp_exit_skew": 0,
+    "idle_layer0_pause": 0,
+    "idle_between_kernels": 0.5055302034438416,
+    "moe_dispatch": 14.45435817837717,
+    "moe_expert": 11.403204772802752,
+    "moe_combine": 11.207679843902577
+   },
+   "observed_vs_repriced": {
+    "tp_all_reduce": {
+     "observed_ge10_ms": 2.0732927870086693,
+     "observed_signed_change_ms": -1.248153619346429,
+     "fixed_signed_change_ms": -1.2481536264326132,
+     "observed_minus_fixed_ms": 7.086184083959779e-09,
+     "status": "PASS"
+    },
+    "moe_dispatch": {
+     "observed_ge10_ms": 14.45435817837717,
+     "observed_signed_change_ms": -0.6653184175491127,
+     "fixed_signed_change_ms": -0.6653184175491305,
+     "observed_minus_fixed_ms": 1.7763568394002505e-14,
+     "status": "PASS"
+    },
+    "moe_combine": {
+     "observed_ge10_ms": 11.207679843902577,
+     "observed_signed_change_ms": -1.3981439590454023,
+     "fixed_signed_change_ms": -1.39814395904539,
+     "observed_minus_fixed_ms": -1.2434497875801753e-14,
+     "status": "PASS"
+    }
+   },
+   "all_term_changes": {
+    "combine:expert_parallel_alltoall_combine": {
+     "ge08_ms": 12.60582380294798,
+     "ge10_ms": 11.207679843902577,
+     "signed_change_ms": -1.3981439590454023,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "dispatch:expert_parallel_alltoall_dispatch": {
+     "ge08_ms": 15.119676595926283,
+     "ge10_ms": 14.45435817837717,
+     "signed_change_ms": -0.6653184175491127,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "gap:combine": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "gap:dispatch": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "gap:post_combine": {
+     "ge08_ms": 0.07565758535342579,
+     "ge10_ms": 0.07565758535342579,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "gap:pre_dispatch": {
+     "ge08_ms": 0.3404591340904158,
+     "ge10_ms": 0.3404591340904158,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "gap:routed_compute": {
+     "ge08_ms": 0.4840365972043039,
+     "ge10_ms": 0.4840365972043039,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "host_delay_ms": {
+     "ge08_ms": -0.037828792304777537,
+     "ge10_ms": -0.03782879283336449,
+     "signed_change_ms": -5.285869519866537e-10,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "outside_waves_ms": {
+     "ge08_ms": 5.953282226695222,
+     "ge10_ms": 5.512757416166636,
+     "signed_change_ms": -0.4405248105285864,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "phase:combine": {
+     "ge08_ms": 12.60582380294798,
+     "ge10_ms": 11.207679843902577,
+     "signed_change_ms": -1.3981439590454023,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "phase:dispatch": {
+     "ge08_ms": 15.119676595926283,
+     "ge10_ms": 14.45435817837717,
+     "signed_change_ms": -0.6653184175491127,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "phase:post_combine": {
+     "ge08_ms": 1.2684931885309734,
+     "ge10_ms": 0.8646787788577576,
+     "signed_change_ms": -0.4038144096732158,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "phase:pre_dispatch": {
+     "ge08_ms": 3.510489737267957,
+     "ge10_ms": 3.106675327594743,
+     "signed_change_ms": -0.40381440967321414,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "phase:routed_compute": {
+     "ge08_ms": 11.403204772802752,
+     "ge10_ms": 11.403204772802752,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "post_combine:add_ffn_residual": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "post_combine:dp_output_allreduce": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "post_combine:moe_tensor_parallel_allreduce": {
+     "ge08_ms": 1.0745856031775491,
+     "ge10_ms": 0.6707711935043346,
+     "signed_change_ms": -0.4038144096732146,
+     "is_atomic_cost": true,
+     "is_tp_cost": true
+    },
+    "post_combine:step5_ffn_merge": {
+     "ge08_ms": 0.11825000000000015,
+     "ge10_ms": 0.11825000000000015,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:add_attn_residual": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:dp_input_allreduce": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:moe_gating_linear": {
+     "ge08_ms": 0.4621650000000005,
+     "ge10_ms": 0.4621650000000005,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:moe_gating_routing_topk": {
+     "ge08_ms": 0.6005339999999989,
+     "ge10_ms": 0.6005339999999989,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:moe_shuffling": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:moe_tensor_parallel_allgather": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:post_attention_layernorm": {
+     "ge08_ms": 0.13939200000000013,
+     "ge10_ms": 0.13939200000000013,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:share_expert_act": {
+     "ge08_ms": 0.09574400000000012,
+     "ge10_ms": 0.09574400000000012,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:share_expert_down_proj": {
+     "ge08_ms": 0.24780800000000053,
+     "ge10_ms": 0.24780800000000053,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "pre_dispatch:share_expert_tensor_parallel_allreduce": {
+     "ge08_ms": 1.0745856031775491,
+     "ge10_ms": 0.6707711935043346,
+     "signed_change_ms": -0.4038144096732146,
+     "is_atomic_cost": true,
+     "is_tp_cost": true
+    },
+    "pre_dispatch:share_expert_up_proj": {
+     "ge08_ms": 0.5498019999999998,
+     "ge10_ms": 0.5498019999999998,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "routed_compute:moe_grouped_gemm": {
+     "ge08_ms": 10.919168175598452,
+     "ge10_ms": 10.919168175598452,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:add_attn_residual_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:add_ffn_residual_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_all_reduce_time": {
+     "ge08_ms": 1.1234304,
+     "ge10_ms": 0.7012608,
+     "signed_change_ms": -0.4221695999999999,
+     "is_atomic_cost": true,
+     "is_tp_cost": true
+    },
+    "stage:attention_decode_execution_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_kv_cache_extract_execution_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_kv_cache_save_execution_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_post_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_pre_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_prefill_execution_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attention_rope_execution_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_decode_q_latent_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_decode_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_kv_cache_save_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_prefill_kv_up_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_prefill_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_mla_v_up_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:attn_norm_time": {
+     "ge08_ms": 0.15157,
+     "ge10_ms": 0.15157,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:decode_draft_proposer_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:dp_input_allreduce_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:dp_output_allreduce_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:expert_parallel_communication_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:final_residual": {
+     "ge08_ms": 0.00128,
+     "ge10_ms": 0.00128,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:final_residual_kernel_gap_time": {
+     "ge08_ms": 0.000429873,
+     "ge10_ms": 0.000429873,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:input_cast": {
+     "ge08_ms": 0.00255225,
+     "ge10_ms": 0.00255225,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:input_cast_kernel_gap_time": {
+     "ge08_ms": 0.000429873,
+     "ge10_ms": 0.000429873,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:kernel_gap_time": {
+     "ge08_ms": 0.089413484,
+     "ge10_ms": 0.089413484,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:mlp_all_reduce_time": {
+     "ge08_ms": 0.0488448,
+     "ge10_ms": 0.0304896,
+     "signed_change_ms": -0.018355200000000002,
+     "is_atomic_cost": true,
+     "is_tp_cost": true
+    },
+    "stage:mlp_layer_act_execution_time": {
+     "ge08_ms": 0.004544,
+     "ge10_ms": 0.004544,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:mlp_layer_down_proj_execution_time": {
+     "ge08_ms": 0.024257,
+     "ge10_ms": 0.024257,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:mlp_layer_up_proj_execution_time": {
+     "ge08_ms": 0.042943,
+     "ge10_ms": 0.042943,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:mlp_norm_time": {
+     "ge08_ms": 0.006336,
+     "ge10_ms": 0.006336,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:moe_gating_linear_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:moe_gating_routing_topk_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:moe_grouped_gemm_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:moe_shuffling_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:moe_tensor_parallel_allgather_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:mtp_terminal_overshoot_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:pipeline_parallel_communication_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:pp_prefill_consumer_active_runtime_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:pp_producer_send_path_runtime_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:pp_receiver_head_runtime_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:pp_stage_boundary_residual_runtime_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:prepare_inputs_e2e_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:process_model_outputs_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:ray_comm_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:sampler_e2e_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:schedule_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:share_expert_act_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:share_expert_down_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:share_expert_tensor_parallel_allreduce_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:share_expert_up_proj_time": {
+     "ge08_ms": 0.0,
+     "ge10_ms": 0.0,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage:step5_layer_e2e": {
+     "ge08_ms": 4.495080302,
+     "ge10_ms": 4.495080302,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": true,
+     "is_tp_cost": false
+    },
+    "stage_scalar:diagnostic_total_time_ms": {
+     "ge08_ms": 5.991111019,
+     "ge10_ms": 5.550586209,
+     "signed_change_ms": -0.44052480999999943,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "stage_scalar:model_time_ms": {
+     "ge08_ms": 5.991111019,
+     "ge10_ms": 5.550586209,
+     "signed_change_ms": -0.44052480999999943,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "stage_scalar:total_time_ms": {
+     "ge08_ms": 5.991111019,
+     "ge10_ms": 5.550586209,
+     "signed_change_ms": -0.44052480999999943,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "step_ms": {
+     "ge08_ms": 49.860970324054676,
+     "ge10_ms": 46.54935431769758,
+     "signed_change_ms": -3.3116160063570987,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "wave_span_ms": {
+     "ge08_ms": 43.907688097359454,
+     "ge10_ms": 41.03659690153094,
+     "signed_change_ms": -2.8710911958285124,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    },
+    "waves": {
+     "ge08_ms": 88.0,
+     "ge10_ms": 88,
+     "signed_change_ms": 0.0,
+     "is_atomic_cost": false,
+     "is_tp_cost": false
+    }
+   },
+   "noncollective_changes_over_0_01_ms": {},
+   "observed_dispatch_detail": {
+    "parts": {
+     "transport_minus_price_ms": 1.1383785444489174,
+     "rare_events_ms": 1.8146668532608696,
+     "ordinary_rail_peer_wait_ms": 2.2063847934782608,
+     "engine_arrival_layer0_ms": 0.6632383913043478,
+     "preceding_idle_ms": 0.5468609822095787
+    },
+    "closure_error_ms": 0.0,
+    "status": "PASS"
+   },
+   "observed_expert_combine_detail": {
+    "parts": {
+     "combine_transport_minus_price_ms": 0.6649050419669891,
+     "combine_critical_rail_excess_ms": 1.688957668478261,
+     "expert_work_peer_wait_and_boundary_remainder_ms": 1.1981162884659295
+    },
+    "closure_error_ms": 0.0,
+    "native_peer_wait_ms_diagnostic_only": 3.229431869565217,
+    "status": "PASS"
+   },
+   "unmatched_stage_operators_ms": {
+    "stage:input_cast": 0.00255225,
+    "stage:final_residual": 0.00128,
+    "stage:input_cast_kernel_gap_time": 0.000429873,
+    "stage:final_residual_kernel_gap_time": 0.000429873
+   }
+  }
+ ],
+ "status": "PASS"
+}

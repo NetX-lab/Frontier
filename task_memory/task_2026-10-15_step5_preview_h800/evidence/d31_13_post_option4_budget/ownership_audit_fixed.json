@@ -1,0 +1,545 @@
+{
+ "diagnostic_only": true,
+ "budget_mode": "fixed_only",
+ "budget_path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_post_option4_budget/fixed_budget.json",
+ "budget_sha256": "9ddb9a030b1965fe7623c42b7dee19338d914959d0c4ec5a080e1d3324835a54",
+ "rows": [
+  {
+   "id": "attention",
+   "label": "Attention callable / timing basis",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.414835090600695,
+    "t048": 0.3623706363491852
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:1409,1423; N/vllm/models/step5/nvidia/sparse_attention.py:17-21,66 ; P/vllm/v1/attention/backends/flash_attn.py:813-847,1599,1754-1771 -> P/vllm/vllm_flash_attn/flash_attn_interface.py:122-173,393-424 (Python interface retained; exact C++ prepare_varlen launch unresolved)",
+   "profile_inclusion_exclusion": "frontier/profiling/step5/vllm_wrapper.py:202-203,252,293-306,552-566: full clean attention callable, TP excluded; metadata prepared before timing; separate trace at579-587",
+   "frontier_owner": "stage:step5_layer_e2e; separate stage norms; attention gaps suppressed at frontier/execution_time_predictor/kernel_gap.py:195-198",
+   "evidence_needed": "Reconcile whether native forwards cached scheduler metadata versus a runtime FA3 preparation path; exact C++ prepare_varlen launch and matched untraced timing remain unavailable. New collection needs approval.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "norm",
+   "label": "Input norm",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.047539935619212964,
+    "t048": 0.04738962126358692
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:2025,2029,2036",
+   "profile_inclusion_exclusion": "frontier/profiling/linear_op/linear_op_impl.py:981-989: input norm, residual fused where native norm fuses it",
+   "frontier_owner": "stage:attn_norm_time / input_layernorm",
+   "evidence_needed": "Match exact fused norm/precision rows and untraced timing; do not add residual work already inside norm.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "merge",
+   "label": "Residual/add versus FFN merge",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.03216400372540497,
+    "t048": 0.03193597677479605
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:1976-1979,2001",
+   "profile_inclusion_exclusion": "frontier/profiling/linear_op/linear_op_impl.py:99-103,964-970: native add_fp32 merge timer",
+   "frontier_owner": "post_combine:step5_ffn_merge",
+   "evidence_needed": "Reconcile native separate attention residual/add class with the FFN merge owner and fused norm scopes; then match timing basis.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "shared",
+   "label": "Shared expert plus post-attention norm",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.125500261031539,
+    "t048": 0.11878050518002659
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:1817,2050,2057",
+   "profile_inclusion_exclusion": "frontier/profiling/linear_op/linear_op_impl.py:958-970,1004-1009: shared up/act/down and post-attention norm; collectives separate",
+   "frontier_owner": "pre_dispatch:post_attention_layernorm,share_expert_up_proj,share_expert_act,share_expert_down_proj",
+   "evidence_needed": "Match the complete shared block and its post-attention norm/precision basis; the inherited class includes norm.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "router",
+   "label": "Router GEMM",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.06282862521701327,
+    "t048": 0.06296829547384464
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:1819",
+   "profile_inclusion_exclusion": "frontier/profiling/moe/moe_wrapper.py:222-235: gating-linear and routing producers are distinct",
+   "frontier_owner": "pre_dispatch:moe_gating_linear",
+   "evidence_needed": "Match FP32 gating input/output and source kernel timing; a traced difference is insufficient for a value change.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "routing",
+   "label": "Position routing policy allocation",
+   "category": "b",
+   "category_label": "native benchmark difference",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.724218000000001,
+    "t048": 0.724218000000001
+   },
+   "size_basis": "representative rounded EP32/b16 position-profile median minus observed balanced cost, not a simulated switch",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:1821-1823; C/vllm/model_executor/layers/fused_moe/layer.py:295 selects router ; P/vllm/model_executor/layers/fused_moe/router/routing_simulator_router.py:236-260,382-405 (published position-scoped native router)",
+   "profile_inclusion_exclusion": "frontier/profiling/moe/moe_impl.py:294-312,348-360: balanced fused top-k versus native Simulated position route",
+   "frontier_owner": "pre_dispatch:moe_gating_routing_topk; current balanced routing remains",
+   "evidence_needed": "Representative position median is 0.015054 ms at EP32/b16 (rounded retained routing_prices.txt); a switch is parked and needs YC's decision.",
+   "pricing_requires_yc_approval": "No price eligible under settled principle/decision; changing modeling or routing needs YC's decision",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "routing_remainder",
+   "label": "Routing class beyond representative policy allocation",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.1984406540798611,
+    "t048": 0.20045019620414406
+   },
+   "size_basis": "algebraic remainder; traced and representative profile medians are not identical",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:1821-1823; C/vllm/model_executor/layers/fused_moe/layer.py:295 selects router ; P/vllm/model_executor/layers/fused_moe/router/routing_simulator_router.py:236-260,382-405 (published position-scoped native router)",
+   "profile_inclusion_exclusion": "frontier/profiling/moe/moe_impl.py:294-312,348-360: balanced fused top-k versus native Simulated position route",
+   "frontier_owner": "pre_dispatch:moe_gating_routing_topk; current balanced routing remains",
+   "evidence_needed": "Representative position median is 0.015054 ms at EP32/b16 (rounded retained routing_prices.txt); a switch is parked and needs YC's decision.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "quant",
+   "label": "FP8 source dispatch quantization",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.2007483091001157,
+    "t048": 0.2004092805281929
+   },
+   "size_basis": "empty inherited local mapping, inclusive routed profile may already price quantization",
+   "native_caller": "C/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py:37-45,155-157 (before dispatch)",
+   "profile_inclusion_exclusion": "frontier/profiling/moe/moe_vllm_kernel.py:938-944 -> fp8_block_experts.py:9-13,182-208: grouped composite includes local no-DP quantization; CC _tensors casts outside timer at vllm_collective_benchmark.py:433-441",
+   "frontier_owner": "No separate follow-up-2 class owner; candidate owner moe_grouped_gemm/routed_compute and its kernel count (inclusive); source-local versus gathered allocation unresolved",
+   "evidence_needed": "Compare source-local quantization of 16 rows with exact inclusive grouped-expert features/input rows/defer flags. Do not append +0.20 ms to the routed composite.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "dense",
+   "label": "Dense MLP",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.015011457790798571,
+    "t048": 0.015514254203464653
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:2011",
+   "profile_inclusion_exclusion": "frontier/profiling/linear_op/linear_op_impl.py:958-963,1004-1009: dense MLP and its norm; down-proj TP separate",
+   "frontier_owner": "stage:mlp_norm_time,mlp_layer_up_proj_execution_time,mlp_layer_act_execution_time,mlp_layer_down_proj_execution_time",
+   "evidence_needed": "Match layer-specific precision/width and native untraced timing before a price edit.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "logits",
+   "label": "Logits-tail compute",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.04288297526041668,
+    "t048": 0.043007764733355984
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:2413-2416; C/vllm/v1/worker/gpu/model_runner.py:1641-1642,2164-2166",
+   "profile_inclusion_exclusion": "Absent from merged04 linear/attention compute tables; a sampler host scope can include output work when enabled (cpu_overhead/vllm_cpu_probe.py:34,338)",
+   "frontier_owner": "No matched body operator; stage:sampler_e2e_time is zero with skip_cpu_overhead_modeling (sklearn_execution_time_predictor.py:7023-7031). Tail/global ownership unresolved",
+   "evidence_needed": "Establish output-device versus host/sampler boundary and matched timing basis. CPU sampler inclusion is a possible owner, not evidence of a current nonzero charge.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "tp",
+   "label": "Matched 272 TP reductions",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": -0.23336315029285548,
+    "t048": -0.23539277992248508
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/model_executor/layers/linear.py:1781 (attention/dense/shared); C/vllm/model_executor/layers/fused_moe/runner/moe_runner.py:483-515 (routed)",
+   "profile_inclusion_exclusion": "frontier/profiling/collectives/vllm_collective_benchmark.py:467-470,555-593: BF16 TP8 graph collective only, shortest-rank five-call event batch, payload-specific last-entry medians at214-279",
+   "frontier_owner": "272 CC all_reduce costs: attention92,dense4,shared88,routed88; current price 0.007622400 ms/call",
+   "evidence_needed": "Obtain per-call native payload receipts and matching single-call/event estimator, interleaving and buffer registration. Remaining signed difference is not confirmed price error.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "embedding",
+   "label": "Native embedding reduction within inherited TP class",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.004911972222222221,
+    "t048": 0.005697336956521739
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/model_executor/layers/vocab_parallel_embedding.py:529-563",
+   "profile_inclusion_exclusion": "Separate collective benchmark embedding row; measured stage input_cast profile excludes embedding reduction",
+   "frontier_owner": "No matched measured embedding CC owner; dummy stage has embedding_tensor_parallel_allreduce at sklearn_moe_execution_time_predictor.py:1634, inactive here",
+   "evidence_needed": "Match embedding dtype/payload and model-input/host boundary; neither dummy ownership nor a benchmark row proves measured-path coverage.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "logits_gather",
+   "label": "Native logits all-gather within inherited TP class",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.024597111111111108,
+    "t048": 0.030137717391304348
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/model_executor/layers/logits_processor.py:128-135,187-195; N/vllm/models/step5/nvidia/model.py:2415-2416",
+   "profile_inclusion_exclusion": "Separate all_gather benchmark row, BF16[16112], not a TP all_reduce; no logits compute-table operator",
+   "frontier_owner": "No matched body CC owner; sampler/output scope unresolved and CPU modeling skipped",
+   "evidence_needed": "Match actual useful logits rows, bytes and sampler boundary; do not equate live-request all_gather to padded TP reductions.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "tp_skew",
+   "label": "TP exit skew, counted once",
+   "category": "a",
+   "category_label": "residual under YC's principle",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.21984062138310184,
+    "t048": 0.223578565514606
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/model_executor/layers/linear.py:1781; C/vllm/model_executor/layers/fused_moe/runner/moe_runner.py:515 (collective exits)",
+   "profile_inclusion_exclusion": "Last-entry price removes the approved benchmark entry-skew component; no rank/exit-skew profile term",
+   "frontier_owner": "Recorded native residual only; no rank-specific Frontier owner",
+   "evidence_needed": "No price under current principle. Equal-end/clock alignment uncertainty stays visible.",
+   "pricing_requires_yc_approval": "No price eligible under settled principle/decision; changing modeling or routing needs YC's decision",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "pause",
+   "label": "Layer-0 pause, counted once",
+   "category": "a",
+   "category_label": "residual under YC's principle",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.33371656629774304,
+    "t048": 0.3540245202105978
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:2041 (layer-0 self_attn), after C/vllm/model_executor/layers/vocab_parallel_embedding.py:562-563",
+   "profile_inclusion_exclusion": "Native idle interval, not operator work; no separately priced profile",
+   "frontier_owner": "Recorded residual, once in idle_layer0_pause",
+   "evidence_needed": "No price under current principle; a fine-grained causal explanation would not itself authorize a term.",
+   "pricing_requires_yc_approval": "No price eligible under settled principle/decision; changing modeling or routing needs YC's decision",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "routing_gaps",
+   "label": "Extra position routing kernels under existing gap rule",
+   "category": "b",
+   "category_label": "native benchmark difference",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.4161167194438418,
+    "t048": 0.4161167194438418
+   },
+   "size_basis": "conditional count allocation (11 extra kernels x88 layers xexisting graph gap); already inside idle class, not an additional body cost",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:1817-1823,2041,2050 (intervals between the named native kernels)",
+   "profile_inclusion_exclusion": "frontier/execution_time_predictor/kernel_gap.py:95-126,157-180,195-207; Qwen3-235B gap proxy 0.429872644 us/graph gap",
+   "frontier_owner": "stage:kernel_gap_time,gap:pre_dispatch,gap:post_combine; gap:routed_compute already in expert composite",
+   "evidence_needed": "Reconcile exact count ownership and composite timing before using a deficit; proxy stack differs from Step5 (torch2.8/cu128 versus2.13/cu130). Attention event-composite suppression is intentional.",
+   "pricing_requires_yc_approval": "No price eligible under settled principle/decision; changing modeling or routing needs YC's decision",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "gaps",
+   "label": "Remaining non-MoE idle/count/proxy allocation",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.21290201374426115,
+    "t048": 0.136377958226447
+   },
+   "size_basis": "algebraic idle remainder after conditional routing allocation; contains attention-composite scope uncertainty",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:1817-1823,2041,2050 (intervals between the named native kernels)",
+   "profile_inclusion_exclusion": "frontier/execution_time_predictor/kernel_gap.py:95-126,157-180,195-207; Qwen3-235B gap proxy 0.429872644 us/graph gap",
+   "frontier_owner": "stage:kernel_gap_time,gap:pre_dispatch,gap:post_combine; gap:routed_compute already in expert composite",
+   "evidence_needed": "Reconcile exact count ownership and composite timing before using a deficit; proxy stack differs from Step5 (torch2.8/cu128 versus2.13/cu130). Attention event-composite suppression is intentional.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "dispatch",
+   "label": "Dispatch transport minus price",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.9570575345858128,
+    "t048": 1.1383785444489352
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py:181-187 -> distributed/device_communicators/all2all.py:85-97,144-152",
+   "profile_inclusion_exclusion": "frontier/profiling/collectives/vllm_collective_benchmark.py:481-493,555-593: all_gatherv only; preparation casts outside timer",
+   "frontier_owner": "phase:dispatch, CC predict_dp_rows(all_gatherv), 85 FP8+3 BF16 calls over eight concurrent DP4 rails",
+   "evidence_needed": "Confirm bytes/dtypes/graph/buffer receipts and matched single-call versus five-call estimator. Native min-peer transport alone is not a deterministic price error.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "dispatch_rare",
+   "label": "Dispatch rare stalls/late launches",
+   "category": "a",
+   "category_label": "residual under YC's principle",
+   "signed_native_minus_frontier_ms": {
+    "t036": 1.8452575046296298,
+    "t048": 1.8146668532608696
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/distributed/device_communicators/all2all.py:148-152 (arrivals/rail exits)",
+   "profile_inclusion_exclusion": "No separately admitted skew/stall profile term; isolated benchmark estimator is not native residual re-collection",
+   "frontier_owner": "Residual inside dispatch block; no rank/rail correction",
+   "evidence_needed": "No price under current principle. Native traced frequency and equal-end uncertainty persist.",
+   "pricing_requires_yc_approval": "No price eligible under settled principle/decision; changing modeling or routing needs YC's decision",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "dispatch_ordinary",
+   "label": "Dispatch ordinary rail/peer wait",
+   "category": "a",
+   "category_label": "residual under YC's principle",
+   "signed_native_minus_frontier_ms": {
+    "t036": 1.2450827546296297,
+    "t048": 2.2063847934782608
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/distributed/device_communicators/all2all.py:148-152 (arrivals/rail exits)",
+   "profile_inclusion_exclusion": "No separately admitted skew/stall profile term; isolated benchmark estimator is not native residual re-collection",
+   "frontier_owner": "Residual inside dispatch block; no rank/rail correction",
+   "evidence_needed": "No price under current principle. Native traced frequency and equal-end uncertainty persist.",
+   "pricing_requires_yc_approval": "No price eligible under settled principle/decision; changing modeling or routing needs YC's decision",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "dispatch_arrival",
+   "label": "Layer-0 engine arrival inside dispatch",
+   "category": "a",
+   "category_label": "residual under YC's principle",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.6238466759259261,
+    "t048": 0.6632383913043478
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/distributed/device_communicators/all2all.py:148-152 (arrivals/rail exits)",
+   "profile_inclusion_exclusion": "No separately admitted skew/stall profile term; isolated benchmark estimator is not native residual re-collection",
+   "frontier_owner": "Residual inside dispatch block; no rank/rail correction",
+   "evidence_needed": "No price under current principle. Native traced frequency and equal-end uncertainty persist.",
+   "pricing_requires_yc_approval": "No price eligible under settled principle/decision; changing modeling or routing needs YC's decision",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "dispatch_idle",
+   "label": "Dispatch preceding idle / boundary rounding",
+   "category": "a",
+   "category_label": "residual under YC's principle",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.6909068145616275,
+    "t048": 0.5468609822095787
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py:155-187 (interval before dispatch kernel)",
+   "profile_inclusion_exclusion": "Standalone benchmark event batch can cover internal call gaps; native preceding idle has no separately matched operator profile",
+   "frontier_owner": "Native residual within dispatch block, not an extra non-MoE row or a new CC gap term",
+   "evidence_needed": "No new term under the current principle; preserve trace-only idle/boundary uncertainty.",
+   "pricing_requires_yc_approval": "No price eligible under settled principle/decision; changing modeling or routing needs YC's decision",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "combine",
+   "label": "Combine transport minus price",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.733935526467782,
+    "t048": 0.6649050419669766
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/model_executor/layers/fused_moe/prepare_finalize/naive_dp_ep.py:210-245 -> distributed/device_communicators/all2all.py:163-173,193-205",
+   "profile_inclusion_exclusion": "frontier/profiling/collectives/vllm_collective_benchmark.py:494-496: historical reduce_scatterv; retained native combine_into_output shares communicator _reduce_scatterv at cuda_communicator.py:512-620",
+   "frontier_owner": "phase:combine, CC predict_dp_rows(reduce_scatterv), 88 BF16 calls over DP4 rails",
+   "evidence_needed": "Match historical buffer/API policy, actual bytes, graph/interleaving and estimator. API naming difference alone does not prove a timed copy or payload error.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "combine_residual",
+   "label": "Combine critical-rail excess",
+   "category": "a",
+   "category_label": "residual under YC's principle",
+   "signed_native_minus_frontier_ms": {
+    "t036": 1.23345537962963,
+    "t048": 1.688957668478261
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/distributed/device_communicators/all2all.py:172,204-205",
+   "profile_inclusion_exclusion": "No separately admitted slowest-rail or stall term",
+   "frontier_owner": "Residual inside combined expert-plus-combine block",
+   "evidence_needed": "No price under current principle; no native expert peer wait is appended.",
+   "pricing_requires_yc_approval": "No price eligible under settled principle/decision; changing modeling or routing needs YC's decision",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "expert_remainder",
+   "label": "Expert/combine work and boundary remainder",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.6966917035789015,
+    "t048": 1.1981162884659295
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:1821-1823; C/vllm/model_executor/layers/fused_moe/modular_kernel.py:1200,1382,1424-1501 (prepare/experts/finalize)",
+   "profile_inclusion_exclusion": "frontier/profiling/moe/moe_vllm_kernel.py:938-944 and fp8_block_experts.py:182-208: inclusive local routed composite; separate shuffling suppressed at moe_operator_times.py:599-604",
+   "frontier_owner": "phase:routed_compute uses per-layer max EP lane, plus phase:combine; quant/gaps/work and clipped/full-kernel boundaries not independently reconciled",
+   "evidence_needed": "Retain one combined block; resolve inclusive quantization, local features and boundaries before extracting any price. Native expert peer wait2.485837/3.229432 is diagnostic only.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "tail",
+   "label": "Native post-collective tail",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": 0.10612697442853403,
+    "t048": 0.1036466807489802
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "C/vllm/model_executor/layers/logits_processor.py:128-135; C/vllm/v1/worker/gpu/model_runner.py:1642,2164-2166 (nearest output caller; tail not operator-attributed)",
+   "profile_inclusion_exclusion": "Native tail after the final logits collective to last per-step kernel; no matched standalone tail profile",
+   "frontier_owner": "Unresolved output/sampler scope; no new tail term",
+   "evidence_needed": "Attribute retained tail intervals to output operators and host boundary with like timing; native tail is not an approved residual offset.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  },
+  {
+   "id": "unmatched",
+   "label": "Already priced unmatched Frontier stage terms",
+   "category": "unresolved",
+   "category_label": "unresolved",
+   "signed_native_minus_frontier_ms": {
+    "t036": -0.0046920060291597565,
+    "t048": -0.004692032883504282
+   },
+   "size_basis": "observed budget allocation",
+   "native_caller": "N/vllm/models/step5/nvidia/model.py:2131 (input cast),2142-2143 (final residual)",
+   "profile_inclusion_exclusion": "frontier/profiling/linear_op/linear_op_impl.py:1162-1196: input_cast/final_residual; one gap each",
+   "frontier_owner": "stage:input_cast,stage:final_residual and corresponding gap terms; explicit stage scopes in sklearn_moe_execution_time_predictor.py:1564-1616",
+   "evidence_needed": "Reconcile native class ownership for these already charged terms; do not remove them merely to improve the gap.",
+   "pricing_requires_yc_approval": "Yes: any new modeling, profile-value change or re-collection; further existing-data CPU audit needs none",
+   "price_approved_implemented_or_admitted": false
+  }
+ ],
+ "category_subtotals_ms": {
+  "a": {
+   "t036": 6.192106317057288,
+   "t048": 7.497711774456522
+  },
+  "b": {
+   "t036": 1.140334719443843,
+   "t048": 1.140334719443843
+  },
+  "c": {
+   "t036": 0,
+   "t048": 0
+  },
+  "unresolved": {
+   "t036": 3.638118992241667,
+   "t048": 4.120001286109702
+  }
+ },
+ "classification_closure_error_ms": {
+  "t036": 1.7763568394002505e-15,
+  "t048": 0.0
+ },
+ "eligible_category_c_candidates": [],
+ "measured_ge10_baselines": {
+  "h200_32": {
+   "measured_tpot_mean": {
+    "metric": "tpot_ms.mean",
+    "frontier": 48.23470631301778,
+    "native": 53.30255372590031,
+    "abs_error": -5.067847412882529,
+    "rel_error": -0.09507700961089233,
+    "status": "PASS"
+   },
+   "gate_passes": 12,
+   "gate_failures": [
+    "tpot_ms.p50",
+    "e2e_ms.p50"
+   ]
+  },
+  "h200_64": {
+   "measured_tpot_mean": {
+    "metric": "tpot_ms.mean",
+    "frontier": 51.224628062601596,
+    "native": 61.25820474977234,
+    "abs_error": -10.033576687170743,
+    "rel_error": -0.1637915562193819,
+    "status": "FAIL"
+   },
+   "gate_passes": 2,
+   "gate_failures": [
+    "ttft_ms.mean",
+    "ttft_ms.p50",
+    "ttft_ms.p90",
+    "ttft_ms.p95",
+    "tpot_ms.mean",
+    "tpot_ms.p50",
+    "tpot_ms.p90",
+    "tpot_ms.p95",
+    "e2e_ms.mean",
+    "e2e_ms.p50",
+    "e2e_ms.p90",
+    "e2e_ms.p95"
+   ]
+  }
+ },
+ "hypothetical_sensitivity": {
+  "label": "Hypothetical sensitivity analysis for YC's decision. No candidate price is approved, implemented, or admitted. It is not a simulated result or a calibration PASS.",
+  "eligible_set": [],
+  "signed_changes_ms": {
+   "h200_32": 0.0,
+   "h200_64": 0.0
+  },
+  "projection_status": "UNVERIFIED for a nonzero correction: no established category-(c) price, no workload weighting or DP2 transfer evidence",
+  "empty_set_arithmetic": "Only the empty sum is +0.000000 ms. Under unchanged scheduling it leaves the measured baseline numerically unchanged, and establishes no improved metric or calibration gate.",
+  "workload_assumptions": "No weighting of t036/t048 as the full workload. A nonzero projection would need workload-frequency/critical-path weights and unchanged scheduling, or a simulator rerun after separate approval.",
+  "case_transfer": "No DP4 window transfer to E/DP2. E's TPOT mean already passes; TPOT p50/E2E p50 fail."
+ },
+ "status": "PASS"
+}

@@ -1,0 +1,98 @@
+[
+ {
+  "name": "benchmark",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/profiling/collectives/vllm_collective_benchmark.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/vllm_collective_benchmark.py",
+  "same_bytes": true
+ },
+ {
+  "name": "backend",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/cc_backend/backends/measured_cc_backend.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/cc_backend/backends/measured_cc_backend.py",
+  "same_bytes": true
+ },
+ {
+  "name": "gap",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/execution_time_predictor/kernel_gap.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/kernel_gap.py",
+  "same_bytes": true
+ },
+ {
+  "name": "attention_profile",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/profiling/step5/vllm_wrapper.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/step5/vllm_wrapper.py",
+  "same_bytes": true
+ },
+ {
+  "name": "moe_profile",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/profiling/moe/moe_vllm_kernel.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/moe/moe_vllm_kernel.py",
+  "same_bytes": true
+ },
+ {
+  "name": "moe_wrapper",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/profiling/moe/moe_wrapper.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/moe/moe_wrapper.py",
+  "same_bytes": true
+ },
+ {
+  "name": "moe_routing",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/profiling/moe/moe_impl.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/moe/moe_impl.py",
+  "same_bytes": true
+ },
+ {
+  "name": "moe_operators",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/execution_time_predictor/moe_operator_times.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/moe_operator_times.py",
+  "same_bytes": true
+ },
+ {
+  "name": "step5_loader",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/execution_time_predictor/step5.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/step5.py",
+  "same_bytes": true
+ },
+ {
+  "name": "moe_adapter",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/profiling/moe/fp8_block_experts.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/moe/fp8_block_experts.py",
+  "same_bytes": true
+ },
+ {
+  "name": "linear_profile",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/profiling/linear_op/linear_op_impl.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/linear_op/linear_op_impl.py",
+  "same_bytes": true
+ },
+ {
+  "name": "linear_wrapper",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/profiling/linear_op/linear_op_wrapper.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/linear_op/linear_op_wrapper.py",
+  "same_bytes": true
+ },
+ {
+  "name": "cpu_probe",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/profiling/cpu_overhead/vllm_cpu_probe.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/cpu_overhead/vllm_cpu_probe.py",
+  "same_bytes": true
+ },
+ {
+  "name": "cpu_predictor",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/execution_time_predictor/sklearn_execution_time_predictor.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py",
+  "same_bytes": true
+ },
+ {
+  "name": "predictor",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py",
+  "same_bytes": true
+ },
+ {
+  "name": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv",
+  "frozen": "/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv",
+  "current": "/data/ycfeng/Frontier/.worktrees/step5-preview/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv",
+  "same_bytes": true
+ }
+]

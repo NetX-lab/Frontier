@@ -8,6 +8,7 @@
 | 2026-11-03 | Unit results with the graph-mode fixture fix; fidelity 77/77 identical. |
 | 2026-11-03 | Section 5: ge09 coverage gap and the per-group-payload summary rows. |
 | 2026-11-03 | Section 6: ge10 G/E results against ge08 and native. |
+| 2026-11-07 | Section 6 reading replaced with the audited post-option-4 device-body budget (review finding F001); limits bullet updated. |
 
 ## Scope
 
@@ -236,11 +237,37 @@ G `h200_64`, native `d31_h200_64_sweep02_native_metrics.json`:
 
 New: 2/14 metrics within 0.1, 14/14 within 0.3.
 
-Reading (inference, not separately measured): option 4 removed the benchmark's entry skew from every collective price. Under YC's principle that skew, the slowest-of-N rail wait, rare host-side stalls and layer-0 engine arrival are not modeled, so the native step time that they cause now appears as Frontier underestimation. Follow-up 3 measured the dispatch-side part of these in G at about 4.3–5.3 ms per step (review section C); the non-MoE decode device-time gap from follow-up 2 adds about 1.5–1.6 ms. Together with the 2.7–3.0 ms that collective prices no longer carry, these are of the size of the G TPOT gap (10.0 ms). TTFT moves by +11 ms (E) and −14 ms (G); the G TTFT gap is the PREFILL device backlog recorded in D31.13 and is not addressed by this change.
+Reading (rewritten after review `codex-review-5e55d340-…` finding F001; the budget comes from `test_report_2026-11-03_post_option4_budget.md`, sections 3–7). The earlier reading added the follow-up-3 dispatch residuals, the follow-up-2 non-MoE gap and the price decrease as separate terms. Those intervals overlap: the follow-up-3 split lies inside the dispatch block, and the price decrease is already part of the current-price budget. That reading also left out the expert-plus-combine block. It is replaced by one partition per decode step that does not overlap.
+
+Observation: at the fixed padded-16 decode footprint, option 4 lowers the collective prices of one G decode step by 3.311616 ms (TP all-reduce −1.248154, dispatch −0.665318, combine −1.398144). The ge10 decode curve reproduces each term within 7.09e-9 ms. G's full-workload TPOT mean fell by 2.986 ms. The two numbers measure different things (one fixed step versus the workload mean), and no causal split between them is claimed.
+
+Device-body budget at current prices, ms per decode step, native minus Frontier (positive means Frontier is shorter), for the two traced native G windows:
+
+| Block | t036 vs Frontier 9 requests | t048 vs Frontier 13 requests |
+| --- | --- | --- |
+| Non-MoE classes | +2.842891 | +2.737585 |
+| Dispatch block, including the idle before it | +5.362151 | +6.369530 |
+| Expert phase plus combine (one block) | +2.664083 | +3.551979 |
+| Native tail after the last collective | +0.106127 | +0.103647 |
+| Frontier stage terms with no native match | −0.004692 | −0.004692 |
+| Total | +10.970560 | +12.758048 |
+
+Each item of that budget is assigned to exactly one category:
+
+| Category | t036/9 | t048/13 |
+| --- | --- | --- |
+| (a) Residual under YC's principle: TP exit skew, layer-0 pause, dispatch rare stalls, rail/peer wait, layer-0 arrival and preceding idle, combine critical-rail excess | +6.192106 | +7.497712 |
+| (b) Native benchmark difference: position routing kernels (+0.724218) and their kernel gaps (+0.416117) | +1.140335 | +1.140335 |
+| (c) Confirmed payload- or configuration-determined price error | 0 | 0 |
+| Unresolved: dispatch and combine transport, attention timing basis, FP8 dispatch quantization ownership, small non-MoE operators, routing class beyond the position-routing allocation, gap proxy, logits/embedding/tail ownership, expert remainder, matched TP reductions, unmatched Frontier stage terms | +3.638119 | +4.120001 |
+
+Inference: no item has an established price error, so the current evidence supports no price change. The expert-phase peer wait (2.49/3.23 ms) is not added, because Frontier's routed maximum already covers slow expert lanes. The FP8 dispatch quantization (0.20 ms) is not a confirmed omission, because the grouped-MoE profile includes local quantization. The two-window body budget is not forced to equal the workload-wide G TPOT gap (10.034 ms); the full workload also covers host, input, output and scheduling intervals at other loads. No DP4 window gap is transferred to E (DP2). E's TPOT mean (−9.5%) passes; E fails TPOT p50 and E2E p50.
+
+The formal gates are unchanged: E 12/14 and G 2/14 within 0.1. TTFT moves by +11 ms (E) and −14 ms (G); the G TTFT gap is the PREFILL device backlog recorded in D31.13 and is not addressed by this change.
 
 ## Verification limits
 
 - The price table compares curve points, not simulated steps. The step-level effect is measured by the G/E reruns in section 6.
 - H800 summaries were regenerated with the same rule and hash-checked, but no H800 price table or H800 E2E rerun was made.
 - Section 5 ran only the unit files that use the changed functions or summaries, not the full unit suite.
-- Section 6 compares one Frontier run per case with the recorded native readings; the split of the remaining G TPOT gap into residual sources comes from earlier evidence and is an inference, not a new measurement.
+- Section 6 compares one Frontier run per case with the recorded native readings. Its budget covers two traced native G windows and the Frontier decode curve at 9 and 13 requests; it is not a workload-wide decomposition of the G TPOT gap, and its category assignment is an inference from source ownership, not a new measurement.

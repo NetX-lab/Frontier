@@ -1,0 +1,23 @@
+class (ms per step)                           t036 vs 9                 t048 vs 13
+                               native frontier     diff   native frontier     diff
+attention_layer_kernels         4.784    4.370    0.415    4.857    4.495    0.362
+input_norm                      0.199    0.152    0.048    0.199    0.152    0.047
+residual_add_or_ffn_merge       0.150    0.118    0.032    0.150    0.118    0.032
+shared_expert_compute           1.158    1.033    0.126    1.152    1.033    0.119
+router_gemm                     0.525    0.462    0.063    0.525    0.462    0.063
+routing_chain                   1.523    0.601    0.923    1.525    0.601    0.925
+dispatch_fp8_quant              0.201    0.000    0.201    0.200    0.000    0.200
+dense_mlp_compute               0.093    0.078    0.015    0.094    0.078    0.016
+logits_tail_compute             0.043    0.000    0.043    0.043    0.000    0.043
+tp_all_reduce                   1.869    2.073   -0.204    1.874    2.073   -0.200
+tp_exit_skew                    0.220    0.000    0.220    0.224    0.000    0.224
+idle_layer0_pause               0.334    0.000    0.334    0.354    0.000    0.354
+idle_between_kernels            1.135    0.506    0.629    1.058    0.506    0.552
+total non_moe                  12.235    9.392    2.843   12.255    9.517    2.738
+moe_dispatch                   19.817   14.454    5.362   20.824   14.454    6.370
+moe_expert                      9.306   11.403   -2.097    9.092   11.403   -2.311
+moe_combine                    15.969   11.208    4.761   17.071   11.208    5.863
+total moe                      45.091   37.065    8.026   46.987   37.065    9.922
+native tail after last TP       0.106                      0.104                  
+device body                    57.432   46.462   10.971   59.345   46.587   12.758
+frontier unmatched terms                 0.005                      0.005         

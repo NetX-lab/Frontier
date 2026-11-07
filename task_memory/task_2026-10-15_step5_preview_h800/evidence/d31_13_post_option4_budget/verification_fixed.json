@@ -1,0 +1,804 @@
+{
+ "diagnostic_only": true,
+ "checked_at": "2026-11-03T18:55:59.535285+00:00",
+ "mode": "fixed_only",
+ "checks": [
+  {
+   "check": "diagnostic syntax",
+   "status": "PASS",
+   "evidence": "ast.parse for all new diagnostic Python files; no bytecode written"
+  },
+  {
+   "check": "unchanged input: published_model",
+   "status": "PASS",
+   "evidence": {
+    "expected": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269",
+    "actual": "693e24e3cd9e86708a1363d42101eebcbb47c7ea84185bcc88aaf0ad6c189269"
+   }
+  },
+  {
+   "check": "unchanged input: published_router",
+   "status": "PASS",
+   "evidence": {
+    "expected": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725",
+    "actual": "9ee0db5084b41c9fdbc56f432c255c136315fb03e1ffb77cda47637e55abc725"
+   }
+  },
+  {
+   "check": "unchanged input: published_attention_backend",
+   "status": "PASS",
+   "evidence": {
+    "expected": "5395bf808e1c888e0735a543f3c2cb82eca2b2583e2076500a208ac5d2d63998",
+    "actual": "5395bf808e1c888e0735a543f3c2cb82eca2b2583e2076500a208ac5d2d63998"
+   }
+  },
+  {
+   "check": "unchanged input: published_attention_interface",
+   "status": "PASS",
+   "evidence": {
+    "expected": "7a62aa7e482c3d66aca389583c72102950664cb16134a8cd413ebcf7bf29da16",
+    "actual": "7a62aa7e482c3d66aca389583c72102950664cb16134a8cd413ebcf7bf29da16"
+   }
+  },
+  {
+   "check": "unchanged input: native_serving_config",
+   "status": "PASS",
+   "evidence": {
+    "expected": "26cfdb7c9703d0ad5cded67d6ba3a152a80ad92981148a96700a61823677a76e",
+    "actual": "26cfdb7c9703d0ad5cded67d6ba3a152a80ad92981148a96700a61823677a76e"
+   }
+  },
+  {
+   "check": "unchanged input: native_serving_bindings",
+   "status": "PASS",
+   "evidence": {
+    "expected": "26f74f4cbe0c92c67d5d54d0c565d654067f8cfdedd50ae845cfd9f7f9d29bab",
+    "actual": "26f74f4cbe0c92c67d5d54d0c565d654067f8cfdedd50ae845cfd9f7f9d29bab"
+   }
+  },
+  {
+   "check": "unchanged input: native_decode_startup",
+   "status": "PASS",
+   "evidence": {
+    "expected": "9aac168b90f00b7e9a2859eedd80ba0dc186e282ad7fd4f019860390fb97972a",
+    "actual": "9aac168b90f00b7e9a2859eedd80ba0dc186e282ad7fd4f019860390fb97972a"
+   }
+  },
+  {
+   "check": "unchanged input: collective_source_comparison",
+   "status": "PASS",
+   "evidence": {
+    "expected": "97c1558439d32b9d2eea252802c7dfb445bdbff035e24140d4ae11442011c158",
+    "actual": "97c1558439d32b9d2eea252802c7dfb445bdbff035e24140d4ae11442011c158"
+   }
+  },
+  {
+   "check": "unchanged input: native_model",
+   "status": "PASS",
+   "evidence": {
+    "expected": "6e8574c31c421b4ebeaff36a8faa3a219cd92744251c477d43df1912a8dfa6f0",
+    "actual": "6e8574c31c421b4ebeaff36a8faa3a219cd92744251c477d43df1912a8dfa6f0"
+   }
+  },
+  {
+   "check": "unchanged input: native_attention",
+   "status": "PASS",
+   "evidence": {
+    "expected": "9a6bc59a1f7892f89a6fc731b29a77e4886ffa279cb8c3409ff1fd7dcce4f76d",
+    "actual": "9a6bc59a1f7892f89a6fc731b29a77e4886ffa279cb8c3409ff1fd7dcce4f76d"
+   }
+  },
+  {
+   "check": "unchanged input: native_ag_rs",
+   "status": "PASS",
+   "evidence": {
+    "expected": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20",
+    "actual": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20"
+   }
+  },
+  {
+   "check": "unchanged input: native_prepare",
+   "status": "PASS",
+   "evidence": {
+    "expected": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e",
+    "actual": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e"
+   }
+  },
+  {
+   "check": "unchanged input: native_local_prepare",
+   "status": "PASS",
+   "evidence": {
+    "expected": "263c30ea61e756d389dfbb25927feb3c0fde5936001f1f00215bd15913af0b98",
+    "actual": "263c30ea61e756d389dfbb25927feb3c0fde5936001f1f00215bd15913af0b98"
+   }
+  },
+  {
+   "check": "unchanged input: native_moe_layer",
+   "status": "PASS",
+   "evidence": {
+    "expected": "ddc92bf76eabaf0465e2dc515b844293c16691bb6e66f92a45e47c4956b6e328",
+    "actual": "ddc92bf76eabaf0465e2dc515b844293c16691bb6e66f92a45e47c4956b6e328"
+   }
+  },
+  {
+   "check": "unchanged input: native_modular",
+   "status": "PASS",
+   "evidence": {
+    "expected": "82a5d100f42d3df3d20baea4a86e5147d4d5c17e3775ed7b5a1ce4bfb433fe0a",
+    "actual": "82a5d100f42d3df3d20baea4a86e5147d4d5c17e3775ed7b5a1ce4bfb433fe0a"
+   }
+  },
+  {
+   "check": "unchanged input: native_logits",
+   "status": "PASS",
+   "evidence": {
+    "expected": "35cf8235cb529ba2d37358fe9b9e5a29f40b5c3cbcc9e6750c8480c51bd7da83",
+    "actual": "35cf8235cb529ba2d37358fe9b9e5a29f40b5c3cbcc9e6750c8480c51bd7da83"
+   }
+  },
+  {
+   "check": "unchanged input: native_communicator",
+   "status": "PASS",
+   "evidence": {
+    "expected": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588",
+    "actual": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588"
+   }
+  },
+  {
+   "check": "unchanged input: native_parallel",
+   "status": "PASS",
+   "evidence": {
+    "expected": "0e47cff9a89717183bdce6403f0454961848247f51306a0f1dfbe3d6e1b93336",
+    "actual": "0e47cff9a89717183bdce6403f0454961848247f51306a0f1dfbe3d6e1b93336"
+   }
+  },
+  {
+   "check": "unchanged input: native_embedding",
+   "status": "PASS",
+   "evidence": {
+    "expected": "01576027a0262d2135800aab0ddb2fe2701fae2177c33f8ad2426240b6e04073",
+    "actual": "01576027a0262d2135800aab0ddb2fe2701fae2177c33f8ad2426240b6e04073"
+   }
+  },
+  {
+   "check": "unchanged input: native_linear",
+   "status": "PASS",
+   "evidence": {
+    "expected": "7a9b90937865fa35d955ffc2017f23d3997bc4fba954e2667870b1b4854a38e0",
+    "actual": "7a9b90937865fa35d955ffc2017f23d3997bc4fba954e2667870b1b4854a38e0"
+   }
+  },
+  {
+   "check": "unchanged input: native_moe_runner",
+   "status": "PASS",
+   "evidence": {
+    "expected": "20b69fe514bebd6723a1378f89a564c8fec4144c30244101f629c3f32c188183",
+    "actual": "20b69fe514bebd6723a1378f89a564c8fec4144c30244101f629c3f32c188183"
+   }
+  },
+  {
+   "check": "unchanged input: native_model_runner",
+   "status": "PASS",
+   "evidence": {
+    "expected": "71642a34ca3cee5954ba8834916807810a2252d5e749151369fa31f5bf943624",
+    "actual": "71642a34ca3cee5954ba8834916807810a2252d5e749151369fa31f5bf943624"
+   }
+  },
+  {
+   "check": "unchanged input: native_dp_utils",
+   "status": "PASS",
+   "evidence": {
+    "expected": "219dd62d6875117a89e7f36ba18165ed010cf377d239ccfdc34983c4392ca367",
+    "actual": "219dd62d6875117a89e7f36ba18165ed010cf377d239ccfdc34983c4392ca367"
+   }
+  },
+  {
+   "check": "unchanged input: benchmark",
+   "status": "PASS",
+   "evidence": {
+    "expected": "18b93e089e9b332c5c685686e9014f2cb90f431f47e24f4fff8f341708015c62",
+    "actual": "18b93e089e9b332c5c685686e9014f2cb90f431f47e24f4fff8f341708015c62"
+   }
+  },
+  {
+   "check": "unchanged input: backend",
+   "status": "PASS",
+   "evidence": {
+    "expected": "66c449219bd7521a579787eda26798baa2e79ad70935a9d207c3ec36e518a72c",
+    "actual": "66c449219bd7521a579787eda26798baa2e79ad70935a9d207c3ec36e518a72c"
+   }
+  },
+  {
+   "check": "unchanged input: gap",
+   "status": "PASS",
+   "evidence": {
+    "expected": "d087ef350b821f4cfed671152e43438f0c2a16a5207680ab0d50441995af006e",
+    "actual": "d087ef350b821f4cfed671152e43438f0c2a16a5207680ab0d50441995af006e"
+   }
+  },
+  {
+   "check": "unchanged input: attention_profile",
+   "status": "PASS",
+   "evidence": {
+    "expected": "ddfb8e794b27008d1bf465b83706e44cf9380bb349de98550ec8460567f8644a",
+    "actual": "ddfb8e794b27008d1bf465b83706e44cf9380bb349de98550ec8460567f8644a"
+   }
+  },
+  {
+   "check": "unchanged input: moe_profile",
+   "status": "PASS",
+   "evidence": {
+    "expected": "3e74b06848de23eea83ef894d0e0d8152061e75a0067cd52691185976330814c",
+    "actual": "3e74b06848de23eea83ef894d0e0d8152061e75a0067cd52691185976330814c"
+   }
+  },
+  {
+   "check": "unchanged input: moe_wrapper",
+   "status": "PASS",
+   "evidence": {
+    "expected": "73617eb68f610df09fd6017194676e0f5c0ebb626770973ff5a1b57b34a98893",
+    "actual": "73617eb68f610df09fd6017194676e0f5c0ebb626770973ff5a1b57b34a98893"
+   }
+  },
+  {
+   "check": "unchanged input: moe_routing",
+   "status": "PASS",
+   "evidence": {
+    "expected": "a6e7559ff07cfedfd9f32b4424a9573596eeeb6746853b48801323f4120eb7af",
+    "actual": "a6e7559ff07cfedfd9f32b4424a9573596eeeb6746853b48801323f4120eb7af"
+   }
+  },
+  {
+   "check": "unchanged input: moe_operators",
+   "status": "PASS",
+   "evidence": {
+    "expected": "0a0b2c9aeab00ded6ac10334bba07ed4b5616bf1c75389ae57ae6a8b2f005121",
+    "actual": "0a0b2c9aeab00ded6ac10334bba07ed4b5616bf1c75389ae57ae6a8b2f005121"
+   }
+  },
+  {
+   "check": "unchanged input: moe_features",
+   "status": "PASS",
+   "evidence": {
+    "expected": "bce464637245ed9097b82098e7feff553a1a8f77fe700d1c55e08559197097c6",
+    "actual": "bce464637245ed9097b82098e7feff553a1a8f77fe700d1c55e08559197097c6"
+   }
+  },
+  {
+   "check": "unchanged input: step5_loader",
+   "status": "PASS",
+   "evidence": {
+    "expected": "f2cd3b271a7f8867fad585f1a5bbbaf51f1162c2f4ed6deff92cc9da14259d4b",
+    "actual": "f2cd3b271a7f8867fad585f1a5bbbaf51f1162c2f4ed6deff92cc9da14259d4b"
+   }
+  },
+  {
+   "check": "unchanged input: moe_adapter",
+   "status": "PASS",
+   "evidence": {
+    "expected": "dad933115a43ac8dc17270192d35ebcc5120721565e5bffcb56c18d51c624db2",
+    "actual": "dad933115a43ac8dc17270192d35ebcc5120721565e5bffcb56c18d51c624db2"
+   }
+  },
+  {
+   "check": "unchanged input: linear_profile",
+   "status": "PASS",
+   "evidence": {
+    "expected": "9778b2cb8facc46082406880ce095688c103da4548f3bfeb3fb3299721e8881b",
+    "actual": "9778b2cb8facc46082406880ce095688c103da4548f3bfeb3fb3299721e8881b"
+   }
+  },
+  {
+   "check": "unchanged input: linear_wrapper",
+   "status": "PASS",
+   "evidence": {
+    "expected": "82a077d3f85f9aecfa02d2775b41e36194b05b55e5eea1c128466daf3c77d25c",
+    "actual": "82a077d3f85f9aecfa02d2775b41e36194b05b55e5eea1c128466daf3c77d25c"
+   }
+  },
+  {
+   "check": "unchanged input: cpu_probe",
+   "status": "PASS",
+   "evidence": {
+    "expected": "264813b9ba8c0bf85abf86af2b501d2a82a64f67bc8a0bbddae71df4299511e5",
+    "actual": "264813b9ba8c0bf85abf86af2b501d2a82a64f67bc8a0bbddae71df4299511e5"
+   }
+  },
+  {
+   "check": "unchanged input: cpu_predictor",
+   "status": "PASS",
+   "evidence": {
+    "expected": "a438f67402773c71e3781f5510397cdda1e905044f718a3aeed61112f5538c0e",
+    "actual": "a438f67402773c71e3781f5510397cdda1e905044f718a3aeed61112f5538c0e"
+   }
+  },
+  {
+   "check": "unchanged input: followup2_mapping",
+   "status": "PASS",
+   "evidence": {
+    "expected": "df04ad1aa3e6d6dac9f72fcf8b329efccb6c0a5bb9106d214d97207719454843",
+    "actual": "df04ad1aa3e6d6dac9f72fcf8b329efccb6c0a5bb9106d214d97207719454843"
+   }
+  },
+  {
+   "check": "unchanged input: followup2_attribution",
+   "status": "PASS",
+   "evidence": {
+    "expected": "14a0bf121a2ba154fb5151b7c3840172b721b49dcc7dcc0db5e1d254061017c2",
+    "actual": "14a0bf121a2ba154fb5151b7c3840172b721b49dcc7dcc0db5e1d254061017c2"
+   }
+  },
+  {
+   "check": "unchanged input: predictor",
+   "status": "PASS",
+   "evidence": {
+    "expected": "53f76f3e0833a07f7dc6e861f6249a9eeb5d47a175ddc3f4697d593f75b93329",
+    "actual": "53f76f3e0833a07f7dc6e861f6249a9eeb5d47a175ddc3f4697d593f75b93329"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/step5_d31_comm_20261026/downloads/d31_h200_s1_20261026_01/artifacts/collectives/plan.json",
+   "status": "PASS",
+   "evidence": {
+    "expected": "6bd6bd744233ec325f16919dbaa1ff1e40947c118ec9815953cababd219c763c",
+    "actual": "6bd6bd744233ec325f16919dbaa1ff1e40947c118ec9815953cababd219c763c"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/step5_d31_comm_20261026/downloads/d31_h200_s1_20261026_01/artifacts/collectives/measurements.jsonl",
+   "status": "PASS",
+   "evidence": {
+    "expected": "e54839be589c3670a6a59191ac92b047e4b389f0952b1957fb5b45d3f576b3ca",
+    "actual": "e54839be589c3670a6a59191ac92b047e4b389f0952b1957fb5b45d3f576b3ca"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/step5_d31_comm_20261026/downloads/d31_h200_s1_20261026_01/artifacts/collectives/kernels.jsonl",
+   "status": "PASS",
+   "evidence": {
+    "expected": "871a5afbb5b6e0826adb5ede165014779fe9e542e96a073efea904a63544db88",
+    "actual": "871a5afbb5b6e0826adb5ede165014779fe9e542e96a073efea904a63544db88"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv",
+   "status": "PASS",
+   "evidence": {
+    "expected": "89eaf12eb443ac26ccf4f822e1d9886d2bd869bd677163864d071f0a76f7bf62",
+    "actual": "89eaf12eb443ac26ccf4f822e1d9886d2bd869bd677163864d071f0a76f7bf62"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/d31_13_nonmoe/attention_compare.json",
+   "status": "PASS",
+   "evidence": {
+    "expected": "309a94dd9b29632cba87fcf0718a4b66a325c3f9d10c815fa52e82341da0b561",
+    "actual": "309a94dd9b29632cba87fcf0718a4b66a325c3f9d10c815fa52e82341da0b561"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/d31_13_nonmoe/frontier_steps.json",
+   "status": "PASS",
+   "evidence": {
+    "expected": "ae0f0ff3730f9168823ebbbd5c80a22809f9963811c36458318034dc13e53b02",
+    "actual": "ae0f0ff3730f9168823ebbbd5c80a22809f9963811c36458318034dc13e53b02"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_step5_kernel_gap_proxy.csv",
+   "status": "PASS",
+   "evidence": {
+    "expected": "ccaba6d835a92deb52de01c81e7fce610c7e752d861b437d1196b7c6c17501dd",
+    "actual": "ccaba6d835a92deb52de01c81e7fce610c7e752d861b437d1196b7c6c17501dd"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/d31_13_nonmoe/native/blocks_t036.json",
+   "status": "PASS",
+   "evidence": {
+    "expected": "30b93c3749a29b12fd45e6ddbb9d4a1c058816ab86ea077d25423d8714df0f5b",
+    "actual": "30b93c3749a29b12fd45e6ddbb9d4a1c058816ab86ea077d25423d8714df0f5b"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/d31_13_nonmoe/native/tp_ar_t036.json",
+   "status": "PASS",
+   "evidence": {
+    "expected": "eadf5cd0125b916e9ccebf9b3c22cbbfb4c4129b87ce5480804a00c59e490594",
+    "actual": "eadf5cd0125b916e9ccebf9b3c22cbbfb4c4129b87ce5480804a00c59e490594"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/d31_13_dispatch/rails_t036.json",
+   "status": "PASS",
+   "evidence": {
+    "expected": "80a3d1d5d08ed698deedc75c6210be1901568ece15ab951cc57ba039918ce2c5",
+    "actual": "80a3d1d5d08ed698deedc75c6210be1901568ece15ab951cc57ba039918ce2c5"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/d31_13_nonmoe/native/blocks_t048.json",
+   "status": "PASS",
+   "evidence": {
+    "expected": "541ff9ec1928a05246d8eec9fe3ec0b18e3ecbed235afbc60ced5118cc245807",
+    "actual": "541ff9ec1928a05246d8eec9fe3ec0b18e3ecbed235afbc60ced5118cc245807"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/d31_13_nonmoe/native/tp_ar_t048.json",
+   "status": "PASS",
+   "evidence": {
+    "expected": "c4b93bc3b0b263657d3567e8783fa0378bb7705fd64cb3d9f231b7f843678244",
+    "actual": "c4b93bc3b0b263657d3567e8783fa0378bb7705fd64cb3d9f231b7f843678244"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/d31_13_dispatch/rails_t048.json",
+   "status": "PASS",
+   "evidence": {
+    "expected": "94e93889820a54f9b2217c8048f7130f3f46c6161c3aefeac902851e1dd7acdc",
+    "actual": "94e93889820a54f9b2217c8048f7130f3f46c6161c3aefeac902851e1dd7acdc"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/moe_kernel_only.csv",
+   "status": "PASS",
+   "evidence": {
+    "expected": "0ba690c856b23d81fb87ecfef75f4e06f02d43fe8f2cc9b756f5699ed656af96",
+    "actual": "0ba690c856b23d81fb87ecfef75f4e06f02d43fe8f2cc9b756f5699ed656af96"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/linear_op_kernel_only.csv",
+   "status": "PASS",
+   "evidence": {
+    "expected": "ca9df7784a4b072b065550e404de208dd5c15992aebe356e47ad1003346fd209",
+    "actual": "ca9df7784a4b072b065550e404de208dd5c15992aebe356e47ad1003346fd209"
+   }
+  },
+  {
+   "check": "unchanged input: /data/ycfeng/tmp/step5_d31_profiles_20261026/merged04/step5_attention.csv",
+   "status": "PASS",
+   "evidence": {
+    "expected": "62692feb97ea8a765e3fc8bbdea28b708fc4bbaa8b1afd0bb9b55653eed3afac",
+    "actual": "62692feb97ea8a765e3fc8bbdea28b708fc4bbaa8b1afd0bb9b55653eed3afac"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_attention",
+   "status": "PASS",
+   "evidence": {
+    "expected": "9a6bc59a1f7892f89a6fc731b29a77e4886ffa279cb8c3409ff1fd7dcce4f76d",
+    "actual": "9a6bc59a1f7892f89a6fc731b29a77e4886ffa279cb8c3409ff1fd7dcce4f76d"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_ag_rs",
+   "status": "PASS",
+   "evidence": {
+    "expected": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20",
+    "actual": "0ba610c5011b801e2a01062f38d98fc85941d67243baa0233b2d9f3fd2126f20"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_prepare",
+   "status": "PASS",
+   "evidence": {
+    "expected": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e",
+    "actual": "3265cd408ccb00db79933bfdc851520954a5e4aa76c2d9bae08b783cd52bc11e"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_local_prepare",
+   "status": "PASS",
+   "evidence": {
+    "expected": "263c30ea61e756d389dfbb25927feb3c0fde5936001f1f00215bd15913af0b98",
+    "actual": "263c30ea61e756d389dfbb25927feb3c0fde5936001f1f00215bd15913af0b98"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_moe_layer",
+   "status": "PASS",
+   "evidence": {
+    "expected": "ddc92bf76eabaf0465e2dc515b844293c16691bb6e66f92a45e47c4956b6e328",
+    "actual": "ddc92bf76eabaf0465e2dc515b844293c16691bb6e66f92a45e47c4956b6e328"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_modular",
+   "status": "PASS",
+   "evidence": {
+    "expected": "82a5d100f42d3df3d20baea4a86e5147d4d5c17e3775ed7b5a1ce4bfb433fe0a",
+    "actual": "82a5d100f42d3df3d20baea4a86e5147d4d5c17e3775ed7b5a1ce4bfb433fe0a"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_logits",
+   "status": "PASS",
+   "evidence": {
+    "expected": "35cf8235cb529ba2d37358fe9b9e5a29f40b5c3cbcc9e6750c8480c51bd7da83",
+    "actual": "35cf8235cb529ba2d37358fe9b9e5a29f40b5c3cbcc9e6750c8480c51bd7da83"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_communicator",
+   "status": "PASS",
+   "evidence": {
+    "expected": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588",
+    "actual": "0a9ad3c5de17595fe5e2490fae7973d2078bc7f481ab40b0f9a48611ceac0588"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_parallel",
+   "status": "PASS",
+   "evidence": {
+    "expected": "0e47cff9a89717183bdce6403f0454961848247f51306a0f1dfbe3d6e1b93336",
+    "actual": "0e47cff9a89717183bdce6403f0454961848247f51306a0f1dfbe3d6e1b93336"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_embedding",
+   "status": "PASS",
+   "evidence": {
+    "expected": "01576027a0262d2135800aab0ddb2fe2701fae2177c33f8ad2426240b6e04073",
+    "actual": "01576027a0262d2135800aab0ddb2fe2701fae2177c33f8ad2426240b6e04073"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_linear",
+   "status": "PASS",
+   "evidence": {
+    "expected": "7a9b90937865fa35d955ffc2017f23d3997bc4fba954e2667870b1b4854a38e0",
+    "actual": "7a9b90937865fa35d955ffc2017f23d3997bc4fba954e2667870b1b4854a38e0"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_moe_runner",
+   "status": "PASS",
+   "evidence": {
+    "expected": "20b69fe514bebd6723a1378f89a564c8fec4144c30244101f629c3f32c188183",
+    "actual": "20b69fe514bebd6723a1378f89a564c8fec4144c30244101f629c3f32c188183"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_model_runner",
+   "status": "PASS",
+   "evidence": {
+    "expected": "71642a34ca3cee5954ba8834916807810a2252d5e749151369fa31f5bf943624",
+    "actual": "71642a34ca3cee5954ba8834916807810a2252d5e749151369fa31f5bf943624"
+   }
+  },
+  {
+   "check": "unchanged input: published_counterpart_native_dp_utils",
+   "status": "PASS",
+   "evidence": {
+    "expected": "219dd62d6875117a89e7f36ba18165ed010cf377d239ccfdc34983c4392ca367",
+    "actual": "219dd62d6875117a89e7f36ba18165ed010cf377d239ccfdc34983c4392ca367"
+   }
+  },
+  {
+   "check": "source reference parity: benchmark",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/vllm_collective_benchmark.py"
+  },
+  {
+   "check": "source reference parity: backend",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/cc_backend/backends/measured_cc_backend.py"
+  },
+  {
+   "check": "source reference parity: gap",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/kernel_gap.py"
+  },
+  {
+   "check": "source reference parity: attention_profile",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/step5/vllm_wrapper.py"
+  },
+  {
+   "check": "source reference parity: moe_profile",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/moe/moe_vllm_kernel.py"
+  },
+  {
+   "check": "source reference parity: moe_wrapper",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/moe/moe_wrapper.py"
+  },
+  {
+   "check": "source reference parity: moe_routing",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/moe/moe_impl.py"
+  },
+  {
+   "check": "source reference parity: moe_operators",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/moe_operator_times.py"
+  },
+  {
+   "check": "source reference parity: moe_features",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/moe_routing_workload.py"
+  },
+  {
+   "check": "source reference parity: step5_loader",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/step5.py"
+  },
+  {
+   "check": "source reference parity: moe_adapter",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/moe/fp8_block_experts.py"
+  },
+  {
+   "check": "source reference parity: linear_profile",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/linear_op/linear_op_impl.py"
+  },
+  {
+   "check": "source reference parity: linear_wrapper",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/linear_op/linear_op_wrapper.py"
+  },
+  {
+   "check": "source reference parity: cpu_probe",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/cpu_overhead/vllm_cpu_probe.py"
+  },
+  {
+   "check": "source reference parity: cpu_predictor",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_execution_time_predictor.py"
+  },
+  {
+   "check": "source reference parity: predictor",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/execution_time_predictor/sklearn_moe_execution_time_predictor.py"
+  },
+  {
+   "check": "source reference parity: /data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv",
+   "status": "PASS",
+   "evidence": "/data/ycfeng/Frontier/.worktrees/step5-preview/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv"
+  },
+  {
+   "check": "budget completed",
+   "status": "PASS",
+   "evidence": "fixed_only"
+  },
+  {
+   "check": "classification completed",
+   "status": "PASS",
+   "evidence": {
+    "t036": 1.7763568394002505e-15,
+    "t048": 0.0
+   }
+  },
+  {
+   "check": "ownership consumes selected budget",
+   "status": "PASS",
+   "evidence": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_post_option4_budget/fixed_budget.json"
+  },
+  {
+   "check": "unique classification rows",
+   "status": "PASS",
+   "evidence": 27
+  },
+  {
+   "check": "exclusive and complete categories",
+   "status": "PASS",
+   "evidence": {
+    "a": {
+     "t036": 6.192106317057288,
+     "t048": 7.497711774456522
+    },
+    "b": {
+     "t036": 1.140334719443843,
+     "t048": 1.140334719443843
+    },
+    "c": {
+     "t036": 0,
+     "t048": 0
+    },
+    "unresolved": {
+     "t036": 3.638118992241667,
+     "t048": 4.120001286109702
+    }
+   }
+  },
+  {
+   "check": "all rows have three ownership items",
+   "status": "PASS",
+   "evidence": "Absent exact lower mappings explicitly unresolved"
+  },
+  {
+   "check": "no price admitted",
+   "status": "PASS",
+   "evidence": []
+  },
+  {
+   "check": "bounded new evidence",
+   "status": "PASS",
+   "evidence": 1814426
+  },
+  {
+   "check": "t036 fixed price references",
+   "status": "PASS",
+   "evidence": -3.3116160030271335
+  },
+  {
+   "check": "t036 independent native closure",
+   "status": "PASS",
+   "evidence": {
+    "max_record_closure_error_ms": 6.871093748486601e-06,
+    "class_sum_plus_retained_tail_minus_body_ms": 9.778645804203734e-07,
+    "block_sum_plus_retained_tail_minus_body_ms": 9.77864573314946e-07
+   }
+  },
+  {
+   "check": "t036 fixed unmatched closure",
+   "status": "PASS",
+   "evidence": 1.002915975701485e-08
+  },
+  {
+   "check": "t036 fixed_partition",
+   "status": "PASS",
+   "evidence": {
+    "native_ms": 0.0,
+    "frontier_ms": 0.0,
+    "gap_ms": 1.7763568394002505e-15,
+    "non_moe_mapping_ms": -4.440892098500626e-16
+   }
+  },
+  {
+   "check": "t036 fixed_dispatch_detail",
+   "status": "PASS",
+   "evidence": 0.0
+  },
+  {
+   "check": "t036 fixed_expert_combine_detail",
+   "status": "PASS",
+   "evidence": 0.0
+  },
+  {
+   "check": "t048 fixed price references",
+   "status": "PASS",
+   "evidence": -3.3116160030271335
+  },
+  {
+   "check": "t048 independent native closure",
+   "status": "PASS",
+   "evidence": {
+    "max_record_closure_error_ms": 5.789062503026799e-06,
+    "class_sum_plus_retained_tail_minus_body_ms": 7.536514985417853e-07,
+    "block_sum_plus_retained_tail_minus_body_ms": 7.536514985417853e-07
+   }
+  },
+  {
+   "check": "t048 fixed unmatched closure",
+   "status": "PASS",
+   "evidence": 3.6883504282887725e-08
+  },
+  {
+   "check": "t048 fixed_partition",
+   "status": "PASS",
+   "evidence": {
+    "native_ms": 0.0,
+    "frontier_ms": 0.0,
+    "gap_ms": -1.7763568394002505e-15,
+    "non_moe_mapping_ms": -1.7763568394002505e-15
+   }
+  },
+  {
+   "check": "t048 fixed_dispatch_detail",
+   "status": "PASS",
+   "evidence": 0.0
+  },
+  {
+   "check": "t048 fixed_expert_combine_detail",
+   "status": "PASS",
+   "evidence": 0.0
+  }
+ ],
+ "status": "PASS"
+}

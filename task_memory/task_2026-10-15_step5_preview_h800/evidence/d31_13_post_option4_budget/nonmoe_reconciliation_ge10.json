@@ -1,0 +1,249 @@
+{
+ "diagnostic_only": true,
+ "columns": [
+  {
+   "native": "blocks_t036",
+   "frontier_size": "9:no_host_delay",
+   "classes": {
+    "attention_layer_kernels": {
+     "native": 4.784411729600695,
+     "frontier": 4.369576639,
+     "native_minus_frontier": 0.414835090600695
+    },
+    "input_norm": {
+     "native": 0.19910993561921297,
+     "frontier": 0.15157,
+     "native_minus_frontier": 0.047539935619212964
+    },
+    "residual_add_or_ffn_merge": {
+     "native": 0.15041400372540512,
+     "frontier": 0.11825000000000015,
+     "native_minus_frontier": 0.03216400372540497
+    },
+    "shared_expert_compute": {
+     "native": 1.1582462610315396,
+     "frontier": 1.0327460000000006,
+     "native_minus_frontier": 0.125500261031539
+    },
+    "router_gemm": {
+     "native": 0.5249936252170138,
+     "frontier": 0.4621650000000005,
+     "native_minus_frontier": 0.06282862521701327
+    },
+    "routing_chain": {
+     "native": 1.523192654079861,
+     "frontier": 0.6005339999999989,
+     "native_minus_frontier": 0.9226586540798621
+    },
+    "dispatch_fp8_quant": {
+     "native": 0.2007483091001157,
+     "frontier": 0,
+     "native_minus_frontier": 0.2007483091001157
+    },
+    "dense_mlp_compute": {
+     "native": 0.09309145779079858,
+     "frontier": 0.07808000000000001,
+     "native_minus_frontier": 0.015011457790798571
+    },
+    "logits_tail_compute": {
+     "native": 0.04288297526041668,
+     "frontier": 0,
+     "native_minus_frontier": 0.04288297526041668
+    },
+    "tp_all_reduce": {
+     "native": 1.869438712962963,
+     "frontier": 2.0732927870086693,
+     "native_minus_frontier": -0.2038540740457062
+    },
+    "tp_exit_skew": {
+     "native": 0.21984062138310184,
+     "frontier": 0,
+     "native_minus_frontier": 0.21984062138310184
+    },
+    "idle_layer0_pause": {
+     "native": 0.33371656629774304,
+     "frontier": 0,
+     "native_minus_frontier": 0.33371656629774304
+    },
+    "idle_between_kernels": {
+     "native": 1.1345489366319446,
+     "frontier": 0.5055302034438416,
+     "native_minus_frontier": 0.629018733188103
+    },
+    "moe_dispatch": {
+     "native": 19.816509462709778,
+     "frontier": 14.45435817837717,
+     "native_minus_frontier": 5.362151284332608
+    },
+    "moe_expert": {
+     "native": 9.306379163953991,
+     "frontier": 11.403204772802752,
+     "native_minus_frontier": -2.0968256088487607
+    },
+    "moe_combine": {
+     "native": 15.968588062427662,
+     "frontier": 11.207679843902577,
+     "native_minus_frontier": 4.760908218525085
+    }
+   },
+   "native_body_ms": 57.43223945222078,
+   "native_tail_ms": 0.10612697442853403,
+   "frontier_device_ms": 46.46167941952561,
+   "frontier_unmatched_ms": 0.004691994990601245,
+   "native_tp_all_reduce_per_call_us": {
+    "attention": {
+     "last_entry_us": 6.493793377616747,
+     "mean_over_ranks_us": 11.360400991344605,
+     "entry_spread_us": 6.428434461019274
+    },
+    "dense_mlp": {
+     "last_entry_us": 6.607951388888889,
+     "mean_over_ranks_us": 7.712603587962963,
+     "entry_spread_us": 1.7046734845196758
+    },
+    "embedding": {
+     "last_entry_us": 4.9119722222222215,
+     "mean_over_ranks_us": 1972.0101921296296,
+     "entry_spread_us": 3492.374565972222
+    },
+    "routed_expert": {
+     "last_entry_us": 7.290013047138047,
+     "mean_over_ranks_us": 65.48076282354798,
+     "entry_spread_us": 93.16919346048374
+    },
+    "shared_expert": {
+     "last_entry_us": 6.5289509680134685,
+     "mean_over_ranks_us": 7.333050518202862,
+     "entry_spread_us": 1.2906743829900569
+    },
+    "tail_logits": {
+     "last_entry_us": 24.597111111111108,
+     "mean_over_ranks_us": 25.266043981481484,
+     "entry_spread_us": 3.9989601417824074
+    }
+   }
+  },
+  {
+   "native": "blocks_t048",
+   "frontier_size": "13:no_host_delay",
+   "classes": {
+    "attention_layer_kernels": {
+     "native": 4.857450938349185,
+     "frontier": 4.495080302,
+     "native_minus_frontier": 0.3623706363491852
+    },
+    "input_norm": {
+     "native": 0.19895962126358693,
+     "frontier": 0.15157,
+     "native_minus_frontier": 0.04738962126358692
+    },
+    "residual_add_or_ffn_merge": {
+     "native": 0.1501859767747962,
+     "frontier": 0.11825000000000015,
+     "native_minus_frontier": 0.03193597677479605
+    },
+    "shared_expert_compute": {
+     "native": 1.1515265051800272,
+     "frontier": 1.0327460000000006,
+     "native_minus_frontier": 0.11878050518002659
+    },
+    "router_gemm": {
+     "native": 0.5251332954738451,
+     "frontier": 0.4621650000000005,
+     "native_minus_frontier": 0.06296829547384464
+    },
+    "routing_chain": {
+     "native": 1.525202196204144,
+     "frontier": 0.6005339999999989,
+     "native_minus_frontier": 0.9246681962041451
+    },
+    "dispatch_fp8_quant": {
+     "native": 0.2004092805281929,
+     "frontier": 0,
+     "native_minus_frontier": 0.2004092805281929
+    },
+    "dense_mlp_compute": {
+     "native": 0.09359425420346466,
+     "frontier": 0.07808000000000001,
+     "native_minus_frontier": 0.015514254203464653
+    },
+    "logits_tail_compute": {
+     "native": 0.043007764733355984,
+     "frontier": 0,
+     "native_minus_frontier": 0.043007764733355984
+    },
+    "tp_all_reduce": {
+     "native": 1.8737350543478262,
+     "frontier": 2.0732927870086693,
+     "native_minus_frontier": -0.1995577326608431
+    },
+    "tp_exit_skew": {
+     "native": 0.223578565514606,
+     "frontier": 0,
+     "native_minus_frontier": 0.223578565514606
+    },
+    "idle_layer0_pause": {
+     "native": 0.3540245202105978,
+     "frontier": 0,
+     "native_minus_frontier": 0.3540245202105978
+    },
+    "idle_between_kernels": {
+     "native": 1.0580248811141304,
+     "frontier": 0.5055302034438416,
+     "native_minus_frontier": 0.5524946776702888
+    },
+    "moe_dispatch": {
+     "native": 20.823887743079144,
+     "frontier": 14.45435817837717,
+     "native_minus_frontier": 6.369529564701974
+    },
+    "moe_expert": {
+     "native": 9.091903951893682,
+     "frontier": 11.403204772802752,
+     "native_minus_frontier": -2.3113008209090697
+    },
+    "moe_combine": {
+     "native": 17.070959663722828,
+     "frontier": 11.207679843902577,
+     "native_minus_frontier": 5.863279819820251
+    }
+   },
+   "native_body_ms": 59.34523089334239,
+   "native_tail_ms": 0.1036466807489802,
+   "frontier_device_ms": 46.587183110530944,
+   "frontier_unmatched_ms": 0.004692022995932632,
+   "native_tp_all_reduce_per_call_us": {
+    "attention": {
+     "last_entry_us": 6.49731190926276,
+     "mean_over_ranks_us": 11.524164402173913,
+     "entry_spread_us": 6.568925075134393
+    },
+    "dense_mlp": {
+     "last_entry_us": 6.6056711956521745,
+     "mean_over_ranks_us": 7.711028872282609,
+     "entry_spread_us": 1.6477236540421196
+    },
+    "embedding": {
+     "last_entry_us": 5.697336956521739,
+     "mean_over_ranks_us": 2326.577346467391,
+     "entry_spread_us": 4035.0231084408965
+    },
+    "routed_expert": {
+     "last_entry_us": 7.277425518774703,
+     "mean_over_ranks_us": 78.23060244256423,
+     "entry_spread_us": 102.8271964453897
+    },
+    "shared_expert": {
+     "last_entry_us": 6.514899703557312,
+     "mean_over_ranks_us": 7.324714704792489,
+     "entry_spread_us": 1.2739927872367527
+    },
+    "tail_logits": {
+     "last_entry_us": 30.13771739130435,
+     "mean_over_ranks_us": 30.43348233695652,
+     "entry_spread_us": 3.459854789402174
+    }
+   }
+  }
+ ]
+}
