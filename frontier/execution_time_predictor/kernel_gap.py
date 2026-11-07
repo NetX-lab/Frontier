@@ -20,6 +20,7 @@ from typing import Any, Callable, Iterator, Sequence
 import pandas as pd
 
 from frontier.profiling.kernel_gap.schema import (
+    DSV4_EXECUTION_MODES,
     EXECUTION_MODE_COLUMN,
     EXECUTION_MODES,
     KERNEL_GAP_US_COLUMN,
@@ -40,12 +41,23 @@ def kernel_count_column(target_column: str) -> str | None:
 
 def read_kernel_gap_ms(path: str, tensor_parallel_size: int) -> dict[str, float]:
     """Mean device gap before a kernel, in milliseconds, by execution mode, at one attention TP size."""
-    table = pd.read_csv(path)
+    return _read_gap_rows_ms(path, tensor_parallel_size, EXECUTION_MODES)
+
+
+def read_dsv4_kernel_gap_ms(path: str, tensor_parallel_size: int) -> dict[str, float]:
+    """Read all four V4 segment gaps at the target deployment's TP size."""
+    return _read_gap_rows_ms(path, tensor_parallel_size, DSV4_EXECUTION_MODES, float_precision="round_trip")
+
+
+def _read_gap_rows_ms(
+    path: str, tensor_parallel_size: int, modes: Sequence[str], *, float_precision: str | None = None,
+) -> dict[str, float]:
+    table = pd.read_csv(path, float_precision=float_precision)
     if TENSOR_PARALLEL_COLUMN not in table.columns:
         raise ValueError(f"{path} has no {TENSOR_PARALLEL_COLUMN} column, the TP size each row was measured at")
     table = table[table[TENSOR_PARALLEL_COLUMN] == tensor_parallel_size]
     gaps_ms = {}
-    for mode in EXECUTION_MODES:
+    for mode in modes:
         gaps_us = table.loc[table[EXECUTION_MODE_COLUMN] == mode, KERNEL_GAP_US_COLUMN]
         if len(gaps_us) != 1 or not math.isfinite(gaps_us.iloc[0]) or gaps_us.iloc[0] < 0:
             raise ValueError(
@@ -60,7 +72,19 @@ def load_kernel_gap_ms(
     config: Any, kernel_gap_input_file: str, replica_config: Any, *, sys_arch: str,
 ) -> dict[str, float] | None:
     """The kernel gap that prices kernel-only steps, or None when kernel_gap.csv is absent."""
-    if config.enable_dummy_mode or not os.path.exists(kernel_gap_input_file):
+    if config.enable_dummy_mode:
+        return None
+    from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
+    from frontier.execution_time_predictor.dsv4_step_cost_input import load_step_cost_table
+    from frontier.attention.deepseek_v4 import DeepSeekV4CoverageError
+
+    if dsv4_measurement_type(replica_config.model_config) is not None:
+        if load_step_cost_table(config, replica_config) is not None:
+            return None
+        if not os.path.exists(kernel_gap_input_file):
+            raise DeepSeekV4CoverageError(f"V4 requires kernel_gap.csv: {kernel_gap_input_file}")
+        return read_dsv4_kernel_gap_ms(kernel_gap_input_file, replica_config.attn_tensor_parallel_size)
+    if not os.path.exists(kernel_gap_input_file):
         return None
     # These paths price layers outside the per-layer kernel counting.
     if sys_arch == "pd-af-disaggregation":
@@ -188,6 +212,11 @@ class KernelGapPricing:
             return predict_layer(*args, **kwargs)
         with self._counting_kernels() as counts:
             layer = predict_layer(*args, **kwargs)
+        if layer.attention_family_id == "deepseek_v4_attention":
+            from frontier.execution_time_predictor.dsv4_runtime import add_dsv4_operator_gaps
+
+            add_dsv4_operator_gaps(self, layer, args[0])
+            return layer
         if self._active_measurement_type is MeasurementType.KERNEL_ONLY:
             # An eager step's device stream runs eager launches; a graph step replays a CUDA graph.
             execution_mode = (

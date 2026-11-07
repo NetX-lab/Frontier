@@ -13,8 +13,9 @@ from frontier.types import ClusterType, ReplicaSchedulerType
 class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
     """Model single-frontend vLLM V1 DP routing with delayed load snapshots.
 
-    Supported scope, and nothing wider: one co-location Replica, one modeled
-    frontend, the `vllm_v1` replica scheduler, and a report key whose ordering
+    Supported scope, and nothing wider: one co-location Replica or one PP1
+    PREFILL/DECODE Replica, one modeled frontend, the `vllm_v1` replica scheduler, and
+    a report key whose ordering
     actually holds -- a MoE model, whose attention-DP lanes share each stage-0
     forward, or a single lane, where the question does not arise. Everything
     else is rejected in the constructor.
@@ -25,23 +26,29 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if (
-            self._cluster_type is not ClusterType.MONOLITHIC
+            self._cluster_type not in (ClusterType.MONOLITHIC, ClusterType.PREFILL, ClusterType.DECODE)
             or self._num_replicas != 1
             or self._replica_scheduler_type is not ReplicaSchedulerType.VLLM_V1
         ):
             raise ValueError(
-                "vllm_load_balancing supports one co-location Replica with "
+                "vllm_load_balancing supports one co-location Replica, one PREFILL Replica or one "
+                "DECODE Replica at PP1 with "
                 "vllm_v1, got "
                 f"cluster_type={self._cluster_type.name}, "
                 f"num_replicas={self._num_replicas}, "
                 f"replica_scheduler={self._replica_scheduler_type}"
             )
-        # The load report is keyed by the Replica's stage-0 forward group. A
-        # MoE Replica binds one group for every lane of one forward, so peer
-        # lanes share the key. A dense Replica has no per-forward collective
-        # across its attention-DP lanes and binds no group, so two lanes would
-        # order their reports only by their own admission counts. One lane is
-        # safe either way.
+        if (
+            self._cluster_type in (ClusterType.PREFILL, ClusterType.DECODE)
+            and self._config.replica_config.num_pipeline_stages != 1
+        ):
+            raise ValueError(f"vllm_load_balancing supports {self._cluster_type.name} at PP1 only")
+        # Without run-ahead the load report is keyed by the Replica's stage-0
+        # forward group. A MoE Replica binds one group for every lane of one
+        # forward, so peer lanes share the key. A dense Replica has no
+        # per-forward collective across its attention-DP lanes and binds no
+        # group, so two lanes would order their reports only by their own
+        # admission counts. One lane is safe either way.
         if not self._config.replica_config.model_config.is_moe:
             if self._replica_dp_size != 1:
                 raise ValueError(
@@ -51,8 +58,10 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
                     f"attn_dp={self._replica_dp_size}"
                 )
         self._serving_replica_id = next(iter(self._cluster.replicas))
-        self._num_pipeline_stages = self._config.replica_config.num_pipeline_stages
-        self._load_balancer = VllmDPLoadBalancer(self._replica_dp_size)
+        self._load_balancer = VllmDPLoadBalancer(
+            self._replica_dp_size,
+            policy_version=self._config.cluster_scheduler_config.policy_version,
+        )
         self._last_admitted_key = [-1] * self._replica_dp_size
         self._held_key: list[int | None] = [None] * self._replica_dp_size
 
@@ -66,7 +75,11 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
 
         self.sort_requests()
         mapping = [
-            (self._serving_replica_id, self._load_balancer.select(time), request)
+            (
+                self._serving_replica_id,
+                self._load_balancer.select(time, request_id=request.id),
+                request,
+            )
             for request in self._request_queue
         ]
         self._request_queue.clear()
@@ -80,6 +93,18 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
             "route through schedule_at(time), which ClusterScheduleEvent calls"
         )
 
+    def select_kv_transfer_target(
+        self, time: float, request: Request
+    ) -> tuple[int, int]:
+        """Place a NIXL request once, before its selected lane reserves KV."""
+
+        if self._cluster_type is not ClusterType.DECODE:
+            raise ValueError("NIXL transfer target selection requires DECODE")
+        return (
+            self._serving_replica_id,
+            self._load_balancer.select(time, request_id=request.id),
+        )
+
     def on_replica_batch_scheduled(
         self,
         time: float,
@@ -87,7 +112,7 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         replica_local_id: int | None,
         batch: Batch,
     ) -> None:
-        """Report the lane's post-admission load while its pipeline has room.
+        """Report the lane's post-admission load while its batch queue has room.
 
         A vLLM engine whose batch queue still has room after scheduling
         publishes at once; otherwise it waits for its oldest batch and
@@ -97,10 +122,13 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         """
 
         lane_id = self._lane_index(replica_local_id)
-        key = self._next_report_key(replica_id, lane_id)
+        key = self._next_report_key(replica_id, lane_id, batch)
         self._last_admitted_key[lane_id] = key
         lane = self.get_replica_scheduler(replica_id, lane_id)
-        if lane.num_running_batches < self._num_pipeline_stages:
+        # The batch queue holds the lane's concurrent batches: the pipeline
+        # depth, or an explicit queue capacity. Run-ahead limits device
+        # forwards, not this queue.
+        if lane.num_running_batches < lane._max_concurrent_batches:
             self._load_balancer.report(time, lane_id, key, lane.get_request_load())
         else:
             self._held_key[lane_id] = key
@@ -120,6 +148,16 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         """
 
         lane_id = self._lane_index(replica_local_id)
+        if batch is not None and batch.completed:
+            # A preempted in-flight sample can finish a request whose execution
+            # signature is now stale. Stale-drop callbacks apply no output and
+            # leave batch.completed false; they must not release ownership.
+            self._load_balancer.finish_requests(
+                request.id for request in batch.requests
+                if request.completed or (
+                    self._cluster_type is ClusterType.PREFILL and request.is_prefill_complete
+                )
+            )
         key = self._held_key[lane_id]
         if key is None:
             key = self._next_report_key(replica_id, lane_id)
@@ -128,8 +166,10 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         lane = self.get_replica_scheduler(replica_id, lane_id)
         self._load_balancer.report(time, lane_id, key, lane.get_request_load())
 
-    def _next_report_key(self, replica_id: int, lane_id: int) -> int:
-        """Key of the stage-0 forward that the lane's next batch joins.
+    def _next_report_key(
+        self, replica_id: int, lane_id: int, batch: Batch | None = None
+    ) -> int:
+        """Key of the host busy-loop iteration that the lane's report belongs to.
 
         vLLM keys a report by the engine's step counter. Each step launches
         one forward, real or dummy, that pairs with the peers' forward of the
@@ -139,8 +179,19 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         which the `+ 1` term provides. Only comparisons of keys are used, as the
         reference coordinator uses its `(wave, step)` pair; Frontier has no wave
         reset, so the group id collapses that pair to one scalar.
+
+        Under run-ahead the host forms forwards before stage 0 joins them.
+        Admission uses the identity assigned from the existing lane creation
+        counter; a completion with no held admission uses that counter's next
+        forward. Both include dummy forwards and remain monotonic across waves.
         """
 
+        if self._config.replica_scheduler_config.max_forwards_in_flight is not None:
+            lane = self.get_replica_scheduler(replica_id, lane_id)
+            return (
+                lane._batch_creation_counter
+                if batch is None else batch._forward_cohort_provisional_id
+            )
         context = self.get_stage_execution_context(replica_id, 0)
         return max(
             context.joinable_forward_group_id,

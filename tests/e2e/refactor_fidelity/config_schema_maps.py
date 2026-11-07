@@ -8,9 +8,9 @@ declare stays a difference.
 
 Each map is keyed by its source commit.  Its flat-field fixture is the list of
 ``create_flat_dataclass(SimulationConfig)`` field names at that commit; the
-map check compares that list plus the added keys with the current schema
-before any case is compared.  Entries come from the design tables, never from
-the differences of a merged output.
+map check compares that list plus the added and unwritten fields with the
+current schema before any case is compared.  Entries come from the design
+tables, never from the differences of a merged output.
 """
 
 from __future__ import annotations
@@ -39,6 +39,19 @@ class AddedKey:
 
 
 @dataclass(frozen=True)
+class UnwrittenField:
+    """A new flat field that writes no key into the reference configs.
+
+    Its default is None and its metadata sets ``omit_if_none``, or it belongs
+    to a config type that no reference selects.  A key that appears anyway is
+    a difference of the strict comparison.
+    """
+
+    flat_field: str
+    source: str
+
+
+@dataclass(frozen=True)
 class ValueRename:
     """The exact old and new value of one path-valued field."""
 
@@ -53,6 +66,7 @@ class ConfigSchemaMap:
     source_revision: str
     flat_fields_fixture: str
     added: tuple[AddedKey, ...] = ()
+    unwritten: tuple[UnwrittenField, ...] = ()
     #: Templates and directory roots.  No file is required: ``config.json``
     #: keeps a template unexpanded, and a component that does not run opens
     #: no file.
@@ -67,7 +81,9 @@ class ConfigSchemaMap:
 
     def flat_field_findings(self, current_fields: Iterable[str]) -> list[str]:
         current = set(current_fields)
-        expected = self.source_flat_fields() | {entry.flat_field for entry in self.added}
+        expected = self.source_flat_fields() | {
+            entry.flat_field for entry in (*self.added, *self.unwritten)
+        }
         return [
             *(f"{name}: flat field without a map entry" for name in sorted(current - expected)),
             *(f"{name}: mapped flat field is not in the current schema" for name in sorted(expected - current)),
@@ -238,4 +254,68 @@ MAIN_7FDAFCFB = ConfigSchemaMap(
 )
 
 
-CONFIG_SCHEMA_MAPS = {schema_map.source_revision: schema_map for schema_map in (MAIN_7FDAFCFB,)}
+GLM_MERGE = "step 3: merge of feat/glm53-dsv4-vllm028 at 00d7e15a (D27)"
+OMITTED_AT_NONE = f"{GLM_MERGE}; default None with omit_if_none"
+
+
+def _omitted(flat_field: str) -> UnwrittenField:
+    return UnwrittenField(flat_field, OMITTED_AT_NONE)
+
+
+STEP2_F7CBE66B = ConfigSchemaMap(
+    source_revision="f7cbe66b9f503d4647dc81e275eaa6a588615181",
+    flat_fields_fixture="step2_f7cbe66b.txt",
+    added=(
+        AddedKey("/request_ingress_delay_ms", "request_ingress_delay_ms", 0.0, GLM_MERGE),
+        AddedKey(
+            "/kv_cache_transfer_config/request_handoff_delay_ms",
+            "analytical_kv_cache_transfer_config_request_handoff_delay_ms",
+            0.0,
+            GLM_MERGE,
+        ),
+        AddedKey(
+            "/kv_cache_transfer_config/nixl_read_completion",
+            "analytical_kv_cache_transfer_config_nixl_read_completion",
+            "transfer_end",
+            GLM_MERGE,
+        ),
+    ),
+    unwritten=(
+        *(
+            UnwrittenField(
+                f"measured_cc_backend_config_{name}", f"{GLM_MERGE}; type measured, selected by no reference",
+            )
+            for name in ("cache_dir", "no_cache", "profiling_data_dir", "summary_csv_path")
+        ),
+        UnwrittenField(
+            "vllm_load_balancing_cluster_scheduler_config_policy_version",
+            f"{GLM_MERGE}; type vllm_load_balancing, selected by no reference",
+        ),
+        *(
+            _omitted(f"replica_config_{name}")
+            for name in (
+                "attention_backend",
+                "indexer_kv_cache_dtype",
+                "kv_cache_dtype",
+                "moe_gating_routing_runtime_path",
+            )
+        ),
+        _omitted("cluster_config_decode_replica_scheduler_config_max_concurrent_batches"),
+        *(
+            _omitted(f"{scheduler}_scheduler_config_{name}")
+            for scheduler in (
+                "sglang",
+                "sj2q_bounded_carryover",
+                "sj2q_fastserve_lite",
+                "sj2q_penalty_only",
+                "vllm_v1",
+            )
+            for name in ("max_concurrent_batches", "max_forwards_in_flight")
+        ),
+    ),
+)
+
+
+CONFIG_SCHEMA_MAPS = {
+    schema_map.source_revision: schema_map for schema_map in (MAIN_7FDAFCFB, STEP2_F7CBE66B)
+}

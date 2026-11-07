@@ -6,20 +6,30 @@ compared leaf by leaf as before.  These tests check that the declared path
 renames and the added ``vllm_version`` are accepted, and that any other key,
 value or path still shows up as a difference.  The inventory and predictor
 cache checks of ``compare_data_move.py`` are covered the same way.
+
+Later ``main`` comparisons use the baseline written at the step-2 commit and
+go through ``STEP2_F7CBE66B``, which holds the keys of the merged branches.
 """
 
 from __future__ import annotations
 
 import json
+from dataclasses import fields
 from pathlib import Path
 
+from frontier.config.config import SimulationConfig
+from frontier.config.flat_dataclass import create_flat_dataclass
 from tests.e2e.refactor_fidelity.compare import compare_artifact_directories
 from tests.e2e.refactor_fidelity.compare_data_move import (
     cache_findings,
     data_move_findings,
     file_entry_findings,
 )
-from tests.e2e.refactor_fidelity.config_schema_maps import MAIN_7FDAFCFB
+from tests.e2e.refactor_fidelity.config_schema_maps import (
+    MAIN_7FDAFCFB,
+    STEP2_F7CBE66B,
+    ConfigSchemaMap,
+)
 
 
 SMOKE_LINEAR_OP = "compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv"
@@ -44,12 +54,14 @@ def _config(paths: str, **overrides) -> dict:
     return config
 
 
-def _compare(tmp_path: Path, baseline: dict, candidate: dict) -> list[dict]:
+def _compare(
+    tmp_path: Path, baseline: dict, candidate: dict, schema_map: ConfigSchemaMap = MAIN_7FDAFCFB,
+) -> list[dict]:
     for side, config in (("baseline", baseline), ("candidate", candidate)):
         (tmp_path / side).mkdir()
         (tmp_path / side / "config.json").write_text(json.dumps(config), encoding="utf-8")
     differences = compare_artifact_directories(
-        tmp_path / "baseline", tmp_path / "candidate", (), (), config_schema_map=MAIN_7FDAFCFB,
+        tmp_path / "baseline", tmp_path / "candidate", (), (), config_schema_map=schema_map,
     )
     return [difference.as_record() for difference in differences]
 
@@ -132,6 +144,50 @@ def test_flat_field_findings_report_extra_and_missing_fields() -> None:
         f"{dropped}: mapped flat field is not in the current schema",
     ]
     assert MAIN_7FDAFCFB.flat_field_findings(source | {"vllm_version"}) == []
+
+
+def _step2_config(**overrides) -> dict:
+    config = {
+        "cluster_config": {"replica_config": {"model_name": "meta-llama/Llama-2-7b-hf"}},
+        "kv_cache_transfer_config": {"name": "analytical", "network_latency_ms": 0.1},
+        "vllm_version": "v0.10.2",
+    }
+    config.update(overrides)
+    return config
+
+
+def _merged_config(**overrides) -> dict:
+    config = _step2_config(request_ingress_delay_ms=0.0, **overrides)
+    config["kv_cache_transfer_config"].update(request_handoff_delay_ms=0.0, nixl_read_completion="transfer_end")
+    return config
+
+
+def test_the_keys_of_the_glm_merge_are_accepted(tmp_path: Path) -> None:
+    assert _compare(tmp_path, _step2_config(), _merged_config(), STEP2_F7CBE66B) == []
+
+
+def test_an_unwritten_field_that_appears_is_a_difference(tmp_path: Path) -> None:
+    candidate = _merged_config()
+    candidate["cluster_config"]["replica_config"]["kv_cache_dtype"] = "fp8"
+
+    differences = _compare(tmp_path, _step2_config(), candidate, STEP2_F7CBE66B)
+
+    assert [difference["detail"] for difference in differences] == [
+        "/cluster_config/replica_config/kv_cache_dtype: missing in baseline"
+    ]
+
+
+def test_an_active_nixl_read_completion_is_a_difference(tmp_path: Path) -> None:
+    candidate = _merged_config()
+    candidate["kv_cache_transfer_config"]["nixl_read_completion"] = "engine_step"
+
+    assert len(_compare(tmp_path, _step2_config(), candidate, STEP2_F7CBE66B)) == 1
+
+
+def test_the_step2_map_covers_the_current_flat_fields() -> None:
+    current = {field.name for field in fields(create_flat_dataclass(SimulationConfig))}
+
+    assert STEP2_F7CBE66B.flat_field_findings(current) == []
 
 
 BASELINE_INVENTORY = {

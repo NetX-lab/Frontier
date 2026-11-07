@@ -20,6 +20,7 @@ from frontier.config.flat_dataclass import create_flat_dataclass
 from frontier.config.kv_cache_transfer_config import (
     BaseKVCacheTransferConfig,
     AnalyticalKVCacheTransferConfig,
+    _require_finite_non_negative,
 )
 from frontier.config.m2n_transfer_config import (
     BaseM2NTransferConfig,
@@ -143,6 +144,14 @@ class SimulationConfig(ABC):
             "choices": ["online", "offline"],
         },
     )
+    request_ingress_delay_ms: float = field(
+        default=0.0,
+        metadata={
+            "help": "Serving path delay in milliseconds from client arrival, through "
+            "the proxy and first role API server, to the engine waiting queue. "
+            "Applies to request arrival events; arrived_at stays the client arrival."
+        },
+    )
     offline_use_generated_request_arrivals: bool = field(
         default=False,
         metadata={
@@ -178,9 +187,11 @@ class SimulationConfig(ABC):
         default="none",
         metadata={
             "help": "Decode CUDA Graph mode for co-location and pd-disaggregation. "
-            "Use full_decode_only to pad pure decode batches only, and piecewise "
-            "to model segmented CUDA graphs with eager attention.",
-            "choices": ["none", "full_decode_only", "piecewise"],
+            "Use full_decode_only to pad pure decode batches only, piecewise "
+            "to model segmented CUDA graphs with eager attention, and "
+            "full_and_piecewise for the vLLM V2 runner's FULL_AND_PIECEWISE "
+            "dispatch synchronized across DP lanes (DeepSeek V4 only).",
+            "choices": ["none", "full_decode_only", "piecewise", "full_and_piecewise"],
         },
     )
     allow_spec_decode_cuda_graph_diagnostic: bool = field(
@@ -376,6 +387,14 @@ class SimulationConfig(ABC):
     )
 
     def __post_init__(self):
+        _require_finite_non_negative(self.request_ingress_delay_ms, "request_ingress_delay_ms")
+        if (self.request_ingress_delay_ms > 0 and self.simulation_mode == "offline"
+                and not self.offline_use_generated_request_arrivals):
+            raise ValueError(
+                "request_ingress_delay_ms applies to request arrival events; "
+                "offline batch mode does not create them. Enable "
+                "offline_use_generated_request_arrivals or use online mode."
+            )
         self._validate_open_source_release_architecture_guard()
         self._validate_pdaf_trace_replay_contract()
         self.performance_profiling_output_file = validate_output_filename(
@@ -633,12 +652,30 @@ class SimulationConfig(ABC):
             )
 
     def _validate_cuda_graph_config(self) -> None:
-        valid_decode_cuda_graph_modes = {"none", "full_decode_only", "piecewise"}
+        valid_decode_cuda_graph_modes = {
+            "none",
+            "full_decode_only",
+            "piecewise",
+            "full_and_piecewise",
+        }
         if self.decode_cuda_graph_mode not in valid_decode_cuda_graph_modes:
             raise ValueError(
                 "decode_cuda_graph_mode must be one of "
                 f"{sorted(valid_decode_cuda_graph_modes)}, got={self.decode_cuda_graph_mode!r}"
             )
+        if self.decode_cuda_graph_mode == "full_and_piecewise":
+            model_config = self._get_model_config_for_is_moe()
+            profile_id = model_config.get_model_architecture_profile().profile_id
+            if profile_id != "deepseek_v4":
+                raise ValueError(
+                    "decode_cuda_graph_mode='full_and_piecewise' is qualified for the "
+                    f"deepseek_v4 architecture profile only, got profile {profile_id!r}."
+                )
+            if self.cudagraph_capture_sizes is None:
+                raise ValueError(
+                    "decode_cuda_graph_mode='full_and_piecewise' requires explicit "
+                    "cudagraph_capture_sizes matching the vLLM deployment's captured sizes."
+                )
 
         speculative_replica_configs = [
             getattr(self.cluster_config, "replica_config", None),
@@ -658,6 +695,11 @@ class SimulationConfig(ABC):
             for replica_config in speculative_replica_configs
             if replica_config is not None
         )
+        if spec_decode_enabled and self.decode_cuda_graph_mode == "full_and_piecewise":
+            raise ValueError(
+                "decode_cuda_graph_mode='full_and_piecewise' models decode query length 1; "
+                "speculative decoding is not supported under it."
+            )
         if (
             spec_decode_enabled
             and self.decode_cuda_graph_mode != "none"
