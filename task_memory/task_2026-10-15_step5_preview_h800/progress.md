@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-07 | Cleanup of invalid large artifacts requested by YC; phase-1 inventory `0efb35a5` queued. |
 | 2026-11-07 | D31.13 step 9: YC adopted the CPU-only transport comparison; codex-implement `bdb1247b` submitted. |
 | 2026-11-07 | D31.13 ge10 review closed: ge10 decode curve and post-option-4 budget audit completed and verified; no price error established; option-4 report section 6 rewritten (F001); decision on the remaining gap is YC's. |
 | 2026-11-03 | D31.13 ge10 review: two Codex review rounds, agreed post-option-4 budget audit, F003 skill and plan corrections, ge10 decode curve launched. |
@@ -5076,4 +5077,11 @@ YC's instruction (`requirements.md`, last paragraph): have Codex review the ge10
   - Current prices per call: FP8 dispatch 165.334 µs, BF16 dispatch 133.645, combine 127.360, TP 7.6224 (`evidence/d31_13_post_option4_budget/fixed_budget.json`).
   - Native E decode traces exist (`h200_32_devtl01`, windows t016/t040/t088).
 - **in-progress — codex-implement `bdb1247b-848e-49f6-b0a0-c9cc42d63518`** (model `gpt-6.1-sol-sys-paygo`, effort `ultra`, write path the task directory). Assignment `codex_implement_transport_estimator.md`. Expected outputs: `evidence/d31_13_transport_estimator/` and `test_report_2026-11-07_transport_estimator.md`.
+
+## Cleanup of invalid large task artifacts (2026-11-07)
+
+- **request (YC, 2026-11-07, during step 9):** "ps：通过codex implement及时清理当前task产生的大产物文件（if它们已经无效）". The earlier approval still applies: each deletion is listed here, and worktrees and branches are listed before any removal.
+- **observation:** `/data/ycfeng` is 79% full (805 GB used, 219 GB free). The largest `/data/ycfeng/tmp` entries include `d31_11b_rebuild_20261101_01` (19 GB), `d29-position-actual-main-fixture01` (5.3 GB, probably the position-routing task), `d31_causea_impl_20261101_01` (4.5 GB), `d31_13_post_option4_budget` (3.5 GB) and `d31_13_nonmoe` (3.3 GB).
+- **plan:** two phases. Phase 1, codex-implement `0efb35a5-5f6d-4478-ae8d-caade0818bce` (assignment `codex_implement_cleanup_inventory.md`; write path `evidence/cleanup_2026-11-07/` only): inventory and classify, with no deletion. Native, benchmark, profile and downloaded data are never deletable, and neither are inputs of retained reports or of step 9. Phase 2: after lead review, a second assignment deletes only the approved paths, with write permission limited to them. The queue is serial, so phase 1 runs after step 9 (`bdb1247b`).
+- **in-progress — phase 1 queued.**
 
