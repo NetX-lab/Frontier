@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-07 | Cleanup phase 2 completed: 13 pytest temporary directories (5.16 GB) deleted and listed; remaining items pending YC. |
 | 2026-11-07 | Cleanup phase 1 reviewed: 13 pytest temporary directories (5.16 GB) accepted for deletion; the remaining items go to YC. |
 | 2026-11-07 | D31.13 step 9 completed and verified: no transport price error established; at E the transport prices are above native at b16. |
 | 2026-11-07 | Cleanup of invalid large artifacts requested by YC; phase-1 inventory `0efb35a5` queued. |
@@ -5103,5 +5104,26 @@ YC's instruction (`requirements.md`, last paragraph): have Codex review the ge10
   - Worktrees and branches: 178 registered worktrees and 202 local branches are listed in `manifest.md` from line 424; 63 worktrees and 27 branches are associated with this task through its records. None is a delete entry; removal is YC's decision.
   - Verifier: 18 PASS and 1 FAIL. The FAIL is a size change of `progress.md` (955,935 → 958,848 bytes). Those are the sizes at the lead's commits `ad8f2be1` and `3d299f98` (step-9 acceptance), so the change is the lead's own concurrent edit.
   - Lead review: all 13 delete paths exist, are owned by uid 10250, and contain only pytest test-case directories. A scan of 12,257 text files under `task_memory/`, `tests/` and `docs/` finds no reader of any file inside them. The only paths that reach inside one of them are traceback lines in the committed failure log `evidence/d31_idle_source_device_activity_20261101_01/review01_p2/pytest_affected04.log`, which records the failed run and stays. The qualification report cites only the sibling logs `pytest01.log` and `pytest03.log`, which stay. Accepted: the 13 paths go to phase 2.
-- **in-progress — phase 2:** codex-implement deletion of the 13 accepted paths (assignment `codex_implement_cleanup_delete.md`), with write permission limited to those paths. The lead removes the then-empty directory entries, which the sandbox cannot remove.
+- **completed — phase 2 (deleted on 2026-11-07 under YC's cleanup approval).**
+  - First request `7598ca61` (assignment `codex_implement_cleanup_delete.md`) deleted nothing. Its check "every direct child is a directory" rejected pytest's own `test_*current` symbolic links (601 in total, each pointing to a numbered test directory in the same root), so it skipped all 13 paths, as the rule required.
+  - Second request `12b66362` (assignment `codex_implement_cleanup_delete_02.md`) also accepted those links and deleted without following any link. All 13 roots passed the fresh checks (uid 10250; size equal to phase 1). It removed 25,432 files, 6,437 directories and 601 links, 5,161,285,895 apparent bytes in total, and left the 13 roots empty. Parent listings and sibling metadata did not change. Receipt: `/data/ycfeng/tmp/codex-implement/12b66362-95f3-4ea6-9d63-24f2957a91ce/cleanup_phase2_receipt.json`; executor report `codex-implement-12b66362-95f3-4ea6-9d63-24f2957a91ce/implementation.md`.
+  - The lead checked that each root was empty and that the parents matched the listing taken before the requests (`/data/ycfeng/tmp/cleanup_phase2_lead/before.json`). The lead then removed the 13 empty root entries with `os.rmdir`. Each parent now lists the same entries minus the removed root (`after.json` in the same directory). `/data/ycfeng` went from 79% to 76% full (774 GB used); the deletion accounts for about 5.2 GB of that, and other activity on the volume for the rest.
+  - Deleted paths (apparent bytes at phase 1):
+
+| Path | Apparent bytes |
+| --- | ---: |
+| `/data/ycfeng/tmp/d31_13_review2/pytest` | 155,688,427 |
+| `/data/ycfeng/tmp/d31_causea_clean_20261101_01/pytest01` | 772,522,795 |
+| `/data/ycfeng/tmp/d31_causea_clean_20261101_02/pytest01` | 802,890,987 |
+| `/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_affected02` | 419,673,928 |
+| `/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_affected03` | 419,673,928 |
+| `/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_training04` | 217,379,131 |
+| `/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_training05` | 238,323,222 |
+| `/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_final07` | 582,679,097 |
+| `/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_p2_02` | 109,091,428 |
+| `/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_p2_03` | 109,095,748 |
+| `/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_affected04` | 691,877,920 |
+| `/data/ycfeng/tmp/d31_causea_qualification_20261101_01/pytest01` | 320,424,506 |
+| `/data/ycfeng/tmp/d31_causea_qualification_20261101_01/pytest03` | 321,964,856 |
+- **pending — YC's decision on the remaining items:** `/data/ycfeng/tmp/step5_fid_clean_0c92903` (1.41 GB, cited by no record); the `cache/` directories of 29 older worktrees (3.02 GB); the 5 pytest directories owned by uid 65534, which only a host-side administrator can measure or delete; and whether to remove any of the 63 associated worktrees and 27 branches.
 
