@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-07 | D31.13 post-option-4 audit: YC adopts the recommended CPU-only transport analysis (dispatch, combine and TP with one common estimator), executed through `codex-implement`. |
 | 2026-11-03 | D31.13 option 4 results: YC asks for a Codex review of the ge10 results, analysis and recommended decision; adopt it if it passes, otherwise discuss with the reviewer until agreement, then execute through codex-implement. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A 3: YC withdraws option 2, adopts the option-4 scheme (last-entry statistic, TP curves keyed by graph mode, `cuda_graph` on `predict_allreduce`), approves cleanup of stale task artifacts, asks for a principle review of current decisions and modeling and a skill update, and asks whether the DP finish check is necessary. |
 | 2026-11-03 | D31.13 follow-up 3 Q&A 2: YC sets the modeling principle (same payload means the same collective cost on every rank; gaps found only by measurement and RCA are not modeled) and asks to reconfirm option 2, the purpose of each DP item and the meaning of option 4. |
@@ -1605,3 +1606,8 @@ Follow-up, 2026-11-03: I reported the ge10 results (TPOT about 3 ms lower per st
 - Codex reviews the results, the analysis and the recommendation (request `codex_review_request_ge10_recommendation.md`).
 - If the recommendation passes, it is adopted. If not, the lead and the reviewer discuss until they agree; the agreed step is then executed through `codex-implement`.
 - The authority limits above still apply: new modeling, measurement re-collection and GPU runs need YC's approval.
+
+Follow-up, 2026-11-07: I reported the agreed post-option-4 budget audit (no confirmed price error; unresolved 3.64 / 4.12 ms per step, of which dispatch and combine transport are the largest part) and four options, recommending a CPU-only comparison of native and benchmark transport under one common estimator. [Original Request] YC (via `/codex-implement`): "采纳你的推荐决定，继续"
+
+- Option 2 is adopted: compare native and benchmark transport for dispatch, combine and the matched TP all-reduce with one common estimator, using existing data only, and classify each difference.
+- Executed through `codex-implement`. No GPU run, no new measurement, no modeling and no price or profile change. A price correction that the analysis supports is a proposal for YC's approval.

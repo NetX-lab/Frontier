@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-07 | D31.13 step 9: CPU-only transport comparison under one common estimator (YC adopted option 2 of the audit). |
 | 2026-11-03 | D31.13 review 5e55d340: corrected the step-8 source-diff statement. |
 | 2026-11-03 | D31.13 option 4: ge09 stopped on a one-token eager TP coverage gap; per-group-payload summary rows (existing measurements) and ge10 reruns added. |
 | 2026-11-03 | D31.13 Q&A 3: option 4 (last-entry collective prices, TP curves keyed by graph mode), principle review, skill update, and G/E reruns on a new frozen commit. |
@@ -1414,11 +1415,14 @@ Steps and dependencies:
 7. Records and cleanup.
 8. ge09 stopped on the missing one-token eager TP all-reduce point (an idle PREFILL engine's eager dummy step). Fix with existing measurements: one summary row per group payload, uneven TP rows as samples, uneven EP rows still holdouts. Commit, new frozen detached worktree, ge10 G/E reruns under `/data/ycfeng/tmp/d31_ge10` with the same profiles; ge09 is kept as the failure record and not restarted.
 
-`1 -> 4 -> 5 -> 6 -> 7`; `2` and `3` run in parallel with `1`.
+9. Transport estimator comparison (CPU only, after the post-option-4 audit `test_report_2026-11-03_post_option4_budget.md`): measure native and benchmark transport for FP8/BF16 dispatch, combine and the matched TP all-reduce with one common estimator (G at DP4 b16; E at DP2 where native traces support it), split each current difference into estimator, replay-context and same-estimator parts, and classify each part. Assignment `codex_implement_transport_estimator.md`.
+
+`1 -> 4 -> 5 -> 6 -> 7`; `2` and `3` run in parallel with `1`. Step 9 follows step 8 and the audit.
 
 Acceptance:
 
 - Unit failures equal the HEAD failures; fidelity 77/77 identical.
 - The runtime source between ge08's `604385e0` and the new commit differs only by option 4 (checked: `git diff --stat 604385e0 e7544abe -- frontier` touches the CC backends, the base CC backend and the predictor files for option 4, and `frontier/profiling/collectives/` for the P1 tooling and the payload rows; corrected after review 5e55d340), so the G/E change is the option-4 effect.
+- Step 9: each transport difference is split into parts that close within 0.01 ms per step and each part has one category with evidence; any price-correction candidate comes with its source data and stays a proposal; no source, profile or price change.
 - The G/E reruns report all 14 metrics against native, with no `MeasuredCCOutOfRangeError`. Expected direction: TPOT decreases. The Q&A 2 estimate (G −1.2 to −1.8 ms per step, E to about −6.7% to −7.7%) did not include the DP4 rows, which fall 2.5–10% at decode graph sizes (`evidence/d31_13_option4/compare_h200_dp4.json`), so the decrease can be larger; the reruns measure it.
 

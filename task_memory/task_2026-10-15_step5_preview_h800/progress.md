@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-07 | D31.13 step 9: YC adopted the CPU-only transport comparison; codex-implement `bdb1247b` submitted. |
 | 2026-11-07 | D31.13 ge10 review closed: ge10 decode curve and post-option-4 budget audit completed and verified; no price error established; option-4 report section 6 rewritten (F001); decision on the remaining gap is YC's. |
 | 2026-11-03 | D31.13 ge10 review: two Codex review rounds, agreed post-option-4 budget audit, F003 skill and plan corrections, ge10 decode curve launched. |
 | 2026-11-03 | D31.13 option 4: ge10 G/E completed; TPOT falls about 3 ms per step in both cases; E 12/14 (ge08 14/14), G 2/14 (ge08 2/14) at 0.1, all 14/14 at 0.3; decision on the remaining gap is YC's. |
@@ -5066,3 +5067,13 @@ YC's instruction (`requirements.md`, last paragraph): have Codex review the ge10
 - completed — **F001 rewrite.** `test_report_2026-11-03_option4_collective_prices.md` section 6 "Reading" now gives the audited budget and categories, keeps the failed 0.1 gates visible (E 12/14, G 2/14), and separates the fixed-step price decrease (3.311616 ms) from the full-workload TPOT decrease (2.986 ms); the limits bullet was updated.
 - completed — **Skill commit.** F003 skill correction committed on main as `7fdafcfb` ("docs(calibration): pool collective samples by equal per-rank payload").
 - pending — **YC decision on the remaining G gap and E p50 failures.** The agreed review recommendation is adopted: no price change is justified by current evidence. Options for YC: accept the (a)/(b) residuals as the recorded reading (not 14/14); approve CPU-only analysis of existing artifacts for the unresolved items; or approve re-collection, profile changes or new modeling for specific unresolved items. The G TTFT gap (PREFILL backlog, D4) is separate.
+
+## D31.13 step 9: native versus benchmark transport under one common estimator (2026-11-07)
+
+- **decision (YC, 2026-11-07):** "采纳你的推荐决定，继续" adopts option 2 of the audit reply: a CPU-only comparison of native and benchmark transport for FP8/BF16 dispatch, combine and the matched TP all-reduce under one common estimator, with each difference classified. No GPU run, new measurement, modeling, or price or profile change. Recorded in `requirements.md` and plan step 9.
+- **evidence checked before assigning:**
+  - The original benchmark rows for graph_decode_b16 ran 8 concurrent DP rails with 16 tokens per DP rank, which matches the native rail concurrency and padded width. Their `kernels.jsonl` records kernel names only, no durations, so a kernel-level comparison needs the P1 profiled replays.
+  - Current prices per call: FP8 dispatch 165.334 µs, BF16 dispatch 133.645, combine 127.360, TP 7.6224 (`evidence/d31_13_post_option4_budget/fixed_budget.json`).
+  - Native E decode traces exist (`h200_32_devtl01`, windows t016/t040/t088).
+- **in-progress — codex-implement `bdb1247b-848e-49f6-b0a0-c9cc42d63518`** (model `gpt-6.1-sol-sys-paygo`, effort `ultra`, write path the task directory). Assignment `codex_implement_transport_estimator.md`. Expected outputs: `evidence/d31_13_transport_estimator/` and `test_report_2026-11-07_transport_estimator.md`.
+
