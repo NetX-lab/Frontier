@@ -3,7 +3,7 @@
 # Profiling Example - Attention Chunked Prefill
 # =============================================================================
 # Profiles attention prefill under a chunked prefill runtime state and writes:
-#   data/profiling/compute/<device>/<model>/attention.csv
+#   data/profiling/vllm/<version>/compute/<device>/<model>/attention.csv
 #
 # Use --dry-run to validate the command without requiring a GPU profiling stack.
 # =============================================================================
@@ -27,7 +27,7 @@ MIN_BATCH_SIZE="${MIN_BATCH_SIZE:-1}"
 MAX_BATCH_SIZE="${MAX_BATCH_SIZE:-2}"
 FIXED_CHUNKED_PREFILL_SIZE="${FIXED_CHUNKED_PREFILL_SIZE:-64}"
 ENABLE_CHUNKED_PREFILL_GRID_SEARCH="${ENABLE_CHUNKED_PREFILL_GRID_SEARCH:-true}"
-DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling/vllm/v0.10.2}"
 DRY_RUN="${DRY_RUN:-false}"
 
 require_cli_value() {
@@ -149,7 +149,7 @@ cat <<EOF
 ============================================
   Profiling Example - Attention Chunked Prefill
 ============================================
-Output taxonomy: data/profiling/compute/<device>/<model>/attention[<measurement suffix>].csv
+Output taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/attention[<measurement suffix>].csv
 Resolved output: $OUTPUT_CSV
 Model: $MODEL
 Device: $DEVICE

@@ -19,7 +19,7 @@ python -m frontier.profiling.gdn.main \
   --model Qwen3.8-2.4T-A95B-Quark-MXFP4 \
   --model-path /path/to/hf_model_dir \
   --device mi355x \
-  --output-dir data/profiling \
+  --output-dir data/profiling/vllm/v0.10.2 \
   --tensor-parallel-size 1
 ```
 

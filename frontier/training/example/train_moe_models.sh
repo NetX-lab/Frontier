@@ -11,7 +11,7 @@ PYTHON_BIN="${PYTHON_BIN:-python}"
 
 
 # Default values
-DATASET_PATH="data/profiling/compute/a800/mixtral_8x7b_moe/moe.csv"
+DATASET_PATH="data/profiling/vllm/v0.10.2/compute/a800/mixtral_8x7b_moe/moe.csv"
 OUTPUT_DIR="cache"
 MODEL_NAME="mixtral_8x7b_moe"
 DEVICE="a800"
@@ -83,15 +83,15 @@ while [[ $# -gt 0 ]]; do
             echo ""
             echo "Examples:"
             echo "  # Train with model configuration"
-            echo "  $0 --dataset_path data/profiling/compute/a100/mixtral_8x7b_moe/moe.csv \\"
+            echo "  $0 --dataset_path data/profiling/vllm/v0.10.2/compute/a100/mixtral_8x7b_moe/moe.csv \\"
             echo "     --model_name mixtral_8x7b_moe --device a100"
             echo ""
             echo "  # Train with custom parallelism"
-            echo "  $0 --dataset_path data/profiling/compute/a100/mixtral_8x7b_moe/moe.csv \\"
+            echo "  $0 --dataset_path data/profiling/vllm/v0.10.2/compute/a100/mixtral_8x7b_moe/moe.csv \\"
             echo "     --model_name mixtral_8x7b_moe --moe_tensor_parallel_size 2 --expert_parallel_size 2"
             echo ""
             echo "  # Train Qwen3 RTX PRO 6000 prefill-hot uniform-topk rows"
-            echo "  $0 --dataset_path data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv \\"
+            echo "  $0 --dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv \\"
             echo "     --model_name Qwen3-30B-A3B-tiny --device rtx_pro_6000 \\"
             echo "     --routing_runtime_path uniform_topk --gating_runtime_context prefill_hot"
             exit 0

@@ -103,7 +103,7 @@ def build_profiling_output_path(
     """Build the canonical profiling CSV path.
 
     Schema:
-        data/profiling/<type>/<hardware>/<model_name>/<op_name>.csv
+        data/profiling/vllm/<version>/<type>/<hardware>/<model_name>/<op_name>.csv
     """
     for field_name, field_value in (
         ("profiling_type", profiling_type),

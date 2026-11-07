@@ -76,7 +76,7 @@ CLI reads the operator tables and `gdn.csv`; the other files are read only by
 E2E simulation (see [Inputs read only by E2E simulation](#inputs-read-only-by-e2e-simulation)).
 
 ```text
-data/profiling/compute/<device>/<model>/
+data/profiling/vllm/<version>/compute/<device>/<model>/
 ├── linear_op.csv                  # CUDA_EVENT operator tables
 ├── attention.csv
 ├── moe.csv
@@ -85,14 +85,14 @@ data/profiling/compute/<device>/<model>/
 ├── attention_kernel_only.csv
 ├── moe_kernel_only.csv
 └── kernel_gap.csv                 # measured gap between kernels; not trained
-data/profiling/cpu_overhead/<network_device>/<model>/
+data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/
 ├── cpu_overheads.csv              # CPU overheads of eager steps
 └── cpu_overheads_kernel_only.csv  # CPU overheads of kernel-only steps
 ```
 
 ROCm operator tables use the `_device_event` suffix instead, for example
-`linear_op_device_event.csv`. The checked-in `data/profiling/compute/h200/`
-and `data/profiling/cpu_overhead/h200_dgx/` directories follow this layout for
+`linear_op_device_event.csv`. The checked-in `data/profiling/vllm/v0.10.2/compute/h200/`
+and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/` directories follow this layout for
 `Qwen3-235B-A22B`, `Qwen3-30B-A3B-tiny`, and `llama2_7b_dense_example` (the
 dense model has no `moe*.csv`).
 
@@ -161,7 +161,7 @@ paths, whose defaults follow the layout above: `{DEVICE}` is
 
 ```bash
 python -m frontier.training linear_op \
-  --dataset_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
+  --dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
   --output_dir cache \
   --measurement_type CUDA_EVENT \
   --model_name qwen2_dense_test \
@@ -189,7 +189,7 @@ Layer-only attention training:
 
 ```bash
 python -m frontier.training attention \
-  --layer_dataset_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
+  --layer_dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
   --output_dir cache \
   --measurement_type CUDA_EVENT \
   --model_name qwen2_dense_test \
@@ -201,8 +201,8 @@ Full attention training with compute-dependent models:
 
 ```bash
 python -m frontier.training attention \
-  --layer_dataset_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
-  --compute_dataset_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
+  --layer_dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
+  --compute_dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
   --output_dir cache \
   --measurement_type CUDA_EVENT \
   --model_name qwen2_dense_test \
@@ -216,7 +216,7 @@ When `--compute_dataset_path` is omitted, the CLI trains layer models only and s
 
 ```bash
 python -m frontier.training moe \
-  --dataset_path data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv \
+  --dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv \
   --output_dir cache \
   --measurement_type CUDA_EVENT \
   --model_name Qwen3-30B-A3B-tiny \
@@ -274,7 +274,7 @@ prefill/decode backends, layout flags, dtypes, and GDN dimensions. `CUDA_EVENT`
 and `DEVICE_EVENT` rows are separate measurement families and are never mixed.
 
 The standard ROCm producer writes this input at
-`data/profiling/compute/<device>/<model>/gdn.csv`. The trainer records the
+`data/profiling/vllm/<version>/compute/<device>/<model>/gdn.csv`. The trainer records the
 CSV's SHA-256 `dataset_fingerprint` in the manifest identity. When the
 simulator's model manager loads an existing artifact, it recomputes the
 fingerprint for the configured `gdn_input_file` and rejects an artifact made
@@ -390,8 +390,8 @@ python -m frontier.main \
   --interval_generator_config_type poisson \
   --poisson_request_interval_generator_config_qps 1.0 \
   --no-random_forrest_execution_time_predictor_config_enable_dummy_mode \
-  --random_forrest_execution_time_predictor_config_linear_op_input_file data/profiling/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
-  --random_forrest_execution_time_predictor_config_atten_input_file data/profiling/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
+  --random_forrest_execution_time_predictor_config_linear_op_input_file data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
+  --random_forrest_execution_time_predictor_config_atten_input_file data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
   --random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling \
   --metrics_config_output_dir outputs/examples/profiling-simulator \
   --metrics_config_run_id training_on_demand_smoke \
@@ -419,7 +419,7 @@ Do not copy cached model files between incompatible CSVs or predictor settings. 
 
 | Symptom                                      | Cause                                                                                               | Fix                                                                                                 |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Standalone training reports missing dataset. | The CSV path is wrong or the profile was not generated.                                             | Check `data/profiling/compute/<device>/<model>/`.                                                   |
+| Standalone training reports missing dataset. | The CSV path is wrong or the profile was not generated.                                             | Check `data/profiling/vllm/<version>/compute/<device>/<model>/`.                                                   |
 | Training fails with missing columns.         | The CSV schema does not match the selected predictor path.                                          | Regenerate the profile with the matching example script and measurement family.                     |
 | MoE training has no matching rows.           | `routing_runtime_path`, `gating_runtime_context`, TP, or EP settings do not match the CSV metadata. | Align CLI settings with the CSV.                                                                    |
 | E2E training reports a profile or typed operator mismatch. | The CSV profile, operator owner, TP/EP domain, or selected width does not match the runtime model contract. | Regenerate the CSV for the active model profile and parallel settings; keep the failure visible. |

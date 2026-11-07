@@ -47,12 +47,13 @@ Dry-run commands do not launch GPU kernels. They check command construction, pat
 ## Output Taxonomy
 
 All release-facing profiling examples write compute profiles under
-`data/profiling/compute/<device>/<model>/`. The simulator's default predictor
-inputs use the full layout below; `<device>` and `<network_device>` are the
-simulator's `--replica_config_device` and `--replica_config_network_device`:
+`data/profiling/vllm/<version>/compute/<device>/<model>/`. The simulator's default predictor
+inputs use the full layout below; `<version>` is the simulator's `--vllm_version`
+(default `v0.10.2`), and `<device>` and `<network_device>` are its
+`--replica_config_device` and `--replica_config_network_device`:
 
 ```text
-data/profiling/
+data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv, attention.csv, moe.csv    # CUDA_EVENT
 │   ├── linear_op_kernel_only.csv, attention_kernel_only.csv, moe_kernel_only.csv
@@ -71,7 +72,7 @@ Keep this layout when adding new datasets. The E2E simulator and training code u
 
 Checked-in H200 tables follow this layout for `llama2_7b_dense_example`,
 `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under
-`data/profiling/compute/h200/` and `data/profiling/cpu_overhead/h200_dgx/`.
+`data/profiling/vllm/v0.10.2/compute/h200/` and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`.
 They come from the profiling runs of the vLLM accuracy gate in
 `tests/comparison/e2e_gate/`.
 
@@ -330,14 +331,14 @@ torchrun --standalone --nproc-per-node=8 \
   --device mi355x \
   --profile-method device_event \
   --tensor-parallel-size 8 \
-  --output-dir data/profiling
+  --output-dir data/profiling/vllm/v0.10.2
 ```
 
 The run writes the following file. The repository does not ship MI355X
 profiles:
 
 ```text
-data/profiling/compute/mi355x/Qwen3.8-2.4T-A95B-Quark-MXFP4/gdn.csv
+data/profiling/vllm/v0.10.2/compute/mi355x/Qwen3.8-2.4T-A95B-Quark-MXFP4/gdn.csv
 ```
 
 Rows contain separate `gdn_input_projections`, `gdn_core_prefill` or
@@ -386,7 +387,7 @@ python -m frontier.profiling.kernel_gap.main \
   --num_tokens 16 2048 \
   --vllm_engine_args engine_args.json \
   --vllm_attention_backend FLASHINFER \
-  --output_dir data/profiling
+  --output_dir data/profiling/vllm/v0.10.2
 ```
 
 `engine_args.json` holds the deployment's `vllm.LLM` keyword arguments other
@@ -427,7 +428,7 @@ Validate an existing profiling directory:
 
 ```bash
 bash examples/profiling/smoke_metadata.sh \
-  --data_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test
+  --data_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test
 ```
 
 This runs the profiling precision checker against the selected directory.
@@ -444,12 +445,12 @@ bash examples/profiling/smoke_simulator_moe_csv.sh
 Default inputs:
 
 ```text
-data/profiling/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv
-data/profiling/compute/rtx_pro_6000/qwen2_dense_test/attention.csv
+data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv
+data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/attention.csv
 
-data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/linear_op.csv
-data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/attention.csv
-data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv
+data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/linear_op.csv
+data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/attention.csv
+data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv
 ```
 
 The MoE smoke uses `--replica_config_moe_routing_distribution_type random` because the checked-in tiny MoE dataset contains `routing_runtime_path=uniform_topk` rows. Keep the canonical routing-distribution selector aligned with the CSV contract. A mismatch should fail fast; do not work around it with a fallback dataset.
@@ -464,17 +465,17 @@ Override paths when testing new CSVs:
 
 ```bash
 bash examples/profiling/smoke_simulator_dense_csv.sh \
-  --linear-op-csv data/profiling/compute/<device>/<model>/linear_op.csv \
-  --attention-csv data/profiling/compute/<device>/<model>/attention.csv \
+  --linear-op-csv data/profiling/vllm/<version>/compute/<device>/<model>/linear_op.csv \
+  --attention-csv data/profiling/vllm/<version>/compute/<device>/<model>/attention.csv \
   --metrics-output-dir outputs/examples/profiling-simulator \
   --run-id my_dense_csv_smoke
 ```
 
 ```bash
 bash examples/profiling/smoke_simulator_moe_csv.sh \
-  --linear-op-csv data/profiling/compute/<device>/<model>/linear_op.csv \
-  --attention-csv data/profiling/compute/<device>/<model>/attention.csv \
-  --moe-csv data/profiling/compute/<device>/<model>/moe.csv \
+  --linear-op-csv data/profiling/vllm/<version>/compute/<device>/<model>/linear_op.csv \
+  --attention-csv data/profiling/vllm/<version>/compute/<device>/<model>/attention.csv \
+  --moe-csv data/profiling/vllm/<version>/compute/<device>/<model>/moe.csv \
   --metrics-output-dir outputs/examples/profiling-simulator \
   --run-id my_moe_csv_smoke
 ```
@@ -486,7 +487,7 @@ bash examples/profiling/smoke_simulator_moe_csv.sh \
 | `PYTHON_BIN` / `--python-bin` | Python executable for smoke scripts. |
 | `MODEL` / `--model` | Model name used in output taxonomy. |
 | `DEVICE` / `--device` | Device name used in output taxonomy. |
-| `DATA_DIR_BASE` / `--output-root` | Profiling output root. Defaults to `data/profiling`. |
+| `DATA_DIR_BASE` / `--output-root` | Profiling output root. Defaults to `data/profiling/vllm/v0.10.2`. |
 | `PROFILE_METHOD` / `--profile-method` | Measurement method (see "Measurement methods"). Public CUDA wrappers default to `cuda_event`; use `record_function` for kernel-only tables; ROCm uses `device_event`. |
 | `TP_SIZES` / `--tp-sizes` | Tensor parallel sizes to profile. |
 | `PP_SIZES` / `--pp-sizes` | Pipeline parallel sizes for attention profiling. |

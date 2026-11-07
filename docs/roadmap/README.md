@@ -25,8 +25,8 @@ the release stabilizes and community feedback arrives.
   Frontier's request-level metrics against vLLM measurements on the H200
   scenario matrix.
 - **H200 profiling data (PR 46).** Operator, kernel-only, kernel-gap, and
-  CPU-overhead tables under `data/profiling/compute/h200/` and
-  `data/profiling/cpu_overhead/h200_dgx/`.
+  CPU-overhead tables under `data/profiling/vllm/v0.10.2/compute/h200/` and
+  `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`.
 
 ## Near-term
 

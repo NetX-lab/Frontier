@@ -424,7 +424,7 @@ def run_label(args: argparse.Namespace) -> int:
     return 0 if not failures or args.continue_on_failure else 1
 
 
-def _load_side(output_root: Path, label: str) -> tuple[dict, dict[str, dict]]:
+def load_side(output_root: Path, label: str) -> tuple[dict, dict[str, dict]]:
     label_root = output_root / label
     manifest = json.loads((label_root / "manifest.json").read_text(encoding="utf-8"))
     results: dict[str, dict] = {}
@@ -499,10 +499,32 @@ def missing_evidence_for(record: dict, label_root: Path) -> str | None:
     return None
 
 
+def populated_by_one_clean_full_run(manifest: dict, full_case_set: set[str]) -> bool:
+    """Return whether one clean run of the whole table populated the cache.
+
+    A cache listing is only a fair comparison when each side's cache was
+    populated by one clean run of the whole table.  A label assembled from a
+    filtered continuation without --clean-cache carries models trained by an
+    earlier case selection, which is not what the other side has.  The filter
+    alone does not settle it: --start and --limit also narrow the executed
+    selection and leave no filter in the manifest, so the executed case ids
+    are checked by name.  A manifest without that list cannot show a full run
+    and is not compared.
+    """
+
+    executed = manifest.get("cases_executed_in_last_run")
+    return bool(
+        manifest.get("cache_clean_before_run")
+        and not manifest.get("case_filter")
+        and executed is not None
+        and set(executed) == full_case_set
+    )
+
+
 def compare_labels(args: argparse.Namespace) -> int:
     output_root = Path(args.output_root).resolve()
-    baseline_manifest, baseline_results = _load_side(output_root, args.baseline_label)
-    candidate_manifest, candidate_results = _load_side(output_root, args.candidate_label)
+    baseline_manifest, baseline_results = load_side(output_root, args.baseline_label)
+    candidate_manifest, candidate_results = load_side(output_root, args.candidate_label)
 
     baseline_root = output_root / args.baseline_label
     candidate_root = output_root / args.candidate_label
@@ -593,25 +615,8 @@ def compare_labels(args: argparse.Namespace) -> int:
     # matrix. A filtered or partial run would otherwise report every model the
     # other side trained as a difference.
     full_case_set = {case.case_id for case in build_cases()}
-    # A cache listing is only a fair comparison when each side's cache was
-    # populated by one clean run of the whole table.  A label assembled from a
-    # filtered continuation without --clean-cache carries models trained by an
-    # earlier case selection, which is not what the other side has.  The
-    # filter alone does not settle it: --start and --limit also narrow the
-    # executed selection and leave no filter in the manifest, so the executed
-    # case ids are checked by name.  A manifest without that list cannot show
-    # a full run and is not compared.
-    def populated_by_one_clean_full_run(manifest: dict) -> bool:
-        executed = manifest.get("cases_executed_in_last_run")
-        return bool(
-            manifest.get("cache_clean_before_run")
-            and not manifest.get("case_filter")
-            and executed is not None
-            and set(executed) == full_case_set
-        )
-
     cache_populated_cleanly = all(
-        populated_by_one_clean_full_run(manifest)
+        populated_by_one_clean_full_run(manifest, full_case_set)
         for manifest in (baseline_manifest, candidate_manifest)
     )
     cache_comparable = (

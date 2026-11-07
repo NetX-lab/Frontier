@@ -3,7 +3,7 @@
 # Profiling Example - Metadata Smoke
 # =============================================================================
 # Validates that an existing profiling directory follows:
-#   data/profiling/compute/<device>/<model>/...
+#   data/profiling/vllm/<version>/compute/<device>/<model>/...
 # =============================================================================
 
 set -euo pipefail
@@ -13,7 +13,7 @@ export PYTHONPATH="$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 DEVICE="${DEVICE:-rtx_pro_6000}"
 MODEL="${MODEL:-qwen2_dense_test}"
-DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling/vllm/v0.10.2}"
 PROFILE_DIR="${PROFILE_DIR:-}"
 
 require_cli_value() {
@@ -77,7 +77,7 @@ fi
 
 if [ ! -d "$PROFILE_DIR" ]; then
   echo "ERROR: profiling directory does not exist: $PROFILE_DIR" >&2
-  echo "Expected taxonomy: data/profiling/compute/<device>/<model>/..." >&2
+  echo "Expected taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/..." >&2
   exit 2
 fi
 
@@ -85,7 +85,7 @@ cat <<EOF
 ============================================
   Profiling Metadata Smoke
 ============================================
-Taxonomy: data/profiling/compute/<device>/<model>/...
+Taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/...
 Profile dir: $PROFILE_DIR
 ============================================
 EOF

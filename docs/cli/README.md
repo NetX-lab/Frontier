@@ -62,11 +62,12 @@ Use `--cc_backend_config_type analytical` to match the release examples. Use `--
 
 The standard profiling taxonomy is shared by CLI loading, on-demand training,
 and simulator E2E checks. These are the default predictor input paths;
-`<device>` comes from `--replica_config_device`, `<network_device>` from
+`<version>` comes from `--vllm_version` (default `v0.10.2`), `<device>` from
+`--replica_config_device`, `<network_device>` from
 `--replica_config_network_device`, and `<model>` from the model name:
 
 ```text
-data/profiling/
+data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv               # CUDA-event tables
 │   ├── attention.csv
@@ -85,8 +86,8 @@ data/profiling/
 └── other_overhead/<device>/<model>/
 ```
 
-The checked-in H200 tables under `data/profiling/compute/h200/` and
-`data/profiling/cpu_overhead/h200_dgx/` follow this layout for
+The checked-in H200 tables under `data/profiling/vllm/v0.10.2/compute/h200/` and
+`data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/` follow this layout for
 `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B`.
 
 CUDA producers use `CUDA_EVENT` (`<op>.csv`) or `KERNEL_ONLY`
@@ -102,11 +103,11 @@ torchrun --standalone --nproc-per-node=8 \
   --device mi355x \
   --profile-method device_event \
   --tensor-parallel-size 8 \
-  --output-dir data/profiling
+  --output-dir data/profiling/vllm/v0.10.2
 ```
 
 This writes
-`data/profiling/compute/mi355x/Qwen3.8-2.4T-A95B-Quark-MXFP4/gdn.csv`.
+`data/profiling/vllm/v0.10.2/compute/mi355x/Qwen3.8-2.4T-A95B-Quark-MXFP4/gdn.csv`.
 The repository does not ship MI355X profiles; this file is the output of
 your own run.
 The standard trainer and simulator discover this canonical file through
@@ -246,7 +247,7 @@ python -m frontier.main \
   --no-metrics_config_write_json_trace
 ```
 
-Dummy predictor mode is useful for smoke tests. For latency studies, disable dummy mode and point the predictor at profiling CSVs under `data/profiling/compute/<device>/<model>/`.
+Dummy predictor mode is useful for smoke tests. For latency studies, disable dummy mode and point the predictor at profiling CSVs under `data/profiling/vllm/<version>/compute/<device>/<model>/`.
 
 ## Core CLI Groups
 

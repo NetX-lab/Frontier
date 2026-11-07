@@ -41,6 +41,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple, cast
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import multiprocessing as mp
 
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
 from frontier.config.precision_type import PrecisionType
 from frontier.profiling.utils.replicated_ops import (
     deduplicate_tp1_rows,
@@ -195,8 +196,8 @@ def parse_args():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="data/profiling",
-        help="Root output directory for profiling results (default: data/profiling)",
+        default=profiling_data_dir(DEFAULT_VLLM_VERSION),
+        help=f"Root output directory for profiling results (default: {profiling_data_dir(DEFAULT_VLLM_VERSION)})",
     )
     parser.add_argument(
         "--device",

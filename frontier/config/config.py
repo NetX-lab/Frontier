@@ -47,6 +47,7 @@ from frontier.spec_decode.proposer_profile import (
     load_decode_draft_proposer_latency_profile,
 )
 from frontier.config.utils import dataclass_to_dict
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, VLLM_VERSIONS
 from frontier.logger import init_logger
 from frontier.types import (
     ClusterType,
@@ -157,6 +158,14 @@ class SimulationConfig(ABC):
         metadata={
             "help": "System architecture type. 'co-location' for baseline, 'pd-disaggregation' for prefill/decode disaggregation, 'pd-af-disaggregation' for prefill/decode/attention-FFN disaggregation.",
             "choices": ["pd-af-disaggregation", "pd-disaggregation", "co-location"],
+        },
+    )
+    vllm_version: str = field(
+        default=DEFAULT_VLLM_VERSION,
+        metadata={
+            "help": "Simulated vLLM version. Profiling inputs are read from "
+            "data/profiling/vllm/<version>/.",
+            "choices": list(VLLM_VERSIONS),
         },
     )
     use_cuda_graph: bool = field(
@@ -387,6 +396,12 @@ class SimulationConfig(ABC):
         self._validate_thinking_mode_config()
         self._validate_sequential_checkpoint_observer_config()
         global_vars.set_global_vars(self.simulation_mode, self.sys_arch)
+        if self.vllm_version not in VLLM_VERSIONS:
+            raise ValueError(
+                f"vllm_version={self.vllm_version!r} is not a known version; "
+                f"known versions: {', '.join(VLLM_VERSIONS)}."
+            )
+        global_vars.set_vllm_version(self.vllm_version)
         self._validate_kv_connector()
         global_vars.set_kv_connector(self.kv_cache_transfer_config.kv_connector)
         global_vars.set_kv_send_slowdown_per_layer_ms(

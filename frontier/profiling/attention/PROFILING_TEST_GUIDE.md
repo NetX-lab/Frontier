@@ -79,7 +79,7 @@ python -m frontier.profiling.attention.main \
     --profile_method cuda_event
 ```
 
-Without `--device`, the output goes to `data/profiling/compute/unknown/...`.
+Without `--device`, the output goes to `data/profiling/vllm/v0.10.2/compute/unknown/...`.
 
 ## Core Parameters
 
@@ -108,7 +108,7 @@ Without `--device`, the output goes to `data/profiling/compute/unknown/...`.
 | `--min_batch_size` | 1 | Smallest decode batch size |
 | `--max_batch_size` | 128 | Largest decode batch size |
 | `--batch_size_list` | None | Explicit batch sizes (overrides min/max) |
-| `--output_dir` | data/profiling | Root output directory; the CLI writes `compute/<device>/<model_name>/` under this root |
+| `--output_dir` | data/profiling/vllm/v0.10.2 | Root output directory; the CLI writes `compute/<device>/<model_name>/` under this root |
 | `--block_size` | 16 | KV-cache block size |
 | `--attention_backend` | FLASHINFER | Attention backend (`FLASHINFER`, `VLLM_ROCM`, `NO_OP`, `FLASHINFER_MLA`) |
 | `--profile_method` | record_function | `record_function` (kernel-only), `cuda_event`, or `device_event` |
@@ -247,7 +247,7 @@ profiling runs write; they are not checked in.
 
 ```bash
 # List the output directory
-ls -lh data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/
+ls -lh data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/
 
 # With --profile_method cuda_event it should contain:
 # - attention.csv (standard)
@@ -259,13 +259,13 @@ ls -lh data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/
 With the default `--profile_method record_function`, each name has a
 `_kernel_only` suffix (for example `attention_mixed_kernel_only.csv`); with
 `device_event`, the suffix is `_device_event`. The run also writes
-`data/profiling/compute/<device>/attention_config.yaml`.
+`data/profiling/vllm/<version>/compute/<device>/attention_config.yaml`.
 
 ### 2. Check the CSV columns
 
 ```bash
 # List the column names
-head -n 1 data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention_mixed.csv \
+head -n 1 data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention_mixed.csv \
     | tr ',' '\n' | grep -E "(mixed|seq_len|mode)"
 
 # Expected:
@@ -285,7 +285,7 @@ import ast
 import numpy as np
 import pandas as pd
 
-df = pd.read_csv("data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention_mixed.csv")
+df = pd.read_csv("data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention_mixed.csv")
 
 # Check the is_mixed_batch marker
 assert df['is_mixed_batch'].all(), "All rows should have is_mixed_batch=True"
@@ -312,7 +312,7 @@ print("All checks passed")
 ```bash
 python -m frontier.training.cli attention \
     --compute_dataset_path path/to/linear_op.csv \
-    --layer_dataset_path data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention_combined.csv \
+    --layer_dataset_path data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention_combined.csv \
     --output_dir ./cache/models \
     --model_name "meta-llama/Llama-2-7b-hf" \
     --device a100 \
@@ -391,7 +391,7 @@ fail with `kv_cache_sizes values have no runtime-legal pairing under max_model_l
 # 2. Check the log for "=== Mixed-length Prefill Profiling Enabled ===" and
 #    "After memory filtering: <N> test cases".
 # 3. Check that attention_mixed.csv has data rows.
-wc -l data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention_mixed.csv  # should be > 1
+wc -l data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention_mixed.csv  # should be > 1
 ```
 
 ### Issue 5: `Ray is not available. Use --disable_ray flag.`

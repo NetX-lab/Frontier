@@ -3,7 +3,7 @@
 # Profiling Example - MoE Operators
 # =============================================================================
 # Profiles Mixture-of-Experts compute and writes the canonical CSV to:
-#   data/profiling/compute/<device>/<model>/moe.csv
+#   data/profiling/vllm/<version>/compute/<device>/<model>/moe.csv
 #
 # Use --dry-run to validate the command without requiring a GPU profiling stack.
 # =============================================================================
@@ -22,7 +22,7 @@ EP_SIZES="${EP_SIZES:-1}"
 PROFILE_METHOD="${PROFILE_METHOD:-cuda_event}"
 ROUTING_RUNTIME_PATH="${ROUTING_RUNTIME_PATH:-uniform_topk}"
 GATING_RUNTIME_CONTEXT="${GATING_RUNTIME_CONTEXT:-prefill_hot}"
-DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling/vllm/v0.10.2}"
 DRY_RUN="${DRY_RUN:-false}"
 
 require_cli_value() {
@@ -124,7 +124,7 @@ cat <<EOF
 ============================================
   Profiling Example - MoE Operators
 ============================================
-Output taxonomy: data/profiling/compute/<device>/<model>/moe[<measurement suffix>].csv
+Output taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/moe[<measurement suffix>].csv
 Resolved output: $OUTPUT_CSV
 Model: $MODEL
 Device: $DEVICE

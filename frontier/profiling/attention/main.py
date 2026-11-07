@@ -16,7 +16,7 @@ Usage:
         --models meta-llama/Llama-2-7b-hf \\
         --num_gpus 1 \\
         --disable_ray \\
-        --output_dir data/profiling
+        --output_dir data/profiling/vllm/v0.10.2
 
     # Multi-GPU mode (recommended for large tasks)
     export CUDA_VISIBLE_DEVICES=0,1,2,3
@@ -24,7 +24,7 @@ Usage:
         --models meta-llama/Llama-2-7b-hf \\
         --num_gpus 4 \\
         --disable_ray \\
-        --output_dir data/profiling
+        --output_dir data/profiling/vllm/v0.10.2
 """
 
 from __future__ import annotations
@@ -46,6 +46,7 @@ try:
 except ImportError:
     torch = None
 
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
 from frontier.config.precision_type import PrecisionType
 # Conditionally import ray - only needed when not using --disable_ray
 try:
@@ -245,7 +246,7 @@ def _worker_profile_attention_task(
         attention_backend=wrapper_args["attention_backend"],
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args.get("output_dir", "data/profiling"),
+        output_dir=wrapper_args.get("output_dir", profiling_data_dir(DEFAULT_VLLM_VERSION)),
     )
 
     result = wrapper.profile(attention_input)
@@ -312,7 +313,7 @@ def _worker_profile_mixed_attention_task(
         attention_backend=wrapper_args["attention_backend"],
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args.get("output_dir", "data/profiling"),
+        output_dir=wrapper_args.get("output_dir", profiling_data_dir(DEFAULT_VLLM_VERSION)),
     )
 
     result = wrapper.profile_mixed(mixed_input)
@@ -364,7 +365,7 @@ def _worker_profile_true_mixed_attention_task(
         attention_backend=wrapper_args["attention_backend"],
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args.get("output_dir", "data/profiling"),
+        output_dir=wrapper_args.get("output_dir", profiling_data_dir(DEFAULT_VLLM_VERSION)),
     )
 
     return wrapper.profile_true_mixed(true_mixed_input)
@@ -386,8 +387,8 @@ def parse_args():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="data/profiling",
-        help="Root output directory for profiling results (default: data/profiling)",
+        default=profiling_data_dir(DEFAULT_VLLM_VERSION),
+        help=f"Root output directory for profiling results (default: {profiling_data_dir(DEFAULT_VLLM_VERSION)})",
     )
     parser.add_argument(
         "--device",

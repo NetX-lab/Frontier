@@ -190,6 +190,8 @@ tests/**/*.txt
 # The E2E gate harness ships its case matrix, artifact pins and fixtures.
 !tests/comparison/e2e_gate/**/*.json
 !tests/comparison/e2e_gate/**/*.csv
+# The refactor fidelity harness ships the flat config fields of its schema maps.
+!tests/e2e/refactor_fidelity/flat_fields/*.txt
 
 
 tests/training/test_output/

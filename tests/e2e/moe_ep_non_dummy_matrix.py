@@ -33,6 +33,7 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
 
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
 from frontier.spec_decode.mtp_registry import (
     get_target_embedded_mtp_linear_ops,
     get_target_embedded_mtp_same_tp_linear_ops,
@@ -1863,7 +1864,7 @@ def build_shell_command(
 def validate_profile_inputs(case: MatrixCase, root: Path) -> list[Path]:
     """Require real profiling rows; never substitute dummy or synthetic data."""
 
-    profile_root = root / "data" / "profiling" / "compute"
+    profile_root = root / profiling_data_dir(DEFAULT_VLLM_VERSION) / "compute"
     if (root / case.device).is_dir() and not (profile_root).is_dir():
         profile_root = root
     model_dir = profile_root / case.device / case.model_name

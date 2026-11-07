@@ -1,0 +1,242 @@
+"""The step-2 schema map and data-move checks accept the move and nothing else.
+
+``config.json`` comparisons across the step-2 data move go through
+``MAIN_7FDAFCFB``: a baseline config is migrated into the new schema and then
+compared leaf by leaf as before.  These tests check that the declared path
+renames and the added ``vllm_version`` are accepted, and that any other key,
+value or path still shows up as a difference.  The inventory and predictor
+cache checks of ``compare_data_move.py`` are covered the same way.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from tests.e2e.refactor_fidelity.compare import compare_artifact_directories
+from tests.e2e.refactor_fidelity.compare_data_move import (
+    cache_findings,
+    data_move_findings,
+    file_entry_findings,
+)
+from tests.e2e.refactor_fidelity.config_schema_maps import MAIN_7FDAFCFB
+
+
+SMOKE_LINEAR_OP = "compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv"
+
+
+def _config(paths: str, **overrides) -> dict:
+    """Return a config holding every template, with old or new paths."""
+
+    templates = {
+        entry.field: (entry.old if paths == "old" else entry.new) for entry in MAIN_7FDAFCFB.templates
+    }
+    config = {
+        "cluster_config": {
+            "cc_backend_config": {"profiling_data_dir": templates.pop("profiling_data_dir")},
+            "execution_time_predictor_config": templates,
+        },
+        "seed": 42,
+    }
+    if paths == "new":
+        config["vllm_version"] = "v0.10.2"
+    config.update(overrides)
+    return config
+
+
+def _compare(tmp_path: Path, baseline: dict, candidate: dict) -> list[dict]:
+    for side, config in (("baseline", baseline), ("candidate", candidate)):
+        (tmp_path / side).mkdir()
+        (tmp_path / side / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    differences = compare_artifact_directories(
+        tmp_path / "baseline", tmp_path / "candidate", (), (), config_schema_map=MAIN_7FDAFCFB,
+    )
+    return [difference.as_record() for difference in differences]
+
+
+def _with_predictor_paths(config: dict, **paths: str) -> dict:
+    config["cluster_config"]["execution_time_predictor_config"].update(paths)
+    return config
+
+
+def test_templates_and_the_added_version_are_accepted(tmp_path: Path) -> None:
+    assert _compare(tmp_path, _config("old"), _config("new")) == []
+
+
+def test_the_explicit_smoke_files_are_accepted(tmp_path: Path) -> None:
+    baseline = _config("old")
+    candidate = _config("new")
+    for entry in MAIN_7FDAFCFB.files:
+        baseline.setdefault("smoke_inputs", []).append({entry.field: entry.old})
+        candidate.setdefault("smoke_inputs", []).append({entry.field: entry.new})
+
+    assert _compare(tmp_path, baseline, candidate) == []
+
+
+def test_an_unmapped_key_is_a_difference(tmp_path: Path) -> None:
+    differences = _compare(tmp_path, _config("old"), _config("new", extra_option=1))
+
+    assert [difference["detail"] for difference in differences] == ["/extra_option: missing in baseline"]
+
+
+def test_a_different_version_is_a_difference(tmp_path: Path) -> None:
+    differences = _compare(tmp_path, _config("old"), _config("new", vllm_version="v0.28.0"))
+
+    assert [difference["detail"] for difference in differences] == ["/vllm_version: 'v0.10.2' != 'v0.28.0'"]
+
+
+def test_an_expanded_template_is_a_difference(tmp_path: Path) -> None:
+    candidate = _with_predictor_paths(
+        _config("new"),
+        linear_op_input_file="./data/profiling/vllm/v0.10.2/compute/{DEVICE}/{MODEL}/linear_op.csv",
+    )
+
+    differences = _compare(tmp_path, _config("old"), candidate)
+
+    assert len(differences) == 1
+    assert differences[0]["detail"].startswith("/cluster_config/execution_time_predictor_config/linear_op_input_file:")
+
+
+def test_a_file_moved_to_another_path_is_a_difference(tmp_path: Path) -> None:
+    baseline = _with_predictor_paths(_config("old"), linear_op_input_file=f"data/profiling/{SMOKE_LINEAR_OP}")
+    candidate = _with_predictor_paths(
+        _config("new"), linear_op_input_file=f"data/profiling/vllm/v0.28.0/{SMOKE_LINEAR_OP}",
+    )
+
+    assert len(_compare(tmp_path, baseline, candidate)) == 1
+
+
+def test_a_file_without_a_map_entry_is_a_difference(tmp_path: Path) -> None:
+    unmapped = "compute/h800/llama2_7b/linear_op.csv"
+    baseline = _with_predictor_paths(_config("old"), linear_op_input_file=f"data/profiling/{unmapped}")
+    candidate = _with_predictor_paths(
+        _config("new"), linear_op_input_file=f"data/profiling/vllm/v0.10.2/{unmapped}",
+    )
+
+    assert len(_compare(tmp_path, baseline, candidate)) == 1
+
+
+def test_a_reference_that_already_has_the_added_key_is_a_schema_map_finding(tmp_path: Path) -> None:
+    differences = _compare(tmp_path, _config("old", vllm_version="v0.10.2"), _config("new"))
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+
+
+def test_flat_field_findings_report_extra_and_missing_fields() -> None:
+    source = MAIN_7FDAFCFB.source_flat_fields()
+    dropped = sorted(source)[0]
+    current = (source - {dropped}) | {"vllm_version", "unmapped_field"}
+
+    assert MAIN_7FDAFCFB.flat_field_findings(current) == [
+        "unmapped_field: flat field without a map entry",
+        f"{dropped}: mapped flat field is not in the current schema",
+    ]
+    assert MAIN_7FDAFCFB.flat_field_findings(source | {"vllm_version"}) == []
+
+
+BASELINE_INVENTORY = {
+    f"data/profiling/{SMOKE_LINEAR_OP}": "1" * 64,
+    "data/profiling/cpu_overhead/h200_dgx/model/cpu_overheads.csv": "2" * 64,
+    **{
+        f"data/profiling/{directory}/file.csv": "3" * 64
+        for directory in (
+            "compute/a100", "compute/a40", "compute/a800/meta-llama", "compute/h100",
+            "network/a100_dgx", "network/a100_pairwise_nvlink", "network/a40_pairwise_nvlink",
+            "network/a800_dgx", "network/a800_pairwise_nvlink", "network/h100_dgx",
+            "network/h100_pairwise_nvlink",
+        )
+    },
+}
+MOVED_INVENTORY = {
+    f"data/profiling/vllm/v0.10.2/{SMOKE_LINEAR_OP}": "1" * 64,
+    "data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/model/cpu_overheads.csv": "2" * 64,
+}
+
+
+def test_a_move_with_the_d7_removals_has_no_finding() -> None:
+    assert data_move_findings(BASELINE_INVENTORY, MOVED_INVENTORY) == ([], {"moved": 2, "removed_by_d7": 11})
+
+
+def test_a_changed_or_dropped_file_is_a_finding() -> None:
+    changed = {**MOVED_INVENTORY, f"data/profiling/vllm/v0.10.2/{SMOKE_LINEAR_OP}": "4" * 64}
+    dropped = {path: digest for path, digest in MOVED_INVENTORY.items() if "cpu_overhead" not in path}
+
+    changed_findings, _ = data_move_findings(BASELINE_INVENTORY, changed)
+    dropped_findings, _ = data_move_findings(BASELINE_INVENTORY, dropped)
+
+    assert changed_findings == [f"{SMOKE_LINEAR_OP}: sha256 {'1' * 16} became {'4' * 16}"]
+    assert dropped_findings == [
+        "cpu_overhead/h200_dgx/model/cpu_overheads.csv: missing from data/profiling/vllm/v0.10.2/ and not removed by D7"
+    ]
+
+
+def test_a_kept_d7_file_or_a_stray_file_is_a_finding() -> None:
+    kept = {**MOVED_INVENTORY, "data/profiling/vllm/v0.10.2/compute/a100/file.csv": "3" * 64}
+    stray = {**MOVED_INVENTORY, "data/profiling/compute/h800/file.csv": "5" * 64}
+
+    assert data_move_findings(BASELINE_INVENTORY, kept)[0] == [
+        "compute/a100/file.csv: removed by D7 but still present under data/profiling/vllm/v0.10.2/"
+    ]
+    assert data_move_findings(BASELINE_INVENTORY, stray)[0] == [
+        "data/profiling/compute/h800/file.csv: outside data/profiling/vllm/v0.10.2/"
+    ]
+
+
+def test_file_entries_must_be_moved_files() -> None:
+    baseline = {entry.old: "1" * 64 for entry in MAIN_7FDAFCFB.files}
+    candidate = {entry.new: "1" * 64 for entry in MAIN_7FDAFCFB.files}
+
+    assert file_entry_findings(MAIN_7FDAFCFB, baseline, candidate) == []
+    assert len(file_entry_findings(MAIN_7FDAFCFB, {}, candidate)) == len(MAIN_7FDAFCFB.files)
+
+
+def _write_cache(output_root: Path, label: str, files: dict[str, bytes]) -> dict:
+    cache_dir = output_root / label / "predictor_cache"
+    cache_dir.mkdir(parents=True)
+    for name, content in files.items():
+        (cache_dir / name).write_bytes(content)
+    return {
+        "cache_clean_before_run": True,
+        "case_filter": None,
+        "cases_executed_in_last_run": ["case"],
+        "cache_files": sorted(files),
+    }
+
+
+def _cache_files(model_hash: str, prediction_hash: str, model_tail: bytes = b"tail") -> dict[str, bytes]:
+    return {
+        f"attn_decode_{model_hash}.pkl": b"estimator " + model_hash.encode() + b" " + model_tail,
+        f"{model_hash}_model_lock.file": b"",
+        f"attn_decode_{model_hash}_training_predictions.csv": b"x,y\n1,2\n",
+        f"attn_decode_{prediction_hash}_predictions.pkl": b"predictions",
+        f"{prediction_hash}_prediction_lock.file": b"",
+    }
+
+
+def _cache_findings(tmp_path: Path, baseline: dict[str, bytes], candidate: dict[str, bytes]) -> list[str]:
+    manifests = (
+        _write_cache(tmp_path, "baseline", baseline),
+        _write_cache(tmp_path, "candidate", candidate),
+    )
+    return cache_findings(tmp_path, ("baseline", "candidate"), manifests, {"case"})
+
+
+def test_rehashed_cache_files_with_equal_contents_pair(tmp_path: Path) -> None:
+    assert _cache_findings(tmp_path, _cache_files("aaaaaaaa", "bbbbbbbb"), _cache_files("cccccccc", "dddddddd")) == []
+
+
+def test_a_changed_model_is_a_cache_finding(tmp_path: Path) -> None:
+    findings = _cache_findings(
+        tmp_path, _cache_files("aaaaaaaa", "bbbbbbbb"), _cache_files("cccccccc", "dddddddd", b"other"),
+    )
+
+    assert findings == ["attn_decode.pkl: 1 baseline and 1 candidate files, 1 without an equal partner"]
+
+
+def test_a_lock_for_another_hash_is_a_cache_finding(tmp_path: Path) -> None:
+    candidate = _cache_files("cccccccc", "dddddddd")
+    candidate["eeeeeeee_model_lock.file"] = candidate.pop("cccccccc_model_lock.file")
+
+    findings = _cache_findings(tmp_path, _cache_files("aaaaaaaa", "bbbbbbbb"), candidate)
+
+    assert findings == ["candidate: _model_lock.file hashes differ from the .pkl hashes"]

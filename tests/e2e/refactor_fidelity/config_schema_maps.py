@@ -1,0 +1,241 @@
+"""Config schema maps for comparisons across config schemas.
+
+``config.json`` is the serialized ``SimulationConfig``, so its keys follow the
+config schema of the commit that wrote it.  A reference written by an older
+schema is migrated in memory through the map of its source commit and then
+compared leaf by leaf as before.  A key, value or path that the map does not
+declare stays a difference.
+
+Each map is keyed by its source commit.  Its flat-field fixture is the list of
+``create_flat_dataclass(SimulationConfig)`` field names at that commit; the
+map check compares that list plus the added keys with the current schema
+before any case is compared.  Entries come from the design tables, never from
+the differences of a merged output.
+"""
+
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Iterable
+
+
+FLAT_FIELD_FIXTURES = Path(__file__).resolve().parent / "flat_fields"
+
+
+class SchemaMapMismatch(Exception):
+    """The reference config does not have the schema its map describes."""
+
+
+@dataclass(frozen=True)
+class AddedKey:
+    """A key that the new schema adds, with its exact expected value."""
+
+    path: str
+    flat_field: str
+    value: Any
+    source: str
+
+
+@dataclass(frozen=True)
+class ValueRename:
+    """The exact old and new value of one path-valued field."""
+
+    field: str
+    old: str
+    new: str
+    source: str
+
+
+@dataclass(frozen=True)
+class ConfigSchemaMap:
+    source_revision: str
+    flat_fields_fixture: str
+    added: tuple[AddedKey, ...] = ()
+    #: Templates and directory roots.  No file is required: ``config.json``
+    #: keeps a template unexpanded, and a component that does not run opens
+    #: no file.
+    templates: tuple[ValueRename, ...] = ()
+    #: Explicit files that a reference command passes.  The data-move
+    #: inventory has to pair each old file with its new file.
+    files: tuple[ValueRename, ...] = ()
+
+    def source_flat_fields(self) -> set[str]:
+        fixture = FLAT_FIELD_FIXTURES / self.flat_fields_fixture
+        return set(fixture.read_text(encoding="utf-8").split())
+
+    def flat_field_findings(self, current_fields: Iterable[str]) -> list[str]:
+        current = set(current_fields)
+        expected = self.source_flat_fields() | {entry.flat_field for entry in self.added}
+        return [
+            *(f"{name}: flat field without a map entry" for name in sorted(current - expected)),
+            *(f"{name}: mapped flat field is not in the current schema" for name in sorted(expected - current)),
+        ]
+
+    def migrate(self, config: dict) -> dict:
+        """Return the reference config rewritten into the current schema."""
+
+        migrated = copy.deepcopy(config)
+        _rename_values(
+            migrated,
+            {(entry.field, entry.old): entry.new for entry in (*self.templates, *self.files)},
+        )
+        for entry in self.added:
+            *parents, key = entry.path.strip("/").split("/")
+            parent = migrated
+            for name in parents:
+                parent = parent[name]
+            if key in parent:
+                raise SchemaMapMismatch(f"{entry.path}: the added key is already in the reference")
+            parent[key] = entry.value
+        return migrated
+
+
+def _rename_values(value: Any, renames: dict[tuple[str, str], str]) -> None:
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if isinstance(child, str) and (key, child) in renames:
+                value[key] = renames[(key, child)]
+            else:
+                _rename_values(child, renames)
+    elif isinstance(value, list):
+        for child in value:
+            _rename_values(child, renames)
+
+
+STEP2_DATA_MOVE = "D36: step-2 data move, data/profiling/ -> data/profiling/vllm/v0.10.2/"
+
+
+def _template(field: str, old: str, new: str) -> ValueRename:
+    return ValueRename(field, old, new, STEP2_DATA_MOVE)
+
+
+def _file(field: str, old: str, new: str) -> ValueRename:
+    return ValueRename(field, old, new, f"{STEP2_DATA_MOVE}; trained smoke case input (review F017)")
+
+
+MAIN_7FDAFCFB = ConfigSchemaMap(
+    source_revision="7fdafcfb502742ef8a44e24a707f249afe418c2e",
+    flat_fields_fixture="main_7fdafcfb.txt",
+    added=(
+        AddedKey("/vllm_version", "vllm_version", "v0.10.2", "D36: --vllm_version with default v0.10.2"),
+    ),
+    templates=(
+        _template(
+            "linear_op_input_file",
+            "./data/profiling/compute/{DEVICE}/{MODEL}/linear_op.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/linear_op.csv",
+        ),
+        _template(
+            "atten_input_file",
+            "./data/profiling/compute/{DEVICE}/{MODEL}/attention.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/attention.csv",
+        ),
+        _template(
+            "moe_input_file",
+            "./data/profiling/compute/{DEVICE}/{MODEL}/moe.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/moe.csv",
+        ),
+        _template(
+            "gdn_input_file",
+            "./data/profiling/compute/{DEVICE}/{MODEL}/gdn.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/gdn.csv",
+        ),
+        _template(
+            "linear_op_kernel_only_input_file",
+            "./data/profiling/compute/{DEVICE}/{MODEL}/linear_op_kernel_only.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/linear_op_kernel_only.csv",
+        ),
+        _template(
+            "atten_kernel_only_input_file",
+            "./data/profiling/compute/{DEVICE}/{MODEL}/attention_kernel_only.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/attention_kernel_only.csv",
+        ),
+        _template(
+            "moe_kernel_only_input_file",
+            "./data/profiling/compute/{DEVICE}/{MODEL}/moe_kernel_only.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/moe_kernel_only.csv",
+        ),
+        _template(
+            "kernel_gap_input_file",
+            "./data/profiling/compute/{DEVICE}/{MODEL}/kernel_gap.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/kernel_gap.csv",
+        ),
+        _template(
+            "all_reduce_input_file",
+            "./data/profiling/network/{NETWORK_DEVICE}/all_reduce.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/network/{NETWORK_DEVICE}/all_reduce.csv",
+        ),
+        _template(
+            "send_recv_input_file",
+            "./data/profiling/network/{NETWORK_DEVICE}/send_recv.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/network/{NETWORK_DEVICE}/send_recv.csv",
+        ),
+        _template(
+            "cpu_overhead_input_file",
+            "./data/profiling/cpu_overhead/{NETWORK_DEVICE}/{MODEL}/cpu_overheads.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/cpu_overhead/{NETWORK_DEVICE}/{MODEL}/cpu_overheads.csv",
+        ),
+        _template(
+            "cpu_overhead_kernel_only_input_file",
+            "./data/profiling/cpu_overhead/{NETWORK_DEVICE}/{MODEL}/cpu_overheads_kernel_only.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/cpu_overhead/{NETWORK_DEVICE}/{MODEL}/cpu_overheads_kernel_only.csv",
+        ),
+        _template(
+            "pp_stage_boundary_input_file",
+            "./data/profiling/other_overhead/{DEVICE}/{MODEL}/pp_stage_boundary.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/pp_stage_boundary.csv",
+        ),
+        _template(
+            "pp_receiver_head_input_file",
+            "./data/profiling/other_overhead/{DEVICE}/{MODEL}/pp_receiver_head.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/pp_receiver_head.csv",
+        ),
+        _template(
+            "pp_producer_send_path_input_file",
+            "./data/profiling/other_overhead/{DEVICE}/{MODEL}/pp_producer_send_path.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/pp_producer_send_path.csv",
+        ),
+        _template(
+            "pp_prefill_consumer_active_input_file",
+            "./data/profiling/other_overhead/{DEVICE}/{MODEL}/pp_prefill_consumer_active.csv",
+            "./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/pp_prefill_consumer_active.csv",
+        ),
+        _template(
+            "profiling_data_dir",
+            "data/profiling/network",
+            "data/profiling/vllm/{VLLM_VERSION}/network",
+        ),
+    ),
+    files=(
+        _file(
+            "linear_op_input_file",
+            "data/profiling/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv",
+            "data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv",
+        ),
+        _file(
+            "atten_input_file",
+            "data/profiling/compute/rtx_pro_6000/qwen2_dense_test/attention.csv",
+            "data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/attention.csv",
+        ),
+        _file(
+            "linear_op_input_file",
+            "data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/linear_op.csv",
+            "data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/linear_op.csv",
+        ),
+        _file(
+            "atten_input_file",
+            "data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/attention.csv",
+            "data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/attention.csv",
+        ),
+        _file(
+            "moe_input_file",
+            "data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv",
+            "data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv",
+        ),
+    ),
+)
+
+
+CONFIG_SCHEMA_MAPS = {schema_map.source_revision: schema_map for schema_map in (MAIN_7FDAFCFB,)}

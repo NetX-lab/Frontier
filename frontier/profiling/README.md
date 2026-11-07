@@ -274,7 +274,7 @@ Optional columns (if present):
   (tables built with `--engine_idle_edges_ms`)
 
 The simulator reads the eager table
-`data/profiling/cpu_overhead/<network_device>/<model>/cpu_overheads.csv` and the kernel-only table
+`data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/cpu_overheads.csv` and the kernel-only table
 `cpu_overheads_kernel_only.csv` beside it. CPU-overhead modeling is off by default
 (`skip_cpu_overhead_modeling=True`); pass
 `--no-random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` to enable it.
@@ -313,7 +313,7 @@ Important flags:
 
 The CSV is written to `<output_dir>/cpu_overhead/<YYYY-MM-DD_HH-MM-SS>/<model>/cpu_overhead.csv`.
 This is not the path the simulator reads: copy the file to
-`data/profiling/cpu_overhead/<network_device>/<model>/cpu_overheads.csv`, or pass its path with
+`data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/cpu_overheads.csv`, or pass its path with
 `--random_forrest_execution_time_predictor_config_cpu_overhead_input_file`.
 
 ### Reproducible example command
@@ -330,7 +330,7 @@ python -m frontier.profiling.cpu_overhead.main \
   --backend sarathi \
   --single_node_gpu_capacity 4 \
   --enable_analytical_tp_modeling \
-  --output_dir data/profiling
+  --output_dir data/profiling/vllm/v0.10.2
 ```
 
 With `--single_node_gpu_capacity 4`:
@@ -350,7 +350,7 @@ python -m frontier.profiling.cpu_overhead.main \
   --num_tensor_parallel_workers 2 4 \
   --precision FP16 \
   --max_batch_size 16 \
-  --output_dir data/profiling
+  --output_dir data/profiling/vllm/v0.10.2
 ```
 
 Each record carries `model_name`, `batch_size`, `tensor_parallel_degree`, `profiling_precision`,
@@ -455,7 +455,7 @@ execution modes: `eager` (one forward of the linear-op profiler's decoder block 
 `--vllm_engine_args`). It needs a GPU, `torch` and `vllm`.
 
 ```bash
-python -m frontier.profiling.kernel_gap.main --device h800 --output_dir data/profiling \
+python -m frontier.profiling.kernel_gap.main --device h800 --output_dir data/profiling/vllm/v0.10.2 \
     --model Qwen3-235B-A22B --num_tensor_parallel_workers 8 --num_tokens 16 2048 \
     --vllm_engine_args engine_args.json --vllm_attention_backend FLASHINFER
 ```
@@ -484,7 +484,7 @@ generic `cpu_overhead/` contract.
 ### Current landed scope
 
 - Canonical CSV (no file is checked in; the simulator logs a warning and prices `0` when it is absent):
-  - `data/profiling/other_overhead/{DEVICE}/{MODEL}/pp_receiver_head.csv`
+  - `data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/pp_receiver_head.csv`
 - Current v1 runtime scope:
   - dense `llama3.1-8b`
   - `co-location`
@@ -625,12 +625,12 @@ bash examples/profiling/profile_moe.sh --dry-run
 
 # Metadata and downstream simulator-consumption smoke checks
 bash examples/profiling/smoke_metadata.sh \
-  --data_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test
+  --data_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test
 bash examples/profiling/smoke_simulator_dense_csv.sh
 bash examples/profiling/smoke_simulator_moe_csv.sh
 ```
 
-Advanced users can call the package entrypoints directly. Direct CLI usage follows the same taxonomy: pass `--output_dir data/profiling` and the hardware label with `--device` (the attention and linear-op CLIs default to `unknown`; the MoE CLI requires it). Each run asks for confirmation before it starts; `--yes` skips the prompt.
+Advanced users can call the package entrypoints directly. Direct CLI usage follows the same taxonomy: pass `--output_dir data/profiling/vllm/v0.10.2` and the hardware label with `--device` (the attention and linear-op CLIs default to `unknown`; the MoE CLI requires it). Each run asks for confirmation before it starts; `--yes` skips the prompt.
 
 For standard attention, `max_seq_len` bounds automatically generated profiling
 axes. `max_model_len` is the runtime context boundary: an explicit decode KV
@@ -649,7 +649,7 @@ python -m frontier.profiling.attention.main \
     --max_seq_len 4096 \
     --max_model_len 4096 \
     --num_tensor_parallel_workers 1 2 4 \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 
 # Profile linear operations directly
 python -m frontier.profiling.linear_op.main \
@@ -660,7 +660,7 @@ python -m frontier.profiling.linear_op.main \
     --profile_method cuda_event \
     --max_tokens 4096 \
     --num_tensor_parallel_workers 1 2 4 \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 
 # Profile MoE operations directly
 python -m frontier.profiling.moe.main \
@@ -672,7 +672,7 @@ python -m frontier.profiling.moe.main \
     --max_tokens 1024 \
     --num_tensor_parallel_workers 1 2 \
     --expert_parallel_sizes 1 2 4 \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 #### Step 2: Train Prediction Models (optional)
@@ -685,7 +685,7 @@ column.
 ```bash
 # Train linear op models
 python -m frontier.training.cli linear_op \
-    --dataset_path data/profiling/compute/h200/llama2_7b_dense_example/linear_op.csv \
+    --dataset_path data/profiling/vllm/v0.10.2/compute/h200/llama2_7b_dense_example/linear_op.csv \
     --model_name llama2_7b_dense_example \
     --device h200 \
     --measurement_type CUDA_EVENT \
@@ -693,8 +693,8 @@ python -m frontier.training.cli linear_op \
 
 # Train attention models
 python -m frontier.training.cli attention \
-    --layer_dataset_path data/profiling/compute/h200/llama2_7b_dense_example/attention.csv \
-    --compute_dataset_path data/profiling/compute/h200/llama2_7b_dense_example/linear_op.csv \
+    --layer_dataset_path data/profiling/vllm/v0.10.2/compute/h200/llama2_7b_dense_example/attention.csv \
+    --compute_dataset_path data/profiling/vllm/v0.10.2/compute/h200/llama2_7b_dense_example/linear_op.csv \
     --model_name llama2_7b_dense_example \
     --device h200 \
     --measurement_type CUDA_EVENT \
@@ -702,7 +702,7 @@ python -m frontier.training.cli attention \
 
 # Train MoE models
 python -m frontier.training.cli moe \
-    --dataset_path data/profiling/compute/h200/Qwen3-30B-A3B-tiny/moe.csv \
+    --dataset_path data/profiling/vllm/v0.10.2/compute/h200/Qwen3-30B-A3B-tiny/moe.csv \
     --model_name Qwen3-30B-A3B-tiny \
     --device h200 \
     --measurement_type CUDA_EVENT \
@@ -799,12 +799,12 @@ Earlier releases guarded out the disaggregated runtime modes. This release runs
 ### Output Directory Structure
 
 These are the paths the simulator reads by default (`frontier/config/execution_time_predictor_config.py`
-and `frontier/cc_backend/cc_backend_config.py`). `<device>` is `--replica_config_device`,
-`<network_device>` is `--replica_config_network_device` and `<model>` is
-`--replica_config_model_name`.
+and `frontier/cc_backend/cc_backend_config.py`). `<version>` is `--vllm_version` (default `v0.10.2`),
+`<device>` is `--replica_config_device`, `<network_device>` is `--replica_config_network_device`
+and `<model>` is `--replica_config_model_name`.
 
 ```
-data/profiling/
+data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv                # CUDA_EVENT linear-op timings
 │   ├── linear_op_kernel_only.csv    # KERNEL_ONLY linear-op timings
@@ -832,7 +832,7 @@ profiler can also write `attention_mixed.csv`, `attention_true_mixed.csv` and
 `attention_combined.csv` (see `attention/README_MIXED_BATCH.md`).
 
 The operator profilers write `<output_dir>/compute/<device>/<model>/<op_name>.csv`: pass
-`--output_dir data/profiling` and they append `compute/<device>/<model>/` internally. The
+`--output_dir data/profiling/vllm/v0.10.2` and they append `compute/<device>/<model>/` internally. The
 CPU-overhead profiler uses a different layout (see [CPU Overhead Profiling](#cpu-overhead-profiling)).
 
 ### CSV Column Structure
@@ -1078,7 +1078,7 @@ under `--metrics_config_cache_dir`. MoE models use `SklearnMoEExecutionTimePredi
 
 ### CC Backend (`frontier/cc_backend/`)
 
-The `vidur` CC backend trains on `data/profiling/network/<network_device>/all_reduce.csv` and
+The `vidur` CC backend trains on `data/profiling/vllm/<version>/network/<network_device>/all_reduce.csv` and
 `send_recv.csv`:
 
 ```python

@@ -108,7 +108,7 @@ def test_rocm_standard_producer_requires_device_event() -> None:
 
 def test_standard_gdn_output_uses_canonical_gdn_csv() -> None:
     path = build_profiling_output_path(
-        output_root="data/profiling",
+        output_root="data/profiling/vllm/v0.10.2",
         profiling_type="compute",
         hardware="mi355x",
         model_name="Qwen3.8-2.4T-A95B-Quark-MXFP4",

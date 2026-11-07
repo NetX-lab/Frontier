@@ -397,7 +397,7 @@ class ClusterRoleConfigBuilder:
         """Return the fields every CC backend inherits from the base config."""
         return {
             "profiling_data_dir": getattr(
-                base_config, "profiling_data_dir", "data/profiling/network"
+                base_config, "profiling_data_dir", "data/profiling/vllm/{VLLM_VERSION}/network"
             ),
             "cache_dir": getattr(base_config, "cache_dir", "cache"),
             "no_cache": getattr(base_config, "no_cache", False),

@@ -73,7 +73,7 @@ TP_SIZES="1"
 PYTHON_BIN="${PYTHON_BIN:-python}"
 
 # Output directory root passed to profiling CLIs.
-DATA_DIR_BASE="${DATA_DIR_BASE:-$PROJECT_ROOT/data/profiling}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-$PROJECT_ROOT/data/profiling/vllm/v0.10.2}"
 
 # Linear operation-specific parameters
 PROFILE_METHOD="cuda_event"

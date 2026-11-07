@@ -19,6 +19,7 @@
 | 2026-10-10 | Linked the module size exception record for the modules above 2,000 lines that the calibration changes touch. |
 | 2026-10-14 | Updated the docs against the code: parallel-cluster context, the Docker smoke test, the examples tree and PDD table, the full profiling input taxonomy and H200 data, the test layout and starting checks, and the documentation links. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
+| 2026-11-07 | Moved the profiling data under `data/profiling/vllm/<version>/` and added `--vllm_version`, which selects that directory. |
 
 - Current public branch supports `co-location`, sequential PDD / `pd-disaggregation`, and sequential PD-AF / `pd-af-disaggregation`.
 - The public co-location, PDD, and PD-AF examples explicitly select `--cc_backend_config_type analytical` for one-click smoke runs using the built-in analytical model.
@@ -500,7 +501,7 @@ bash examples/architecture/co-location/offline/moe_prefix_caching.sh
 
 All public architecture examples default to `--cc_backend_config_type analytical` and pass the selected backend explicitly. Thinking Mode, Speculative Decoding / MTP, and Prefix Caching examples are limited to the supported co-location/PDD paths described above. `collective_sim` is optional: build `frontier/cc_backend/backends/collective-sim/sim/datacenter/htsim_ndp` only when you explicitly select `--cc_backend_config_type collective_sim`.
 
-Dummy mode (`--random_forrest_execution_time_predictor_config_enable_dummy_mode`) skips ML predictor training and profiling metadata loading; it is suitable for structural smoke tests, not realistic latency prediction. In particular, dummy-mode evidence is not trained numerical parity. For production simulations, disable dummy mode and provide matching CSV datasets under `data/profiling/compute/<device>/<model>/`.
+Dummy mode (`--random_forrest_execution_time_predictor_config_enable_dummy_mode`) skips ML predictor training and profiling metadata loading; it is suitable for structural smoke tests, not realistic latency prediction. In particular, dummy-mode evidence is not trained numerical parity. For production simulations, disable dummy mode and provide matching CSV datasets under `data/profiling/vllm/<version>/compute/<device>/<model>/`.
 
 Profiling examples cover three operator classes and write to the canonical compute taxonomy:
 
@@ -524,6 +525,7 @@ Practical implications:
 
 - Many flags look like `--cluster_config_<subconfig>_<field>` for co-location settings.
 - Polymorphic configs use an explicit `*_type` field (e.g., request generator type).
+- `--vllm_version` selects the simulated vLLM version (default `v0.10.2`). Default profiling inputs are read from `data/profiling/vllm/<version>/`.
 - Defaults exist for many fields, but some options may be required depending on which config objects are instantiated.
 - Backend-specific CC subconfigs use backend-prefixed flat flags such as `--analytical_cc_backend_config_*`, `--collective_sim_cc_backend_config_*`, and `--astra_sim_analytical_cc_backend_config_*`.
 - PDD cluster-specific parser fields such as `--cluster_config_prefill_*` and `--cluster_config_decode_*` are release-supported for `pd-disaggregation`.
@@ -724,7 +726,7 @@ python -m frontier.training -h
 python -m frontier.training.cli -h
 ```
 
-Typical workflows train models from CSV profiling datasets under `data/profiling/` and save artifacts into `cache/`.
+Typical workflows train models from CSV profiling datasets under `data/profiling/vllm/<version>/` and save artifacts into `cache/`.
 
 Standalone training is optional for normal E2E simulation. When dummy predictor mode is disabled, Frontier checks the predictor cache through `metrics_config.cache_dir`. If a required predictor is missing, the simulator trains it during initialization from the configured profiling CSVs and writes the trained model to cache. Run the training CLI separately when you want to pre-warm cache files, debug a profiling CSV schema issue, or compare predictor artifacts without launching a full simulation.
 
@@ -738,10 +740,10 @@ The top-level examples cover `linear_op`, `attention`, and `moe` operator classe
 
 The linear-op and MoE profilers resolve operator ownership and TP domains from the model architecture profile. Their outputs preserve the file-level profile identity and per-operator typed contracts. The E2E predictor manager validates those identities before training or lookup, keeping replicated, attention, dense/shared FFN, and routed MoE semantics distinct even when they use the same numeric TP column.
 
-All release-facing profiling examples use the canonical taxonomy. The simulator's default predictor inputs follow the full layout below; `<device>` and `<network_device>` come from `--replica_config_device` and `--replica_config_network_device`:
+All release-facing profiling examples use the canonical taxonomy. The simulator's default predictor inputs follow the full layout below; `<version>` comes from `--vllm_version` (default `v0.10.2`), and `<device>` and `<network_device>` come from `--replica_config_device` and `--replica_config_network_device`:
 
 ```text
-data/profiling/
+data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv, attention.csv, moe.csv    # CUDA_EVENT
 │   ├── linear_op_kernel_only.csv, attention_kernel_only.csv, moe_kernel_only.csv
@@ -759,7 +761,7 @@ data/profiling/
 - `record_function` profiling writes the `*_kernel_only.csv` tables, which price CUDA Graph decode steps and the PD-AF decode roles. ROCm profiling writes `*_device_event.csv` tables instead.
 - `frontier.profiling.kernel_gap.main` writes `kernel_gap.csv`, the mean device idle time between kernels. While the file exists, kernel-only steps pay it once per kernel, and PD-AF, GDN, and speculative-decoding runs stop with an error.
 - `frontier.profiling.cpu_overhead.vllm_cpu_probe` builds the CPU-overhead tables from the CPU-probe logs of an instrumented vLLM run. CPU-overhead modeling is off by default (`skip_cpu_overhead_modeling=True`).
-- Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/compute/h200/` and `data/profiling/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
+- Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/vllm/v0.10.2/compute/h200/` and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
 
 Lightweight profiling planning, schema, metadata, migration, and validation modules can be imported from the minimal environment. Real GPU profiling entry points require additional packages such as `torch`, and explicit `collective_sim` runs may require optional backend build dependencies.
 

@@ -28,7 +28,7 @@ torch.profiler trace; each execution mode's row holds the mean over all its
 gaps, the device idle per kernel. Each eager token count's and each rank
 trace's mean, median and percentiles are printed as JSON lines.
 
-    python -m frontier.profiling.kernel_gap.main --device h800 --output_dir data/profiling \
+    python -m frontier.profiling.kernel_gap.main --device h800 --output_dir data/profiling/vllm/v0.10.2 \
         --model Qwen3-235B-A22B --num_tensor_parallel_workers 8 --num_tokens 16 2048 \
         --vllm_engine_args engine_args.json --vllm_attention_backend FLASHINFER
 
@@ -56,6 +56,7 @@ from typing import Callable, Sequence
 import numpy as np
 import pandas as pd
 
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
 from frontier.profiling.kernel_gap.schema import (EXECUTION_MODE_COLUMN, EXECUTION_MODES, KERNEL_GAP_US_COLUMN,
                                                 TENSOR_PARALLEL_COLUMN)
 from frontier.profiling.utils import build_profiling_output_path
@@ -259,8 +260,8 @@ def driver_version() -> str:
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--output_dir", type=str, default="data/profiling",
-                        help="Root output directory for profiling results (default: data/profiling)")
+    parser.add_argument("--output_dir", type=str, default=profiling_data_dir(DEFAULT_VLLM_VERSION),
+                        help=f"Root output directory for profiling results (default: {profiling_data_dir(DEFAULT_VLLM_VERSION)})")
     parser.add_argument("--device", type=str, required=True,
                         help="Hardware SKU for the output path (e.g. h800)")
     parser.add_argument("--model", type=str, required=True, help="Model name of data/config/models")

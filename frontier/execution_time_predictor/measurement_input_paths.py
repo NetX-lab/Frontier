@@ -9,6 +9,7 @@ from collections.abc import Mapping
 
 import pandas as pd
 
+from frontier.config import global_vars
 from frontier.profiling.cpu_overhead.schema import (
     CPU_OVERHEAD_FORWARD_LAUNCH_COLUMNS,
     CPU_OVERHEAD_PIPELINE_STAGE_COLUMN,
@@ -41,10 +42,15 @@ def _derive_device_event_path(config: Any, field_name: str, fallback: str) -> st
 def substitute_input_path(
     path: str, *, device: str, model: str, network_device: str | None = None,
 ) -> str:
-    """Bind compute placeholders and, when supplied, the network placeholder."""
+    """Bind the version and compute placeholders and, when supplied, the network placeholder."""
     if not path:
         return ""
-    resolved = str(path).replace("{DEVICE}", str(device)).replace("{MODEL}", str(model))
+    resolved = (
+        str(path)
+        .replace("{VLLM_VERSION}", global_vars.get_vllm_version())
+        .replace("{DEVICE}", str(device))
+        .replace("{MODEL}", str(model))
+    )
     if network_device is not None:
         resolved = resolved.replace("{NETWORK_DEVICE}", str(network_device))
     return resolved

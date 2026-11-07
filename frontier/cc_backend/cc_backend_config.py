@@ -29,7 +29,7 @@ class BaseCCBackendConfig(BasePolyConfig):
     """
 
     profiling_data_dir: str = field(
-        default="data/profiling/network",
+        default="data/profiling/vllm/{VLLM_VERSION}/network",
         metadata={"help": "Directory containing network profiling data."},
     )
     cache_dir: str = field(

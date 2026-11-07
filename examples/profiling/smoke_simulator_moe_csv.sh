@@ -6,9 +6,9 @@
 # into the simulator without dummy predictor mode.
 #
 # Default checked-in profiles:
-#   data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/linear_op.csv
-#   data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/attention.csv
-#   data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv
+#   data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/linear_op.csv
+#   data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/attention.csv
+#   data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv
 # =============================================================================
 
 set -euo pipefail
@@ -21,7 +21,7 @@ PYTHON_BIN="${PYTHON_BIN:-python3}"
 CC_BACKEND_CONFIG_TYPE="${CC_BACKEND_CONFIG_TYPE:-astra_sim_analytical}"
 DEVICE="${DEVICE:-rtx_pro_6000}"
 MODEL="${MODEL:-Qwen3-30B-A3B-tiny}"
-DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling/vllm/v0.10.2}"
 LINEAR_OP_CSV="${LINEAR_OP_CSV:-}"
 ATTENTION_CSV="${ATTENTION_CSV:-}"
 MOE_CSV="${MOE_CSV:-}"
@@ -117,7 +117,7 @@ fi
 for csv_path in "$LINEAR_OP_CSV" "$ATTENTION_CSV" "$MOE_CSV"; do
   if [ ! -f "$csv_path" ]; then
     echo "ERROR: required profiling CSV is missing: $csv_path" >&2
-    echo "Expected profiling taxonomy: data/profiling/compute/<device>/<model>/..." >&2
+    echo "Expected profiling taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/..." >&2
     exit 2
   fi
 done
@@ -166,7 +166,7 @@ cat <<EOF
 ============================================
   MoE CSV Downstream Simulator Smoke
 ============================================
-Taxonomy: data/profiling/compute/<device>/<model>/...
+Taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/...
 Linear profile: $LINEAR_OP_CSV
 Attention profile: $ATTENTION_CSV
 MoE profile: $MOE_CSV

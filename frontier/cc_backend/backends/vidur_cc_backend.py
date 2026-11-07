@@ -24,6 +24,7 @@ from sklearn.model_selection import GridSearchCV
 from frontier.cc_backend.base_cc_backend import BaseCCBackend
 from frontier.cc_backend.cc_backend_config import VidurCCBackendConfig
 from frontier.cc_backend.cc_backend_factory import CCBackendFactory
+from frontier.config import global_vars
 from frontier.logger import init_logger
 from frontier.types import CCBackendType, ClusterType
 
@@ -115,13 +116,16 @@ class VidurCCBackend(BaseCCBackend):
 
         Args:
             path_template: Path template with placeholders like {profiling_data_dir}
-                          and {NETWORK_DEVICE}
+                          and {NETWORK_DEVICE}; profiling_data_dir may contain
+                          {VLLM_VERSION}
 
         Returns:
             Resolved path string
         """
         return path_template.format(
-            profiling_data_dir=self._config.profiling_data_dir,
+            profiling_data_dir=self._config.profiling_data_dir.replace(
+                "{VLLM_VERSION}", global_vars.get_vllm_version()
+            ),
             NETWORK_DEVICE=self._network_device,
         )
 

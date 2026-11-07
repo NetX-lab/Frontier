@@ -22,11 +22,14 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Sequence
+from typing import Any, Callable, Iterable, Sequence
+
+from tests.e2e.refactor_fidelity.config_schema_maps import ConfigSchemaMap, SchemaMapMismatch
 
 
 MAX_REPORTED_DIFFERENCES_PER_ARTIFACT = 5
 MAX_REPORTED_CACHE_FINDINGS_PER_KIND = 20
+CONFIG_ARTIFACT = "config.json"
 
 
 @dataclass(frozen=True)
@@ -134,10 +137,16 @@ def _json_leaf_differences(
 
 
 def _compare_json(
-    name: str, baseline: Path, candidate: Path, substitutions_pair: tuple[Sequence[PathSubstitution], Sequence[PathSubstitution]]
+    name: str,
+    baseline: Path,
+    candidate: Path,
+    substitutions_pair: tuple[Sequence[PathSubstitution], Sequence[PathSubstitution]],
+    migrate_baseline: Callable[[Any], Any] | None = None,
 ) -> list[ArtifactDifference]:
     baseline_subs, candidate_subs = substitutions_pair
     baseline_value = json.loads(_read_text(baseline, baseline_subs))
+    if migrate_baseline is not None:
+        baseline_value = migrate_baseline(baseline_value)
     candidate_value = json.loads(_read_text(candidate, candidate_subs))
     differences = _json_leaf_differences(baseline_value, candidate_value)
     return [ArtifactDifference(name, "content", detail) for detail in differences]
@@ -224,11 +233,14 @@ def compare_artifact_directories(
     baseline_substitutions: Sequence[PathSubstitution],
     candidate_substitutions: Sequence[PathSubstitution],
     ignored_artifacts: Iterable[str] = (),
+    config_schema_map: ConfigSchemaMap | None = None,
 ) -> list[ArtifactDifference]:
     """Compare every artifact under the two directories.
 
     A file present on one side only is a difference; so is any content
-    difference that survives path substitution.
+    difference that survives path substitution.  With ``config_schema_map``,
+    the baseline ``config.json`` is first migrated into the candidate's config
+    schema; a baseline that does not have the mapped schema is a difference.
 
     An absent directory is reported rather than treated as an empty one.
     ``list_artifacts`` returns an empty list for a path that does not exist, so
@@ -264,7 +276,14 @@ def compare_artifact_directories(
         suffix = Path(name).suffix.lower()
         try:
             if suffix == ".json":
-                differences.extend(_compare_json(name, baseline_path, candidate_path, substitutions_pair))
+                migrate_baseline = (
+                    config_schema_map.migrate
+                    if config_schema_map is not None and name == CONFIG_ARTIFACT
+                    else None
+                )
+                differences.extend(_compare_json(
+                    name, baseline_path, candidate_path, substitutions_pair, migrate_baseline,
+                ))
             elif suffix == ".jsonl":
                 differences.extend(_compare_jsonl(name, baseline_path, candidate_path, substitutions_pair))
             elif suffix == ".csv":
@@ -275,6 +294,8 @@ def compare_artifact_directories(
             differences.append(ArtifactDifference(
                 name, "unreadable", f"{type(error).__name__}: {error}",
             ))
+        except SchemaMapMismatch as error:
+            differences.append(ArtifactDifference(name, "schema_map", str(error)))
     return differences
 
 
@@ -295,7 +316,7 @@ class CacheNameFinding:
         return {"kind": self.kind, "stem": self.stem, "detail": self.detail}
 
 
-def _split_cache_name(name: str) -> tuple[str, str, str]:
+def split_cache_name(name: str) -> tuple[str, str, str]:
     """Split a cache file name into (stem, digest, suffix).
 
     Model artifacts are named ``{model_name}_{hash}{suffix}`` and lock files
@@ -328,7 +349,7 @@ def classify_cache_differences(
     def by_stem(names: Sequence[str]) -> dict[str, list[str]]:
         grouped: dict[str, list[str]] = {}
         for name in names:
-            stem, digest, suffix = _split_cache_name(name)
+            stem, digest, suffix = split_cache_name(name)
             key = f"{stem}{suffix}" if stem else f"<lock>{suffix}"
             grouped.setdefault(key, []).append(digest)
         return grouped

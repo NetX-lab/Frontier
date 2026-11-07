@@ -14,7 +14,7 @@ Usage:
         --num_tensor_parallel_workers 1 2 4 8 \
         --expert_parallel_sizes 1 2 4 8 \
         --device a100 \
-        --output_dir data/profiling
+        --output_dir data/profiling/vllm/v0.10.2
 
 Multi-GPU modes:
     1. Ray mode (default): Uses Ray for distributed profiling across GPUs
@@ -42,6 +42,7 @@ try:
 except ImportError:
     torch = None
 
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
 from frontier.config.precision_type import PrecisionType
 from frontier.moe_gating_runtime import (
     DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
@@ -190,8 +191,8 @@ def parse_args():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="data/profiling",
-        help="Root output directory for profiling results (default: data/profiling)",
+        default=profiling_data_dir(DEFAULT_VLLM_VERSION),
+        help=f"Root output directory for profiling results (default: {profiling_data_dir(DEFAULT_VLLM_VERSION)})",
     )
     parser.add_argument(
         "--models",
@@ -969,7 +970,7 @@ def main():
                 )
 
         # Create canonical output directory structure:
-        # data/profiling/<type>/<hardware>/<model_name>/<op_name>.csv
+        # data/profiling/vllm/<version>/<type>/<hardware>/<model_name>/<op_name>.csv
         device_dir = Path(args.output_dir) / "compute" / args.device
         device_dir.mkdir(parents=True, exist_ok=True)
 

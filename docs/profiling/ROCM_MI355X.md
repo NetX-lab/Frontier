@@ -49,14 +49,14 @@ ROCm standard timing uses `DEVICE_EVENT`. The producer rejects
 predictor identity. Standard outputs use the canonical taxonomy:
 
 ```text
-data/profiling/compute/<device>/<model>/
+data/profiling/vllm/<version>/compute/<device>/<model>/
 ├── linear_op_device_event.csv
 ├── attention_device_event.csv
 ├── moe_device_event.csv
 └── gdn.csv
 ```
 
-The repository ships no MI355X profiles: `data/profiling/compute/mi355x/` is
+The repository ships no MI355X profiles: `data/profiling/vllm/v0.10.2/compute/mi355x/` is
 created by the producer runs below, and every MI355X path on this page is an
 output of those runs.
 
@@ -105,7 +105,7 @@ torchrun --standalone --nproc-per-node=8 \
   --device mi355x \
   --profile-method device_event \
   --tensor-parallel-size 8 \
-  --output-dir data/profiling
+  --output-dir data/profiling/vllm/v0.10.2
 ```
 
 TP8 requires eight visible compatible devices and one process per rank; the
@@ -123,7 +123,7 @@ python -m frontier.profiling.gdn.main \
 ```
 
 The TP8 run writes
-`data/profiling/compute/mi355x/Qwen3.8-2.4T-A95B-Quark-MXFP4/gdn.csv`; the
+`data/profiling/vllm/v0.10.2/compute/mi355x/Qwen3.8-2.4T-A95B-Quark-MXFP4/gdn.csv`; the
 TP1 run writes the same relative path under `data/profiling-tp1/`.
 Each row records the phase (`prefill` or `decode`), physical batch features,
 GDN state/layout identity, runtime backend, rank aggregation, and component
@@ -141,7 +141,7 @@ directory:
 
 ```bash
 bash examples/profiling/smoke_metadata.sh \
-  --data_path data/profiling/compute/mi355x/Qwen3.8-2.4T-A95B-Quark-MXFP4
+  --data_path data/profiling/vllm/v0.10.2/compute/mi355x/Qwen3.8-2.4T-A95B-Quark-MXFP4
 ```
 
 Train GDN artifacts with `measurement_type DEVICE_EVENT` and the same model,

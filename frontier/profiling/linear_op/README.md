@@ -76,14 +76,14 @@ paths below are files that you produce with the profiler.
 ```bash
 # For dense models (default)
 python -m frontier.training.cli linear_op \
-    --dataset_path data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/linear_op.csv \
+    --dataset_path data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/linear_op.csv \
     --model_name meta-llama/Llama-2-7b-hf \
     --device a100 \
     --measurement_type CUDA_EVENT
 
 # For MoE models (train common linear targets; shared-expert targets use the typed E2E path)
 python -m frontier.training.cli linear_op \
-    --dataset_path data/profiling/compute/a100/mixtral_8x7b_moe/linear_op.csv \
+    --dataset_path data/profiling/vllm/v0.10.2/compute/a100/mixtral_8x7b_moe/linear_op.csv \
     --model_name mixtral_8x7b_moe \
     --device a100 \
     --measurement_type CUDA_EVENT \
@@ -97,9 +97,9 @@ python -m frontier.training.cli linear_op \
 The public contract uses the `linear_op` module name and the canonical profiling dataset paths:
 
 ```text
-data/profiling/compute/<device>/<model_name>/linear_op.csv               # --profile_method cuda_event
-data/profiling/compute/<device>/<model_name>/linear_op_kernel_only.csv   # --profile_method record_function (CLI default)
-data/profiling/compute/<device>/<model_name>/linear_op_device_event.csv  # --profile_method device_event (ROCm)
+data/profiling/vllm/<version>/compute/<device>/<model_name>/linear_op.csv               # --profile_method cuda_event
+data/profiling/vllm/<version>/compute/<device>/<model_name>/linear_op_kernel_only.csv   # --profile_method record_function (CLI default)
+data/profiling/vllm/<version>/compute/<device>/<model_name>/linear_op_device_event.csv  # --profile_method device_event (ROCm)
 ```
 
 The release-facing helper is:
@@ -116,7 +116,7 @@ The training entrypoint is:
 
 ```bash
 python -m frontier.training.cli linear_op \
-    --dataset_path data/profiling/compute/<device>/<model_name>/linear_op.csv \
+    --dataset_path data/profiling/vllm/<version>/compute/<device>/<model_name>/linear_op.csv \
     --model_name <model_name> \
     --device <device> \
     --measurement_type CUDA_EVENT

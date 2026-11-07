@@ -455,14 +455,14 @@ def _trained_predictor() -> list[FidelityCase]:
             "trained_dense_csv_smoke",
             PROFILING_SMOKE_DENSE_CSV,
             "checked-in dense CSVs fed straight into the simulator",
-            {"DATA_DIR_BASE": "data/profiling"},
+            {"DATA_DIR_BASE": "data/profiling/vllm/v0.10.2"},
             (),
         ),
         (
             "trained_moe_csv_smoke",
             PROFILING_SMOKE_MOE_CSV,
             "checked-in MoE CSVs fed straight into the simulator",
-            {"DATA_DIR_BASE": "data/profiling"},
+            {"DATA_DIR_BASE": "data/profiling/vllm/v0.10.2"},
             (),
         ),
         (

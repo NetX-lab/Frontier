@@ -9,6 +9,7 @@ import pandas as pd
 
 from frontier.attention.profiling_mapping import validate_attention_profiling_dataframe
 from frontier.attention.families import GATED_DELTA_NET_ATTENTION_FAMILY
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.gdn.inputs import GDNProfileInput, validate_profile_iterations
 from frontier.profiling.utils import (
@@ -22,7 +23,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--model", required=True, help="Frontier model config name")
     parser.add_argument("--model-path", required=True, help="Local HF model directory")
     parser.add_argument("--device", default="mi355x")
-    parser.add_argument("--output-dir", default="data/profiling")
+    parser.add_argument("--output-dir", default=profiling_data_dir(DEFAULT_VLLM_VERSION))
     parser.add_argument("--profile-method", default="device_event")
     parser.add_argument("--prefill-seq-lens", nargs="+", type=int, default=[16, 128, 512])
     parser.add_argument("--prefill-batch-sizes", nargs="+", type=int, default=[1])

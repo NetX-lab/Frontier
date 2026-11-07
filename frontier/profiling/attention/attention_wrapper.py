@@ -9,6 +9,7 @@ from frontier.attention.families import DENSE_ATTENTION_FAMILY
 from frontier.attention.model_binding import bind_attention_family
 from frontier.attention.ops import AttentionMemoryLayout, AttentionOperatorRole
 from frontier.attention.profiling_mapping import get_profiling_metric_name_by_role
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
 from frontier.profiling.attention.backends import (
     AttentionBackend,
     get_attention_wrapper,
@@ -47,7 +48,7 @@ class AttentionWrapper:
         attention_backend: AttentionBackend,
         dtype: torch.dtype,
         profile_method: str = "record_function",
-        output_dir: str = "data/profiling",
+        output_dir: str = profiling_data_dir(DEFAULT_VLLM_VERSION),
     ):
         self.profile_method = normalize_profile_method(profile_method)
         self.time_stats_store = TimerStatsStore(profile_method=self.profile_method)

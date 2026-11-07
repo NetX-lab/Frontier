@@ -105,7 +105,7 @@ python -m frontier.profiling.attention.main \
     --profile_method cuda_event
 
 # Output files, under <output_dir>/compute/<device>/<model>/
-# (default output_dir: data/profiling):
+# (default output_dir: data/profiling/vllm/v0.10.2):
 # - attention.csv (standard)
 # - attention_mixed.csv (mixed)
 # - attention_true_mixed.csv (prefill and decode in one batch)
@@ -159,9 +159,9 @@ do not use a fused add-norm.
 
 The predictor is integrated into `SklearnExecutionTimePredictor`:
 - The simulator reads `atten_input_file`
-  (`./data/profiling/compute/{DEVICE}/{MODEL}/attention.csv`) for CUDA_EVENT
+  (`./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/attention.csv`) for CUDA_EVENT
   data, or `atten_kernel_only_input_file`
-  (`./data/profiling/compute/{DEVICE}/{MODEL}/attention_kernel_only.csv`) for
+  (`./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/attention_kernel_only.csv`) for
   KERNEL_ONLY data. To use mixed rows, point the matching flag, for example
   `--random_forrest_execution_time_predictor_config_atten_input_file`, at
   `attention_combined.csv`.
@@ -316,7 +316,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 # Load the mixed CSV produced by your profiling run
-df = pd.read_csv("data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention_mixed.csv")
+df = pd.read_csv("data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention_mixed.csv")
 
 # 1. Coefficient of variation versus latency
 plt.scatter(df['seq_len_cv'], df['time_stats.attn_prefill.median'])
@@ -388,13 +388,13 @@ python -m frontier.profiling.attention.main \
     --profile_method cuda_event
 
 # Inspect output (this file is written by the run above; it is not checked in)
-head -n 2 data/profiling/compute/a100/microsoft/phi-2/attention_mixed.csv
+head -n 2 data/profiling/vllm/v0.10.2/compute/a100/microsoft/phi-2/attention_mixed.csv
 # Expected fields include is_mixed_batch=True, mode, seq_lens, and seq_len_cv.
 
 # 2. Training
 python -m frontier.training.cli attention \
     --compute_dataset_path path/to/linear_op.csv \
-    --layer_dataset_path data/profiling/compute/a100/microsoft/phi-2/attention_combined.csv \
+    --layer_dataset_path data/profiling/vllm/v0.10.2/compute/a100/microsoft/phi-2/attention_combined.csv \
     --output_dir ./test_cache \
     --model_name "microsoft/phi-2" \
     --device a100 \

@@ -759,17 +759,17 @@ def create_attention_trainer_from_model_config(
     Example:
         >>> # Full training (with compute models)
         >>> trainer = create_attention_trainer_from_model_config(
-        ...     layer_dataset_path="data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv",
+        ...     layer_dataset_path="data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv",
         ...     output_dir="cache",
         ...     model_name="meta-llama/Llama-2-7b-hf",
         ...     device="a100",
-        ...     compute_dataset_path="data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/linear_op.csv",
+        ...     compute_dataset_path="data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/linear_op.csv",
         ... )
         >>> models = trainer.train()  # Trains attention and compute models
 
         >>> # Attention-only training (without compute models)
         >>> trainer = create_attention_trainer_from_model_config(
-        ...     layer_dataset_path="data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv",
+        ...     layer_dataset_path="data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv",
         ...     output_dir="cache",
         ...     model_name="meta-llama/Llama-2-7b-hf",
         ...     device="a100",

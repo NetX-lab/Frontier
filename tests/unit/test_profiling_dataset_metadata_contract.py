@@ -4,9 +4,11 @@ from pathlib import Path
 
 import pandas as pd
 
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
+
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DATA_ROOT = REPO_ROOT / "data" / "profiling" / "compute"
+DATA_ROOT = REPO_ROOT / profiling_data_dir(DEFAULT_VLLM_VERSION) / "compute"
 REQUIRED_METADATA_COLUMNS = {
     "profiling_precision",
     "measurement_type",
