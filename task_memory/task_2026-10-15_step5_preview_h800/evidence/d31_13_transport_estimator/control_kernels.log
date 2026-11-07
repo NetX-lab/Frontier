@@ -1,0 +1,472 @@
+{
+  "t036_b16": {
+    "fp8_dispatch": {
+      "k5_p1_us": 185.89045000000004,
+      "c1_matched_us": 169.8144018650055,
+      "c0_us": 165.33439755439758,
+      "sequence_us": 167.40821794117647,
+      "native_us": 176.6561130174292,
+      "parts_ms": {
+        "acquisition_bridge": 0.38080036640167236,
+        "p1_estimator": 1.366464091474537,
+        "p1_replay_context": -1.5709897250000036,
+        "native_minus_p1_sequence": 0.7860710814814811
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": 0.9623458143576868,
+      "closure_error_ms": 0.0,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "bf16_dispatch": {
+      "k5_p1_us": 150.90034999999997,
+      "c1_matched_us": 136.66560053825378,
+      "c0_us": 133.64479541778564,
+      "sequence_us": 124.56602500000001,
+      "native_us": 131.88203549382715,
+      "parts_ms": {
+        "acquisition_bridge": 0.00906241536140442,
+        "p1_estimator": 0.04270424838523857,
+        "p1_replay_context": -0.07900297499999989,
+        "native_minus_p1_sequence": 0.02194803148148141
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.005288279771875495,
+      "closure_error_ms": 2.6020852139652106e-18,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "combine": {
+      "k5_p1_us": 195.2509,
+      "c1_matched_us": 132.70400166511536,
+      "c0_us": 127.35999822616577,
+      "sequence_us": 140.80594460227272,
+      "native_us": 135.70017466329966,
+      "parts_ms": {
+        "acquisition_bridge": 0.4702723026275635,
+        "p1_estimator": 5.5041270534698485,
+        "p1_replay_context": -4.791156075000001,
+        "native_minus_p1_sequence": -0.44930775462962874
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": 0.7339355264677824,
+      "closure_error_ms": 1.1102230246251565e-16,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "tp_all_reduce": {
+      "k5_p1_us": 11.1327,
+      "c1_matched_us": 7.6576001942157745,
+      "c0_us": 7.622399926185608,
+      "sequence_us": 6.834993750000001,
+      "native_us": 6.729657475490196,
+      "parts_ms": {
+        "acquisition_bridge": 0.009574472904205322,
+        "p1_estimator": 0.9452271471733094,
+        "p1_replay_context": -1.1689760999999999,
+        "native_minus_p1_sequence": -0.028651466666666837
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.24282594658915202,
+      "closure_error_ms": 0.0,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    }
+  },
+  "t048_b16": {
+    "fp8_dispatch": {
+      "k5_p1_us": 185.89045000000004,
+      "c1_matched_us": 169.8144018650055,
+      "c0_us": 165.33439755439758,
+      "sequence_us": 167.40821794117647,
+      "native_us": 178.77520677749362,
+      "parts_ms": {
+        "acquisition_bridge": 0.38080036640167236,
+        "p1_estimator": 1.366464091474537,
+        "p1_replay_context": -1.5709897250000036,
+        "native_minus_p1_sequence": 0.9661940510869577
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": 1.1424687839631633,
+      "closure_error_ms": 0.0,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "bf16_dispatch": {
+      "k5_p1_us": 150.90034999999997,
+      "c1_matched_us": 136.66560053825378,
+      "c0_us": 133.64479541778564,
+      "sequence_us": 124.56602500000001,
+      "native_us": 132.2813822463768,
+      "parts_ms": {
+        "acquisition_bridge": 0.00906241536140442,
+        "p1_estimator": 0.04270424838523857,
+        "p1_replay_context": -0.07900297499999989,
+        "native_minus_p1_sequence": 0.023146071739130393
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.004090239514226511,
+      "closure_error_ms": 1.734723475976807e-18,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "combine": {
+      "k5_p1_us": 195.2509,
+      "c1_matched_us": 132.70400166511536,
+      "c0_us": 127.35999822616577,
+      "sequence_us": 140.80594460227272,
+      "native_us": 134.91573733942687,
+      "parts_ms": {
+        "acquisition_bridge": 0.4702723026275635,
+        "p1_estimator": 5.5041270534698485,
+        "p1_replay_context": -4.791156075000001,
+        "native_minus_p1_sequence": -0.5183382391304346
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": 0.6649050419669765,
+      "closure_error_ms": 0.0,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "tp_all_reduce": {
+      "k5_p1_us": 11.1327,
+      "c1_matched_us": 7.6576001942157745,
+      "c0_us": 7.622399926185608,
+      "sequence_us": 6.834993750000001,
+      "native_us": 6.724700447570333,
+      "parts_ms": {
+        "acquisition_bridge": 0.009574472904205322,
+        "p1_estimator": 0.9452271471733094,
+        "p1_replay_context": -1.1689760999999999,
+        "native_minus_p1_sequence": -0.029999778260869563
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.24417425818335475,
+      "closure_error_ms": 2.7755575615628914e-17,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    }
+  },
+  "e_t016_b8": {
+    "fp8_dispatch": {
+      "k5_p1_us": 69.1225,
+      "c1_matched_us": 77.31519937515259,
+      "c0_us": 77.54559963941574,
+      "sequence_us": 67.05521205882353,
+      "native_us": 73.28993039215688,
+      "parts_ms": {
+        "acquisition_bridge": -0.01958402246236801,
+        "p1_estimator": -0.6963794468879698,
+        "p1_replay_context": -0.1757194750000003,
+        "native_minus_p1_sequence": 0.5299510583333346
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.36173188601700357,
+      "closure_error_ms": 0.0,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "bf16_dispatch": {
+      "k5_p1_us": 68.32159999999999,
+      "c1_matched_us": 78.50559949874878,
+      "c0_us": 78.57760190963745,
+      "sequence_us": 66.3733,
+      "native_us": 72.97956944444444,
+      "parts_ms": {
+        "acquisition_bridge": -0.00021600723266601562,
+        "p1_estimator": -0.03055199849624637,
+        "p1_replay_context": -0.005844899999999967,
+        "native_minus_p1_sequence": 0.01981880833333331
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.016794097395579046,
+      "closure_error_ms": 3.469446951953614e-18,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "combine": {
+      "k5_p1_us": 23.415899999999965,
+      "c1_matched_us": 38.281600177288055,
+      "c0_us": 38.286399841308594,
+      "sequence_us": 27.318415056818182,
+      "native_us": 17.389301609848484,
+      "parts_ms": {
+        "acquisition_bridge": -0.00042237043380737304,
+        "p1_estimator": -1.308181615601352,
+        "p1_replay_context": 0.34342132500000305,
+        "native_minus_p1_sequence": -0.8737619833333333
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -1.8389446443684896,
+      "closure_error_ms": 0.0,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "tp_all_reduce": {
+      "k5_p1_us": 8.272299999999984,
+      "c1_matched_us": 6.015999987721443,
+      "c0_us": 6.028800085186958,
+      "sequence_us": 5.376754044117647,
+      "native_us": 5.144254901960785,
+      "parts_ms": {
+        "acquisition_bridge": -0.0034816265106201176,
+        "p1_estimator": 0.613713603339763,
+        "p1_replay_context": -0.7875884999999955,
+        "native_minus_p1_sequence": -0.06323976666666649
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.24059628983751907,
+      "closure_error_ms": -2.7755575615628914e-17,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    }
+  },
+  "e_t016_b16": {
+    "fp8_dispatch": {
+      "k5_p1_us": 90.3536,
+      "c1_matched_us": 97.44320213794708,
+      "c0_us": 98.60479831695557,
+      "sequence_us": 88.08378352941176,
+      "native_us": 97.61876975703323,
+      "parts_ms": {
+        "acquisition_bridge": -0.09873567521572114,
+        "p1_estimator": -0.602616181725502,
+        "p1_replay_context": -0.19293440000000034,
+        "native_minus_p1_sequence": 0.8104738293478253
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.0838124275933982,
+      "closure_error_ms": 0.0,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "bf16_dispatch": {
+      "k5_p1_us": 71.01755000000003,
+      "c1_matched_us": 81.60640001296997,
+      "c0_us": 81.99039995670319,
+      "sequence_us": 69.91038333333333,
+      "native_us": 77.93057789855072,
+      "parts_ms": {
+        "acquisition_bridge": -0.0011519998311996461,
+        "p1_estimator": -0.031766550038909824,
+        "p1_replay_context": -0.0033215000000001,
+        "native_minus_p1_sequence": 0.024060583695652185
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.01217946617445739,
+      "closure_error_ms": 3.469446951953614e-18,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "combine": {
+      "k5_p1_us": 48.237625,
+      "c1_matched_us": 57.32479989528656,
+      "c0_us": 57.977598905563354,
+      "sequence_us": 48.835668465909094,
+      "native_us": 51.954517107213434,
+      "parts_ms": {
+        "acquisition_bridge": -0.05744631290435791,
+        "p1_estimator": -0.7996713907852171,
+        "p1_replay_context": 0.0526278250000002,
+        "native_minus_p1_sequence": 0.27445868043478183
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.530031198254793,
+      "closure_error_ms": 0.0,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "tp_all_reduce": {
+      "k5_p1_us": 11.353499999999963,
+      "c1_matched_us": 7.705599814653397,
+      "c0_us": 7.61599987745285,
+      "sequence_us": 7.013501470588235,
+      "native_us": 6.835542439258312,
+      "parts_ms": {
+        "acquisition_bridge": 0.024371182918548586,
+        "p1_estimator": 0.9922288504142661,
+        "p1_replay_context": -1.1804795999999902,
+        "native_minus_p1_sequence": -0.04840485652173908
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.21228442318891452,
+      "closure_error_ms": -5.551115123125783e-17,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    }
+  },
+  "e_t040_b24": {
+    "fp8_dispatch": {
+      "k5_p1_us": 91.90982499999998,
+      "c1_matched_us": 100.33599734306335,
+      "c0_us": 101.29125534958958,
+      "sequence_us": 90.42412470588235,
+      "native_us": 99.25615152505446,
+      "parts_ms": {
+        "acquisition_bridge": -0.08119693055472887,
+        "p1_estimator": -0.7162246491603865,
+        "p1_replay_context": -0.12628452499999895,
+        "native_minus_p1_sequence": 0.7507222796296298
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.17298382508548465,
+      "closure_error_ms": 8.326672684688674e-17,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "bf16_dispatch": {
+      "k5_p1_us": 88.32239999999999,
+      "c1_matched_us": 99.18720126152039,
+      "c0_us": 93.95130056636914,
+      "sequence_us": 86.89369166666667,
+      "native_us": 96.38123302469135,
+      "parts_ms": {
+        "acquisition_bridge": 0.01570770208545373,
+        "p1_estimator": -0.032594403784561195,
+        "p1_replay_context": -0.004286124999999956,
+        "native_minus_p1_sequence": 0.028462624074074058
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": 0.007289797374966639,
+      "closure_error_ms": 0.0,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "combine": {
+      "k5_p1_us": 65.24229999999999,
+      "c1_matched_us": 76.9247978925705,
+      "c0_us": 62.18650490568185,
+      "sequence_us": 68.12778522727272,
+      "native_us": 68.38492803030303,
+      "parts_ms": {
+        "acquisition_bridge": 1.2969697828462008,
+        "p1_estimator": -1.0280598145462048,
+        "p1_replay_context": 0.25392270000000094,
+        "native_minus_p1_sequence": 0.02262856666666687
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": 0.5454612349666638,
+      "closure_error_ms": 1.1102230246251565e-16,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    },
+    "tp_all_reduce": {
+      "k5_p1_us": 8.668900000000008,
+      "c1_matched_us": 9.151999652385712,
+      "c0_us": 9.30846798355288,
+      "sequence_us": 8.379758088235294,
+      "native_us": 8.24517572167756,
+      "parts_ms": {
+        "acquisition_bridge": -0.04255938607746987,
+        "p1_estimator": -0.13140310544891146,
+        "p1_replay_context": -0.07864660000000229,
+        "native_minus_p1_sequence": -0.03660640370370351
+      },
+      "categories": {
+        "acquisition_bridge": "unresolved",
+        "p1_estimator": "unresolved",
+        "p1_replay_context": "unresolved",
+        "native_minus_p1_sequence": "unresolved"
+      },
+      "native_minus_current_ms": -0.2892154952300871,
+      "closure_error_ms": 0.0,
+      "original_three_way_split": "NOT_IDENTIFIABLE: no original K5. P1 four-part numerical bridge is not a causal three-part result.",
+      "limits": "One profiled control replay per call site; five sequence replays in pass 2 only. Control profile and sequence profile are separate executions; profiler perturbation and cross-acquisition variation remain."
+    }
+  }
+}

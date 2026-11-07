@@ -1,0 +1,102 @@
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_reduce', 'tp', 8, False): bytes=(524288, 532480), us=(17.8031999617815, 14.079999923706055)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_reduce', 'tp', 8, True): bytes=(524288, 1048576), us=(17.43360012769699, 14.137600362300873)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 4288, False, False): bytes=(274432, 278720), us=(114.25279974937439, 114.0608012676239)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 4288, False, False): bytes=(1097728, 2195456), us=(247.7471947669983, 180.30719757080078)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 4288, True, False): bytes=(4288, 8576), us=(59.167999029159546, 59.12960171699524)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 4288, True, False): bytes=(1097728, 2195456), us=(256.5343976020813, 171.20480239391327)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, False, False): bytes=(528384, 536640), us=(138.69760036468506, 138.5536015033722)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, False, False): bytes=(1056768, 2113536), us=(227.59360074996948, 151.84639692306519)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, False, False): bytes=(67633152, 67641408), us=(3146.611213684082, 3143.7759399414062)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, True, False): bytes=(8256, 16512), us=(57.85599946975708, 57.60640203952789)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, True, False): bytes=(16512, 33024), us=(57.60640203952789, 57.42720067501068)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, True, False): bytes=(1056768, 2113536), us=(237.39200830459595, 139.5296037197113)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('reduce_scatterv', 'dp', 2, 8192, False, False): bytes=(524288, 1048576), us=(56.19199872016907, 50.486400723457336)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('reduce_scatterv', 'dp', 2, 8192, True, False): bytes=(524288, 1048576), us=(65.35679996013641, 61.43199801445007)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_reduce', 'tp', 8, False): bytes=(524288, 532480), us=(17.8031999617815, 14.079999923706055)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_reduce', 'tp', 8, True): bytes=(524288, 1048576), us=(17.43360012769699, 14.137600362300873)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 4288, False, False): bytes=(274432, 278720), us=(114.25279974937439, 114.0608012676239)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 4288, False, False): bytes=(1097728, 2195456), us=(247.7471947669983, 180.30719757080078)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 4288, True, False): bytes=(4288, 8576), us=(59.167999029159546, 59.12960171699524)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 4288, True, False): bytes=(1097728, 2195456), us=(256.5343976020813, 171.20480239391327)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, False, False): bytes=(528384, 536640), us=(138.69760036468506, 138.5536015033722)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, False, False): bytes=(1056768, 2113536), us=(227.59360074996948, 151.84639692306519)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, False, False): bytes=(67633152, 67641408), us=(3146.611213684082, 3143.7759399414062)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, True, False): bytes=(8256, 16512), us=(57.85599946975708, 57.60640203952789)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, True, False): bytes=(16512, 33024), us=(57.60640203952789, 57.42720067501068)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('all_gatherv', 'dp', 2, 8256, True, False): bytes=(1056768, 2113536), us=(237.39200830459595, 139.5296037197113)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('reduce_scatterv', 'dp', 2, 8192, False, False): bytes=(524288, 1048576), us=(56.19199872016907, 50.486400723457336)
+WARNING 13:54:15 measured_cc_backend.py:234] Non-monotone measured collective ('reduce_scatterv', 'dp', 2, 8192, True, False): bytes=(524288, 1048576), us=(65.35679996013641, 61.43199801445007)
+{
+  "e_t040_groups": 27,
+  "width": 24,
+  "splits": {
+    "fp8_dispatch": {
+      "calls_per_step": 85,
+      "native_us": 99.25615152505446,
+      "sequence_kernel_us": 90.42412470588235,
+      "current_price_us": 101.29125534958958,
+      "native_minus_current_ms": -0.17298382508548463,
+      "estimator_part_ms": null,
+      "estimator_category": "unresolved",
+      "replay_context_part_ms": null,
+      "replay_context_category": "unresolved",
+      "estimator_plus_context_ms": -0.9237061047151143,
+      "remaining_same_estimator_ms": 0.7507222796296297,
+      "remaining_category": "unresolved",
+      "closure_error_ms": 2.7755575615628914e-17,
+      "three_way_reason": "K5 (event-free callwise peer-minimum kernel cost of the five-call graph) is absent. Estimator=(K5-C)*count/1000; replay=(Kseq-K5)*count/1000. Only their sum is observed. Native compute versus P1 spin and buffer/runtime/trace receipts also prevent a same-context causal claim."
+    },
+    "bf16_dispatch": {
+      "calls_per_step": 3,
+      "native_us": 96.38123302469135,
+      "sequence_kernel_us": 86.89369166666667,
+      "current_price_us": 93.95130056636914,
+      "native_minus_current_ms": 0.007289797374966639,
+      "estimator_part_ms": null,
+      "estimator_category": "unresolved",
+      "replay_context_part_ms": null,
+      "replay_context_category": "unresolved",
+      "estimator_plus_context_ms": -0.021172826699107417,
+      "remaining_same_estimator_ms": 0.028462624074074058,
+      "remaining_category": "unresolved",
+      "closure_error_ms": 2.6020852139652106e-18,
+      "three_way_reason": "K5 (event-free callwise peer-minimum kernel cost of the five-call graph) is absent. Estimator=(K5-C)*count/1000; replay=(Kseq-K5)*count/1000. Only their sum is observed. Native compute versus P1 spin and buffer/runtime/trace receipts also prevent a same-context causal claim."
+    },
+    "combine": {
+      "calls_per_step": 88,
+      "native_us": 68.38492803030303,
+      "sequence_kernel_us": 68.12778522727272,
+      "current_price_us": 62.18650490568185,
+      "native_minus_current_ms": 0.5454612349666639,
+      "estimator_part_ms": null,
+      "estimator_category": "unresolved",
+      "replay_context_part_ms": null,
+      "replay_context_category": "unresolved",
+      "estimator_plus_context_ms": 0.5228326682999969,
+      "remaining_same_estimator_ms": 0.02262856666666687,
+      "remaining_category": "unresolved",
+      "closure_error_ms": -1.1102230246251565e-16,
+      "three_way_reason": "K5 (event-free callwise peer-minimum kernel cost of the five-call graph) is absent. Estimator=(K5-C)*count/1000; replay=(Kseq-K5)*count/1000. Only their sum is observed. Native compute versus P1 spin and buffer/runtime/trace receipts also prevent a same-context causal claim."
+    },
+    "tp_all_reduce": {
+      "calls_per_step": 272,
+      "native_us": 8.24517572167756,
+      "sequence_kernel_us": 8.379758088235294,
+      "current_price_us": 9.30846798355288,
+      "native_minus_current_ms": -0.28921549523008705,
+      "estimator_part_ms": null,
+      "estimator_category": "unresolved",
+      "replay_context_part_ms": null,
+      "replay_context_category": "unresolved",
+      "estimator_plus_context_ms": -0.2526090915263836,
+      "remaining_same_estimator_ms": -0.03660640370370351,
+      "remaining_category": "unresolved",
+      "closure_error_ms": -5.551115123125783e-17,
+      "three_way_reason": "K5 (event-free callwise peer-minimum kernel cost of the five-call graph) is absent. Estimator=(K5-C)*count/1000; replay=(Kseq-K5)*count/1000. Only their sum is observed. Native compute versus P1 spin and buffer/runtime/trace receipts also prevent a same-context causal claim.",
+      "legacy_audit_native_us": 8.291237472766884,
+      "legacy_audit_gap_ms": -0.276686698933791,
+      "latest_to_shortest_adjustment_ms": -0.012528796296296121,
+      "legacy_reconciliation_category": "(a) residual"
+    }
+  }
+}

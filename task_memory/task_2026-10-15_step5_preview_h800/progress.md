@@ -4,6 +4,7 @@
 
 | Date | Change |
 | --- | --- |
+| 2026-11-07 | D31.13 step 9 completed and verified: no transport price error established; at E the transport prices are above native at b16. |
 | 2026-11-07 | Cleanup of invalid large artifacts requested by YC; phase-1 inventory `0efb35a5` queued. |
 | 2026-11-07 | D31.13 step 9: YC adopted the CPU-only transport comparison; codex-implement `bdb1247b` submitted. |
 | 2026-11-07 | D31.13 ge10 review closed: ge10 decode curve and post-option-4 budget audit completed and verified; no price error established; option-4 report section 6 rewritten (F001); decision on the remaining gap is YC's. |
@@ -5076,7 +5077,18 @@ YC's instruction (`requirements.md`, last paragraph): have Codex review the ge10
   - The original benchmark rows for graph_decode_b16 ran 8 concurrent DP rails with 16 tokens per DP rank, which matches the native rail concurrency and padded width. Their `kernels.jsonl` records kernel names only, no durations, so a kernel-level comparison needs the P1 profiled replays.
   - Current prices per call: FP8 dispatch 165.334 µs, BF16 dispatch 133.645, combine 127.360, TP 7.6224 (`evidence/d31_13_post_option4_budget/fixed_budget.json`).
   - Native E decode traces exist (`h200_32_devtl01`, windows t016/t040/t088).
-- **in-progress — codex-implement `bdb1247b-848e-49f6-b0a0-c9cc42d63518`** (model `gpt-6.1-sol-sys-paygo`, effort `ultra`, write path the task directory). Assignment `codex_implement_transport_estimator.md`. Expected outputs: `evidence/d31_13_transport_estimator/` and `test_report_2026-11-07_transport_estimator.md`.
+- **completed — codex-implement `bdb1247b-848e-49f6-b0a0-c9cc42d63518`** (model `gpt-6.1-sol-sys-paygo`, effort `ultra`, write path the task directory). Assignment `codex_implement_transport_estimator.md`. Expected outputs: `evidence/d31_13_transport_estimator/` and `test_report_2026-11-07_transport_estimator.md`.
+  - Outcome `implemented`. Report `test_report_2026-11-07_transport_estimator.md`; executor report `codex-implement-bdb1247b-848e-49f6-b0a0-c9cc42d63518/implementation.md`; scripts and outputs in `evidence/d31_13_transport_estimator/` (4.5 MB). E trace exports (2 × 21 MB) stay in the executor scratch `/data/ycfeng/tmp/codex-implement/bdb1247b-848e-49f6-b0a0-c9cc42d63518/scratch/` and can be rebuilt with the recorded `extract.py` commands.
+  - Common estimator: mean of the shortest peer kernel per call. Per call (µs), native t036 / t048, P1 sequence, current price:
+    - G FP8 dispatch 176.66 / 178.78, 167.41, 165.33;
+    - BF16 dispatch 131.88 / 132.28, 124.57, 133.64;
+    - combine 135.70 / 134.92, 140.81, 127.36;
+    - matched TP 6.730 / 6.725, 6.835, 7.622.
+  - G per step (native minus price): FP8 +0.962 / +1.142 ms, of which native minus P1 sequence is +0.786 / +0.966; combine +0.734 / +0.665, where the P1 sequence kernel is above native (−0.449 / −0.518) and above the price (+1.183); TP −0.243 / −0.244.
+  - E (DP2): the load window t016 matches E's typical load (median 11 requests per engine-step) and runs at b16; t040 runs at b24 (capture size 24 in `server.log` line 20). At b16 the transport prices are above native: FP8 −0.084, BF16 −0.012, combine −0.530, TP −0.212 ms per step, net about −0.84 ms. At b24 the net is about +0.09 ms per step. Inference: E's TPOT shortfall does not come from transport prices.
+  - The original benchmark kept no kernel durations, so the estimator part and the replay-context part cannot be separated; only their sum and the native-minus-P1 remainder are observable, and each closes within 1e-12 ms. Every part is unresolved, except the native stalls already inside the transport (dispatch 0.205 / 0.223, combine 0.042 / 0.033 ms) and the TP rank-selection accounting (−0.009 ms), which are (a). No (b) and no (c) part; no candidate price, so no R4 table.
+  - Lead verification: reran `compare_transport.py`, `extend_e_window.py` and `control_kernels.py` into `/data/ycfeng/tmp/d31_13_transport_lead/`, and both JSON outputs are identical to the executor's. The verifier reports 576 PASS and 1 FAIL. The FAIL is the `progress.md` snapshot hash: expected `2ca04fa0…` is the lead's commit `11c23706`, and observed `dcb7490e…` is the lead's commit `ad8f2be1` (the cleanup record). It is the lead's own concurrent update, not an executor write. Task records equal their commits; the frozen worktrees are clean; executor writes are limited to the new evidence directory and report.
+  - Settling the causal split would need paired GPU measurements (control, sequence and native-like compute context with call correspondence and kernel durations, at DP2 and DP4). That requires YC's approval.
 
 ## Cleanup of invalid large task artifacts (2026-11-07)
 

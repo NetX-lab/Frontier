@@ -1,0 +1,2 @@
+577 PASS; 1 FAIL
+{'name': 'no_unexpected_new_task_files', 'status': 'FAIL', 'actual': ['task_memory/task_2026-10-15_step5_preview_h800/codex_implement_cleanup_inventory.md']}

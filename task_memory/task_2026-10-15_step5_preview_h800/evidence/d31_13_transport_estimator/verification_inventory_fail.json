@@ -1,0 +1,2978 @@
+{
+  "python": "3.12.13 (main, May 10 2026, 19:30:01) [Clang 22.1.3 ]",
+  "comparison_sha256": "9c79a42f7514e1d792977aee66be74bd687645d92a41398dc84de9da391b1073",
+  "checks": [
+    {
+      "name": "diagnostic_only_no_admitted_candidates",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_complete_groups",
+      "status": "PASS",
+      "actual": 27
+    },
+    {
+      "name": "t048_complete_groups",
+      "status": "PASS",
+      "actual": 23
+    },
+    {
+      "name": "e_t016_complete_groups",
+      "status": "PASS",
+      "actual": 26
+    },
+    {
+      "name": "e_t040_complete_groups",
+      "status": "PASS",
+      "actual": 27
+    },
+    {
+      "name": "e_t016_separate_capture_widths",
+      "status": "PASS",
+      "actual": {
+        "8": 3,
+        "16": 23
+      }
+    },
+    {
+      "name": "e_t040_separate_capture_widths",
+      "status": "PASS",
+      "actual": {
+        "24": 27
+      }
+    },
+    {
+      "name": "E_native_capture_receipt_exact_logged_grid",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "E_b24_original_row_absent_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "E_b24_fp8_dispatch_existing_loglog_interpolation",
+      "status": "PASS",
+      "actual": {
+        "expected_us": 101.29125534958958,
+        "actual_us": 101.29125534958958
+      }
+    },
+    {
+      "name": "E_b24_fp8_dispatch_no_exact_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "E_b24_fp8_dispatch_b16_endpoint_csv_median",
+      "status": "PASS",
+      "actual": 98.60479831695557
+    },
+    {
+      "name": "E_b24_fp8_dispatch_b32_endpoint_csv_median",
+      "status": "PASS",
+      "actual": 103.24159860610962
+    },
+    {
+      "name": "E_b24_bf16_dispatch_existing_loglog_interpolation",
+      "status": "PASS",
+      "actual": {
+        "expected_us": 93.95130056636914,
+        "actual_us": 93.95130056636914
+      }
+    },
+    {
+      "name": "E_b24_bf16_dispatch_no_exact_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "E_b24_bf16_dispatch_b16_endpoint_csv_median",
+      "status": "PASS",
+      "actual": 81.99039995670319
+    },
+    {
+      "name": "E_b24_bf16_dispatch_b32_endpoint_csv_median",
+      "status": "PASS",
+      "actual": 103.4816026687622
+    },
+    {
+      "name": "E_b24_combine_existing_loglog_interpolation",
+      "status": "PASS",
+      "actual": {
+        "expected_us": 62.18650490568185,
+        "actual_us": 62.18650490568185
+      }
+    },
+    {
+      "name": "E_b24_combine_no_exact_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "E_b24_combine_b16_endpoint_csv_median",
+      "status": "PASS",
+      "actual": 57.977598905563354
+    },
+    {
+      "name": "E_b24_combine_b32_endpoint_csv_median",
+      "status": "PASS",
+      "actual": 65.35679996013641
+    },
+    {
+      "name": "E_b24_tp_all_reduce_existing_loglog_interpolation",
+      "status": "PASS",
+      "actual": {
+        "expected_us": 9.30846798355288,
+        "actual_us": 9.30846798355288
+      }
+    },
+    {
+      "name": "E_b24_tp_all_reduce_no_exact_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "E_b24_tp_all_reduce_b16_endpoint_csv_median",
+      "status": "PASS",
+      "actual": 7.61599987745285
+    },
+    {
+      "name": "E_b24_tp_all_reduce_b32_endpoint_csv_median",
+      "status": "PASS",
+      "actual": 10.732799768447876
+    },
+    {
+      "name": "t036_b16_fp8_dispatch_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 18360,
+        "actual": 18360
+      }
+    },
+    {
+      "name": "t036_b16_bf16_dispatch_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 648,
+        "actual": 648
+      }
+    },
+    {
+      "name": "t036_b16_combine_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 19008,
+        "actual": 19008
+      }
+    },
+    {
+      "name": "t036_b16_tp_all_reduce_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 29376,
+        "actual": 29376
+      }
+    },
+    {
+      "name": "t048_b16_fp8_dispatch_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 15640,
+        "actual": 15640
+      }
+    },
+    {
+      "name": "t048_b16_bf16_dispatch_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 552,
+        "actual": 552
+      }
+    },
+    {
+      "name": "t048_b16_combine_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 16192,
+        "actual": 16192
+      }
+    },
+    {
+      "name": "t048_b16_tp_all_reduce_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 25024,
+        "actual": 25024
+      }
+    },
+    {
+      "name": "e_t016_b8_fp8_dispatch_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 2040,
+        "actual": 2040
+      }
+    },
+    {
+      "name": "e_t016_b8_bf16_dispatch_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 72,
+        "actual": 72
+      }
+    },
+    {
+      "name": "e_t016_b8_combine_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 2112,
+        "actual": 2112
+      }
+    },
+    {
+      "name": "e_t016_b8_tp_all_reduce_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 1632,
+        "actual": 1632
+      }
+    },
+    {
+      "name": "e_t016_b16_fp8_dispatch_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 15640,
+        "actual": 15640
+      }
+    },
+    {
+      "name": "e_t016_b16_bf16_dispatch_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 552,
+        "actual": 552
+      }
+    },
+    {
+      "name": "e_t016_b16_combine_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 16192,
+        "actual": 16192
+      }
+    },
+    {
+      "name": "e_t016_b16_tp_all_reduce_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 12512,
+        "actual": 12512
+      }
+    },
+    {
+      "name": "e_t040_b24_fp8_dispatch_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 18360,
+        "actual": 18360
+      }
+    },
+    {
+      "name": "e_t040_b24_bf16_dispatch_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 648,
+        "actual": 648
+      }
+    },
+    {
+      "name": "e_t040_b24_combine_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 19008,
+        "actual": 19008
+      }
+    },
+    {
+      "name": "e_t040_b24_tp_all_reduce_native_common_sample_count",
+      "status": "PASS",
+      "actual": {
+        "expected": 14688,
+        "actual": 14688
+      }
+    },
+    {
+      "name": "t036_dispatch_matches_unchanged_followup3",
+      "status": "PASS",
+      "actual": -3.552713678800501e-15
+    },
+    {
+      "name": "t036_combine_matches_unchanged_followup3",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t048_dispatch_matches_unchanged_followup3",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t048_combine_matches_unchanged_followup3",
+      "status": "PASS",
+      "actual": -1.7763568394002505e-15
+    },
+    {
+      "name": "t036_legacy_audit_tp_gap_reproduced",
+      "status": "PASS",
+      "actual": -0.23336315029285581
+    },
+    {
+      "name": "t036_legacy_to_common_tp_bridge_closes",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_legacy_audit_tp_gap_reproduced",
+      "status": "PASS",
+      "actual": -0.23539277992248536
+    },
+    {
+      "name": "t048_legacy_to_common_tp_bridge_closes",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_fp8_dispatch_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t036_b16_fp8_dispatch_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_fp8_dispatch_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_bf16_dispatch_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t036_b16_bf16_dispatch_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_bf16_dispatch_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_combine_signed_two_part_closure",
+      "status": "PASS",
+      "actual": -1.1102230246251565e-16
+    },
+    {
+      "name": "t036_b16_combine_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_combine_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_tp_all_reduce_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t036_b16_tp_all_reduce_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_tp_all_reduce_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_fp8_dispatch_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t048_b16_fp8_dispatch_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_fp8_dispatch_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_bf16_dispatch_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 3.469446951953614e-18
+    },
+    {
+      "name": "t048_b16_bf16_dispatch_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_bf16_dispatch_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_combine_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t048_b16_combine_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_combine_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_tp_all_reduce_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t048_b16_tp_all_reduce_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_tp_all_reduce_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_fp8_dispatch_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 1.1102230246251565e-16
+    },
+    {
+      "name": "e_t016_b8_fp8_dispatch_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_fp8_dispatch_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_bf16_dispatch_signed_two_part_closure",
+      "status": "PASS",
+      "actual": -3.469446951953614e-18
+    },
+    {
+      "name": "e_t016_b8_bf16_dispatch_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_bf16_dispatch_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_combine_signed_two_part_closure",
+      "status": "PASS",
+      "actual": -2.220446049250313e-16
+    },
+    {
+      "name": "e_t016_b8_combine_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_combine_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_tp_all_reduce_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "e_t016_b8_tp_all_reduce_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_tp_all_reduce_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_fp8_dispatch_signed_two_part_closure",
+      "status": "PASS",
+      "actual": -4.163336342344337e-17
+    },
+    {
+      "name": "e_t016_b16_fp8_dispatch_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_fp8_dispatch_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_bf16_dispatch_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 3.469446951953614e-18
+    },
+    {
+      "name": "e_t016_b16_bf16_dispatch_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_bf16_dispatch_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_combine_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "e_t016_b16_combine_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_combine_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_tp_all_reduce_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "e_t016_b16_tp_all_reduce_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_tp_all_reduce_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_fp8_dispatch_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 2.7755575615628914e-17
+    },
+    {
+      "name": "e_t040_b24_fp8_dispatch_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_fp8_dispatch_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_bf16_dispatch_signed_two_part_closure",
+      "status": "PASS",
+      "actual": 2.6020852139652106e-18
+    },
+    {
+      "name": "e_t040_b24_bf16_dispatch_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_bf16_dispatch_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_combine_signed_two_part_closure",
+      "status": "PASS",
+      "actual": -1.1102230246251565e-16
+    },
+    {
+      "name": "e_t040_b24_combine_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_combine_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_tp_all_reduce_signed_two_part_closure",
+      "status": "PASS",
+      "actual": -5.551115123125783e-17
+    },
+    {
+      "name": "e_t040_b24_tp_all_reduce_three_way_not_fabricated",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_tp_all_reduce_exclusive_categories",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_kernel_identity_has_no_durations",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_no_retained_isolated_kernel_trace",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_raw_row_138_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.603199779987335
+    },
+    {
+      "name": "dp4_b16_raw_row_198_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.635200023651123
+    },
+    {
+      "name": "dp4_b16_raw_row_251_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 165.0431990623474
+    },
+    {
+      "name": "dp4_b16_raw_row_256_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.638400048017502
+    },
+    {
+      "name": "dp4_b16_raw_row_324_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 133.63520503044128
+    },
+    {
+      "name": "dp4_b16_raw_row_389_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.599999755620956
+    },
+    {
+      "name": "dp4_b16_raw_row_501_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.635200023651123
+    },
+    {
+      "name": "dp4_b16_raw_row_508_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 128.03840041160583
+    },
+    {
+      "name": "dp4_b16_raw_row_562_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 133.64479541778564
+    },
+    {
+      "name": "dp4_b16_raw_row_633_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.635200023651123
+    },
+    {
+      "name": "dp4_b16_raw_row_682_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 165.3663992881775
+    },
+    {
+      "name": "dp4_b16_raw_row_685_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.622399926185608
+    },
+    {
+      "name": "dp4_b16_raw_row_763_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.609599828720093
+    },
+    {
+      "name": "dp4_b16_raw_row_773_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.6287999749183655
+    },
+    {
+      "name": "dp4_b16_raw_row_938_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 124.75839853286743
+    },
+    {
+      "name": "dp4_b16_raw_row_1034_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.59039968252182
+    },
+    {
+      "name": "dp4_b16_raw_row_1145_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.61599987745285
+    },
+    {
+      "name": "dp4_b16_raw_row_1156_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.61599987745285
+    },
+    {
+      "name": "dp4_b16_raw_row_1184_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.648000121116638
+    },
+    {
+      "name": "dp4_b16_raw_row_1204_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.622399926185608
+    },
+    {
+      "name": "dp4_b16_raw_row_1234_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.59039968252182
+    },
+    {
+      "name": "dp4_b16_raw_row_1355_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 127.35999822616577
+    },
+    {
+      "name": "dp4_b16_raw_row_1357_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 165.33439755439758
+    },
+    {
+      "name": "dp4_b16_raw_row_1572_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 133.91039967536926
+    },
+    {
+      "name": "dp4_b16_every_source_row_reproduced",
+      "status": "PASS",
+      "actual": 24
+    },
+    {
+      "name": "dp4_b16_tp_all_reduce_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp4_b16_tp_all_reduce_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_fp8_dispatch_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp4_b16_fp8_dispatch_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_bf16_dispatch_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp4_b16_bf16_dispatch_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_combine_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp4_b16_combine_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_kernel_identity_has_no_durations",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_no_retained_isolated_kernel_trace",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_raw_row_30_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 79.3503999710083
+    },
+    {
+      "name": "dp2_b8_raw_row_33_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 77.89120078086853
+    },
+    {
+      "name": "dp2_b8_raw_row_47_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.015999987721443
+    },
+    {
+      "name": "dp2_b8_raw_row_56_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.035200133919716
+    },
+    {
+      "name": "dp2_b8_raw_row_104_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 38.67519944906235
+    },
+    {
+      "name": "dp2_b8_raw_row_135_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.032000109553337
+    },
+    {
+      "name": "dp2_b8_raw_row_145_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.0256000608205795
+    },
+    {
+      "name": "dp2_b8_raw_row_148_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 77.5488018989563
+    },
+    {
+      "name": "dp2_b8_raw_row_197_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 5.999999865889549
+    },
+    {
+      "name": "dp2_b8_raw_row_251_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.038400158286095
+    },
+    {
+      "name": "dp2_b8_raw_row_300_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.015999987721443
+    },
+    {
+      "name": "dp2_b8_raw_row_335_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.032000109553337
+    },
+    {
+      "name": "dp2_b8_raw_row_350_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 78.34879755973816
+    },
+    {
+      "name": "dp2_b8_raw_row_370_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.028800085186958
+    },
+    {
+      "name": "dp2_b8_raw_row_421_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.0256000608205795
+    },
+    {
+      "name": "dp2_b8_raw_row_426_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.009599938988686
+    },
+    {
+      "name": "dp2_b8_raw_row_429_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 38.2752001285553
+    },
+    {
+      "name": "dp2_b8_raw_row_439_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.003199890255928
+    },
+    {
+      "name": "dp2_b8_raw_row_461_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.0416001826524734
+    },
+    {
+      "name": "dp2_b8_raw_row_469_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.0256000608205795
+    },
+    {
+      "name": "dp2_b8_raw_row_472_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.003199890255928
+    },
+    {
+      "name": "dp2_b8_raw_row_482_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.035200133919716
+    },
+    {
+      "name": "dp2_b8_raw_row_485_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 38.29759955406189
+    },
+    {
+      "name": "dp2_b8_raw_row_507_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.0416001826524734
+    },
+    {
+      "name": "dp2_b8_raw_row_541_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.009599938988686
+    },
+    {
+      "name": "dp2_b8_raw_row_544_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.047999858856201
+    },
+    {
+      "name": "dp2_b8_raw_row_568_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.028800085186958
+    },
+    {
+      "name": "dp2_b8_raw_row_611_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 78.41920256614685
+    },
+    {
+      "name": "dp2_b8_raw_row_674_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.015999987721443
+    },
+    {
+      "name": "dp2_b8_raw_row_680_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 38.10240030288696
+    },
+    {
+      "name": "dp2_b8_raw_row_703_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.035200133919716
+    },
+    {
+      "name": "dp2_b8_raw_row_750_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.047999858856201
+    },
+    {
+      "name": "dp2_b8_raw_row_754_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.032000109553337
+    },
+    {
+      "name": "dp2_b8_raw_row_764_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.044800020754337
+    },
+    {
+      "name": "dp2_b8_raw_row_766_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 77.54239737987518
+    },
+    {
+      "name": "dp2_b8_raw_row_793_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 78.3519983291626
+    },
+    {
+      "name": "dp2_b8_raw_row_795_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.028800085186958
+    },
+    {
+      "name": "dp2_b8_raw_row_848_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.0256000608205795
+    },
+    {
+      "name": "dp2_b8_raw_row_851_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.012799963355064
+    },
+    {
+      "name": "dp2_b8_raw_row_854_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 77.2159993648529
+    },
+    {
+      "name": "dp2_b8_raw_row_874_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.028800085186958
+    },
+    {
+      "name": "dp2_b8_raw_row_938_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 5.984000116586685
+    },
+    {
+      "name": "dp2_b8_raw_row_982_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 77.17759907245636
+    },
+    {
+      "name": "dp2_b8_raw_row_1003_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.003199890255928
+    },
+    {
+      "name": "dp2_b8_raw_row_1006_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.05119988322258
+    },
+    {
+      "name": "dp2_b8_raw_row_1095_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 78.2368004322052
+    },
+    {
+      "name": "dp2_b8_raw_row_1097_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.022400036454201
+    },
+    {
+      "name": "dp2_b8_raw_row_1114_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 38.13759982585907
+    },
+    {
+      "name": "dp2_b8_raw_row_1147_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.0256000608205795
+    },
+    {
+      "name": "dp2_b8_raw_row_1204_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 78.85760068893433
+    },
+    {
+      "name": "dp2_b8_raw_row_1207_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.0416001826524734
+    },
+    {
+      "name": "dp2_b8_raw_row_1218_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 78.73600125312805
+    },
+    {
+      "name": "dp2_b8_raw_row_1223_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.009599938988686
+    },
+    {
+      "name": "dp2_b8_raw_row_1245_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.05119988322258
+    },
+    {
+      "name": "dp2_b8_raw_row_1269_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.032000109553337
+    },
+    {
+      "name": "dp2_b8_raw_row_1317_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.028800085186958
+    },
+    {
+      "name": "dp2_b8_raw_row_1329_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 5.990400165319443
+    },
+    {
+      "name": "dp2_b8_raw_row_1365_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 38.39679956436157
+    },
+    {
+      "name": "dp2_b8_raw_row_1391_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.0416001826524734
+    },
+    {
+      "name": "dp2_b8_raw_row_1393_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.019200012087822
+    },
+    {
+      "name": "dp2_b8_raw_row_1396_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.003199890255928
+    },
+    {
+      "name": "dp2_b8_raw_row_1424_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.035200133919716
+    },
+    {
+      "name": "dp2_b8_raw_row_1436_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 6.009599938988686
+    },
+    {
+      "name": "dp2_b8_every_source_row_reproduced",
+      "status": "PASS",
+      "actual": 63
+    },
+    {
+      "name": "dp2_b8_bf16_dispatch_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp2_b8_bf16_dispatch_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_fp8_dispatch_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp2_b8_fp8_dispatch_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_tp_all_reduce_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp2_b8_tp_all_reduce_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_combine_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp2_b8_combine_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_kernel_identity_has_no_durations",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_no_retained_isolated_kernel_trace",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_raw_row_134_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.622399926185608
+    },
+    {
+      "name": "dp2_b16_raw_row_167_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.5839996337890625
+    },
+    {
+      "name": "dp2_b16_raw_row_227_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 98.60479831695557
+    },
+    {
+      "name": "dp2_b16_raw_row_272_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 81.99039995670319
+    },
+    {
+      "name": "dp2_b16_raw_row_330_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.603199779987335
+    },
+    {
+      "name": "dp2_b16_raw_row_427_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.59039968252182
+    },
+    {
+      "name": "dp2_b16_raw_row_458_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 58.60480070114136
+    },
+    {
+      "name": "dp2_b16_raw_row_467_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.625599950551987
+    },
+    {
+      "name": "dp2_b16_raw_row_483_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.638400048017502
+    },
+    {
+      "name": "dp2_b16_raw_row_572_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 82.49279856681824
+    },
+    {
+      "name": "dp2_b16_raw_row_600_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.580799981951714
+    },
+    {
+      "name": "dp2_b16_raw_row_607_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 98.64000082015991
+    },
+    {
+      "name": "dp2_b16_raw_row_636_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.622399926185608
+    },
+    {
+      "name": "dp2_b16_raw_row_644_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.612799853086472
+    },
+    {
+      "name": "dp2_b16_raw_row_899_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.61599987745285
+    },
+    {
+      "name": "dp2_b16_raw_row_934_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 57.56480097770691
+    },
+    {
+      "name": "dp2_b16_raw_row_1015_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.638400048017502
+    },
+    {
+      "name": "dp2_b16_raw_row_1044_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.619199901819229
+    },
+    {
+      "name": "dp2_b16_raw_row_1053_fp8_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 98.60479831695557
+    },
+    {
+      "name": "dp2_b16_raw_row_1058_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.599999755620956
+    },
+    {
+      "name": "dp2_b16_raw_row_1141_combine_existing_reducer",
+      "status": "PASS",
+      "actual": 57.977598905563354
+    },
+    {
+      "name": "dp2_b16_raw_row_1171_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.622399926185608
+    },
+    {
+      "name": "dp2_b16_raw_row_1187_tp_all_reduce_existing_reducer",
+      "status": "PASS",
+      "actual": 7.599999755620956
+    },
+    {
+      "name": "dp2_b16_raw_row_1378_bf16_dispatch_existing_reducer",
+      "status": "PASS",
+      "actual": 81.73759877681732
+    },
+    {
+      "name": "dp2_b16_every_source_row_reproduced",
+      "status": "PASS",
+      "actual": 24
+    },
+    {
+      "name": "dp2_b16_tp_all_reduce_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp2_b16_tp_all_reduce_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_fp8_dispatch_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp2_b16_fp8_dispatch_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_bf16_dispatch_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp2_b16_bf16_dispatch_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_combine_raw_to_admitted_price",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "dp2_b16_combine_loader_to_csv_price",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_kernel_identity_has_no_durations",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_no_retained_isolated_kernel_trace",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_every_source_row_reproduced",
+      "status": "PASS",
+      "actual": 0
+    },
+    {
+      "name": "dp4_graph_decode_b1_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b1_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b1_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b1_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b1_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b1_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b2_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b2_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b2_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b2_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b2_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b2_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b4_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b4_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b4_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b4_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b4_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b4_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b8_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b8_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b8_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b8_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b8_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b8_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b16_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b16_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b16_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b16_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b16_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b16_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b24_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b24_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b24_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b24_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b24_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b24_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b32_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b32_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b32_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b32_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b32_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_graph_decode_b32_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b1_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b1_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b1_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b1_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b1_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b1_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b2_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b2_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b2_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b2_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b2_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b2_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b4_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b4_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b4_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b4_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b4_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b4_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b8_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b8_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b8_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b8_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b8_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b8_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b16_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b16_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b16_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b16_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b16_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b16_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b24_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b24_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b24_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b24_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b24_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b24_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b32_five_profiled_replays",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b32_one_profiled_pass_only",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b32_fp8_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b32_bf16_dispatch_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b32_combine_rail_sample_count",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_graph_decode_b32_matched_272_tp_samples",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t036.json.gz",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t048.json.gz",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/codex-implement/bdb1247b-848e-49f6-b0a0-c9cc42d63518/scratch/e_t016.json.gz",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_32_native_decode_steps_20261027.txt",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp4_20261102a/collectives/sequence_profiled.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp4_20261102a/collectives/sequence_measurements.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/step5_d31_comm_20261026/downloads/d31_h200_s1_20261026_01/artifacts/collectives/kernels.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/step5_d31_comm_20261026/downloads/d31_h200_s1_20261026_01/artifacts/collectives/measurements.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp4_20261102a/collectives/kernels.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp4_20261102a/collectives/measurements.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp2_20261102a/collectives/sequence_profiled.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp2_20261102a/collectives/sequence_measurements.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-d31-13-payload/data/profiling/network/h200_dgx/step5_tp8_dp2/summary.csv",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/step5_d31_comm_20261026/downloads/d31_h200_s2_20261026_01/artifacts/collectives/kernels.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/step5_d31_comm_20261026/downloads/d31_h200_s2_20261026_01/artifacts/collectives/measurements.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp2_20261102a/collectives/kernels.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/d31_13_p1_20261102/downloads/d31_13_p1_dp2_20261102a/collectives/measurements.jsonl",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_transport_estimator/compare_transport.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/AGENTS.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/requirements.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/plan.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/native_decode_critical_path.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_dispatch_sync/dispatch_rail_structure.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/decode_sequence_profile.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/decode_sequence_runner.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/vllm_collective_benchmark.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/cc_backend/backends/measured_cc_backend.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/codex-implement/bdb1247b-848e-49f6-b0a0-c9cc42d63518/scratch/e_t040.json.gz",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/tmp/step5_d31_devtl_20261026/h200_32_devtl01/stage/evidence/nodes/gpu-h200-1033.lgcm.sh.istep.fun/server.log",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "input_sha256:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_transport_estimator/extend_e_window.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "p1_control_no_candidate",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_fp8_dispatch_four_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t036_b16_fp8_dispatch_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_fp8_dispatch_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_bf16_dispatch_four_part_closure",
+      "status": "PASS",
+      "actual": 2.6020852139652106e-18
+    },
+    {
+      "name": "t036_b16_bf16_dispatch_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_bf16_dispatch_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_combine_four_part_closure",
+      "status": "PASS",
+      "actual": 1.1102230246251565e-16
+    },
+    {
+      "name": "t036_b16_combine_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_combine_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_tp_all_reduce_four_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t036_b16_tp_all_reduce_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t036_b16_tp_all_reduce_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_fp8_dispatch_four_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t048_b16_fp8_dispatch_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_fp8_dispatch_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_bf16_dispatch_four_part_closure",
+      "status": "PASS",
+      "actual": 1.734723475976807e-18
+    },
+    {
+      "name": "t048_b16_bf16_dispatch_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_bf16_dispatch_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_combine_four_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "t048_b16_combine_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_combine_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_tp_all_reduce_four_part_closure",
+      "status": "PASS",
+      "actual": 2.7755575615628914e-17
+    },
+    {
+      "name": "t048_b16_tp_all_reduce_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "t048_b16_tp_all_reduce_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_fp8_dispatch_four_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "e_t016_b8_fp8_dispatch_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_fp8_dispatch_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_bf16_dispatch_four_part_closure",
+      "status": "PASS",
+      "actual": 3.469446951953614e-18
+    },
+    {
+      "name": "e_t016_b8_bf16_dispatch_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_bf16_dispatch_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_combine_four_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "e_t016_b8_combine_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_combine_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_tp_all_reduce_four_part_closure",
+      "status": "PASS",
+      "actual": -2.7755575615628914e-17
+    },
+    {
+      "name": "e_t016_b8_tp_all_reduce_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b8_tp_all_reduce_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_fp8_dispatch_four_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "e_t016_b16_fp8_dispatch_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_fp8_dispatch_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_bf16_dispatch_four_part_closure",
+      "status": "PASS",
+      "actual": 3.469446951953614e-18
+    },
+    {
+      "name": "e_t016_b16_bf16_dispatch_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_bf16_dispatch_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_combine_four_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "e_t016_b16_combine_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_combine_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_tp_all_reduce_four_part_closure",
+      "status": "PASS",
+      "actual": -5.551115123125783e-17
+    },
+    {
+      "name": "e_t016_b16_tp_all_reduce_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t016_b16_tp_all_reduce_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_fp8_dispatch_four_part_closure",
+      "status": "PASS",
+      "actual": 8.326672684688674e-17
+    },
+    {
+      "name": "e_t040_b24_fp8_dispatch_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_fp8_dispatch_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_bf16_dispatch_four_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "e_t040_b24_bf16_dispatch_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_bf16_dispatch_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_combine_four_part_closure",
+      "status": "PASS",
+      "actual": 1.1102230246251565e-16
+    },
+    {
+      "name": "e_t040_b24_combine_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_combine_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_tp_all_reduce_four_part_closure",
+      "status": "PASS",
+      "actual": 0.0
+    },
+    {
+      "name": "e_t040_b24_tp_all_reduce_same_total_as_common_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "e_t040_b24_tp_all_reduce_one_category_per_part",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_tp_all_reduce_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_routed_expert_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_routed_expert_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_attention_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_attention_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_shared_expert_down_proj_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_shared_expert_down_proj_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_embedding_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_embedding_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_dense_down_proj_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_dense_down_proj_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_combine_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_moe_combine_reduce_scatterv_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_moe_combine_reduce_scatterv_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_fp8_dispatch_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_moe_dispatch_all_gatherv_fp8_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_moe_dispatch_all_gatherv_fp8_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_bf16_dispatch_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_moe_dispatch_all_gatherv_bf16_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp4_b16_moe_dispatch_all_gatherv_bf16_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_tp_all_reduce_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_embedding_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_embedding_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_attention_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_attention_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_dense_down_proj_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_dense_down_proj_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_routed_expert_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_routed_expert_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_shared_expert_down_proj_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_shared_expert_down_proj_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_fp8_dispatch_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_moe_dispatch_all_gatherv_fp8_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_moe_dispatch_all_gatherv_fp8_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_combine_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_moe_combine_reduce_scatterv_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_moe_combine_reduce_scatterv_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_bf16_dispatch_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_moe_dispatch_all_gatherv_bf16_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b8_moe_dispatch_all_gatherv_bf16_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_tp_all_reduce_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_routed_expert_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_routed_expert_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_attention_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_attention_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_shared_expert_down_proj_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_shared_expert_down_proj_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_embedding_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_embedding_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_dense_down_proj_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_dense_down_proj_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_combine_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_moe_combine_reduce_scatterv_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_moe_combine_reduce_scatterv_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_fp8_dispatch_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_moe_dispatch_all_gatherv_fp8_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_moe_dispatch_all_gatherv_fp8_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_bf16_dispatch_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_moe_dispatch_all_gatherv_bf16_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b16_moe_dispatch_all_gatherv_bf16_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_fp8_dispatch_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_moe_dispatch_all_gatherv_fp8_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_moe_dispatch_all_gatherv_fp8_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_tp_all_reduce_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_attention_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_attention_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_dense_down_proj_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_dense_down_proj_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_routed_expert_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_routed_expert_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_embedding_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_embedding_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_shared_expert_down_proj_all_reduce_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_shared_expert_down_proj_all_reduce_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_bf16_dispatch_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_moe_dispatch_all_gatherv_bf16_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_moe_dispatch_all_gatherv_bf16_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_combine_control_source_hash",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_moe_combine_reduce_scatterv_common_callwise_kernel_estimator",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "dp2_b24_moe_combine_reduce_scatterv_single_control_profile_explicit",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/AGENTS.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/requirements.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/plan.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-03_post_option4_budget.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-03_dispatch_sync_decomposition.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-02_p1_decode_sequence_admission.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-02_dp4_dp_wait_decomposition.md",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_dispatch_sync/dispatch_rail_structure.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_dispatch_sync/step_context.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_p1_decode_sequence/native_layer_gaps.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_p1_decode_sequence/native_step_sums.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_p1_decode_sequence/lane_width_histogram.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_p1_decode_sequence/build_sequence_template.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_p1_decode_sequence/prepare_stages.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_p1_decode_sequence/check_stages.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_p1_decode_sequence/build_runtime_reference.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_p1_decode_sequence/unheld_replay_diagnostic.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_p1_decode_sequence/price_table.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_ttft_prefill_wait/prefill_stage_decomposition.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_ttft_prefill_wait/prefill_wave_steps.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_dp4_wait_decomposition/dp_wait_decomposition.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_dp4_wait_decomposition/rail_and_end_probe.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_dp4_wait_decomposition/lateness_structure.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_dp4_wait_decomposition/expert_phase_kernels.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_nonmoe_device_time/build_curve_ge08.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_nonmoe_device_time/native_block_attribution.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_nonmoe_device_time/frontier_step_attribution.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_nonmoe_device_time/attention_kernel_compare.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_nonmoe_device_time/tp_all_reduce_durations.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_nonmoe_device_time/nonmoe_reconciliation.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_option4/compare_prices.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_option4/compare_ge.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_post_option4_budget/audit_inputs.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_post_option4_budget/budget_audit.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_post_option4_budget/ownership_audit.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_post_option4_budget/render_report.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_post_option4_budget/verify_audit.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/__init__.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/benchmark_runner.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/collectives_impl.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/collectives_input.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/collectives_wrapper.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/main.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/ep_kv_read_overlap_benchmark.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/nixl_kv_read_benchmark.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/step5_dispatch_probe.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/vllm_collective_benchmark.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/vllm_forward_collectives.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/decode_sequence.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/decode_sequence_runner.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/profiling/collectives/decode_sequence_profile.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/tests/integration/step5_pd/attention_census.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "preserved:/data/ycfeng/Frontier/.worktrees/step5-preview/frontier/cc_backend/backends/measured_cc_backend.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "no_unexpected_new_task_files",
+      "status": "FAIL",
+      "actual": [
+        "task_memory/task_2026-10-15_step5_preview_h800/codex_implement_cleanup_inventory.md"
+      ]
+    },
+    {
+      "name": "preexisting_task_files_retained",
+      "status": "PASS",
+      "actual": []
+    },
+    {
+      "name": "syntax:compare_transport.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "syntax:verify_comparison.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "syntax:control_kernels.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "syntax:extend_e_window.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "syntax:render_report.py",
+      "status": "PASS",
+      "actual": null
+    },
+    {
+      "name": "evidence_below_50MB",
+      "status": "PASS",
+      "actual": 4395747
+    }
+  ],
+  "passed": 577,
+  "failed": 1,
+  "scope": "Arithmetic and evidence integrity only; scientific non-identifiability is not a calibration PASS."
+}
