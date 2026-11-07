@@ -1,0 +1,237 @@
+{
+  "policy_evidence": "task_memory/task_2026-10-15_step5_preview_h800/codex_implement_cleanup_inventory.md:25",
+  "delete_decisions": [
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_affected02",
+      "class": "delete",
+      "reason": "Failed synthetic affected suite; corrected affected03 and final07 supersede its temporary fixtures.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:41",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:50",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:52",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:102"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_affected02.log",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/pytest_final07.log"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_affected03",
+      "class": "delete",
+      "reason": "Completed synthetic affected-suite fixtures; final07 and later clean acceptance supersede them.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:42",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:50",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:52",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:102"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_affected03.log",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/pytest_final07.log"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_training04",
+      "class": "delete",
+      "reason": "Failed training fixtures; failure is retained and final07/clean acceptance supersede the run.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:43",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:50",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:52",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:102"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_training04.log",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/pytest_final07.log"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_training05",
+      "class": "delete",
+      "reason": "Failed training fixtures; independent06/final07 and clean acceptance supersede the run.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:44",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:50",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:52",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:102"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_training05.log",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/pytest_final07.log"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_final07",
+      "class": "delete",
+      "reason": "Completed synthetic pytest intermediate; final result/logs are committed and corrected clean-source validation supersedes this dirty-source run.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:46",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:50",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:52",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:102"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_final07.log",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/pytest_final07.log"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_p2_02",
+      "class": "delete",
+      "reason": "Failed role-binding fixtures; corrected P2_03 supersedes them.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:136",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:144",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:145",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:102"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_p2_02.log",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/review01_p2/validation_receipt.json"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_p2_03",
+      "class": "delete",
+      "reason": "Completed synthetic role-binding fixtures; committed P2 result and later clean acceptance retain the result.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:137",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:144",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:145",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:102"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_p2_03.log",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/review01_p2/validation_receipt.json"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_affected04",
+      "class": "delete",
+      "reason": "Failed affected-suite fixture; changed-file Fixture05 and final clean acceptance supersede it.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:138",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:144",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md:145",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:102"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_affected04.log",
+        "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_idle_source_device_activity_20261101_01/review01_p2/validation_receipt.json"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_clean_20261101_01/pytest01",
+      "class": "delete",
+      "reason": "Failed first clean-suite fixtures; corrected candidate02 completed the same suite. Preserve original source manifests, logs and state.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:60",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:102"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_clean_20261101_01/affected01.log",
+        "/data/ycfeng/tmp/d31_causea_clean_20261101_01/validation_state01.json"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_clean_20261101_02/pytest01",
+      "class": "delete",
+      "reason": "Completed synthetic affected-suite intermediate; committed clean-source report retains 345 PASS/36 SKIP. Fidelity outputs, caches and source manifests stay retained.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:44",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:102",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md:106"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_clean_20261101_02/affected01.log",
+        "/data/ycfeng/tmp/d31_causea_clean_20261101_02/validation_state01.json"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_qualification_20261101_01/pytest01",
+      "class": "delete",
+      "reason": "Failed synthetic applicability fixtures; corrected pytest03 supersedes the run. Native consumer inputs and receipts remain retained.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_causea_qualification.md:51",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_causea_qualification.md:54",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_causea_qualification.md:70"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_qualification_20261101_01/pytest01.log"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_causea_qualification_20261101_01/pytest03",
+      "class": "delete",
+      "reason": "Completed synthetic qualification-suite intermediate; 123 PASS and numerical expectations are in the committed report. Actual raw/profile/consumer evidence remains retained.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_causea_qualification.md:67",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_causea_qualification.md:70",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_causea_qualification.md:74"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_causea_qualification_20261101_01/pytest03.log"
+      ]
+    },
+    {
+      "path": "/data/ycfeng/tmp/d31_13_review2/pytest",
+      "class": "delete",
+      "reason": "Completed pytest intermediate; committed post-option4 report reads unit_affected.log, while the base-temp fixtures have no retained read dependency.",
+      "evidence": [
+        "task_memory/task_2026-10-15_step5_preview_h800/progress.md:5048",
+        "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-03_post_option4_budget.md:316"
+      ],
+      "retain": [
+        "/data/ycfeng/tmp/d31_13_review2/unit_affected.log"
+      ]
+    }
+  ],
+  "services": [
+    "codex-implement",
+    "codex-review",
+    "ds4_runs",
+    "ds4_host",
+    "opencode",
+    "opencode-v2-tmp",
+    "stepmind-env"
+  ],
+  "foreign_reference_roots": [
+    "glm53_dsv4",
+    "b28_lead",
+    "d3_mopd_execution_20261030",
+    "step5_canonical_g3_20261021",
+    "step5_p0_profiles_20261021",
+    "d20_measured_compute_fixture_h80032_parent01"
+  ],
+  "mandatory_tmp_roots": [
+    "d29_published_sources01",
+    "d31_item5_20261029",
+    "d31_13_dispatch",
+    "d31_13_p1_20261102",
+    "step5_d31_devtl_20261026",
+    "step5_d31_profiles_20261026",
+    "step5_d31_comm_20261026"
+  ],
+  "protected_worktrees": [
+    "step5-preview",
+    "step5-d31-13-payload",
+    "step5-d31-13-option4",
+    "step5-d31-11a-verify"
+  ],
+  "unreadable_task_roots": [
+    "step5_shared_merge_verification_20261019_reviewfix_keaygc2r",
+    "step5_structural_final_affected_20261019_05_f7h38s0o",
+    "step5_structural_final_affected_20261019_mg7b6edk",
+    "step5_structural_frozen_checks_20261019_wpr5p28m",
+    "step5_structural_frozen_checks_reviewfix_20261019_mu23bhe_"
+  ],
+  "uncertain_task_roots": [
+    "step5_fid_clean_0c92903"
+  ],
+  "excluded_prefixes": [
+    "d29",
+    "d30",
+    "step5_d28"
+  ]
+}

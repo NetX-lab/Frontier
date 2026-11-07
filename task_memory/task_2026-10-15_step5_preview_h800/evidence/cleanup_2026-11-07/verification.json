@@ -1,0 +1,337 @@
+{
+  "checked_utc": "2026-11-07T06:29:33.833971+00:00",
+  "checks": [
+    {
+      "name": "exact_classes",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "unique_item_paths",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "delete_no_overlapping_ancestors",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "delete_all_exist_and_complete",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "delete_sizes_match_fresh_du",
+      "status": "PASS",
+      "details": [
+        {
+          "path": "/data/ycfeng/tmp/d31_13_review2/pytest",
+          "expected_bytes": 155688427,
+          "observed_bytes": 155688427,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_13_review2/pytest"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_clean_20261101_01/pytest01",
+          "expected_bytes": 772522795,
+          "observed_bytes": 772522795,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_clean_20261101_01/pytest01"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_clean_20261101_02/pytest01",
+          "expected_bytes": 802890987,
+          "observed_bytes": 802890987,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_clean_20261101_02/pytest01"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_affected02",
+          "expected_bytes": 419673928,
+          "observed_bytes": 419673928,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_affected02"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_affected03",
+          "expected_bytes": 419673928,
+          "observed_bytes": 419673928,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_affected03"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_training04",
+          "expected_bytes": 217379131,
+          "observed_bytes": 217379131,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_training04"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_training05",
+          "expected_bytes": 238323222,
+          "observed_bytes": 238323222,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_training05"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_final07",
+          "expected_bytes": 582679097,
+          "observed_bytes": 582679097,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_impl_20261101_01/pytest_final07"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_p2_02",
+          "expected_bytes": 109091428,
+          "observed_bytes": 109091428,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_p2_02"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_p2_03",
+          "expected_bytes": 109095748,
+          "observed_bytes": 109095748,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_p2_03"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_affected04",
+          "expected_bytes": 691877920,
+          "observed_bytes": 691877920,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_impl_20261101_01/review01_p2/pytest_affected04"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_qualification_20261101_01/pytest01",
+          "expected_bytes": 320424506,
+          "observed_bytes": 320424506,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_qualification_20261101_01/pytest01"
+          ],
+          "returncode": 0
+        },
+        {
+          "path": "/data/ycfeng/tmp/d31_causea_qualification_20261101_01/pytest03",
+          "expected_bytes": 321964856,
+          "observed_bytes": 321964856,
+          "command": [
+            "du",
+            "--apparent-size",
+            "--block-size=1",
+            "--max-depth=0",
+            "--",
+            "/data/ycfeng/tmp/d31_causea_qualification_20261101_01/pytest03"
+          ],
+          "returncode": 0
+        }
+      ]
+    },
+    {
+      "name": "delete_only_reviewed_pytest_subtrees",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "delete_no_protected_root",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "retained_sibling_logs_exist",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "name": "all_classification_citations_resolve",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "name": "all_visible_large_tmp_roots_represented",
+      "status": "PASS",
+      "details": []
+    },
+    {
+      "name": "five_unreadable_subtrees_reported_as_ask",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "prior_nov3_paths_absent",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "worktree_and_branch_lists_complete",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "retained_remainders_match_exclusions",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "totals_match_counted_portions",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "python_syntax",
+      "status": "PASS",
+      "details": null
+    },
+    {
+      "name": "no_workspace_file_changed_outside_new_directory",
+      "status": "FAIL",
+      "details": [
+        {
+          "path": "task_memory/task_2026-10-15_step5_preview_h800/progress.md",
+          "before": [
+            955935,
+            1794031009860607056,
+            33204,
+            1210191892
+          ],
+          "after": [
+            958848,
+            1794031855136823887,
+            33204,
+            1210191892
+          ]
+        }
+      ]
+    },
+    {
+      "name": "preexisting_git_status_preserved",
+      "status": "PASS",
+      "details": {
+        "before": " M task_memory/task_2026-10-22_step5_position_routing/handoff_prompt.md\n M task_memory/task_2026-10-22_step5_position_routing/plan.md\n M task_memory/task_2026-10-22_step5_position_routing/progress.md\n M task_memory/task_2026-10-22_step5_position_routing/requirements.md\n M task_memory/task_2026-10-22_step5_position_routing/resumed_execution/evidence/complete_cli_2026-10-25/proposed_profile_command.json\n M task_memory/task_2026-10-22_step5_position_routing/resumed_execution/review_complete_cli_2026-10-25.md\n M task_memory/task_2026-10-22_step5_position_routing/resumed_execution/worktrees.json\n M task_memory/task_2026-10-22_step5_position_routing/summary.md\n?? .cortexkit/.gitignore\n?? .pi/subagents.json\n?? tests/integration/step5_pd/attention_census.py\n",
+        "after": " M task_memory/task_2026-10-22_step5_position_routing/handoff_prompt.md\n M task_memory/task_2026-10-22_step5_position_routing/plan.md\n M task_memory/task_2026-10-22_step5_position_routing/progress.md\n M task_memory/task_2026-10-22_step5_position_routing/requirements.md\n M task_memory/task_2026-10-22_step5_position_routing/resumed_execution/evidence/complete_cli_2026-10-25/proposed_profile_command.json\n M task_memory/task_2026-10-22_step5_position_routing/resumed_execution/review_complete_cli_2026-10-25.md\n M task_memory/task_2026-10-22_step5_position_routing/resumed_execution/worktrees.json\n M task_memory/task_2026-10-22_step5_position_routing/summary.md\n?? .cortexkit/.gitignore\n?? .pi/subagents.json\n?? tests/integration/step5_pd/attention_census.py\n"
+      }
+    },
+    {
+      "name": "successful_fixture_results_in_committed_reports",
+      "status": "PASS",
+      "details": [
+        {
+          "path": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_causea_qualification.md",
+          "returncode": 0,
+          "content_returncode": 0,
+          "identical_to_working_record": true
+        },
+        {
+          "path": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_clean_acceptance.md",
+          "returncode": 0,
+          "content_returncode": 0,
+          "identical_to_working_record": true
+        },
+        {
+          "path": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-01_item2b_idle_source_device_activity.md",
+          "returncode": 0,
+          "content_returncode": 0,
+          "identical_to_working_record": true
+        },
+        {
+          "path": "task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-11-03_post_option4_budget.md",
+          "returncode": 0,
+          "content_returncode": 0,
+          "identical_to_working_record": true
+        }
+      ]
+    }
+  ],
+  "pass_count": 18,
+  "fail_count": 1,
+  "not_run": [
+    "Complete sizes/content of five root-owned fixture subtrees",
+    "Any deletion",
+    "Simulator/GPU/cloud checks"
+  ],
+  "write_scope": "/data/ycfeng/Frontier/.worktrees/step5-preview/task_memory/task_2026-10-15_step5_preview_h800/evidence/cleanup_2026-11-07",
+  "baseline_file_count": 18348,
+  "current_file_count": 18348
+}

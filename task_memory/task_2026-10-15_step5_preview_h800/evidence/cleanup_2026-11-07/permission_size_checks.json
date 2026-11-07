@@ -1,0 +1,53 @@
+[
+  {
+    "command": [
+      "timeout",
+      "60",
+      "sudo",
+      "-n",
+      "du",
+      "--apparent-size",
+      "--block-size=1",
+      "--max-depth=2",
+      "--",
+      "/data/ycfeng/tmp/step5_shared_merge_verification_20261019_reviewfix_keaygc2r"
+    ],
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "sudo: /etc/sudo.conf is owned by uid 65534, should be 0\nsudo: The \"no new privileges\" flag is set, which prevents sudo from running as root.\nsudo: If sudo is running in a container, you may need to adjust the container configuration to disable the flag.\n"
+  },
+  {
+    "command": [
+      "timeout",
+      "60",
+      "sudo",
+      "-n",
+      "du",
+      "--apparent-size",
+      "--block-size=1",
+      "--max-depth=2",
+      "--",
+      "/data/ycfeng/tmp/step5_structural_final_affected_20261019_05_f7h38s0o"
+    ],
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "sudo: /etc/sudo.conf is owned by uid 65534, should be 0\nsudo: The \"no new privileges\" flag is set, which prevents sudo from running as root.\nsudo: If sudo is running in a container, you may need to adjust the container configuration to disable the flag.\n"
+  },
+  {
+    "command": [
+      "timeout",
+      "60",
+      "sudo",
+      "-n",
+      "du",
+      "--apparent-size",
+      "--block-size=1",
+      "--max-depth=2",
+      "--",
+      "/data/ycfeng/tmp/step5_structural_final_affected_20261019_mg7b6edk"
+    ],
+    "returncode": 1,
+    "stdout": "",
+    "stderr": "sudo: /etc/sudo.conf is owned by uid 65534, should be 0\nsudo: The \"no new privileges\" flag is set, which prevents sudo from running as root.\nsudo: If sudo is running in a container, you may need to adjust the container configuration to disable the flag.\n"
+  }
+]
