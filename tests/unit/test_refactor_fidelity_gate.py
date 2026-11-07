@@ -9,12 +9,16 @@ zero, which `measure_commit.py` prints as ``VERDICT: IDENTICAL``.
 The second group covers provenance: one label has to describe one measurement,
 because a filtered run keeps the records of the cases it did not execute while
 rewriting the label-wide manifest with its own revision.
+
+The third group covers a baseline written in an older config schema: its
+``config.json`` goes through the schema map of its revision (D41).
 """
 
 from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+import dataclasses
 import json
 import subprocess
 from pathlib import Path
@@ -22,6 +26,7 @@ from pathlib import Path
 import pytest
 
 from tests.e2e.refactor_fidelity.cases import build_cases
+from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS, STEP2_F7CBE66B
 from tests.e2e.refactor_fidelity.measure_commit import reuse_blocked_reason
 from tests.e2e.refactor_fidelity.run_matrix import check_retained_records, compare_labels
 
@@ -38,6 +43,7 @@ def _write_side(
     *,
     revision: str,
     failed: frozenset[str] = frozenset(),
+    artifact_name: str = "system_metrics.json",
     content: str = '{"value": 1}',
     content_overrides: dict[str, str] | None = None,
     delete_artifacts_for: frozenset[str] = frozenset(),
@@ -84,12 +90,12 @@ def _write_side(
             record["artifacts"] = []
         else:
             body = (content_overrides or {}).get(case.case_id, content)
-            record["artifacts"] = [{"name": "system_metrics.json",
+            record["artifacts"] = [{"name": artifact_name,
                                     "sha256": "0" * 64, "bytes": len(body)}]
             if case.case_id not in delete_artifacts_for:
                 target = label_root / artifact_dir
                 target.mkdir(parents=True, exist_ok=True)
-                (target / "system_metrics.json").write_text(body, encoding="utf-8")
+                (target / artifact_name).write_text(body, encoding="utf-8")
         records.append(record)
 
     (label_root / "results.jsonl").write_text(
@@ -449,6 +455,59 @@ def test_a_retained_record_outside_the_case_table_is_stale(tmp_path: Path) -> No
 
     assert stale == ["coloc_dense_offline_renamed_away"]
     assert conflicts == []
+
+
+# --- D41: a baseline written in an older config schema ----------------------
+
+STEP2_CONFIG = '{"kv_cache_transfer_config": {"name": "analytical"}, "vllm_version": "v0.10.2"}'
+MERGED_CONFIG = (
+    '{"kv_cache_transfer_config": {"name": "analytical", "nixl_read_completion": "transfer_end", '
+    '"request_handoff_delay_ms": 0.0}, "request_ingress_delay_ms": 0.0, "vllm_version": "v0.10.2"}'
+)
+
+
+def _write_config_sides(output_root: Path, baseline_revision: str) -> None:
+    _write_side(output_root, "baseline", revision=baseline_revision,
+                artifact_name="config.json", content=STEP2_CONFIG)
+    _write_side(output_root, "candidate", revision=CANDIDATE_REVISION,
+                artifact_name="config.json", content=MERGED_CONFIG)
+
+
+def test_a_baseline_config_is_migrated_through_the_map_of_its_revision(tmp_path: Path) -> None:
+    _write_config_sides(tmp_path, STEP2_F7CBE66B.source_revision)
+
+    exit_code, report = _compare(tmp_path)
+
+    assert exit_code == 0
+    assert report["config_schema_map"] == STEP2_F7CBE66B.source_revision
+    assert report["schema_map_findings"] == []
+    assert report["mismatched_cases"] == []
+
+
+def test_a_baseline_without_a_map_compares_its_config_strictly(tmp_path: Path) -> None:
+    _write_config_sides(tmp_path, BASELINE_REVISION)
+
+    exit_code, report = _compare(tmp_path)
+
+    assert exit_code == 1
+    assert report["config_schema_map"] is None
+    assert len(report["mismatched_cases"]) == len(ALL_CASES)
+
+
+def test_a_flat_field_without_a_map_entry_fails_the_gate(tmp_path: Path, monkeypatch) -> None:
+    incomplete = dataclasses.replace(
+        STEP2_F7CBE66B, source_revision=BASELINE_REVISION, unwritten=STEP2_F7CBE66B.unwritten[1:],
+    )
+    monkeypatch.setitem(CONFIG_SCHEMA_MAPS, BASELINE_REVISION, incomplete)
+    _write_config_sides(tmp_path, BASELINE_REVISION)
+
+    exit_code, report = _compare(tmp_path)
+
+    assert exit_code == 1
+    assert report["schema_map_findings"] == [
+        f"{STEP2_F7CBE66B.unwritten[0].flat_field}: flat field without a map entry"
+    ]
+    assert report["mismatched_cases"] == []
 
 
 # --- R34-02: a reused detached checkout must be clean ------------------------

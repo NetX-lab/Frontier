@@ -23,6 +23,11 @@ its own predictor cache inside its own checkout.  The names of the cache files a
 side produces are recorded and compared as well, because a changed training
 identity or cache key would otherwise be invisible: retraining from the same CSV
 yields the same numbers.
+
+A baseline captured at a revision with a config schema map
+(``config_schema_maps.py``) wrote ``config.json`` in an older config schema.
+Its ``config.json`` is migrated through that map before the comparison, and
+the map is first checked against the flat config fields of this checkout.
 """
 
 from __future__ import annotations
@@ -35,10 +40,12 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Sequence
 
+from frontier.config.config import SimulationConfig
+from frontier.config.flat_dataclass import create_flat_dataclass
 from tests.e2e.refactor_fidelity.cases import FidelityCase, build_cases, group_counts
 from tests.e2e.refactor_fidelity.compare import (
     MAX_REPORTED_CACHE_FINDINGS_PER_KIND,
@@ -48,6 +55,7 @@ from tests.e2e.refactor_fidelity.compare import (
     list_artifacts,
     substitutions_for,
 )
+from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS
 
 
 DEFAULT_TIMEOUT_SECONDS = 1800
@@ -534,6 +542,14 @@ def compare_labels(args: argparse.Namespace) -> int:
     candidate_subs = substitutions_for(
         Path(candidate_manifest["repo_root"]), output_root, args.candidate_label
     )
+    schema_map = CONFIG_SCHEMA_MAPS.get(baseline_manifest["git_head"])
+    schema_map_findings = (
+        schema_map.flat_field_findings(
+            field.name for field in fields(create_flat_dataclass(SimulationConfig))
+        )
+        if schema_map is not None
+        else []
+    )
 
     identical: list[str] = []
     mismatched: list[dict] = []
@@ -601,6 +617,7 @@ def compare_labels(args: argparse.Namespace) -> int:
             candidate_root / candidate_record["artifact_dir"],
             baseline_subs,
             candidate_subs,
+            config_schema_map=schema_map,
         )
         if differences:
             mismatched.append({
@@ -670,6 +687,8 @@ def compare_labels(args: argparse.Namespace) -> int:
             "repo_root": candidate_manifest["repo_root"],
             "git_head": candidate_manifest["git_head"],
         },
+        "config_schema_map": schema_map.source_revision if schema_map is not None else None,
+        "schema_map_findings": schema_map_findings,
         "identical_cases": identical,
         "mismatched_cases": mismatched,
         "baseline_failures": baseline_failures,
@@ -695,6 +714,10 @@ def compare_labels(args: argparse.Namespace) -> int:
 
     print(f"baseline {args.baseline_label} @ {baseline_manifest['git_head'][:12]}")
     print(f"candidate {args.candidate_label} @ {candidate_manifest['git_head'][:12]}")
+    if schema_map is not None:
+        print(f"config schema map of {schema_map.source_revision[:12]}: {len(schema_map_findings)} findings")
+        for finding in schema_map_findings:
+            print(f"  SCHEMA MAP {finding}")
     print(f"cases compared: {compared} of {len(full_case_set)} in the case table")
     print(f"identical: {len(identical)}")
     print(f"mismatched: {len(mismatched)}")
@@ -793,7 +816,8 @@ def compare_labels(args: argparse.Namespace) -> int:
             "with --clean-cache and without --case-filter, --start or --limit."
         )
     failed = bool(
-        mismatched
+        schema_map_findings
+        or mismatched
         or baseline_failures
         or candidate_only_failures
         or missing
