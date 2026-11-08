@@ -109,6 +109,7 @@ def write_read_cost(path):
 
 def command(mode, root, fixture, read_cost):
     args = [
+        "--vllm_version", "step-5-preview",
         "--simulation_mode", mode, "--sys_arch", "pd-disaggregation",
         "--no-enable_parallel_clusters", "--no-enable_thinking_mode",
         "--no-speculative_decoding_config_enabled", "--no-use_cuda_graph",
@@ -118,7 +119,6 @@ def command(mode, root, fixture, read_cost):
         "--collective_sim_cc_backend_config_scenario_profile", "h800_rail",
         "--collective_sim_cc_backend_config_cache_dir", str(root / "cc_cache"),
         "--cluster_scheduler_config_type", "vllm_load_balancing",
-        "--vllm_load_balancing_cluster_scheduler_config_policy_version", "v0.28.0",
         "--cluster_config_prefill_cluster_num_replicas", "1",
         "--cluster_config_decode_cluster_num_replicas", "1",
         "--replica_config_model_name", "stepfun-ai/Step-5-Preview",

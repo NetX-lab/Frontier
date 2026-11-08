@@ -11,7 +11,7 @@ A MoE model remains a MoE model regardless of how it's parallelized.
 
 from typing import Optional
 
-from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, variant
 
 # Global simulation configuration variables
 SIMULATION_MODE: str = None
@@ -53,6 +53,11 @@ def set_vllm_version(vllm_version: str) -> None:
 def get_vllm_version() -> str:
     """Get the simulated vLLM version."""
     return VLLM_VERSION
+
+
+def get_vllm_variant(component: str) -> str:
+    """Get the behavior the simulated vLLM version uses for one component."""
+    return variant(VLLM_VERSION, component)
 
 
 def set_cuda_graph_config(

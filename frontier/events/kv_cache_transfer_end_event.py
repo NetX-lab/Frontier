@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING, List
 
+from frontier.config import global_vars
 from frontier.events.base_event import BaseEvent
 from frontier.types import ClusterType, EventType
 
@@ -117,7 +118,7 @@ class KVCacheTransferEndEvent(BaseEvent):
             # In engine_step mode a later DECODE step posts the READ and another step reports it.
             ready_time_matches = (
                 self.time >= wire_end
-                if predictor._config.nixl_read_completion == "engine_step"
+                if global_vars.get_vllm_variant("nixl_read_completion") == "engine_step"
                 else self.time == wire_end
             )
             if self._transfer_info.transfer_time_ms != expected_time_ms or not ready_time_matches:

@@ -43,6 +43,7 @@ from frontier.scheduler.replica_stage_scheduler.stage_execution_context import (
     StageExecutionContext,
 )
 from frontier.types import ClusterType
+from tests.unit.nixl_handoff import transfer_end_event
 
 BLOCK_SIZE = 16
 TENSOR_PARALLEL_SIZE = 8
@@ -58,6 +59,7 @@ NUM_CACHE_GROUPS = 4
 def simulation_globals(monkeypatch):
     for name, value in (
         ("SYS_ARCH", "pd-disaggregation"), ("SIMULATION_MODE", "offline"),
+        ("VLLM_VERSION", "step-5-preview"),
         ("USE_CUDA_GRAPH", False), ("DECODE_CUDA_GRAPH_MODE", "none"),
         ("CUDAGRAPH_CAPTURE_SIZES", None), ("KV_CONNECTOR", "nixl"),
         ("ALLOW_SPEC_DECODE_CUDA_GRAPH_DIAGNOSTIC", False),
@@ -349,7 +351,7 @@ def test_handoff_reserves_every_decode_group_and_prices_one_rank(
     request = _request_owned_by_prefill(source, 4105)
     metrics = _Metrics()
 
-    [end_event] = _start_event(request, source).handle_event(scheduler, metrics)
+    end_event = transfer_end_event(_start_event(request, source), scheduler, metrics)
     info = end_event._transfer_info
     expected = _payload(step_config, capacity, 4105)
 
@@ -379,7 +381,7 @@ def test_first_decode_step_keeps_the_window_page_its_recompute_reads(harness):
     source, target, scheduler, _ = harness
     request = _request_owned_by_prefill(source, 527)
     metrics = _Metrics()
-    [end_event] = _start_event(request, source).handle_event(scheduler, metrics)
+    end_event = transfer_end_event(_start_event(request, source), scheduler, metrics)
     end_event.handle_event(scheduler, metrics)
     swa_group = next(
         group for group in target._kv_cache_capacity.groups
@@ -420,7 +422,7 @@ def test_trace_component_bytes_are_transfer_not_target_residency(harness, step_c
     # yet every sparse page D reserves holds that state for 23 layers.
     source, target, scheduler, _ = harness
     request = _request_owned_by_prefill(source, 4096)
-    [end_event] = _start_event(request, source).handle_event(scheduler, _Metrics())
+    end_event = transfer_end_event(_start_event(request, source), scheduler, _Metrics())
     payload = end_event._transfer_info.transfer_payload
     sparse_group = next(
         group for group in target._kv_cache_capacity.groups

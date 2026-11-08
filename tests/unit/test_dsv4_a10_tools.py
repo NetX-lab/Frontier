@@ -40,7 +40,7 @@ def test_operator_config_reuses_case_and_resolved_inputs(tools, tmp_path, case):
     assert flat.metrics_config_run_id == f"a10_{case}_operator_path"
     assert flat.decode_cuda_graph_mode == "full_and_piecewise"
     assert flat.replica_config_network_device == "h200_dgx"
-    assert flat.analytical_kv_cache_transfer_config_nixl_read_completion == "engine_step"
+    assert flat.vllm_version == "v0.28.0"
     assert flat.cluster_config_decode_replica_scheduler_config_max_concurrent_batches == 2
     assert flat.vllm_v1_scheduler_config_max_forwards_in_flight == 19
     assert {role.name: cluster.replica_scheduler_config.max_forwards_in_flight

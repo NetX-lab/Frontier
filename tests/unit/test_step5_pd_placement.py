@@ -24,6 +24,7 @@ from frontier.scheduler.cluster_scheduler.vllm_load_balancing_cluster_scheduler 
 from frontier.scheduler.request_load import RequestLoad
 from frontier.scheduler.utils.vllm_dp_load_balancer import VllmDPLoadBalancer
 from frontier.types import ClusterType
+from tests.unit.nixl_handoff import published_transfer
 from tests.unit.test_step5_structural_pd import (
     _GlobalScheduler, _Metrics, _harness, _replica_config,
     _request_owned_by_prefill, _start_event, simulation_globals,
@@ -135,11 +136,12 @@ class _PDExecution:
 def _scheduler(role=ClusterType.DECODE, **changes):
     replica = changes.pop("replica", None) or _replica_config()
     generator = SyntheticRequestGeneratorConfig()
+    if "vllm_version" in changes:
+        global_vars.set_vllm_version(changes.pop("vllm_version"))
     config = ClusterConfig(
         cluster_type=role, replica_config=replica,
         num_replicas=changes.pop("num_replicas", 1),
-        cluster_scheduler_config=VllmLoadBalancingClusterSchedulerConfig(
-            policy_version=changes.pop("policy_version", "v0.28.0")),
+        cluster_scheduler_config=VllmLoadBalancingClusterSchedulerConfig(),
         replica_scheduler_config=VllmV1SchedulerConfig(
             num_blocks=0, num_blocks_mode="memory_planner", block_size=16,
             max_model_len=8192, max_tokens_in_batch=512, batch_size_cap=1,
@@ -161,7 +163,7 @@ def _scheduler(role=ClusterType.DECODE, **changes):
 
 
 def test_client_count_scales_inflight_and_local_waiting():
-    balancer = VllmDPLoadBalancer(4, policy_version="v0.28.0", client_count=3, client_index=2)
+    balancer = VllmDPLoadBalancer(4, placement_variant="v0.28.0", client_count=3, client_index=2)
     assert balancer.eng_start_index == 2  # floor(4 * 2 / 3), native :1638-1640.
     assert balancer.select(0, 10) == 2
     assert balancer.frontend_counts[2].waiting == 3
@@ -174,13 +176,13 @@ def test_client_count_scales_inflight_and_local_waiting():
 
 @pytest.mark.parametrize(("usage", "score"), [(0, 3), (0.5, 3), (0.625, 4.5), (0.75, 6), (1, 9)])
 def test_native_kv_pressure_ramp(usage, score):
-    balancer = VllmDPLoadBalancer(2, policy_version="v0.28.0", client_count=2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="v0.28.0", client_count=2)
     balancer.frontend_counts[0] = RequestLoad(2, 1, usage)
     assert balancer._v028_score(0) == score
 
 
 def test_affinity_does_not_rotate_or_double_count_and_terminal_is_idempotent():
-    balancer = VllmDPLoadBalancer(4, policy_version="v0.28.0", client_count=2)
+    balancer = VllmDPLoadBalancer(4, placement_variant="v0.28.0", client_count=2)
     assert balancer.select(0, 10) == 0
     assert balancer.select(0, 10) == 0
     assert balancer.eng_start_index == 1
@@ -192,7 +194,7 @@ def test_affinity_does_not_rotate_or_double_count_and_terminal_is_idempotent():
 
 
 def test_rotating_tie_after_stats_reset_keeps_unfinished_floor():
-    balancer = VllmDPLoadBalancer(4, policy_version="v0.28.0")
+    balancer = VllmDPLoadBalancer(4, placement_variant="v0.28.0")
     assert [balancer.select(0, i) for i in range(4)] == [0, 1, 2, 3]
     # Idle publication replaces local counts but not request ownership.
     assert balancer.select(0.05, 4) == 0
@@ -202,7 +204,7 @@ def test_rotating_tie_after_stats_reset_keeps_unfinished_floor():
 
 
 def test_source_coordinator_previous_step_then_current_after_100ms():
-    balancer = VllmDPLoadBalancer(4, policy_version="v0.28.0")
+    balancer = VllmDPLoadBalancer(4, placement_variant="v0.28.0")
     balancer.report(0, 0, 0, RequestLoad(0, 4))
     balancer.report(0.001, 1, 1, RequestLoad(0, 8))
     # The first publish delivers the prior step: lane 1 ties with 2 and 3.
@@ -232,7 +234,7 @@ def test_step_pd_constructs_one_endpoint_with_four_request_owners(role):
 
 
 @pytest.mark.parametrize("changes", [
-    {"policy_version": "v0.10.2"}, {"dummy": False}, {"connector": "none"},
+    {"vllm_version": "v0.10.2"}, {"dummy": False}, {"connector": "none"},
     {"available": {ClusterType.PREFILL}}, {"num_replicas": 2},
 ])
 def test_pd_scope_is_not_a_removed_guard(changes):
@@ -289,9 +291,8 @@ def test_selected_d_lane_survives_capacity_retry_read_ready_and_decode(monkeypat
     assert len(selected_lane._popped_output_events) == 1
     execution.add(selected_lane.consume_popped_output_events())
     execution.until(lambda: len(metrics.starts) == 1)
-    [end] = [queued for _, queued in execution.queue if hasattr(queued, '_transfer_info')]
     assert selected_lane.get_request_load().waiting == 1  # Receiving remote KV.
-    info = end._transfer_info
+    info = published_transfer(metrics)
     assert (info.target_replica_id, info.target_replica_local_id) == (replica_id, 0)
     execution.until(lambda: len(metrics.ends) == 1)
     assert selected_lane.get_request_load().waiting == 1  # Ready, admitted once.

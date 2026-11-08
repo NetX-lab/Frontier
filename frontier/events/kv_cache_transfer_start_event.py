@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING, List, Optional
 
 from frontier.attention.families import get_attention_family
+from frontier.config import global_vars
 from frontier.events.base_event import BaseEvent
 from frontier.types import ClusterType, EventType
 
@@ -282,7 +283,7 @@ class KVCacheTransferStartEvent(BaseEvent):
                 raise
             if not grouped_v4:
                 self._kv_cache_size_bytes = self._transfer_payload.transfer_bytes_per_rank
-            if predictor._config.nixl_read_completion == "engine_step":
+            if global_vars.get_vllm_variant("nixl_read_completion") == "engine_step":
                 read_lane = target_replica_scheduler
 
         transfer_info = KVCacheTransferInfo(

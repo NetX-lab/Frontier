@@ -116,8 +116,7 @@ def child(mode: str, root: Path):
     wrap_batch("on_replica_batch_scheduled", "step_start")
     wrap_batch("on_replica_batch_end", "step_end")
     argv = command(mode, "placement", root)
-    argv += ["--cluster_scheduler_config_type", "vllm_load_balancing",
-             "--vllm_load_balancing_cluster_scheduler_config_policy_version", "v0.28.0"]
+    argv += ["--cluster_scheduler_config_type", "vllm_load_balancing"]
     (root / "command.json").write_text(json.dumps(argv, indent=2) + "\n")
     sys.argv = ["frontier.main", *argv[3:]]
     frontier_main()

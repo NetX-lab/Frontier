@@ -282,12 +282,6 @@ STEP2_F7CBE66B = ConfigSchemaMap(
             0.0,
             GLM_MERGE,
         ),
-        AddedKey(
-            "/kv_cache_transfer_config/nixl_read_completion",
-            "analytical_kv_cache_transfer_config_nixl_read_completion",
-            "transfer_end",
-            GLM_MERGE,
-        ),
         *(
             AddedKey(
                 f"/cluster_config/execution_time_predictor_config/{name}",
@@ -304,10 +298,6 @@ STEP2_F7CBE66B = ConfigSchemaMap(
                 f"measured_cc_backend_config_{name}", f"{GLM_MERGE}; type measured, selected by no reference",
             )
             for name in ("cache_dir", "no_cache", "profiling_data_dir", "summary_csv_path")
-        ),
-        UnwrittenField(
-            "vllm_load_balancing_cluster_scheduler_config_policy_version",
-            f"{GLM_MERGE}; type vllm_load_balancing, selected by no reference",
         ),
         *(
             _omitted(f"replica_config_{name}")

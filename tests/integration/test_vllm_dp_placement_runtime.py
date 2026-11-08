@@ -19,7 +19,6 @@ latency realism, and both runs see the same durations.
 from __future__ import annotations
 
 from collections import defaultdict
-from functools import partial
 import json
 import os
 from pathlib import Path
@@ -27,6 +26,8 @@ import subprocess
 import sys
 
 import pytest
+
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION
 
 
 def _run_child(tmp_path: Path, case: str) -> dict:
@@ -610,6 +611,7 @@ def _config(
     dummy_execution_time_ms: float | None = None,
     num_blocks: int = 128,
     thinking_depth: int = 1,
+    vllm_version: str = DEFAULT_VLLM_VERSION,
 ):
     from frontier.cc_backend.cc_backend_config import AnalyticalCCBackendConfig
     from frontier.config import (
@@ -696,6 +698,7 @@ def _config(
         )
     )
     return SimulationConfig(
+        vllm_version=vllm_version,
         simulation_mode="online" if trace is not None else "offline",
         sys_arch="co-location",
         enable_parallel_clusters=False,
@@ -724,7 +727,7 @@ def run_case(
     root: Path,
     *,
     policy_name: str,
-    policy_version: str = "v0.10.2",
+    vllm_version: str = DEFAULT_VLLM_VERSION,
     completion_reporting_control: bool = False,
     build_config=None,
     **shape,
@@ -769,9 +772,7 @@ def run_case(
     from frontier.types import ClusterType
 
     policy = {
-        "vllm_load_balancing": partial(
-            VllmLoadBalancingClusterSchedulerConfig, policy_version=policy_version
-        ),
+        "vllm_load_balancing": VllmLoadBalancingClusterSchedulerConfig,
         "round_robin": RoundRobinClusterSchedulerConfig,
     }[policy_name]
 
@@ -1038,7 +1039,7 @@ def run_case(
                 source = "completion"
             else:
                 source = "stale_drop"
-            if policy_version == "v0.28.0":
+            if vllm_version == "v0.28.0":
                 ownership.append({
                     "source": source,
                     "released_ids": sorted(owners_before - set(self._load_balancer.request_owners)),
@@ -1077,10 +1078,13 @@ def run_case(
 
     with pytest.MonkeyPatch.context() as patch:
         config = (
-            _config(root, patch, policy=policy, **shape)
+            _config(root, patch, policy=policy, vllm_version=vllm_version, **shape)
             if build_config is None
             else build_config(policy)
         )
+        # A caller's configuration selects the version itself; the placement
+        # behavior this case observes has to be the one it asked for.
+        assert config.vllm_version == vllm_version
         patch.setattr(ClusterScheduleEvent, "handle_event", observed_cluster_schedule)
         patch.setattr(
             VLLMv1EngineReplicaScheduler,
@@ -1372,7 +1376,7 @@ CASES = {
 }
 
 for _case in ("moe_dp2_online", "moe_dp2_pp4_kv_pressure", "moe_dp2_pp4_release"):
-    CASES[f"v028_{_case}"] = {**CASES[_case], "policy_version": "v0.28.0"}
+    CASES[f"v028_{_case}"] = {**CASES[_case], "vllm_version": "v0.28.0"}
 
 # The policy run's comparison run: a load-blind baseline, or for the
 # discriminating case the completion-reporting control.

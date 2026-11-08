@@ -59,7 +59,7 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         self._serving_replica_id = next(iter(self._cluster.replicas))
         self._load_balancer = VllmDPLoadBalancer(
             self._replica_dp_size,
-            policy_version=self._config.cluster_scheduler_config.policy_version,
+            placement_variant=global_vars.get_vllm_variant("dp_placement"),
         )
         self._last_admitted_key = [-1] * self._replica_dp_size
         self._held_key: list[int | None] = [None] * self._replica_dp_size
@@ -78,7 +78,7 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         if (
             global_vars.SYS_ARCH != "pd-disaggregation"
             or self._available_clusters != {ClusterType.PREFILL, ClusterType.DECODE}
-            or self._config.cluster_scheduler_config.policy_version != "v0.28.0"
+            or global_vars.get_vllm_variant("dp_placement") != "v0.28.0"
             or replica.moe_tensor_parallel_size != 1
             or replica.moe_expert_parallel_size != replica.attn_tensor_parallel_size * replica.attn_dp
             or self._kv_cache_transfer_predictor is None

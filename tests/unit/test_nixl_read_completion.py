@@ -1,4 +1,4 @@
-"""NIXL READ completion at DECODE engine steps (nixl_read_completion='engine_step')."""
+"""NIXL READ completion at DECODE engine steps (the engine_step read completion)."""
 
 import logging
 from collections import deque
@@ -6,10 +6,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.config.kv_cache_transfer_config import AnalyticalKVCacheTransferConfig
+from frontier.config import global_vars
+from frontier.config.vllm_versions import variant
 from frontier.entities.batch import DummyForwardBatch
 from frontier.events import replica_stage_schedule_event
 from frontier.events.kv_cache_transfer_end_event import KVCacheTransferEndEvent
+from frontier.events.kv_cache_transfer_start_event import KVCacheTransferStartEvent
 from frontier.events.replica_schedule_event import ReplicaScheduleEvent
 from frontier.events.replica_stage_schedule_event import ReplicaStageScheduleEvent
 from frontier.scheduler.replica_scheduler.base_replica_scheduler import BaseReplicaScheduler
@@ -96,14 +98,36 @@ def _schedule(lane, time):
     return ReplicaScheduleEvent(time, 0, ClusterType.DECODE, None).handle_event(_Global(lane), None)
 
 
-def test_config_defaults_to_transfer_end_and_admits_engine_step_only_for_nixl():
-    assert AnalyticalKVCacheTransferConfig().nixl_read_completion == "transfer_end"
-    config = AnalyticalKVCacheTransferConfig(kv_connector="nixl", nixl_read_completion="engine_step")
-    assert config.nixl_read_completion == "engine_step"
-    with pytest.raises(ValueError, match="kv_connector is 'p2p_nccl'"):
-        AnalyticalKVCacheTransferConfig(kv_connector="p2p_nccl", nixl_read_completion="engine_step")
-    with pytest.raises(ValueError, match="nixl_read_completion must be one of"):
-        AnalyticalKVCacheTransferConfig(kv_connector="nixl", nixl_read_completion="engine_output")
+def test_only_the_versions_that_have_nixl_report_reads_at_engine_steps():
+    assert variant("v0.28.0", "nixl_read_completion") == "engine_step"
+    assert variant("step-5-preview", "nixl_read_completion") == "engine_step"
+    # v0.10.2 has no NIXL connector, so it names no read completion behavior.
+    with pytest.raises(ValueError, match="has no nixl_read_completion behavior"):
+        variant("v0.10.2", "nixl_read_completion")
+
+
+@pytest.mark.parametrize("kv_connector", ["none", "p2p_nccl"])
+def test_transfer_of_another_connector_ends_on_the_wire(monkeypatch, kv_connector):
+    """The read completion variant acts only with NIXL, which has the READ."""
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "step-5-preview")
+    start = KVCacheTransferStartEvent(
+        time=1.0,
+        source_replica_id=0,
+        source_replica_local_id=0,
+        target_cluster_type=ClusterType.DECODE,
+        batch=SimpleNamespace(id=14, global_id=104, requests=[]),
+        source_batch_stage_id=0,
+        kv_cache_size_bytes=1024,
+        transfer_time_ms=0.5,
+        kv_connector=kv_connector,
+    )
+
+    [end] = start.handle_event(
+        None, SimpleNamespace(on_kv_cache_transfer_start=lambda *_args: None)
+    )
+
+    assert isinstance(end, KVCacheTransferEndEvent)
+    assert end.time == pytest.approx(1.0005)
 
 
 def test_step_that_posts_a_read_never_finds_it_and_a_later_step_does():

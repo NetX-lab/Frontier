@@ -52,6 +52,7 @@ def command(case: str, output_root: Path) -> list[str]:
     run_id = f"glm53_structural_pd_{case}"
     trace_path = output_root / "requests.csv"
     args = [
+        "--vllm_version", "v0.28.0",
         "--simulation_mode", case,
         "--sys_arch", "pd-disaggregation",
         "--no-enable_parallel_clusters",

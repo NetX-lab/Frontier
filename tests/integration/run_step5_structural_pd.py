@@ -86,6 +86,7 @@ def command(mode: str, scenario: str, case_root: Path) -> list[str]:
         else "--no-metrics_config_store_frontier_stage_batch_ledger"
     )
     args = [
+        "--vllm_version", "step-5-preview",
         "--simulation_mode", mode,
         "--sys_arch", "pd-disaggregation",
         "--no-enable_parallel_clusters",

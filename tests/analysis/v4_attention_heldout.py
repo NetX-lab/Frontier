@@ -336,8 +336,8 @@ def build_p2_config(scratch):
     case = {**driver.CASES[P2_CASE], "overrides": {}}
     case.pop("table")
     fields = dict(
+        vllm_version="v0.28.0",
         decode_cuda_graph_mode="full_and_piecewise", replica_config_network_device="h200_dgx",
-        analytical_kv_cache_transfer_config_nixl_read_completion="engine_step",
         cluster_config_decode_replica_scheduler_config_max_concurrent_batches=2,
         cudagraph_capture_sizes=json.loads((REPO / "tests/fixtures/dsv4_native_dp_sync_rows.json").read_text())["capture_sizes"],
     )

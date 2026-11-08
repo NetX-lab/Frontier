@@ -66,6 +66,7 @@ def command(case: str, engine: dict, trace: Path, output_dir: Path, predictor_op
                           moe_expert_parallel_size=tp * dp, attention_backend="STEP5_DSA").model_config
     compilation = engine["compilation_config"]
     args = [
+        "--vllm_version", "step-5-preview",
         "--simulation_mode", "online", "--sys_arch", "pd-disaggregation",
         "--no-enable_parallel_clusters", "--no-enable_thinking_mode",
         "--no-speculative_decoding_config_enabled", "--no-use_cuda_graph",
@@ -73,7 +74,6 @@ def command(case: str, engine: dict, trace: Path, output_dir: Path, predictor_op
         "--cudagraph_capture_sizes", *map(str, capture_sizes(compilation["max_cudagraph_capture_size"])),
         *collective_args(network_device, tp, dp, measured_collectives),
         "--cluster_scheduler_config_type", "vllm_load_balancing",
-        "--vllm_load_balancing_cluster_scheduler_config_policy_version", "v0.28.0",
         "--cluster_config_prefill_cluster_num_replicas", "1",
         "--cluster_config_decode_cluster_num_replicas", "1",
         "--replica_config_model_name", MODEL,
@@ -96,9 +96,8 @@ def command(case: str, engine: dict, trace: Path, output_dir: Path, predictor_op
         "--vllm_v1_scheduler_config_num_blocks_mode", "memory_planner",
         "--no-vllm_v1_scheduler_config_enable_runtime_non_kv_cache_overhead_profiling",
         "--analytical_kv_cache_transfer_config_kv_connector", "nixl",
-        # Native PREFILL and DECODE engines keep two batches in flight with vLLM's
-        # async scheduling; DECODE engine steps post, find and report NIXL READs.
-        "--analytical_kv_cache_transfer_config_nixl_read_completion", "engine_step",
+        # Native PREFILL and DECODE engines keep two batches in flight with
+        # vLLM's async scheduling.
         "--cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", "2",
         "--cluster_config_decode_replica_scheduler_config_max_concurrent_batches", "2",
         "--request_generator_config_type", "trace_replay",

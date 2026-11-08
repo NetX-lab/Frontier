@@ -154,7 +154,7 @@ class VLLMv1EngineReplicaScheduler(
         self._blocking_batch_id: Optional[int] = None
         self._init_dp_busy_loop()
         # NIXL READs this DECODE lane pulls when engine steps complete them
-        # (nixl_read_completion='engine_step', NixlReadCompletion): requested
+        # (the engine_step NIXL read completion, NixlReadCompletion): requested
         # at P end, claimed by the next schedule pass, posted with their wire
         # end when the pass's step starts, and found complete at a later step
         # start, whose output reports them.

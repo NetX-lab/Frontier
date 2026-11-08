@@ -162,7 +162,7 @@ def _step2_config(**overrides) -> dict:
 
 def _merged_config(**overrides) -> dict:
     config = _step2_config(request_ingress_delay_ms=0.0, **overrides)
-    config["kv_cache_transfer_config"].update(request_handoff_delay_ms=0.0, nixl_read_completion="transfer_end")
+    config["kv_cache_transfer_config"].update(request_handoff_delay_ms=0.0)
     config["cluster_config"]["execution_time_predictor_config"].update(
         dict.fromkeys(STEP_MEASURED_PROFILES)
     )
@@ -184,9 +184,9 @@ def test_an_unwritten_field_that_appears_is_a_difference(tmp_path: Path) -> None
     ]
 
 
-def test_an_active_nixl_read_completion_is_a_difference(tmp_path: Path) -> None:
+def test_an_added_key_that_carries_another_value_is_a_difference(tmp_path: Path) -> None:
     candidate = _merged_config()
-    candidate["kv_cache_transfer_config"]["nixl_read_completion"] = "engine_step"
+    candidate["kv_cache_transfer_config"]["request_handoff_delay_ms"] = 2.0
 
     assert len(_compare(tmp_path, _step2_config(), candidate, STEP2_F7CBE66B)) == 1
 

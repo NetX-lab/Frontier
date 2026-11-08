@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from frontier.config.base_poly_config import BasePolyConfig
 from frontier.types import ClusterSchedulerType
@@ -50,19 +50,7 @@ class StickyLORClusterSchedulerConfig(BaseClusterSchedulerConfig):
 
 @dataclass
 class VllmLoadBalancingClusterSchedulerConfig(BaseClusterSchedulerConfig):
-    """Select the reference version of vLLM's internal DP placement."""
-
-    policy_version: str = field(
-        default="v0.10.2",
-        metadata={"help": "Internal DP policy reference: v0.10.2 or v0.28.0."},
-    )
-
-    def __post_init__(self) -> None:
-        if self.policy_version not in ("v0.10.2", "v0.28.0"):
-            raise ValueError(
-                "vllm_load_balancing policy_version must be v0.10.2 or v0.28.0, "
-                f"got {self.policy_version!r}"
-            )
+    """Route through vLLM's internal DP placement of the simulated version."""
 
     @staticmethod
     def get_type():

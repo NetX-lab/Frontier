@@ -16,6 +16,7 @@ from frontier.scheduler.cluster_scheduler.vllm_load_balancing_cluster_scheduler 
     VllmLoadBalancingClusterScheduler,
 )
 from frontier.types import ClusterType
+from tests.unit.nixl_handoff import published_transfer, transfer_end_event
 from tests.unit.test_step5_pd_placement import _PDExecution, _StageCosts, _scheduler
 from tests.unit.test_step5_structural_pd import (
     _GlobalScheduler,
@@ -45,8 +46,7 @@ def test_step_nixl_cost_shape_uses_computed_frontier_without_changing_outputs(
     request = _request_owned_by_prefill(source, 4105)
     execution = _PDExecution(scheduler)
     execution.add(_start_event(request, source).handle_event(scheduler, execution.metrics))
-    [end] = [event for _, event in execution.queue]
-    info = end._transfer_info
+    info = published_transfer(execution.metrics)
     target = target_cluster.get_replica_scheduler(
         info.target_replica_id, info.target_replica_local_id,
     )
@@ -108,9 +108,7 @@ def _measured_cluster(role, costs, *, max_tokens=8192, attn_dp=4):
     replica_config.moe_expert_parallel_size = replica_config.attn_tensor_parallel_size * attn_dp
     config = ClusterConfig(
         cluster_type=role, replica_config=replica_config,
-        cluster_scheduler_config=VllmLoadBalancingClusterSchedulerConfig(
-            policy_version="v0.28.0",
-        ),
+        cluster_scheduler_config=VllmLoadBalancingClusterSchedulerConfig(),
         replica_scheduler_config=VllmV1SchedulerConfig(
             num_blocks=0, num_blocks_mode="memory_planner", block_size=16,
             max_model_len=8192, max_tokens_in_batch=max_tokens, batch_size_cap=1,
@@ -155,8 +153,7 @@ def test_measured_nixl_uses_covered_read_cost_and_prompt_tail_in_existing_owners
     assert request.num_emitted_decode_tokens == 0
     metrics = execution.metrics
     execution.until(lambda: len(metrics.starts) == 1)
-    [end] = [event for _, event in execution.queue if hasattr(event, '_transfer_info')]
-    info = end._transfer_info
+    info = published_transfer(metrics)
     target = target_cluster.get_replica_scheduler(
         info.target_replica_id, info.target_replica_local_id,
     )
@@ -165,11 +162,12 @@ def test_measured_nixl_uses_covered_read_cost_and_prompt_tail_in_existing_owners
     # 4080 prefix tokens: 32 live SWA pages and 255 sparse/summary pages.
     assert info.kv_cache_size_bytes == 102_203_904
     assert info.target_reserved_common_blocks == 1020
-    assert target.on_schedule(end.time - 0.001) == []
     assert request.id in source._allocation_map
     assert request.num_emitted_decode_tokens == 0
     execution.until(lambda: len(metrics.ends) == 1)
-    assert info.target_ready_time == info.source_release_time == end.time
+    # The READ holds the request: only the prefill batch ran on the wire.
+    assert len(execution.batches) == 1
+    assert info.target_ready_time == info.source_release_time == info.transfer_end_time
     assert source._allocation_map == {}
     _, deferred, widths = target._schedule_decode_waiting_requests(16)
     assert deferred == widths == []
@@ -320,7 +318,7 @@ def test_shared_legacy_glm_nixl_keeps_non_dummy_full_prompt_contract():
     source, target, scheduler, predictor = glm_harness()
     scheduler.get_cluster_scheduler(ClusterType.PREFILL)._config.execution_time_predictor_config.enable_dummy_mode = False
     request = glm_request(source, 128)
-    [end] = glm_start(request, source).handle_event(scheduler, _Metrics())
+    end = transfer_end_event(glm_start(request, source), scheduler, _Metrics())
     info = end._transfer_info
     assert info.nixl_coverage is None
     assert info.source_prompt_common_blocks == info.target_reserved_common_blocks == 2
@@ -396,7 +394,7 @@ def test_measured_completion_failure_releases_transfer_owners_without_ready(muta
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     request = _request_owned_by_prefill(source, 4105)
     metrics = _Metrics()
-    [end] = _start_event(request, source).handle_event(scheduler, metrics)
+    end = transfer_end_event(_start_event(request, source), scheduler, metrics)
     info = end._transfer_info
     target = target_cluster.get_replica_scheduler(info.target_replica_id, info.target_replica_local_id)
     if mutation == "missing_cost":

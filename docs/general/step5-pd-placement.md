@@ -7,7 +7,7 @@ the request owners. At P32/D32, each role uses attention TP8 x DP4, MoE TP1 x
 EP32 and PP1. There are four schedulers per role, not 32.
 
 Select `--cluster_scheduler_config_type vllm_load_balancing` and
-`--vllm_load_balancing_cluster_scheduler_config_policy_version v0.28.0`.
+`--vllm_version step-5-preview`.
 Legacy defaults and round-robin placement remain unchanged. Multiple endpoint
 Replicas, other PD attention families, PD-AF, pipeline parallel PD, measured
 timing and non-NIXL PD are not admitted by this extension.

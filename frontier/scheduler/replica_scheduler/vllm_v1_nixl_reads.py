@@ -1,4 +1,4 @@
-"""NIXL READ completion through DECODE engine steps (nixl_read_completion='engine_step').
+"""NIXL READ completion through DECODE engine steps (the engine_step variant).
 
 vLLM's schedule pass hands the requests whose KV it should pull to the NIXL
 connector. The worker posts those READs when it starts executing that pass's

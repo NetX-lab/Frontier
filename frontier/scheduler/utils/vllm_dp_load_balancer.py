@@ -48,12 +48,12 @@ class VllmDPLoadBalancer:
     """
 
     def __init__(
-        self, num_engines: int, *, policy_version: str = "v0.10.2",
+        self, num_engines: int, *, placement_variant: str,
         client_count: int = 1, client_index: int = 0,
     ):
         if client_count < 1 or not 0 <= client_index < client_count:
             raise ValueError("DP client_index must be in [0, client_count), client_count > 0")
-        self.policy_version = policy_version
+        self.placement_variant = placement_variant
         self.client_count = client_count
         self.request_owners: dict[int, int] = {}
         self.engine_inflight = [0] * num_engines
@@ -157,13 +157,13 @@ class VllmDPLoadBalancer:
         replacement cannot erase that client's unfinished-request floor.
         """
 
-        if self.policy_version == "v0.28.0" and request_id is None:
+        if self.placement_variant == "v0.28.0" and request_id is None:
             raise ValueError("v0.28.0 DP selection requires request_id")
         if request_id in self.request_owners:
             # Native streaming-input affinity neither reserves nor rotates again.
             return self.request_owners[request_id]
         self._advance(time)
-        if self.policy_version == "v0.28.0":
+        if self.placement_variant == "v0.28.0":
             num_engines = len(self.frontend_counts)
             engine = min(
                 ((self.eng_start_index + i) % num_engines for i in range(num_engines)),
@@ -182,7 +182,7 @@ class VllmDPLoadBalancer:
             )
         load = self.frontend_counts[engine]
         self.frontend_counts[engine] = RequestLoad(
-            load.waiting + (self.client_count if self.policy_version == "v0.28.0" else 1),
+            load.waiting + (self.client_count if self.placement_variant == "v0.28.0" else 1),
             load.running, load.kv_cache_usage,
         )
         return engine

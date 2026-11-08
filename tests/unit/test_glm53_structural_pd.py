@@ -42,6 +42,13 @@ from frontier.scheduler.replica_stage_scheduler.stage_execution_context import (
 from frontier.scheduler.utils.dense_metrics import build_prefill_metrics_execution_time
 from frontier.scheduler.request_load import RequestLoad
 from frontier.types import ClusterType
+from tests.unit.nixl_handoff import transfer_end_event
+
+
+@pytest.fixture(autouse=True)
+def glm_vllm_version(monkeypatch):
+    """GLM-5.3 serves on vLLM v0.28.0, the version every case here models."""
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.28.0")
 
 
 class _StageContexts:
@@ -203,13 +210,11 @@ def _harness(*, target_blocks: int = 8, target_max_model_len: int = 4096):
     return source_lane, target_lane, _GlobalScheduler(source, target), predictor
 
 
-def _placement_harness(policy_version):
+def _placement_harness():
     source, replica_config = _lane(ClusterType.PREFILL, attn_dp=4)
     config = ClusterConfig(
         cluster_type=ClusterType.DECODE, replica_config=replica_config,
-        cluster_scheduler_config=VllmLoadBalancingClusterSchedulerConfig(
-            policy_version=policy_version
-        ),
+        cluster_scheduler_config=VllmLoadBalancingClusterSchedulerConfig(),
         replica_scheduler_config=VllmV1SchedulerConfig(
             num_blocks=8, num_blocks_mode="explicit", block_size=64,
             max_model_len=4096, max_tokens_in_batch=256, batch_size_cap=8,
@@ -229,9 +234,8 @@ def _placement_harness(policy_version):
     )
 
 
-@pytest.mark.parametrize("policy_version", ["v0.10.2", "v0.28.0"])
-def test_nixl_target_uses_policy_snapshot_and_receiving_counts_as_waiting(policy_version):
-    source, target, scheduler = _placement_harness(policy_version)
+def test_nixl_target_uses_policy_snapshot_and_receiving_counts_as_waiting():
+    source, target, scheduler = _placement_harness()
     request = _request_owned_by_prefill(source, 65)
     balancer = target._load_balancer
     for lane_id, load in enumerate(
@@ -239,7 +243,9 @@ def test_nixl_target_uses_policy_snapshot_and_receiving_counts_as_waiting(policy
     ):
         balancer.report(0.01, lane_id, 0, load)
 
-    [end_event] = _start_event(request, source).handle_event(scheduler, _Metrics())
+    end_event = transfer_end_event(
+        _start_event(request, source), scheduler, _Metrics()
+    )
     info = end_event._transfer_info
     assert (info.target_replica_id, info.target_replica_local_id) == (
         target._serving_replica_id, 1
@@ -251,8 +257,7 @@ def test_nixl_target_uses_policy_snapshot_and_receiving_counts_as_waiting(policy
     # A request waiting for remote KV is waiting, not running, before D readiness.
     assert lane.get_request_load() == RequestLoad(1, 0)
     assert lane.get_request_load().kv_cache_usage == 2 / 8
-    if policy_version == "v0.28.0":
-        assert balancer.request_owners == {request.id: 1}
+    assert balancer.request_owners == {request.id: 1}
 
     end_event.handle_event(scheduler, _Metrics())
     assert lane._kv_transfer_receiving_request_ids == set()
@@ -260,7 +265,7 @@ def test_nixl_target_uses_policy_snapshot_and_receiving_counts_as_waiting(policy
 
 
 def test_nixl_round_robin_still_rotates_over_four_decode_lanes():
-    source, target, scheduler = _placement_harness("v0.28.0")
+    source, target, scheduler = _placement_harness()
     round_robin = _target_cluster(
         target.get_replica_scheduler(target._serving_replica_id, 0)
     )
@@ -270,13 +275,15 @@ def test_nixl_round_robin_still_rotates_over_four_decode_lanes():
     placements = []
     for _ in range(5):
         request = _request_owned_by_prefill(source, 64)
-        [end_event] = _start_event(request, source).handle_event(scheduler, _Metrics())
+        end_event = transfer_end_event(
+            _start_event(request, source), scheduler, _Metrics()
+        )
         placements.append(end_event._transfer_info.target_replica_local_id)
     assert placements == [0, 1, 2, 3, 0]
 
 
 def test_nixl_deferred_retry_keeps_one_policy_ownership():
-    source, target, scheduler = _placement_harness("v0.28.0")
+    source, target, scheduler = _placement_harness()
     request = _request_owned_by_prefill(source, 65)
     lane = target.get_replica_scheduler(target._serving_replica_id, 0)
     occupied = Request(0.0, 7 * 64, 3)
@@ -289,7 +296,7 @@ def test_nixl_deferred_retry_keeps_one_policy_ownership():
     lane._free_request_resources(occupied)
     lane._retry_pending_kv_transfer_starts(2.0)
     retry = lane._popped_output_events.pop(0)
-    [end_event] = retry.handle_event(scheduler, _Metrics())
+    end_event = transfer_end_event(retry, scheduler, _Metrics())
     assert end_event._transfer_info.target_replica_local_id == 0
     assert target._load_balancer.request_owners == {request.id: 0}
     assert target._load_balancer.engine_inflight == [1, 0, 0, 0]
@@ -305,7 +312,7 @@ def test_structural_transfer_counts_only_source_backed_prompt_pages(
     request = _request_owned_by_prefill(source, prompt_tokens)
     metrics = _Metrics()
 
-    [end_event] = _start_event(request, source).handle_event(scheduler, metrics)
+    end_event = transfer_end_event(_start_event(request, source), scheduler, metrics)
     info = end_event._transfer_info
 
     assert source._allocation_map[request.id] == prompt_blocks
@@ -344,7 +351,7 @@ def test_nixl_reservation_and_payload_do_not_depend_on_compute_timing(dummy_comp
     predictor._config.network_latency_ms = 0.0647
     request = _request_owned_by_prefill(source, 65)
     metrics = _Metrics()
-    [end_event] = _start_event(request, source).handle_event(scheduler, metrics)
+    end_event = transfer_end_event(_start_event(request, source), scheduler, metrics)
     info = end_event._transfer_info
     expected_bytes = 2 * source._kv_cache_capacity.resident_bytes_per_common_block
     assert info.kv_cache_size_bytes == expected_bytes
@@ -475,7 +482,7 @@ def test_structural_transfer_trace_uses_dsa_cache_components(monkeypatch, tmp_pa
         )},
         traces,
     )
-    [end] = _start_event(request, source).handle_event(scheduler, metrics)
+    end = transfer_end_event(_start_event(request, source), scheduler, metrics)
     [trace] = traces._buffer
     assert all(trace.meta[key] == value for key, value in meta.items())
     end.handle_event(scheduler, metrics)
@@ -616,7 +623,7 @@ def test_duplicate_and_late_events_reject_before_metrics_or_release() -> None:
     request = _request_owned_by_prefill(source, 64)
     metrics = _Metrics()
     event = _start_event(request, source)
-    [end_event] = event.handle_event(scheduler, metrics)
+    end_event = transfer_end_event(event, scheduler, metrics)
     allocated = dict(target._allocation_map)
 
     with pytest.raises(RuntimeError, match="already started"):
@@ -640,7 +647,7 @@ def test_target_identity_error_keeps_prefill_and_metrics_untouched() -> None:
     source, target, scheduler, _ = _harness()
     request = _request_owned_by_prefill(source, 65)
     metrics = _Metrics()
-    [end_event] = _start_event(request, source).handle_event(scheduler, metrics)
+    end_event = transfer_end_event(_start_event(request, source), scheduler, metrics)
     end_event._transfer_info.target_reserved_common_blocks += 1
 
     with pytest.raises(RuntimeError, match="reservation changed"):
@@ -656,7 +663,7 @@ def test_payload_identity_error_keeps_prefill_and_metrics_untouched() -> None:
     source, target, scheduler, _ = _harness()
     request = _request_owned_by_prefill(source, 65)
     metrics = _Metrics()
-    [end_event] = _start_event(request, source).handle_event(scheduler, metrics)
+    end_event = transfer_end_event(_start_event(request, source), scheduler, metrics)
     end_event._transfer_info.kv_cache_size_bytes -= 1
 
     with pytest.raises(RuntimeError, match="NIXL payload changed"):
@@ -710,8 +717,8 @@ def test_near_full_target_preserves_fifo_and_prefill_ownership() -> None:
     assert target._allocation_map[head.id] == 3
     assert tail.id not in target._allocation_map
 
-    [head_end] = target._popped_output_events.pop(0).handle_event(
-        scheduler, metrics
+    head_end = transfer_end_event(
+        target._popped_output_events.pop(0), scheduler, metrics
     )
     assert head_end._transfer_info.source_prompt_common_blocks == 3
     assert head_end._transfer_info.target_reserved_common_blocks == 3
@@ -727,8 +734,8 @@ def test_near_full_target_preserves_fifo_and_prefill_ownership() -> None:
     assert target._popped_output_events == [tail_event]
     assert target._pending_kv_transfer_start_events == []
 
-    [tail_end] = target._popped_output_events.pop(0).handle_event(
-        scheduler, metrics
+    tail_end = transfer_end_event(
+        target._popped_output_events.pop(0), scheduler, metrics
     )
     tail_end.handle_event(scheduler, metrics)
     assert tail_end._transfer_info.source_prompt_common_blocks == 2
@@ -755,7 +762,7 @@ def test_d_ready_reservation_progresses_before_blocked_growth_head() -> None:
     # Its two-block reservation fills the pool, so the old head cannot grow.
     incoming = _request_owned_by_prefill(source, 128)
     metrics = _Metrics()
-    [end_event] = _start_event(incoming, source).handle_event(scheduler, metrics)
+    end_event = transfer_end_event(_start_event(incoming, source), scheduler, metrics)
     preempted = []
     assert target._schedule_running_requests(256, preempted)[1] == []
     assert preempted == [old]
