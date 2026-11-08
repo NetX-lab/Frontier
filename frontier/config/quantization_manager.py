@@ -12,6 +12,7 @@ from frontier.attention.families import (
     DEEPSEEK_V4_ATTENTION_FAMILY,
     DSA_ATTENTION_FAMILY,
     GATED_DELTA_NET_ATTENTION_FAMILY,
+    STEP5_ATTENTION_FAMILY,
     iter_execution_enabled_families,
 )
 from frontier.config.model_config import BaseModelConfig
@@ -86,9 +87,14 @@ class QuantizationManager:
     _GDN_OPERATION_NAMES = frozenset(
         operator.name for operator in GATED_DELTA_NET_ATTENTION_FAMILY.profiling_ops()
     )
-    _DSA_OPERATION_NAMES = frozenset(
-        operator.name for operator in DSA_ATTENTION_FAMILY.profiling_ops()
-    )
+    # A model picks exactly one of these families, so their operations belong
+    # to the metadata of that model only.
+    _SELECTED_FAMILY_OPERATION_NAMES = {
+        family.family_id: frozenset(
+            operator.name for operator in family.profiling_ops()
+        )
+        for family in (DSA_ATTENTION_FAMILY, STEP5_ATTENTION_FAMILY)
+    }
     _DSV4_OPERATION_NAMES = frozenset(
         operator.precision_name()
         for family in (DEEPSEEK_V4_ATTENTION_FAMILY, DEEPSEEK_V4_MHC_FAMILY)
@@ -124,7 +130,7 @@ class QuantizationManager:
             self._config: Dict[str, Any] = {}
             self._precision_mismatches: Set[PrecisionMismatchInfo] = set()
             self._active_gdn_operations = False
-            self._active_dsa_operations = False
+            self._selected_attention_family_id: Optional[str] = None
             self._operation_source_inventory: Dict[str, Dict[str, Any]] = {}
 
             self._load_registry()
@@ -195,7 +201,7 @@ class QuantizationManager:
             self._cluster_overrides = {}
             self._precision_mismatches = set()
             self._active_gdn_operations = False
-            self._active_dsa_operations = False
+            self._selected_attention_family_id = None
             self._operation_source_inventory = {}
             self._warned_mismatches = set()
             self._warned_approximations = set()
@@ -225,9 +231,10 @@ class QuantizationManager:
                 get_num_gdn_layers() if get_num_gdn_layers is not None else 0
             )
             get_attention_family = getattr(model_config, "get_attention_family", None)
-            self._active_dsa_operations = bool(
-                get_attention_family is not None
-                and get_attention_family().family_id == DSA_ATTENTION_FAMILY.family_id
+            self._selected_attention_family_id = (
+                get_attention_family().family_id
+                if get_attention_family is not None
+                else None
             )
             self._config_path = "model_config"
             self._default_precision = model_config.get_default_precision()
@@ -851,7 +858,10 @@ class QuantizationManager:
                 continue
             if op_name in self._GDN_OPERATION_NAMES and not self._active_gdn_operations:
                 continue
-            if op_name in self._DSA_OPERATION_NAMES and not self._active_dsa_operations:
+            if any(
+                op_name in names and family_id != self._selected_attention_family_id
+                for family_id, names in self._SELECTED_FAMILY_OPERATION_NAMES.items()
+            ):
                 continue
             source_inventory = self._operation_source_inventory.get(op_name, {})
             precision_name = source_inventory.get("precision")
