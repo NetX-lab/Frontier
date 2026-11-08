@@ -115,7 +115,7 @@ def test_real_grouped_handoff_and_all_outputs_conserve(prompt, real_metrics, rec
             SimpleNamespace(metrics_config=MetricsConfig(
                 output_dir=str(tmp_path), write_metrics=True, store_plots=False,
                 enable_op_level_tracing=True,
-            )),
+            ), sys_arch="pd-disaggregation"),
             cluster_configs, traces,
         )
     start = _start_event(request, source)

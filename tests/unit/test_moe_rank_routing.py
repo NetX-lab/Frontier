@@ -32,6 +32,7 @@ def cpu_wrapper(ep, rank):
     wrapper.routing_runtime_path = "balanced_topk"
     wrapper.routing_runtime_metadata = {**get_routing_runtime_metadata("balanced_topk"),
                                         **balanced_routing_columns()}
+    wrapper.routed_layer_group = None
     return wrapper
 
 
@@ -100,7 +101,7 @@ def test_profile_gate_uses_local_rows_and_reuses_the_gathered_sample(monkeypatch
 def test_generated_counts_must_match_the_algebra(monkeypatch):
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     wrapper = cpu_wrapper(16, 0)
-    wrapper._compute_local_expert_token_counts = lambda ids: [0] * 16
+    wrapper._compute_local_expert_token_counts = lambda ids, ep_rank: [0] * 16
     with pytest.raises(ValueError, match="disagree with EP algebra"):
         wrapper._prepare_routing_inputs(16, "balanced")
 
@@ -143,6 +144,7 @@ def test_multiprocessing_worker_passes_task_rank_and_gate_rows(monkeypatch):
     result = moe_main._worker_profile_task((0, 0, {}, dict(
         num_tensor_parallel_workers=1, expert_parallel_size=16, rank=3,
         profile_method="cuda_event", output_dir="/unused", use_vllm_kernel=True,
+        routed_layer_group=None,
     ), dict(num_tokens=6152, gating_num_tokens=1, load_distribution="balanced", seed=0)))
     assert result == {"result": True}
     assert seen["rank"] == 3
@@ -174,8 +176,8 @@ def test_runtime_scheduler_uses_the_same_rank_tasks_as_the_plan(monkeypatch, ray
     class ActorFactory:
         def options(self, **kwargs):
             return self
-        def remote(self, *args):
-            wrapper = Wrapper(*args)
+        def remote(self, *args, **kwargs):
+            wrapper = Wrapper(*args, **kwargs)
             return SimpleNamespace(profile=SimpleNamespace(remote=wrapper.profile))
     monkeypatch.setattr(moe_main, "_get_moe_wrapper_class", lambda: Wrapper)
     monkeypatch.setattr(moe_main, "_get_available_gpus", lambda num: [0])

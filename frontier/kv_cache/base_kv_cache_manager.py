@@ -100,6 +100,10 @@ class KVCacheManager:
             )
         return len(self.req_to_blocks.get(request.id, []))
 
+    def has_grouped_allocation(self, request_id: int) -> bool:
+        """Return whether the group tables own this request."""
+        return request_id in self._group_tables
+
     def get_group_block_ids(self, request_id: int) -> dict[str, tuple[int | None, ...]]:
         """Return logical positions, retaining null slots for released pages."""
         return {
@@ -138,6 +142,10 @@ class KVCacheManager:
         if num_external_computed_tokens:
             if type(num_tokens) is not int or num_tokens != 0 or request.id in self._group_tables:
                 raise ValueError("external grouped KV requires a new request with no local work")
+        elif type(num_tokens) is int and num_tokens == 0 and scheduler_num_computed_tokens is not None:
+            # Remote READ reserves an already-computed prefix without
+            # scheduling a query or speculative lookahead.
+            _require_positive_int(scheduler_num_computed_tokens, field="scheduler_num_computed_tokens")
         else:
             _require_positive_int(num_tokens, field="num_tokens")
         frontier = self._resolve_scheduler_num_computed_tokens(request, scheduler_num_computed_tokens)

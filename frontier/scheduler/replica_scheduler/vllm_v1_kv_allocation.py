@@ -8,11 +8,15 @@ available, and which request to preempt when they are not.
 from math import ceil
 from typing import List, Optional
 
+from frontier.attention.families import get_attention_family
 from frontier.attention.gdn.guards import validate_gdn_runtime_support
 from frontier.entities.batch import Request, KVBlockTableWrites
 from frontier.errors import FrontierMemoryOOMError
 from frontier.kv_cache.base_kv_cache_manager import KVCacheAllocationResult
 from frontier.logger import get_cluster_logger
+from frontier.scheduler.replica_scheduler.vllm_v1_decision_log import (
+    schedule_decision_logging_enabled,
+)
 from frontier.scheduler.replica_scheduler.vllm_v1_iteration_policy import (
     priority_policy_key,
 )
@@ -24,6 +28,15 @@ from frontier.types import ClusterType
 
 class KvBlockAllocation:
     """Token accounting, KV block allocation and preemption."""
+
+    def _is_deepseek_v4_kv_allocation(self) -> bool:
+        # V4's grouped pages carry their own NIXL ownership, remote reservation
+        # and block-table write rules; other grouped families use the common paths.
+        return (
+            self._is_grouped_kv_allocation()
+            and self._kv_cache_manager.cache_capacity.family_id
+            == "deepseek_v4_attention"
+        )
 
     def _record_kv_block_table_writes(self, requests: List[Request]) -> KVBlockTableWrites:
         """Native add writes a full row; update appends only new group entries.
@@ -56,25 +69,95 @@ class KvBlockAllocation:
 
     def _forget_kv_block_table_row(self, request_id: int) -> None:
         # Native finish/free removes request state (model_runner.py:913-953).
-        if self._is_grouped_kv_allocation():
+        if self._is_deepseek_v4_kv_allocation():
             self._group_block_table_lengths.pop(request_id, None)
+
+    def _set_prefill_compute_target(self, request: Request) -> None:
+        """Select the registered P target only for the existing measured PD path."""
+        from frontier.config import global_vars
+
+        if self._cluster_type != ClusterType.PREFILL:
+            return
+        capacity = self._kv_cache_capacity
+        cluster_config = getattr(self._cluster_scheduler, "_config", None)
+        predictor_config = getattr(cluster_config, "execution_time_predictor_config", None)
+        if (
+            global_vars.get_sys_arch() != "pd-disaggregation"
+            or global_vars.get_kv_connector() != "nixl"
+            or capacity is None or not capacity.is_grouped
+            or predictor_config is None or predictor_config.enable_dummy_mode
+            or int(self._replica_config.num_pipeline_stages) != 1
+            or self._is_prefix_caching_enabled()
+            or self._spec_decode_enabled
+        ):
+            return
+        family = get_attention_family(capacity.family_id)
+        resolver = family.kv_transfer_prefill_target_resolver
+        if resolver is not None:
+            request.set_prefill_compute_target(
+                resolver(request.num_prefill_tokens, int(self._config.block_size))
+            )
 
     def _get_available_kv_blocks(self) -> int:
         if self._is_grouped_kv_allocation():
             return int(self._kv_cache_manager.block_pool.get_num_free_blocks())
         return int(self._config.num_blocks - self._num_allocated_blocks)
 
+    def _get_grouped_cache_state(self, request: Request) -> dict:
+        """Describe existing pool ownership without changing request state."""
+        cache = self._kv_cache_manager
+        capacity = cache.cache_capacity
+        pool = cache.block_pool
+        groups = cache.get_group_block_ids(request.id)
+        block_ids = {block_id for table in groups.values() for block_id in table if block_id is not None}
+        fixed_bytes = capacity.fixed_bytes_per_request_slot
+        fixed_reservation = fixed_bytes * self._admitted_request_capacity if fixed_bytes else 0
+        return {
+            "group_block_ids": groups,
+            "block_ref_counts": {str(block_id): pool.blocks[block_id].ref_cnt for block_id in sorted(block_ids)},
+            "has_grouped_allocation": cache.has_grouped_allocation(request.id),
+            "request_allocated_blocks": int(self._allocation_map.get(request.id, 0)),
+            "scheduler_allocated_blocks": int(self._num_allocated_blocks),
+            "pool_num_blocks": int(cache.num_gpu_blocks),
+            "pool_used_blocks": int(cache.num_used_blocks),
+            "pool_free_blocks": int(pool.get_num_free_blocks()),
+            "pool_reserved_blocks": int(pool.reserved_blocks),
+            "physical_block_size_bytes": int(capacity.physical_block_size_bytes),
+            "fixed_cache_reservation_bytes": int(fixed_reservation),
+            "settled_num_computed_tokens": self._get_settled_kv_progress(request),
+            "scheduled_num_computed_tokens": self._get_explicit_scheduler_num_computed_tokens(request),
+            "reclamation_num_computed_tokens": cache._settled_tokens.get(request.id),
+            "num_processed_tokens": int(request.num_processed_tokens),
+            "num_emitted_decode_tokens": int(request.num_emitted_decode_tokens),
+            "completed": bool(request.completed),
+        }
+
+    def _emit_grouped_cache_batch_event(self, event: str, request: Request, batch) -> None:
+        """Join completion and release diagnostics to the actual batch end."""
+        if not schedule_decision_logging_enabled() or not self._is_grouped_kv_allocation():
+            return
+        self._emit_schedule_decision_event(
+            event=event, decision_result=None, request_id=request.id,
+            token_budget=int(self._current_iteration_token_budget), num_tokens=0,
+            event_time=batch.completed_at,
+            extra_fields={
+                "grouped_cache_schema_version": 1, "batch_id": batch.id,
+                "evidence_kind": "source_structural_state",
+                "grouped_cache_state": self._get_grouped_cache_state(request),
+            },
+        )
+
     def _get_settled_kv_progress(self, request: Request) -> int:
         """Return completed KV progress without optimistic scheduler state."""
         if request.is_recomputing:
             return int(request.num_context_tokens)
         processed_tokens = int(request.num_processed_tokens)
-        if self._cluster_type == ClusterType.DECODE and self._is_grouped_kv_allocation():
+        if self._cluster_type == ClusterType.DECODE and self._is_deepseek_v4_kv_allocation():
             # The remote prompt is present, but D replays its final token before
             # sampling. Its scheduler frontier can therefore trail the prompt.
             return min(processed_tokens, self._get_scheduler_num_computed_tokens(request))
         if (
-            self._cluster_type == ClusterType.MONOLITHIC
+            getattr(self, "_cluster_type", None) == ClusterType.MONOLITHIC
             and request.is_prefill_complete
             and processed_tokens > int(request.num_prefill_tokens)
         ):
@@ -82,7 +165,10 @@ class KvBlockAllocation:
         return processed_tokens
 
     def _get_grouped_admission_blocks(self, request: Request) -> int:
-        peak_context_tokens = int(request.num_prefill_tokens)
+        peak_context_tokens = int(
+            request.prefill_compute_target if self._cluster_type == ClusterType.PREFILL
+            else request.num_prefill_tokens
+        )
         if self._cluster_type != ClusterType.PREFILL:
             peak_context_tokens += int(request.num_decode_tokens) - 1
         # vLLM bounds the tokens in flight by max_concurrent_batches x
@@ -103,7 +189,10 @@ class KvBlockAllocation:
         tokens. Such a request would otherwise be preempted and admitted again
         without end.
         """
-        peak_context_tokens = request.num_prefill_tokens
+        peak_context_tokens = (
+            request.prefill_compute_target if self._cluster_type == ClusterType.PREFILL
+            else request.num_prefill_tokens
+        )
         if self._cluster_type != ClusterType.PREFILL:
             # The last output token is sampled but never written to the cache.
             peak_context_tokens += request.num_decode_tokens - 1
@@ -141,7 +230,7 @@ class KvBlockAllocation:
             raise RuntimeError(
                 f"Request {request.id} is not pending PREFILL KV transfer"
             )
-        prompt_blocks = ceil(request.num_prefill_tokens / self._config.block_size)
+        prompt_blocks = ceil(request.prefill_compute_target / self._config.block_size)
         allocated_blocks = int(self._allocation_map.get(request.id, 0))
         if allocated_blocks < prompt_blocks:
             raise RuntimeError(
@@ -152,7 +241,7 @@ class KvBlockAllocation:
 
     def validate_kv_transfer_source_release(self, request: Request) -> None:
         """Preflight P ownership before any transfer-end mutation or metric."""
-        if self._is_grouped_kv_allocation():
+        if self._is_deepseek_v4_kv_allocation():
             self.get_kv_transfer_source_group_block_ids(request)
         else:
             self.get_kv_transfer_source_prompt_common_blocks(request)
@@ -163,7 +252,7 @@ class KvBlockAllocation:
 
     def claim_kv_transfer_start(self, request: Request) -> None:
         """Claim one P-owned request before target placement and reservation."""
-        if self._is_grouped_kv_allocation():
+        if self._is_deepseek_v4_kv_allocation():
             self.get_kv_transfer_source_group_block_ids(request)
         else:
             self.get_kv_transfer_source_prompt_common_blocks(request)
@@ -193,17 +282,20 @@ class KvBlockAllocation:
             )
         self._kv_transfer_start_claimed_request_ids.remove(request.id)
 
-    def validate_kv_transfer_target_scope(self, request: Request) -> None:
+    def validate_kv_transfer_target_scope(
+        self, request: Request, *, num_computed_tokens: Optional[int] = None,
+    ) -> None:
         """Reject unsupported structural NIXL targets without mutating state."""
         if self._cluster_type != ClusterType.DECODE:
             raise RuntimeError("KV transfer target reservation requires DECODE")
         capacity = getattr(self, "_kv_cache_capacity", None)
         if capacity is None or not (
-            (capacity.family_id == "dsa_attention" and not capacity.is_grouped and capacity.block_size == 64)
-            or (capacity.family_id == "deepseek_v4_attention" and capacity.is_grouped and capacity.block_size == 256)
+            (capacity.family_id == "deepseek_v4_attention" and capacity.is_grouped and capacity.block_size == 256)
+            or get_attention_family(capacity.family_id).kv_transfer_payload_resolver is not None
         ):
             raise NotImplementedError(
-                "NIXL target reservation supports GLM DSA block64 or grouped V4 block256 only"
+                "NIXL target reservation requires grouped V4 block256 or an attention "
+                "family with a structural transfer payload"
             )
         if int(self._replica_config.num_pipeline_stages) != 1:
             raise NotImplementedError("NIXL target reservation supports PP1 only")
@@ -215,8 +307,19 @@ class KvBlockAllocation:
             )
         self._check_request_fits_max_model_len(request)
         self._check_request_fits_kv_pool(request)
+        if num_computed_tokens is not None:
+            if (
+                type(num_computed_tokens) is not int
+                or not 0 < num_computed_tokens < request.num_prefill_tokens
+                or num_computed_tokens % self._config.block_size
+            ):
+                raise ValueError("Measured NIXL reservation requires complete prefix blocks")
+            if request.num_prefill_tokens - num_computed_tokens > self._max_num_scheduled_tokens:
+                raise ValueError("Measured NIXL prompt tail exceeds the D token budget")
 
-    def reserve_kv_transfer_target(self, request: Request) -> Optional[int]:
+    def reserve_kv_transfer_target(
+        self, request: Request, *, num_computed_tokens: Optional[int] = None,
+    ) -> Optional[int]:
         """Reserve the prompt's DECODE blocks before structural NIXL READ.
 
         vLLM's async remote load schedules no new tokens and no lookahead, so
@@ -226,7 +329,7 @@ class KvBlockAllocation:
         Seeding that frontier sizes the reservation, and the first D step,
         to exactly the prompt's blocks.
         """
-        self.validate_kv_transfer_target_scope(request)
+        self.validate_kv_transfer_target_scope(request, num_computed_tokens=num_computed_tokens)
         receiving = self._kv_transfer_receiving_request_ids
         ready = self._kv_transfer_ready_request_ids
         if request.id in receiving or request.id in ready:
@@ -239,7 +342,7 @@ class KvBlockAllocation:
             )
         self._check_request_fits_kv_pool(request)
         frontiers = self._scheduled_num_computed_tokens_by_request
-        if self._is_grouped_kv_allocation():
+        if self._is_deepseek_v4_kv_allocation():
             manager = self._kv_cache_manager
             remote = dict(
                 scheduler_num_computed_tokens=0,
@@ -256,12 +359,17 @@ class KvBlockAllocation:
             frontiers[request.id] = int(request.num_prefill_tokens) - 1
             receiving.add(request.id)
             return int(self._allocation_map[request.id])
-        frontiers[request.id] = int(request.num_prefill_tokens) - 1
-        if not self._can_allocate_request(request, 1):
-            del frontiers[request.id]
-            return None
-        self._allocate_request(request, 1)
+        if num_computed_tokens is None:
+            frontier, scheduled_tokens = int(request.num_prefill_tokens) - 1, 1
+        else:
+            frontier, scheduled_tokens = num_computed_tokens, 0
+        frontiers[request.id] = frontier
         receiving.add(request.id)
+        if not self._can_allocate_request(request, scheduled_tokens):
+            del frontiers[request.id]
+            receiving.remove(request.id)
+            return None
+        self._allocate_request(request, scheduled_tokens)
         return int(self._allocation_map[request.id])
 
     def mark_kv_transfer_target_ready(self, request: Request) -> None:
@@ -397,21 +505,7 @@ class KvBlockAllocation:
         if scheduled_frontier is not None:
             return scheduled_frontier
 
-        if request.is_recomputing:
-            # vLLM resets num_computed_tokens to 0; prefix hits and chunks move it.
-            return request.num_context_tokens
-
-        processed_tokens = int(request.num_processed_tokens)
-        if (
-            getattr(self, "_cluster_type", None) == ClusterType.MONOLITHIC
-            and request.is_prefill_complete
-            and processed_tokens > int(request.num_prefill_tokens)
-        ):
-            # MONOLITHIC request metrics grant the first decode token at the
-            # prefill-complete boundary, but vLLM's scheduler frontier does not
-            # advance to that token until the first decode scheduling step.
-            return max(int(request.num_prefill_tokens), processed_tokens - 1)
-        return processed_tokens
+        return self._get_settled_kv_progress(request)
 
     def _advance_scheduler_num_computed_tokens(
         self, request: Request, num_scheduled_tokens: int
@@ -504,13 +598,19 @@ class KvBlockAllocation:
                 return max(int(request.num_processed_tokens) - computed_tokens, 0)
             return 1
 
-        remaining_prefill_tokens = int(request.num_prefill_tokens) - computed_tokens
+        prefill_target = (
+            request.prefill_compute_target if cluster_type == ClusterType.PREFILL
+            else request.num_prefill_tokens
+        )
+        remaining_prefill_tokens = int(prefill_target) - computed_tokens
         return max(remaining_prefill_tokens, 0)
 
     def _get_num_tokens_for_kv_reservation(
         self, request: Request, scheduled_tokens: int
     ) -> int:
         reserved_tokens = int(scheduled_tokens)
+        if reserved_tokens == 0 and request.id in self._kv_transfer_receiving_request_ids:
+            return 0
         if reserved_tokens <= 0:
             raise ValueError(
                 f"scheduled_tokens must be > 0, got={scheduled_tokens}"
@@ -576,18 +676,25 @@ class KvBlockAllocation:
                 and self._is_request_active_in_batch(request)
             ):
                 return False
-            if request.id in self._allocation_map:
-                self._kv_cache_manager.reclaim_skipped_blocks(
-                    request,
-                    settled_num_computed_tokens=self._get_settled_kv_progress(request),
-                )
-                self._sync_prefix_cache_allocation_state(request)
+            has_allocation = self._kv_cache_manager.has_grouped_allocation(request.id)
             frontier = (
                 self._get_scheduler_num_computed_tokens(request)
                 if scheduler_num_computed_tokens is None
                 else int(scheduler_num_computed_tokens)
             )
-            if request.id not in self._allocation_map:
+            if has_allocation:
+                # vLLM retires window pages from num_computed_tokens. A request
+                # received over NIXL counts its whole prompt while D recomputes
+                # the last prompt token from frontier N-1, so retirement must
+                # not pass that frontier.
+                self._kv_cache_manager.reclaim_skipped_blocks(
+                    request,
+                    settled_num_computed_tokens=min(
+                        self._get_settled_kv_progress(request), frontier
+                    ),
+                )
+                self._sync_prefix_cache_allocation_state(request)
+            if not has_allocation:
                 admission_blocks = self._get_grouped_admission_blocks(request)
                 admission_fits = (
                     self._get_available_kv_blocks() - admission_blocks
@@ -667,7 +774,11 @@ class KvBlockAllocation:
             request: The request to allocate for
             num_new_tokens: Number of new tokens being processed
         """
-        if type(num_new_tokens) is not int or num_new_tokens <= 0:
+        read_reservation = (
+            num_new_tokens == 0 and self._is_grouped_kv_allocation()
+            and request.id in self._kv_transfer_receiving_request_ids
+        )
+        if type(num_new_tokens) is not int or (num_new_tokens <= 0 and not read_reservation):
             raise ValueError(
                 "num_new_tokens must be a positive integer, "
                 f"got {num_new_tokens!r}"
@@ -704,7 +815,11 @@ class KvBlockAllocation:
                     f"Failed to allocate grouped KV blocks for request {request.id}"
                 )
             self._sync_prefix_cache_allocation_state(request)
-            if allocation.zero_required_block_ids:
+            # Native skips the zeroing of blocks a NIXL READ fills.
+            zero_required_block_ids = (
+                () if read_reservation else allocation.zero_required_block_ids
+            )
+            if zero_required_block_ids:
                 # Match the native manager drain: retain assignments even if
                 # later preempted, in group order, without ID deduplication.
                 for group_id, block_ids in allocation.group_new_block_ids:
@@ -725,9 +840,11 @@ class KvBlockAllocation:
                         for group_id, block_ids in allocation.group_new_block_ids
                     },
                     "zero_required_block_ids": [
-                        int(block_id)
-                        for block_id in allocation.zero_required_block_ids
+                        int(block_id) for block_id in zero_required_block_ids
                     ],
+                    **({"evidence_kind": "source_structural_state",
+                        "grouped_cache_state": self._get_grouped_cache_state(request)}
+                       if schedule_decision_logging_enabled() else {}),
                 },
             )
             return allocation

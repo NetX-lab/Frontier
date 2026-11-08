@@ -8,6 +8,7 @@ if TYPE_CHECKING:
     from frontier.attention.memory import (
         AttentionKVCacheCapacity,
         AttentionKVCacheSelection,
+        AttentionKVTransferComponent,
     )
 
 from frontier.operators.spec import (
@@ -77,6 +78,16 @@ class AttentionOperatorSpec(OperatorSpec):
 
     _operator_label: ClassVar[str] = "Attention operator"
 
+    @property
+    def is_inclusive_root(self) -> bool:
+        """A scalar-free predictor owns the attention scope, not its trace children."""
+        return (
+            self.role is AttentionOperatorRole.ATTENTION
+            and self.predictor_target
+            and not self.e2e_trace_target
+            and self.execution_time_attr is None
+        )
+
 
 @dataclass(frozen=True)
 class AttentionFamilySpec(OperatorFamilySpec):
@@ -99,6 +110,17 @@ class AttentionFamilySpec(OperatorFamilySpec):
             [Any, int, AttentionKVCacheSelection | None], AttentionKVCacheCapacity
         ] | None
     ) = None
+    # (config, source capacity, prompt tokens, attention TP) -> pages one
+    # source rank sends per cache component in a structural NIXL P/D handoff.
+    kv_transfer_payload_resolver: (
+        Callable[
+            [Any, AttentionKVCacheCapacity, int, int],
+            tuple[AttentionKVTransferComponent, ...],
+        ] | None
+    ) = None
+    # (client prompt tokens, cache block size) -> P's computed prompt target
+    # for the measured prefix-transfer contract, without changing client length.
+    kv_transfer_prefill_target_resolver: Callable[[int, int], int] | None = None
 
     _family_label: ClassVar[str] = "Attention family"
 

@@ -132,7 +132,6 @@ def start_dummy_forward(
     num_layers = scheduler._predictor._num_layers_per_pipeline_stage
     first_layer_id, _ = scheduler.get_pipeline_stage_layer_bounds(stage_id, num_layers)
     dummy_forward.stage_start_time = time
-    dummy_forward._forward_launch_start_time = time
     if runs_dp_rendezvous(scheduler):
         return defer_first_layer(
             scheduler, time, replica_id, stage_id, dummy_forward,
@@ -142,6 +141,8 @@ def start_dummy_forward(
     if (
         scheduler._cluster_type in (ClusterType.MONOLITHIC, ClusterType.DECODE)
         and global_vars.get_decode_cuda_graph_mode() != "none"
+        # The Step forward-start agreement has already bound the graph mode and width.
+        and not scheduler._predictor.requires_forward_start_agreement
     ):
         # Charge no eager host overhead before the DP negotiation.
         return defer_first_layer(
@@ -149,9 +150,12 @@ def start_dummy_forward(
             dummy_forward._stage_owner_replica_local_id, prefill=False,
         )
     execution_time = _predict_layer(scheduler, stage_id, dummy_forward, first_layer_id)
+    launch_start_time = time + dummy_forward._forward_start_host_delay
+    dummy_forward._forward_launch_start_time = launch_start_time
     dummy_forward._forward_launch_time = execution_time.forward_launch_time * 1e-3
     return _enter_layer(
-        scheduler, time, replica_id, stage_id, dummy_forward, first_layer_id, execution_time
+        scheduler, launch_start_time, replica_id, stage_id, dummy_forward, first_layer_id,
+        execution_time,
     )
 
 
@@ -311,18 +315,22 @@ def advance_dummy_forward(
             _predict_layer(scheduler, stage_id, dummy_forward, next_layer_id),
         )
 
+    execution_time = _predict_layer(scheduler, stage_id, dummy_forward, stage_layer_end - 1)
+    completion_time = time + (
+        execution_time.final_residual_time + execution_time.final_residual_kernel_gap_time
+    ) * 1e-3
     start_time = dummy_forward.stage_start_time
     # A dummy run samples nothing and sends nothing to the next rank. Its last
     # layer's room opened only once every lane had launched the whole stage
-    # (sync_entry), so no launch is left exposed and the part ends here.
+    # (sync_entry), so only its final device boundary remains.
     lane_id = dummy_forward._stage_owner_replica_local_id
     stage_scheduler = scheduler.get_replica_stage_scheduler(replica_id, lane_id, stage_id)
     batch_stage = BatchStage(
         dummy_forward.id,
         replica_id,
         stage_id,
-        time - start_time,
-        time - start_time,
+        completion_time - start_time,
+        completion_time - start_time,
         dummy_forward.requests,
         dummy_forward.num_tokens,
         dummy_forward.request_is_decoding,
@@ -331,7 +339,7 @@ def advance_dummy_forward(
     batch_stage.on_schedule(start_time)
     return [
         BatchStageEndEvent(
-            time,
+            completion_time,
             replica_id,
             stage_id,
             stage_scheduler.is_last_stage,

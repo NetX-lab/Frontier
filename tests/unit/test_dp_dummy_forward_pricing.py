@@ -72,6 +72,7 @@ def test_dummy_graph_pricing_waits_for_the_peer_shape(monkeypatch):
         _predictor=SimpleNamespace(
             _num_layers_per_pipeline_stage=78,
             predict_stage_execution_time=predict,
+            requires_forward_start_agreement=False,
         ),
         get_pipeline_stage_layer_bounds=lambda *a: (0, 78),
     )

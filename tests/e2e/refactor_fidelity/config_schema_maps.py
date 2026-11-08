@@ -255,11 +255,20 @@ MAIN_7FDAFCFB = ConfigSchemaMap(
 
 
 GLM_MERGE = "step 3: merge of feat/glm53-dsv4-vllm028 at 00d7e15a (D27)"
-OMITTED_AT_NONE = f"{GLM_MERGE}; default None with omit_if_none"
+STEP_MERGE = "step 4: merge of feat/step5-preview at efaa67f0 (D27)"
+
+#: Measured profiles that the Step merge adds to ``BaseExecutionTimePredictorConfig``.
+#: Their default is None without ``omit_if_none``, so every reference config
+#: gains one null key per field.
+STEP_MEASURED_PROFILES = (
+    "nixl_read_profile",
+    "kv_block_zeroing_host_profile",
+    "dp_dummy_step_host_profile",
+)
 
 
-def _omitted(flat_field: str) -> UnwrittenField:
-    return UnwrittenField(flat_field, OMITTED_AT_NONE)
+def _omitted(flat_field: str, source: str = GLM_MERGE) -> UnwrittenField:
+    return UnwrittenField(flat_field, f"{source}; default None with omit_if_none")
 
 
 STEP2_F7CBE66B = ConfigSchemaMap(
@@ -278,6 +287,15 @@ STEP2_F7CBE66B = ConfigSchemaMap(
             "analytical_kv_cache_transfer_config_nixl_read_completion",
             "transfer_end",
             GLM_MERGE,
+        ),
+        *(
+            AddedKey(
+                f"/cluster_config/execution_time_predictor_config/{name}",
+                f"random_forrest_execution_time_predictor_config_{name}",
+                None,
+                STEP_MERGE,
+            )
+            for name in STEP_MEASURED_PROFILES
         ),
     ),
     unwritten=(
@@ -312,6 +330,15 @@ STEP2_F7CBE66B = ConfigSchemaMap(
             )
             for name in ("max_concurrent_batches", "max_forwards_in_flight")
         ),
+        *(
+            UnwrittenField(
+                f"linear_regression_execution_time_predictor_config_{name}",
+                f"{STEP_MERGE}; type linear_regression, selected by no reference",
+            )
+            for name in STEP_MEASURED_PROFILES
+        ),
+        _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
+        _omitted("replica_config_moe_all2all_backend", STEP_MERGE),
     ),
 )
 

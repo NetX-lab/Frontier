@@ -7,6 +7,7 @@ from frontier.attention.families import (
     DENSE_ATTENTION_FAMILY,
     DSA_ATTENTION_FAMILY,
     LATENT_MLA_ATTENTION_FAMILY,
+    STEP5_ATTENTION_FAMILY,
 )
 from frontier.operators.registry import OperatorRegistry
 from frontier.operators.spec import (
@@ -31,6 +32,39 @@ from frontier.types import ClusterType
 
 
 _ALL_PHASES = (OperatorPhase.PREFILL, OperatorPhase.DECODE, OperatorPhase.MIXED)
+
+
+def is_step5_position_context(context) -> bool:
+    return context is not None and (
+        context["model_architecture_profile"] == "step5"
+        and context["routing_runtime_path"] == "position_cyclic"
+    )
+
+
+def _source_prepare_applicable(context) -> bool:
+    if not is_step5_position_context(context):
+        return False
+    if context["quant_dtype"] not in (None, "float8_e4m3fn"):
+        raise ValueError("Step prepare requires the reached native quant_dtype")
+    if type(context["defer_input_quant"]) is not bool:
+        raise ValueError("Step prepare requires native defer_input_quant")
+    return context["quant_dtype"] is not None and not context["defer_input_quant"]
+
+
+def _step5_fp32_residual_stream(model_config) -> bool:
+    """Step keeps an FP32 residual stream: it casts the embedding into it and
+    adds the last layer's BF16 output back into it outside any layer."""
+    # Architecture profiles resolve operator families while they register.
+    from frontier.model_architectures import (
+        LinearNormImplementation,
+        get_model_architecture_profile,
+    )
+
+    return model_config is not None and (
+        get_model_architecture_profile(model_config).linear_norm_impl
+        is LinearNormImplementation.STEP5
+        and model_config.fp32_residual_connection
+    )
 
 
 FFN_FAMILY = OperatorFamilySpec(
@@ -83,6 +117,7 @@ MOE_FAMILY = OperatorFamilySpec(
     profiling_order=(
         "moe_gating_linear",
         "moe_gating_routing_topk",
+        "moe_input_quantize",
         "moe_shuffling",
         "moe_grouped_gemm",
     ),
@@ -119,6 +154,18 @@ MOE_FAMILY = OperatorFamilySpec(
             resource_class=ResourceClass.MEMORY,
             tp_mode=TensorParallelMode.MOE_TP,
             ep_agnostic=True,
+            applicability=lambda context: not is_step5_position_context(context),
+        ),
+        OperatorSpec(
+            name="moe_input_quantize",
+            role=OperatorRole.RESHAPE,
+            phases=_ALL_PHASES,
+            trace_kind=TraceKind.COMPUTE,
+            execution_time_attr="moe_input_quantize_time",
+            resource_class=ResourceClass.MEMORY,
+            tp_mode=TensorParallelMode.MOE_TP,
+            ep_agnostic=True,
+            applicability=_source_prepare_applicable,
         ),
         OperatorSpec(
             name="moe_grouped_gemm",
@@ -152,6 +199,11 @@ _DEFERRED_DISAGGREGATED_LEGACY_MOE_TP_OPS = frozenset(
 )
 
 
+def get_moe_profiling_operators(context=None) -> tuple[OperatorSpec, ...]:
+    """Select charged targets from the one registry using native prepare facts."""
+    return MOE_FAMILY.profiling_ops(context)
+
+
 def get_moe_family_operator_by_profiling_name(
     op_name: str,
     family: OperatorFamilySpec | None = None,
@@ -159,7 +211,7 @@ def get_moe_family_operator_by_profiling_name(
     family = family or MOE_FAMILY
     moe_ops = {
         operator.profiling_name(): operator
-        for operator in family.profiling_ops()
+        for operator in family.operators if operator.profiling_target
     }
     if op_name not in moe_ops:
         raise ValueError(f"Unsupported MoE op: {op_name}")
@@ -250,6 +302,24 @@ SHARE_EXPERT_FAMILY = OperatorFamilySpec(
 )
 
 
+STEP5_FFN_FAMILY = OperatorFamilySpec(
+    family_id="step5_ffn",
+    display_name="Step FFN branch merge",
+    supported_variants=("fp32_branch_merge",),
+    # CPU costing consumes measured rows; native/profile qualification is separate.
+    execution_enabled=True,
+    resource_class=ResourceClass.MEMORY,
+    operators=(OperatorSpec(
+        name="step5_ffn_merge",
+        role=OperatorRole.RESIDUAL,
+        phases=_ALL_PHASES,
+        execution_time_attr="step5_ffn_merge_time",
+        resource_class=ResourceClass.MEMORY,
+        tp_mode=TensorParallelMode.REPLICATED,
+    ),),
+)
+
+
 MEMORY_FAMILY = OperatorFamilySpec(
     family_id="memory",
     display_name="Replicated Memory Ops",
@@ -302,10 +372,25 @@ MEMORY_FAMILY = OperatorFamilySpec(
             phases=_ALL_PHASES,
             trace_kind=TraceKind.COMPUTE,
             predictor_target=False,
-            e2e_trace_target=False,
-            execution_time_attr=None,
+            execution_time_attr="embedding_time",
             resource_class=ResourceClass.MEMORY,
             tp_mode=TensorParallelMode.REPLICATED,
+        ),
+        *(
+            OperatorSpec(
+                name=name,
+                role=role,
+                phases=_ALL_PHASES,
+                predictor_target=False,
+                execution_time_attr=attribute,
+                resource_class=ResourceClass.MEMORY,
+                tp_mode=TensorParallelMode.REPLICATED,
+                applicability=_step5_fp32_residual_stream,
+            )
+            for name, role, attribute in (
+                ("input_cast", OperatorRole.RESHAPE, "input_cast_time"),
+                ("final_residual", OperatorRole.RESIDUAL, "final_residual_time"),
+            )
         ),
     ),
 )
@@ -602,6 +687,11 @@ COMM_FAMILY = OperatorFamilySpec(
     supported_variants=("collective",),
     resource_class=ResourceClass.COMM,
     operators=(
+        *(CommOperatorSpec(name="step5_moe_"+phase,role=OperatorRole.COMMUNICATION,
+            phases=_ALL_PHASES,trace_kind=TraceKind.COMM,resource_class=ResourceClass.COMM,
+            execution_time_attr="step5_moe_"+phase+"_time",
+            comm_group="attn_dp",comm_domain="ATTN_DP",plan_builder=lambda ctx:ctx.collective_plan)
+          for phase in ("dispatch","combine")),
         CommOperatorSpec(
             name="attn_tensor_parallel_allreduce",
             role=OperatorRole.COMMUNICATION,
@@ -739,6 +829,23 @@ COMM_FAMILY = OperatorFamilySpec(
             payload_builder=lambda ctx: _ep_phase_payload(ctx, "expert_parallel_alltoall_combine"),
             sp_rows_builder=_ep_sp_rows,
             num_devices_builder=_moe_ep_devices,
+        ),
+        CommOperatorSpec(
+            name="embedding_tensor_parallel_allreduce",
+            role=OperatorRole.COMMUNICATION,
+            phases=_ALL_PHASES,
+            trace_kind=TraceKind.COMM,
+            predictor_target=False,
+            profiling_target=False,
+            resource_class=ResourceClass.COMM,
+            execution_time_attr="embedding_allreduce_time",
+            precision_op="emb",
+            collective_alias="allreduce",
+            comm_group="attn_tp",
+            comm_domain="ATTN_TP",
+            payload_builder=_tp_allreduce_payload_bytes,
+            num_devices_builder=_attn_tp_devices,
+            zero_payload_policy=ZeroPayloadPolicy.EXACT_NOOP,
         ),
         CommOperatorSpec(
             name="pipeline_parallel_send_recv",
@@ -924,10 +1031,12 @@ for _family in (
     DSA_ATTENTION_FAMILY,
     DEEPSEEK_V4_ATTENTION_FAMILY,
     DEEPSEEK_V4_MHC_FAMILY,
+    STEP5_ATTENTION_FAMILY,
     MEMORY_FAMILY,
     FFN_FAMILY,
     MOE_FAMILY,
     SHARE_EXPERT_FAMILY,
+    STEP5_FFN_FAMILY,
     COMM_FAMILY,
     KV_CACHE_FAMILY,
     DEEPSEEK_V4_RUNNER_FAMILY,

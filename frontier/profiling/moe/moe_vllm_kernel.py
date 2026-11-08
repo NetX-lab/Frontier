@@ -12,7 +12,8 @@ Design rationale:
 
 Supported vLLM APIs:
 - vLLM 0.10.x low-level fused kernel entry point
-- Current vLLM functional ``fused_experts`` entry point
+- Current vLLM modular ``FusedMoEKernel``, built by vLLM's own MoE backend
+  oracles (``fp8_block_experts``)
 
 Note: vLLM 0.3.x support has been removed. Please use vLLM >= 0.10.0.
 """
@@ -27,14 +28,16 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from frontier.profiling.common.accelerator import accelerator_platform
 from frontier.profiling.common.timer_stats_store import TimerStatsStore
+from frontier.profiling.common.l2_cache import l2_cache_eviction
 from frontier.profiling.moe.fp8_block_experts import (
     expert_parallel_layout,
-    get_fp8_block_routed_experts,
+    get_native_routed_experts,
 )
 from frontier.profiling.moe.moe_impl import get_routing_id_dtype
 from frontier.profiling.moe.mxfp4_marlin_experts import (
     get_mxfp4_marlin_routed_experts,
 )
+from frontier.profiling.moe.routed_layer_groups import SILU_ACTIVATION
 from frontier.profiling.utils import (
     normalize_profile_method,
     validate_profile_method_platform,
@@ -44,10 +47,17 @@ VLLM_AVAILABLE = False
 VLLM_VERSION = None
 VLLM_API_VERSION = None
 FP8_QUANT_AVAILABLE = False
-_functional_fused_experts = None
-# Bound only by the low-level import below, like `_functional_fused_experts`.
+# Bound only by the vLLM 0.10.x low-level import below.
 _vllm_custom_ops = None
 _FUNCTIONAL_MXFP4_STATES: Dict[Tuple[Any, ...], Dict[str, Any]] = {}
+
+# Kernel identity entries of the returned stats, and the MoE row column each
+# one is reported under. They describe the measured kernel, not its timing.
+KERNEL_IDENTITY_COLUMNS = {
+    "native_backend": "moe_native_backend",
+    "native_experts_class": "moe_native_experts_class",
+    "triton_tuning_config": "moe_triton_tuning_config",
+}
 
 
 def validate_moe_quantization_mode(*, use_fp8: bool, use_mxfp4: bool) -> str:
@@ -66,6 +76,18 @@ def validate_moe_quantization_mode(*, use_fp8: bool, use_mxfp4: bool) -> str:
     if use_fp8:
         return "fp8"
     return "bf16"
+
+
+def prepared_moe_profile_scopes(native, source_hidden, gathered_hidden, scales, weights, ids, expert_map):
+    """Disjoint original-native callables consumed by the selected cell timer."""
+    from frontier.operators.families import get_moe_profiling_operators
+    context = native.prepared_context(gathered_hidden, scales, topk_ids=ids, expert_map=expert_map)
+    context.update(model_architecture_profile="step5", routing_runtime_path="position_cyclic")
+    scopes = {"moe_grouped_gemm": lambda: native.apply_prepared(
+        gathered_hidden, scales, weights, ids, expert_map, in_dtype=source_hidden.dtype)}
+    if any(op.name == "moe_input_quantize" for op in get_moe_profiling_operators(context)):
+        scopes["moe_input_quantize"] = lambda: native.prepare_source(source_hidden)
+    return scopes, context
 
 
 def plan_mxfp4_weight_layout(
@@ -142,10 +164,10 @@ try:
 
         VLLM_API_VERSION = "0.10.x"
     except ImportError:
-        # Current vLLM intentionally exposes the complete fused operation
-        # rather than the two private kernel invocations Frontier used before.
-        from vllm.model_executor.layers.fused_moe import (
-            fused_experts as _functional_fused_experts,
+        # Current vLLM exposes the routed experts only as modular kernels that
+        # its backend oracles build; `fp8_block_experts` constructs them.
+        from vllm.model_executor.layers.fused_moe.oracle.unquantized import (  # noqa: F401
+            make_unquantized_moe_kernel,
         )
 
         VLLM_API_VERSION = "functional_fused_experts"
@@ -476,29 +498,6 @@ def _run_fused_moe_iteration(
     _vllm_custom_ops.moe_sum(intermediate_cache3, out_hidden_states)
 
 
-def _run_functional_fused_experts_iteration(
-    A: torch.Tensor,
-    w1: torch.Tensor,
-    w2: torch.Tensor,
-    topk_weights: torch.Tensor,
-    topk_ids: torch.Tensor,
-    global_num_experts: int,
-    expert_map: Optional[torch.Tensor],
-) -> None:
-    """Run the complete fused expert op exposed by current vLLM."""
-    if _functional_fused_experts is None:  # pragma: no cover - import invariant
-        raise RuntimeError("Current vLLM fused_experts API is unavailable.")
-    _functional_fused_experts(
-        hidden_states=A,
-        w1=w1,
-        w2=w2,
-        topk_weights=topk_weights,
-        topk_ids=topk_ids,
-        global_num_experts=global_num_experts,
-        expert_map=expert_map,
-    )
-
-
 MXFP4_WEIGHT_SOURCES = ("checkpoint", "online")
 
 
@@ -681,9 +680,11 @@ def _get_functional_mxfp4_state(
 def _collect_cuda_event_stats(step_fn, active_steps: int) -> Dict:
     """Collect device-event samples through PyTorch's CUDA-compatible HIP API."""
     times = []
+    evict_l2 = l2_cache_eviction()
     for _ in range(active_steps):
         start_event = torch.cuda.Event(enable_timing=True)
         end_event = torch.cuda.Event(enable_timing=True)
+        evict_l2()
         start_event.record()
         step_fn()
         end_event.record()
@@ -717,9 +718,11 @@ def _collect_record_function_stats(
 
     from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
 
+    evict_l2 = l2_cache_eviction()
     tracer = RecordFunctionTracer(output_dir)
     with tracer:
         for _ in range(active_steps):
+            evict_l2()
             with torch.profiler.record_function(f"vidur_{operation_name}"):
                 step_fn()
 
@@ -787,6 +790,7 @@ def profile_fused_moe_kernel(
     expert_map: Optional[torch.Tensor] = None,
     model_type: Optional[str] = None,
     routing_runtime_path: str = "standard_fused_topk",
+    activation: str = SILU_ACTIVATION,
 ) -> Dict:
     """
     Profile vLLM's fused MoE kernel with given routing decisions.
@@ -824,6 +828,9 @@ def profile_fused_moe_kernel(
         model_type: Actual model identity required by the pinned MXFP4 adapter.
         routing_runtime_path: Selects the native routed-id dtype; balanced_topk
             uses int64 and the other profiling paths retain int32.
+        activation: vLLM ``MoEActivation`` value of the gated expert
+            activation. Only current vLLM's native BF16 and block-FP8 experts
+            accept values other than ``"silu"``.
 
     Returns:
         Dictionary containing timing statistics. On the vLLM 0.10.x path it also
@@ -832,6 +839,8 @@ def profile_fused_moe_kernel(
         multiple of ``block_size_m``), the row count the grouped GEMM computes,
         and ``block_size_m_ranges``, the JSON-encoded result of
         ``block_size_m_ranges`` for this weight layout up to ``num_tokens``.
+        On current vLLM it also holds the ``KERNEL_IDENTITY_COLUMNS`` entries
+        of the kernel vLLM selected.
 
     Raises:
         RuntimeError: If vLLM is not available.
@@ -864,18 +873,25 @@ def profile_fused_moe_kernel(
         validate_mxfp4_runtime(
             model_type=model_type, mxfp4_weight_source=mxfp4_weight_source
         )
-    fp8_block_experts = use_fp8 and VLLM_API_VERSION == "functional_fused_experts"
+    native_experts = VLLM_API_VERSION == "functional_fused_experts" and not use_mxfp4
+    if activation != SILU_ACTIVATION and not native_experts:
+        raise NotImplementedError(
+            f"MoE activation {activation!r} needs current vLLM's native BF16 or "
+            "block-FP8 experts; the vLLM 0.10.x and MXFP4 paths run SiLU only."
+        )
     # Both adapters shard experts by expert parallelism only: block-FP8 keeps the
     # kernel's GEMM shapes whole, and a checkpoint's packed MXFP4 weights are
     # loaded for the expert-parallel domain vLLM selected.
-    shards_by_expert_parallelism = fp8_block_experts or mxfp4_weight_source == "checkpoint"
+    shards_by_expert_parallelism = (
+        native_experts and use_fp8
+    ) or mxfp4_weight_source == "checkpoint"
     if shards_by_expert_parallelism and tensor_parallel_size != 1:
         raise ValueError(
             "Block-FP8 and checkpoint-MXFP4 expert profiling with current vLLM "
             "shards experts by expert parallelism only; got "
             f"tensor_parallel_size={tensor_parallel_size}."
         )
-    if fp8_block_experts:
+    if native_experts and use_fp8:
         if per_channel_quant or block_shape is None:
             raise NotImplementedError(
                 "FP8 profiling with current vLLM supports block-scaled weights "
@@ -920,27 +936,6 @@ def profile_fused_moe_kernel(
     base_dtype = torch.bfloat16 if quantization_mode in {"fp8", "mxfp4"} else dtype
     A = torch.randn(num_tokens, hidden_dim, dtype=base_dtype, device=device)
 
-    w1 = None
-    w2 = None
-    if not (use_mxfp4 or fp8_block_experts):
-        w1 = torch.randn(
-            num_experts,
-            2 * expert_hidden_dim_per_partition,
-            hidden_dim,
-            dtype=base_dtype,
-            device=device,
-        )
-        w2 = torch.randn(
-            num_experts,
-            hidden_dim,
-            expert_hidden_dim_per_partition,
-            dtype=base_dtype,
-            device=device,
-        )
-
-    w1_scale = None
-    w2_scale = None
-
     if VLLM_API_VERSION == "functional_fused_experts":
         functional_topk_weights = topk_weights.to(
             device=device,
@@ -982,6 +977,8 @@ def profile_fused_moe_kernel(
                     workspace13,
                     workspace2,
                 )
+
+            kernel_identity = {"native_backend": routed_experts.backend}
         elif use_mxfp4:
             mxfp4_state = _get_functional_mxfp4_state(
                 num_experts=num_experts,
@@ -1008,13 +1005,19 @@ def profile_fused_moe_kernel(
                     shared_experts=None,
                     shared_experts_input=None,
                 )
-        elif fp8_block_experts:
+
+            kernel_identity = {"native_backend": mxfp4_state["backend"]}
+        else:
             ep_size, ep_rank = expert_parallel_layout(
                 expert_map,
                 num_local_experts=num_experts,
                 global_num_experts=align_num_experts,
             )
-            routed_experts = get_fp8_block_routed_experts(
+            # A TP-sharded expert computes like an unsharded expert of the
+            # per-partition width, so the kernel is built with TP 1.
+            routed_experts = get_native_routed_experts(
+                quantization_mode=quantization_mode,
+                activation=activation,
                 num_local_experts=num_experts,
                 global_num_experts=align_num_experts,
                 hidden_dim=hidden_dim,
@@ -1026,27 +1029,22 @@ def profile_fused_moe_kernel(
                 dtype=base_dtype,
                 model_type=model_type,
             )
-            routed_output = torch.empty_like(A)
 
             def _step() -> None:
                 routed_experts.apply(
-                    routed_output,
                     A,
                     functional_topk_weights,
                     functional_topk_ids,
+                    expert_map,
                 )
-        else:
-            assert w1 is not None and w2 is not None
 
-            def _step() -> None:
-                _run_functional_fused_experts_iteration(
-                    A=A,
-                    w1=w1,
-                    w2=w2,
-                    topk_weights=functional_topk_weights,
-                    topk_ids=functional_topk_ids,
-                    global_num_experts=align_num_experts,
-                    expert_map=expert_map,
+            kernel_identity = {
+                "native_backend": routed_experts.backend,
+                "native_experts_class": routed_experts.experts_class,
+            }
+            if routed_experts.triton_tuning_config is not None:
+                kernel_identity["triton_tuning_config"] = (
+                    routed_experts.triton_tuning_config
                 )
 
         from frontier.profiling.common.vllm_compat import vllm_config_context
@@ -1068,14 +1066,26 @@ def profile_fused_moe_kernel(
                     step_fn=_step,
                     active_steps=active_steps,
                 )
-            if mxfp4_weight_source == "checkpoint" or fp8_block_experts:
-                stats["native_backend"] = routed_experts.backend
-            elif use_mxfp4:
-                stats["native_backend"] = mxfp4_state["backend"]
-            return stats
+        stats.update(kernel_identity)
+        return stats
 
     _validate_block_shape(block_shape)
-    assert w1 is not None and w2 is not None
+    w1 = torch.randn(
+        num_experts,
+        2 * expert_hidden_dim_per_partition,
+        hidden_dim,
+        dtype=base_dtype,
+        device=device,
+    )
+    w2 = torch.randn(
+        num_experts,
+        hidden_dim,
+        expert_hidden_dim_per_partition,
+        dtype=base_dtype,
+        device=device,
+    )
+    w1_scale = None
+    w2_scale = None
     if use_fp8:
         w1, w1_scale = quantize_weights_to_fp8(
             w1,

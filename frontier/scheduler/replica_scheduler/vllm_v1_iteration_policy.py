@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from frontier.attention.dsv4_features import dsv4_request_is_decoding
 from frontier.config import global_vars
+from frontier.config.graph_policy import graph_policy, resolve_capture_size
 from frontier.entities.batch import (
     Batch,
     DecodeCudaGraphMetadata,
@@ -46,8 +47,14 @@ class IterationSchedulingPolicy:
         self, batch: Batch
     ) -> Optional[DecodeCudaGraphMetadata]:
         config_mode = global_vars.get_decode_cuda_graph_mode()
+        # DeepSeek V4 is served by the vLLM V2 runner.
+        v4_full_and_piecewise = (
+            config_mode == "full_and_piecewise"
+            and self._replica_config.model_config.get_model_architecture_profile().profile_id
+            == "deepseek_v4"
+        )
         graph_roles = (ClusterType.MONOLITHIC, ClusterType.DECODE)
-        if config_mode == "full_and_piecewise":
+        if v4_full_and_piecewise:
             # The V2 runner dispatches every forward, a prefill engine's included.
             graph_roles += (ClusterType.PREFILL,)
         if self._cluster_type not in graph_roles:
@@ -73,7 +80,7 @@ class IterationSchedulingPolicy:
         # (gpu/model_runner.py:1077-1099; worker/utils.py:601-607).
         decoding_rows = (
             dsv4_request_is_decoding(batch)
-            if config_mode == "full_and_piecewise"
+            if v4_full_and_piecewise
             else [request.is_decoding for request in batch.requests]
         )
         decode_query_lens = [
@@ -108,7 +115,7 @@ class IterationSchedulingPolicy:
         )
         is_mixed_batch = not is_uniform_decode_batch
 
-        if config_mode == "full_and_piecewise":
+        if v4_full_and_piecewise:
             runtime_mode, padded_total_tokens, padded_num_reqs = (
                 self.dispatch_full_and_piecewise(
                     batch.size,
@@ -130,12 +137,10 @@ class IterationSchedulingPolicy:
                 ),
             )
 
-        runtime_mode = "NONE"
-        if config_mode == "full_decode_only":
-            if is_uniform_decode_batch and capture_hit:
-                runtime_mode = "FULL"
-        elif config_mode == "piecewise" and capture_hit:
-            runtime_mode = "PIECEWISE"
+        policy = graph_policy(config_mode)
+        runtime_mode = (
+            policy.uniform_decode if is_uniform_decode_batch else policy.other
+        ) if capture_hit else "NONE"
 
         if runtime_mode == "NONE":
             capture_hit = False
@@ -193,10 +198,7 @@ class IterationSchedulingPolicy:
                 8 * i for i in range(1, max_num_seqs // 8 + 1)
             ]
 
-        for capture_size in sorted(cudagraph_capture_sizes):
-            if total_tokens <= capture_size:
-                return True, int(capture_size)
-        return False, int(total_tokens)
+        return resolve_capture_size(total_tokens, cudagraph_capture_sizes)
 
     def _build_spec_decode_batch_metadata(
         self, batch: Batch
@@ -611,7 +613,14 @@ class IterationSchedulingPolicy:
         return reclaimed_requests
 
     def _get_num_waiting_reqs_for_decision_log(self) -> int:
-        if self._cluster_type in (ClusterType.DECODE, ClusterType.DECODE_ATTN):
+        if self._cluster_type == ClusterType.DECODE:
+            # Remote-KV requests are waiting, not running, before D readiness.
+            return (
+                len(self._waiting_requests)
+                + len(self._pending_kv_transfer_start_events)
+                + len(self._kv_transfer_receiving_request_ids)
+            )
+        if self._cluster_type == ClusterType.DECODE_ATTN:
             return len(self._waiting_requests)
         return len(self._request_queue) + len(self._preempted_requests)
 
@@ -658,6 +667,7 @@ class IterationSchedulingPolicy:
         batch_size: int = 0,
         batch_num_tokens: int = 0,
         extra_fields: Optional[Dict[str, Any]] = None,
+        event_time: Optional[float] = None,
     ) -> None:
         if not schedule_decision_logging_enabled():
             return
@@ -688,7 +698,7 @@ class IterationSchedulingPolicy:
             "batch_num_tokens": int(batch_num_tokens),
             "timestamp": time.time(),
             "timestamp_semantics": "wall_clock_epoch_seconds",
-            "simulation_time": float(self._current_schedule_time),
+            "simulation_time": float(self._current_schedule_time if event_time is None else event_time),
             "simulation_time_semantics": "frontier_event_time_seconds",
         }
         if self._is_prefix_caching_enabled():

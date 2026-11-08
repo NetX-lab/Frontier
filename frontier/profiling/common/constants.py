@@ -35,6 +35,16 @@ class OperationMetrics(enum.Enum):
     # entries do not establish an implemented producer or measured timings.
     ATTN_DSA_INDEXER = "attn_dsa_indexer"
     ATTN_DSA_MLA = "attn_dsa_mla"
+    # Step-5 sparse/sliding-window attention profiling targets.
+    STEP5_QKV_PROJECTION = "step5_qkv_projection"
+    STEP5_ATTENTION_PREPARE = "step5_attention_prepare"
+    STEP5_INDEXER_WEIGHTS = "step5_indexer_weights"
+    STEP5_INDEXER_PREPARE = "step5_indexer_prepare"
+    STEP5_SPARSE_ATTENTION = "step5_sparse_attention"
+    STEP5_SWA_ATTENTION = "step5_swa_attention"
+    STEP5_GATE_PROJECTION = "step5_gate_projection"
+    STEP5_HEADWISE_GATE = "step5_headwise_gate"
+    STEP5_OUTPUT_PROJECTION = "step5_output_projection"
     GDN_INPUT_PROJECTIONS = "gdn_input_projections"
     GDN_CORE_PREFILL = "gdn_core_prefill"
     GDN_CORE_DECODE = "gdn_core_decode"

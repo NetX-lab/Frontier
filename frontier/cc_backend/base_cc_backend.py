@@ -125,6 +125,26 @@ class BaseCCBackend(ABC):
             NETWORK_DEVICE=self._network_device,
         )
 
+    def bind_collective_profile_inputs(self, inputs):
+        """Bind the run's collective input before this backend is used."""
+        raise NotImplementedError(f"{type(self).__name__} does not support collective profiling inputs")
+
+    def collective_profile_bytes(self):
+        """Return this backend's immutable collective profiling input."""
+        raise NotImplementedError(f"{type(self).__name__} does not support collective profiling inputs")
+
+    def predict_collective_plan(self, plan):
+        """Price a lossless joint plan or reject this backend's capability."""
+        raise NotImplementedError(
+            f"{type(self).__name__} does not support collective plans"
+        )
+
+    def predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
+        """Price a DP-group gather or scatter from each rank's row count."""
+        raise NotImplementedError(
+            f"{type(self).__name__} does not support per-rank DP row pricing"
+        )
+
     def predict_comm_cost(self, comm_op: str, **kwargs) -> float:
         """
         Unified interface for predicting communication cost.
@@ -140,6 +160,8 @@ class BaseCCBackend(ABC):
                 - num_devices (int): Number of participating devices (required for collective ops)
                 - cluster_type (ClusterType, optional): Context-aware cluster type
                 - comm_domain (str, optional): Communication domain label (TP/DP/EP/PP)
+                - cuda_graph (bool): Whether an all-reduce runs inside a captured
+                  CUDA graph (required for "allreduce")
 
         Notes:
             Callers are responsible for providing data_size_bytes that already
@@ -208,6 +230,8 @@ class BaseCCBackend(ABC):
         num_devices: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        cuda_graph: bool,
     ) -> float:
         """
         Predict all-reduce communication time.
@@ -219,6 +243,9 @@ class BaseCCBackend(ABC):
             data_size_bytes: Size of data in bytes
             num_devices: Number of participating devices
             cluster_type: Optional cluster type for context-aware prediction
+            comm_domain: Optional communication domain label
+            cuda_graph: Whether the call runs inside a captured CUDA graph.
+                Backends without graph-specific data ignore it.
 
         Returns:
             Predicted execution time in milliseconds

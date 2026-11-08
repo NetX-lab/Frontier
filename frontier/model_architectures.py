@@ -5,11 +5,11 @@ from __future__ import annotations
 import logging
 import re
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Callable, Iterable, Literal, cast
 
-from frontier.operators.spec import TensorParallelMode
+from frontier.operators.spec import ProjectionOwnership, TensorParallelMode
 from frontier.types import ClusterType
 
 
@@ -22,6 +22,13 @@ class AttentionLinearOpImplementation(Enum):
     GENERIC = "generic"
     STEP2_MINI = "step2_mini"
     STEP3_TEXT = "step3_text"
+
+
+class LinearNormImplementation(Enum):
+    """Normalization kernel family selected only by the linear-op producer."""
+
+    GENERIC = "generic"
+    STEP5 = "step5"
 
 
 class ExpertParallelCollective(Enum):
@@ -351,10 +358,18 @@ class AttentionLinearOpProfile:
     sharded_impl: AttentionLinearOpImplementation
     sharded_ops: tuple[str, ...]
     replicated_ops: tuple[str, ...] = ()
+    profiling_enabled: bool = True
+    disabled_reason: str = ""
 
     def __post_init__(self) -> None:
-        if not self.sharded_ops:
-            raise ValueError("linear attention profile must declare sharded_ops")
+        if type(self.profiling_enabled) is not bool:
+            raise ValueError("linear attention profiling_enabled must be bool")
+        if not self.profiling_enabled and not self.disabled_reason:
+            raise ValueError("disabled linear attention profiling requires a reason")
+        if not self.sharded_ops and self.replicated_ops:
+            raise ValueError(
+                "linear attention replicated_ops require nonempty sharded_ops"
+            )
         if len(set(self.sharded_ops)) != len(self.sharded_ops):
             raise ValueError(
                 f"linear attention sharded_ops contains duplicates: {self.sharded_ops}"
@@ -364,6 +379,10 @@ class AttentionLinearOpProfile:
                 "linear attention replicated_ops contains duplicates: "
                 f"{self.replicated_ops}"
             )
+
+    def require_enabled_for_profiling(self) -> None:
+        if not self.profiling_enabled:
+            raise NotImplementedError(self.disabled_reason)
 
     def has_replicated_pre_projection(self, enabled_ops: set[str] | None) -> bool:
         """Return whether a replicated-only attention pre-projection path is needed."""
@@ -439,12 +458,25 @@ class ModelArchitectureProfile:
     )
     gemma_rms_norm_model_types: tuple[str, ...] = ()
     mxfp4_moe_model_types: tuple[str, ...] = ()
+    linear_norm_impl: LinearNormImplementation = LinearNormImplementation.GENERIC
+    ffn_activation_resolver: Callable[[Any, bool], tuple[str, float | None]] | None = field(
+        default=None, repr=False, compare=False,
+    )
 
     def __post_init__(self) -> None:
         if not self.profile_id:
             raise ValueError("model architecture profile_id must be non-empty")
         if not self.display_name:
             raise ValueError("model architecture display_name must be non-empty")
+        if not self.attention_linear_ops.sharded_ops:
+            requirement = _requires_attention_projection_ownership()
+            if not any(
+                item.name == requirement.name for item in self.structural_requirements
+            ):
+                object.__setattr__(
+                    self, "structural_requirements",
+                    (*self.structural_requirements, requirement),
+                )
         if self.attention_shape_log_kind is not None and not self.attention_shape_log_kind:
             raise ValueError(
                 "model architecture attention_shape_log_kind must be non-empty "
@@ -654,6 +686,40 @@ class ModelArchitectureProfile:
         )
 
     @classmethod
+    def step5(cls) -> "ModelArchitectureProfile":
+        """Step text backbone; native timing and serving qualification stay explicit."""
+        return cls(
+            profile_id="step5",
+            display_name="Step-5 text sparse GQA",
+            attention_linear_ops=AttentionLinearOpProfile(
+                sharded_impl=AttentionLinearOpImplementation.GENERIC,
+                # Native attention profiling owns every Step projection scope.
+                sharded_ops=(),
+            ),
+            linear_norm_impl=LinearNormImplementation.STEP5,
+            ffn_activation_resolver=_resolve_step5_ffn_activation,
+            expert_parallel_collective=ExpertParallelCollective.ALLTOALL,
+            counts_share_expert_param_memory=True,
+            experimental=True,
+            runtime_limitations=(
+                "Step attention timing and complete request execution remain unqualified",
+                "PD summary/tail transfer and graph replay remain unqualified",
+                "MTP and multimodal execution are unsupported",
+            ),
+            structural_requirements=(StructuralRequirement(
+                name="step5_text_configuration",
+                predicate=_valid_step5_text_configuration,
+                message=lambda _profile, _config: "Step text configuration is incomplete or unsupported",
+            ),),
+            match=lambda config: _normalized_attr(config, "model_type") == "step5",
+            layer_contracts=tuple(
+                replace(contract, operator_family_ids=("share_expert", "step5_ffn"))
+                if contract.layer_kind is LayerKind.SHARED else contract
+                for contract in _default_layer_contracts(TensorParallelMode.ATTENTION_TP)
+            ),
+        )
+
+    @classmethod
     def glm_moe_dsa(cls) -> "ModelArchitectureProfile":
         """GLM sparse-MLA backbone identity with measured DSA coverage."""
 
@@ -700,6 +766,7 @@ class ModelArchitectureProfile:
             expert_parallel_collective=ExpertParallelCollective.ALLTOALL,
             counts_share_expert_param_memory=True,
             replicate_shared_expert_in_sequence_parallel=True,
+            ffn_activation_resolver=lambda config, _share_expert: ("silu", config.swiglu_limit),
             experimental=True,
             runtime_limitations=(
                 "trained operator execution supports MONOLITHIC, PREFILL and unified DECODE "
@@ -724,6 +791,14 @@ class ModelArchitectureProfile:
                 f"SP EP dispatch requires gathered_topk_ids_dtype for profile {self.profile_id}"
             )
         return self.gathered_topk_ids_dtype
+
+    def resolve_ffn_activation(
+        self, config: Any, *, share_expert: bool,
+    ) -> tuple[str, float | None]:
+        """Return the linear producer's activation and optional SwiGLU clamp."""
+        if self.ffn_activation_resolver is None:
+            return "silu", None
+        return self.ffn_activation_resolver(config, share_expert)
 
     def validate_structural_requirements(self, config: Any) -> None:
         """Validate profile-owned structural requirements against a config."""
@@ -1096,6 +1171,27 @@ def _moe_share_expert_requirements() -> tuple[StructuralRequirement, ...]:
     )
 
 
+def _requires_attention_projection_ownership() -> StructuralRequirement:
+    def predicate(config: Any) -> bool:
+        from frontier.attention.model_binding import resolve_runtime_attention_family
+
+        projections = resolve_runtime_attention_family(config).projection_ops()
+        return bool(projections) and all(
+            operator.projection_ownership
+            is ProjectionOwnership.INSIDE_ATTENTION_PHYSICAL_SCOPE
+            for operator in projections
+        )
+
+    return StructuralRequirement(
+        name="attention_projection_ownership",
+        predicate=predicate,
+        message=lambda profile, _config: (
+            f"Profile {profile.profile_id} with no linear attention operators requires "
+            "all attention projections inside the attention physical scope"
+        ),
+    )
+
+
 def _requires_attention_family(expected_family_id: str) -> StructuralRequirement:
     def predicate(config: Any) -> bool:
         from frontier.attention.model_binding import bind_attention_family
@@ -1152,6 +1248,34 @@ def _requires_step3_mfa_attention_contract() -> StructuralRequirement:
         predicate=predicate,
         message=message,
     )
+
+
+def _valid_step5_text_configuration(config: Any) -> bool:
+    from frontier.attention.step5 import validate_step5_config
+
+    validate_step5_config(config)
+    return True
+
+
+def _resolve_step5_ffn_activation(config: Any, share_expert: bool) -> tuple[str, float | None]:
+    from frontier.attention.step5 import describe_step5_layer
+
+    routed_layers = set(config.get_moe_layer_ids())
+    layer_ids = tuple(
+        layer_id for layer_id in range(config.num_layers)
+        if (layer_id in routed_layers) == share_expert
+    )
+    if not layer_ids:
+        raise ValueError("Step FFN activation requires layers in the selected dense/shared partition")
+    metadata = describe_step5_layer(
+        config, layer_ids[0], attention_tp_size=1, moe_tp_size=1, expert_parallel_size=1,
+    )
+    limits = {float(config.swiglu_limits_shared[layer_id]) for layer_id in layer_ids}
+    if len(limits) != 1:
+        raise ValueError("Cannot profile heterogeneous Step dense/shared SwiGLU limits in one row")
+    if metadata.dense_swiglu_limit == 0:
+        return "silu", None
+    return "swiglustep", metadata.dense_swiglu_limit
 
 
 def _normalized_attr(config: Any, attr_name: str) -> str:
@@ -1324,6 +1448,7 @@ class ModelArchitectureRegistry:
 MODEL_ARCHITECTURE_REGISTRY = ModelArchitectureRegistry()
 for _profile in (
     ModelArchitectureProfile.step3_text(),
+    ModelArchitectureProfile.step5(),
     ModelArchitectureProfile.step2_mini(),
     ModelArchitectureProfile.qwen3_5_moe(),
     ModelArchitectureProfile.glm_moe_dsa(),

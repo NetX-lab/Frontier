@@ -7,7 +7,10 @@ to form complete ExecutionTime objects for different cluster types.
 
 from dataclasses import dataclass, field
 from functools import cache
+from types import MappingProxyType
 from typing import Mapping
+
+from frontier.types import MeasurementType
 
 from frontier.attention.families import iter_attention_families, iter_execution_enabled_families
 from frontier.operators.families import (
@@ -16,17 +19,19 @@ from frontier.operators.families import (
     MEMORY_FAMILY,
     MOE_FAMILY,
     SHARE_EXPERT_FAMILY,
+    STEP5_FFN_FAMILY,
     iter_operator_families,
 )
 
 
-def _attention_operator_execution_time_attrs() -> dict[str, str]:
-    return {
+@cache
+def _attention_operator_execution_time_attrs() -> Mapping[str, str]:
+    return MappingProxyType({
         operator.name: operator.execution_time_attr
         for family in iter_execution_enabled_families(include_structural=True)
         for operator in family.e2e_trace_ops()
         if operator.execution_time_attr is not None
-    }
+    })
 
 
 @cache
@@ -39,8 +44,9 @@ def _canonical_operator_names() -> tuple[str, ...]:
     ))
 
 
-def _mlp_operator_execution_time_attrs() -> dict[str, str]:
-    return {
+@cache
+def _mlp_operator_execution_time_attrs() -> Mapping[str, str]:
+    return MappingProxyType({
         operator.name: operator.execution_time_attr
         for family in (MEMORY_FAMILY, FFN_FAMILY)
         for operator in family.e2e_trace_ops()
@@ -51,37 +57,41 @@ def _mlp_operator_execution_time_attrs() -> dict[str, str]:
             "mlp_layer_act_execution_time",
             "mlp_layer_down_proj_execution_time",
         }
-    }
+    })
 
 
-def _moe_operator_execution_time_attrs() -> dict[str, str]:
-    return {
+@cache
+def _moe_operator_execution_time_attrs() -> Mapping[str, str]:
+    return MappingProxyType({
         operator.name: operator.execution_time_attr
-        for family in (MEMORY_FAMILY, MOE_FAMILY, SHARE_EXPERT_FAMILY)
+        for family in (MEMORY_FAMILY, MOE_FAMILY, SHARE_EXPERT_FAMILY, STEP5_FFN_FAMILY)
         for operator in family.e2e_trace_ops()
         if operator.execution_time_attr
         in {
             "mlp_norm_time",
             "moe_gating_linear_time",
             "moe_gating_routing_topk_time",
+            "moe_input_quantize_time",
             "moe_shuffling_time",
             "moe_grouped_gemm_time",
             "share_expert_up_proj_time",
             "share_expert_act_time",
             "share_expert_down_proj_time",
+            "step5_ffn_merge_time",
         }
-    }
-
-
-def _communication_operator_execution_time_attrs() -> dict[str, str | None]:
-    return {
-        operator.name: operator.execution_time_attr
-        for operator in COMM_FAMILY.operators
-    }
+    })
 
 
 @cache
-def _canonical_operator_execution_time_attr_items() -> tuple[tuple[str, str], ...]:
+def _communication_operator_execution_time_attrs() -> Mapping[str, str | None]:
+    return MappingProxyType({
+        operator.name: operator.execution_time_attr
+        for operator in COMM_FAMILY.operators
+    })
+
+
+@cache
+def _canonical_operator_execution_time_attrs() -> Mapping[str, str]:
     operator_attrs: dict[str, str] = {}
     for family in (
         *tuple(iter_execution_enabled_families(include_structural=True)),
@@ -89,6 +99,7 @@ def _canonical_operator_execution_time_attr_items() -> tuple[tuple[str, str], ..
         FFN_FAMILY,
         MOE_FAMILY,
         SHARE_EXPERT_FAMILY,
+        STEP5_FFN_FAMILY,
         COMM_FAMILY,
     ):
         for operator in family.e2e_trace_ops():
@@ -99,13 +110,13 @@ def _canonical_operator_execution_time_attr_items() -> tuple[tuple[str, str], ..
                     f"Duplicate ExecutionTime operator timing key: {operator.name}"
                 )
             operator_attrs[operator.name] = operator.execution_time_attr
-    return tuple(operator_attrs.items())
+    return MappingProxyType(operator_attrs)
 
 
 def canonical_operator_execution_time_attrs() -> dict[str, str]:
     """Return the canonical op_id -> ExecutionTime attribute mapping."""
 
-    return dict(_canonical_operator_execution_time_attr_items())
+    return dict(_canonical_operator_execution_time_attrs())
 
 
 def normalize_execution_op_times(op_times: Mapping[str, float]) -> dict[str, float]:
@@ -138,7 +149,7 @@ def normalize_execution_op_times(op_times: Mapping[str, float]) -> dict[str, flo
 def execution_op_time_values_by_attr(op_times: Mapping[str, float]) -> dict[str, float]:
     """Aggregate canonical op timings by the legacy ExecutionTime attribute they replace."""
 
-    operator_attrs = canonical_operator_execution_time_attrs()
+    operator_attrs = _canonical_operator_execution_time_attrs()
     attr_values: dict[str, float] = {}
     for op_name, time_ms in normalize_execution_op_times(op_times).items():
         attr_name = operator_attrs.get(op_name)
@@ -206,6 +217,8 @@ class CommunicationOperatorTimes:
     """Single-layer timings keyed by physical communication operator name."""
 
     op_times: Mapping[str, float] = field(default_factory=dict)
+    plans: Mapping[str, object] = field(default_factory=dict)
+    costs: Mapping[str, object] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         allowed_op_names = _communication_operator_execution_time_attrs()
@@ -226,6 +239,12 @@ class CommunicationOperatorTimes:
                 )
             normalized_op_times[normalized_op_name] = normalized_time_ms
         self.op_times = normalized_op_times
+        if set(self.plans) != set(self.costs) or not set(self.plans) <= self.op_times.keys():
+            raise ValueError("Collective plans require paired costs and included operator timings")
+        for name,plan in self.plans.items():
+            cost=self.costs[name]
+            if cost.plan_key != plan.cache_key() or cost.duration_ms != self.op_times[name]:
+                raise ValueError("Collective plan/cost differs from the included physical operator")
 
     def get_required_time(self, op_name: str) -> float:
         try:
@@ -259,11 +278,30 @@ class CommunicationOperatorTimes:
         return covered_time_ms
 
 
+@dataclass(frozen=True)
+class OperatorCost:
+    """One physical prediction and the measured inputs that identify it."""
+
+    duration_ms: float
+    kernel_count: float
+    measurement_type: MeasurementType
+    duration_model_hash: str
+    kernel_count_model_hash: str
+    evidence_kind: str | None
+    exact_lookup: bool
+
+    @property
+    def includes_kernel_gap(self) -> bool:
+        return self.measurement_type is not MeasurementType.KERNEL_ONLY
+
+
 @dataclass
 class AttentionOperatorTimes:
     """Single-layer timings keyed by physical attention operator name."""
 
     op_times: Mapping[str, float] = field(default_factory=dict)
+    costs: Mapping[str, OperatorCost] = field(default_factory=dict)
+    diagnostics: Mapping[str, float] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         normalized_op_times: dict[str, float] = {}
@@ -296,7 +334,7 @@ class AttentionOperatorTimes:
         attention_operator_attrs = _attention_operator_execution_time_attrs()
         for op_name in self.op_times:
             attr_name = attention_operator_attrs.get(op_name)
-            if attr_name is not None:
+            if attr_name is not None and hasattr(attention_time, attr_name):
                 covered_time_ms += float(getattr(attention_time, attr_name))
         return covered_time_ms
 
@@ -353,6 +391,7 @@ class MoEOperatorTimes:
     """Single-layer timings keyed by physical MoE operator name."""
 
     op_times: Mapping[str, float] = field(default_factory=dict)
+    physical_frame: Mapping[str, object] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         allowed_op_names = _moe_operator_execution_time_attrs()
@@ -447,6 +486,21 @@ class AttentionTime:
     attn_dsa_indexer_time: float = 0.0
     attn_dsa_mla_time: float = 0.0
 
+    def __post_init__(self) -> None:
+        if self.operator_costs:
+            self.kernel_count = sum(cost.kernel_count for cost in self.operator_costs.values())
+
+    @property
+    def operator_costs(self) -> Mapping[str, OperatorCost]:
+        return self.operator_times.costs if self.operator_times is not None else {}
+
+    @property
+    def measurement_type(self) -> MeasurementType | None:
+        methods = {cost.measurement_type for cost in self.operator_costs.values()}
+        if len(methods) > 1:
+            raise ValueError("One attention physical scope cannot mix measurement methods")
+        return next(iter(methods)) if methods else None
+
     def total_time(self) -> float:
         """Calculate total attention time for this layer."""
         legacy_total_time = (
@@ -532,6 +586,7 @@ class MoETime:
     moe_gating_linear_time: float = 0.0                   # Gating linear layer (hidden_dim -> num_experts)
     moe_gating_routing_topk_time: float = 0.0             # TopK selection + Softmax normalization
     moe_shuffling_time: float = 0.0                       # Token shuffling/dispatch overhead
+    moe_input_quantize_time: float = 0.0
     mlp_norm_time: float = 0.0                            # Layer norm before MoE (post_attention_layernorm)
 
     # Step2Mini/Step3 share_expert operations (forward_3: shared expert alongside routed experts)
@@ -539,6 +594,7 @@ class MoETime:
     share_expert_up_proj_time: float = 0.0    # Shared expert up projection
     share_expert_down_proj_time: float = 0.0  # Shared expert down projection
     share_expert_act_time: float = 0.0        # Shared expert activation
+    step5_ffn_merge_time: float = 0.0         # Routed/shared BF16 branches summed into FP32
     operator_times: MoEOperatorTimes | None = None
 
     @property
@@ -558,11 +614,13 @@ class MoETime:
             + self.moe_gating_linear_time
             + self.moe_gating_routing_topk_time
             + self.moe_shuffling_time
+            + self.moe_input_quantize_time
             + self.mlp_norm_time
             # Step2Mini-specific operations (0.0 for non-Step2Mini models)
             + self.share_expert_up_proj_time
             + self.share_expert_down_proj_time
             + self.share_expert_act_time
+            + self.step5_ffn_merge_time
         )
         if self.operator_times is None:
             return legacy_total_time
@@ -584,6 +642,7 @@ class CommunicationTime:
     # Tensor parallelism (TP)
     attn_tensor_parallel_allreduce_time: float = 0.0  # TP all-reduce for attention output
     moe_tensor_parallel_allreduce_time: float = 0.0  # TP all-reduce for MLP/MoE output
+    embedding_allreduce_time: float = 0.0  # Stage-owned vocabulary embedding reduction
     # Legacy fallback: used when attn/moe fields are not populated
     tensor_parallel_allreduce_time: float = 0.0  # TP all-reduce for attention/MLP output
     tensor_parallel_allgather_time: float = 0.0  # TP all-gather for FFN input (Step3)
@@ -605,6 +664,8 @@ class CommunicationTime:
     expert_parallel_allgather_time: float = 0.0  # EP all-gather for result aggregation
     expert_parallel_alltoall_time: float = 0.0   # EP all-to-all for token dispatch/return
     operator_times: CommunicationOperatorTimes | None = None
+    step5_moe_dispatch_time: float = 0.0
+    step5_moe_combine_time: float = 0.0
     
     def total_time(self) -> float:
         """Calculate total communication time."""
@@ -628,6 +689,7 @@ class CommunicationTime:
             tp_allreduce_time = self.tensor_parallel_allreduce_time
         legacy_total_time = (
             tp_allreduce_time
+            + self.embedding_allreduce_time
             + self.tensor_parallel_allgather_time
             + self.share_expert_tensor_parallel_allreduce_time
             + self.dp_input_allreduce_time

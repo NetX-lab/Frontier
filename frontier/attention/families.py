@@ -135,6 +135,25 @@ def deepseek_v4_main_kv_cache_dtype(kv_cache_dtype: str) -> str:
     return DEEPSEEK_V4_MAIN_KV_CACHE_DTYPE_ALIASES.get(kv_cache_dtype, kv_cache_dtype)
 
 
+def _dsa_kv_transfer_components(config, capacity, prompt_tokens: int, tensor_parallel_size: int):
+    """Send every prompt page of the latent MLA and indexer caches.
+
+    Both caches hold one latent head, replicated on every TP rank.
+    """
+    from math import ceil
+
+    from frontier.attention.memory import AttentionKVTransferComponent
+
+    pages = ceil(prompt_tokens / capacity.block_size)
+    return tuple(
+        AttentionKVTransferComponent(
+            component.component_id, component.owner_layer_ids, pages,
+            component.page_size_bytes, tensor_parallel_size,
+        )
+        for component in capacity.components
+    )
+
+
 def _deepseek_v4_kv_cache_capacity(config, block_size: int, selection=None):
     """Pinned FlashMLA packed pages, independent of execution admission."""
     from frontier.attention.memory import (
@@ -463,6 +482,7 @@ DSA_ATTENTION_FAMILY = AttentionFamilySpec(
     runtime_num_kv_heads_resolver=_latent_mla_runtime_num_kv_heads,
     runtime_head_size_resolver=_latent_mla_runtime_head_size,
     kv_cache_capacity_resolver=_dsa_kv_cache_capacity,
+    kv_transfer_payload_resolver=_dsa_kv_transfer_components,
     disjoint_model_projection_attrs=(
         "attention_layer_pre_proj_execution_time",
         "attention_layer_post_proj_execution_time",
@@ -546,6 +566,127 @@ GATED_DELTA_NET_ATTENTION_FAMILY = AttentionFamilySpec(
         "has_initial_state",
     ),
 )
+
+
+def _step5_kv_cache_capacity(config, block_size: int, selection=None):
+    from frontier.attention.step5_memory import resolve_step5_kv_cache_capacity
+
+    return resolve_step5_kv_cache_capacity(config, block_size, selection)
+
+
+def _step5_kv_transfer_components(config, capacity, prompt_tokens: int, tensor_parallel_size: int):
+    from frontier.attention.step5_memory import resolve_step5_kv_transfer_components
+
+    return resolve_step5_kv_transfer_components(
+        config, capacity, prompt_tokens, tensor_parallel_size
+    )
+
+
+def _step5_kv_transfer_prefill_target(prompt_tokens: int, block_size: int) -> int:
+    # Native Step replays one block on D and resumes at a full-block boundary.
+    count = max(prompt_tokens - block_size, 0)
+    count -= count % block_size
+    # The native P truncation guard requires a positive remote prefix.
+    return count if count > 0 else prompt_tokens
+
+
+STEP5_ATTENTION_FAMILY = AttentionFamilySpec(
+    family_id="step5_attention",
+    display_name="Step text SWA and sparse GQA",
+    structural_execution_enabled=True,
+    kv_cache_capacity_resolver=_step5_kv_cache_capacity,
+    kv_transfer_payload_resolver=_step5_kv_transfer_components,
+    kv_transfer_prefill_target_resolver=_step5_kv_transfer_prefill_target,
+    supported_variants=("swa", "sparse_gqa"),
+    operators=(
+        AttentionOperatorSpec(
+            name="step5_qkv_projection", role=AttentionOperatorRole.PROJECTION,
+            predictor_target=False,
+            phases=_ALL_PHASES, execution_time_attr="step5_qkv_projection_time",
+            resource_class=ResourceClass.COMP, tp_mode=TensorParallelMode.ATTENTION_TP,
+            projection_ownership=ProjectionOwnership.INSIDE_ATTENTION_PHYSICAL_SCOPE,
+        ),
+        AttentionOperatorSpec(
+            name="step5_attention_prepare", role=AttentionOperatorRole.NORMALIZATION,
+            predictor_target=False,
+            phases=_ALL_PHASES, execution_time_attr="step5_attention_prepare_time",
+            resource_class=ResourceClass.MEMORY, tp_mode=TensorParallelMode.ATTENTION_TP,
+        ),
+        AttentionOperatorSpec(
+            name="step5_indexer_weights", role=AttentionOperatorRole.PROJECTION,
+            predictor_target=False,
+            phases=_ALL_PHASES, execution_time_attr="step5_indexer_weights_time",
+            resource_class=ResourceClass.COMP, tp_mode=TensorParallelMode.ATTENTION_TP,
+            projection_ownership=ProjectionOwnership.INSIDE_ATTENTION_PHYSICAL_SCOPE,
+        ),
+        AttentionOperatorSpec(
+            name="step5_indexer_prepare", role=AttentionOperatorRole.NORMALIZATION,
+            predictor_target=False,
+            phases=_ALL_PHASES, execution_time_attr="step5_indexer_prepare_time",
+            resource_class=ResourceClass.MEMORY, tp_mode=TensorParallelMode.ATTENTION_TP,
+        ),
+        AttentionOperatorSpec(
+            name="step5_sparse_attention", role=AttentionOperatorRole.ATTENTION,
+            predictor_target=False,
+            phases=_ALL_PHASES, execution_time_attr="step5_sparse_attention_time",
+            resource_class=ResourceClass.COMP, tp_mode=TensorParallelMode.ATTENTION_TP,
+        ),
+        AttentionOperatorSpec(
+            name="step5_swa_attention", role=AttentionOperatorRole.ATTENTION,
+            predictor_target=False,
+            phases=_ALL_PHASES, execution_time_attr="step5_swa_attention_time",
+            resource_class=ResourceClass.COMP, tp_mode=TensorParallelMode.ATTENTION_TP,
+        ),
+        AttentionOperatorSpec(
+            name="step5_gate_projection", role=AttentionOperatorRole.PROJECTION,
+            predictor_target=False,
+            phases=_ALL_PHASES, execution_time_attr="step5_gate_projection_time",
+            resource_class=ResourceClass.COMP, tp_mode=TensorParallelMode.ATTENTION_TP,
+            projection_ownership=ProjectionOwnership.INSIDE_ATTENTION_PHYSICAL_SCOPE,
+        ),
+        AttentionOperatorSpec(
+            name="step5_headwise_gate", role=AttentionOperatorRole.ACTIVATION,
+            predictor_target=False,
+            phases=_ALL_PHASES, execution_time_attr="step5_headwise_gate_time",
+            resource_class=ResourceClass.COMP, tp_mode=TensorParallelMode.ATTENTION_TP,
+        ),
+        AttentionOperatorSpec(
+            name="step5_output_projection", role=AttentionOperatorRole.PROJECTION,
+            predictor_target=False,
+            phases=_ALL_PHASES, execution_time_attr="step5_output_projection_time",
+            resource_class=ResourceClass.COMP, tp_mode=TensorParallelMode.ATTENTION_TP,
+            projection_ownership=ProjectionOwnership.INSIDE_ATTENTION_PHYSICAL_SCOPE,
+        ),
+        AttentionOperatorSpec(
+            name="step5_layer_e2e", role=AttentionOperatorRole.ATTENTION,
+            phases=_ALL_PHASES, resource_class=ResourceClass.COMP,
+            tp_mode=TensorParallelMode.ATTENTION_TP, predictor_target=True,
+            profiling_target=False, e2e_trace_target=False,
+        ),
+    ),
+    memory_layout=AttentionMemoryLayout.DENSE_KV,
+    dense_compatible=False,
+    requires_runtime_kv_helpers=False,
+    kv_factor=2,
+    runtime_num_kv_heads_resolver=_dense_runtime_num_kv_heads,
+    runtime_head_size_resolver=_dense_runtime_head_size,
+    # Measured CPU execution requires matching typed timing and real kernel counts.
+    # This enables the cost path, not native/profile or serving qualification.
+    execution_enabled=True,
+    required_profiling_feature_columns=(
+        "measurement_type", "attention_backend", "model_architecture_profile",
+        "attention_variant", "global_layer_id", "quant_signature", "model_dtype",
+        "norm_dtype", "residual_dtype", "runtime_stack_signature", "device",
+        "num_tensor_parallel_workers", "n_q_head", "n_kv_head", "head_size",
+        "local_q_heads", "local_kv_heads", "kv_replication", "local_provider_groups",
+        "provider_replication", "local_index_q_heads", "local_index_k_heads",
+        "index_k_replication", "proxy_dim", "region_block_size", "topk_regions",
+        "sliding_window", "rope_theta", "rotary_dim", "block_size", "cache_dtype",
+        "batch_size", "batch_num_tokens", "batch_num_prefill_tokens", "batch_num_decode_tokens",
+        "physical_scope", "fusion", "graph_mode", "valid_tokens", "padded_tokens",
+    ),
+)
+
 
 def _deepseek_v4_attention_scopes(
     scopes: tuple[
@@ -667,6 +808,7 @@ for _family in (
     DSA_ATTENTION_FAMILY,
     GATED_DELTA_NET_ATTENTION_FAMILY,
     DEEPSEEK_V4_ATTENTION_FAMILY,
+    STEP5_ATTENTION_FAMILY,
 ):
     _ATTENTION_OPERATOR_REGISTRY.register(_family)
 

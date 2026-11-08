@@ -53,7 +53,8 @@ def test_rank_root_counts_and_trace_preserve_native_calls(monkeypatch, tmp_path,
         profiler=NS(profile=lambda **kw: Profile(), record_function=record_function,
                     ProfilerActivity=NS(CPU="CPU", CUDA="CUDA")),
         cuda=NS(synchronize=lambda: None), autograd=NS(DeviceType=NS(CUDA="CUDA")))
-    runner.participates = lambda _: True
+    runner.participates = lambda *_: True
+    runner.settings = {"calls_per_repeat": 1}
     observed = []
     runner.gather = lambda local: observed.append(local) or [local]
     library = Library()
@@ -67,17 +68,17 @@ def test_rank_root_counts_and_trace_preserve_native_calls(monkeypatch, tmp_path,
     runner.prepare = lambda _: (object(), run)
     if failure:
         with pytest.raises((RuntimeError, OSError), match="failure"):
-            runner.kernel_evidence(NS(op="reduce_scatterv"), tmp_path)
+            runner.kernel_names(NS(name="combine", op="reduce_scatterv"), trace_dir=tmp_path)
         assert not observed
     else:
-        evidence = runner.kernel_evidence(NS(op="reduce_scatterv"), tmp_path)
-        row, = evidence["per_rank"]
+        kernels = runner.kernel_names(NS(name="combine", op="reduce_scatterv"), trace_dir=tmp_path)
+        row, = runner._last_kernel_evidence["per_rank"]
         assert row["rank"] == 3
         assert [r["root"] for r in row["reduce_calls"]] == list(range(16))
         assert [r["count"] for r in row["reduce_calls"]] == sizes
         assert sum(r["count"] for r in row["reduce_calls"]) * 2 == 75_595_776
         assert ranges == [f"ncclReduce_root_{root}" for root in range(16)]
-        assert evidence["kernels"] == ["ncclDevKernel_Reduce_Sum_bf16"]
+        assert kernels == ["ncclDevKernel_Reduce_Sum_bf16"]
         assert json.loads((tmp_path / "rank3.json").read_text())["synthetic_cpu_fixture"]
         assert all(c[0] is sent and c[1] is received and c[-2] is comm and c[-1] is stream
                    for c in calls)

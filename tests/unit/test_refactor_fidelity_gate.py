@@ -459,9 +459,15 @@ def test_a_retained_record_outside_the_case_table_is_stale(tmp_path: Path) -> No
 
 # --- D41: a baseline written in an older config schema ----------------------
 
-STEP2_CONFIG = '{"kv_cache_transfer_config": {"name": "analytical"}, "vllm_version": "v0.10.2"}'
+STEP2_CONFIG = (
+    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest"}}, '
+    '"kv_cache_transfer_config": {"name": "analytical"}, "vllm_version": "v0.10.2"}'
+)
 MERGED_CONFIG = (
-    '{"kv_cache_transfer_config": {"name": "analytical", "nixl_read_completion": "transfer_end", '
+    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest", '
+    '"nixl_read_profile": null, "kv_block_zeroing_host_profile": null, '
+    '"dp_dummy_step_host_profile": null}}, '
+    '"kv_cache_transfer_config": {"name": "analytical", "nixl_read_completion": "transfer_end", '
     '"request_handoff_delay_ms": 0.0}, "request_ingress_delay_ms": 0.0, "vllm_version": "v0.10.2"}'
 )
 

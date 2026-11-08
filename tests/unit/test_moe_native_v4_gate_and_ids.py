@@ -97,9 +97,9 @@ def test_functional_kernel_receives_the_routing_paths_native_id_dtype(
 ):
     ids = torch.tensor([[0, 1], [2, 3]], dtype=torch.int32 if expected_dtype == torch.int64 else torch.int64)
     weights = torch.full(ids.shape, 0.5, dtype=torch.float32)
-    functional = Mock()
+    native = SimpleNamespace(backend="TRITON", experts_class="TritonExperts", triton_tuning_config=None, apply=Mock())
     adapter = SimpleNamespace(backend="MXFP4_MARLIN", workspaces=Mock(return_value=(None, None)), apply=Mock())
-    monkeypatch.setattr(kernel, "_functional_fused_experts", functional)
+    monkeypatch.setattr(kernel, "get_native_routed_experts", Mock(return_value=native))
     monkeypatch.setattr(kernel, "validate_mxfp4_runtime", lambda **kwargs: None)
     monkeypatch.setattr(kernel, "get_mxfp4_marlin_routed_experts", Mock(return_value=adapter))
     result = kernel.profile_fused_moe_kernel(
@@ -109,8 +109,8 @@ def test_functional_kernel_receives_the_routing_paths_native_id_dtype(
         mxfp4_weight_source=weight_source, model_type="deepseek_v4",
     )
     if weight_source is None:
-        received_ids = functional.call_args.kwargs["topk_ids"]
-        functional.assert_called_once()
+        received_ids = native.apply.call_args.args[2]
+        native.apply.assert_called_once()
     else:
         received_ids = adapter.apply.call_args.args[3]
         assert adapter.workspaces.call_args.args[1] is received_ids
@@ -213,9 +213,9 @@ def head_row_builder(
 
 
 @pytest.mark.parametrize("routing_path", ["grouped_topk_sigmoid", "standard_fused_topk", "uniform_topk"])
-@pytest.mark.parametrize("distribution", ["uniform", "skewed", "extremely_skewed"])
-def test_non_balanced_row_keys_and_values_equal_head(routing_path, distribution):
+def test_non_balanced_row_keys_and_values_equal_head(routing_path):
     wrapper = MoEWrapper.__new__(MoEWrapper)
+    wrapper.routed_layer_group = None
     wrapper.num_experts = 8
     wrapper.num_experts_per_device = 4
     wrapper.expert_parallel_size = 2
@@ -231,7 +231,7 @@ def test_non_balanced_row_keys_and_values_equal_head(routing_path, distribution)
     stats = {name: {"median": 1.0} for name in (
         "moe_gating_linear", "moe_gating_routing_topk", "moe_shuffling", "moe_grouped_gemm")}
     expected = head_row_builder(wrapper, stats, num_tokens=32)
-    actual = wrapper._build_profile_result(stats, num_tokens=32, load_distribution=distribution)
+    actual = wrapper._build_profile_result(stats, num_tokens=32)
     assert actual.keys() == expected.keys()
     assert actual == expected
     assert actual["expert_hidden_dim"] == 48
@@ -257,6 +257,7 @@ def test_grouped_scope_passes_the_wrappers_routing_path_to_the_kernel(monkeypatc
     wrapper.use_mxfp4 = False
     wrapper.mxfp4_weight_source = None
     wrapper.quantization_mode = "bf16"
+    wrapper.activation = "silu"
     wrapper._dtype = torch.bfloat16
     wrapper.per_channel_quant = False
     wrapper.block_shape = None

@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from frontier.config.config import RandomForrestExecutionTimePredictorConfig, ReplicaConfig
+from frontier.config.config import MetricsConfig, RandomForrestExecutionTimePredictorConfig, ReplicaConfig
 from frontier.execution_time_predictor.measurement_input_paths import (
     substitute_input_path,
     resolve_measurement_input_paths,
@@ -41,6 +41,7 @@ def paths():
     predictor._config = config
     predictor._replica_config = replica
     predictor._model_config = replica.model_config
+    predictor._cluster_type = ClusterType.MONOLITHIC
     manager = object.__new__(ExecutionTimePredictionModelManager)
     manager._cluster_configs = {
         ClusterType.MONOLITHIC: SimpleNamespace(
@@ -48,6 +49,139 @@ def paths():
         )
     }
     return config, replica, predictor, manager
+
+
+@pytest.mark.parametrize("role", list(ClusterType))
+def test_role_substitution_uses_existing_cluster_names(role):
+    assert substitute_input_path(
+        "{DEVICE}/{CLUSTER_TYPE}/{MODEL}/{CLUSTER_TYPE}",
+        device="h200", model="step5", cluster_type=role,
+    ) == f"h200/{role}/step5/{role}"
+
+
+def test_selected_role_token_requires_role_but_overridden_token_does_not(paths):
+    config, replica, _, _ = paths
+    config.moe_kernel_only_input_file = "{CLUSTER_TYPE}/moe.csv"
+    with pytest.raises(ValueError, match="CLUSTER_TYPE.*no cluster_type"):
+        _canonical(config, replica, MeasurementType.KERNEL_ONLY)
+    resolved = resolve_measurement_input_paths(
+        config, MeasurementType.KERNEL_ONLY, device=replica.device,
+        model=replica.model_name, network_device=replica.network_device,
+        overrides={"moe_kernel_only_input_file": "", "moe_input_file_kernel_only": "{CLUSTER_TYPE}/unused.csv"},
+    )
+    assert resolved.moe == ""
+
+
+@pytest.mark.parametrize("roles", [(ClusterType.PREFILL, ClusterType.DECODE),
+                                    (ClusterType.DECODE, ClusterType.PREFILL)])
+@pytest.mark.parametrize("measurement_type", list(MeasurementType))
+def test_shared_config_resolves_each_role_at_manager_and_predictor(paths, roles, measurement_type):
+    config, replica, predictor, manager = paths
+    config.moe_input_file = "{DEVICE}/{CLUSTER_TYPE}/moe.csv"
+    config.moe_kernel_only_input_file = "{DEVICE}/{CLUSTER_TYPE}/moe.kernel.csv"
+    config.pp_stage_boundary_input_file = "{CLUSTER_TYPE}/boundary.csv"
+    config.kernel_gap_input_file = "{CLUSTER_TYPE}/gap.csv"
+    manager._cluster_configs = {role: SimpleNamespace(
+        replica_config=replica, execution_time_predictor_config=config,
+    ) for role in roles}
+    manager._active_measurement_type = measurement_type
+    suffix = {MeasurementType.CUDA_EVENT: "", MeasurementType.DEVICE_EVENT: "_device_event",
+              MeasurementType.KERNEL_ONLY: "_kernel_only"}[measurement_type]
+    filenames = {MeasurementType.CUDA_EVENT: "moe.csv", MeasurementType.DEVICE_EVENT: "moe_device_event.csv",
+                 MeasurementType.KERNEL_ONLY: "moe.kernel.csv"}
+    for role in roles:
+        predictor._cluster_type = role
+        public = manager.get_training_file_paths(role)
+        predictor._initialize_file_paths(public)
+        expected = f"a100/{role}/{filenames[measurement_type]}"
+        assert public[f"moe{suffix}_input_file"] == expected
+        assert predictor._get_input_files(measurement_type)[2] == expected
+        assert manager._get_input_files_for_config(replica, config, cluster_type=role)[5] == expected
+        assert predictor._pp_stage_boundary_input_file == f"{role}/boundary.csv"
+        assert predictor._kernel_gap_input_file == f"{role}/gap.csv"
+
+
+def test_manager_precheck_uses_dictionary_role_when_cluster_field_is_none(paths, tmp_path, monkeypatch):
+    config, replica, _, _ = paths
+    config.enable_dummy_mode = True
+    config.moe_input_file = "{CLUSTER_TYPE}/moe.csv"
+    config.cpu_overhead_input_file = "{CLUSTER_TYPE}/cpu.csv"
+    observed = []
+    monkeypatch.setattr(
+        "frontier.execution_time_predictor.shared_prediction_model_manager.uses_two_stream_eager_pricing",
+        lambda config, path, **kwargs: observed.append(path) or False,
+    )
+    roles = (ClusterType.MONOLITHIC, ClusterType.PREFILL, ClusterType.DECODE)
+    ExecutionTimePredictionModelManager({role: SimpleNamespace(
+        cluster_type=None, replica_config=replica, execution_time_predictor_config=config,
+    ) for role in roles}, MetricsConfig(cache_dir=str(tmp_path)))
+    assert observed == [f"{role}/cpu.csv" for role in roles]
+
+
+@pytest.mark.parametrize("role", [ClusterType.PREFILL, ClusterType.DECODE])
+@pytest.mark.parametrize("kind", ["cpu_overhead", "send_recv", "all_reduce"])
+def test_shared_trainers_accept_role_specific_moe_input(paths, monkeypatch, role, kind):
+    config, replica, _, manager = paths
+    config.skip_cpu_overhead_modeling = False
+    config.moe_input_file = "{CLUSTER_TYPE}/moe.csv"
+    setattr(config, f"{kind}_input_file", f"shared/{kind}.csv")
+    manager._active_measurement_type = MeasurementType.CUDA_EVENT
+    loader = Mock(side_effect=RuntimeError("loader reached"))
+    monkeypatch.setattr(manager, f"_load_{kind}_df", loader)
+    methods = {
+        "cpu_overhead": manager._train_cpu_overhead_models_for_cluster,
+        "send_recv": manager._train_pipeline_parallel_models_for_cluster,
+        "all_reduce": manager._train_tensor_parallel_models_for_cluster,
+    }
+    kwargs = {"use_attn_tp": True} if kind == "all_reduce" else {}
+    with pytest.raises(RuntimeError, match="loader reached"):
+        methods[kind](role, replica, config, trained_model_signatures=set(), **kwargs)
+    assert loader.call_args.args[0] == f"shared/{kind}.csv"
+
+
+@pytest.mark.parametrize("roles", [(ClusterType.PREFILL, ClusterType.DECODE),
+                                    (ClusterType.DECODE, ClusterType.PREFILL)])
+def test_manager_training_passes_each_roles_selected_moe_file(paths, tmp_path, monkeypatch, roles):
+    config, replica, _, _ = paths
+    config.enable_dummy_mode = True
+    config.skip_cpu_overhead_modeling = True
+    config.moe_kernel_only_input_file = "{CLUSTER_TYPE}/moe.kernel.csv"
+    manager = ExecutionTimePredictionModelManager({role: SimpleNamespace(
+        replica_config=replica, execution_time_predictor_config=config,
+        replica_scheduler_config=SimpleNamespace(block_size=16),
+        cc_backend_config=SimpleNamespace(get_name=lambda: "analytical"),
+    ) for role in roles}, MetricsConfig(cache_dir=str(tmp_path)))
+    for method in ("_get_measurement_types_for_cluster", "_get_compute_measurement_types_for_cluster"):
+        monkeypatch.setattr(manager, method, lambda *args: [MeasurementType.KERNEL_ONLY])
+    monkeypatch.setattr(manager, "_should_train_communication_models", lambda *args: False)
+    for method in ("_train_attn_models_for_cluster", "_train_residual_models_for_cluster"):
+        monkeypatch.setattr(manager, method, lambda *args, **kwargs: {})
+    observed = []
+
+    def ffn(role, replica, config, linear, moe, **kwargs):
+        observed.append((role, moe))
+        return {}
+
+    monkeypatch.setattr(manager, "_train_ffn_models_for_cluster", ffn)
+    manager._train_all_required_models()
+    assert observed == [(role, f"{role}/moe.kernel.csv") for role in roles]
+
+
+def test_gdn_loading_resolves_the_cluster_role(paths, tmp_path, monkeypatch):
+    from frontier.execution_time_predictor.gdn_predictor import GDNPredictor
+
+    config, replica, _, manager = paths
+    config.gdn_input_file = str(tmp_path / "{CLUSTER_TYPE}.csv")
+    manager._gdn_predictors = {}
+    manager._cache_dir = str(tmp_path)
+    monkeypatch.setattr(replica.model_config, "get_num_gdn_layers", lambda: 1)
+    load = Mock(return_value=SimpleNamespace(identity="source"))
+    monkeypatch.setattr(GDNPredictor, "from_directory", load)
+    for role in (ClusterType.PREFILL, ClusterType.DECODE):
+        path = tmp_path / f"{role}.csv"
+        path.touch()
+        manager._load_gdn_predictor_for_cluster(role, replica, config, MeasurementType.CUDA_EVENT)
+        assert load.call_args.kwargs["dataset_path"] == str(path)
 
 
 def _canonical(config, replica, measurement_type):

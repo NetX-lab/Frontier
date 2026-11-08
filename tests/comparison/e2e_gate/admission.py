@@ -28,6 +28,8 @@ from pathlib import Path
 
 import numpy as np
 
+from tests.integration.step5_pd.formal_release import DIAGNOSTIC_KINDS
+
 ACCEPTED = (0.97, 1.03)
 # Two prefills are isolated when their send intervals are this far apart (s).
 ISOLATION_GAP_S = 0.002
@@ -222,6 +224,140 @@ def observer_host(probe: Path, references: list[Path]) -> dict:
     return dict(rule="observer_host", status=status, structural_status=status,
                 coverage_status="INSUFFICIENT_EVIDENCE", files=files,
                 reasons=reasons, inputs=inputs, qualification_verified=False)
+
+
+def client_reference(cell: dict, case: dict, run_dir: Path, run_check: Path | None) -> dict:
+    """Bind the existing clean-run checker to the actual client input and runtime evidence."""
+    evidence = dict(status="UNVERIFIED", reasons=[], inputs={})
+    reasons = evidence["reasons"]
+    if run_check is None:
+        reasons.append("Missing pinned groundtruth-run-check receipt")
+        return evidence
+    receipt = json.loads(run_check.read_text())
+    origin = run_check.resolve().parent.parent
+    check = receipt.get("runs", {}).get(run_dir.name, {})
+    if (run_check.resolve() != origin / "analysis/run_check_status.groundtruth_clean.json"
+            or receipt.get("entry") != "groundtruth-run-check"
+            or receipt.get("mode") != "groundtruth_clean" or receipt.get("case_id") != cell["case_id"]
+            or check.get("status") != "PASS" or not check.get("checks")
+            or not all(value.startswith("PASS") for value in check["checks"].values())):
+        reasons.append("Missing passing case-bound clean-run check")
+        return evidence
+    if case.get("native_client_source", "vllm028") == "vllm028":
+        expected = f"runs/groundtruth_clean/{run_dir.name}/run_manifest.json"
+        if (check.get("run_manifest") == expected
+                and (origin / expected).resolve() == (run_dir / "run_manifest.json").resolve()):
+            evidence["status"] = "PASS"
+        else:
+            reasons.append("Native run-check origin does not identify the input manifest")
+        return evidence
+
+    # Image-native runs have no clean native Git checkout. The original stage declaration,
+    # actual worker receipts and the post-run check replace that unsupported claim.
+    expected_runtime = case.get("native_runtime")
+    pins = check.get("artifacts", [])
+    runtime_evidence = check.get("runtime_evidence", {})
+    required_checks = {"clean_runtime", "runtime_identity", "native_qualification", "artifact_integrity"}
+    if (not expected_runtime or not required_checks <= check["checks"].keys()
+            or set(runtime_evidence) != {"platform_image", "installed_sources", "native_qualification"}
+            or check.get("run_directory") is None
+            or (origin / check["run_directory"]).resolve() != run_dir.resolve() or not pins):
+        reasons.append("Missing Step runtime declaration, origin or required native checks")
+        return evidence
+    artifacts = {}
+    for pin in pins:
+        raw = observer_pin(pin | {"path": str(origin / pin["path"])}, run_check, reasons)
+        path = (origin / pin["path"]).resolve()
+        if path in artifacts or not path.is_relative_to(origin):
+            reasons.append("FAIL: duplicate or external native evidence pin")
+        artifacts[path] = raw
+    if any(pin not in pins for pin in runtime_evidence.values()):
+        reasons.append("Missing immutable actual platform/source/qualification receipts")
+    required = [run_dir / "config.json", run_dir / "replay/client_requests.jsonl",
+                run_dir / "replay/canonical_summary.json"]
+    nodes = sorted((run_dir / "nodes").glob("*/result.json"))
+    if any(artifacts.get(path.resolve()) is None for path in required + nodes) or not nodes:
+        reasons.append("Missing pinned stage, client population or native node receipts")
+    if reasons:
+        return evidence
+    config = json.loads(artifacts[required[0].resolve()])
+    kinds = {config.get("canonical_replay", {}).get("kind"),
+             json.loads(artifacts[required[2].resolve()]).get("replay_kind")}
+    if kinds & DIAGNOSTIC_KINDS or "host_step_probe" in config:
+        reasons.append("A diagnostic run perturbs native timing and is never a clean reference")
+    identity = expected_runtime | {"source_hashes": config.get("expected_source_hashes"),
+                                    "harness_commit": config.get("source", {}).get("commit")}
+    topology = case.get("native_topology")
+    if topology is not None:
+        identity["topology"] = topology
+        engine = config.get("engine", {})
+        observed = {key: config.get(key) for key in ("gpu_type", "replica", "gpu", "data_parallel_size_local")}
+        observed.update({key: engine.get(key) for key in (
+            "tensor_parallel_size", "data_parallel_size", "pipeline_parallel_size")})
+        observed["expert_parallel_size"] = (engine.get("tensor_parallel_size", 0)
+                                            * engine.get("data_parallel_size", 0)
+                                            if engine.get("enable_expert_parallel") else 1)
+        if observed != topology or config.get("case_id", cell["case_id"]) != cell["case_id"]:
+            reasons.append("Step hardware/topology declaration disagrees with case")
+    if (config.get("mode") != "clean" or config.get("image") != expected_runtime.get("image")
+            or config.get("engine", {}).get("native_reference", {}).get("image") != config.get("image")
+            or config.get("engine", {}).get("vllm_version") != expected_runtime.get("adapter")
+            or not identity["source_hashes"] or not identity["harness_commit"]
+            or check.get("runtime_identity") != identity
+            or any(key in config for key in ("pd_state_observation", "serve_observers"))
+            or len(nodes) != config.get("replica")):
+        reasons.append("Step stage/source/image declaration disagrees with native run check")
+    lanes = []
+    for path in nodes:
+        node = json.loads(artifacts[path.resolve()])
+        plan = node.get("plan", {})
+        lanes.append((plan.get("role"), plan.get("lane")))
+        if topology is not None:
+            devices = [line for line in node.get("nvidia_smi", "").splitlines() if line.startswith("GPU ")]
+            node_engine = plan.get("engine", {})
+            if (len(devices) != topology["gpu"] or any(topology["gpu_type"] not in line for line in devices)
+                    or any(node_engine.get(key) != topology[key] for key in (
+                        "tensor_parallel_size", "data_parallel_size", "pipeline_parallel_size"))
+                    or node_engine.get("enable_expert_parallel") is not True):
+                reasons.append(f"Step actual GPU/role topology mismatch: {path}")
+        if (node.get("stage") != "finished" or node.get("workload_returncode") != 0
+                or node.get("observation_errors") or node.get("exception")
+                or "STEP5_HOST_STEP_PROBE" in node.get("server_env_set", {})
+                or node.get("versions", {}).get("vllm") != expected_runtime.get("vllm_version")
+                or plan.get("engine", {}).get("native_reference") != config["engine"].get("native_reference")):
+            reasons.append(f"Unverified actual native runtime: {path}")
+    expected_lanes = [(role, lane) for role in ("prefill", "decode")
+                      for lane in range(0, config["engine"]["data_parallel_size"], config["data_parallel_size_local"])]
+    if sorted(lanes) != sorted(expected_lanes):
+        reasons.append("Native role/lane runtime population mismatch")
+    evidence["inputs"] = dict(run_check=str(run_check.resolve()), runtime_identity=identity, artifacts=pins)
+    if not reasons:
+        evidence["status"] = "PASS"
+    return evidence
+
+
+def step_frontier_runtime(case: dict, run_dir: Path) -> dict:
+    """Bind a Step case to its original resolved Frontier P/D shape, not a name switch."""
+    [truth] = (run_dir / "metrics").rglob("metrics_ground_truth.jsonl")
+    path = truth.with_name("config.json")
+    config = json.loads(path.read_text())
+    topology = case["native_topology"]
+    cluster = config.get("cluster_config", {})
+    if config.get("sys_arch") != case["architecture"]:
+        raise ValueError("Step Frontier architecture does not match the case")
+    expected = dict(device=topology["gpu_type"].lower(),
+                    model_name=case["frontier_model_name"],
+                    attn_tensor_parallel_size=topology["tensor_parallel_size"],
+                    attn_dp=topology["data_parallel_size"],
+                    moe_expert_parallel_size=topology["expert_parallel_size"],
+                    moe_tensor_parallel_size=1, num_pipeline_stages=topology["pipeline_parallel_size"])
+    for role in ("prefill", "decode"):
+        replica = cluster.get(f"{role}_replica_config", {})
+        if (cluster.get(f"{role}_cluster_num_replicas") != 1
+                or any(replica.get(key) != value for key, value in expected.items())):
+            raise ValueError(f"Step Frontier {role} hardware/model/topology does not match the case")
+    return dict(config_path=str(path.resolve()), sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                topology=topology, model_name=case["frontier_model_name"])
 
 
 RULES = {"client_e2e": client_e2e, "send_span": send_span,

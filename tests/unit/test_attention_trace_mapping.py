@@ -263,6 +263,9 @@ def test_structured_attention_legacy_coverage_uses_family_execution_time_attrs(
         lambda **_: (custom_family,),
         raising=False,
     )
+    # The operator attribute map is cached, so the patched family iterator only
+    # takes effect once the cached map is dropped.
+    time_components._attention_operator_execution_time_attrs.cache_clear()
     attention_time = time_components.AttentionTime(
         attn_norm_time=1.7,
         operator_times=time_components.AttentionOperatorTimes(
@@ -270,11 +273,14 @@ def test_structured_attention_legacy_coverage_uses_family_execution_time_attrs(
         ),
     )
 
-    assert attention_time.operator_times is not None
-    assert attention_time.operator_times.legacy_covered_time(attention_time) == (
-        pytest.approx(1.7)
-    )
-    assert attention_time.total_time() == pytest.approx(0.2)
+    try:
+        assert attention_time.operator_times is not None
+        assert attention_time.operator_times.legacy_covered_time(attention_time) == (
+            pytest.approx(1.7)
+        )
+        assert attention_time.total_time() == pytest.approx(0.2)
+    finally:
+        time_components._attention_operator_execution_time_attrs.cache_clear()
 
 
 def test_partial_structured_legacy_coverage_keeps_total_time_but_fails_trace() -> None:

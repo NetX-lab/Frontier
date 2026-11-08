@@ -37,13 +37,14 @@ NATIVE_ROWS = [dict(zip(FIXTURE["fields"], row)) for row in FIXTURE["rows"]]
 TP = 8
 
 
+V4_PROFILE = SimpleNamespace(profile_id="deepseek_v4")
+V4_MODEL = SimpleNamespace(
+    is_moe=True, get_model_architecture_profile=lambda: V4_PROFILE,
+)
+
+
 def v4_config():
-    profile = SimpleNamespace(profile_id="deepseek_v4")
-    return SimpleNamespace(replica_config=SimpleNamespace(
-        model_config=SimpleNamespace(
-            is_moe=True, get_model_architecture_profile=lambda: profile,
-        )
-    ))
+    return SimpleNamespace(replica_config=SimpleNamespace(model_config=V4_MODEL))
 
 
 @pytest.fixture
@@ -56,6 +57,7 @@ def policy(cluster_type=ClusterType.DECODE):
     owner = IterationSchedulingPolicy()
     owner._cluster_type = cluster_type
     owner._max_num_running_reqs = FIXTURE["max_full_num_reqs"]
+    owner._replica_config = SimpleNamespace(model_config=V4_MODEL)
     return owner
 
 
@@ -497,11 +499,10 @@ def validation_owner(model_name, *, capture_sizes=(1, 2, 4), spec_decode=False):
 
 
 @pytest.mark.parametrize("overrides,message", [
-    ({"model_name": "zai-org/GLM-5.3"}, "deepseek_v4 architecture profile only"),
     ({"capture_sizes": None}, "requires explicit cudagraph_capture_sizes"),
     ({"spec_decode": True}, "speculative decoding is not supported"),
 ])
-def test_full_and_piecewise_configuration_is_v4_only(overrides, message):
+def test_v4_full_and_piecewise_configuration_requirements(overrides, message):
     options = {"model_name": "deepseek-ai/DeepSeek-V4-Flash", **overrides}
     with pytest.raises(ValueError, match=message):
         SimulationConfig._validate_cuda_graph_config(validation_owner(**{

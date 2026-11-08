@@ -155,7 +155,7 @@ def ep_sp_rows(ctx):
     return None
 
 
-def measured_collective_time(operator, ctx, backend, size):
+def measured_collective_time(operator, ctx, backend, size, cuda_graph=None):
     """Price every measured communication spec through its implementation."""
     from frontier.cc_backend.backends.measured_cc_backend import MeasuredCCBackend
 
@@ -165,4 +165,5 @@ def measured_collective_time(operator, ctx, backend, size):
     return backend.predict_operator_collective(
         operator.resolve_collective_alias(ctx), operator.collective_implementation,
         size, operator.num_devices(ctx), operator.resolve_comm_domain(ctx), rows,
+        cuda_graph=cuda_graph,
     )

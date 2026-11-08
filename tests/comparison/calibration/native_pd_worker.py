@@ -1,7 +1,20 @@
-"""Coordinate an original-model native P/D run using the existing replay harness."""
+"""Coordinate an original-model native P/D run using the existing replay harness.
+
+Optional config keys: `mode` (default `light`) selects the serving mode, `serve_observers`
+(absent for clean native runs) holds the per-role recorder inputs, `replay_script` (default
+`pd_replay.py` in `harness_dir`) is the client driver started on the prefill head with the
+pd_replay arguments, and `evidence_dir` names a task-local directory that receives a copy of
+each node's small records and the replay outputs after the run. `role_profiler_config` maps a
+role to the vLLM `--profiler-config` of its servers; each node copies its worker-local
+`torch_profiler_dir` into `torch_trace/` of its node record after its server stops.
+`host_step_probe` (absent for clean runs) enables the diagnostic host-step probe in the role
+servers; each node gzips the probe's per-process step records into `host_probe/` of its
+node record after its server stops.
+"""
 
 import argparse
 from datetime import datetime, timezone
+import gzip
 import hashlib
 import importlib.metadata
 import json
@@ -183,6 +196,13 @@ def node_plan(config, peers, host, devices):
     if (type(iteration_counts) is not dict or set(iteration_counts) - {'prefill', 'decode'}
             or any(type(value) is not int or value <= 0 for value in iteration_counts.values())):
         raise ValueError('Role profiler iteration overrides require positive integer counts')
+    profilers = config.get('role_profiler_config', {})
+    if (type(profilers) is not dict or set(profilers) - {'prefill', 'decode'}
+            or any(not Path(value.get('torch_profiler_dir', '')).is_absolute()
+                   for value in profilers.values())):
+        raise ValueError('Role profiler configs require an absolute worker-local trace directory')
+    if role in profilers:
+        engine['profiler_config'] = profilers[role]
     lane = position % nodes_per_role * local
     profiler = engine.get('profiler_config') or {}
     if (engine.get('worker_extension_cls') == 'native_serve_profile.NativeServeProfile'
@@ -205,8 +225,39 @@ def node_plan(config, peers, host, devices):
     engine['kv_transfer'] = engine['kv_transfer'] | {'side_channel_host': engine['host']}
     return dict(position=position, role=role, lane=lane, engine=engine,
                 heads=heads, peers=peers,
-                urls={name: f"http://{peer['ip']}:{config['http_ports'][name]}"
-                      for name, peer in heads.items()})
+                 urls={name: f"http://{peer['ip']}:{config['http_ports'][name]}"
+                       for name, peer in heads.items()})
+
+
+def pd_state_environment(config, role, scratch, stage, inherited):
+    """Activate opt-in diagnostic hooks only in role servers, never clean replay clients."""
+    settings = config.get('pd_state_observation')
+    if settings is None:
+        return inherited, {}
+    settings = settings | {
+        'role': role, 'output_dir': str(scratch / 'pd_state')}
+    changed = {
+        'STEP5_PD_STATE_OBSERVATION': json.dumps(settings, sort_keys=True),
+        'PYTHONPATH': os.pathsep.join([str(stage / 'r2_bootstrap'), str(stage),
+                                      inherited.get('PYTHONPATH', '')]).rstrip(os.pathsep)}
+    return inherited | changed, changed
+
+
+def host_probe_environment(config, role, scratch, stage, inherited):
+    """Activate the diagnostic host-step probe only in role servers, never replay clients.
+
+    The probe variable is owned here: an inherited value never reaches a server, so only a
+    run that declares `host_step_probe` is instrumented.
+    """
+    env = {key: value for key, value in inherited.items() if key != 'STEP5_HOST_STEP_PROBE'}
+    if 'host_step_probe' not in config:
+        return env, {}
+    changed = {
+        'STEP5_HOST_STEP_PROBE': json.dumps({'role': role, 'output_dir': str(scratch / 'host_probe')},
+                                            sort_keys=True),
+        'PYTHONPATH': os.pathsep.join([str(stage / 'host_probe_bootstrap'),
+                                      env.get('PYTHONPATH', '')]).rstrip(os.pathsep)}
+    return env | changed, changed
 
 
 def run(config):
@@ -220,6 +271,8 @@ def run(config):
     root = Path(config['output_dir'])
     if not root.resolve().is_relative_to('/mnt/codesign-exp/ycfeng'):
         raise ValueError('P/D output must remain inside the personal cloud root')
+    mode = config.get('mode', 'light')
+    observers = config.get('serve_observers')
     host = socket.gethostname()
     node = root / 'nodes' / host
     node.mkdir(parents=True, exist_ok=False)
@@ -249,6 +302,7 @@ def run(config):
             if failed:
                 raise RuntimeError(f'Native P/D peer failed: {failed}')
             if native_required and server.poll() is not None:
+                result['native_exit_before_requested_stop'] = server.returncode
                 raise RuntimeError(f'Native server exited early: {server.returncode}')
             if condition():
                 return
@@ -257,7 +311,7 @@ def run(config):
             time.sleep(1)
 
     try:
-        scratch = Path(tempfile.mkdtemp(prefix='glm_full_pd_'))
+        scratch = Path(tempfile.mkdtemp(prefix='native_pd_'))
         for name, child in config['cache_environment'].items():
             os.environ[name] = str(scratch / child)
         model = Path(config['model_dir'])
@@ -302,8 +356,7 @@ def run(config):
         except Exception:
             result['observation_errors'].append(traceback.format_exc())
         selected = instance_devices(dict(os.environ), engine=plan['engine'], role=role)
-        observer = config['serve_observers'][role]
-        mode = config.get('mode', 'light')
+        observer = None if observers is None else observers[role]
         env, changed = instance_env(mode, plan['engine'], node, dict(os.environ),
                                     selected[role], observer=observer, role=role)
         env['VLLM_ENGINE_READY_TIMEOUT_S'] = str(config['startup_timeout_s'])
@@ -336,6 +389,10 @@ def run(config):
             except Exception:
                 result['observation_errors'].append(traceback.format_exc())
                 print('NATIVE_PD_OBSERVATION_ERROR', result['observation_errors'][-1], flush=True)
+        env, state_env = pd_state_environment(config, role, scratch, stage, env)
+        changed.update(state_env)
+        env, probe_env = host_probe_environment(config, role, scratch, stage, env)
+        changed.update(probe_env)
         port = config['http_ports'][role]
         command = server_command(plan['engine'], model, port) + [
             '--kv-transfer-config', json.dumps(kv_transfer_config(plan['engine'], role, port))]
@@ -375,10 +432,11 @@ def run(config):
         if plan['position'] == 0:
             await_condition(lambda: len(list(root.glob('nodes/*/server_ready.json'))) == 2,
                             config['startup_timeout_s'], native_required=True)
-            replay_command = [sys.executable, str(Path(config['harness_dir']) / 'pd_replay.py'),
+            replay_script = config.get('replay_script', str(Path(config['harness_dir']) / 'pd_replay.py'))
+            replay_command = [sys.executable, replay_script,
                 '--engine-config', str(stage / 'engine.json'), '--trace-dir', str(stage / 'trace'),
-                '--output-dir', str(root / ('run' if 'case_dir' in config else 'replay')), '--mode', mode,
-                '--observer-config', str(stage / 'serve_observers.json'), '--model-dir', str(model),
+                '--output-dir', str(root / ('run' if 'case_dir' in config else 'replay')),
+                '--mode', mode, '--model-dir', str(model),
                 '--prefill-url', plan['urls']['prefill'], '--decode-url', plan['urls']['decode'],
                 '--proxy-port', str(config['proxy_port']),
                 '--startup-timeout-s', str(config['startup_timeout_s']),
@@ -388,6 +446,8 @@ def run(config):
             for field in ('idle_timeout_s', 'idle_poll_s'):
                 if field in config:
                     replay_command += ['--' + field.replace('_', '-'), str(config[field])]
+            if observers is not None:
+                replay_command += ['--observer-config', str(stage / 'serve_observers.json')]
             result['replay_command'] = replay_command
             record('replay')
             with (node / 'replay.log').open('w') as log:
@@ -442,14 +502,62 @@ def run(config):
                 timings['native_stop']['end_monotonic'] = time.monotonic()
             if result['server_stop']['returncode'] != 0:
                 exit_code = 1
-            write_json(node / 'native_stopped.json', result['server_stop'] | {'shutdown_order': result['shutdown_order']})
+            write_json(node / 'native_stopped.json',
+                       result['server_stop'] | {'shutdown_order': result['shutdown_order']})
+            if 'profiler_config' in plan['engine']:
+                try:
+                    shutil.copytree(plan['engine']['profiler_config']['torch_profiler_dir'],
+                                    node / 'torch_trace')
+                except Exception:
+                    error = traceback.format_exc()
+                    result['observation_errors'].append(error)
+                    print('NATIVE_PD_OBSERVATION_ERROR', error, flush=True)
         try:
             result['weight_audit'] = weight_candidates([scratch / 'hf', model],
-                                                       tuple(config['weight_suffixes']))
+                                                        tuple(config['weight_suffixes']))
         except Exception:
             result['observation_errors'].append(traceback.format_exc())
+        try:
+            if 'pd_state_observation' in config and (scratch / 'pd_state').is_dir():
+                shutil.copytree(scratch / 'pd_state', node / 'pd_state', dirs_exist_ok=True)
+            if 'pd_state_observation' in config and server is not None and (
+                    'native_exit_before_requested_stop' in result or result['server_stop']['returncode'] != 0):
+                output = node / 'pd_state'
+                output.mkdir(exist_ok=True)
+                (output / 'native_lifecycle.jsonl').write_text(json.dumps({
+                    'event': 'native_error', 'role': plan['role'], 'host': host,
+                    'pid': os.getpid(), 'monotonic_ns': time.monotonic_ns(),
+                    'message': 'Native server exited before the required lifecycle completed',
+                    'native_exit_before_requested_stop': result.get('native_exit_before_requested_stop'),
+                    'server_stop': result['server_stop']}) + '\n')
+        except Exception:
+            error = traceback.format_exc()
+            result['observation_errors'].append(error)
+            print('PD_STATE_OBSERVATION_ERROR', error, flush=True)
+        try:
+            if 'host_step_probe' in config and (scratch / 'host_probe').is_dir():
+                (node / 'host_probe').mkdir(exist_ok=True)
+                for path in sorted((scratch / 'host_probe').glob('*.jsonl')):
+                    with path.open('rb') as source, gzip.open(
+                            node / 'host_probe' / (path.name + '.gz'), 'wb') as target:
+                        shutil.copyfileobj(source, target)
+        except Exception:
+            error = traceback.format_exc()
+            result['observation_errors'].append(error)
+            print('HOST_STEP_PROBE_ERROR', error, flush=True)
         result['workload_returncode'] = exit_code
         record('finished')
+        if 'evidence_dir' in config:
+            try:
+                evidence = Path(config['evidence_dir'])
+                shutil.copytree(node, evidence / 'nodes' / host, dirs_exist_ok=True)
+                if plan is not None and plan['position'] == 0 and (root / 'replay').is_dir():
+                    shutil.copytree(root / 'replay', evidence / 'replay', dirs_exist_ok=True)
+            except Exception:
+                error = traceback.format_exc()
+                result['observation_errors'].append(error)
+                print('NATIVE_PD_OBSERVATION_ERROR', error, flush=True)
+                record('finished')
     return exit_code
 
 

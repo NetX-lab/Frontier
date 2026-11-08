@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, NamedTuple
 
-from frontier.scheduler.utils.ep_wave_inputs import prepare_ep_wave_inputs
+from frontier.scheduler.utils.ep_wave_inputs import dp_forward_shape, prepare_ep_wave_inputs
 from frontier.scheduler.utils.expert_parallel import (
     EPWavePhaseTimes,
     calculate_ep_wave_timing,
@@ -118,13 +118,17 @@ def prepare_moe_wave_from_inputs(
         ):
             from frontier.config.parallel_semantics import sequence_parallel_moe_token_widths
 
-            padded = wave_inputs.padded_lane_token_counts(cluster_type)
+            padded = wave_inputs.lane_compute_tokens
             widths = sequence_parallel_moe_token_widths(
                 [padded[d] for d in range(replica.attn_dp)],
                 replica.attn_tensor_parallel_size,
             )
             sp_token_widths = widths
             physical_rows["routing_token_count"] = widths.gathered_tokens
+    replica_config = getattr(predictor, "_replica_config", None)
+    dp_shape = None
+    if replica_config is not None and replica_config.moe_all2all_backend == "allgather_reducescatter":
+        dp_shape = dp_forward_shape(wave_inputs, replica_config.attn_dp)
     trace_identity = trace_identity_builder(
         batch=sample_batch,
         replica_id=replica_id,
@@ -144,9 +148,13 @@ def prepare_moe_wave_from_inputs(
             batch=aggregate_batch,
             target_replica_id=replica_id,
             global_layer_id=layer_id,
+            source_batches=wave_inputs.source_batches,
             **physical_rows,
         )
         participant_ep_ids = tuple(layer_workload.participant_ep_ids)
+        source_counts = {}
+        if layer_workload.routing_source is not None:
+            source_counts = {"live_routing_token_count": layer_workload.live_routing_token_count}
         conservation_logger(
             cluster_type=cluster_type,
             batch_id=int(cohort_id),
@@ -156,6 +164,7 @@ def prepare_moe_wave_from_inputs(
             total_routed_assignments=int(layer_workload.total_routed_assignments),
             per_ep_routed_tokens=dict(layer_workload.per_ep_routed_tokens),
             trace_identity=trace_identity,
+            **source_counts,
         )
         phase_times = predict_ep_wave_phase_times(
             layer_workload=layer_workload,
@@ -172,6 +181,7 @@ def prepare_moe_wave_from_inputs(
             capture_lane_timings=capture_lane_timings,
             source_batches=wave_inputs.source_batches if v4 else None,
             sp_token_widths=sp_token_widths,
+            dp_forward_shape=dp_shape,
         )
     timing = calculate_ep_wave_timing(
         start_time_s=float(time),

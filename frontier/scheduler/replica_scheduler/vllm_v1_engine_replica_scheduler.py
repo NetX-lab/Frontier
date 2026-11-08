@@ -29,6 +29,7 @@ from frontier.logger import get_cluster_logger
 from frontier.scheduler.replica_scheduler.base_replica_scheduler import (
     BaseReplicaScheduler,
 )
+from frontier.scheduler.replica_scheduler.vllm_v1_dp_dispatch import DataParallelDispatchBarrier
 from frontier.scheduler.replica_scheduler.vllm_v1_decode_attn_cohort import (
     DecodeAttentionCohort,
 )
@@ -70,6 +71,7 @@ class VLLMv1EngineReplicaScheduler(
     NixlReadCompletion,
     DecodeAttentionCohort,
     DisaggregatedRoleScheduling,
+    DataParallelDispatchBarrier,
     BaseReplicaScheduler,
 ):
     """
@@ -300,14 +302,21 @@ class VLLMv1EngineReplicaScheduler(
             else None
         )
         if grouped_capacity is not None:
-            self._group_block_table_lengths: Dict[int, Dict[str, int]] = {}
-            if self._cluster_type != ClusterType.MONOLITHIC and not (
-                self._cluster_type in (ClusterType.PREFILL, ClusterType.DECODE)
-                and global_vars.KV_CONNECTOR == "nixl"
+            if self._cluster_type not in (
+                ClusterType.MONOLITHIC, ClusterType.PREFILL, ClusterType.DECODE,
             ):
                 raise NotImplementedError(
-                    "Grouped KV cache allocation supports MONOLITHIC or NIXL PREFILL/DECODE only"
+                    "Grouped KV cache allocation supports MONOLITHIC, PREFILL and DECODE only"
                 )
+            if grouped_capacity.family_id == "deepseek_v4_attention":
+                if (
+                    self._cluster_type != ClusterType.MONOLITHIC
+                    and global_vars.KV_CONNECTOR != "nixl"
+                ):
+                    raise NotImplementedError(
+                        "Grouped V4 KV cache allocation supports MONOLITHIC or NIXL PREFILL/DECODE only"
+                    )
+                self._group_block_table_lengths: Dict[int, Dict[str, int]] = {}
             if int(self._replica_config.num_pipeline_stages) != 1:
                 raise NotImplementedError(
                     "Grouped KV cache allocation initially supports pipeline parallel size 1"
@@ -371,6 +380,21 @@ class VLLMv1EngineReplicaScheduler(
                         "PP1 without speculation or GDN"
                     )
                 self._uses_output_placeholders = True
+            elif self._cluster_type == ClusterType.PREFILL:
+                if (
+                    type(self) is not VLLMv1EngineReplicaScheduler
+                    or self._num_stages != 1
+                    or self._scheduling_policy != "fcfs"
+                    or self._spec_decode_enabled
+                    or model_has_gdn(self._replica_config.model_config)
+                    or self._is_prefix_caching_enabled()
+                    or self._config.enable_chunked_prefill
+                ):
+                    raise NotImplementedError(
+                        "Explicit PREFILL queue capacity requires FCFS VLLM V1 "
+                        "PP1 without speculation, GDN or prefix caching, "
+                        "with chunked prefill disabled"
+                    )
             elif (
                 type(self) is not VLLMv1EngineReplicaScheduler
                 or self._cluster_type != ClusterType.MONOLITHIC
@@ -413,8 +437,9 @@ class VLLMv1EngineReplicaScheduler(
             requests, num_tokens, num_context_tokens, num_output_placeholders
         )
         batch._cluster_type = self._cluster_type
-        if self._is_grouped_kv_allocation():
+        if self._is_deepseek_v4_kv_allocation():
             batch.kv_block_table_writes = self._record_kv_block_table_writes(requests)
+        if self._is_grouped_kv_allocation():
             block_ids = tuple(
                 block_id for group in self._kv_cache_capacity.groups
                 for block_id in self._pending_cache_zero_block_ids.get(group.group_id, ())
@@ -523,6 +548,8 @@ class VLLMv1EngineReplicaScheduler(
         # the block waits for that batch's output.
         if not self._has_engine_batch_queue:
             return super().on_schedule(time)
+        if not self._dp_dispatch_host_ready(time):
+            return []
         if (
             self._blocking_batch_id is not None
             or self._host_forward_wait
@@ -597,6 +624,7 @@ class VLLMv1EngineReplicaScheduler(
         self._roll_back_rejected_drafts(batch)
 
         for request in batch.requests:
+            self._emit_grouped_cache_batch_event("grouped_cache_batch_end", request, batch)
             self._refresh_target_embedded_mtp_prefill_boundary_state(batch, request)
             if self._cluster_type == ClusterType.DECODE_ATTN:
                 decode_attn_cohort_id = getattr(
@@ -656,6 +684,7 @@ class VLLMv1EngineReplicaScheduler(
                 self._scheduled_num_computed_tokens_by_request.pop(request.id, None)
                 if request in self._running_requests:
                     self._running_requests.remove(request)
+                self._emit_grouped_cache_batch_event("grouped_cache_release", request, batch)
                 logger.debug(
                     f"[VLLMv1Engine] Request {request.id} completed, "
                     f"freed resources, running_reqs={len(self._running_requests)}"
@@ -907,7 +936,7 @@ class VLLMv1EngineReplicaScheduler(
             # scheduled; the next chunk goes out while the previous one is in
             # flight (scheduler.py, the num_new_tokens == 0 branch).
             active_in_batch_queue = (
-                self._cluster_type in {ClusterType.MONOLITHIC, ClusterType.DECODE}
+                self._cluster_type in {ClusterType.MONOLITHIC, ClusterType.DECODE, ClusterType.PREFILL}
                 and self._max_concurrent_batches > 1
                 and not self._uses_output_placeholders
                 and self._is_request_active_in_batch(request)
@@ -1649,6 +1678,7 @@ class VLLMv1EngineReplicaScheduler(
         )
 
         self._check_request_fits_max_model_len(request)
+        self._set_prefill_compute_target(request)
         self._check_request_fits_kv_pool(request)
         self._initialize_request_spec_decode_state(request)
         self._maybe_promote_final_round_priority(request)

@@ -28,6 +28,7 @@ from tests.e2e.refactor_fidelity.compare_data_move import (
 from tests.e2e.refactor_fidelity.config_schema_maps import (
     MAIN_7FDAFCFB,
     STEP2_F7CBE66B,
+    STEP_MEASURED_PROFILES,
     ConfigSchemaMap,
 )
 
@@ -148,7 +149,10 @@ def test_flat_field_findings_report_extra_and_missing_fields() -> None:
 
 def _step2_config(**overrides) -> dict:
     config = {
-        "cluster_config": {"replica_config": {"model_name": "meta-llama/Llama-2-7b-hf"}},
+        "cluster_config": {
+            "replica_config": {"model_name": "meta-llama/Llama-2-7b-hf"},
+            "execution_time_predictor_config": {"name": "random_forrest"},
+        },
         "kv_cache_transfer_config": {"name": "analytical", "network_latency_ms": 0.1},
         "vllm_version": "v0.10.2",
     }
@@ -159,6 +163,9 @@ def _step2_config(**overrides) -> dict:
 def _merged_config(**overrides) -> dict:
     config = _step2_config(request_ingress_delay_ms=0.0, **overrides)
     config["kv_cache_transfer_config"].update(request_handoff_delay_ms=0.0, nixl_read_completion="transfer_end")
+    config["cluster_config"]["execution_time_predictor_config"].update(
+        dict.fromkeys(STEP_MEASURED_PROFILES)
+    )
     return config
 
 

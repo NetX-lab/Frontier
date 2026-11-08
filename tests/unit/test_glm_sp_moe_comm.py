@@ -37,6 +37,7 @@ def context(tokens=64, role=ClusterType.DECODE, lanes=None, requests=1):
     replica = SimpleNamespace(
         attn_tensor_parallel_size=8, attn_dp=4, num_pipeline_stages=1,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=32, router_topk=8,
+        moe_all2all_backend=None,
     )
     return CommPayloadContext(batch, model, replica, role, _QuantizationManager())
 

@@ -525,6 +525,12 @@ def test_raw_model_profile_resolution_callsites_are_allowlisted() -> None:
             "SklearnDisaggregationExecutionTimePredictor._resolve_model_architecture_profile_for_config",
             "helper",
         ): 1,
+        # Measured NIXL coverage checks the architecture of both replica configs.
+        (
+            "frontier/kv_cache_transfer/nixl_read_cost.py",
+            "NixlReadCost.get_coverage",
+            "helper",
+        ): 1,
         # Metrics accepts both runtime and structural/profiling config-like objects.
         (
             "frontier/metrics/capability_context.py",
@@ -541,6 +547,13 @@ def test_raw_model_profile_resolution_callsites_are_allowlisted() -> None:
         (
             "frontier/operators/binding.py",
             "_get_model_architecture_profile",
+            "helper",
+        ): 1,
+        # Operator families resolve the profile while they register, before any
+        # runtime snapshot exists.
+        (
+            "frontier/operators/families.py",
+            "_step5_fp32_residual_stream",
             "helper",
         ): 1,
         # Profiling configs intentionally resolve their current declarative state.

@@ -192,6 +192,8 @@ tests/**/*.txt
 !tests/comparison/e2e_gate/**/*.csv
 # The refactor fidelity harness ships the flat config fields of its schema maps.
 !tests/e2e/refactor_fidelity/flat_fields/*.txt
+# Static regression fixture for the observed TP16 capacity census.
+!tests/fixtures/step5_environment/tp16_capacity03_uuid_census.json
 
 
 tests/training/test_output/

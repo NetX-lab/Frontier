@@ -26,6 +26,21 @@ class OperationMetrics(enum.Enum):
     ATTN_MLA_V_UP_PROJ = "attn_mla_v_up_proj"
     ATTN_DSA_INDEXER = "attn_dsa_indexer"
     ATTN_DSA_MLA = "attn_dsa_mla"
+    STEP5_QKV_PROJECTION = "step5_qkv_projection"
+    STEP5_ATTENTION_PREPARE = "step5_attention_prepare"
+    STEP5_INDEXER_WEIGHTS = "step5_indexer_weights"
+    STEP5_INDEXER_PREPARE = "step5_indexer_prepare"
+    STEP5_SPARSE_ATTENTION = "step5_sparse_attention"
+    STEP5_SWA_ATTENTION = "step5_swa_attention"
+    STEP5_GATE_PROJECTION = "step5_gate_projection"
+    STEP5_HEADWISE_GATE = "step5_headwise_gate"
+    STEP5_OUTPUT_PROJECTION = "step5_output_projection"
+    STEP5_LAYER_E2E = "step5_layer_e2e"
+    STEP5_FFN_MERGE = "step5_ffn_merge"
+    EMBEDDING = "emb"
+    INPUT_CAST = "input_cast"
+    FINAL_RESIDUAL = "final_residual"
+    EMBEDDING_TENSOR_PARALLEL_ALLREDUCE = "embedding_tensor_parallel_allreduce"
     GDN_INPUT_PROJECTIONS = "gdn_input_projections"
     GDN_CORE_PREFILL = "gdn_core_prefill"
     GDN_CORE_DECODE = "gdn_core_decode"
@@ -54,6 +69,9 @@ class OperationMetrics(enum.Enum):
     EXPERT_PARALLEL_ALLTOALL_DISPATCH = "expert_parallel_alltoall_dispatch"
     EXPERT_PARALLEL_ALLTOALL_COMBINE = "expert_parallel_alltoall_combine"
     MOE_GROUPED_GEMM = "moe_grouped_gemm"
+    MOE_INPUT_QUANTIZE = "moe_input_quantize"
+    STEP5_MOE_DISPATCH = "step5_moe_dispatch"
+    STEP5_MOE_COMBINE = "step5_moe_combine"
     MOE_TENSOR_PARALLEL_ALLREDUCE = "moe_tensor_parallel_allreduce"
     ADD_ATTN_RESIDUAL = "add_attn_residual"
     ADD_FFN_RESIDUAL = "add_ffn_residual"
@@ -215,6 +233,7 @@ class RequestMetricsTimeDistributions(enum.Enum):
     # These metrics now use the queue-arrival -> prefill-complete contract
     # =========================================================================
     TTFT = "ttft"  # Total time from arrival to prefill completion
+    CLIENT_TTFT = "client_ttft"  # PD arrival to the first D output token
     TTFT_PREFILL_ONLY = "ttft_prefill_only"  # Prefill execution time component
     TTFT_KV_TRANSFER = "ttft_kv_transfer"  # KV cache transfer time component (PD/PD+AF modes)
     TTFT_DECODE_FIRST_TOKEN = (

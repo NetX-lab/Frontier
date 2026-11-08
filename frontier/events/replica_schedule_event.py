@@ -112,6 +112,10 @@ class ReplicaScheduleEvent(BaseEvent):
                     events.extend(report_nixl_reads(
                         scheduler, metrics_store, replica_scheduler, self.time
                     ))
+            events.extend(
+                ReplicaScheduleEvent(tick_time, self._replica_id, self._cluster_type, lane_id)
+                for lane_id, tick_time in replica_scheduler.consume_dp_dispatch_host_ticks()
+            )
             if replica_scheduler.engine_loop_idle:
                 events.extend(self._connector_step_events(scheduler, metrics_store, replica_scheduler))
         return events

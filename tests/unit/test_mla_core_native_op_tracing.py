@@ -121,7 +121,9 @@ class _DummyBatchStage:
 
 def _build_metrics_store() -> MetricsStore:
     metrics_store = MetricsStore(
-        SimpleNamespace(metrics_config=MetricsConfig(output_dir=gettempdir())), {}
+        SimpleNamespace(
+            metrics_config=MetricsConfig(output_dir=gettempdir()), sys_arch="co-location"
+        ), {}
     )
     metrics_store._config = _DummyConfig()
     metrics_store._trace_store = None
@@ -579,6 +581,7 @@ def test_frontier_stage_batch_component_ledger_dense_attention_uses_shared_mappe
         *,
         per_layer_count=None,
         skip_zero=True,
+        allow_structural=False,
     ):
         assert mapped_execution_time is execution_time
         if family is not DENSE_ATTENTION_FAMILY:
@@ -616,13 +619,17 @@ def test_frontier_stage_batch_component_ledger_dense_attention_uses_shared_mappe
 
     ledger = _build_metrics_store()._build_frontier_stage_batch_component_ledger(execution_time)
 
+    # The ledger closes with the batch family's own operator pass, so renamed
+    # dense operators take over the legacy scalar slots they were mapped from.
     assert mapper_calls == [
         ("dense_attention", None, False),
         ("latent_mla_attention", None, False),
+        ("dense_attention", None, False),
     ]
-    assert ledger["attention_prefill_execution_time"] == pytest.approx(9.4)
-    assert ledger["attention_decode_execution_time"] == pytest.approx(9.3)
-    assert ledger["attention_kv_cache_save_execution_time"] == pytest.approx(9.2)
+    assert ledger["role_prefill"] == pytest.approx(9.4)
+    assert ledger["role_decode"] == pytest.approx(9.3)
+    assert ledger["role_cache"] == pytest.approx(9.2)
+    assert "attention_prefill_execution_time" not in ledger
 
 
 def test_dense_attention_trace_does_not_emit_mla_ops_without_mla_timings() -> None:

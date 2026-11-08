@@ -98,6 +98,8 @@ def _request(
         num_context_tokens=processed,
         is_recomputing=False,
         is_prefill_complete=prefill_complete,
+        num_emitted_decode_tokens=max(0, processed - prefill),
+        completed=False,
     )
 
 
@@ -159,16 +161,23 @@ def test_grouped_step_demand_preserves_each_logical_block_boundary(
     ) == expected
 
 
-def test_grouped_reclaim_uses_completed_progress_not_optimistic_frontier() -> None:
+@pytest.mark.parametrize("reported_blocks", (None, 0, 105, 999))
+def test_grouped_reclaim_uses_completed_progress_not_optimistic_frontier(
+    reported_blocks: int | None,
+) -> None:
     scheduler = _scheduler()
     request = _request(1)
     scheduler._allocate_request(request, 256, scheduler_num_computed_tokens=0)
+    if reported_blocks is None:
+        scheduler._allocation_map.pop(request.id)
+    else:
+        scheduler._allocation_map[request.id] = reported_blocks
     scheduler._scheduled_num_computed_tokens_by_request[request.id] = 512
     request.num_processed_tokens = 257
     request.num_context_tokens = 257
     request.is_prefill_complete = True
 
-    scheduler._can_allocate_request(request, 1)
+    assert scheduler._can_allocate_request(request, 1)
 
     tables = scheduler._kv_cache_manager.get_group_block_ids(request.id)
     assert sum(block is None for block in tables["swa_even"]) == 2
@@ -176,10 +185,69 @@ def test_grouped_reclaim_uses_completed_progress_not_optimistic_frontier() -> No
     assert sum(block is None for block in tables["csa_state"]) == 62
     assert sum(block is None for block in tables["hca_state"]) == 16
     assert scheduler._kv_cache_manager._settled_tokens[request.id] == 256
+    assert scheduler._allocation_map[request.id] == 23
     assert scheduler.memory_usage_percent == pytest.approx(23 / 399 * 100)
 
 
-def test_grouped_waiting_admission_accounts_for_concurrent_request_peak() -> None:
+def test_grouped_owned_request_continues_without_allocation_report() -> None:
+    request = _request(1)
+    admission_blocks = _scheduler()._get_grouped_admission_blocks(request)
+    scheduler = _scheduler(blocks=admission_blocks + 6, watermark=3)
+
+    assert scheduler._can_allocate_request(request, 4)
+    scheduler._allocate_request(request, 4, scheduler_num_computed_tokens=0)
+    assert scheduler._kv_cache_manager.has_grouped_allocation(request.id)
+    scheduler._allocation_map.pop(request.id)
+    assert scheduler._get_available_kv_blocks() - admission_blocks < 3
+    assert scheduler._kv_cache_manager.get_num_blocks_to_allocate(
+        request, 4, scheduler_num_computed_tokens=4
+    ) == 1
+
+    assert scheduler._can_allocate_request(
+        request, 4, scheduler_num_computed_tokens=4
+    )
+    scheduler._allocate_request(request, 4, scheduler_num_computed_tokens=4)
+
+    assert scheduler._kv_cache_manager.get_num_blocks_for_request(request) == 6
+    assert scheduler._allocation_map[request.id] == 6
+
+
+@pytest.mark.parametrize("reported_blocks", (None, 0, 105))
+def test_grouped_released_request_admission_ignores_stale_allocation_report(
+    reported_blocks: int | None,
+) -> None:
+    scheduler = _scheduler(blocks=110, watermark=3)
+    request = _request(1)
+    scheduler._allocate_request(request, 256, scheduler_num_computed_tokens=0)
+    request.num_processed_tokens = 257
+    request.num_context_tokens = 257
+    request.is_prefill_complete = True
+    scheduler._kv_cache_manager.free_request_id(request.id)
+    assert not scheduler._kv_cache_manager.has_grouped_allocation(request.id)
+    if reported_blocks is None:
+        scheduler._allocation_map.pop(request.id)
+    else:
+        scheduler._allocation_map[request.id] = reported_blocks
+    free_blocks = scheduler._get_available_kv_blocks()
+    assert free_blocks - scheduler._get_grouped_admission_blocks(request) >= 3
+    assert scheduler._kv_cache_manager.get_num_blocks_to_allocate(
+        request, 1, scheduler_num_computed_tokens=256
+    ) == 110
+    assert free_blocks == 109
+
+    assert not scheduler._can_allocate_request(
+        request, 1, scheduler_num_computed_tokens=256
+    )
+
+    assert scheduler._kv_cache_manager.get_group_block_ids(request.id) == {}
+    assert scheduler._kv_cache_manager._settled_tokens == {}
+    assert scheduler._get_available_kv_blocks() == free_blocks
+
+
+@pytest.mark.parametrize("reported_blocks", (None, 0, 5))
+def test_grouped_waiting_admission_accounts_for_concurrent_request_peak(
+    reported_blocks: int | None,
+) -> None:
     probe = _scheduler()
     first = _request(1)
     admission_blocks = probe._get_grouped_admission_blocks(first)
@@ -191,8 +259,19 @@ def test_grouped_waiting_admission_accounts_for_concurrent_request_peak() -> Non
     assert scheduler._can_allocate_request(first, 4)
     scheduler._allocate_request(first, 4, scheduler_num_computed_tokens=0)
     assert scheduler._kv_cache_manager.get_num_blocks_for_request(first) == 5
+    if reported_blocks is not None:
+        scheduler._allocation_map[second.id] = reported_blocks
+    first_tables = scheduler._kv_cache_manager.get_group_block_ids(first.id)
+    free_blocks = scheduler._get_available_kv_blocks()
+    assert scheduler._kv_cache_manager.can_allocate_slots(second, 4)
+
     assert not scheduler._can_allocate_request(second, 4)
+
     assert scheduler._kv_cache_manager.get_group_block_ids(second.id) == {}
+    assert not scheduler._kv_cache_manager.has_grouped_allocation(second.id)
+    assert scheduler._kv_cache_manager._settled_tokens == {}
+    assert scheduler._kv_cache_manager.get_group_block_ids(first.id) == first_tables
+    assert scheduler._get_available_kv_blocks() == free_blocks
 
 
 def test_grouped_waiting_admission_also_checks_uncapped_step_demand() -> None:

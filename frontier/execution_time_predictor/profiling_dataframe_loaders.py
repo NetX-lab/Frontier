@@ -5,6 +5,7 @@ columns its consumers require, applies the typed operator contract filter
 when the file carries one, and derives the feature columns training needs.
 """
 
+from dataclasses import replace
 import os
 import pandas as pd
 
@@ -158,6 +159,12 @@ class ProfilingDataFrameLoaders:
         )
         if parsed_typed_contracts is not None and layer_contract is not None:
             selected_layer_contract = layer_contract
+            if layer_contract.profile_id == "step5":
+                # A shared layer also owns the separate branch merge; each
+                # producer row labels only the queried operator's family.
+                selected_layer_contract = replace(
+                    layer_contract, operator_family_ids=(layer_contract.operator_family_id,),
+                )
             if not isinstance(operator_name, str) or not operator_name:
                 raise ValueError(
                     "typed profiling loading requires a non-empty operator_name "
@@ -312,10 +319,15 @@ class ProfilingDataFrameLoaders:
             FileNotFoundError: If the input file does not exist
             ValueError: If no data matches filtering criteria
         """
-        resolve_runtime_attention_family(
-            replica_config.model_config
-        ).require_enabled_for_execution()
-        if resolve_runtime_attention_family(replica_config.model_config).memory_layout is AttentionMemoryLayout.DSA:
+        family = resolve_runtime_attention_family(replica_config.model_config)
+        if family.family_id == "step5_attention":
+            from frontier.execution_time_predictor.step5 import load_step5_attention_rows
+
+            return load_step5_attention_rows(
+                file_path, replica_config, replica_scheduler_config, self._active_measurement_type,
+            )
+        family.require_enabled_for_execution()
+        if family.memory_layout is AttentionMemoryLayout.DSA:
             from frontier.execution_time_predictor.dsa_predictor import load_dsa_dataframe
 
             return load_dsa_dataframe(
@@ -627,6 +639,7 @@ class ProfilingDataFrameLoaders:
         layer_contract: Optional[ResolvedLayerContract] = None,
         operator_name: Optional[str] = None,
         float_precision: Optional[str] = None,
+        *, operator_facts=None,
     ) -> pd.DataFrame:
         """
         Load MoE dataframe with cluster-specific configuration filtering.
@@ -683,13 +696,16 @@ class ProfilingDataFrameLoaders:
                 f"Suggested command: bash frontier/profiling/example/test_profiling_moe.sh"
             )
 
-        df = pd.read_csv(file_path, float_precision=float_precision)
-        logger.info(f"Original MoE data: {len(df)} rows, {len(df.columns)} columns")
         expected_profile = (
             layer_contract.profile_id
             if layer_contract is not None
             else infer_single_runtime_profile(self)
         )
+        df = pd.read_csv(
+            file_path,
+            float_precision="round_trip" if expected_profile == "step5" else float_precision,
+        )
+        logger.info(f"Original MoE data: {len(df)} rows, {len(df.columns)} columns")
         if expected_profile is not None and "model_architecture_profile" in df.columns:
             validate_model_architecture_profile(
                 df,
@@ -712,16 +728,28 @@ class ProfilingDataFrameLoaders:
                 )
             # Parse every row before applying scalar filters so malformed metadata
             # cannot be hidden by an unrelated TP, EP, or width selector.
+            architecture_family_id = resolve_runtime_attention_family(
+                replica_config.model_config
+            ).family_id
             parsed_typed_contracts = cast(
                 pd.Series,
                 df[TYPED_OPERATOR_CONTRACTS_COLUMN].map(
                     lambda raw_contracts: validate_typed_operator_contracts(
                         raw_contracts,
                         model_config=replica_config.model_config,
+                        architecture_family_id=architecture_family_id,
                     )
                 ),
             )
 
+        if operator_facts is not None:
+            from frontier.moe_routing_runtime import filter_moe_operator_rows
+            if layer_contract != operator_facts["layer_contract"] or operator_name != operator_facts["spec"].name:
+                raise ValueError("MoE loader arguments conflict with selected operator_facts")
+            return filter_moe_operator_rows(df, operator_facts=operator_facts,
+                requested_runtime_path=operator_facts["native_context"]["routing_runtime_path"], source_name=file_path)
+        if getattr(replica_config, "moe_routing_distribution_type", "balanced") == "position_cyclic":
+            raise ValueError("Position MoE loader requires selected operator_facts before legacy filtering")
         model_config = replica_config.model_config
         training_mode = "load_imbalance (load_imbalance=True)" if load_imbalance else "standard (load_imbalance=False)"
         if tensor_parallel_size is None:

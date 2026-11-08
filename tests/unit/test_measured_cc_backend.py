@@ -78,7 +78,7 @@ def test_lookup_and_log_log_interpolation(tmp_path, size, expected):
     backend = _backend(tmp_path, [_row(), _row(400, 40.0)])
     assert backend.predict_comm_cost(
         "allreduce", data_size_bytes=size, num_devices=8, comm_domain="ATTN_TP",
-        cluster_type=ClusterType.DECODE,
+        cluster_type=ClusterType.DECODE, cuda_graph=False,
     ) == pytest.approx(expected)
     assert not hasattr(backend, "estimate_intra_server_allreduce_launch_overhead_ms")
 
@@ -87,7 +87,7 @@ def test_lookup_and_log_log_interpolation(tmp_path, size, expected):
 def test_outside_range_is_typed_without_extrapolation(tmp_path, size):
     backend = _backend(tmp_path, [_row(), _row(400, 40.0)])
     with pytest.raises(MeasuredCCOutOfRangeError) as caught:
-        backend.predict_allreduce(size, 8, comm_domain="ATTN_TP")
+        backend.predict_allreduce(size, 8, comm_domain="ATTN_TP", cuda_graph=False)
     assert caught.value.curve_key == ("all_reduce", "tp", 8)
     assert caught.value.requested_bytes == size
     assert caught.value.covered_range == (100, 400)
@@ -101,9 +101,10 @@ def test_outside_range_is_typed_without_extrapolation(tmp_path, size):
 ])
 def test_unknown_curve_is_typed(tmp_path, operation, domain, size):
     backend = _backend(tmp_path, [_row()])
+    graph = {"cuda_graph": False} if operation == "allreduce" else {}
     with pytest.raises(MeasuredCCOutOfRangeError) as caught:
         backend.predict_comm_cost(
-            operation, data_size_bytes=100, num_devices=size, comm_domain=domain,
+            operation, data_size_bytes=100, num_devices=size, comm_domain=domain, **graph,
         )
     assert caught.value.covered_range is None
     with pytest.raises(MeasuredCCOutOfRangeError):
@@ -123,8 +124,9 @@ def test_domain_mapping(tmp_path, operation, domain, op, group, devices):
     row = _row()
     row.update(op=op, group=group, group_size=devices)
     backend = _backend(tmp_path, [row])
+    graph = {"cuda_graph": False} if operation == "allreduce" else {}
     assert backend.predict_comm_cost(
-        operation, data_size_bytes=100, num_devices=devices, comm_domain=domain,
+        operation, data_size_bytes=100, num_devices=devices, comm_domain=domain, **graph,
     ) == .01
     assert backend.describe_curves()[0]["key"] == (op, group, devices)
 
@@ -137,7 +139,7 @@ def test_pool_graph_eager_calls_passes_and_ignore_host_launch_time(tmp_path):
     for i, row in enumerate(rows):
         row["pass"] = i % 2
     backend = _backend(tmp_path, rows)
-    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP") == .04
+    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=False) == .04
     description = backend.describe_curves()[0]
     assert description["point_count"] == 1
     assert description["calls"] == ("dense_layer_all_reduce", "embedding_all_reduce")
@@ -154,7 +156,7 @@ def test_uneven_and_cpu_holdouts_stay_out_and_logits_get_separate_curve(tmp_path
     backend = _backend(tmp_path, rows)
     assert len(backend.describe_curves()) == 2
     assert len(backend.describe_holdouts()) == 1
-    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP") == .01
+    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=False) == .01
 
 
 def test_uneven_dispatch_uses_exact_ordered_rows_and_caller_supplied_bytes(tmp_path):
@@ -284,7 +286,7 @@ def test_nonmonotone_points_are_logged_not_smoothed(tmp_path, monkeypatch):
     warnings = []
     monkeypatch.setattr(logger, "warning", lambda *args: warnings.append(args))
     backend = _backend(tmp_path, [_row(), _row(200, 5), _row(400, 40)])
-    assert backend.predict_allreduce(200, 8, comm_domain="ATTN_TP") == .005
+    assert backend.predict_allreduce(200, 8, comm_domain="ATTN_TP", cuda_graph=False) == .005
     assert "Non-monotone measured collective" in warnings[0][0]
     loo = backend.describe_curves()[0]["loo_absolute_relative_error"]
     assert loo == pytest.approx({"point_count": 1, "median": 3.0, "p90": 3.0, "max": 3.0})
@@ -446,6 +448,8 @@ def test_retained_unequal_samples_preserve_all_uniform_curves_and_predictions(tm
                 assert backend.predict_operator_collective(*args) == baseline.predict_operator_collective(*args)
                 continue
             args = dict(data_size_bytes=size, num_devices=devices, comm_domain=domain)
+            if alias == "allreduce":
+                args["cuda_graph"] = False
             assert backend.predict_comm_cost(alias, **args) == baseline.predict_comm_cost(alias, **args)
 
 

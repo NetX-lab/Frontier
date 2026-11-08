@@ -1,7 +1,12 @@
+from math import isfinite
+from numbers import Real
 from typing import TYPE_CHECKING
 from math import ceil
 
-from frontier.attention.memory import get_attention_runtime_kv_layout
+from frontier.attention.memory import (
+    get_attention_kv_transfer_payload,
+    get_attention_runtime_kv_layout,
+)
 from frontier.attention.gdn.guards import validate_gdn_runtime_support
 from frontier.attention.model_binding import bind_attention_family
 from frontier.config import get_quantization_manager
@@ -10,7 +15,10 @@ from frontier.logger import init_logger
 from frontier.types import ClusterType
 
 if TYPE_CHECKING:
-    from frontier.attention.memory import AttentionKVCacheCapacity
+    from frontier.attention.memory import (
+        AttentionKVCacheCapacity,
+        AttentionKVTransferPayload,
+    )
     from frontier.config import ReplicaConfig
     from frontier.config.config import AnalyticalKVCacheTransferConfig
     from frontier.entities import Batch, Request
@@ -99,7 +107,7 @@ class AnalyticalKVCacheTransferPredictor(BaseKVCacheTransferPredictor):
     def get_kv_cache_size(self, batch: "Batch", replica_config: "ReplicaConfig") -> int:
         if self._config.kv_connector == "nixl":
             raise NotImplementedError(
-                "NIXL size requires the reservation-backed structural payload path"
+                "NIXL size requires the reservation-backed structural path"
             )
         total_tokens = sum(req.num_prefill_tokens for req in batch.requests)
         return self._calculate_kv_cache_size_for_tokens(total_tokens, replica_config)
@@ -109,7 +117,7 @@ class AnalyticalKVCacheTransferPredictor(BaseKVCacheTransferPredictor):
     ) -> int:
         if self._config.kv_connector == "nixl":
             raise NotImplementedError(
-                "NIXL size requires the reservation-backed structural payload path"
+                "NIXL size requires the reservation-backed structural path"
             )
         return self._calculate_kv_cache_size_for_tokens(
             request.num_prefill_tokens, replica_config
@@ -125,17 +133,19 @@ class AnalyticalKVCacheTransferPredictor(BaseKVCacheTransferPredictor):
         target_reserved_common_blocks: int | None = None,
         source_group_block_ids=None,
         target_group_block_ids=None,
-    ) -> tuple[int, float]:
-        """Price source-backed component pages after a real D reservation.
+    ) -> tuple["AttentionKVTransferPayload | int", float]:
+        """Price the source-backed prompt pages after a real D reservation.
 
-        The returned size is a structural whole-page payload per worker/lane,
-        not an aggregate across ranks. Grouped V4 prices the wire time on the
-        physical blocks of the selected pages instead. Empty lookahead
-        capacity reserved by D is deliberately excluded.
+        The family resolves the pages each source TP rank sends; ranks of a
+        lane send in parallel, so one rank's bytes set the duration. These are
+        modeled page bytes, not a native NIXL wire byte count. Grouped V4
+        returns its structural page bytes per worker/lane and prices the wire
+        time on the physical blocks of the selected pages instead. Empty
+        lookahead capacity reserved by D is deliberately excluded.
         """
-        if self._config.kv_connector != "nixl":
-            raise ValueError("Structural NIXL sizing requires kv_connector='nixl'")
-        if cache_capacity.is_grouped:
+        if cache_capacity.family_id == "deepseek_v4_attention":
+            if self._config.kv_connector != "nixl":
+                raise ValueError("Structural NIXL sizing requires kv_connector='nixl'")
             families = {spec.family_id for spec in replica_config.model_config.get_layer_attention_specs()}
             if families != {cache_capacity.family_id}:
                 raise ValueError("V4 NIXL capacity does not match the model")
@@ -147,15 +157,85 @@ class AnalyticalKVCacheTransferPredictor(BaseKVCacheTransferPredictor):
                 ClusterType.PREFILL, ClusterType.DECODE, None,
                 get_grouped_nixl_wire_bytes(cache_capacity, transferred),
             )
-        family = bind_attention_family(replica_config.model_config).family
-        if family.family_id != "dsa_attention":
-            raise NotImplementedError(
-                "NIXL structural sizing supports GLM DSA and grouped V4 only"
+        payload = self._get_nixl_transfer_payload(
+            request=request, replica_config=replica_config,
+            cache_capacity=cache_capacity,
+            source_prompt_common_blocks=source_prompt_common_blocks,
+            target_reserved_common_blocks=target_reserved_common_blocks,
+            prompt_tokens=int(request.num_prefill_tokens),
+        )
+        transfer_time_ms = self.get_transfer_time(
+            ClusterType.PREFILL, ClusterType.DECODE, None,
+            payload.transfer_bytes_per_rank,
+        )
+        return payload, transfer_time_ms
+
+    def get_measured_nixl_coverage(
+        self, *, request, source_replica_config, target_replica_config,
+        cache_capacity, cost_provider, target_cost_provider,
+    ):
+        from frontier.entities.kv_cache_transfer_info import NixlTransferCoverage
+
+        getter = getattr(cost_provider, "get_nixl_transfer_coverage", None)
+        if not callable(getter) or not callable(
+            getattr(cost_provider, "get_nixl_transfer_time_ms", None)
+        ):
+            raise ValueError(
+                "Missing measured NIXL coverage: the cost provider must supply "
+                "admitted geometry and READ-to-GPU-ready costs"
             )
-        if cache_capacity.family_id != family.family_id or cache_capacity.is_grouped:
-            raise ValueError("GLM NIXL requires its non-grouped component capacity")
-        if cache_capacity.block_size != 64:
-            raise ValueError("GLM NIXL structural payload requires block size 64")
+        coverage = getter(
+            request=request, source_replica_config=source_replica_config,
+            target_replica_config=target_replica_config,
+            cache_capacity=cache_capacity, target_cost_provider=target_cost_provider,
+        )
+        if not isinstance(coverage, NixlTransferCoverage):
+            raise ValueError("Missing measured NIXL coverage for this request")
+        expected = (
+            int(request.num_prefill_tokens), cache_capacity,
+            int(source_replica_config.attn_tensor_parallel_size),
+            int(target_replica_config.attn_tensor_parallel_size),
+            source_replica_config.device, target_replica_config.device,
+        )
+        observed = (
+            coverage.num_prefill_tokens, coverage.cache_capacity,
+            coverage.source_attention_tp, coverage.target_attention_tp,
+            coverage.source_device, coverage.target_device,
+        )
+        if observed != expected:
+            raise ValueError("Measured NIXL coverage does not match request geometry")
+        if (
+            request.prefill_compute_target < request.num_prefill_tokens
+            and coverage.num_computed_tokens != request.prefill_compute_target
+        ):
+            raise ValueError("Measured NIXL prefix does not match the P compute target")
+        return coverage
+
+    def get_measured_nixl_transfer_info_for_request(
+        self, *, request, replica_config, cache_capacity,
+        source_prompt_common_blocks, target_reserved_common_blocks,
+        coverage, cost_provider,
+    ):
+        payload = self._get_nixl_transfer_payload(
+            request=request, replica_config=replica_config,
+            cache_capacity=cache_capacity,
+            source_prompt_common_blocks=source_prompt_common_blocks,
+            target_reserved_common_blocks=target_reserved_common_blocks,
+            prompt_tokens=coverage.num_computed_tokens,
+        )
+        duration = cost_provider.get_nixl_transfer_time_ms(
+            coverage=coverage, payload=payload,
+        )
+        if isinstance(duration, bool) or not isinstance(duration, Real) or not isfinite(duration) or duration <= 0:
+            raise ValueError("Measured NIXL coverage requires a positive finite READ cost")
+        return payload, float(duration)
+
+    def _get_nixl_transfer_payload(
+        self, *, request, replica_config, cache_capacity,
+        source_prompt_common_blocks, target_reserved_common_blocks, prompt_tokens,
+    ):
+        if self._config.kv_connector != "nixl":
+            raise ValueError("Structural NIXL sizing requires kv_connector='nixl'")
         if (
             type(source_prompt_common_blocks) is not int
             or source_prompt_common_blocks <= 0
@@ -168,17 +248,19 @@ class AnalyticalKVCacheTransferPredictor(BaseKVCacheTransferPredictor):
             raise ValueError(
                 "D reservation does not cover every source-backed prompt common block"
             )
-        payload_bytes = (
-            source_prompt_common_blocks
-            * cache_capacity.resident_bytes_per_common_block
+        payload = get_attention_kv_transfer_payload(
+            replica_config.model_config,
+            cache_capacity,
+            prompt_tokens=prompt_tokens,
+            tensor_parallel_size=int(replica_config.attn_tensor_parallel_size),
+            target_reserved_blocks=target_reserved_common_blocks,
         )
-        transfer_time_ms = self.get_transfer_time(
-            ClusterType.PREFILL,
-            ClusterType.DECODE,
-            None,
-            payload_bytes,
-        )
-        return payload_bytes, transfer_time_ms
+        if any(
+            component.page_count > source_prompt_common_blocks
+            for component in payload.components
+        ):
+            raise ValueError("NIXL payload exceeds the source-backed prompt pages")
+        return payload
 
     def _calculate_kv_cache_size_for_tokens(
         self, num_tokens: int, replica_config: "ReplicaConfig"

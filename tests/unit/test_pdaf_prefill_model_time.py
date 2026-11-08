@@ -59,6 +59,8 @@ def test_prefill_final_sync_records_elapsed_model_time_not_full_stage_prediction
         pipeline_time = 2.0
         model_time = 15.0
         total_time = 20.0
+        final_residual_time = 0.0
+        final_residual_kernel_gap_time = 0.0
         forward_preparation_time = 0.0
 
         def forward_launch_stall_time(self, device_span: float) -> float:
@@ -203,6 +205,8 @@ class _LayerExecutionTime:
             attention_ms + post_attention_ms + pipeline_ms
         ) * 1e-3
         self.total_time = self.model_time
+        self.final_residual_time = 0.0
+        self.final_residual_kernel_gap_time = 0.0
         self.forward_preparation_time = 0.0
         self.forward_launch_time = 0.0
 
@@ -605,11 +609,13 @@ def test_prefill_stage_schedule_resets_component_ledger_for_pipeline_stage() -> 
         requests=[],
         num_prefill_tokens=8,
         num_decode_tokens=0,
+        _forward_start_host_delay=0.0,
         _prefill_model_execution_components_ms_by_stage={99: [123.0]},
     )
     stage_scheduler = SimpleNamespace(
         is_busy=False,
         get_queue_batches=Mock(return_value=[batch]),
+        take_forward_start_batch=Mock(return_value=None),
         pop_batch_if_not_busy=Mock(return_value=batch),
         consume_last_stale_drops=Mock(return_value=[]),
         _execution_time_predictor=predictor,

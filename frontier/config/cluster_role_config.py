@@ -120,12 +120,15 @@ class ClusterRoleConfigBuilder:
             moe_routing_distribution_type=moe_routing_distribution_type,
             moe_gating_routing_runtime_path=get_field_value("moe_gating_routing_runtime_path"),
             device=get_field_value("device"),
-            network_device=get_field_value("network_device"),
-            cluster_prefix=cluster_prefix,
-            speculative_decoding_config=main_config.speculative_decoding_config,
+            # Cache layout and the MoE all2all backend have no role-specific
+            # fields; every role inherits the base replica's settings.
             attention_backend=main_config.attention_backend,
             kv_cache_dtype=main_config.kv_cache_dtype,
             indexer_kv_cache_dtype=main_config.indexer_kv_cache_dtype,
+            moe_all2all_backend=main_config.moe_all2all_backend,
+            network_device=get_field_value("network_device"),
+            cluster_prefix=cluster_prefix,
+            speculative_decoding_config=main_config.speculative_decoding_config,
         )
 
     def get_cluster_configs_for_disaggregation(
@@ -165,6 +168,7 @@ class ClusterRoleConfigBuilder:
                 prefill_replica_scheduler_config_num_blocks=self.prefill_replica_scheduler_config_num_blocks,
                 prefill_replica_scheduler_config_block_size=self.prefill_replica_scheduler_config_block_size,
                 prefill_replica_scheduler_config_watermark_blocks_fraction=self.prefill_replica_scheduler_config_watermark_blocks_fraction,
+                prefill_replica_scheduler_config_max_concurrent_batches=self.prefill_replica_scheduler_config_max_concurrent_batches,
             )
             cluster_configs[ClusterType.PREFILL] = prefill_config
 
@@ -616,6 +620,10 @@ class ClusterRoleConfigBuilder:
                 original_config.decode_attn_steady_state_measurement_report_path
             ),
             device=original_config.device,
+            attention_backend=original_config.attention_backend,
+            kv_cache_dtype=original_config.kv_cache_dtype,
+            indexer_kv_cache_dtype=original_config.indexer_kv_cache_dtype,
+            moe_all2all_backend=original_config.moe_all2all_backend,
             network_device=original_config.network_device,
             speculative_decoding_config=original_config.speculative_decoding_config,
         )

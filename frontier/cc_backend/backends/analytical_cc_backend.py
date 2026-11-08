@@ -116,6 +116,8 @@ class AnalyticalCCBackend(BaseCCBackend):
         num_devices: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        cuda_graph: bool,
     ) -> float:
         """
         Predict all-reduce time using ring algorithm model.

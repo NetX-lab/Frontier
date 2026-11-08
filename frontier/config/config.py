@@ -189,8 +189,10 @@ class SimulationConfig(ABC):
             "help": "Decode CUDA Graph mode for co-location and pd-disaggregation. "
             "Use full_decode_only to pad pure decode batches only, piecewise "
             "to model segmented CUDA graphs with eager attention, and "
-            "full_and_piecewise for the vLLM V2 runner's FULL_AND_PIECEWISE "
-            "dispatch synchronized across DP lanes (DeepSeek V4 only).",
+            "full_and_piecewise to select FULL for uniform decode and PIECEWISE "
+            "for other captured batches. DeepSeek V4 dispatches full_and_piecewise "
+            "as the vLLM V2 runner's FULL_AND_PIECEWISE graph manager, "
+            "synchronized across DP lanes.",
             "choices": ["none", "full_decode_only", "piecewise", "full_and_piecewise"],
         },
     )
@@ -621,6 +623,14 @@ class SimulationConfig(ABC):
                 "'pd-disaggregation'."
             )
 
+        from frontier.attention.families import STEP5_ATTENTION_FAMILY
+
+        if any(
+            spec.family_id == STEP5_ATTENTION_FAMILY.family_id
+            for spec in self._get_model_config_for_is_moe().get_layer_attention_specs()
+        ):
+            raise ValueError("Thinking Mode is not supported for Step structural execution.")
+
         if has_explicit_hidden_rounds:
             if (
                 self.thinking_round_prefill_tokens is None
@@ -652,30 +662,24 @@ class SimulationConfig(ABC):
             )
 
     def _validate_cuda_graph_config(self) -> None:
-        valid_decode_cuda_graph_modes = {
-            "none",
-            "full_decode_only",
-            "piecewise",
-            "full_and_piecewise",
-        }
+        from frontier.config.graph_policy import GRAPH_POLICIES
+
+        valid_decode_cuda_graph_modes = set(GRAPH_POLICIES)
         if self.decode_cuda_graph_mode not in valid_decode_cuda_graph_modes:
             raise ValueError(
                 "decode_cuda_graph_mode must be one of "
                 f"{sorted(valid_decode_cuda_graph_modes)}, got={self.decode_cuda_graph_mode!r}"
             )
-        if self.decode_cuda_graph_mode == "full_and_piecewise":
-            model_config = self._get_model_config_for_is_moe()
-            profile_id = model_config.get_model_architecture_profile().profile_id
-            if profile_id != "deepseek_v4":
-                raise ValueError(
-                    "decode_cuda_graph_mode='full_and_piecewise' is qualified for the "
-                    f"deepseek_v4 architecture profile only, got profile {profile_id!r}."
-                )
-            if self.cudagraph_capture_sizes is None:
-                raise ValueError(
-                    "decode_cuda_graph_mode='full_and_piecewise' requires explicit "
-                    "cudagraph_capture_sizes matching the vLLM deployment's captured sizes."
-                )
+        v4_full_and_piecewise = (
+            self.decode_cuda_graph_mode == "full_and_piecewise"
+            and self._get_model_config_for_is_moe().get_model_architecture_profile().profile_id
+            == "deepseek_v4"
+        )
+        if v4_full_and_piecewise and self.cudagraph_capture_sizes is None:
+            raise ValueError(
+                "DeepSeek V4 decode_cuda_graph_mode='full_and_piecewise' requires explicit "
+                "cudagraph_capture_sizes matching the vLLM deployment's captured sizes."
+            )
 
         speculative_replica_configs = [
             getattr(self.cluster_config, "replica_config", None),
@@ -695,9 +699,9 @@ class SimulationConfig(ABC):
             for replica_config in speculative_replica_configs
             if replica_config is not None
         )
-        if spec_decode_enabled and self.decode_cuda_graph_mode == "full_and_piecewise":
+        if spec_decode_enabled and v4_full_and_piecewise:
             raise ValueError(
-                "decode_cuda_graph_mode='full_and_piecewise' models decode query length 1; "
+                "DeepSeek V4 decode_cuda_graph_mode='full_and_piecewise' models decode query length 1; "
                 "speculative decoding is not supported under it."
             )
         if (

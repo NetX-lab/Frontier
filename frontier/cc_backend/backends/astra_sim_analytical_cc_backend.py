@@ -633,6 +633,8 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
         num_devices: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        cuda_graph: bool,
     ) -> float:
         self._validate_data_size(data_size_bytes)
         self._validate_num_devices(num_devices, "allreduce")

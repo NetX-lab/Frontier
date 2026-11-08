@@ -31,6 +31,13 @@ from frontier.types import ClusterType, MeasurementType
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def _clear_family_attr_caches() -> None:
+    """Clear both cached attribute maps that read the family iterator."""
+
+    time_components._attention_operator_execution_time_attrs.cache_clear()
+    time_components._canonical_operator_execution_time_attrs.cache_clear()
+
+
 @pytest.fixture
 def enabled_scope_fixture(monkeypatch: pytest.MonkeyPatch):
     """Exercise canonical time plumbing without enabling production support."""
@@ -69,9 +76,9 @@ def enabled_scope_fixture(monkeypatch: pytest.MonkeyPatch):
             family if item.family_id == family.family_id else item for item in original
         ),
     )
-    time_components._canonical_operator_execution_time_attr_items.cache_clear()
+    _clear_family_attr_caches()
     yield family
-    time_components._canonical_operator_execution_time_attr_items.cache_clear()
+    _clear_family_attr_caches()
 
 
 def _layer(layer_id: int, *, indexer_ms: float = 5.0, **overrides) -> ExecutionTime:

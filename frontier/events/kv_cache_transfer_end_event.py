@@ -43,6 +43,96 @@ class KVCacheTransferEndEvent(BaseEvent):
         self._transfer_info = transfer_info
         self._transfer_info.transfer_end_time = time
 
+    def _validate_grouped_nixl_read(
+        self, request, source_replica_scheduler, target_replica_scheduler,
+    ) -> None:
+        from frontier.kv_cache_transfer.analytical_kv_cache_transfer_predictor import get_grouped_nixl_payload
+
+        target_replica_scheduler.validate_kv_transfer_target_completion(
+            request,
+            sum(block is not None for table in self._transfer_info.target_group_block_ids.values() for block in table),
+        )
+        source_groups = source_replica_scheduler.get_kv_transfer_source_group_block_ids(request)
+        target_groups = target_replica_scheduler._kv_cache_manager.get_group_block_ids(request.id)
+        if source_groups != self._transfer_info.source_group_block_ids or target_groups != self._transfer_info.target_group_block_ids:
+            raise RuntimeError("NIXL grouped source or destination ownership changed")
+        transferred, expected_payload_bytes = get_grouped_nixl_payload(
+            source_replica_scheduler._kv_cache_capacity, request.num_prefill_tokens,
+            source_groups, target_groups,
+        )
+        if transferred != self._transfer_info.transferred_group_block_ids:
+            raise RuntimeError("NIXL grouped transferred pages changed")
+        if self._transfer_info.kv_cache_size_bytes != expected_payload_bytes:
+            raise RuntimeError(
+                f"Request {request.id} NIXL payload changed from "
+                f"{expected_payload_bytes} to "
+                f"{self._transfer_info.kv_cache_size_bytes} bytes"
+            )
+        source_replica_scheduler.validate_kv_transfer_source_release(request)
+
+    def _validate_nixl_read(
+        self, request, source_cluster_scheduler, source_replica_scheduler,
+        target_cluster_scheduler, target_replica_scheduler,
+    ) -> None:
+        if self._transfer_info.source_group_block_ids is not None:
+            self._validate_grouped_nixl_read(request, source_replica_scheduler, target_replica_scheduler)
+            return
+        target_replica_scheduler.validate_kv_transfer_target_completion(
+            request, self._transfer_info.target_reserved_common_blocks,
+        )
+        source_blocks = source_replica_scheduler.get_kv_transfer_source_prompt_common_blocks(request)
+        if source_blocks != self._transfer_info.source_prompt_common_blocks:
+            raise RuntimeError(
+                f"Request {request.id} PREFILL ownership changed from "
+                f"{self._transfer_info.source_prompt_common_blocks} to "
+                f"{source_blocks} prompt blocks"
+            )
+        source_capacity = source_replica_scheduler._kv_cache_capacity
+        predictor = source_cluster_scheduler._kv_cache_transfer_predictor
+        transfer_args = dict(
+            request=request,
+            replica_config=source_cluster_scheduler._config.replica_config,
+            cache_capacity=source_capacity,
+            source_prompt_common_blocks=source_blocks,
+            target_reserved_common_blocks=self._transfer_info.target_reserved_common_blocks,
+        )
+        if self._transfer_info.nixl_coverage is None:
+            expected_payload, _ = predictor.get_structural_nixl_transfer_info_for_request(**transfer_args)
+        else:
+            expected_coverage = predictor.get_measured_nixl_coverage(
+                request=request,
+                source_replica_config=source_cluster_scheduler._config.replica_config,
+                target_replica_config=target_cluster_scheduler._config.replica_config,
+                cache_capacity=source_capacity,
+                cost_provider=source_cluster_scheduler._predictor,
+                target_cost_provider=target_cluster_scheduler._predictor,
+            )
+            if expected_coverage != self._transfer_info.nixl_coverage:
+                raise RuntimeError("Measured NIXL coverage changed during READ")
+            expected_payload, expected_time_ms = predictor.get_measured_nixl_transfer_info_for_request(
+                **transfer_args, coverage=expected_coverage,
+                cost_provider=source_cluster_scheduler._predictor,
+            )
+            wire_end = self._transfer_info.transfer_start_time + expected_time_ms * 1e-3
+            # In engine_step mode a later DECODE step posts the READ and another step reports it.
+            ready_time_matches = (
+                self.time >= wire_end
+                if predictor._config.nixl_read_completion == "engine_step"
+                else self.time == wire_end
+            )
+            if self._transfer_info.transfer_time_ms != expected_time_ms or not ready_time_matches:
+                raise RuntimeError("Measured NIXL READ-to-ready duration changed")
+        if (
+            self._transfer_info.transfer_payload != expected_payload
+            or self._transfer_info.kv_cache_size_bytes != expected_payload.transfer_bytes_per_rank
+        ):
+            raise RuntimeError(
+                f"Request {request.id} NIXL payload changed from "
+                f"{expected_payload.transfer_bytes_per_rank} to "
+                f"{self._transfer_info.kv_cache_size_bytes} bytes"
+            )
+        source_replica_scheduler.validate_kv_transfer_source_release(request)
+
     def handle_event(
         self,
         scheduler: "BaseGlobalScheduler",
@@ -65,12 +155,6 @@ class KVCacheTransferEndEvent(BaseEvent):
                 self._transfer_info.target_replica_id,
                 self._transfer_info.target_replica_local_id,
             )
-            target_replica_scheduler.validate_kv_transfer_target_completion(
-                request,
-                sum(block is not None for table in self._transfer_info.target_group_block_ids.values() for block in table)
-                if self._transfer_info.target_group_block_ids is not None
-                else self._transfer_info.target_reserved_common_blocks,
-            )
             source_cluster_scheduler = scheduler.get_cluster_scheduler(
                 self._transfer_info.source_cluster_type
             )
@@ -78,35 +162,17 @@ class KVCacheTransferEndEvent(BaseEvent):
                 self._transfer_info.source_replica_id,
                 self._transfer_info.source_replica_local_id,
             )
-            source_capacity = source_replica_scheduler._kv_cache_capacity
-            if source_capacity.is_grouped:
-                from frontier.kv_cache_transfer.analytical_kv_cache_transfer_predictor import get_grouped_nixl_payload
-
-                source_groups = source_replica_scheduler.get_kv_transfer_source_group_block_ids(request)
-                target_groups = target_replica_scheduler._kv_cache_manager.get_group_block_ids(request.id)
-                if source_groups != self._transfer_info.source_group_block_ids or target_groups != self._transfer_info.target_group_block_ids:
-                    raise RuntimeError("NIXL grouped source or destination ownership changed")
-                transferred, expected_payload_bytes = get_grouped_nixl_payload(
-                    source_capacity, request.num_prefill_tokens, source_groups, target_groups,
+            try:
+                self._validate_nixl_read(
+                    request, source_cluster_scheduler, source_replica_scheduler,
+                    target_cluster_scheduler, target_replica_scheduler,
                 )
-                if transferred != self._transfer_info.transferred_group_block_ids:
-                    raise RuntimeError("NIXL grouped transferred pages changed")
-            else:
-                source_blocks = source_replica_scheduler.get_kv_transfer_source_prompt_common_blocks(request)
-                if source_blocks != self._transfer_info.source_prompt_common_blocks:
-                    raise RuntimeError(
-                        f"Request {request.id} PREFILL ownership changed from "
-                        f"{self._transfer_info.source_prompt_common_blocks} to "
-                        f"{source_blocks} prompt blocks"
-                    )
-                expected_payload_bytes = source_blocks * source_capacity.resident_bytes_per_common_block
-            if self._transfer_info.kv_cache_size_bytes != expected_payload_bytes:
-                raise RuntimeError(
-                    f"Request {request.id} NIXL payload changed from "
-                    f"{expected_payload_bytes} to "
-                    f"{self._transfer_info.kv_cache_size_bytes} bytes"
-                )
-            source_replica_scheduler.validate_kv_transfer_source_release(request)
+            except Exception:
+                if self._transfer_info.nixl_coverage is not None:
+                    target_replica_scheduler.abort_kv_transfer_target_reservation(request)
+                    target_cluster_scheduler.abandon_kv_transfer_target_selection(request)
+                    source_replica_scheduler.abandon_kv_transfer_start_claim(request)
+                raise
 
         transfer_duration_s = self.time - self._transfer_info.transfer_start_time
         transfer_duration_ms = transfer_duration_s * 1e3
@@ -119,7 +185,13 @@ class KVCacheTransferEndEvent(BaseEvent):
         )
 
         for request in batch.requests:
-            request.on_kv_cache_transfer_complete(self.time, transfer_duration_s)
+            if not is_structural_nixl or self._transfer_info.nixl_coverage is None:
+                request.on_kv_cache_transfer_complete(self.time, transfer_duration_s)
+            else:
+                request.on_kv_cache_transfer_complete(
+                    self.time, transfer_duration_s,
+                    num_computed_tokens=self._transfer_info.nixl_coverage.num_computed_tokens,
+                )
 
         if is_structural_nixl:
             from frontier.logger import get_cluster_logger

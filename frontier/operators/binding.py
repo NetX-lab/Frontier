@@ -241,11 +241,11 @@ class OperatorManifest:
         return tuple(binding.family for binding in self.family_bindings)
 
     def operators(self) -> tuple[OperatorSpec, ...]:
-        return tuple(
+        return tuple(dict.fromkeys(
             operator
             for binding in self.family_bindings
             for operator in binding.family.operators
-        )
+        ))
 
 
 def _get_model_architecture_profile(config):
@@ -336,84 +336,105 @@ def _deepseek_v4_layer_manifest(config, layer) -> OperatorManifest:
 
 
 def build_operator_manifest(config, *, global_layer_id: int | None = None) -> OperatorManifest:
-    """Build a model manifest, or select one explicit global backbone layer.
-
-    A per-layer manifest is a reachable-scope inventory. It does not establish
-    execution order or imply that mutually exclusive native branches both run.
-    """
-
-    from frontier.attention.model_binding import bind_attention_family, bind_layer_attention
+    """Build the complete model inventory or one global layer's reachable scopes."""
     from frontier.attention.families import get_attention_family
+    from frontier.attention.model_binding import bind_attention_family, bind_layer_attention
     from frontier.operators.families import (
-        FFN_FAMILY,
-        MEMORY_FAMILY,
-        MOE_FAMILY,
-        SHARE_EXPERT_FAMILY,
+        FFN_FAMILY, MEMORY_FAMILY, MOE_FAMILY, SHARE_EXPERT_FAMILY, get_operator_family,
     )
 
     architecture_profile = _get_model_architecture_profile(config)
     architecture_profile.validate_structural_requirements(config)
-    if global_layer_id is None:
-        attention_binding = bind_attention_family(config)
-    else:
+    get_specs = getattr(config, "get_layer_attention_specs", None)
+    bindings = []
+    contracts = ()
+    if global_layer_id is not None:
         layer = bind_layer_attention(config, global_layer_id)
         if layer.family_id == "deepseek_v4_attention":
             return _deepseek_v4_layer_manifest(config, layer)
-        family = get_attention_family(layer.family_id)
-        attention_binding = FamilyBinding(
-            family_id=layer.family_id,
-            variant_id=layer.variant_id,
-            family=family,
-            frozen=not family.execution_enabled,
-            reason=family.disabled_reason,
+        specs = (layer,)
+        layer_kind = architecture_profile.resolve_layer_contract(
+            config, layer_id=global_layer_id,
+        ).layer_kind
+        contracts = tuple(
+            contract for contract in architecture_profile.iter_active_layer_contracts(config)
+            if layer_kind in contract.base_layer_kinds
         )
-    bindings = [
-        FamilyBinding(
-            family_id=attention_binding.family_id,
-            variant_id=attention_binding.variant_id,
-            family=attention_binding.family,
-            frozen=attention_binding.frozen,
-            reason=attention_binding.reason,
-        ),
-        FamilyBinding(
-            family_id=MEMORY_FAMILY.family_id,
-            variant_id="replicated",
-            family=MEMORY_FAMILY,
-        ),
-    ]
+    elif callable(get_specs):
+        specs = tuple(get_specs())
+        if tuple(spec.global_layer_id for spec in specs) != tuple(range(config.num_layers)):
+            raise ValueError("Operator manifest requires every backbone layer in order")
+        # V4 source scopes require a layer to select routing and mHC endpoints.
+        if any(spec.family_id == "deepseek_v4_attention" for spec in specs):
+            raise ValueError("DeepSeek-V4 operator scopes require an explicit global layer id")
+        contracts = tuple(architecture_profile.iter_active_layer_contracts(config))
+    else:
+        specs = ()
+        contracts = tuple(architecture_profile.iter_active_layer_contracts(config))
+        attention = bind_attention_family(config)
+        bindings.append(FamilyBinding(
+            family_id=attention.family_id, variant_id=attention.variant_id,
+            family=attention.family, frozen=attention.frozen, reason=attention.reason,
+        ))
+
+    seen = set()
+    for spec in specs:
+        if bind_layer_attention(config, spec.global_layer_id) != spec:
+            raise ValueError("Operator manifest disagrees with the model-owned layer binding")
+        identity = (spec.family_id, spec.variant_id)
+        if identity in seen:
+            continue
+        family = get_attention_family(spec.family_id)
+        if spec.variant_id not in family.supported_variants:
+            raise ValueError(f"Unknown attention variant {spec.variant_id!r} for {spec.family_id!r}")
+        bindings.append(FamilyBinding(
+            family_id=spec.family_id, variant_id=spec.variant_id, family=family,
+            frozen=not family.execution_enabled,
+            reason="Resolved from the model-owned layer attention bindings",
+        ))
+        seen.add(identity)
+    bindings.append(FamilyBinding(
+        family_id=MEMORY_FAMILY.family_id, variant_id="replicated", family=MEMORY_FAMILY,
+    ))
+
     layer_is_moe = bool(getattr(config, "is_moe", False))
     if global_layer_id is not None and layer_is_moe:
         from frontier.model_architectures import parse_moe_layer_ids
-
         layer_is_moe = global_layer_id in parse_moe_layer_ids(
             config.moe_layers_enum, config.num_layers,
         )
+    elif architecture_profile._is_mixed_model(config):
+        bindings.append(FamilyBinding(
+            family_id=FFN_FAMILY.family_id, variant_id="dense", family=FFN_FAMILY,
+        ))
     if layer_is_moe:
-        bindings.append(
-            FamilyBinding(
-                family_id=MOE_FAMILY.family_id,
-                variant_id="routed",
-                family=MOE_FAMILY,
-            )
-        )
+        bindings.append(FamilyBinding(
+            family_id=MOE_FAMILY.family_id, variant_id="routed", family=MOE_FAMILY,
+        ))
         if not hasattr(config, "supports_share_expert"):
             raise TypeError("MoE operator manifests require config.supports_share_expert()")
         if config.supports_share_expert():
-            bindings.append(
-                FamilyBinding(
-                    family_id=SHARE_EXPERT_FAMILY.family_id,
-                    variant_id="shared_dense",
-                    family=SHARE_EXPERT_FAMILY,
-                )
-            )
+            bindings.append(FamilyBinding(
+                family_id=SHARE_EXPERT_FAMILY.family_id,
+                variant_id="shared_dense", family=SHARE_EXPERT_FAMILY,
+            ))
     else:
-        bindings.append(
-            FamilyBinding(
-                family_id=FFN_FAMILY.family_id,
-                variant_id="dense",
-                family=FFN_FAMILY,
-            )
-        )
-    return OperatorManifest(
-        family_bindings=tuple(bindings)
-    )
+        bindings.append(FamilyBinding(
+            family_id=FFN_FAMILY.family_id, variant_id="dense", family=FFN_FAMILY,
+        ))
+
+    present = {binding.family_id for binding in bindings}
+    for contract in contracts:
+        for family_id in contract.operator_family_ids:
+            if family_id in present:
+                continue
+            family = get_operator_family(family_id)
+            if len(family.supported_variants) != 1:
+                raise ValueError(f"Layer family {family_id!r} requires an explicit variant binding")
+            bindings.append(FamilyBinding(
+                family_id=family_id, variant_id=family.supported_variants[0], family=family,
+                frozen=not family.execution_enabled,
+                reason="Declared by the model-owned layer contract",
+            ))
+            present.add(family_id)
+    return OperatorManifest(family_bindings=tuple(bindings))

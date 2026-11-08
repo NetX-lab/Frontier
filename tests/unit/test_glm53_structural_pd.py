@@ -1,5 +1,6 @@
 """Structural GLM P/D handoff through real V1 cache allocators and events."""
 
+from dataclasses import asdict
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -52,6 +53,11 @@ class _StageContexts:
     def get_stage_execution_context(self, replica_id: int, stage_id: int):
         assert (replica_id, stage_id) == (self._context.replica_id, 0)
         return self._context
+
+    def on_replica_batch_scheduled(self, time, replica_id, replica_local_id, batch):
+        # Inert, as in BaseClusterScheduler: a DECODE lane notifies on every
+        # batch it hands out.
+        return None
 
 
 class _Metrics:
@@ -224,7 +230,7 @@ def _placement_harness(policy_version):
 
 
 @pytest.mark.parametrize("policy_version", ["v0.10.2", "v0.28.0"])
-def test_nixl_target_uses_policy_snapshot_and_receiving_is_not_waiting(policy_version):
+def test_nixl_target_uses_policy_snapshot_and_receiving_counts_as_waiting(policy_version):
     source, target, scheduler = _placement_harness(policy_version)
     request = _request_owned_by_prefill(source, 65)
     balancer = target._load_balancer
@@ -242,7 +248,8 @@ def test_nixl_target_uses_policy_snapshot_and_receiving_is_not_waiting(policy_ve
     assert balancer.last_publish_ms == 60
     lane = target.get_replica_scheduler(info.target_replica_id, 1)
     assert lane._kv_transfer_receiving_request_ids == {request.id}
-    assert lane.get_request_load() == RequestLoad(0, 0)
+    # A request waiting for remote KV is waiting, not running, before D readiness.
+    assert lane.get_request_load() == RequestLoad(1, 0)
     assert lane.get_request_load().kv_cache_usage == 2 / 8
     if policy_version == "v0.28.0":
         assert balancer.request_owners == {request.id: 1}
@@ -380,7 +387,9 @@ def test_decode_policy_without_target_selection_fails_as_configuration_error() -
 
     # Lane validation belongs to every DECODE policy; selection does not.
     lor_target.validate_kv_transfer_target_scope(
-        source._kv_cache_capacity, request
+        source._kv_cache_capacity,
+        source._replica_config.attn_tensor_parallel_size,
+        request,
     )
     with pytest.raises(ValueError, match="LORClusterScheduler does not"):
         _start_event(request, source).handle_event(scheduler, _Metrics())
@@ -459,7 +468,7 @@ def test_structural_transfer_trace_uses_dsa_cache_components(monkeypatch, tmp_pa
         SimpleNamespace(metrics_config=MetricsConfig(
             output_dir=str(tmp_path), write_metrics=True, store_plots=False,
             enable_op_level_tracing=True,
-        )),
+        ), sys_arch="pd-disaggregation"),
         {ClusterType.PREFILL: ClusterConfig(
             cluster_type=ClusterType.PREFILL, replica_config=replica_config,
             replica_scheduler_config=source._config,
@@ -473,7 +482,7 @@ def test_structural_transfer_trace_uses_dsa_cache_components(monkeypatch, tmp_pa
     assert metrics._kv_cache_transfer_metrics["transfer_count"] == 1
     assert metrics._kv_cache_transfer_metrics["total_data_transferred"] == 2 * 5_928_192
     assert source._allocation_map == {} and target._allocation_map[request.id] == 2
-    record_property("glm_nixl_real_metrics_trace", str(trace.to_dict()))
+    record_property("glm_nixl_real_metrics_trace", str(asdict(trace)))
 
 
 def test_structural_transfer_trace_rejects_non_page_payload(monkeypatch) -> None:

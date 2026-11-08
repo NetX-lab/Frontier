@@ -455,6 +455,7 @@ def test_mixed_share_expert_dense_layer_uses_shared_expert_profile_rows() -> Non
         moe_tensor_parallel_size=1,
         attn_dp=1,
         moe_expert_parallel_size=1,
+        moe_all2all_backend=None,
     )
     predictor.predict_attention_layer_time = lambda **_kwargs: AttentionTime()
     predictor._get_model_architecture_profile = lambda: ModelArchitectureProfile.step3_text()
@@ -514,6 +515,7 @@ def test_attention_only_probe_does_not_lookup_dense_ffn_profile() -> None:
         moe_tensor_parallel_size=1,
         attn_dp=1,
         moe_expert_parallel_size=1,
+        moe_all2all_backend=None,
     )
     predictor._predictions_eager = {"loaded": True}
     predictor._predictions_kernel_only = {"loaded": True}
@@ -576,6 +578,7 @@ def test_common_moe_post_attention_probe_skips_attention_lookup() -> None:
         moe_tensor_parallel_size=1,
         attn_dp=1,
         moe_expert_parallel_size=2,
+        moe_all2all_backend=None,
     )
     predictor._get_model_architecture_profile = lambda: ModelArchitectureProfile.generic()
     predictor.predict_attention_layer_time = lambda **_kwargs: (
@@ -836,6 +839,7 @@ def test_step3_prefill_allgather_uses_per_device_bytes_in_moe_predictor() -> Non
         moe_tensor_parallel_size = 8
         moe_expert_parallel_size = 1
         attn_dp = 1
+        moe_all2all_backend = None
 
     class _IdentityQuantManager:
         @staticmethod

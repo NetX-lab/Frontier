@@ -187,13 +187,21 @@ def test_explicit_layer_manifest_selects_its_own_ffn_schedule(
 
 
 @pytest.mark.parametrize("config_type", [BaseModelConfig, ProfilingModelConfig])
-def test_legacy_whole_model_manifest_preserves_model_wide_ffn_selection(
+def test_glm_whole_model_manifest_preserves_attention_variants_and_mixed_ffn(
     monkeypatch, config_type,
 ):
     monkeypatch.chdir(ROOT)
     name = "zai-org/GLM-5.3"
     config = (config_type.create_from_name(name) if config_type is BaseModelConfig
               else config_type.from_model_name(name))
-    assert {binding.family_id for binding in build_operator_manifest(config).family_bindings[2:]} == {
-        "moe", "share_expert",
+    manifest = build_operator_manifest(config)
+    assert [(binding.family_id, binding.variant_id) for binding in manifest.family_bindings] == [
+        ("dsa_attention", "full_index"), ("dsa_attention", "shared_index"),
+        ("memory", "replicated"), ("ffn", "dense"),
+        ("moe", "routed"), ("share_expert", "shared_dense"),
+    ]
+    assert {operator.name for operator in manifest.operators()} == {
+        operator.name
+        for layer_id in range(config.num_layers)
+        for operator in build_operator_manifest(config, global_layer_id=layer_id).operators()
     }

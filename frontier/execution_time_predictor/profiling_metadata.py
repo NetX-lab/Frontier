@@ -41,7 +41,11 @@ def operation_profiling_precisions(frame: pd.DataFrame) -> dict[str, PrecisionTy
                     raise ValueError(f"Conflicting measured precisions for {operation}: {values}")
                 if values:
                     precisions[operation] = values.pop()
-    if "moe_quantization_mode" in frame:
+    # A producer that labels its rows with routed layer groups measures each
+    # group with that group's own expert precision, so such a file has no
+    # model-wide MoE mode; those rows carry their routed precision into
+    # training themselves.
+    if "moe_quantization_mode" in frame and "moe_layer_ids" not in frame:
         modes = frame["moe_quantization_mode"].dropna().unique()
         if len(modes) != 1:
             raise ValueError(f"Expected one measured MoE quantization mode, got {modes}")

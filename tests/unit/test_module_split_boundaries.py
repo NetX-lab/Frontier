@@ -208,7 +208,8 @@ def test_sglang_still_reaches_the_extracted_decision_log_helper() -> None:
             "frontier.execution_time_predictor.sklearn_moe_execution_time_predictor."
             "SklearnMoEExecutionTimePredictor",
             ["SklearnMoEExecutionTimePredictor", "MoeOperatorTimes", "MoeRoutingWorkload",
-             "MoeDatasetTraining", "MoeMtpReplay", "SklearnExecutionTimePredictor"],
+             "Step5MoEOperatorCurves", "MoeDatasetTraining", "MoeMtpReplay",
+             "SklearnExecutionTimePredictor"],
         ),
         (
             "frontier.config.cluster_config.ClusterConfig",

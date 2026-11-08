@@ -554,6 +554,10 @@ class ClusterBatchEndEvent(BaseEvent):
         )
         replica_scheduler.on_batch_end(self._batch)
 
+        cluster_scheduler.on_replica_batch_end(
+            time, self._replica_id, self._replica_local_id, self._batch
+        )
+
         memory_usage_percent = replica_scheduler.memory_usage_percent
         metrics_store.on_batch_end(
             time,
@@ -595,7 +599,7 @@ class ClusterBatchEndEvent(BaseEvent):
                 single_request_batch = SingleBatch(
                     replica_id=self._replica_id,
                     requests=[request],
-                    num_tokens=[request.num_prefill_tokens],
+                    num_tokens=[request.prefill_compute_target],
                     is_moe=replica_config.model_config.is_moe,
                 )
                 transfer_events.append(

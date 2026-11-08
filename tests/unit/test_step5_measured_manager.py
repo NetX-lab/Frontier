@@ -1,0 +1,274 @@
+"""Normal shared-manager attention fitting with explicit modality ownership."""
+
+import json
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+
+from frontier.config import global_vars
+from frontier.config.config import RandomForrestExecutionTimePredictorConfig
+from frontier.config.model_config import BaseModelConfig
+from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
+from frontier.execution_time_predictor.step5_cost import step5_measurements_for_role
+from frontier.execution_time_predictor.prediction_model_identity import (
+    _serialize_selected_layer_cache_identity,
+)
+from frontier.types import ClusterType, MeasurementType
+from test_step5_measured_training import _manager, _replica, _row, _scheduler, _write
+from test_step5_mrv2_inputs import producer_row
+from frontier.attention.step5_inputs import MRv2DummyDescriptor
+from frontier.profiling.step5.inputs import Step5ProfileInput
+
+
+@pytest.mark.parametrize("mode", ["none", "full_decode_only", "piecewise", "full_and_piecewise"])
+@pytest.mark.parametrize("role", [ClusterType.PREFILL, ClusterType.DECODE,
+                                  ClusterType.MONOLITHIC, ClusterType.DECODE_FFN])
+def test_attention_policy_is_independent_from_generic_operator_family(mode, role):
+    decode = MeasurementType.KERNEL_ONLY if mode == "none" else MeasurementType.CUDA_EVENT
+    expected = {
+        ClusterType.PREFILL: tuple(dict.fromkeys((MeasurementType.KERNEL_ONLY, decode))),
+        ClusterType.DECODE: tuple(dict.fromkeys((MeasurementType.KERNEL_ONLY, decode))),
+        ClusterType.MONOLITHIC: tuple(dict.fromkeys((MeasurementType.KERNEL_ONLY, decode))),
+        ClusterType.DECODE_FFN: (),
+    }
+    assert step5_measurements_for_role(role, mode) == expected[role]
+
+
+@pytest.mark.parametrize("mode", ["full_decode_only", "piecewise", "full_and_piecewise"])
+def test_normal_manager_fits_both_required_p_attention_families(tmp_path, monkeypatch, mode):
+    model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
+    path = _write(tmp_path, [_row(model, layer, context=8176) for layer in (0, 3)])
+    event_dir = tmp_path / "event_attention"
+    event_dir.mkdir()
+    event_path = _write(event_dir, [producer_row(model, Step5ProfileInput.from_mrv2_dummy(
+        layer, MRv2DummyDescriptor(1, 1, "full", None, "CPU_P_FULL_DUMMY_FIXTURE", 1),
+        block_table_columns=512), duration=.321, count=17) for layer in (0, 3)],
+        MeasurementType.CUDA_EVENT)
+    gap = tmp_path / "kernel_gap.csv"
+    pd.DataFrame({"execution_mode": ["eager", "cuda_graph"],
+                  "num_tensor_parallel_workers": [8, 8],
+                  "kernel_gap_us": [1., 2.]}).to_csv(gap, index=False)
+    predictor_config = RandomForrestExecutionTimePredictorConfig(
+        enable_dummy_mode=False, skip_cpu_overhead_modeling=True,
+        atten_input_file=str(event_path),
+        atten_kernel_only_input_file=str(path), kernel_gap_input_file=str(gap),
+        num_estimators=[2], max_depth=[3], min_samples_split=[2],
+        k_fold_cv_splits=2, num_training_job_threads=1,
+    )
+    replica = _replica(model)
+    replica.moe_tensor_parallel_size = 1
+    replica.moe_expert_parallel_size = 1
+    replica.attn_dp = 4
+    replica.num_pipeline_stages = 1
+    replica.network_device = "cpu_fixture_network"
+    replica.speculative_decoding_config = SimpleNamespace(enabled=False)
+    scheduler = _scheduler()
+    scheduler.get_type = lambda: "cpu_fixture_scheduler"
+    cluster = SimpleNamespace(replica_config=replica, replica_scheduler_config=scheduler,
+                              execution_time_predictor_config=predictor_config,
+                              cc_backend_config=SimpleNamespace(get_name=lambda: "cpu_fixture_comm"))
+    metrics = SimpleNamespace(cache_dir=str(tmp_path / "cache"))
+    monkeypatch.setattr(global_vars, "SYS_ARCH", "pd-disaggregation")
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", mode)
+    calls = []
+
+    def generic(self, *args, **kwargs):
+        calls.append(self._active_measurement_type)
+        return {}
+
+    # This test isolates the attention component. Full FFN/CPU fitting is separate.
+    for name in ("_train_ffn_models_for_cluster", "_train_residual_models_for_cluster",
+                 "_train_cpu_overhead_models_for_cluster", "_train_step5_input_layernorm_for_cluster"):
+        monkeypatch.setattr(ExecutionTimePredictionModelManager, name, generic)
+    monkeypatch.setattr(ExecutionTimePredictionModelManager, "_should_train_communication_models",
+                        lambda *_: False)
+    # Empty generic category spies above are not a complete role bundle.
+    monkeypatch.setattr(ExecutionTimePredictionModelManager, "_publish_step5_model_bundles", lambda *_: None)
+    manager = ExecutionTimePredictionModelManager({ClusterType.PREFILL: cluster}, metrics)
+    assert calls == [MeasurementType.CUDA_EVENT] * 4 + [MeasurementType.KERNEL_ONLY] * 4
+    models = manager.get_models_for_cluster(ClusterType.PREFILL)
+    assert set(models["kernel_only"]) == {"step5_layer_e2e", "step5_layer_e2e_kernel_count"}
+    assert set(models["eager"]) == {"step5_layer_e2e", "step5_layer_e2e_kernel_count"}
+    assert set(manager._trained_models) == {f"{family}:{name}"
+        for family in ("eager", "kernel_only")
+        for name in ("step5_layer_e2e", "step5_layer_e2e_kernel_count")}
+
+
+@pytest.mark.parametrize("mode,kernel_compute", [
+    ("full_decode_only", True), ("piecewise", True), ("full_and_piecewise", True),
+    ("none", False),
+])
+def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
+    tmp_path, monkeypatch, mode, kernel_compute,
+):
+    """No category fitting/publication spies: native qualification is not asserted."""
+    import test_step5_measured_ffn as ffn_fixture
+    from frontier.types import CCBackendType
+
+    model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
+    attention_dir, compute_dir = tmp_path / "attention", tmp_path / "compute"
+    attention_dir.mkdir()
+    compute_dir.mkdir()
+    path = _write(attention_dir, [_row(model, layer, context=8176) for layer in range(92)])
+    event_dir = tmp_path / "event_attention"
+    event_dir.mkdir()
+    event_path = _write(event_dir, [producer_row(model, Step5ProfileInput.from_mrv2_dummy(
+        layer, MRv2DummyDescriptor(1, 1, "full", None, "CPU_P_FULL_DUMMY_FIXTURE", 1),
+        block_table_columns=512), duration=.321, count=17) for layer in range(92)],
+        MeasurementType.CUDA_EVENT)
+    kernel_dir = tmp_path / "kernel_compute"
+    kernel_dir.mkdir()
+    kernel_linear, kernel_moe = ffn_fixture._tables(
+        kernel_dir, model, token_counts=(1, 8, 16, 32), expert_parallel_size=32, include_stage_boundaries=True,
+    )
+    metadata, stats = ffn_fixture._metadata, ffn_fixture._stats
+    with monkeypatch.context() as context:
+        # Generate separate labelled fixtures with a 10x eager price, so a wrong
+        # family or reused event fit cannot satisfy the kernel-only queries.
+        context.setattr(ffn_fixture, "_metadata", lambda config: {
+            **metadata(config), "measurement_type": MeasurementType.CUDA_EVENT.value,
+        })
+        context.setattr(ffn_fixture, "_stats", lambda tokens, *, scale=1.: stats(tokens, scale=10. * scale))
+        linear, moe = ffn_fixture._tables(
+            compute_dir, model, token_counts=(1, 8, 16, 32), expert_parallel_size=32, include_stage_boundaries=True,
+        )
+    gap = tmp_path / "kernel_gap.csv"
+    pd.DataFrame({"execution_mode": ["eager", "cuda_graph"],
+                  "num_tensor_parallel_workers": [8, 8],
+                  "kernel_gap_us": [1., 2.]}).to_csv(gap, index=False)
+    config = RandomForrestExecutionTimePredictorConfig(
+        enable_dummy_mode=False, skip_cpu_overhead_modeling=True,
+        linear_op_input_file=str(linear), moe_input_file=str(moe),
+        linear_op_kernel_only_input_file=str(kernel_linear),
+        moe_kernel_only_input_file=str(kernel_moe),
+        atten_input_file=str(event_path),
+        atten_kernel_only_input_file=str(path), kernel_gap_input_file=str(gap),
+        num_estimators=[2], max_depth=[3], min_samples_split=[2],
+        k_fold_cv_splits=2, num_training_job_threads=1,
+    )
+    if not kernel_compute:
+        # An eager-only policy must not require captured compute inputs.
+        config.linear_op_kernel_only_input_file = str(tmp_path / "absent_kernel_linear.csv")
+        config.moe_kernel_only_input_file = str(tmp_path / "absent_kernel_moe.csv")
+    transfer_input = tmp_path / "nixl_input_binding_fixture.json"
+    transfer_input.write_text('{"evidence_kind":"cpu_fixture","purpose":"binding_only"}')
+    config.nixl_read_profile = str(transfer_input)
+    replica = ffn_fixture._replica(model)
+    replica.num_pipeline_stages = 1
+    replica.attn_dp = 4
+    replica.moe_expert_parallel_size = 32
+    replica.network_device = "cpu_fixture_network"
+    replica.speculative_decoding_config = SimpleNamespace(enabled=False)
+    scheduler = _scheduler()
+    scheduler.get_type = lambda: "cpu_fixture_scheduler"
+    backend = SimpleNamespace(get_type=lambda: CCBackendType.COLLECTIVE_SIM,
+                              get_name=lambda: "collective_sim")
+    cluster = SimpleNamespace(replica_config=replica, replica_scheduler_config=scheduler,
+                              execution_time_predictor_config=config, cc_backend_config=backend)
+    monkeypatch.setattr(global_vars, "SYS_ARCH", "pd-disaggregation")
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", mode)
+    manager = ExecutionTimePredictionModelManager(
+        {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
+    )
+    views = manager.get_models_for_cluster(ClusterType.PREFILL)
+    assert {"step5_layer_e2e", "step5_layer_e2e_kernel_count"} <= set(views["kernel_only"])
+    generic_ops = {"input_layernorm", "input_cast", "final_residual", "post_attention_layernorm",
+                   "mlp_up_proj", "mlp_down_proj", "mlp_act", "share_expert_up_proj",
+                   "share_expert_down_proj", "share_expert_act", "moe_grouped_gemm", "step5_ffn_merge"}
+    assert generic_ops <= set(views["eager"])
+    assert set(manager._cluster_configs) == {ClusterType.PREFILL}
+    if kernel_compute:
+        assert generic_ops <= set(views["kernel_only"])
+        _assert_prefill_kernel_queries(manager, replica, kernel_moe)
+    else:
+        assert generic_ops.isdisjoint(views["kernel_only"])
+        assert views["eager"]["input_layernorm"]._frontier_exact_lookup[(16.,)] == pytest.approx(1.6)
+    receipts = manager._step5_model_bundles[ClusterType.PREFILL]
+    assert set(receipts) == {"eager", "kernel_only"}
+    for receipt in receipts.values():
+        assert receipt["identity"]["input_bindings"]["nixl_read_profile"]["path"] == str(transfer_input)
+        loaded = manager.load_model_bundle(receipt["path"], receipt["identity"])
+        assert loaded
+    event_precisions = {
+        registration.get("precision")
+        for registration in receipts["eager"]["identity"]["registrations"].values()
+    }
+    assert event_precisions >= {"BF16", "FP8", "FP32"}
+    kernel_precisions = {
+        registration.get("precision")
+        for registration in receipts["kernel_only"]["identity"]["registrations"].values()
+    }
+    assert kernel_precisions == ({"BF16", "FP8", "FP32"} if kernel_compute else {"BF16"})
+    transfer_input.write_text('{"evidence_kind":"cpu_fixture","purpose":"changed_input"}')
+    with pytest.raises(ValueError, match="input binding checksum mismatch"):
+        manager.load_model_bundle(receipt["path"], receipt["identity"])
+    with pytest.raises(ValueError, match="input binding checksum mismatch"):
+        manager.get_models_for_cluster(ClusterType.PREFILL)
+
+
+def _assert_prefill_kernel_queries(manager, replica, kernel_moe):
+    """Query independent PREFILL fits using its selected physical contracts."""
+    moe_row = pd.read_csv(kernel_moe, float_precision="round_trip").query("num_tokens == 16").iloc[0]
+    for name, precision, layer_id, expected in (
+        ("input_layernorm", "BF16", None, .16),
+        ("post_attention_layernorm", "BF16", 3, .16),
+        ("mlp_up_proj", "BF16", 1, .16),
+        ("share_expert_up_proj", "BF16", 3, .16),
+        ("moe_grouped_gemm", "FP8", 3, .32),
+        ("moe_grouped_gemm", "BF16", 88, .48),
+    ):
+        contract = None if layer_id is None else manager._resolve_typed_layer_contract(
+            name, ClusterType.PREFILL, replica, is_moe_model=True, layer_id=layer_id,
+        )
+        identity = _serialize_selected_layer_cache_identity(contract)
+        for family, multiplier in (("kernel_only", 1.), ("eager", 10.)):
+            fitted = manager._get_family_model(
+                family, name, precision_key=precision, requested_identity=identity,
+            )
+            assert fitted is not None, (family, name, precision, layer_id)
+            features = moe_row if name == "moe_grouped_gemm" else {"num_tokens": 16.}
+            key = tuple(float(features[column]) for column in fitted._frontier_feature_names)
+            assert fitted._frontier_exact_lookup[key] == pytest.approx(expected * multiplier)
+            assert fitted._frontier_kernel_count_model._frontier_exact_lookup[key] == 7
+            measurement = json.loads(fitted._frontier_measurement_identity)
+            assert measurement["evidence_kind"] == "cpu_fixture"
+            assert measurement["operator_precision"] == precision
+
+
+def test_synthetic_prefill_does_not_fit_captured_compute(tmp_path, monkeypatch):
+    import test_step5_measured_ffn as ffn_fixture
+
+    model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
+    replica = ffn_fixture._replica(model)
+    replica.network_device = "cpu_fixture_network"
+    cluster = SimpleNamespace(
+        replica_config=replica,
+        execution_time_predictor_config=RandomForrestExecutionTimePredictorConfig(
+            enable_dummy_mode=True, skip_cpu_overhead_modeling=True,
+        ),
+    )
+    monkeypatch.setattr(global_vars, "SYS_ARCH", "pd-disaggregation")
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+    manager = ExecutionTimePredictionModelManager(
+        {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
+    )
+
+    assert manager._get_compute_measurement_types_for_cluster(ClusterType.PREFILL, replica) == [
+        MeasurementType.CUDA_EVENT,
+    ]
+    assert manager._trained_models == {}
+    assert manager._step5_model_bundles == {}
+
+
+def test_pd_af_prefill_compute_declaration_keeps_event_precedence(tmp_path, monkeypatch):
+    """Check policy scope without constructing unsupported Step PD-AF execution."""
+    model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
+    manager = _manager(tmp_path / "cache")
+    manager._two_stream_eager_clusters = frozenset()
+    monkeypatch.setattr(global_vars, "SYS_ARCH", "pd-af-disaggregation")
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+
+    assert manager._get_compute_measurement_types_for_cluster(ClusterType.PREFILL, _replica(model)) == [
+        MeasurementType.CUDA_EVENT,
+    ]

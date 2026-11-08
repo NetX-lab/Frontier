@@ -451,7 +451,7 @@ def test_shared_manager_trains_stage_keyed_cpu_overhead_models(tmp_path) -> None
             "measurement_type": [MeasurementType.CUDA_EVENT.value] * 4,
         }
     )
-    manager._get_input_files_for_config = lambda *_args: ("", "", "", "", "cpu_overheads.csv", "")
+    manager._get_input_files_for_config = lambda *_args, **_kwargs: ("", "", "", "", "cpu_overheads.csv", "")
     manager._load_cpu_overhead_df = lambda *_args: stage_table
     replica = SimpleNamespace(
         network_device="h800", model_name="moe", attn_tensor_parallel_size=2, device="h800"

@@ -335,3 +335,39 @@ def test_every_collective_launches_one_kernel_by_default():
     for kernel_count in (0, 1.0, True):
         with pytest.raises(ValueError, match="kernel_count must be a positive int"):
             replace(COMM_FAMILY.operators[0], kernel_count=kernel_count)
+
+
+def test_boundary_gaps_are_owned_once_without_copied_layer_gaps(tmp_path):
+    store, _ = _store(tmp_path, enable_op_level_tracing=False)
+    layer = _layer(7, op_times={
+        **{op.name: 0.0 for op in get_attention_family("dense_attention").e2e_trace_ops()},
+        "attn_prefill": 2.0, "mlp_up_proj": 3.0,
+    })
+    owner = _layer(7, op_times={
+        "attn_prefill": 40.0, "mlp_up_proj": 50.0,
+        "attn_tensor_parallel_allreduce": 6.0,
+        "mlp_tensor_parallel_allreduce": 7.0,
+        "input_cast": 5.0, "final_residual": 7.0,
+    })
+    before = owner.model_time_ms
+    owner.add_kernel_gap(.01, 100.0, {
+        "mlp_up_proj": 200.0, "input_cast": 2.0, "final_residual": 3.0,
+    })
+    assert owner.kernel_gap_time == pytest.approx(3.02)
+    assert owner.model_time_ms - before == pytest.approx(3.07)
+    assert owner.input_cast_time == 5.0 and owner.final_residual_time == 7.0
+    stage = StageExecutionTime((layer,), stage_execution_time=owner)
+    assert stage.model_time_ms == pytest.approx(17.05)
+    assert stage.get_single_layer_attention_scope_time() == pytest.approx(7.02)
+    ledger = store._build_frontier_stage_batch_component_ledger(stage)
+    assert ledger["input_cast_kernel_gap_time"] == pytest.approx(.02)
+    assert ledger["final_residual_kernel_gap_time"] == pytest.approx(.03)
+    assert "kernel_gap_time" not in ledger
+    assert sum(ledger.values()) == pytest.approx(stage.model_time_ms)
+    plain = store._build_frontier_stage_batch_component_ledger(layer)
+    assert "input_cast_kernel_gap_time" not in plain
+    assert "final_residual_kernel_gap_time" not in plain
+    repeated = StageExecutionTime.from_execution_time(owner, num_layers=2, first_layer_id=7)
+    assert repeated.model_time_ms == pytest.approx(
+        2 * owner.get_single_layer_block_time() + 12.05
+    )

@@ -218,12 +218,47 @@ def test_exact_uniform_fused_exclusions_select_one_bf16_projection(
     )
 
 
+# Sequence-parallel MoE keeps the full shared expert on each rank, so a BF16
+# exclusion replaces the whole copy: 6144 x 4096 gate/up coefficients gain one
+# byte each and drop 32 x 48 FP32 scales; 2048 x 6144 down coefficients gain one
+# byte each and drop 48 x 16 FP32 scales.
+@pytest.mark.parametrize(("exclusions", "extra_bytes"), [
+    (("model.layers.3.mlp.shared_experts.gate_up_proj",), 6144 * 4096 - 32 * 48 * 4),
+    (("model.layers.3.mlp.shared_experts.gate_proj",
+      "model.layers.3.mlp.shared_experts.up_proj"), 6144 * 4096 - 32 * 48 * 4),
+    (("model.layers.3.mlp.shared_experts.gate_up_proj",
+      "model.layers.3.mlp.shared_experts.gate_proj"), 6144 * 4096 - 32 * 48 * 4),
+    (("model.layers.3.mlp.shared_experts.gate_up_proj.weight",), 0),
+    (("model.layers.3.mlp.shared_experts.down_proj.weight",), 2048 * 6144 - 48 * 16 * 4),
+    (("checkpoint.model.layers.3.mlp.shared_experts.down_proj.weight",),
+     2048 * 6144 - 48 * 16 * 4),
+])
+def test_shared_expert_exclusions_preserve_packed_precedence_and_weight_matching(
+    exclusions: tuple[str, ...], extra_bytes: int,
+) -> None:
+    replica = _replica()
+    model = replica.model_config
+    replica.model_config = replace(
+        model, quantization_config=replace(
+            model.quantization_config,
+            ignored_layers=[*model.quantization_config.ignored_layers, *exclusions],
+        ),
+    )
+    counter = ParamCounter(replica)
+    assert counter.get_num_parameters_per_device() == 49_000_424_448 + SP_SHARED_ELEMENTS
+    # The full shared copy replaces FP8 coefficients and FP32 scales with BF16.
+    assert counter.get_parameter_memory_per_device_bytes() == (
+        49_676_295_552 + SP_SHARED_BYTES + extra_bytes
+    )
+
+
 def test_exclusions_use_exact_module_names_instead_of_leaf_or_parent_matching() -> None:
     replica = _replica()
     model = replica.model_config
     quant = replace(model.quantization_config, ignored_layers=[
         *model.quantization_config.ignored_layers,
         "q_b_proj", "model.layers.0.self_attn", "model.layers.0.self_attn.q_b_proj.weight",
+        "model.layers.88.mlp.experts.0.gate_proj",
     ])
     replica.model_config = replace(model, quantization_config=quant)
     assert ParamCounter(replica).get_parameter_memory_per_device_bytes() == (
@@ -245,6 +280,8 @@ def test_empty_exclusions_keep_native_embedding_head_and_norms_in_bf16() -> None
 
 @pytest.mark.parametrize(("excluded", "exception", "message"), [
     ("model.layers.0.self_attn.q_a_proj", ValueError, "mixed shard precision"),
+    ("model.layers.3.mlp.shared_experts.gate_proj", ValueError, "mixed shard precision"),
+    ("checkpoint.model.layers.3.mlp.experts.0.gate_proj", NotImplementedError, "unquantized routed"),
     ("model.layers.0.self_attn.kv_b_proj", NotImplementedError, "BF16 KV-B alias"),
     ("model.layers.3.mlp.experts.0.gate_proj", NotImplementedError, "unquantized routed"),
 ])

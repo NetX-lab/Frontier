@@ -594,6 +594,8 @@ class Batch(BaseEntity):
         self.cache_block_zeroing: Optional[KVCacheBlockZeroing] = None
         self.kv_block_table_writes: Optional[KVBlockTableWrites] = None
         self._cluster_type = None
+        # Host time from the DP forward-start agreement to this lane's launch.
+        self._forward_start_host_delay = 0.0
         self._request_runtime_epochs = [
             int(getattr(request, "runtime_epoch", 0)) for request in self._requests
         ]
@@ -845,6 +847,9 @@ class Batch(BaseEntity):
         return self.total_num_tokens - self.num_prefill_tokens
 
     def get_decode_cuda_graph_runtime_mode(self) -> str:
+        descriptor = getattr(self, "forward_start_descriptor", None)
+        if descriptor is not None:
+            return descriptor.graph_mode
         if self.decode_cuda_graph_metadata is None:
             return "NONE"
         return self.decode_cuda_graph_metadata.runtime_mode
@@ -870,6 +875,12 @@ class Batch(BaseEntity):
         """
         # Import here to avoid circular imports
         from frontier.types import ClusterType
+
+        descriptor = getattr(self, "forward_start_descriptor", None)
+        if descriptor is not None and cluster_type in (
+            ClusterType.MONOLITHIC, ClusterType.PREFILL, ClusterType.DECODE,
+        ):
+            return descriptor.num_tokens
 
         if cluster_type in (ClusterType.MONOLITHIC, ClusterType.DECODE):
             if self.decode_cuda_graph_metadata is not None:
@@ -1388,6 +1399,10 @@ class DummyForwardBatch(Batch):
     keep one request. Each request's sequence length equals its query length,
     every row is padding, and the forward has dummy attention metadata. FULL
     re-stages the capture metadata.
+
+    Measured Step binds an MRv2 InputBatch descriptor before prediction,
+    including physical query rows, PAD_SLOT_ID slots and attention metadata.
+    No path credits a request or commits a KV update to live serving pages.
     """
 
     def __init__(
@@ -1462,6 +1477,9 @@ class EPBatchGroup(Batch):
         self._moe_pre_routing_effective_total_tokens: Optional[int] = None
         # C2's immutable result identifies all source lanes, independent of routing.
         self.moe_sequence_parallel_token_widths = None
+        # Per-DP-rank forward widths for DP-group MoE collectives
+        # (moe_all2all_backend='allgather_reducescatter'); None otherwise.
+        self.dp_forward_shape = None
         self._decode_ffn_execution_time_recorded_stage_ids: set[int] = set()
         self.activation_bytes: int = 0
     

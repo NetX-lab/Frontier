@@ -41,6 +41,7 @@ def glm_predictor(*, dp=4, pp=1):
     predictor._replica_config = SimpleNamespace(
         attn_tensor_parallel_size=8, attn_dp=dp, num_pipeline_stages=pp,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=8 * dp,
+        moe_all2all_backend=None,
     )
     return predictor
 
@@ -199,5 +200,8 @@ def test_glm_ep_wave_uses_local_and_gathered_rows():
         workload_logger=noop, barrier_logger=noop, wave_logger=noop,
         cluster_type=ClusterType.PREFILL, replica_id=0, stage_id=0, layer_id=3,
     )
-    assert len(lanes) == 32
+    # Equal expert loads on one DP rank are priced once; every lane still reports.
+    assert {batch.moe_pre_routing_effective_total_tokens for batch in lanes} == {1, 2}
+    assert len(plan.participant_ep_ids) == 32
+    assert len(plan.phase_times.lane_compute_times_ms) == 32
     assert plan.layer_workload.routing_token_count == 40

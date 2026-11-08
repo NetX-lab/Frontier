@@ -5,11 +5,15 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Callable, Deque, List, Optional
 
+from frontier.attention.families import STEP5_ATTENTION_FAMILY
+from frontier.attention.model_binding import resolve_runtime_attention_family
 from frontier.entities.batch import Batch, DummyForwardBatch
 
 # vLLM's DPEngineCoreProc runs its DP finish-sync all-reduce after every 32nd
 # busy-loop iteration of a wave (`_has_global_unfinished_reqs`).
 VLLM_DP_SYNC_INTERVAL = 32
+# Step image config/parallel.py:162 and v1/engine/core.py:2405-2415.
+VLLM_NATIVE_DP_FINISH_SYNC = {STEP5_ATTENTION_FAMILY.family_id: (16, True)}
 
 
 @dataclass
@@ -35,6 +39,7 @@ class VllmDPBusyLoop:
             and self._replica_is_moe
             and self._replica_config.attn_dp > 1
         )
+        self._initialize_dp_dispatch()
         self._dummy_pass_due = False
         self._max_forwards_in_flight = self._config.max_forwards_in_flight
         if self._runs_dp_forwards_ahead:
@@ -54,10 +59,17 @@ class VllmDPBusyLoop:
         self._dp_iteration_resume_at: Optional[float] = None
         self._last_zero_cost_dummy_end: Optional[float] = None
         self._dummy_pass_start: Optional[float] = None
+        self._dp_sync_interval, self._dp_sync_first_step = (
+            VLLM_NATIVE_DP_FINISH_SYNC.get(
+                resolve_runtime_attention_family(self._replica_config.model_config).family_id,
+                (VLLM_DP_SYNC_INTERVAL, False),
+            ) if self._runs_dp_dummy_passes else (VLLM_DP_SYNC_INTERVAL, False)
+        )
         # Such an engine counts the busy-loop iterations of its DP wave, each
         # running one forward, a batch or a dummy forward. After every
-        # VLLM_DP_SYNC_INTERVAL-th, its host waits in an all-reduce over the DP
-        # group, which ends the wave once no engine has unfinished requests.
+        # `_dp_sync_interval`-th, and after the first where the native family
+        # policy says so, its host waits in an all-reduce over the DP group,
+        # which ends the wave once no engine has unfinished requests.
         # A batch that ends during the wait keeps its output, and its queue
         # slot, until a later iteration pops it and applies the output.
         self._dp_wave_running = False
@@ -216,15 +228,23 @@ class VllmDPBusyLoop:
             for batch in batches:
                 self.on_engine_step_start(time, batch)
         self._in_flight_batch_ids.extend(batch.id for batch in batches)
+        for batch in batches:
+            self._record_dp_dispatch(batch._forward_cohort_id, time, is_dummy=False)
         return batches
 
     def _end_iteration(self) -> bool:
         """Count one ended busy-loop iteration; return whether the host then waits at the DP sync."""
+        unfinished_snapshot = self._take_dummy_unfinished_snapshot()
         self._dp_wave_steps += 1
-        if self._dp_wave_steps % VLLM_DP_SYNC_INTERVAL:
+        if not (
+            self._dp_sync_first_step and self._dp_wave_steps == 1
+            or self._dp_wave_steps % self._dp_sync_interval == 0
+        ):
             return False
         self._waits_at_dp_sync = True
-        self._unfinished_at_dp_sync = self.has_unfinished_requests
+        self._unfinished_at_dp_sync = (
+            self.has_unfinished_requests if unfinished_snapshot is None else unfinished_snapshot
+        )
         group = self._dp_group()
         if all(lane._waits_at_dp_sync for lane in group):
             # The all-reduce returns once the last engine joins it, and it ends
@@ -305,6 +325,7 @@ class VllmDPBusyLoop:
             and not self._host_forward_wait
             and not (self._runs_dp_forwards_ahead and self._iteration_open)
             and not self._waits_at_dp_sync
+            and getattr(self, "_host_returns_at", None) is None
         )
 
     def _issue_dummy_pass(self, time: float) -> List[Batch]:
@@ -335,6 +356,7 @@ class VllmDPBusyLoop:
         self._dummy_pass_start = time
         self._iteration_open = True
         self._clear_followup_polls()
+        self._record_dummy_dispatch(dummy_forwards[0].forward_index, time)
         return dummy_forwards
 
     def on_dummy_forward_end(self, time: float) -> bool:
@@ -343,6 +365,7 @@ class VllmDPBusyLoop:
             forward = self._unfinished_forwards.popleft()
             self._last_zero_cost_dummy_end = time if time == forward.formed_at else None
             return self._iteration_open and not self._host_forward_wait
+        self._validate_blocking_dummy_end()
         self._dummy_forwards_in_flight -= 1
         if self._dummy_forwards_in_flight:
             return False

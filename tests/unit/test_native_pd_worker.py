@@ -18,8 +18,8 @@ import pytest
 from tests.comparison.calibration import native_pd_worker
 
 
-def exercise(worker, temporary, case, *, startup_timeout_s=10, child_code=None, engine=None,
-             lifecycle=None):
+def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, child_code=None,
+             engine=None, lifecycle=None):
     directory = Path(tempfile.mkdtemp(prefix=case + "_", dir=temporary))
     root = directory / "output"
     model = directory / "model"
@@ -219,6 +219,9 @@ def exercise(worker, temporary, case, *, startup_timeout_s=10, child_code=None, 
             'architectures': ['GlmMoeDsaForCausalLM'], 'vocab_size': 154880}))
         config['model_hashes']['config.json'] = sha256(model / 'config.json')
         metadata.write_text(json.dumps({'run_generation': 'cpu-serving-generation'}))
+    if overrides is not None:
+        config = {key: value for key, value in (config | overrides(directory)).items()
+                  if value is not None}
     original_relative = Path.is_relative_to
 
     def is_relative_to(path, other):
@@ -285,6 +288,7 @@ def exercise(worker, temporary, case, *, startup_timeout_s=10, child_code=None, 
         "server_pid": result.get('server_pid'),
         "server_ready": json.loads((root / 'nodes' / own_host / 'server_ready.json').read_text())
             if (root / 'nodes' / own_host / 'server_ready.json').exists() else None,
+        "replay_command": result.get("replay_command"), "directory": directory,
     }
 
 
@@ -533,3 +537,15 @@ def test_head_drain_quorum_and_membership_use_known_paths(
 def test_native_stop_exception_is_not_suppressed_by_diagnostic_timing(tmp_path):
     with pytest.raises(RuntimeError, match='Injected native stop error'):
         exercise(native_pd_worker, tmp_path, 'canonical_clean', lifecycle={'stop_raises': True})
+
+
+def test_only_a_declared_host_probe_run_instruments_its_servers(tmp_path):
+    inherited = {"STEP5_HOST_STEP_PROBE": json.dumps({"role": "decode", "output_dir": "/stale"}),
+                 "PYTHONPATH": "/stale/host_probe_bootstrap", "HOME": "/root"}
+    env, changed = native_pd_worker.host_probe_environment({}, "prefill", tmp_path, tmp_path / "stage", inherited)
+    assert env == {"PYTHONPATH": "/stale/host_probe_bootstrap", "HOME": "/root"} and changed == {}
+    env, changed = native_pd_worker.host_probe_environment(
+        {"host_step_probe": True}, "prefill", tmp_path, tmp_path / "stage", inherited)
+    assert json.loads(env["STEP5_HOST_STEP_PROBE"]) == {"role": "prefill", "output_dir": str(tmp_path / "host_probe")}
+    assert env["PYTHONPATH"] == f"{tmp_path / 'stage/host_probe_bootstrap'}:/stale/host_probe_bootstrap"
+    assert changed == {key: env[key] for key in ("STEP5_HOST_STEP_PROBE", "PYTHONPATH")}

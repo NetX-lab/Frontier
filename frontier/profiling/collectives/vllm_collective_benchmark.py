@@ -4,7 +4,7 @@ Run one process per GPU under ``torchrun`` with ``WORLD_SIZE`` equal to
 TP x DP. Each process initializes vLLM's distributed state the way a vLLM
 worker does (``init_worker_distributed_environment`` with the external-launcher
 backend) and calls the vLLM ``GroupCoordinator`` APIs, so vLLM itself selects
-the communicator: custom all-reduce, symmetric memory, PyNccl, or grouped
+the communicator: FlashInfer, custom all-reduce, symmetric memory, PyNccl, or grouped
 broadcast/reduce for uneven ``all_gatherv``/``reduce_scatterv`` sizes.
 
 Each repeat runs ``calls_per_repeat`` back-to-back calls between CUDA events
@@ -21,9 +21,10 @@ The plan runs ``passes`` times, each pass in an order shuffled with
 ``shuffle_seed + pass`` and identical on every rank. Rank 0 appends one JSON
 line per (pass, scenario, collective) to ``<output_dir>/measurements.jsonl``,
 one line of kernel names per case to ``kernels.jsonl``, and writes
-``summary.csv`` and ``forward_totals.csv`` with one row per pass and, for TP
-all-reduce, ``all_reduce.csv`` in the network-profile format read by the Vidur
-CC backend.
+``summary.csv`` with one row per pass and group payload, ``forward_totals.csv``
+with one row per pass and, for TP all-reduce, ``all_reduce.csv`` in the
+network-profile format read by the Vidur CC backend. ``--resummarize DIR``
+rewrites those three files from the raw logs of a finished run.
 """
 
 from __future__ import annotations
@@ -35,6 +36,9 @@ import random
 import socket
 import statistics
 import time
+from dataclasses import replace
+from contextlib import ExitStack
+from functools import wraps
 from pathlib import Path
 from unittest.mock import patch
 
@@ -53,11 +57,137 @@ from frontier.profiling.collectives.vllm_forward_collectives import (
 )
 
 RUN_SETTINGS = ("warmup_calls", "repeats", "calls_per_repeat", "passes", "shuffle_seed")
-# The queued timing sleeps for this multiple of the slowest launch-inclusive
-# repeat, which bounds the CPU enqueue time of a repeat.
+# The queued timing budgets this multiple of the measured CPU enqueue window.
+# The begin-event query verifies the ordering for every measured repeat.
 QUEUE_SLEEP_MARGIN = 2.0
 # Length of the GPU sleep that converts microseconds to torch.cuda._sleep cycles.
 SLEEP_CALIBRATION_CYCLES = 10_000_000
+# Kernel namespaces from FlashInfer's trtllm_allreduce headers, torch's
+# symmetric-memory kernels, vLLM custom all-reduce, and NCCL respectively.
+COMMUNICATOR_KERNEL_MARKERS = {
+    "flashinfer_trtllm": ("flashinfer::trtllm_allreduce",),
+    "symmetric_memory": ("multimem_all_reduce_kernel", "two_shot_all_reduce_kernel"),
+    "custom_all_reduce": ("vllm::cross_device_reduce_",),
+    "nccl": ("nccldevkernel", "ncclkernel"),
+}
+VLLM_ENVIRONMENT = (
+    "VLLM_ALLREDUCE_USE_FLASHINFER", "VLLM_ALLREDUCE_USE_FLASHINFER_PCIE_IPC",
+    "VLLM_ALLREDUCE_USE_SYMM_MEM", "VLLM_USE_NCCL_SYMM_MEM",
+    "VLLM_FLASHINFER_ALLREDUCE_BACKEND", "VLLM_BATCH_INVARIANT", "VLLM_USE_V2_MODEL_RUNNER",
+)
+
+
+def actual_communicator(op: str, kernels: list[str]) -> str:
+    """Classify observed kernels, never the enabled backends or payload size.
+
+    Uneven TP lanes may use different communicators in the same case, so keep
+    every observed communicator. Copy kernels do not identify a communicator.
+    """
+    if op == "cpu_all_reduce":
+        return "host_gloo"
+    names = [name.lower() for name in kernels]
+    observed = [comm for comm, markers in COMMUNICATOR_KERNEL_MARKERS.items()
+                if any(marker in name for marker in markers for name in names)]
+    return ";".join(observed) if observed else "unknown"
+
+
+def runtime_environment(vllm_envs) -> dict:
+    """Record image-resolved defaults and overrides without changing any env var."""
+    return {
+        "vllm_environment": {
+            name: {"value": getattr(vllm_envs, name),
+                   "environment_override": os.environ.get(name),
+                   "source": "environment" if name in os.environ else "image_default"}
+            for name in VLLM_ENVIRONMENT if name in vllm_envs.environment_variables
+        },
+        "nccl_environment": {name: value for name, value in sorted(os.environ.items())
+                             if name.startswith("NCCL_")},
+        "nccl_log_destination": os.environ.get("NCCL_DEBUG_FILE", "stderr (stage wrapper log)"),
+    }
+
+
+def collective_runtime_policy(runtime):
+    """Execution-affecting actual runtime receipts, excluding diagnostic paths."""
+    policy={k:runtime[k] for k in ("torch","vllm","enabled_communicators","pynccl_versions",
+        "disable_custom_all_reduce","disable_nccl_for_dp_synchronization",
+        "vllm_environment","nccl_environment")}
+    policy["nccl_environment"]={k:v for k,v in policy["nccl_environment"].items()
+        if k not in ("NCCL_DEBUG","NCCL_DEBUG_SUBSYS","NCCL_DEBUG_FILE")}
+    return policy
+
+
+def native_collective_runtime(torch, vllm_config, groups):
+    import vllm
+    from vllm import envs
+    enabled={};versions={}
+    for name,group in groups.items():
+        comm=group.device_communicator
+        enabled[name]={attr:getattr(comm,attr,None) is not None and
+            not getattr(getattr(comm,attr),"disabled",False)
+            for attr in ("pynccl_comm","ca_comm","symm_mem_comm","fi_ar_comm",
+                         "fi_pcie_ipc_ar_comm","qr_comm","all2all_manager")}
+        custom = getattr(comm, "ca_comm", None)
+        if custom is not None:
+            enabled[name]["custom_collectives"] = {
+                "mnnvl_multicast_ptr": bool(getattr(custom, "mnnvl_multicast_ptr", 0)),
+                **{attr: getattr(custom, attr, None) for attr in (
+                    "max_mnnvl_all_gather_size", "max_mnnvl_reduce_scatter_size",
+                    "max_all_gather_size", "max_reduce_scatter_size", "fully_connected")},
+            }
+        versions[name]=comm.pynccl_comm.nccl_version if enabled[name]["pynccl_comm"] else None
+    return dict(torch=torch.__version__,vllm=vllm.__version__,enabled_communicators=enabled,
+        pynccl_versions=versions,disable_custom_all_reduce=vllm_config.parallel_config.disable_custom_all_reduce,
+        disable_nccl_for_dp_synchronization=vllm_config.parallel_config.disable_nccl_for_dp_synchronization,
+        **runtime_environment(envs))
+
+
+def observe_collective_execution(group, inputs, operation, *, output=None):
+    """Observe one untimed native invocation without guessing its selected branch."""
+    policy=dict(branches=[],buffers={},diagnostic_errors=[])
+    with ExitStack() as stack:
+        try:
+            from vllm.distributed.device_communicators.pynccl_allocator import is_symmetric_memory_tensor
+            policy["buffers"]=dict(input_registered=[is_symmetric_memory_tensor(t) for t in inputs],
+                supplied_output=output is not None,output_registered=None if output is None else is_symmetric_memory_tensor(output))
+            comm=group.device_communicator
+            targets=[("",comm, ("_all_gather_symm_mem","_all_gather_batched_symm_mem","_reduce_scatter_symm_mem"))]
+            import torch
+            targets += [("torch.distributed.",torch.distributed,("all_reduce",))]
+            if hasattr(torch.ops.vllm,"all_reduce_symmetric_with_copy"):
+                targets.append(("torch.ops.vllm.",torch.ops.vllm,("all_reduce_symmetric_with_copy",)))
+            methods=("all_gatherv","all_gather","reduce_scatterv","reduce_scatter","all_reduce",
+                "quick_all_reduce","custom_all_reduce","custom_reduce_scatter","custom_all_gather")
+            for name in ("pynccl_comm","ca_comm","symm_mem_comm","fi_ar_comm","qr_comm","fi_pcie_ipc_ar_comm"):
+                target=getattr(comm,name,None)
+                if target is not None: targets.append((name+".",target,methods))
+            for prefix,target,names in targets:
+                for name in names:
+                    if not hasattr(target,name): continue
+                    original=getattr(target,name)
+                    @wraps(original)
+                    def observed(*a,_original=original,_label=prefix+name,**kw):
+                        policy["branches"].append(_label)
+                        return _original(*a,**kw)
+                    stack.enter_context(patch.object(target,name,observed))
+        except Exception as error:
+            policy["diagnostic_errors"].append(repr(error))
+        result=operation()
+        try:
+            if output is not None:
+                policy["buffers"].update(input_output_alias=any(t.data_ptr()==output.data_ptr() for t in inputs),
+                    return_output_alias=result.data_ptr()==output.data_ptr())
+        except Exception as error:
+            policy["diagnostic_errors"].append(repr(error))
+    return result,policy
+
+
+def active_dp_rails(parallel: ServingParallelism, call: CollectiveCall,
+                    scenario=None, isolated: bool = False) -> tuple[int, ...]:
+    """Active DP groups: native device rails, or the one host-sync rail."""
+    if call.op == "cpu_all_reduce" or isolated:
+        return (0,)
+    rails = getattr(scenario, "active_dp_rails", None)
+    return tuple(range(parallel.tensor_parallel_size)) if rails is None else rails
 
 
 def pass_order(items: list, shuffle_seed: int, pass_index: int) -> list:
@@ -77,38 +207,107 @@ def critical_path(per_rank: list) -> list[float]:
     return [max(values) for values in zip(*(r for r in per_rank if r is not None))]
 
 
-def summarize(record: dict) -> dict:
-    """Reduce per-rank repeat timings of one measurement to critical-path stats."""
-    critical = critical_path(record["per_rank_call_us"])
-    launch = critical_path(record["per_rank_launch_call_us"])
-    held = [h for rank in record["per_rank_queue_held"] if rank is not None for h in rank]
-    return {
-        "pass": record["pass"],
-        "scenario": record["scenario"], "call": record["call"], "op": record["op"],
-        "group": record["group"], "group_size": record["group_size"],
-        "cuda_graph": record["cuda_graph"], "calls_per_forward": record["calls_per_forward"],
-        "tokens_per_dp_rank": "/".join(map(str, record["tokens_per_dp_rank"])),
-        "max_input_bytes": record["max_input_bytes"],
-        "max_output_bytes": record["max_output_bytes"],
-        "median_us": statistics.median(critical), "mean_us": statistics.fmean(critical),
-        "std_us": statistics.pstdev(critical), "min_us": min(critical),
-        "max_us": max(critical), "p10_us": _percentile(critical, 0.1),
-        "p90_us": _percentile(critical, 0.9),
-        "launch_median_us": statistics.median(launch) if launch else None,
-        "queue_held_fraction": sum(held) / len(held) if held else None,
-        "kernels": ";".join(record["kernels"]),
-    }
+def last_entry(per_rank: list, group_ranks: list[list[int]]) -> list[float]:
+    """Shortest participating rank of each (group, repeat), pooled over groups.
+
+    Every rank of a group waits in the collective until the last one enters, so
+    the last rank's time is the collective's own duration and the longer times
+    of the others are entry skew. Groups are pooled rather than reduced, so a
+    sample never takes the slowest of several concurrent groups.
+    """
+    samples = []
+    for members in group_ranks:
+        timings = [per_rank[rank] for rank in members]
+        samples += [min(values) for values in zip(*(t for t in timings if t is not None))]
+    return samples
+
+
+def payload_groups(record: dict) -> dict[int, list[list[int]]]:
+    """Groups of one measurement keyed by the rows of their largest rank.
+
+    A TP group lies inside one DP rank, so DP ranks with uneven tokens give TP
+    groups of different payloads; a DP group spans every DP rank and gives one.
+    """
+    groups: dict[int, list[list[int]]] = {}
+    for members in record["group_ranks"]:
+        groups.setdefault(max(record["shard_rows"][rank] for rank in members), []).append(members)
+    return groups
+
+
+def summarize(record: dict) -> list[dict]:
+    """Reduce per-rank repeat timings of one measurement to one row per group payload.
+
+    Each row covers only the ranks of its groups; ``group_rows`` is the rows of
+    their largest rank, and its byte columns are that rank's.
+    ``last_entry_median_us`` is the collective's own duration and prices the
+    measured CC backend; the critical-path columns keep entry skew as a diagnostic.
+    """
+    largest = max(record["shard_rows"])
+    rows = []
+    for group_rows, groups in sorted(payload_groups(record).items(), reverse=True):
+        ranks = {rank for members in groups for rank in members}
+        own = {column: [v if rank in ranks else None for rank, v in enumerate(record[column])]
+               for column in ("per_rank_call_us", "per_rank_launch_call_us", "per_rank_queue_held")}
+        critical = critical_path(own["per_rank_call_us"])
+        launch = critical_path(own["per_rank_launch_call_us"])
+        held = [h for rank in own["per_rank_queue_held"] if rank is not None for h in rank]
+        payload_bytes = {}
+        for column in ("max_input_bytes", "max_output_bytes"):
+            if group_rows == largest:
+                payload_bytes[column] = record[column]
+                continue
+            row_bytes, remainder = divmod(record[column], largest)
+            if remainder:
+                raise ValueError(f"{record['scenario']}/{record['call']}: {column} "
+                                 f"{record[column]} is not linear in {largest} rows")
+            payload_bytes[column] = row_bytes * group_rows
+        rows.append({
+            "pass": record["pass"],
+            "scenario": record["scenario"], "call": record["call"], "op": record["op"],
+            "group": record["group"], "group_size": record["group_size"],
+            "cuda_graph": record["cuda_graph"], "calls_per_forward": record["calls_per_forward"],
+            "tokens_per_dp_rank": "/".join(map(str, record["tokens_per_dp_rank"])),
+            **payload_bytes,
+            "useful_tokens_per_dp_rank": "/".join(map(str, record["useful_tokens_per_dp_rank"])),
+            "padded_tokens_per_dp_rank": "/".join(map(str, record["padded_tokens_per_dp_rank"])),
+            "dtypes": ";".join(record["dtypes"]),
+            "columns": "/".join(map(str, record["columns"])),
+            "concurrent_dp_rails": record["concurrent_dp_rails"],
+            "participating_ranks": "/".join(
+                map(str, (r for r in record["participating_ranks"] if r in ranks))),
+            "group_ranks": json.dumps(groups),
+            "timing_domain": "host" if record["op"] == "cpu_all_reduce" else "device",
+            "communicator": actual_communicator(record["op"], record["kernels"]),
+            "median_us": statistics.median(critical), "mean_us": statistics.fmean(critical),
+            "std_us": statistics.pstdev(critical), "min_us": min(critical),
+            "max_us": max(critical), "p10_us": _percentile(critical, 0.1),
+            "p90_us": _percentile(critical, 0.9),
+            "launch_median_us": statistics.median(launch) if launch else None,
+            "queue_held_fraction": sum(held) / len(held) if held else None,
+            "kernels": ";".join(record["kernels"]),
+            "last_entry_median_us": statistics.median(last_entry(record["per_rank_call_us"], groups)),
+            "group_rows": group_rows,
+        })
+    return rows
 
 
 def forward_totals(summary_rows: list[dict]) -> list[dict]:
-    """Per-pass, per-scenario communication time of one forward pass (median-based)."""
+    """Per-pass, per-scenario communication time of one forward pass (median-based).
+
+    A call measured at several group payloads counts its slowest one.
+    """
     totals: dict[tuple, dict] = {}
     for row in summary_rows:
         total = totals.setdefault((row["pass"], row["scenario"]), {
             "pass": row["pass"], "scenario": row["scenario"], "cuda_graph": row["cuda_graph"],
-            "tokens_per_dp_rank": row["tokens_per_dp_rank"], "forward_comm_us": 0.0})
-        total["forward_comm_us"] += row["calls_per_forward"] * row["median_us"]
-        total[f"{row['call']}_us"] = row["calls_per_forward"] * row["median_us"]
+            "tokens_per_dp_rank": row["tokens_per_dp_rank"],
+            "forward_device_comm_us": 0.0, "forward_host_comm_us": 0.0})
+        total["cuda_graph"] = total["cuda_graph"] or row["cuda_graph"]
+        call_us = row["calls_per_forward"] * row["median_us"]
+        counted = total.get(f"{row['call']}_us", 0.0)
+        if call_us > counted:
+            total[f"forward_{row['timing_domain']}_comm_us"] += call_us - counted
+            total[f"{row['call']}_us"] = call_us
     return list(totals.values())
 
 
@@ -118,13 +317,15 @@ def network_all_reduce_rows(summary_rows: list[dict], gpus_per_node: int) -> lis
     ``size`` is in bytes and times are in milliseconds, as the Vidur CC backend
     reads them. Only eager TP groups within one node qualify, because the
     backend filters ``devices_per_node == num_workers``. Every measurement is
-    kept; the backend fits a regression over size.
+    kept; the backend fits a regression over size. The backend reads the
+    median, which is the last-entry duration; min, max, mean and std remain
+    critical-path diagnostics.
     """
     rows = [{
         "time_stats.all_reduce.min": row["min_us"] / 1e3,
         "time_stats.all_reduce.max": row["max_us"] / 1e3,
         "time_stats.all_reduce.mean": row["mean_us"] / 1e3,
-        "time_stats.all_reduce.median": row["median_us"] / 1e3,
+        "time_stats.all_reduce.median": row["last_entry_median_us"] / 1e3,
         "time_stats.all_reduce.std": row["std_us"] / 1e3,
         "rank": 0, "num_workers": row["group_size"], "size": row["max_input_bytes"],
         "collective": "all_reduce", "devices_per_node": row["group_size"],
@@ -144,7 +345,8 @@ class CollectiveRunner:
     instance-local ranks; each instance measures on its own ranks.
     """
 
-    def __init__(self, parallel: ServingParallelism, settings: dict, instances: int = 1):
+    def __init__(self, parallel: ServingParallelism, settings: dict, instances: int = 1,
+                 *, engine: dict | None = None, dp_rail_isolation: bool = False):
         import torch
         from vllm.config import ParallelConfig, VllmConfig, set_current_vllm_config
         from vllm.distributed import parallel_state
@@ -153,6 +355,7 @@ class CollectiveRunner:
         self.torch = torch
         self.parallel = parallel
         self.settings = settings
+        self.dp_rail_isolation = dp_rail_isolation
         self.rank = int(os.environ["RANK"])
         self.local_rank = int(os.environ["LOCAL_RANK"])
         if int(os.environ["WORLD_SIZE"]) != instances * parallel.world_size:
@@ -171,11 +374,14 @@ class CollectiveRunner:
                 pipeline_parallel_size=parallel.pipeline_parallel_size,
                 enable_expert_parallel=parallel.enable_expert_parallel,
                 all2all_backend=parallel.all2all_backend,
+                disable_custom_all_reduce=bool((engine or {}).get("disable_custom_all_reduce", False)),
                 distributed_executor_backend="external_launcher"))
         finally:
             os.environ["RANK"] = str(self.rank)
         self._config_context = set_current_vllm_config(self.vllm_config)
         self._config_context.__enter__()
+        # The native worker calls set_custom_all_reduce from this ParallelConfig
+        # before creating groups; do not override FlashInfer/symmetric-memory envs.
         init_worker_distributed_environment(self.vllm_config, self.rank, "env://",
                                             self.local_rank)
         self.ps = parallel_state
@@ -187,6 +393,7 @@ class CollectiveRunner:
             list(range(i * parallel.world_size, (i + 1) * parallel.world_size)),
             backend="gloo") for i in range(instances)]
         self.instance_cpu = instance_groups[self.instance]
+        self.identity_errors=[]
         self._check_layout()
         self.hosts = [None] * parallel.world_size
         torch.distributed.all_gather_object(self.hosts, socket.gethostname(),
@@ -198,7 +405,7 @@ class CollectiveRunner:
         self.sleep_cycles_per_us = self._sleep_cycles_per_us()
 
     def _check_layout(self) -> None:
-        """Fail when vLLM's groups or DP-sync transport differ from the plan's."""
+        """Fail when vLLM's groups differ from the plan's."""
         offset = self.instance * self.parallel.world_size
         for name, group in self.groups.items():
             expected = [offset + member for member in
@@ -206,10 +413,8 @@ class CollectiveRunner:
             if list(group.ranks) != expected:
                 raise RuntimeError(f"vLLM {name} group of rank {self.rank} is "
                                    f"{group.ranks}; the plan assumes {expected}")
-        on_cpu = self.vllm_config.parallel_config.disable_nccl_for_dp_synchronization
-        if bool(on_cpu) != self.parallel.dp_sync_on_cpu:
-            raise RuntimeError(f"vLLM DP sync on CPU is {on_cpu}; the plan assumes "
-                               f"{self.parallel.dp_sync_on_cpu}")
+        # Each planned sync op explicitly selects cpu_group or device_group.
+        # Step's V2 host sync does not consult the V1 runner's NCCL-sync flag.
 
     def _align_start(self, group) -> None:
         """Queue a one-element all-reduce on ``group``'s device group.
@@ -230,35 +435,22 @@ class CollectiveRunner:
         return SLEEP_CALIBRATION_CYCLES / (begin.elapsed_time(end) * 1e3)
 
     def communicators(self) -> dict:
-        """Enabled communicators and custom-collective state of each group."""
-        import vllm
-
-        enabled = {}
-        for name, group in self.groups.items():
-            comm = group.device_communicator
-            enabled[name] = {
-                attr: comm is not None and getattr(comm, attr) is not None
-                and not getattr(getattr(comm, attr), "disabled", False)
-                for attr in ("pynccl_comm", "ca_comm", "symm_mem_comm", "fi_ar_comm",
-                             "qr_comm", "all2all_manager")}
-            custom = comm.ca_comm if comm is not None else None
-            if custom is not None:
-                enabled[name]["custom_collectives"] = {
-                    "mnnvl_multicast_ptr": bool(getattr(custom, "mnnvl_multicast_ptr", 0)),
-                    **{attr: getattr(custom, attr, None) for attr in (
-                        "max_mnnvl_all_gather_size", "max_mnnvl_reduce_scatter_size",
-                        "max_all_gather_size", "max_reduce_scatter_size", "fully_connected")},
-                }
-        return {"torch": self.torch.__version__, "vllm": vllm.__version__,
-                "communicators": enabled,
+        """Which all-reduce communicators vLLM enabled on each group of this rank."""
+        return {**native_collective_runtime(self.torch,self.vllm_config,self.groups),
+                "dp_rail_isolation": self.dp_rail_isolation,
                 "group_ranks": {name: list(g.ranks) for name, g in self.groups.items()},
                 "hosts": self.hosts,
                 "sleep_cycles_per_us": self.sleep_cycles_per_us}
 
     def _tensors(self, call: CollectiveCall, rows: int, device):
         torch = self.torch
-        return [torch.ones((rows, columns), dtype=getattr(torch, dtype), device=device)
-                for columns, dtype in zip(call.columns, call.dtypes)]
+        tensors = []
+        for columns, dtype in zip(call.columns, call.dtypes):
+            # Casting BF16 avoids requiring an FP8 fill kernel during allocation.
+            allocation_dtype = torch.bfloat16 if dtype == "float8_e4m3fn" else getattr(torch, dtype)
+            tensor = torch.ones((rows, columns), dtype=allocation_dtype, device=device)
+            tensors.append(tensor.to(dtype=getattr(torch, dtype)))
+        return tensors
 
     def _issue(self, call: CollectiveCall):
         """Return a zero-argument function that issues ``call`` once on this rank."""
@@ -267,6 +459,17 @@ class CollectiveRunner:
         rows = call.shard_rows[self.instance_rank]
         offset = self.instance * self.parallel.world_size
         sizes = [call.shard_rows[m - offset] for m in group.ranks]
+        if call.op in ("local_copy", "local_add"):
+            (tensor,) = self._tensors(call, rows, self.device)
+            output = torch.empty_like(tensor)
+            if call.op == "local_copy":
+                if tensor.dtype == torch.float8_e4m3fn:
+                    tensor, output = tensor.view(torch.uint8), output.view(torch.uint8)
+                return lambda: output.copy_(tensor)
+            if tensor.dtype != torch.bfloat16:
+                raise ValueError("The measured reduction proxy requires actual BF16 operands")
+            peer = torch.empty_like(tensor)
+            return lambda: torch.add(tensor, peer, out=output)
         if call.op == "cpu_all_reduce":
             (tensor,) = self._tensors(call, rows, "cpu")
             return lambda: torch.distributed.all_reduce(tensor, group=group.cpu_group)
@@ -275,7 +478,9 @@ class CollectiveRunner:
             return lambda: torch.distributed.all_reduce(tensor, group=group.device_group)
         if call.op == "all_reduce":
             (tensor,) = self._tensors(call, rows, self.device)
-            return lambda: group.all_reduce(tensor)
+            def issue(): return group.all_reduce(tensor)
+            issue.inputs=[tensor]
+            return issue
         if call.op == "sp_all_gather":
             from vllm.models.common.ops.sequence_parallel import sp_all_gather
 
@@ -289,16 +494,60 @@ class CollectiveRunner:
             return lambda: sp_reduce_scatter(tensor)
         if call.op == "all_gather":
             (tensor,) = self._tensors(call, rows, self.device)
-            return lambda: group.all_gather(tensor, dim=call.dim)
+            def issue():
+                return group.all_gather(tensor, dim=call.dim)
+            issue.inputs = [tensor]
+            return issue
         if call.op == "reduce_scatter":
             (tensor,) = self._tensors(call, rows * len(sizes), self.device)
             return lambda: group.reduce_scatter(tensor, dim=call.dim)
         if call.op == "all_gatherv":
             tensors = self._tensors(call, rows, self.device)
-            return lambda: group.all_gatherv(tensors, dim=call.dim, sizes=sizes)
+            def issue():
+                return group.all_gatherv(tensors, dim=call.dim, sizes=sizes)
+            outputs = issue()
+            issue.inputs=tensors
+            issue.buffer_receipt = dict(entrypoint="all_gatherv",sizes=sizes,dim=call.dim,
+                inputs=[dict(shape=list(t.shape),stride=list(t.stride()),dtype=str(t.dtype),
+                             element_size=t.element_size()) for t in tensors],
+                outputs=[dict(shape=list(t.shape),stride=list(t.stride()),dtype=str(t.dtype),
+                              element_size=t.element_size()) for t in outputs],
+                lifetime="captured" if call.captured else "eager_native_allocation")
+            return issue
         if call.op == "reduce_scatterv":
             (tensor,) = self._tensors(call, sum(sizes), self.device)
             return lambda: group.reduce_scatterv(tensor, dim=call.dim, sizes=sizes)
+        if call.op == "reduce_scatterv_into_output":
+            (tensor,) = self._tensors(call, sum(sizes), self.device)
+            (output,) = self._tensors(call, rows, self.device)
+            from vllm.distributed.device_communicators.pynccl_allocator import is_symmetric_memory_tensor
+            from vllm import envs
+            def layout(value):
+                return dict(shape=list(value.shape),stride=list(value.stride()),dtype=str(value.dtype),
+                            element_size=value.element_size(),registered=is_symmetric_memory_tensor(value))
+            def issue():
+                return group.reduce_scatterv_into_output(tensor, output, dim=call.dim, sizes=sizes)
+            returned = issue()
+            issue.inputs=[tensor];issue.output=output
+            issue.buffer_receipt = dict(entrypoint="reduce_scatterv_into_output",sizes=sizes,dim=call.dim,
+                input=layout(tensor),output=layout(output),supplied_output=True,
+                input_output_alias=tensor.data_ptr() == output.data_ptr(),
+                return_output_alias=returned.data_ptr() == output.data_ptr(),
+                explicit_size_branch="uniform" if len(set(sizes)) == 1 else "unequal",
+                lifetime="captured" if call.captured else "eager_preallocated",
+                timed_allocation=False,pynccl_version=group.device_communicator.pynccl_comm.nccl_version,
+                nccl_symm_enabled=envs.VLLM_USE_NCCL_SYMM_MEM,batch_invariant=envs.VLLM_BATCH_INVARIANT)
+            from vllm.distributed.device_communicators.all_reduce_utils import should_nccl_symm_mem_ag_rs
+            from vllm.distributed.device_communicators.cuda_communicator import NCCL_DIRECT_SYMM_RS_OUTPUT_MIN_VERSION
+            receipt=issue.buffer_receipt
+            receipt["native_symmetric_branch"]=(len(set(sizes)) == 1 and
+                (receipt["output"]["registered"] or receipt["pynccl_version"] >= NCCL_DIRECT_SYMM_RS_OUTPUT_MIN_VERSION)
+                and receipt["input"]["registered"] and should_nccl_symm_mem_ag_rs())
+            receipt.update(staging_copy_count=0,staging_copy_bytes=0,timed_fill=False,
+                branch="registered_no_staging" if receipt["native_symmetric_branch"] else "ordinary_into_output")
+            if not issue.buffer_receipt["return_output_alias"]:
+                raise ValueError("Native into-output combine did not retain the supplied output storage")
+            return issue
         raise ValueError(f"Unknown op {call.op!r}")
 
     def prepare(self, call: CollectiveCall):
@@ -309,41 +558,62 @@ class CollectiveRunner:
         """
         torch = self.torch
         issue = self._issue(call)
+        selected = (bool(os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST"))
+                    or call.op == "reduce_scatterv_into_output") and call.op in (
+                        "all_gatherv", "reduce_scatterv_into_output", "all_reduce")
+        def observed_issue():
+            _,policy=observe_collective_execution(self.groups[call.group],issue.inputs,issue,
+                output=getattr(issue,"output",None))
+            try: policy["runtime"]=collective_runtime_policy(self.communicators())
+            except Exception as error: policy["diagnostic_errors"].append(repr(error))
+            issue.execution_policy=policy
+            self.identity_errors.extend(policy["diagnostic_errors"])
+        if selected:
+            observed_issue()
         per_repeat = self.settings["calls_per_repeat"]
         for _ in range(self.settings["warmup_calls"]):
             issue()
-        torch.cuda.synchronize()
+        if call.op != "cpu_all_reduce":
+            torch.cuda.synchronize()
         if not call.captured:
             def run():
                 for _ in range(per_repeat):
                     issue()
             return issue, run
         graph = torch.cuda.CUDAGraph()
-        with self.ps.graph_capture(self.device) as context:
+        # Only this group participates. A global context would register TP
+        # buffers on inactive ranks during an isolated DP-rail capture.
+        with self.groups[call.group].graph_capture() as context:
             with torch.cuda.graph(graph, stream=context.stream):
                 for _ in range(per_repeat):
-                    issue()
+                    if selected: observed_issue()
+                    else: issue()
         torch.cuda.synchronize()
         return issue, graph.replay
 
-    def gpu_repeat(self, run, group, sleep_cycles: int) -> tuple[float, bool]:
-        """Per-call microseconds of one repeat, and whether the GPU sleep outlasted the enqueue."""
+    def gpu_repeat(self, run, group, sleep_cycles: int, *, calls_per_repeat=None,
+                   read_events=None) -> tuple[float, bool, float]:
+        """Return device call time, whether its begin event is pending, and CPU enqueue time."""
         torch = self.torch
-        sleep_start, begin, end = (torch.cuda.Event(enable_timing=True) for _ in range(3))
+        begin, end = (torch.cuda.Event(enable_timing=True) for _ in range(2))
         torch.distributed.barrier(group=group.cpu_group)
-        start = time.perf_counter()
         if sleep_cycles:
             self._align_start(group)
-        sleep_start.record()
-        if sleep_cycles:
             torch.cuda._sleep(sleep_cycles)
+        start = time.perf_counter()
         begin.record()
         run()
-        enqueue_us = (time.perf_counter() - start) * 1e6
         end.record()
+        enqueue_us = (time.perf_counter() - start) * 1e6
+        # Both events and every launch must be queued before the GPU reaches
+        # begin. Alignment latency is outside this enqueue window.
+        held = bool(sleep_cycles) and not begin.query()
         end.synchronize()
-        per_call_us = begin.elapsed_time(end) * 1e3 / self.settings["calls_per_repeat"]
-        return per_call_us, enqueue_us < sleep_start.elapsed_time(begin) * 1e3
+        if read_events is not None:
+            read_events(begin, end)
+        divisor = self.settings["calls_per_repeat"] if calls_per_repeat is None else calls_per_repeat
+        per_call_us = begin.elapsed_time(end) * 1e3 / divisor
+        return per_call_us, held, enqueue_us
 
     def time_call(self, call: CollectiveCall, run) -> dict:
         """Time ``run`` on the ranks of the call's group.
@@ -353,7 +623,7 @@ class CollectiveRunner:
         ``call_us`` first queues a GPU sleep, of equal length on every rank and
         started by a device-side all-reduce on the group, that outlasts the
         launches, so the events time the device work alone from aligned start
-        times; ``queue_held`` records whether the sleep did outlast them.
+        times; ``queue_held`` checks that begin was still pending after enqueue.
         """
         torch = self.torch
         group = self.groups[call.group]
@@ -365,27 +635,36 @@ class CollectiveRunner:
                 start = time.perf_counter()
                 run()
                 timings.append((time.perf_counter() - start) * 1e6 / per_repeat)
-            return {"call_us": timings, "launch_call_us": None, "queue_held": None}
-        launch = [self.gpu_repeat(run, group, 0)[0] for _ in range(repeats)]
-        sleep_cycles = self.queue_sleep_cycles(launch, group)
+            return {"call_us": timings, "launch_call_us": None, "queue_held": None,
+                    "launch_enqueue_us": None, "enqueue_us": None, "queue_sleep_us": None}
+        launch = [self.gpu_repeat(run, group, 0) for _ in range(repeats)]
+        enqueue_us = [item[2] for item in launch]
+        sleep_cycles = self.queue_sleep_cycles(enqueue_us, group)
         queued = [self.gpu_repeat(run, group, sleep_cycles) for _ in range(repeats)]
-        return {"call_us": [q[0] for q in queued], "launch_call_us": launch,
-                "queue_held": [q[1] for q in queued]}
+        return {"call_us": [q[0] for q in queued], "launch_call_us": [item[0] for item in launch],
+                "queue_held": [q[1] for q in queued], "launch_enqueue_us": enqueue_us,
+                "enqueue_us": [q[2] for q in queued],
+                "queue_sleep_us": sleep_cycles / self.sleep_cycles_per_us}
 
-    def queue_sleep_cycles(self, launch_call_us: list[float], group) -> int:
-        """GPU sleep that outlasts the slowest launch-inclusive repeat of any group member."""
+    def queue_sleep_cycles(self, launch_enqueue_us: list[float], group) -> int:
+        """Budget the GPU sleep from the measured CPU enqueue window on every member."""
         torch = self.torch
         sleep_us = torch.tensor(
-            [QUEUE_SLEEP_MARGIN * max(launch_call_us) * self.settings["calls_per_repeat"]],
+            [QUEUE_SLEEP_MARGIN * max(launch_enqueue_us)],
             dtype=torch.float64)
         torch.distributed.all_reduce(sleep_us, op=torch.distributed.ReduceOp.MAX,
                                      group=group.cpu_group)
         return int(sleep_us.item() * self.sleep_cycles_per_us)
 
-    def participates(self, call: CollectiveCall) -> bool:
+    def participates(self, call: CollectiveCall, scenario=None) -> bool:
         """Whether this rank issues ``call``; ranks without rows, such as idle DP ranks
         for logits, skip it."""
-        return call.shard_rows[self.instance_rank] > 0
+        if call.shard_rows[self.instance_rank] == 0:
+            return False
+        if call.group == "dp":
+            rails = active_dp_rails(self.parallel, call, scenario, self.dp_rail_isolation)
+            return self.instance_rank % self.parallel.tensor_parallel_size in rails
+        return True
 
     def gather(self, local) -> list | None:
         """``local`` of every rank of this instance, on its first rank; None elsewhere."""
@@ -396,12 +675,23 @@ class CollectiveRunner:
     def call_record(self, scenario, call: CollectiveCall, gathered: list) -> dict:
         """Identity and byte counts of ``call``, merged over the gathered ranks."""
         present = [g for g in gathered if g is not None]
+        ranks = [rank for rank, value in enumerate(gathered) if value is not None]
+        offset = self.instance * self.parallel.world_size
+        groups = sorted({tuple(offset + m for m in group_members(self.parallel, call.group, rank))
+                         for rank in ranks})
         return {
             "scenario": scenario.name, "call": call.name, "op": call.op,
             "group": call.group, "group_size": self.groups[call.group].world_size,
             "cuda_graph": call.captured,
             "calls_per_forward": call.calls_per_forward,
             "tokens_per_dp_rank": list(scenario.tokens_per_dp_rank),
+            "useful_tokens_per_dp_rank": list(
+                getattr(scenario, "useful_tokens_per_dp_rank", None) or scenario.tokens_per_dp_rank),
+            "padded_tokens_per_dp_rank": list(scenario.tokens_per_dp_rank),
+            "dtypes": list(call.dtypes), "columns": list(call.columns),
+            "concurrent_dp_rails": len(groups) if call.group == "dp" else None,
+            "participating_ranks": [offset + rank for rank in ranks],
+            "group_ranks": [list(members) for members in groups],
             "shard_rows": list(call.shard_rows), "source": call.source,
             "max_input_bytes": max(g["bytes"][0] for g in present),
             "max_output_bytes": max(g["bytes"][1] for g in present),
@@ -411,57 +701,138 @@ class CollectiveRunner:
         """Time one call; return the merged record on the instance's first rank."""
         self.torch.distributed.barrier(group=self.instance_cpu)
         local = None
-        if self.participates(call):
-            issue, run = self.prepare(call)
+        if self.participates(call, scenario):
+            prepared = getattr(self, "_prepared_calls", None)
+            if prepared is None:
+                prepared = self._prepared_calls = {}
+            key = scenario.name, call.name
+            if key not in prepared:
+                prepared[key] = self.prepare(call)
+            issue, run = prepared[key]
             local = {**self.time_call(call, run),
-                     "bytes": call_bytes(call, self.parallel, self.instance_rank)}
+                      "bytes": call_bytes(call, self.parallel, self.instance_rank)}
+            if hasattr(issue,"buffer_receipt"):
+                local["buffer_receipt"] = issue.buffer_receipt
+            if hasattr(issue,"execution_policy"):
+                local["execution_policy"]=issue.execution_policy
             del issue, run
         gathered = self.gather(local)
         if gathered is None:
             return None
-        return {
+        record = {
             **self.call_record(scenario, call, gathered),
             "per_rank_call_us": [g["call_us"] if g else None for g in gathered],
             "per_rank_launch_call_us": [g["launch_call_us"] if g else None for g in gathered],
             "per_rank_queue_held": [g["queue_held"] if g else None for g in gathered],
+            "per_rank_launch_enqueue_us": [g["launch_enqueue_us"] if g else None for g in gathered],
+            "per_rank_enqueue_us": [g["enqueue_us"] if g else None for g in gathered],
+            "per_rank_queue_sleep_us": [g["queue_sleep_us"] if g else None for g in gathered],
         }
+        if any(g and "buffer_receipt" in g for g in gathered):
+            record["buffer_receipt"] = {str(rank):g["buffer_receipt"] for rank,g in enumerate(gathered) if g}
+        if any(g and "execution_policy" in g for g in gathered):
+            record["execution_policy"]={str(rank):g["execution_policy"] for rank,g in enumerate(gathered) if g}
+        return record
 
-    def kernel_evidence(self, call: CollectiveCall, trace_dir: Path) -> dict | None:
-        """Retain per-rank traces and completed Reduce calls in the untimed pass."""
-        from vllm.distributed.device_communicators.pynccl_wrapper import NCCLLibrary
+    def kernel_names(self, call: CollectiveCall, scenario=None, trace_dir: Path | None = None,
+                     *, prepared=None) -> list[str] | None:
+        """CUDA kernels of one ``run`` of ``call``, merged over ranks on the first rank.
 
+        The untimed pass also records the NCCL Reduce calls each rank completes
+        and, given ``trace_dir``, exports each rank's Chrome trace there.
+        """
         torch = self.torch
         torch.distributed.barrier(group=self.instance_cpu)
-        local = {"rank": self.rank, "kernels": [], "reduce_calls": [], "trace": None}
-        original_reduce = NCCLLibrary.ncclReduce
+        local = {"rank": self.rank, "kernels": [], "graph_events": [], "timeline": [],
+                 "timeline_errors": [], "reduce_calls": [], "trace": None}
+        if self.participates(call, scenario) and call.op != "cpu_all_reduce":
+            from vllm.distributed.device_communicators.pynccl_wrapper import NCCLLibrary
 
-        def reduce(library, sendbuff, recvbuff, count, datatype, op, root, comm, stream):
-            with torch.profiler.record_function(f"ncclReduce_root_{root}"):
-                result = original_reduce(library, sendbuff, recvbuff, count, datatype,
-                                         op, root, comm, stream)
-            local["reduce_calls"].append({"root": root, "count": count,
-                                          "datatype": datatype, "op": op})
-            return result
+            original_reduce = NCCLLibrary.ncclReduce
 
-        if self.participates(call) and call.op != "cpu_all_reduce":
-            issue, run = self.prepare(call)
+            def reduce(library, sendbuff, recvbuff, count, datatype, op, root, comm, stream):
+                with torch.profiler.record_function(f"ncclReduce_root_{root}"):
+                    result = original_reduce(library, sendbuff, recvbuff, count, datatype,
+                                             op, root, comm, stream)
+                local["reduce_calls"].append({"root": root, "count": count,
+                                              "datatype": datatype, "op": op})
+                return result
+
+            if prepared is None:
+                prepared = getattr(self, "_prepared_calls", {}).get((getattr(scenario,"name",None),call.name))
+            issue, run = self.prepare(call) if prepared is None else prepared
             with patch.object(NCCLLibrary, "ncclReduce", reduce), torch.profiler.profile(
-                    activities=[torch.profiler.ProfilerActivity.CPU,
-                                torch.profiler.ProfilerActivity.CUDA]) as profile:
+                    activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA]) as profile:
                 run()
                 torch.cuda.synchronize()
-            local["kernels"] = [event.name for event in profile.events()
+            events = list(profile.events())
+            local["kernels"] = [event.name for event in events
                                 if event.device_type == torch.autograd.DeviceType.CUDA]
-            trace_dir.mkdir(parents=True, exist_ok=True)
-            trace = trace_dir / f"rank{self.rank}.json"
-            profile.export_chrome_trace(str(trace))
-            local["trace"] = str(trace)
+            local["graph_events"] = [event.name for event in events if event.name == "cudaGraphLaunch"]
+            try:
+                local["timeline"] = [
+                    {"name": event.name,
+                     "kind": "device" if event.device_type == torch.autograd.DeviceType.CUDA else "graph_launch",
+                     "start_us": event.time_range.start, "end_us": event.time_range.end}
+                    for event in events
+                    if event.device_type == torch.autograd.DeviceType.CUDA or event.name == "cudaGraphLaunch"
+                ]
+            except Exception as error:
+                local["timeline_errors"].append(repr(error))
+                print("STEP5_COMM_ADVISORY kernel_timeline", repr(error), flush=True)
+            if trace_dir is not None:
+                trace_dir.mkdir(parents=True, exist_ok=True)
+                trace = trace_dir / f"rank{self.rank}.json"
+                profile.export_chrome_trace(str(trace))
+                local["trace"] = str(trace)
             del issue, run
-        gathered = self.gather(local)
+        evidence = self.gather(local)
+        gathered = None if evidence is None else [rank["kernels"] for rank in evidence]
         if gathered is None:
             return None
-        return {"kernels": sorted({name for rank in gathered for name in rank["kernels"]}),
-                "per_rank": gathered}
+        graphs = [rank["graph_events"] for rank in evidence]
+        per_repeat = self.settings["calls_per_repeat"]
+        self._last_kernel_evidence = {
+            "per_rank": [{key: rank[key] for key in ("rank", "reduce_calls", "trace")}
+                         for rank in evidence],
+            "per_rank_events": gathered, "per_rank_graph_events": graphs,
+            "per_rank_timeline": [rank["timeline"] for rank in evidence],
+            "per_rank_timeline_errors": [rank["timeline_errors"] for rank in evidence],
+            "timeline_scope": "rank_local_profiler_clock_us; diagnostic_only",
+            "profiled_calls": per_repeat,
+            "per_rank_kernel_counts": [len(events)//per_repeat if events and len(events)%per_repeat == 0
+                                       else None for events in gathered],
+            "kernel_count_scope": "observed_device_events_per_native_call",
+            "graph_launch_count_scope": "observed_cpu_cudaGraphLaunch_events_per_profiled_run"}
+        self._last_kernel_evidence["per_rank_copy_events"] = [
+            [name for name in events if "memcpy" in name.lower() or "copy" in name.lower()]
+            for events in gathered]
+        return sorted({name for rank_names in gathered for name in rank_names})
+
+    def measure_local_work(self, definition):
+        """Independent preallocated layout-specific CUDA probes, not native durations."""
+        kind, dtype, columns = definition["kind"], definition["dtype"], definition["columns"]
+        if kind not in ("copy", "add") or dtype not in ("bfloat16", "float8_e4m3fn", "float32", "int32"):
+            raise ValueError("Unsupported reached local-work proxy")
+        from frontier.profiling.collectives.vllm_forward_collectives import ForwardScenario
+        rows = definition["rows"]
+        scenario = ForwardScenario(definition["name"], (rows,)*self.parallel.data_parallel_size,
+                                   (0,)*self.parallel.data_parallel_size, definition["cuda_graph"])
+        call = CollectiveCall(definition["name"], "local_"+kind, "tp", 0, (columns,), (dtype,),
+                              (rows,)*self.parallel.world_size, 1, "independent_local_proxy", scenario.cuda_graph)
+        issue, run = self.prepare(call)
+        local = self.time_call(call, run)
+        gathered = self.gather(local)
+        kernels = self.kernel_names(call, scenario, prepared=(issue,run))
+        del issue, run
+        if gathered is None:
+            return None
+        return {**definition, "scope":"independent_preallocated_operand", "row_stride":columns,
+            "fp8_copy_byte_view":dtype == "float8_e4m3fn", "kernels":kernels,
+            "per_rank_call_us":[r["call_us"] for r in gathered],
+            "per_rank_launch_call_us":[r["launch_call_us"] for r in gathered],
+            "per_rank_queue_held":[r["queue_held"] for r in gathered],
+            "device":str(self.device), **self._last_kernel_evidence}
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
@@ -476,61 +847,163 @@ def write_csv(path: Path, rows: list[dict]) -> None:
         writer.writerows(rows)
 
 
-def _glm_plan(model, parallel, grid):
-    return [(s, c) for s in scenarios_from_grid(parallel, grid)
-            for c in forward_collectives(model, parallel, s)]
+def _model_shape_plan(model, parallel, grid, *, dp_rail_isolation=False):
+    scenarios = scenarios_from_grid(parallel, grid)
+    if dp_rail_isolation:
+        scenarios = [replace(scenario, active_dp_rails=(0,)) for scenario in scenarios]
+    return [(s, c) for s in scenarios for c in forward_collectives(
+        model, parallel, s, native_call_names=grid.get("native_call_names"))]
 
 
 ARCHITECTURE_PLANNERS = {
-    "GlmMoeDsaForCausalLM": (ModelShape.from_hf_config, _glm_plan),
+    "GlmMoeDsaForCausalLM": (ModelShape.from_hf_config, _model_shape_plan),
+    "Step5ForConditionalGeneration": (ModelShape.from_hf_config, _model_shape_plan),
     "DeepseekV4ForCausalLM": (DeepseekV4Shape.from_hf_config, dsv4_plan),
 }
 
 
 def plan_from_config(model_config: dict, parallel: ServingParallelism, grid: dict, *,
-                     allow_link_probe_parallelism: bool = False) -> list:
+                     allow_link_probe_parallelism: bool = False,
+                     dp_rail_isolation: bool = False) -> list:
     """Select the shape parser and planner by the model's first architecture."""
     architecture = model_config["architectures"][0]
     if architecture not in ARCHITECTURE_PLANNERS:
         raise ValueError(f"Unsupported architecture {architecture!r}; supported: "
                          f"{', '.join(ARCHITECTURE_PLANNERS)}")
     shape_parser, plan_builder = ARCHITECTURE_PLANNERS[architecture]
+    options = {}
     if allow_link_probe_parallelism:
         if architecture != "DeepseekV4ForCausalLM":
             raise ValueError("Link probe admission is supported only for V4")
-        return plan_builder(shape_parser(model_config), parallel, grid,
-                            allow_link_probe_parallelism=True)
-    return plan_builder(shape_parser(model_config), parallel, grid)
+        options["allow_link_probe_parallelism"] = True
+    if dp_rail_isolation:
+        if plan_builder is not _model_shape_plan:
+            raise ValueError(f"DP rail isolation is not supported for {architecture}")
+        options["dp_rail_isolation"] = True
+    return plan_builder(shape_parser(model_config), parallel, grid, **options)
+
+
+def write_summaries(output: Path, records, kernels: dict, gpus_per_node: int) -> None:
+    """Write ``summary.csv``, ``forward_totals.csv`` and ``all_reduce.csv`` from raw records."""
+    summary = [row for r in records
+               for row in summarize({**r, "kernels": kernels[(r["scenario"], r["call"])]})]
+    write_csv(output / "summary.csv", summary)
+    write_csv(output / "forward_totals.csv", forward_totals(summary))
+    write_csv(output / "all_reduce.csv", network_all_reduce_rows(summary, gpus_per_node))
+
+
+def resummarize(output: Path) -> None:
+    """Rewrite the summaries of a finished run from its raw logs, without GPUs."""
+    gpus_per_node = int(json.loads((output / "plan.json").read_text())["config"]["gpus_per_node"])
+    kernels = {}
+    for line in (output / "kernels.jsonl").read_text().splitlines():
+        entry = json.loads(line)
+        key = (entry["scenario"], entry["call"])
+        if key in kernels:
+            raise ValueError(f"{output / 'kernels.jsonl'} repeats case {key}")
+        kernels[key] = entry["kernels"]
+    with (output / "measurements.jsonl").open() as log:
+        write_summaries(output, (json.loads(line) for line in log), kernels, gpus_per_node)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--resummarize", type=Path, metavar="DIR",
+                        help="Rewrite the summaries of a finished run directory and exit")
     parser.add_argument("--list-cases", action="store_true",
                         help="Print the planned cases without initializing CUDA")
+    parser.add_argument("--dp-rail-isolation", action="store_true",
+                        help="Issue DP device calls only on the TP-index-0 group")
     args = parser.parse_args()
+    if args.resummarize is not None:
+        resummarize(args.resummarize)
+        return
+    if args.config is None:
+        parser.error("one of --config or --resummarize is required")
     config = json.loads(args.config.read_text())
     parallel = ServingParallelism.from_engine(config["engine"])
-    plan = plan_from_config(json.loads(Path(config["model_config"]).read_text()),
-                            parallel, config["grid"],
-                            allow_link_probe_parallelism=config.get("allow_link_probe_parallelism", False))
+    model_config = json.loads(Path(config["model_config"]).read_text())
+    plan = plan_from_config(
+        model_config, parallel, config["grid"],
+        allow_link_probe_parallelism=config.get("allow_link_probe_parallelism", False),
+        dp_rail_isolation=args.dp_rail_isolation)
     settings = {key: int(config[key]) for key in RUN_SETTINGS}
+    sequences = []
+    if "decode_sequence" in config:
+        # Decode sequences replay Step5 forwards, which ModelShape describes.
+        from frontier.profiling.collectives.decode_sequence import sequence_cases
+        sequences = sequence_cases(config, ModelShape.from_hf_config(model_config), parallel,
+                                   list(dict.fromkeys(scenario for scenario, _ in plan)), args.config)
+    sequence_inputs = {}
+    if sequences:
+        from hashlib import sha256
+        template_path = Path(config["decode_sequence"]["template"])
+        if not template_path.is_absolute():
+            template_path = args.config.parent / template_path
+        sequence_inputs = dict(template_sha256=sha256(template_path.read_bytes()).hexdigest(),
+            model_config_sha256=sha256(Path(config["model_config"]).read_bytes()).hexdigest(),
+            cases=[case.describe() for case in sequences])
     if args.list_cases:
         for scenario, call in plan:
             print(scenario.name, call.name, call.op, call.group,
-                  call_bytes(call, parallel, 0), call.calls_per_forward)
+                  call_bytes(call, parallel, 0), call.calls_per_forward,
+                  "dp_rails", active_dp_rails(parallel, call, scenario, args.dp_rail_isolation)
+                  if call.group == "dp" else ())
         print("cases", len(plan), "passes", settings["passes"],
               "measurements", len(plan) * settings["passes"])
+        for case in sequences:
+            print("decode_sequence", json.dumps(case.describe(), sort_keys=True))
         return
-    runner = CollectiveRunner(parallel, settings)
+    runner = CollectiveRunner(parallel, settings, engine=config["engine"],
+                               dp_rail_isolation=args.dp_rail_isolation)
+    native_facts = None
+    identity_errors = []
+    if "profile_manifest" in config:
+        from frontier.profiling.common.runtime_identity import verify_step5_profile_runtime
+        try:
+            if os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST") != config["profile_manifest"] or any(
+                    os.environ.get(name) != value for name,value in config["native_environment"].items()):
+                raise ValueError("Actual collector binding/environment differs from prepared input")
+            native_callables = [getattr(group,name) for group in runner.groups.values()
+                for name in ("all_gatherv","reduce_scatterv_into_output","all_reduce")]
+            for group in runner.groups.values():
+                communicator=getattr(group,"device_communicator",None)
+                pynccl=getattr(communicator,"pynccl_comm",None)
+                if pynccl is not None:
+                    native_callables += [pynccl.all_gatherv,pynccl.reduce_scatterv]
+            native_facts=verify_step5_profile_runtime(config["profile_manifest"],callables=native_callables)
+        except Exception as error:
+            identity_errors.append(repr(error))
+            print("STEP5_COMM_ADVISORY native_identity",repr(error),flush=True)
     output = Path(config["output_dir"])
+    actual_runtime=None
+    if "profile_manifest" in config:
+        runtime={}
+        try:
+            runtime=runner.communicators()
+            policy=collective_runtime_policy(runtime)
+        except Exception as error:
+            policy={};identity_errors.append(repr(error))
+        actual_runtime=runner.gather(policy)
     log = None
     if runner.rank == 0:
         output.mkdir(parents=True, exist_ok=True)
+        if actual_runtime is None: runtime=runner.communicators()
+        if actual_runtime is not None: runtime["per_rank_startup_runtime"]={str(r):p for r,p in enumerate(actual_runtime)}
+        if native_facts is not None: runtime["native_facts"]=native_facts
         (output / "plan.json").write_text(json.dumps(
-            {"config": config, "cases": len(plan), "runtime": runner.communicators()},
+            {"config": config, "cases": len(plan), "runtime": runtime,
+              **({"evidence_kind":"native_measurement"} if native_facts is not None else {}),
+              **({"identity_errors":identity_errors} if "profile_manifest" in config else {}),
+              **({"decode_sequence_inputs": sequence_inputs} if sequences else {})},
             indent=2))
         log = (output / "measurements.jsonl").open("a")
+    sequence_runner = None
+    if sequences:
+        from frontier.profiling.collectives.decode_sequence_runner import SequenceRunner
+        sequence_runner = SequenceRunner(runner, sequences, output)
+        sequence_runner.preflight()
     records = []
     for pass_index in range(settings["passes"]):
         for scenario, call in pass_order(plan, settings["shuffle_seed"], pass_index):
@@ -538,23 +1011,52 @@ def main() -> None:
             if record is None:
                 continue
             record = {"pass": pass_index, **record}
+            if native_facts is not None:
+                record.update(evidence_kind="native_measurement",native_context=dict(shared=native_facts["shared"],
+                    engine=config["engine"],native_environment=config["native_environment"],
+                    execution_policy=record.pop("execution_policy",{})),
+                    buffer_receipt=record.get("buffer_receipt",dict(scope="native_group_owned_prepared_buffers")))
             log.write(json.dumps(record) + "\n")
             log.flush()
             records.append(record)
-    evidence = {(s.name, c.name): runner.kernel_evidence(c, output / "traces" / s.name / c.name)
-                for s, c in plan}
+    if sequence_runner is not None:
+        sequence_runner.run()
+    kernels, evidence = {}, {}
+    for s,c in plan:
+        kernels[s.name,c.name] = runner.kernel_names(c, s, output / "traces" / s.name / c.name)
+        if runner.rank == 0:
+            evidence[s.name,c.name] = runner._last_kernel_evidence
+    if native_facts is not None:
+        try:
+            verify_step5_profile_runtime(config["profile_manifest"],callables=native_callables)
+        except Exception as error:
+            identity_errors.append(repr(error))
+            print("STEP5_COMM_ADVISORY native_identity",repr(error),flush=True)
+    local_records = []
+    for definition in config["grid"].get("local_work", []):
+        for p in range(settings["passes"]):
+            record = runner.measure_local_work(definition)
+            if record is not None:
+                local_records.append({"pass":p, **record})
+    if "profile_manifest" in config:
+        identity_errors.extend(getattr(runner,"identity_errors",[]))
+        gathered_identity = runner.gather(identity_errors)
+        if gathered_identity is not None:
+            identity_errors = [error for errors in gathered_identity for error in errors]
     if runner.rank == 0:
         log.close()
+        if "profile_manifest" in config:
+            (output/"native_identity.json").write_text(json.dumps(dict(
+                status="UNVERIFIED" if identity_errors else "PASS",errors=identity_errors)))
         with (output / "kernels.jsonl").open("a") as kernel_log:
-            for (scenario, call), record in evidence.items():
-                kernel_log.write(json.dumps({"scenario": scenario, "call": call,
-                                             **record}) + "\n")
-        summary = [summarize({**r, "kernels": evidence[(r["scenario"], r["call"])]["kernels"]})
-                    for r in records]
-        write_csv(output / "summary.csv", summary)
-        write_csv(output / "forward_totals.csv", forward_totals(summary))
-        write_csv(output / "all_reduce.csv",
-                   network_all_reduce_rows(summary, int(config["gpus_per_node"])))
+            for scenario, call in plan:
+                names = kernels[(scenario.name, call.name)]
+                kernel_log.write(json.dumps({"scenario": scenario.name, "call": call.name,
+                                              "communicator": actual_communicator(call.op, names),
+                                              "kernels": names, **evidence[scenario.name,call.name]}) + "\n")
+        if local_records:
+            (output/"local_work.jsonl").write_text("".join(json.dumps(r)+"\n" for r in local_records))
+        write_summaries(output, records, kernels, int(config["gpus_per_node"]))
     runner.torch.distributed.barrier(group=runner.instance_cpu)
 
 

@@ -3,6 +3,25 @@
 Payloads are the largest rank's input bytes, not wire traffic. Callers own
 payload geometry and kernel selection: unequal EP dispatch and combine rows
 use exact AllGatherV and per-root Reduce measurements, never uniform curves.
+
+Measured summaries come in two generations, one per profiled vLLM version,
+and each keeps the rows as its profiler recorded them:
+
+- Pooled summaries price from `median_us` and pool graph with eager rows.
+  Rows of a single active prompt or of unequal ranks stay out of the uniform
+  curves; unequal EP dispatch and combine rows are retained as exact ordered
+  measurements, and the remaining held-out rows are reported by
+  `describe_holdouts`.
+- Last-entry summaries price from `last_entry_median_us`, the time of the
+  last rank to enter the collective, which excludes how long earlier ranks
+  waited for it, so a collective of a given payload costs the same on every
+  rank. A TP group lies inside one DP rank, so rows of uneven DP ranks are
+  samples at their own group payload and only unequal EP rows are held out.
+  All-reduce curves are split by CUDA-graph mode, and DP-group gathers and
+  scatters are priced from each rank's row count, per row layout and graph
+  mode, because the measured FP8 and BF16 dispatch layouts and graph replays
+  differ at equal bytes; unequal rows run grouped NCCL kernels (AllGatherV,
+  per-root Reduce) keyed by `_unequal_rows_bytes`.
 """
 
 import csv
@@ -12,7 +31,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
-from typing import Optional, Tuple
+from typing import Any, Optional, Tuple
 
 import numpy as np
 
@@ -26,7 +45,14 @@ from frontier.logger import init_logger
 from frontier.types import CCBackendType, ClusterType
 
 logger = init_logger(__name__)
-CurveKey = Tuple[str, str, int]
+# (op, group, group_size) for pooled curves, with a trailing cuda_graph element
+# for last-entry curves; last-entry DP curves append (row_bytes, cuda_graph,
+# unequal_rows) instead.
+CurveKey = Tuple[Any, ...]
+
+# Only all-reduce prediction receives the caller's CUDA-graph mode; the other
+# non-DP collectives pool graph and eager rows under cuda_graph=None.
+_GRAPH_KEYED_OPS = {"all_reduce"}
 
 # Alias, domain and native implementation select the measured curve, never an operator name.
 _COLLECTIVE_CURVES = {
@@ -35,6 +61,8 @@ _COLLECTIVE_CURVES = {
     ("reduce_scatter", "ATTN_TP", CollectiveImplementation.GROUP_COORDINATOR_DIM0): ("reduce_scatter", "tp"),
     **{(alias, domain, CollectiveImplementation.GROUP_COORDINATOR_DIM0): (op, "ep")
        for domain in ("EP", "MOE_EP")
+       for alias, op in (("allgather", "all_gatherv"), ("reduce_scatter", "reduce_scatterv"))},
+    **{(alias, "ATTN_DP", CollectiveImplementation.GROUP_COORDINATOR_DIM0): (op, "dp")
        for alias, op in (("allgather", "all_gatherv"), ("reduce_scatter", "reduce_scatterv"))},
     ("allgather", "ATTN_TP", CollectiveImplementation.VLLM_SEQUENCE_PARALLEL): ("sp_all_gather", "tp"),
     ("reduce_scatter", "ATTN_TP", CollectiveImplementation.VLLM_SEQUENCE_PARALLEL): ("sp_reduce_scatter", "tp"),
@@ -46,6 +74,8 @@ _ROW_CURVES = {
     ("reduce_scatter", "tp"): ("reduce_scatter", "tp"),
     ("all_gatherv", "ep"): ("all_gatherv", "ep"),
     ("reduce_scatterv", "ep"): ("reduce_scatterv", "ep"),
+    ("all_gatherv", "dp"): ("all_gatherv", "dp"),
+    ("reduce_scatterv", "dp"): ("reduce_scatterv", "dp"),
     ("sp_all_gather", "tp"): ("sp_all_gather", "tp"),
     ("sp_reduce_scatter", "tp"): ("sp_reduce_scatter", "tp"),
     # Only this call needs an override: op cannot distinguish the dim -1
@@ -88,6 +118,17 @@ class MeasuredCCOutOfRangeError(ValueError):
             f"{reason}: key={curve_key}, requested_bytes={requested_bytes}, "
             f"covered_range={covered_range}"
         )
+
+
+def _unequal_rows_bytes(op: str, rows: Tuple[int, ...], row_bytes: int) -> int:
+    """Bytes that set the time of a grouped DP kernel over unequal rows.
+
+    AllGatherV moves every rank's rows to every rank. Per-root Reduce is bound
+    by the busiest link, which carries all rows except the smallest rank's.
+    """
+    if op == "all_gatherv":
+        return sum(rows) * row_bytes
+    return (sum(rows) - min(rows)) * row_bytes
 
 
 def _interpolate(size: int, lower: int, upper: int, low_us: float, high_us: float):
@@ -133,7 +174,7 @@ class _Curve:
 
 
 class MeasuredCCBackend(BaseCCBackend):
-    """Pool eager/graph device medians and interpolate only inside their range."""
+    """Interpolate measured device medians only inside their measured range."""
 
     def __init__(
         self, config: MeasuredCCBackendConfig, cluster_type: ClusterType,
@@ -141,60 +182,136 @@ class MeasuredCCBackend(BaseCCBackend):
     ) -> None:
         super().__init__(config, cluster_type, device_type, network_device, num_devices)
         self._source_path = str(Path(self._resolve_path(config.summary_csv_path)).resolve())
-        self._curves = self._load_curves()
+        self._mode_keyed = False
+        self._holdouts = []
+        self._exact_sp_times = {}
+        self._curves, self._dp_curves = self._load_curves()
         logger.info("Measured collective coverage: %s; holdout rows: %s",
                     self.describe_curves(), len(self._holdouts))
 
     def _load_curves(self):
+        with open(self._source_path, newline="") as stream:
+            reader = csv.DictReader(stream)
+            fields = set(reader.fieldnames or ())
+            rows = list(reader)
+        # The rail count marks the last-entry profiler. Unification item 6.1 joins the
+        # two generations once both datasets report one pricing statistic.
+        if "concurrent_dp_rails" in fields:
+            return self._load_last_entry_curves(fields, rows)
+        return self._load_pooled_curves(fields, rows)
+
+    def _load_pooled_curves(self, fields, rows):
         samples = defaultdict(lambda: defaultdict(list))
         exact_sp_samples = defaultdict(list)
         calls = defaultdict(set)
         meanings = {}
-        self._holdouts = []
         required = {
             "scenario", "call", "op", "group", "group_size",
             "max_input_bytes", "median_us", "tokens_per_dp_rank",
         }
-        with open(self._source_path, newline="") as stream:
-            reader = csv.DictReader(stream)
-            missing = required.difference(reader.fieldnames or ())
-            if missing:
-                raise ValueError(f"{self._source_path}: missing columns {sorted(missing)}")
-            for line, row in enumerate(reader, 2):
-                if row["group"] == "dp":
-                    continue
-                single_active = "single_active" in row["scenario"]
-                measured = _ROW_CURVES.get((row["call"], None),
-                                          _ROW_CURVES.get((row["op"], row["group"])))
-                key = (*(measured or (row["op"], row["group"])), int(row["group_size"]))
-                if measured is None:
-                    raise ValueError(f"{self._source_path}:{line}: unsupported curve {key}")
-                size, time_us = int(row["max_input_bytes"]), float(row["median_us"])
-                if key[2] < 2 or size <= 0 or not math.isfinite(time_us) or time_us <= 0:
-                    raise ValueError(f"{self._source_path}:{line}: invalid measured row {key}")
-                tokens = tuple(int(value) for value in row["tokens_per_dp_rank"].split("/")
-                               if value)
-                uniform = bool(tokens) and len(set(tokens)) == 1
-                if single_active or not uniform:
-                    if key[:2] in _EXACT_SP_CALLS:
-                        rows = self._retained_sp_rows(row, key, size, line)
-                        if rows is not None:
-                            exact_sp_samples[(key, rows, size)].append(time_us)
-                            continue
-                    self._holdouts.append((key, dict(row)))
-                    continue
-                call = row["call"]
-                meaning = key[:2]
-                if call in meanings and meanings[call] != meaning:
-                    raise ValueError(
-                        f"{self._source_path}:{line}: ambiguous call {call!r}: "
-                        f"{meanings[call]} vs {meaning}"
-                    )
-                meanings[call] = meaning
-                samples[key][size].append(time_us)
-                calls[key].add(call)
+        missing = required.difference(fields)
+        if missing:
+            raise ValueError(f"{self._source_path}: missing columns {sorted(missing)}")
+        for line, row in enumerate(rows, 2):
+            if row["group"] == "dp":
+                continue
+            single_active = "single_active" in row["scenario"]
+            measured = _ROW_CURVES.get((row["call"], None),
+                                      _ROW_CURVES.get((row["op"], row["group"])))
+            key = (*(measured or (row["op"], row["group"])), int(row["group_size"]))
+            if measured is None:
+                raise ValueError(f"{self._source_path}:{line}: unsupported curve {key}")
+            size, time_us = int(row["max_input_bytes"]), float(row["median_us"])
+            if key[2] < 2 or size <= 0 or not math.isfinite(time_us) or time_us <= 0:
+                raise ValueError(f"{self._source_path}:{line}: invalid measured row {key}")
+            tokens = tuple(int(value) for value in row["tokens_per_dp_rank"].split("/")
+                           if value)
+            uniform = bool(tokens) and len(set(tokens)) == 1
+            if single_active or not uniform:
+                if key[:2] in _EXACT_SP_CALLS:
+                    sp_rows = self._retained_sp_rows(row, key, size, line)
+                    if sp_rows is not None:
+                        exact_sp_samples[(key, sp_rows, size)].append(time_us)
+                        continue
+                self._holdouts.append((key, dict(row)))
+                continue
+            call = row["call"]
+            meaning = key[:2]
+            if call in meanings and meanings[call] != meaning:
+                raise ValueError(
+                    f"{self._source_path}:{line}: ambiguous call {call!r}: "
+                    f"{meanings[call]} vs {meaning}"
+                )
+            meanings[call] = meaning
+            samples[key][size].append(time_us)
+            calls[key].add(call)
         if not samples:
             raise ValueError(f"{self._source_path}: no device collective curves")
+        self._exact_sp_times = {key: median(times) for key, times in exact_sp_samples.items()}
+        return self._fit(samples, calls), {}
+
+    def _load_last_entry_curves(self, fields, rows):
+        self._mode_keyed = True
+        samples = defaultdict(lambda: defaultdict(list))
+        dp_samples = defaultdict(lambda: defaultdict(list))
+        calls = defaultdict(set)
+        meanings = {}
+        required = {
+            "scenario", "call", "op", "group", "group_size", "tokens_per_dp_rank",
+            "cuda_graph", "max_input_bytes", "max_output_bytes", "last_entry_median_us",
+        }
+        missing = required.difference(fields)
+        if missing:
+            raise ValueError(f"{self._source_path}: missing columns {sorted(missing)}")
+        # Serving runs every DP rail at once; fewer rails share less bandwidth.
+        serving_rails = defaultdict(int)
+        for row in rows:
+            if row.get("concurrent_dp_rails"):
+                rails = int(row["concurrent_dp_rails"])
+                serving_rails[row["group"]] = max(serving_rails[row["group"]], rails)
+        for line, row in enumerate(rows, 2):
+            # CPU synchronization is not device time.
+            # Logits include a layout copy and are priced with hidden-state curves.
+            if (row["op"] == "cpu_all_reduce" or row["call"] == "logits_all_gather"
+                    or (row.get("concurrent_dp_rails")
+                        and int(row["concurrent_dp_rails"]) < serving_rails[row["group"]])):
+                continue
+            key = (row["op"], row["group"], int(row["group_size"]))
+            tokens = tuple(int(value) for value in row["tokens_per_dp_rank"].split("/"))
+            unequal = min(tokens) != max(tokens)
+            if unequal and key[1] == "ep":
+                continue
+            if key[:2] not in _ROW_CURVES:
+                raise ValueError(f"{self._source_path}:{line}: unsupported curve {key}")
+            call = row["call"]
+            meaning = key[:2]
+            if call in meanings and meanings[call] != meaning:
+                raise ValueError(
+                    f"{self._source_path}:{line}: ambiguous call {call!r}: "
+                    f"{meanings[call]} vs {meaning}"
+                )
+            meanings[call] = meaning
+            size, time_us = int(row["max_input_bytes"]), float(row["last_entry_median_us"])
+            if (key[2] < 2 or size <= 0 or not math.isfinite(time_us) or time_us <= 0
+                    or row["cuda_graph"] not in ("True", "False")):
+                raise ValueError(f"{self._source_path}:{line}: invalid measured row {key}")
+            cuda_graph = row["cuda_graph"] == "True"
+            if key[1] == "dp":
+                row_bytes = self._dp_row_bytes(row, key, tokens, size, line)
+                key = (*key, row_bytes, cuda_graph, unequal)
+                if unequal:
+                    size = _unequal_rows_bytes(key[0], tokens, row_bytes)
+                dp_samples[key][size].append(time_us)
+            else:
+                key = (*key, cuda_graph if key[0] in _GRAPH_KEYED_OPS else None)
+                samples[key][size].append(time_us)
+            calls[key].add(call)
+        if not samples and not dp_samples:
+            raise ValueError(f"{self._source_path}: no device collective curves")
+        return self._fit(samples, calls), self._fit(dp_samples, calls)
+
+    @staticmethod
+    def _fit(samples, calls):
         curves = {}
         for key, points in sorted(samples.items()):
             sizes = tuple(sorted(points))
@@ -206,7 +323,6 @@ class MeasuredCCBackend(BaseCCBackend):
                         "Non-monotone measured collective %s: bytes=%s, us=%s",
                         key, sizes[i - 1:i + 1], times[i - 1:i + 1],
                     )
-        self._exact_sp_times = {key: median(times) for key, times in exact_sp_samples.items()}
         return curves
 
     def _retained_sp_rows(self, row, key, size, line):
@@ -236,11 +352,25 @@ class MeasuredCCBackend(BaseCCBackend):
             raise ValueError(f"{location}: inconsistent SP rows and input/output bytes")
         return widths.local_tokens
 
+    def _dp_row_bytes(self, row, key, tokens, size, line):
+        """Recover the bytes per row from a DP row's input and output sizes."""
+        gather = key[0] == "all_gatherv"
+        row_bytes, remainder = divmod(size, max(tokens) if gather else sum(tokens))
+        output_rows = sum(tokens) if gather else max(tokens)
+        if (len(tokens) != key[2] or min(tokens) <= 0 or remainder
+                or int(row["max_output_bytes"]) != output_rows * row_bytes):
+            raise ValueError(
+                f"{self._source_path}:{line}: inconsistent DP rows {tokens} "
+                f"or input/output bytes for {key}"
+            )
+        return row_bytes
+
     def describe_curves(self):
         """Return loaded coverage and LOO diagnostics, not an accuracy guarantee."""
         return [
             dict(curve.describe(), key=key, source_files=(self._source_path,))
-            for key, curve in sorted(self._curves.items())
+            for curves in (self._curves, self._dp_curves)
+            for key, curve in sorted(curves.items())
         ]
 
     def describe_holdouts(self):
@@ -259,11 +389,16 @@ class MeasuredCCBackend(BaseCCBackend):
             ))
         return result
 
-    def _curve_key(self, alias, implementation, num_devices, comm_domain):
+    def _curve_key(self, alias, implementation, num_devices, comm_domain, cuda_graph=None):
         measured = _COLLECTIVE_CURVES.get((alias, comm_domain, implementation))
-        if alias == "alltoall":
-            alias = "all_to_all"
-        return (*measured, num_devices) if measured else (alias, comm_domain, num_devices)
+        if measured is None:
+            if alias == "alltoall":
+                alias = "all_to_all"
+            measured = (alias, comm_domain)
+        key = (*measured, num_devices)
+        if not self._mode_keyed:
+            return key
+        return (*key, cuda_graph if measured[0] in _GRAPH_KEYED_OPS else None)
 
     @staticmethod
     def uses_exact_sp_rows(key, sp_rows):
@@ -272,22 +407,27 @@ class MeasuredCCBackend(BaseCCBackend):
                 and max(sp_rows) != min(sp_rows))
 
     def predict_operator_collective(
-        self, alias, implementation, data_size_bytes, num_devices, comm_domain, sp_rows=None,
+        self, alias, implementation, data_size_bytes, num_devices, comm_domain,
+        sp_rows=None, cuda_graph=None,
     ):
         """Resolve implementation and price uniform or exact ordered SP work."""
-        key = self._curve_key(alias, implementation, num_devices, comm_domain)
+        key = self._curve_key(alias, implementation, num_devices, comm_domain, cuda_graph)
         if self.uses_exact_sp_rows(key, sp_rows):
             return self._predict_exact_sp(key, data_size_bytes, tuple(sp_rows))
-        curve = self._curves.get(key)
+        return self._lookup(self._curves, key, data_size_bytes)
+
+    @staticmethod
+    def _lookup(curves, key, data_size_bytes):
+        curve = curves.get(key)
         coverage = (curve.sizes[0], curve.sizes[-1]) if curve else None
         if curve is None or not coverage[0] <= data_size_bytes <= coverage[1]:
             raise MeasuredCCOutOfRangeError(key, data_size_bytes, coverage)
         return curve.predict_us(data_size_bytes) / 1000.0
 
-    def _predict(self, operation, data_size_bytes, num_devices, comm_domain):
+    def _predict(self, operation, data_size_bytes, num_devices, comm_domain, cuda_graph=None):
         return self.predict_operator_collective(
             operation, CollectiveImplementation.GROUP_COORDINATOR_DIM0,
-            data_size_bytes, num_devices, comm_domain,
+            data_size_bytes, num_devices, comm_domain, cuda_graph=cuda_graph,
         )
 
     def _predict_exact_sp(self, key, data_size_bytes, rows):
@@ -301,8 +441,29 @@ class MeasuredCCBackend(BaseCCBackend):
             )
         return time_us / 1000.0
 
-    def predict_allreduce(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
-        return self._predict("allreduce", data_size_bytes, num_devices, comm_domain)
+    def predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
+        """Price a DP-group gather or scatter from each rank's row count.
+
+        Equal rows use the largest rank's input bytes: its own rows for a
+        gather, every rank's rows for a scatter.
+        """
+        rows = tuple(rows)
+        measured = _COLLECTIVE_CURVES.get(
+            (operation, comm_domain, CollectiveImplementation.GROUP_COORDINATOR_DIM0),
+            (operation, comm_domain),
+        )
+        unequal = min(rows) != max(rows)
+        if unequal:
+            size = _unequal_rows_bytes(measured[0], rows, row_bytes)
+        else:
+            size = (rows[0] if measured[0] == "all_gatherv" else sum(rows)) * row_bytes
+        key = (*measured, len(rows), row_bytes, cuda_graph, unequal)
+        return self._lookup(self._dp_curves, key, size)
+
+    def predict_allreduce(
+        self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None, *, cuda_graph,
+    ):
+        return self._predict("allreduce", data_size_bytes, num_devices, comm_domain, cuda_graph)
 
     def predict_allgather(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
         return self._predict("allgather", data_size_bytes, num_devices, comm_domain)

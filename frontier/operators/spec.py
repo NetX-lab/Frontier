@@ -98,6 +98,7 @@ class OperatorSpec:
     tp_mode: TensorParallelMode | None = None
     ep_agnostic: bool = False
     projection_ownership: ProjectionOwnership = ProjectionOwnership.NOT_PROJECTION
+    applicability: Callable[[Any], bool] | None = None
 
     _operator_label: ClassVar[str] = "Operator"
 
@@ -137,6 +138,9 @@ class OperatorSpec:
 
         return self.profiling_key or self.name
 
+    def is_applicable(self, context: Any = None) -> bool:
+        return self.applicability is None or self.applicability(context)
+
     def precision_name(self) -> str:
         """Return the quantization/precision-facing key for this physical operator."""
 
@@ -173,6 +177,7 @@ class CommPayloadContext:
     # V4 keeps its source batch intact; GLM carries widths on its EP lane batch.
     sp_token_widths: Any | None = None
     selected_logits_rows: int | None = None
+    collective_plan: Any | None = None
 
 
 CommPayloadBuilder = Callable[[CommPayloadContext], int]
@@ -198,6 +203,7 @@ class CommOperatorSpec(OperatorSpec):
     zero_payload_policy: ZeroPayloadPolicy = ZeroPayloadPolicy.PREDICT
     # Kernels one call launches; a kernel-only step pays the kernel gap before each.
     kernel_count: int = 1
+    plan_builder: Callable[[CommPayloadContext], Any] | None = None
 
     _operator_label: ClassVar[str] = "CommOperator"
     _valid_collectives: ClassVar[frozenset[str]] = frozenset({
@@ -208,14 +214,17 @@ class CommOperatorSpec(OperatorSpec):
         super().__post_init__()
         if not isinstance(self.collective_implementation, CollectiveImplementation):
             raise ValueError(f"CommOperator {self.name} requires a CollectiveImplementation")
-        if self.collective_alias not in self._valid_collectives:
+        if self.plan_builder is not None:
+            if self.payload_builder is not None or self.collective_alias:
+                raise ValueError(f"CommOperator {self.name} must declare scalar or plan, not both")
+        elif self.collective_alias not in self._valid_collectives:
             raise ValueError(
                 f"CommOperator {self.name} collective_alias must be one of "
                 f"{sorted(self._valid_collectives)}, got {self.collective_alias!r}"
             )
         if not self.comm_group:
             raise ValueError(f"CommOperator {self.name} comm_group must be non-empty")
-        if self.payload_builder is None:
+        if self.payload_builder is None and self.plan_builder is None:
             raise ValueError(f"CommOperator {self.name} must declare payload_builder")
         if self.trace_kind is not TraceKind.COMM:
             raise ValueError(f"CommOperator {self.name} trace_kind must be COMM")
@@ -368,14 +377,15 @@ class OperatorFamilySpec:
                 f"{self.disabled_reason}"
             )
 
-    def profiling_ops(self) -> tuple[OperatorSpec, ...]:
-        operators = tuple(operator for operator in self.operators if operator.profiling_target)
+    def profiling_ops(self, context: Any = None) -> tuple[OperatorSpec, ...]:
+        operators = tuple(operator for operator in self.operators
+                          if operator.profiling_target and operator.is_applicable(context))
         if not self.profiling_order:
             return operators
 
         by_name = {operator.name: operator for operator in operators}
         ordered_names = set(self.profiling_order)
-        ordered = tuple(by_name[name] for name in self.profiling_order)
+        ordered = tuple(by_name[name] for name in self.profiling_order if name in by_name)
         remaining = tuple(operator for operator in operators if operator.name not in ordered_names)
         return ordered + remaining
 
