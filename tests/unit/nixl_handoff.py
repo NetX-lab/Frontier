@@ -20,13 +20,19 @@ def published_transfer(metrics):
 
 
 def transfer_end_event(start_event, scheduler, metrics) -> KVCacheTransferEndEvent:
-    """Start one handoff and return its transfer-end event, not yet handled."""
+    """Start one handoff and return its transfer-end event, not yet handled.
+
+    This stands in for the lane's post-find-report chain, so it takes the READ
+    out of the lane as that chain would, and dates the end at the earliest wire
+    end the lane could reach: the lane's next step posts the READ at or after
+    the start, so a later step reports it at or after this time.
+    """
     [wake_up] = start_event.handle_event(scheduler, metrics)
     assert isinstance(wake_up, ReplicaScheduleEvent)
     lane = scheduler.get_cluster_scheduler(wake_up._cluster_type).get_replica_scheduler(
         wake_up._replica_id, wake_up._replica_local_id
     )
-    transfer_info = lane._nixl_reads_requested[-1]
+    transfer_info = lane._nixl_reads_requested.pop()
     return KVCacheTransferEndEvent(
         start_event.time + transfer_info.transfer_time_ms * 1e-3, transfer_info
     )

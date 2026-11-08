@@ -9,6 +9,7 @@ from frontier.entities.batch import DummyForwardBatch
 from frontier.events.cluster_batch_end_event import ClusterBatchEndEvent
 from frontier.events.kv_cache_transfer_start_event import KVCacheTransferStartEvent
 from frontier.types import ClusterType
+from tests.unit.nixl_handoff import transfer_end_event
 from tests.unit.test_step5_measured_pd import _FixtureCosts, _measured_cluster
 from tests.unit.test_step5_structural_pd import _GlobalScheduler, _Metrics, simulation_globals
 
@@ -54,7 +55,7 @@ def test_scheduler_prefill_transfer_tail_and_outputs_preserve_client_lengths(mon
     assert request.num_emitted_decode_tokens == 0
     assert source.get_kv_transfer_source_prompt_common_blocks(request) == prefix // 16
     assert request.id in source._allocation_map
-    [end] = start.handle_event(scheduler, metrics)
+    end = transfer_end_event(start, scheduler, metrics)
     info = end._transfer_info
     target = target_cluster.get_replica_scheduler(info.target_replica_id, info.target_replica_local_id)
     assert target.on_schedule(end.time - 0.001) == []

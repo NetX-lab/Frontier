@@ -14,6 +14,7 @@ from frontier.kv_cache_transfer.analytical_kv_cache_transfer_predictor import An
 from frontier.scheduler.replica_scheduler.vllm_v1_engine_replica_scheduler import VLLMv1EngineReplicaScheduler
 from frontier.scheduler.replica_stage_scheduler.stage_execution_context import StageExecutionContext
 from frontier.types import ClusterType
+from tests.unit.nixl_handoff import transfer_end_event
 from tests.unit.test_glm53_structural_pd import _GlobalScheduler, _Metrics, _source_cluster, _start_event, _target_cluster
 
 
@@ -21,7 +22,7 @@ from tests.unit.test_glm53_structural_pd import _GlobalScheduler, _Metrics, _sou
 def _nixl_context(monkeypatch):
     for name, value in (
         ("SYS_ARCH", "pd-disaggregation"), ("SIMULATION_MODE", "offline"),
-        ("KV_CONNECTOR", "nixl"), ("USE_CUDA_GRAPH", False),
+        ("KV_CONNECTOR", "nixl"), ("VLLM_VERSION", "v0.28.0"), ("USE_CUDA_GRAPH", False),
         ("DECODE_CUDA_GRAPH_MODE", "none"), ("CUDAGRAPH_CAPTURE_SIZES", None),
         ("IS_MOE", None), ("_IS_MOE_INITIALIZED", False), ("QUANTIZATION_MANAGER", None),
     ):
@@ -119,7 +120,7 @@ def test_real_grouped_handoff_and_all_outputs_conserve(prompt, real_metrics, rec
             cluster_configs, traces,
         )
     start = _start_event(request, source)
-    [end] = start.handle_event(scheduler, metrics)
+    end = transfer_end_event(start, scheduler, metrics)
     info = end._transfer_info
     if prompt == 6144:
         assert _counts(info.source_group_block_ids) == [24, 2, 2, 2, 16]
@@ -220,7 +221,7 @@ def test_real_grouped_handoff_and_all_outputs_conserve(prompt, real_metrics, rec
 def test_payload_rejects_missing_zero_or_incorrect_groups(owner, fault):
     source, target, scheduler, _ = _harness()
     request, _ = _prefill(source)
-    [end] = _start_event(request, source).handle_event(scheduler, _Metrics())
+    end = transfer_end_event(_start_event(request, source), scheduler, _Metrics())
     info = end._transfer_info
     source_groups = dict(info.source_group_block_ids)
     target_groups = dict(info.target_group_block_ids)
@@ -247,7 +248,7 @@ def test_completion_rejects_changed_group_snapshot_before_metrics_or_release(fau
     source, target, scheduler, _ = _harness()
     request, _ = _prefill(source)
     metrics = _Metrics()
-    [end] = _start_event(request, source).handle_event(scheduler, metrics)
+    end = transfer_end_event(_start_event(request, source), scheduler, metrics)
     info = end._transfer_info
     if fault == "bytes":
         info.kv_cache_size_bytes += 1
@@ -302,7 +303,7 @@ def test_capacity_refusal_retains_p_then_reserves_after_actual_free():
     assert target.consume_popped_output_events() == [start]
     assert not target.has_pending_kv_transfer_starts()
     assert start.time == 3.0
-    [end] = start.handle_event(scheduler, metrics)
+    end = transfer_end_event(start, scheduler, metrics)
     end.handle_event(scheduler, metrics)
     [tail] = target._schedule_iteration(4.0)
     tail.on_batch_end(5.0, ClusterType.DECODE)
@@ -316,7 +317,7 @@ def test_capacity_refusal_retains_p_then_reserves_after_actual_free():
 def test_grouped_transfer_info_rejects_scalar_shortcut_and_empty_group():
     source, target, scheduler, _ = _harness()
     request, _ = _prefill(source)
-    [end] = _start_event(request, source).handle_event(scheduler, _Metrics())
+    end = transfer_end_event(_start_event(request, source), scheduler, _Metrics())
     with pytest.raises(ValueError, match="scalar"):
         replace(end._transfer_info, source_prompt_common_blocks=24)
     groups = dict(end._transfer_info.transferred_group_block_ids, compressed=())
@@ -356,7 +357,7 @@ def test_completion_rejects_actual_same_count_group_ownership_change(owner):
     source, target, scheduler, _ = _harness()
     request, _ = _prefill(source)
     metrics = _Metrics()
-    [end] = _start_event(request, source).handle_event(scheduler, metrics)
+    end = transfer_end_event(_start_event(request, source), scheduler, metrics)
     lane = source if owner == "source" else target
     table = lane._kv_cache_manager._group_tables[request.id]["compressed"]
     table.reverse()

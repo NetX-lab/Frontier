@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING, List
 
-from frontier.config import global_vars
 from frontier.events.base_event import BaseEvent
 from frontier.types import ClusterType, EventType
 
@@ -115,13 +114,8 @@ class KVCacheTransferEndEvent(BaseEvent):
                 cost_provider=source_cluster_scheduler._predictor,
             )
             wire_end = self._transfer_info.transfer_start_time + expected_time_ms * 1e-3
-            # In engine_step mode a later DECODE step posts the READ and another step reports it.
-            ready_time_matches = (
-                self.time >= wire_end
-                if global_vars.get_vllm_variant("nixl_read_completion") == "engine_step"
-                else self.time == wire_end
-            )
-            if self._transfer_info.transfer_time_ms != expected_time_ms or not ready_time_matches:
+            # The DECODE step that reports a READ runs at or after its wire end.
+            if self._transfer_info.transfer_time_ms != expected_time_ms or self.time < wire_end:
                 raise RuntimeError("Measured NIXL READ-to-ready duration changed")
         if (
             self._transfer_info.transfer_payload != expected_payload

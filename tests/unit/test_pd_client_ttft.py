@@ -102,6 +102,7 @@ def test_export_preserves_legacy_ttft_and_adds_pd_client_interval_only(tmp_path,
 
 
 def test_real_pd_handoff_cannot_admit_d_before_transfer_completion(monkeypatch):
+    from tests.unit.nixl_handoff import transfer_end_event
     from tests.unit.test_step5_structural_pd import (
         _Metrics, _harness, _request_owned_by_prefill, _start_event,
     )
@@ -110,13 +111,14 @@ def test_real_pd_handoff_cannot_admit_d_before_transfer_completion(monkeypatch):
         ("SYS_ARCH", "pd-disaggregation"), ("SIMULATION_MODE", "offline"),
         ("USE_CUDA_GRAPH", False), ("DECODE_CUDA_GRAPH_MODE", "none"),
         ("CUDAGRAPH_CAPTURE_SIZES", None), ("KV_CONNECTOR", "nixl"),
+        ("VLLM_VERSION", "v0.28.0"),
         ("IS_MOE", None), ("_IS_MOE_INITIALIZED", False),
         ("QUANTIZATION_MANAGER", None),
     ):
         monkeypatch.setattr(global_vars, name, value)
     source, target, scheduler, _ = _harness()
     request = _request_owned_by_prefill(source, 17)
-    [end_event] = _start_event(request, source).handle_event(scheduler, _Metrics())
+    end_event = transfer_end_event(_start_event(request, source), scheduler, _Metrics())
 
     assert request not in target._waiting_requests
     assert request.first_decode_token_completed_at == 0.0

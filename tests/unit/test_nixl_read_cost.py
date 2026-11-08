@@ -12,6 +12,7 @@ from frontier.entities.batch import DummyForwardBatch
 from frontier.kv_cache_transfer.nixl_read_cost import NixlReadCost
 from frontier.model_architectures import get_model_architecture_profile
 from frontier.types import ClusterType
+from tests.unit.nixl_handoff import transfer_end_event
 from tests.unit.test_step5_measured_pd import _measured_cluster
 from tests.unit.test_step5_structural_pd import (
     _GlobalScheduler, _Metrics, _start_event, capacity, simulation_globals, step_config,
@@ -75,7 +76,7 @@ def test_file_backed_cost_runs_fixed_request_pd_lifecycle(tmp_path, document, mo
     batch.on_batch_end(0.2, ClusterType.PREFILL)
     source.on_batch_end(batch)
     metrics = _Metrics()
-    [end] = _start_event(request, source).handle_event(scheduler, metrics)
+    end = transfer_end_event(_start_event(request, source), scheduler, metrics)
     info = end._transfer_info
     target = target_cluster.get_replica_scheduler(info.target_replica_id, info.target_replica_local_id)
     assert info.transfer_time_ms == 3.5

@@ -23,6 +23,7 @@ from frontier.scheduler.cluster_scheduler.round_robin_cluster_scheduler import (
     RoundRobinClusterScheduler,
 )
 from frontier.types import ClusterType
+from tests.unit.nixl_handoff import transfer_end_event
 from tests.unit.test_glm53_structural_pd import (
     _GlobalScheduler,
     _Metrics,
@@ -68,6 +69,7 @@ def test_nixl_full_prompt_transfer_samples_1024_outputs_at_native_contexts(
         ("SYS_ARCH", "pd-disaggregation"), ("SIMULATION_MODE", mode),
         ("USE_CUDA_GRAPH", False), ("DECODE_CUDA_GRAPH_MODE", "none"),
         ("CUDAGRAPH_CAPTURE_SIZES", None), ("KV_CONNECTOR", "nixl"),
+        ("VLLM_VERSION", "v0.28.0"),
         ("IS_MOE", None), ("_IS_MOE_INITIALIZED", False),
         ("QUANTIZATION_MANAGER", None),
     ):
@@ -86,17 +88,21 @@ def test_nixl_full_prompt_transfer_samples_1024_outputs_at_native_contexts(
     assert request.num_emitted_decode_tokens == 0
     assert request.first_decode_token_completed_at == 0
 
-    [end] = KVCacheTransferStartEvent(
-        1.0,
-        source_replica_id=p._replica_id,
-        source_replica_local_id=0,
-        target_cluster_type=ClusterType.DECODE,
-        batch=prefill,
-        kv_cache_size_bytes=None,
-        transfer_time_ms=None,
-        kv_connector="nixl",
-        source_batch_stage_id=0,
-    ).handle_event(scheduler, metrics)
+    end = transfer_end_event(
+        KVCacheTransferStartEvent(
+            1.0,
+            source_replica_id=p._replica_id,
+            source_replica_local_id=0,
+            target_cluster_type=ClusterType.DECODE,
+            batch=prefill,
+            kv_cache_size_bytes=None,
+            transfer_time_ms=None,
+            kv_connector="nixl",
+            source_batch_stage_id=0,
+        ),
+        scheduler,
+        metrics,
+    )
     info = end._transfer_info
     assert info.source_prompt_common_blocks == info.target_reserved_common_blocks == 96
     assert info.kv_cache_size_bytes == 569_106_432

@@ -8,6 +8,7 @@ import pytest
 from frontier.config import global_vars
 from frontier.entities import Request
 from frontier.types import ClusterType
+from tests.unit.nixl_handoff import transfer_end_event
 from test_dsv4_structural_pd import _harness, _lane, _Metrics, _start_event, _nixl_context
 from test_grouped_kv_cache_scheduler import _v4_schedulers
 
@@ -52,8 +53,7 @@ def test_decode_nixl_first_step_and_c1_rules_for_short_pdd_run():
     sizes = [group.logical_block_size for group in source._kv_cache_capacity.groups]
     assert len(p.cache_block_zeroing.block_ids) == sum(ceil(6144 / size) for size in sizes)
     finish(source, p, 1)
-    start = _start_event(request, source)
-    end, = start.handle_event(scheduler, _Metrics())
+    end = transfer_end_event(_start_event(request, source), scheduler, _Metrics())
     assert target._pending_cache_zero_block_ids == {}
     assert request.id not in target._group_block_table_lengths
     end.handle_event(scheduler, _Metrics())

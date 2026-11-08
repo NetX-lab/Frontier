@@ -296,6 +296,11 @@ def test_no_profile_matches_original_busy_loop_times(monkeypatch):
     # Recorded by the same PD event harness on the saved, unmodified d47f2ea5
     # scheduler and events. Exact equality protects host formations, device
     # completions, output pops and final request completion on the default path.
+    # The DECODE pops sit two engine steps after that recording: it ended the
+    # handoff on the wire (.3612827635 + .001 + .36 = .7222827635200005), while
+    # every version with the NIXL connector reports its READs at a DECODE
+    # engine step, so the lane spends one step posting the READ and one finding
+    # and reporting it before it decodes.
     source = cluster(monkeypatch, cadence=None, capacity=None)
     execution = Trace(source)
     request = execution.arrival()
@@ -310,10 +315,10 @@ def test_no_profile_matches_original_busy_loop_times(monkeypatch):
     assert request.prefill_completed_at == .36100000000000027
     assert [(time, role, lane) for time, _, role, lane in execution.metrics.outputs] == [
         (.36100000000000027, ClusterType.PREFILL, 0),
-        (.7222827635200005, ClusterType.DECODE, 0),
-        (1.082282763519996, ClusterType.DECODE, 0),
+        (1.441999999999976, ClusterType.DECODE, 0),
+        (1.8019999999999559, ClusterType.DECODE, 0),
     ]
-    assert request.completed and request.completed_at == 1.082282763519996
+    assert request.completed and request.completed_at == 1.8019999999999559
 
 
 @pytest.mark.parametrize("role,runs_dummy", [(ClusterType.PREFILL, False), (ClusterType.DECODE, True)])
