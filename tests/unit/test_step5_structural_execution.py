@@ -408,12 +408,14 @@ def test_first_serving_event_includes_input_scope_and_preserves_launch_start(inp
         source_batch.requests[0]._is_prefill_complete = True
     stage_scheduler = SimpleNamespace(
         is_busy=False, get_queue_batches=Mock(return_value=[source_batch]),
+        take_forward_start_batch=Mock(return_value=None),
         pop_batch_if_not_busy=Mock(return_value=source_batch),
         consume_last_stale_drops=Mock(return_value=[]), _execution_time_predictor=predictor,
     )
     cluster = SimpleNamespace(
         get_replica_stage_scheduler=Mock(return_value=stage_scheduler),
         get_replica=Mock(return_value=SimpleNamespace(is_moe=True)),
+        _config=SimpleNamespace(replica_config=inputs["replica_config"]),
     )
     events = ReplicaStageScheduleEvent(
         time=2.0, replica_id=0, stage_id=0, cluster_type=ClusterType.MONOLITHIC,

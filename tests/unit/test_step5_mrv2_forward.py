@@ -38,8 +38,9 @@ def _harness(role, *, dense_layers=frozenset(), request_capacity=32):
     predictor._step5_max_model_len = 8192
     predictor._replica_config = SimpleNamespace(
         attn_tensor_parallel_size=8, moe_tensor_parallel_size=1, moe_expert_parallel_size=1,
-        moe_all2all_backend=None,
+        moe_all2all_backend=None, attn_dp=scheduler._replica_dp_size, num_pipeline_stages=1,
     )
+    predictor._get_cluster_replica_config = lambda _: predictor._replica_config
     predictor._step5_attention_workload = lambda batch: step5_batch_workload(predictor, batch)
     scheduler.get_replica = lambda _: SimpleNamespace(is_moe=True)
     observed = []
@@ -52,6 +53,7 @@ def _harness(role, *, dense_layers=frozenset(), request_capacity=32):
         value = original(batch, stage_id, cluster_type, **kwargs)
         value.forward_preparation_time = 0.
         value.final_residual_time = 0.
+        value.final_residual_kernel_gap_time = 0.
         value.forward_launch_stall_time = lambda _: 0.
         return value
 

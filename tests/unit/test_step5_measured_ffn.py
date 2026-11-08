@@ -138,6 +138,7 @@ def _replica(model):
         model_config=model, device="h800", model_name="stepfun-ai/Step-5-Preview",
         attn_tensor_parallel_size=8, moe_tensor_parallel_size=1, moe_expert_parallel_size=8,
         attn_dp=1, moe_routing_distribution_type="balanced", speculative_decoding_config=None,
+        moe_all2all_backend=None,
     )
 
 
