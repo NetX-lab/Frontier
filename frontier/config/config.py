@@ -141,6 +141,21 @@ from frontier.config.cluster_config import ClusterConfig
 logger = init_logger(__name__)
 
 
+def _role_replica_configs(cluster_config: Any) -> List[Any]:
+    """Return the replica configs of the roles an architecture creates."""
+    return [
+        replica_config
+        for replica_config in (
+            getattr(cluster_config, "replica_config", None),
+            getattr(cluster_config, "prefill_replica_config", None),
+            getattr(cluster_config, "decode_replica_config", None),
+            getattr(cluster_config, "decode_attn_replica_config", None),
+            getattr(cluster_config, "decode_ffn_replica_config", None),
+        )
+        if replica_config is not None
+    ]
+
+
 @dataclass
 class SimulationConfig(ABC):
     simulation_mode: str = field(
@@ -684,26 +699,12 @@ class SimulationConfig(ABC):
             return "none"
         return setting_default(self.vllm_version, "decode_cuda_graph_mode")
 
-    def _role_replica_configs(self) -> List[Any]:
-        """Return the replica configs of the roles the architecture creates."""
-        return [
-            replica_config
-            for replica_config in (
-                getattr(self.cluster_config, "replica_config", None),
-                getattr(self.cluster_config, "prefill_replica_config", None),
-                getattr(self.cluster_config, "decode_replica_config", None),
-                getattr(self.cluster_config, "decode_attn_replica_config", None),
-                getattr(self.cluster_config, "decode_ffn_replica_config", None),
-            )
-            if replica_config is not None
-        ]
-
     def _validate_version_settings(self) -> None:
         """Check the child-config settings whose values the version decides."""
         check_setting(
             self.vllm_version, "kv_connector", self.kv_cache_transfer_config.kv_connector
         )
-        for replica_config in self._role_replica_configs():
+        for replica_config in _role_replica_configs(self.cluster_config):
             check_setting(
                 self.vllm_version,
                 "moe_all2all_backend",
@@ -747,7 +748,7 @@ class SimulationConfig(ABC):
                     False,
                 )
             )
-            for replica_config in self._role_replica_configs()
+            for replica_config in _role_replica_configs(self.cluster_config)
         )
         if spec_decode_enabled and v4_full_and_piecewise:
             raise ValueError(
