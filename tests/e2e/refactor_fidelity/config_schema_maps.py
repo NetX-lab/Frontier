@@ -13,7 +13,8 @@ the current schema before any case is compared.  Entries come from the design
 tables, never from the differences of a merged output.
 
 A map of a branch head also declares the keys the new schema removes in favor
-of a vLLM version variant, and the artifact columns the new schema adds.
+of a vLLM version variant, and the artifact columns and record keys the new
+schema adds.
 """
 
 from __future__ import annotations
@@ -92,6 +93,23 @@ class AddedColumn:
 
 
 @dataclass(frozen=True)
+class AddedRecordKey:
+    """A key the new schema adds inside the records of one JSONL artifact.
+
+    ``path`` names the key from the root of a record.  It is dropped from the
+    candidate's records, and every remaining key is compared as before.  A
+    column belongs to the whole file, but a record key belongs to what its own
+    record describes, so the entry neither requires nor forbids any particular
+    record to carry it.  A reference record that carries the key where the two
+    sides differ is a mismatch: there the entry would hide a difference.
+    """
+
+    artifact: str
+    path: tuple[str, ...]
+    source: str
+
+
+@dataclass(frozen=True)
 class ValueRename:
     """The exact old and new value of one path-valued field."""
 
@@ -110,6 +128,8 @@ class ConfigSchemaMap:
     unwritten: tuple[UnwrittenField, ...] = ()
     #: Columns the candidate writes and the reference does not.
     added_columns: tuple[AddedColumn, ...] = ()
+    #: Record keys the candidate writes and the reference does not.
+    added_record_keys: tuple[AddedRecordKey, ...] = ()
     #: Templates and directory roots.  No file is required: ``config.json``
     #: keeps a template unexpanded, and a component that does not run opens
     #: no file.
@@ -140,6 +160,14 @@ class ConfigSchemaMap:
             if candidate_config.get("sys_arch") == entry.sys_arch:
                 columns.setdefault(entry.artifact, []).append(entry.column)
         return {artifact: tuple(names) for artifact, names in columns.items()}
+
+    def added_record_keys_by_artifact(self) -> dict[str, tuple[tuple[str, ...], ...]]:
+        """Return the record keys the candidate adds, per JSONL artifact."""
+
+        keys: dict[str, list[tuple[str, ...]]] = {}
+        for entry in self.added_record_keys:
+            keys.setdefault(entry.artifact, []).append(entry.path)
+        return {artifact: tuple(paths) for artifact, paths in keys.items()}
 
     def migrate(self, config: dict) -> dict:
         """Return the reference config rewritten into the current schema."""
@@ -475,6 +503,13 @@ GLM_00D7E15A = ConfigSchemaMap(
     ),
     templates=PRE_DATA_MOVE_TEMPLATES,
     added_columns=CLIENT_TTFT_COLUMNS,
+    added_record_keys=(
+        AddedRecordKey(
+            "op_traces.jsonl",
+            ("meta", "attention_operator_names"),
+            f"{STEP_MERGE}; a structural attention family lists its operators in the layer meta",
+        ),
+    ),
 )
 
 

@@ -12,9 +12,11 @@ go through ``STEP2_F7CBE66B``, which holds the keys of the merged branches.
 
 The reference comparisons of the two merged branches go through
 ``GLM_00D7E15A`` and ``STEP_EFAA67F0``.  Those maps also declare the two keys
-the version table replaced with a variant and the PDD-only ``client_ttft``
-column, so the tests below cover an accepted variant value, a variant that
-does not take effect, and the column inside and outside its architecture.
+the version table replaced with a variant, the PDD-only ``client_ttft``
+column, and the op-trace record key the Step merge adds, so the tests below
+cover an accepted variant value, a variant that does not take effect, the
+column inside and outside its architecture, and the record key beside the
+run timestamp that every op trace opens with.
 """
 
 from __future__ import annotations
@@ -335,6 +337,74 @@ def test_a_reference_that_already_has_the_added_column_is_a_schema_map_finding(t
 
     assert [difference["kind"] for difference in differences] == ["schema_map"]
     assert differences[0]["detail"].endswith("the reference already has a client_ttft column")
+
+
+OP_TRACES = "op_traces.jsonl"
+STAGE_LEDGER = "frontier_stage_batch_ledger.jsonl"
+OPERATOR_NAMES = {"attention_operator_names": ["step5_indexer_prepare"]}
+
+
+def _op_traces(timestamp: float, *records: dict) -> str:
+    """An op trace: a header holding the wall clock, then one record per line."""
+
+    header = {"meta": {"timestamp": timestamp, "version": "1.0"}}
+    return "".join(json.dumps(record) + "\n" for record in (header, *records))
+
+
+def _layer_record(duration_ms: float = 0.01, **meta) -> dict:
+    return {
+        "type": "COMPUTE",
+        "name": "attn_prefill",
+        "duration_ms": duration_ms,
+        "meta": {"layer_idx": 0, "attention_family_id": "step5_attention", **meta},
+    }
+
+
+def test_the_run_timestamp_and_the_added_record_key_are_accepted(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _branch_head_config(), _glm_merged_config(), GLM_00D7E15A,
+        {OP_TRACES: _op_traces(1.0, _layer_record())},
+        {OP_TRACES: _op_traces(2.0, _layer_record(**OPERATOR_NAMES))},
+    )
+
+    assert differences == []
+
+
+def test_a_changed_record_beside_the_added_key_is_a_difference(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _branch_head_config(), _glm_merged_config(), GLM_00D7E15A,
+        {OP_TRACES: _op_traces(1.0, _layer_record())},
+        {OP_TRACES: _op_traces(2.0, _layer_record(duration_ms=0.02, **OPERATOR_NAMES))},
+    )
+
+    assert [difference["detail"] for difference in differences] == [
+        "record 1: /duration_ms: 0.01 != 0.02"
+    ]
+
+
+def test_a_reference_that_already_has_the_added_record_key_is_a_schema_map_finding(
+    tmp_path: Path,
+) -> None:
+    differences = _compare(
+        tmp_path, _branch_head_config(), _glm_merged_config(), GLM_00D7E15A,
+        {OP_TRACES: _op_traces(1.0, _layer_record(**OPERATOR_NAMES))},
+        {OP_TRACES: _op_traces(2.0, _layer_record(duration_ms=0.02, **OPERATOR_NAMES))},
+    )
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert differences[0]["detail"].endswith("the added key meta/attention_operator_names")
+
+
+def test_the_run_timestamp_of_another_artifact_is_a_difference(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _branch_head_config(), _glm_merged_config(), GLM_00D7E15A,
+        {STAGE_LEDGER: _op_traces(1.0)},
+        {STAGE_LEDGER: _op_traces(2.0)},
+    )
+
+    assert [difference["detail"] for difference in differences] == [
+        "record 0: /meta/timestamp: 1.0 != 2.0"
+    ]
 
 
 def test_the_branch_head_maps_cover_the_current_flat_fields() -> None:

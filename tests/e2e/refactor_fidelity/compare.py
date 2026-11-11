@@ -1,16 +1,19 @@
 """Artifact comparison for the refactor fidelity matrix.
 
 The gate is exact equality.  A behavior-preserving refactor has no reason to
-change a simulated number, so this module does not implement tolerances.  The
-only normalization is the substitution of run-specific absolute paths, which
-differ between the two checkouts by construction and are not simulator output.
+change a simulated number, so this module does not implement tolerances.  Two
+things are normalized before comparison: run-specific absolute paths, which
+differ between the two checkouts by construction and are not simulator output,
+and the wall-clock record fields named below.
 
 Observed on ``1f694f7``: ``system_metrics.json``, ``request_metrics.csv``,
 ``op_precision_metadata.csv`` and ``frontier_stage_batch_ledger.jsonl`` carry no
 timestamps, wall-clock durations, hostnames or paths, and ``config.json``
-carries exactly one absolute path (the metrics output directory).  The
-substitution list below is therefore small on purpose; anything it fails to
-cover shows up as a difference rather than being silently accepted.
+carries exactly one absolute path (the metrics output directory).  The vLLM
+version reference cases add ``op_traces.jsonl``, which opens with a header
+record holding the moment the run started.  Both tables below are therefore
+small on purpose; anything they fail to cover shows up as a difference rather
+than being silently accepted.
 """
 
 from __future__ import annotations
@@ -30,6 +33,13 @@ from tests.e2e.refactor_fidelity.config_schema_maps import ConfigSchemaMap, Sche
 MAX_REPORTED_DIFFERENCES_PER_ARTIFACT = 5
 MAX_REPORTED_CACHE_FINDINGS_PER_KIND = 20
 CONFIG_ARTIFACT = "config.json"
+
+#: Record fields that hold the wall clock of the run instead of simulator
+#: output, per JSONL artifact.  They are removed from both sides before the
+#: records are compared.
+VOLATILE_RECORD_FIELDS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "op_traces.jsonl": (("meta", "timestamp"),),
+}
 
 
 @dataclass(frozen=True)
@@ -152,8 +162,26 @@ def _compare_json(
     return [ArtifactDifference(name, "content", detail) for detail in differences]
 
 
+def _drop_record_field(record: Any, path: Sequence[str]) -> bool:
+    """Remove the key ``path`` names from one record, reporting whether it was there."""
+
+    node = record
+    for key in path[:-1]:
+        if not isinstance(node, dict):
+            return False
+        node = node.get(key)
+    if not isinstance(node, dict) or path[-1] not in node:
+        return False
+    del node[path[-1]]
+    return True
+
+
 def _compare_jsonl(
-    name: str, baseline: Path, candidate: Path, substitutions_pair: tuple[Sequence[PathSubstitution], Sequence[PathSubstitution]]
+    name: str,
+    baseline: Path,
+    candidate: Path,
+    substitutions_pair: tuple[Sequence[PathSubstitution], Sequence[PathSubstitution]],
+    added_record_keys: Sequence[Sequence[str]] = (),
 ) -> list[ArtifactDifference]:
     baseline_subs, candidate_subs = substitutions_pair
     baseline_lines = _read_text(baseline, baseline_subs).splitlines()
@@ -164,11 +192,26 @@ def _compare_jsonl(
             f"record count {len(baseline_lines)} != {len(candidate_lines)}",
         )]
 
+    volatile_fields = VOLATILE_RECORD_FIELDS.get(name, ())
     differences: list[ArtifactDifference] = []
     for index, (left, right) in enumerate(zip(baseline_lines, candidate_lines)):
+        # Two equal records stay equal under both removals below, so an equal
+        # line can be skipped without parsing it.
         if left == right:
             continue
-        leaf_differences = _json_leaf_differences(json.loads(left), json.loads(right))
+        baseline_record = json.loads(left)
+        candidate_record = json.loads(right)
+        for path in volatile_fields:
+            _drop_record_field(baseline_record, path)
+            _drop_record_field(candidate_record, path)
+        for path in added_record_keys:
+            if _drop_record_field(baseline_record, path):
+                raise SchemaMapMismatch(
+                    f"{name}: record {index} of the reference already has "
+                    f"the added key {'/'.join(path)}"
+                )
+            _drop_record_field(candidate_record, path)
+        leaf_differences = _json_leaf_differences(baseline_record, candidate_record)
         for detail in leaf_differences:
             differences.append(ArtifactDifference(name, "content", f"record {index}: {detail}"))
         if len(differences) >= MAX_REPORTED_DIFFERENCES_PER_ARTIFACT:
@@ -265,9 +308,10 @@ def compare_artifact_directories(
     A file present on one side only is a difference; so is any content
     difference that survives path substitution.  With ``config_schema_map``,
     the baseline ``config.json`` is first migrated into the candidate's config
-    schema, and the columns the map declares added are dropped from the
-    candidate's CSV rows; a baseline that does not have the mapped schema is a
-    difference.
+    schema, the columns the map declares added are dropped from the candidate's
+    CSV rows, and the record keys it declares added are dropped from the
+    candidate's JSONL records; a baseline that does not have the mapped schema
+    is a difference.
 
     An absent directory is reported rather than treated as an empty one.
     ``list_artifacts`` returns an empty list for a path that does not exist, so
@@ -300,6 +344,11 @@ def compare_artifact_directories(
     if config_schema_map is not None and config_schema_map.added_columns:
         candidate_config = json.loads((candidate_dir / CONFIG_ARTIFACT).read_text(encoding="utf-8"))
         added_columns = config_schema_map.added_columns_for(candidate_config)
+    added_record_keys = (
+        config_schema_map.added_record_keys_by_artifact()
+        if config_schema_map is not None
+        else {}
+    )
 
     substitutions_pair = (baseline_substitutions, candidate_substitutions)
     for name in sorted(set(baseline_names) & set(candidate_names)):
@@ -317,7 +366,10 @@ def compare_artifact_directories(
                     name, baseline_path, candidate_path, substitutions_pair, migrate_baseline,
                 ))
             elif suffix == ".jsonl":
-                differences.extend(_compare_jsonl(name, baseline_path, candidate_path, substitutions_pair))
+                differences.extend(_compare_jsonl(
+                    name, baseline_path, candidate_path, substitutions_pair,
+                    added_record_keys.get(name, ()),
+                ))
             elif suffix == ".csv":
                 differences.extend(_compare_csv(
                     name, baseline_path, candidate_path, substitutions_pair,
