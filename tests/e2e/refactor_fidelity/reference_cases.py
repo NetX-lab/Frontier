@@ -17,9 +17,11 @@ simulators:
 own copy of the fixture inputs, so each side reads the same request trace
 through a path that normalizes to the same token in the comparison.
 
-One deliberate deviation from the runners: every case stores the stage batch
-ledger, which two of the Step runners turn off, so that both sides write it
-and the comparison covers it.
+One deliberate deviation from the runners: the two Step placement cases store
+the stage batch ledger, which their runner turns off outside its single-request
+scenario, so that every short case writes it on both sides and the comparison
+covers it.  The two Step workload cases are formal cases and keep the output
+set of their own runner, which that ledger is not part of.
 """
 
 from __future__ import annotations
