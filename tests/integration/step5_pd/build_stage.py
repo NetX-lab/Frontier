@@ -208,7 +208,8 @@ def build(definition: dict, *, stage: Path, workspace: Path, output_dir: Path, m
         "cuda_compat_path": paths["cuda_compat_path"], "image": engine["native_reference"]["image"],
         "engine": engine, "data_parallel_size_local": definition["data_parallel_size_local"],
         **{name: definition[name] for name in (
-            "http_ports", "dp_rpc_ports", "proxy_port", "peer_wait_seconds", "startup_timeout_s",
+            "http_ports", "dp_rpc_ports", "proxy_port", "peer_wait_seconds", "heartbeat_interval_s",
+            "peer_heartbeat_timeout_s", "startup_timeout_s",
             "replay_timeout_s", "drain_seconds", "stop_timeout_s", "cache_environment",
             "weight_suffixes")},
         **resources,

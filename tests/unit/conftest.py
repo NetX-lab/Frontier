@@ -1,12 +1,26 @@
-"""Shared fixtures for the unit tests."""
+"""Shared fixtures for the unit tests, and the shared test helpers on the import path.
+
+Several unit modules reuse the helpers under ``tests/analysis`` and
+``tests/comparison/calibration`` by name, the same way the analysis and
+calibration scripts import each other. Resolving both directories here keeps
+every module collectible on its own, instead of depending on whichever test
+module ran first and inserted the path as a side effect of its own import.
+"""
 
 from __future__ import annotations
 
 from contextlib import nullcontext
+from pathlib import Path
+import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+
+TESTS = Path(__file__).resolve().parents[1]
+for helpers in (TESTS / "analysis", TESTS / "comparison/calibration"):
+    if str(helpers) not in sys.path:
+        sys.path.insert(0, str(helpers))
 
 
 @pytest.fixture

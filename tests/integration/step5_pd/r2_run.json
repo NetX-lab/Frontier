@@ -21,7 +21,8 @@
   },
   "data_parallel_size_local": 1,
   "http_ports": {"prefill": 8100, "decode": 8200}, "dp_rpc_ports": {"prefill": 24471, "decode": 24571},
-  "proxy_port": 8000, "peer_wait_seconds": 900, "startup_timeout_s": 1500,
+  "proxy_port": 8000, "peer_wait_seconds": 900,
+  "heartbeat_interval_s": 10, "peer_heartbeat_timeout_s": 180, "startup_timeout_s": 1500,
   "replay_timeout_s": 1800, "drain_seconds": 10, "stop_timeout_s": 90,
   "scrape_timeout_s": 10, "release_margin_s": 5,
   "waves": [

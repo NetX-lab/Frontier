@@ -43,6 +43,8 @@
   "dp_rpc_ports": {"prefill": 24471, "decode": 24571},
   "proxy_port": 8000,
   "peer_wait_seconds": 900,
+  "heartbeat_interval_s": 10,
+  "peer_heartbeat_timeout_s": 180,
   "startup_timeout_s": 1500,
   "replay_timeout_s": 900,
   "drain_seconds": 3,
