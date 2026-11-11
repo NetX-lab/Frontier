@@ -168,7 +168,6 @@ def _decode_step(*, padded_total_tokens: int | None, num_rows: int = 9) -> Batch
         batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
             config_mode="full_decode_only",
             runtime_mode="FULL",
-            capture_hit=False,
             is_mixed_batch=False,
             original_total_tokens=num_rows,
             padded_total_tokens=padded_total_tokens,

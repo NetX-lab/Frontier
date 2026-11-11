@@ -475,7 +475,7 @@ def test_full_dummy_real_loader_training_cache_and_runtime(full_dummy_case, tmp_
         monkeypatch.setattr(owner, name, lambda *a, **kw: 0.0)  # Outer operators are outside this test's scopes.
     batch = DummyForwardBatch(0, 0, 0)
     for mode in ("FULL", "PIECEWISE"):
-        batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata("full_decode_only", mode, True, False, 1, 4, 1, 4)
+        batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata("full_decode_only", mode, False, 1, 4, 1, 4)
         for layer in (next(spec.global_layer_id for spec in case.replica.model_config.get_layer_attention_specs()
                            if spec.variant_id == variant) for variant in ("full_index", "shared_index")):
             with owner._counting_kernels() as counts:
@@ -483,7 +483,7 @@ def test_full_dummy_real_loader_training_cache_and_runtime(full_dummy_case, tmp_
             expected_scopes = 2 if case.replica.model_config.get_layer_attention_spec(layer).variant_id == "full_index" else 1
             assert timing.operator_times.total_time() == pytest.approx(0.3 * expected_scopes if mode == "FULL" else 0)
             assert sum(counts.operators.values()) == (6 * expected_scopes if mode == "FULL" else 0)
-    batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata("full_decode_only", "FULL", True, False, 1, 2, 1, 2)
+    batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata("full_decode_only", "FULL", False, 1, 2, 1, 2)
     with pytest.raises(DSACoverageError, match="capture width 2"):
         owner._predict_attention_layer_time(batch, 0, ClusterType.MONOLITHIC)
     case.payload["records"][0]["time_ms"] += 0.1

@@ -66,7 +66,7 @@ def test_csa_scope_rule_covers_short_long_and_score_branches(
     batch._cluster_type = ClusterType.MONOLITHIC
     if mode != "NONE":
         batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-            "full_and_piecewise", mode, True, False, sum(queries), rows, len(queries), rows)
+            "full_and_piecewise", mode, False, sum(queries), rows, len(queries), rows)
     result = workload(model, replica, batch, 2,
                       execution_mode="eager" if mode == "NONE" else "cuda_graph")
     assert set(result["operators"]) == expected_scopes("csa", short=short, scores=scores)
@@ -85,7 +85,7 @@ def test_dummy_scope_sets_use_padding_geometry(model, replica, mode, rows, score
     batch._cluster_type = ClusterType.MONOLITHIC
     if mode != "NONE":
         batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-            "full_and_piecewise", mode, True, False, 1, rows, 1, rows)
+            "full_and_piecewise", mode, False, 1, rows, 1, rows)
     for layer, variant in ((0, "uncompressed"), (2, "csa"), (3, "hca")):
         result = workload(model, replica, batch, layer,
                           execution_mode="eager" if mode == "NONE" else "cuda_graph")
@@ -136,7 +136,7 @@ def row_batch(row):
     batch._cluster_type = ClusterType.MONOLITHIC
     if mode != "NONE":
         batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-            "full_and_piecewise", mode, True, False, batch.total_num_tokens, rows,
+            "full_and_piecewise", mode, False, batch.total_num_tokens, rows,
             max(1, len(batch.requests)), rows,
         )
     return batch

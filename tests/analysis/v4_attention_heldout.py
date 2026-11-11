@@ -119,7 +119,7 @@ def runtime_scopes(row, model, replica):
     mode, padded = row.graph_runtime_mode, int(row.padded_rows)
     if mode != "NONE":
         batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-            "full_and_piecewise", mode, True, False, batch.total_num_tokens,
+            "full_and_piecewise", mode, False, batch.total_num_tokens,
             padded, max(1, len(batch.requests)), padded,
         )
     variants = tuple(spec.variant_id for spec in model.get_layer_attention_specs())

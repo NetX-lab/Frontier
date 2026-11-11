@@ -297,7 +297,7 @@ def test_dummy_attention_uses_v2_descriptor_geometry(predictor, layer, base_coun
     batch._cluster_type = ClusterType.MONOLITHIC
     if mode != "NONE":
         batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-            "full_and_piecewise", mode, True, False, 1, rows, 1, rows,
+            "full_and_piecewise", mode, False, 1, rows, 1, rows,
         )
     context = dict(cluster_type=ClusterType.MONOLITHIC,
                    execution_mode="eager" if mode == "NONE" else "cuda_graph",

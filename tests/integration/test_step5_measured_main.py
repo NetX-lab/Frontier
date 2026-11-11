@@ -567,7 +567,8 @@ def test_corrected_shapes_fit_and_match_actual_agreed_batch_keys(tmp_path, monke
         request._num_processed_tokens = context
         batch = Batch(0, [request], [query], is_moe=True)
         dummy = DummyForwardBatch(0, 0, 0)
-        bind_forward_start([batch, dummy], group_id=0, request_capacity=128)
+        bind_forward_start([batch, dummy], group_id=0, request_capacity=128,
+                           capture_sizes=global_vars.get_cudagraph_capture_sizes())
         descriptor = dummy.mrv2_dummy_descriptor
         for layer in (0, 3):
             real = Step5ProfileInput(layer, (query,), (context,),

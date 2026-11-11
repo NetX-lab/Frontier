@@ -71,7 +71,7 @@ VLLM_VERSIONS = {
         VllmVersion(
             label="v0.10.2",
             installed_version="0.10.2",
-            variants={"dp_placement": "v0.10.2"},
+            variants={"dp_placement": "v0.10.2", "cudagraph_capture_sizes": "v0.10.2"},
             settings={
                 "decode_cuda_graph_mode": VersionSetting(
                     default="none", allowed=("none", "full_decode_only", "piecewise"),
@@ -83,13 +83,21 @@ VLLM_VERSIONS = {
         VllmVersion(
             label="v0.28.0",
             installed_version="0.28.0",
-            variants={"dp_placement": "v0.28.0", "nixl_read_completion": "engine_step"},
+            variants={
+                "dp_placement": "v0.28.0",
+                "nixl_read_completion": "engine_step",
+                "cudagraph_capture_sizes": "v0.28.0",
+            },
             settings=_V0_28_0_SETTINGS,
         ),
         VllmVersion(
             label="step-5-preview",
             installed_version="0.1.dev22912+g8224bb82f",
-            variants={"dp_placement": "v0.28.0", "nixl_read_completion": "engine_step"},
+            variants={
+                "dp_placement": "v0.28.0",
+                "nixl_read_completion": "engine_step",
+                "cudagraph_capture_sizes": "step-5-preview",
+            },
             settings=_V0_28_0_SETTINGS,
         ),
     )

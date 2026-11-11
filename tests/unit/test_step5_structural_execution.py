@@ -90,7 +90,7 @@ def batch(phase="prefill", context=0, query=512, graph="NONE", rows=None):
     if graph != "NONE":
         result.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
             config_mode="full_decode_only" if graph == "FULL" else "piecewise",
-            runtime_mode=graph, capture_hit=True, is_mixed_batch=False,
+            runtime_mode=graph, is_mixed_batch=False,
             original_total_tokens=query, padded_total_tokens=rows or query,
             original_decode_batch_size=1, padded_decode_batch_size=rows or 1,
         )

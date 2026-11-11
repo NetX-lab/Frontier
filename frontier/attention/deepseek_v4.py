@@ -191,8 +191,6 @@ def compute_rows(batch):
     if graph is not None:
         if graph.original_total_tokens != actual:
             raise ValueError("V4 graph original width disagrees with scheduled rows")
-        if type(graph.capture_hit) is not bool or graph.capture_hit != (mode != "NONE"):
-            raise ValueError("V4 graph capture hit disagrees with runtime mode")
         _integer(graph.padded_total_tokens, "graph padded rows")
         if graph.padded_total_tokens < actual:
             raise ValueError("V4 graph padded rows cannot be smaller than scheduled rows")

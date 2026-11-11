@@ -126,7 +126,6 @@ class IterationSchedulingPolicy:
             return DecodeCudaGraphMetadata(
                 config_mode=config_mode,
                 runtime_mode=runtime_mode,
-                capture_hit=runtime_mode != "NONE",
                 is_mixed_batch=is_mixed_batch,
                 original_total_tokens=batch.total_num_tokens,
                 padded_total_tokens=padded_total_tokens,
@@ -154,7 +153,6 @@ class IterationSchedulingPolicy:
         return DecodeCudaGraphMetadata(
             config_mode=config_mode,
             runtime_mode=runtime_mode,
-            capture_hit=capture_hit,
             is_mixed_batch=is_mixed_batch,
             original_total_tokens=batch.total_num_tokens,
             padded_total_tokens=padded_total_tokens,
@@ -186,8 +184,9 @@ class IterationSchedulingPolicy:
         return "PIECEWISE", capture_size, num_reqs
 
     def _resolve_decode_cuda_graph_capture_size(self, total_tokens: int) -> Tuple[bool, int]:
-        cudagraph_capture_sizes = global_vars.get_cudagraph_capture_sizes()
+        cudagraph_capture_sizes = self._cudagraph_capture_sizes
         if cudagraph_capture_sizes is None:
+            # vLLM v0.10.2 without an explicit list.
             max_num_seqs = getattr(
                 self,
                 "_max_num_running_reqs",

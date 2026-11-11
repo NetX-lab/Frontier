@@ -18,13 +18,17 @@ class ForwardStartDescriptor:
     max_query_len: int | None
 
 
-def bind_forward_start(batches, *, group_id, request_capacity):
+def bind_forward_start(batches, *, group_id, request_capacity, capture_sizes):
     """Apply native min-mode/local-eager-or-shared-capture semantics to a group."""
     policy_name = global_vars.get_decode_cuda_graph_mode()
     policy = graph_policy(policy_name)
-    sizes = global_vars.get_cudagraph_capture_sizes()
+    sizes = capture_sizes
     if policy_name != "none" and not sizes:
-        raise ValueError("Measured Step forward agreement requires explicit cudagraph_capture_sizes")
+        raise ValueError(
+            "The DP forward-start agreement needs CUDA graph capture sizes, and vLLM "
+            f"{global_vars.get_vllm_version()} builds none for this engine; set "
+            "cudagraph_capture_sizes with at least one size within max_tokens_in_batch"
+        )
     local = []
     for batch in batches:
         dummy = isinstance(batch, DummyForwardBatch)
@@ -75,7 +79,7 @@ def bind_forward_start(batches, *, group_id, request_capacity):
         if dummy is not None:
             batch.mrv2_dummy_descriptor = dummy
         batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-            policy_name, mode, mode != "NONE", mode != "FULL", tokens,
+            policy_name, mode, mode != "FULL", tokens,
             descriptor.num_tokens, requests, descriptor.num_reqs or requests,
         )
 
@@ -105,9 +109,11 @@ def hold_forward_start(scheduler, stage, batch, *, time, replica_id, stage_id):
             for lane_batch in batches
         ):
             raise ValueError("forward start lanes must hold the same admitted group")
+        lane_scheduler = scheduler.get_replica_scheduler(replica_id, lane_id)
         bind_forward_start(
             batches, group_id=group,
-            request_capacity=scheduler.get_replica_scheduler(replica_id, lane_id)._config.batch_size_cap,
+            request_capacity=lane_scheduler._config.batch_size_cap,
+            capture_sizes=lane_scheduler._cudagraph_capture_sizes,
         )
         # A lane's KV side-storage reset runs on its host before the DP collective,
         # so every lane launches once the slowest arrival plus reset has passed.

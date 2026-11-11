@@ -381,7 +381,6 @@ class DecodeCudaGraphMetadata:
 
     config_mode: str
     runtime_mode: str
-    capture_hit: bool
     is_mixed_batch: bool
     original_total_tokens: int
     padded_total_tokens: int

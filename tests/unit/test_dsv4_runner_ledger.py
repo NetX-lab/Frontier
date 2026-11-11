@@ -80,7 +80,7 @@ def test_forward_ledger_and_phase_ownership(predictor, kind):
         b._cluster_type = p._cluster_type
         if mode != 'NONE':
             b.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-                'full_and_piecewise', mode, True, False, 1, 8, 1, 8)
+                'full_and_piecewise', mode, False, 1, 8, 1, 8)
     else:
         b = real_forward(p._cluster_type, first_tail=kind == 'first_tail')
         b.cache_block_zeroing = KVCacheBlockZeroing((1,), 1002240)

@@ -1154,7 +1154,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                     "cluster_role": cluster_type.name,
                     "config_mode": str(decode_metadata.config_mode),
                     "runtime_mode": str(decode_metadata.runtime_mode),
-                    "capture_hit": bool(decode_metadata.capture_hit),
+                    "capture_hit": decode_metadata.runtime_mode != "NONE",
                     "capture_sizes": [int(decode_metadata.padded_total_tokens)],
                     "original_tokens": [int(decode_metadata.original_total_tokens)],
                     "padded_tokens": [int(decode_metadata.padded_total_tokens)],

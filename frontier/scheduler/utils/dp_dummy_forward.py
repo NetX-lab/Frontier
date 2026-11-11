@@ -197,7 +197,6 @@ def _synchronize_dp_descriptors(scheduler: Any, replica_id: int, batches: dict) 
                 batch.decode_cuda_graph_metadata = replace(
                     metadata[lane_id],
                     runtime_mode="NONE",
-                    capture_hit=False,
                     padded_total_tokens=metadata[lane_id].original_total_tokens,
                     padded_decode_batch_size=metadata[lane_id].original_decode_batch_size,
                 )
@@ -216,7 +215,6 @@ def _synchronize_dp_descriptors(scheduler: Any, replica_id: int, batches: dict) 
         batch.decode_cuda_graph_metadata = replace(
             metadata[lane_id],
             runtime_mode=runtime_mode,
-            capture_hit=True,
             padded_total_tokens=padded_total_tokens,
             padded_decode_batch_size=(
                 metadata[lane_id].original_decode_batch_size + padded_num_reqs - batch.size

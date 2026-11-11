@@ -197,11 +197,11 @@ def test_unsupported_explicit_context_is_rejected(model, replica, options):
         workload(model, replica, source_batch([1], [127]), **options)
 
 
-@pytest.mark.parametrize("runtime,hit", [("FULL", True), ("PIECEWISE", True), ("NONE", True)])
-def test_actual_graph_state_cannot_be_overridden_by_eager_claim(model, replica, runtime, hit):
+@pytest.mark.parametrize("runtime", ["FULL", "PIECEWISE"])
+def test_actual_graph_state_cannot_be_overridden_by_eager_claim(model, replica, runtime):
     batch = source_batch([1], [127], [True])
     batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-        "full_decode_only", runtime, hit, False, 1, 8, 1, 8,
+        "full_decode_only", runtime, False, 1, 8, 1, 8,
     )
     with pytest.raises((ValueError, NotImplementedError), match="graph"):
         workload(model, replica, batch)
@@ -210,7 +210,7 @@ def test_actual_graph_state_cannot_be_overridden_by_eager_claim(model, replica, 
 def test_configured_graph_does_not_reject_actual_eager_work(model, replica):
     batch = source_batch([1], [127], [True])
     batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-        "full_decode_only", "NONE", False, False, 1, 1, 1, 1,
+        "full_decode_only", "NONE", False, 1, 1, 1, 1,
     )
     assert workload(model, replica, batch)["num_tokens"] == 1
 

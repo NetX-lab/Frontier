@@ -27,7 +27,7 @@ def decode_batch(width, runtime="FULL"):
     batch = Batch(0, requests, [1] * width, is_moe=True)
     batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
         config_mode="full_decode_only", runtime_mode=runtime,
-        capture_hit=runtime != "NONE", is_mixed_batch=False,
+        is_mixed_batch=False,
         original_total_tokens=width, padded_total_tokens=width,
         original_decode_batch_size=width, padded_decode_batch_size=width,
     )
@@ -157,9 +157,9 @@ def test_an_eager_peer_disables_dummy_graph_even_with_other_graph_peers():
                                           ("piecewise", "PIECEWISE")])
 def test_dummy_dispatch_is_uniform_decode(mode, runtime, monkeypatch):
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", mode)
-    monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", [1, 2, 4])
     policy = IterationSchedulingPolicy()
     policy._cluster_type = ClusterType.DECODE
+    policy._cudagraph_capture_sizes = [1, 2, 4]
     metadata = policy._build_decode_cuda_graph_metadata(DummyForwardBatch(0, 0, 0))
     assert (None if metadata is None else metadata.runtime_mode) == runtime
     if metadata:

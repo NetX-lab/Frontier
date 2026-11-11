@@ -688,7 +688,6 @@ def test_predict_attention_layer_time_uses_hybrid_family_for_spec_piecewise_diag
     batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
         config_mode="piecewise",
         runtime_mode="PIECEWISE",
-        capture_hit=True,
         is_mixed_batch=True,
         original_total_tokens=batch.total_num_tokens,
         padded_total_tokens=8,

@@ -280,7 +280,7 @@ def test_pdd_payload_equals_colocation_with_descriptor_width(role, name):
     ctx, _ = context((17, 1), selected=1)
     ctx = replace(ctx, batch=source_batch(17))
     ctx.batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-        "full_and_piecewise", "FULL", True, False, 17, 40, 1, 40,
+        "full_and_piecewise", "FULL", False, 17, 40, 1, 40,
     )
     # PREFILL's old rounding API ignores the descriptor; compute_rows uses V2.
     assert compute_rows(ctx.batch) == 40

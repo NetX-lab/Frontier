@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+from frontier.config import global_vars
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.step5 import step5_operator_training_rows
 from frontier.types import ClusterType, MeasurementType
@@ -78,7 +79,8 @@ def test_public_native_scope_owns_shuffle_for_selected_family(tmp_path, monkeypa
     batch = Batch(replica_id=0, requests=[request], num_tokens=[1 if full else 16],
                   is_moe=True, request_is_decoding=[full],
                   num_context_tokens=[8192 if full else 8176])
-    bind_forward_start([batch], group_id=0, request_capacity=scheduler.batch_size_cap)
+    bind_forward_start([batch], group_id=0, request_capacity=scheduler.batch_size_cap,
+                       capture_sizes=global_vars.get_cudagraph_capture_sizes())
     assert batch.forward_start_descriptor.graph_mode == (
         "NONE" if not captured else "FULL" if full else "PIECEWISE")
     source = batch

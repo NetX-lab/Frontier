@@ -85,7 +85,7 @@ def test_version_table_declares_one_shape_for_every_version():
     # components that select their behavior by version today.
     assert {
         component for version in VLLM_VERSIONS.values() for component in version.variants
-    } == {"dp_placement", "nixl_read_completion"}
+    } == {"cudagraph_capture_sizes", "dp_placement", "nixl_read_completion"}
     assert setting_values("decode_cuda_graph_mode") == (
         "none",
         "full_decode_only",
@@ -256,26 +256,19 @@ def test_speculative_decoding_runs_with_the_explicit_mode_its_guard_requires(
     assert config.decode_cuda_graph_mode == "none"
 
 
-def test_deepseek_v4_stops_at_its_capture_size_guard_under_a_newer_version(tmp_path):
-    with pytest.raises(ValueError, match=re.escape(
-        "DeepSeek V4 decode_cuda_graph_mode='full_and_piecewise' requires explicit "
-        "cudagraph_capture_sizes matching the vLLM deployment's captured sizes."
-    )):
-        _co_location(
-            tmp_path,
-            vllm_version="step-5-preview",
-            replica=ReplicaConfig(model_name="deepseek-ai/DeepSeek-V4-Flash"),
-        )
-
-
-def test_deepseek_v4_runs_with_the_capture_sizes_its_guard_requires(tmp_path):
+@pytest.mark.parametrize("capture_sizes", [None, [8, 16]])
+def test_deepseek_v4_takes_the_newer_default_mode_with_or_without_a_list(
+    tmp_path, capture_sizes,
+):
+    """Without a list, the engine builds the version's default capture sizes."""
     config = _co_location(
         tmp_path,
         vllm_version="step-5-preview",
-        cudagraph_capture_sizes=[8, 16],
+        cudagraph_capture_sizes=capture_sizes,
         replica=ReplicaConfig(model_name="deepseek-ai/DeepSeek-V4-Flash"),
     )
     assert config.decode_cuda_graph_mode == "full_and_piecewise"
+    assert config.cudagraph_capture_sizes == capture_sizes
 
 
 def test_cli_and_direct_construction_resolve_the_same_config(tmp_path, monkeypatch):

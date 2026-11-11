@@ -93,7 +93,7 @@ def batch(mode):
         b = Batch(0, [Request(0, 6144, 4) for _ in range(16)], [1] * 16,
                   is_moe=True, num_context_tokens=[6144] * 16, request_is_decoding=[True] * 16)
         b.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-            'full_and_piecewise', mode, True, False, 16, 16, 16, 16,
+            'full_and_piecewise', mode, False, 16, 16, 16, 16,
         )
     b._cluster_type = ClusterType.MONOLITHIC
     return b

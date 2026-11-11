@@ -261,13 +261,13 @@ def test_actual_eager_state_and_request_snapshot_are_preserved(predictor):
     batch = source_batch(1)
     batch.requests[0]._num_processed_tokens = 999
     batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-        "full_decode_only", "NONE", False, False, 1, 1, 1, 1,
+        "full_decode_only", "NONE", False, 1, 1, 1, 1,
     )
     result = component(predictor, batch, layer=3, rank=7)
     assert result["source_rows"] == 1
     assert result["attention_time"].total_time() == 22.0
     batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-        "full_decode_only", "FULL", True, False, 1, 8, 1, 8,
+        "full_decode_only", "FULL", False, 1, 8, 1, 8,
     )
     with pytest.raises(ValueError, match="graph"):
         component(predictor, batch)

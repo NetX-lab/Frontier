@@ -228,8 +228,10 @@ class SimulationConfig(ABC):
     cudagraph_capture_sizes: Optional[List[int]] = field(
         default=None,
         metadata={
-            "help": "CUDA Graph capture sizes shared by decode-attn and decode-ffn. "
-            "If not set, defaults follow StepFun-vLLM's capture size generation.",
+            "help": "CUDA Graph capture sizes, shared by decode-attn and decode-ffn "
+            "in PD-AF. If not set, co-location and PDD replicas build them with the "
+            "rule of the selected --vllm_version (frontier/config/graph_policy.py), "
+            "and PD-AF uses 1, 2, 4 and the multiples of 8 up to its micro-batch size.",
         },
     )
     seed: int = field(
@@ -734,12 +736,6 @@ class SimulationConfig(ABC):
             and self._get_model_config_for_is_moe().get_model_architecture_profile().profile_id
             == "deepseek_v4"
         )
-        if v4_full_and_piecewise and self.cudagraph_capture_sizes is None:
-            raise ValueError(
-                "DeepSeek V4 decode_cuda_graph_mode='full_and_piecewise' requires explicit "
-                "cudagraph_capture_sizes matching the vLLM deployment's captured sizes."
-            )
-
         spec_decode_enabled = any(
             bool(
                 getattr(

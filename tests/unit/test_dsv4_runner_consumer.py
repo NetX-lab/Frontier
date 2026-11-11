@@ -36,7 +36,7 @@ def real_forward(role, *, first_tail=False):
     if not prefill:
         mode = "PIECEWISE" if first_tail else "FULL"
         batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-            "full_and_piecewise", mode, True, first_tail, b, b, b, b)
+            "full_and_piecewise", mode, first_tail, b, b, b, b)
     return batch
 
 
@@ -208,7 +208,7 @@ def test_a1_pd_all_layers_use_committed_tables(trained, monkeypatch, kind):
         mode = kind.removeprefix('dummy_')
         if mode != 'NONE':
             b.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-                'full_and_piecewise', mode, True, False, 1, 8, 1, 8)
+                'full_and_piecewise', mode, False, 1, 8, 1, 8)
     else:
         b = real_forward(role, first_tail=kind == 'first_tail')
     records = []

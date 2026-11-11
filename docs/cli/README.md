@@ -310,7 +310,7 @@ shared-expert local work and routed intra-expert work use the role-local
 | `--decode_cuda_graph_mode full_decode_only` | Model decode CUDA Graph behavior for co-location/PDD decode-only batches. |
 | `--decode_cuda_graph_mode none` | Disable decode CUDA Graph modeling. Required by the Speculative Decoding example. |
 | `--use_cuda_graph` | Enable the global CUDA Graph model for PD-AF. |
-| `--cudagraph_capture_sizes 8 16 32 64` | Set the global CUDA Graph capture sizes used by PD-AF examples. |
+| `--cudagraph_capture_sizes 8 16 32 64` | Set the global CUDA Graph capture sizes used by PD-AF examples. Without it, co-location and PDD decode graphs use the sizes that the selected `--vllm_version` builds from the scheduler limits. |
 | `--vllm_v1_scheduler_config_enable_chunked_prefill` | Enable Chunked Prefill on the `vllm_v1` scheduler. |
 | `--vllm_v1_scheduler_config_enable_prefix_caching` | Enable Prefix Caching on supported scheduler paths. |
 | `--speculative_decoding_config_enabled` | Enable Speculative Decoding / MTP modeling. |

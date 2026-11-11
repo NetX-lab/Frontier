@@ -372,3 +372,20 @@ Inventory is restricted to `scope.json` and its effective scope overlays: 98 cha
 | `frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py` | 1,993 | 2,002 (+10/-1) | Lines 906 and 916 thread actual source batches to the existing layer-workload builder; line 929 and 937–943 retain the built EP batch and apply its validated DP/TP source-local physical width. Workload math stays in `layer_workload.py`/the count policy. The width assignment still repeats `scheduler/utils/batch_builders.py:73–76`; the scheduler additionally validates source/EP association, so this redundancy has not been removed. Keeping source binding beside lane construction preserves request ownership without a new scheduler or request mutation. | A separately approved movement would first consolidate source association/width assignment in the existing `scheduler/utils/batch_builders.py`, then move related EP batch/workload construction delegates together, preserving batch/global IDs, graph widths and scheduler-owned state. D29 does not perform that cleanup. |
 | `frontier/cc_backend/backends/collective-sim/htsim_runner.py` | 2,722 | 2,772 (+52/-2) | Line 45 carries the plan; 533–571 lower ordered tensor/root stages with exact element-channel stripes; 618–625 route admitted TP8/DP2 plans through the existing layout/groups, `FlowDef`/`TriggerDef` and TM writer. Lines 1496, 2125, 2432 and 2492 connect spec/CLI admission. All eight DP groups share one matrix, preserving group-local barrier release; scalar payload lowering cannot represent these physical sizes/stages. No duplicated runner/writer is added and no broad cleanup is performed. | First move shared flow/trigger records and TM serialization into the submodule's `collective_sim_core/`, then move collective lowering together, including legacy kinds and the plan; retain CLI/process/metrics orchestration in the runner. Preserve exact bytes, trigger IDs/start/done relations and the combined eight-group matrix before moving callers. |
 | `native-image/vllm/models/step5/nvidia/model.py` | 2,469 | 2,478 (+10/-1) | Lines 35–39 import the four-file patch's forward-context setter; 2414–2418 bind the actual `positions` tensor around the existing `Step5ForCausalLM.forward` model call only for `position_cyclic`. The setter restores the prior field in `finally` without replacing the native context; router mathematics/masking stay in the router module. No model graph, weight path or per-layer position construction is copied or cleaned up. The outer forward is the single lifetime boundary covering every reached MoE layer. | In a separately approved native movement, first extract fused QKV/indexer projections with their shard loaders, then attention implementations with their geometry helpers under the Step NVIDIA package. Preserve registered `Step5ForCausalLM`, parameter/prefix identities and outer routing-context binding; this source-pinned image change is not part of D29's size note. |
+
+## vLLM-version integration on `integrate/vllm-versions`, 2026-11-11
+
+Two integration commits edit
+`frontier/execution_time_predictor/sklearn_execution_time_predictor.py` while
+it is above the limit. Neither adds a branch, a field or predictor state.
+
+| Commit | Before | After | Change |
+| --- | ---: | ---: | --- |
+| `83961fe0` | 8,786 | 8,778 (+2/-10) | Reads the batch's declared `forward_start_descriptor` and its runtime-mode accessor directly; the `getattr` and `hasattr` fallbacks go away. |
+| CUDA Graph capture rule (item 6.2) | 8,778 | 8,778 (+1/-1) | The decode CUDA Graph trace record derives `capture_hit` from the runtime mode, because `DecodeCudaGraphMetadata` drops the field that always equalled it. |
+
+The capture sizes of each vLLM version are built in
+`frontier/config/graph_policy.py`, below the limit; the predictor only records
+the metadata the scheduler attached. Both edits stay inside the existing trace
+and family-selection code they replace, so moving them alone would add a
+second owner. The planned split above is unchanged and is not performed here.

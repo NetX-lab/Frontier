@@ -23,6 +23,7 @@ from typing import Callable, Deque, Dict, List, Optional, Sequence, Tuple
 from frontier.attention.gdn.guards import model_has_gdn, validate_gdn_runtime_support
 from frontier.attention.gdn.state import GatedDeltaNetStateSlotManager
 from frontier.config import global_vars
+from frontier.config.graph_policy import engine_capture_sizes
 from frontier.entities.batch import Batch, KVCacheBlockZeroing, Request
 from frontier.kv_cache.replica_kv_cache_manager import ReplicaKVCacheManager
 from frontier.logger import get_cluster_logger
@@ -229,6 +230,13 @@ class VLLMv1EngineReplicaScheduler(
             self._replica_config, "speculative_decoding_config", None
         )
         self._spec_decode_enabled = is_spec_decode_enabled(self._spec_decode_config)
+        self._cudagraph_capture_sizes = engine_capture_sizes(
+            self._replica_config,
+            self._config,
+            self._spec_decode_config.num_speculative_tokens
+            if self._spec_decode_enabled
+            else 0,
+        )
         self._spec_method_uses_lookahead_slots = False
         if self._spec_decode_enabled:
             self._spec_method_uses_lookahead_slots = method_uses_lookahead_slots(

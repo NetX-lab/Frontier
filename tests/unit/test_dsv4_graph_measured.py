@@ -13,7 +13,7 @@ from tests.unit.test_dsv4_source_execution import predictor, component
 def graph_batch(queries, contexts, mode="FULL", padded=32):
     batch = source_batch(queries, contexts)
     batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-        "full_and_piecewise", mode, mode != "NONE", False,
+        "full_and_piecewise", mode, False,
         sum(queries), padded, len(queries), padded,
     )
     return batch
@@ -119,7 +119,7 @@ def test_h800_tp8_dp2_ep16_reuses_source_geometry_not_h200_capacity(predictor):
     for batch, mode, width in ((prefill, "PIECEWISE", 32), (decode, "FULL", 8)):
         batch._cluster_type = predictor._cluster_type
         batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-            "full_and_piecewise", mode, True, False,
+            "full_and_piecewise", mode, False,
             batch.total_num_tokens, width, 1, width,
         )
         result = component(predictor, batch, layer=0, rank=0, execution_mode="cuda_graph")

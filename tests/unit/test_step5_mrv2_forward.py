@@ -22,8 +22,10 @@ from test_monolithic_mixed_forward_sync import (
 )
 from test_step5_mrv2_inputs import producer_row
 
+CAPTURE_SIZES = [1, 2, 4, 8, 16, 24, 32]
 
-def _harness(role, *, dense_layers=frozenset(), request_capacity=32):
+
+def _harness(role, *, dense_layers=frozenset(), request_capacity=32, capture_sizes=CAPTURE_SIZES):
     scheduler, predictor, context, stages = _build_scheduler(
         cluster_type=role, dense_layers=dense_layers,
     )
@@ -32,6 +34,7 @@ def _harness(role, *, dense_layers=frozenset(), request_capacity=32):
     for engine in scheduler._replica_schedulers.values():
         engine._config = config
         engine._max_num_running_reqs = request_capacity
+        engine._cudagraph_capture_sizes = capture_sizes
     predictor._model_config = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
     predictor._cluster_type = role
     predictor._block_size = 16
@@ -76,7 +79,6 @@ def _event(role, lane, time=1.):
 def _globals(monkeypatch):
     monkeypatch.setattr(global_vars, "SYS_ARCH", "pd-disaggregation")
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
-    monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", [1, 2, 4, 8, 16, 24, 32])
 
 
 @pytest.mark.parametrize("role", [ClusterType.PREFILL, ClusterType.DECODE])
@@ -188,8 +190,9 @@ def test_stage_first_call_redispatch_uses_request_supported_graph_candidates(
     role, arrival_order, policy, capacity, left, right, mode, widths, monkeypatch,
 ):
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", policy)
-    monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", [8, 2, 1, 4])
-    scheduler, _, context, stages, observed = _harness(role, request_capacity=capacity)
+    scheduler, _, context, stages, observed = _harness(
+        role, request_capacity=capacity, capture_sizes=[8, 2, 1, 4],
+    )
     assert all(engine._config.batch_size_cap == engine._max_num_running_reqs == capacity
                for engine in scheduler._replica_schedulers.values())
     builders = {"decode": _decode_batch, "prefill": _prefill_batch,
@@ -238,7 +241,7 @@ def test_native_none_ep_aggregate_keeps_local_widths():
 
     global_vars.DECODE_CUDA_GRAPH_MODE = "none"
     real, dummy = _prefill_batch(9), DummyForwardBatch(0, 0, 0)
-    bind_forward_start([real, dummy], group_id=1, request_capacity=32)
+    bind_forward_start([real, dummy], group_id=1, request_capacity=32, capture_sizes=CAPTURE_SIZES)
     result = prepare_ep_wave_inputs(
         source_batches={0: real, 1: dummy}, batch=real, step_id_getter=lambda _: 1,
         aggregate_batch_builder=build_virtual_global_batch,
@@ -281,7 +284,7 @@ def test_prefill_one_token_extension_uses_full_descriptor_without_changing_owned
     real._total_num_tokens = real._num_prefill_tokens = 1
     real._num_context_tokens = [15]
     dummy = DummyForwardBatch(0, 0, 0)
-    bind_forward_start([real, dummy], group_id=1, request_capacity=32)
+    bind_forward_start([real, dummy], group_id=1, request_capacity=32, capture_sizes=CAPTURE_SIZES)
     features, workload = step5_batch_features(predictor, real, 3)
     assert workload.phase == "decode" and workload.graph_mode == "full"
     assert features["batch_num_prefill_tokens"] == 0 and features["batch_num_decode_tokens"] == 1
@@ -488,9 +491,9 @@ def test_unknown_policy_and_descriptor_mislabeling_reject_before_cost(monkeypatc
     real, dummy = _decode_batch(1), DummyForwardBatch(0, 0, 0)
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "unknown")
     with pytest.raises(ValueError, match="Unsupported CUDA graph policy"):
-        bind_forward_start([real, dummy], group_id=1, request_capacity=32)
+        bind_forward_start([real, dummy], group_id=1, request_capacity=32, capture_sizes=CAPTURE_SIZES)
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
-    bind_forward_start([real, dummy], group_id=1, request_capacity=32)
+    bind_forward_start([real, dummy], group_id=1, request_capacity=32, capture_sizes=CAPTURE_SIZES)
     dummy.forward_start_descriptor = replace(dummy.forward_start_descriptor, num_reqs=2)
     with pytest.raises(ValueError, match="agreed MRv2 InputBatch descriptor"):
         step5_batch_workload(predictor, dummy)

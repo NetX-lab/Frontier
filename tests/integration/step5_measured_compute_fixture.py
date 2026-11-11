@@ -168,7 +168,8 @@ def position_compute_tables(directory, model, *, device, measurement):
         request = Request(0,query+context,1024)
         request._num_processed_tokens = context
         batch, dummy = Batch(0,[request],[query],is_moe=True), DummyForwardBatch(0,0,0)
-        bind_forward_start([batch,dummy],group_id=len(inputs),request_capacity=128)
+        bind_forward_start([batch,dummy],group_id=len(inputs),request_capacity=128,
+            capture_sizes=global_vars.get_cudagraph_capture_sizes())
         source = build_wave_routing_source({0:batch,1:dummy},policy_id="position_cyclic",
             cluster_type=ClusterType.DECODE,gathered_physical_rows=sum(b.forward_start_descriptor.num_tokens for b in (batch,dummy)),model_config=model)
         frames = tuple(MoESourceFrame(lane.lane_id,tuple(i.length for i in lane.intervals),

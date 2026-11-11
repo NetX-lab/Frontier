@@ -70,6 +70,7 @@ def _build_scheduler(cluster_type: ClusterType) -> VLLMv1EngineReplicaScheduler:
     scheduler._replica_local_id = 0
     scheduler._max_batch_size = 64
     scheduler._max_num_running_reqs = 64
+    scheduler._cudagraph_capture_sizes = [1, 2, 4, 8, 16]
     scheduler._spec_decode_enabled = True
     scheduler._uses_output_placeholders = False
     scheduler._spec_decode_config = SimpleNamespace(num_speculative_tokens=2)
@@ -350,7 +351,7 @@ def test_monolithic_spec_mixed_batch_uses_eager_when_full_decode_only_cannot_dis
     scheduler = _build_scheduler(ClusterType.MONOLITHIC)
     global_vars.set_cuda_graph_config(
         use_cuda_graph=False,
-        cudagraph_capture_sizes=[1, 2, 4, 8, 16],
+        cudagraph_capture_sizes=None,
         decode_cuda_graph_mode="full_decode_only",
     )
 
@@ -370,7 +371,7 @@ def test_monolithic_spec_batch_stays_eager_under_piecewise_when_spec_decode_disa
     scheduler = _build_scheduler(ClusterType.MONOLITHIC)
     global_vars.set_cuda_graph_config(
         use_cuda_graph=False,
-        cudagraph_capture_sizes=[1, 2, 4, 8, 16],
+        cudagraph_capture_sizes=None,
         decode_cuda_graph_mode="piecewise",
     )
 
@@ -399,7 +400,7 @@ def test_monolithic_spec_batch_uses_kernel_only_under_piecewise_with_diagnostic_
     scheduler = _build_scheduler(ClusterType.MONOLITHIC)
     global_vars.set_cuda_graph_config(
         use_cuda_graph=False,
-        cudagraph_capture_sizes=[1, 2, 4, 8, 16],
+        cudagraph_capture_sizes=None,
         decode_cuda_graph_mode="piecewise",
         allow_spec_decode_cuda_graph_diagnostic=True,
     )

@@ -75,7 +75,7 @@ def _bound_dummy(real=None):
     dummy = batches[0]
     if real is not None:
         batches[-1] = real
-    bind_forward_start(batches, group_id=1, request_capacity=4)
+    bind_forward_start(batches, group_id=1, request_capacity=4, capture_sizes=global_vars.get_cudagraph_capture_sizes())
     assert dummy.requests == [] and dummy.num_tokens == [1]
     return dummy
 

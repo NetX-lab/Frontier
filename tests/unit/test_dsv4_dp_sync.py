@@ -50,13 +50,13 @@ def v4_config():
 @pytest.fixture
 def native_graphs(monkeypatch):
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
-    monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", FIXTURE["capture_sizes"])
 
 
 def policy(cluster_type=ClusterType.DECODE):
     owner = IterationSchedulingPolicy()
     owner._cluster_type = cluster_type
     owner._max_num_running_reqs = FIXTURE["max_full_num_reqs"]
+    owner._cudagraph_capture_sizes = FIXTURE["capture_sizes"]
     owner._replica_config = SimpleNamespace(model_config=V4_MODEL)
     return owner
 
@@ -95,7 +95,6 @@ def recorded_lanes(row):
         lanes[lane_id] = RecordedLane(size, DecodeCudaGraphMetadata(
             config_mode="full_and_piecewise",
             runtime_mode=FIXTURE["mode_order"][desired],
-            capture_hit=desired != 0,
             is_mixed_batch=uniform == 0,
             original_total_tokens=tokens,
             padded_total_tokens=tokens,
@@ -482,14 +481,14 @@ def test_v4_lanes_keep_their_own_launch_start_through_the_room(monkeypatch):
     assert waves == [pytest.approx(0.112)]
 
 
-def validation_owner(model_name, *, capture_sizes=(1, 2, 4), spec_decode=False):
+def validation_owner(model_name, *, spec_decode=False):
     model_config = BaseModelConfig.create_from_name(model_name)
     replica_config = SimpleNamespace(
         speculative_decoding_config=SimpleNamespace(enabled=spec_decode),
     )
     return SimpleNamespace(
         decode_cuda_graph_mode="full_and_piecewise",
-        cudagraph_capture_sizes=None if capture_sizes is None else list(capture_sizes),
+        cudagraph_capture_sizes=None,
         allow_spec_decode_cuda_graph_diagnostic=False,
         use_cuda_graph=False,
         sys_arch="pd-disaggregation",
@@ -498,16 +497,11 @@ def validation_owner(model_name, *, capture_sizes=(1, 2, 4), spec_decode=False):
     )
 
 
-@pytest.mark.parametrize("overrides,message", [
-    ({"capture_sizes": None}, "requires explicit cudagraph_capture_sizes"),
-    ({"spec_decode": True}, "speculative decoding is not supported"),
-])
-def test_v4_full_and_piecewise_configuration_requirements(overrides, message):
-    options = {"model_name": "deepseek-ai/DeepSeek-V4-Flash", **overrides}
-    with pytest.raises(ValueError, match=message):
-        SimulationConfig._validate_cuda_graph_config(validation_owner(**{
-            "model_name": options.pop("model_name"), **options,
-        }))
+def test_v4_full_and_piecewise_rejects_speculative_decoding():
+    with pytest.raises(ValueError, match="speculative decoding is not supported"):
+        SimulationConfig._validate_cuda_graph_config(
+            validation_owner("deepseek-ai/DeepSeek-V4-Flash", spec_decode=True)
+        )
 
 
 def test_full_and_piecewise_configuration_accepts_v4():

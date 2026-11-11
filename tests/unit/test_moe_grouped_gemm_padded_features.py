@@ -270,8 +270,8 @@ def _position_source_rows(model, *, quant_dtype="float8_e4m3fn", context="standa
         batches = {0: batch, 1: DummyForwardBatch(0, 0, 0)}
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
-            patch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", [8])
-            bind_forward_start(list(batches.values()), group_id=0, request_capacity=128)
+            bind_forward_start(list(batches.values()), group_id=0, request_capacity=128,
+                               capture_sizes=[8])
             source = build_wave_routing_source(batches, policy_id="position_cyclic", cluster_type=ClusterType.DECODE,
                 gathered_physical_rows=16, model_config=model)
         lane = source.source_lanes[0]

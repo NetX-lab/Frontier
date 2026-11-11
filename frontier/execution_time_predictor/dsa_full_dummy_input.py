@@ -12,6 +12,7 @@ import pandas as pd
 from frontier.attention.dsa_features import DSACoverageError
 from frontier.attention.model_binding import bind_layer_attention
 from frontier.config import global_vars
+from frontier.config.graph_policy import engine_capture_sizes
 
 
 SCHEMA = "dsa_full_dummy.v1"
@@ -133,7 +134,7 @@ def load_full_dummy_rows(path: Path, model, tp: int, block_size: int,
         _require(bool(widths) and all(type(w) is int and 0 < w <= limits["max_num_seqs"]
                                     for w in widths) and len(set(widths)) == len(widths), "capture widths")
         _require(sorted(widths) == payload["resolved_capture_sizes"], "resolved captures")
-        _require(compilation["cudagraph_capture_sizes"] == global_vars.get_cudagraph_capture_sizes()
+        _require(compilation["cudagraph_capture_sizes"] == engine_capture_sizes(replica, scheduler, 0)
                  and set(widths) <= set(compilation["cudagraph_capture_sizes"]), "effective captures")
         repeats = limits["decode_measured_steps"]
         _require(type(repeats) is int and repeats > 0, "measured repeats")

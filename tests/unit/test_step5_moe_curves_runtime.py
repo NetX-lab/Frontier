@@ -187,7 +187,8 @@ def _scheduled_lane(predictor, replica, role, positions, *, layer=3, rank=0):
         source_batches[0] = Batch(0, requests, [1] * len(positions), is_moe=True,
             num_context_tokens=list(positions),
             request_is_decoding=[role is ClusterType.DECODE] * len(positions))
-    bind_forward_start(list(source_batches.values()), group_id=1, request_capacity=8)
+    bind_forward_start(list(source_batches.values()), group_id=1, request_capacity=8,
+                       capture_sizes=global_vars.get_cudagraph_capture_sizes())
     wave = prepare_ep_wave_inputs(source_batches=source_batches, batch=source_batches[0],
         step_id_getter=lambda batch: batch.forward_start_descriptor.group_id,
         aggregate_batch_builder=build_virtual_global_batch, cluster_type=role)
