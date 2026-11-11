@@ -1,0 +1,152 @@
+"""The reference cases of the vLLM versions this branch merged.
+
+One fixture per version lives in ``tests/fixtures/vllm_versions/<version>/``.
+It holds the ``frontier.main`` arguments of the structural runs that its source
+branch used as its own evidence, taken from that branch's runners at the
+revision the fixture records, plus the request traces those runners wrote.
+
+The arguments are split three ways so that one case definition drives both
+simulators:
+
+- ``args`` is what both sides pass.
+- ``branch_args`` is what only the source branch accepts, which is the config
+  fields the version table replaced with a variant.
+- ``merged_args`` is what only this branch accepts, which is ``--vllm_version``.
+
+``{repo}`` resolves to the checkout under test and ``{inputs}`` to the case's
+own copy of the fixture inputs, so each side reads the same request trace
+through a path that normalizes to the same token in the comparison.
+
+One deliberate deviation from the runners: every case stores the stage batch
+ledger, which two of the Step runners turn off, so that both sides write it
+and the comparison covers it.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+FIXTURE_ROOT = Path(__file__).resolve().parents[2] / "fixtures" / "vllm_versions"
+FIXTURE_NAME = "reference_cases.json"
+SIDES = ("branch", "merged")
+
+
+@dataclass(frozen=True)
+class ReferenceCase:
+    """One reference run of one vLLM version, on either side."""
+
+    case_id: str
+    vllm_version: str
+    source_revision: str
+    source_branch: str
+    runner: str
+    purpose: str
+    args: tuple[str, ...]
+    branch_args: tuple[str, ...]
+    merged_args: tuple[str, ...]
+    inputs: tuple[str, ...]
+
+    @property
+    def fixture_input_dir(self) -> Path:
+        return FIXTURE_ROOT / self.vllm_version / "inputs" / self.case_id
+
+    def arguments(self, side: str, repo_root: Path, inputs_dir: Path) -> list[str]:
+        """Return the ``frontier.main`` arguments for one side of this case."""
+
+        if side not in SIDES:
+            raise ValueError(f"side must be one of {list(SIDES)}, got {side!r}")
+        side_args = self.branch_args if side == "branch" else self.merged_args
+        return [
+            argument.replace("{repo}", str(repo_root)).replace("{inputs}", str(inputs_dir))
+            for argument in (*self.args, *side_args)
+        ]
+
+    def as_record(self) -> dict:
+        return {
+            "case_id": self.case_id,
+            "vllm_version": self.vllm_version,
+            "source_revision": self.source_revision,
+            "source_branch": self.source_branch,
+            "runner": self.runner,
+            "purpose": self.purpose,
+            "args": list(self.args),
+            "branch_args": list(self.branch_args),
+            "merged_args": list(self.merged_args),
+            "inputs": list(self.inputs),
+            "case_digest": self.definition_digest(),
+        }
+
+    def definition_digest(self) -> str:
+        """Digest what decides the two runs this case id names.
+
+        The two sides are joined by case id, so the id has to have meant the
+        same pair of runs on both of them.  ``runner`` and ``purpose`` are
+        documentation of where the case came from and change nothing about
+        either subprocess, so they stay out of the digest.
+        """
+
+        payload = json.dumps(
+            {
+                "vllm_version": self.vllm_version,
+                "source_revision": self.source_revision,
+                "args": list(self.args),
+                "branch_args": list(self.branch_args),
+                "merged_args": list(self.merged_args),
+                "inputs": list(self.inputs),
+            },
+            sort_keys=True,
+        )
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+
+
+def available_versions() -> list[str]:
+    """Return the versions that have a reference fixture."""
+
+    return sorted(
+        path.parent.name for path in FIXTURE_ROOT.glob(f"*/{FIXTURE_NAME}")
+    )
+
+
+def build_cases(vllm_version: str) -> list[ReferenceCase]:
+    """Load the reference cases of one version from its fixture."""
+
+    fixture_path = FIXTURE_ROOT / vllm_version / FIXTURE_NAME
+    if not fixture_path.is_file():
+        raise FileNotFoundError(
+            f"no reference fixture for {vllm_version!r} at {fixture_path}; "
+            f"versions with a fixture: {', '.join(available_versions())}"
+        )
+    document = json.loads(fixture_path.read_text(encoding="utf-8"))
+    if document["vllm_version"] != vllm_version:
+        raise ValueError(
+            f"{fixture_path} describes {document['vllm_version']!r} but sits in "
+            f"the {vllm_version!r} directory"
+        )
+
+    cases: list[ReferenceCase] = []
+    seen: set[str] = set()
+    for entry in document["cases"]:
+        if entry["case_id"] in seen:
+            raise ValueError(f"{fixture_path} repeats the case id {entry['case_id']!r}")
+        seen.add(entry["case_id"])
+        case = ReferenceCase(
+            case_id=entry["case_id"],
+            vllm_version=vllm_version,
+            source_revision=document["source_revision"],
+            source_branch=document["source_branch"],
+            runner=entry["runner"],
+            purpose=entry["purpose"],
+            args=tuple(entry["args"]),
+            branch_args=tuple(entry["branch_args"]),
+            merged_args=tuple(entry["merged_args"]),
+            inputs=tuple(entry["inputs"]),
+        )
+        for name in case.inputs:
+            path = case.fixture_input_dir / name
+            if not path.is_file():
+                raise FileNotFoundError(f"{case.case_id} declares a missing input: {path}")
+        cases.append(case)
+    return cases

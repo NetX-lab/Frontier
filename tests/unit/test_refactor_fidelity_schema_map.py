@@ -9,6 +9,12 @@ cache checks of ``compare_data_move.py`` are covered the same way.
 
 Later ``main`` comparisons use the baseline written at the step-2 commit and
 go through ``STEP2_F7CBE66B``, which holds the keys of the merged branches.
+
+The reference comparisons of the two merged branches go through
+``GLM_00D7E15A`` and ``STEP_EFAA67F0``.  Those maps also declare the two keys
+the version table replaced with a variant and the PDD-only ``client_ttft``
+column, so the tests below cover an accepted variant value, a variant that
+does not take effect, and the column inside and outside its architecture.
 """
 
 from __future__ import annotations
@@ -26,8 +32,10 @@ from tests.e2e.refactor_fidelity.compare_data_move import (
     file_entry_findings,
 )
 from tests.e2e.refactor_fidelity.config_schema_maps import (
+    GLM_00D7E15A,
     MAIN_7FDAFCFB,
     STEP2_F7CBE66B,
+    STEP_EFAA67F0,
     STEP_MEASURED_PROFILES,
     ConfigSchemaMap,
 )
@@ -56,11 +64,21 @@ def _config(paths: str, **overrides) -> dict:
 
 
 def _compare(
-    tmp_path: Path, baseline: dict, candidate: dict, schema_map: ConfigSchemaMap = MAIN_7FDAFCFB,
+    tmp_path: Path,
+    baseline: dict,
+    candidate: dict,
+    schema_map: ConfigSchemaMap = MAIN_7FDAFCFB,
+    baseline_files: dict[str, str] | None = None,
+    candidate_files: dict[str, str] | None = None,
 ) -> list[dict]:
-    for side, config in (("baseline", baseline), ("candidate", candidate)):
-        (tmp_path / side).mkdir()
+    for side, config, files in (
+        ("baseline", baseline, baseline_files or {}),
+        ("candidate", candidate, candidate_files or {}),
+    ):
+        (tmp_path / side).mkdir(parents=True)
         (tmp_path / side / "config.json").write_text(json.dumps(config), encoding="utf-8")
+        for name, text in files.items():
+            (tmp_path / side / name).write_text(text, encoding="utf-8")
     differences = compare_artifact_directories(
         tmp_path / "baseline", tmp_path / "candidate", (), (), config_schema_map=schema_map,
     )
@@ -195,6 +213,135 @@ def test_the_step2_map_covers_the_current_flat_fields() -> None:
     current = {field.name for field in fields(create_flat_dataclass(SimulationConfig))}
 
     assert STEP2_F7CBE66B.flat_field_findings(current) == []
+
+
+REQUEST_METRICS = "request_metrics.csv"
+BRANCH_REQUEST_METRICS = "request_id,ttft\n0,1.5\n"
+MERGED_REQUEST_METRICS = "request_id,ttft,client_ttft\n0,1.5,2.5\n"
+
+
+def _branch_head_config(
+    connector: str = "nixl",
+    read_completion: str = "engine_step",
+    sys_arch: str = "pd-disaggregation",
+) -> dict:
+    """A branch-head config, which still writes the two variant-replaced keys."""
+
+    config = _config("old", sys_arch=sys_arch)
+    config["cluster_config"]["cluster_scheduler_config"] = {
+        "name": "vllm_load_balancing",
+        "policy_version": "v0.28.0",
+    }
+    config["kv_cache_transfer_config"] = {
+        "name": "analytical",
+        "kv_connector": connector,
+        "nixl_read_completion": read_completion,
+    }
+    return config
+
+
+def _merged_branch_config(
+    vllm_version: str, connector: str = "nixl", sys_arch: str = "pd-disaggregation",
+) -> dict:
+    """The merged config of the same run, where the version table holds both."""
+
+    config = _config("new", vllm_version=vllm_version, sys_arch=sys_arch)
+    config["cluster_config"]["cluster_scheduler_config"] = {"name": "vllm_load_balancing"}
+    config["kv_cache_transfer_config"] = {"name": "analytical", "kv_connector": connector}
+    return config
+
+
+def _glm_merged_config(**overrides) -> dict:
+    config = _merged_branch_config("v0.28.0", **overrides)
+    config["cluster_config"]["execution_time_predictor_config"].update(
+        dict.fromkeys(STEP_MEASURED_PROFILES)
+    )
+    return config
+
+
+def _step_merged_config(**overrides) -> dict:
+    config = _merged_branch_config("step-5-preview", **overrides)
+    config["request_ingress_delay_ms"] = 0.0
+    config["kv_cache_transfer_config"]["request_handoff_delay_ms"] = 0.0
+    return config
+
+
+def test_the_variant_replaced_keys_of_the_branch_heads_are_accepted(tmp_path: Path) -> None:
+    glm = _compare(tmp_path / "glm", _branch_head_config(), _glm_merged_config(), GLM_00D7E15A)
+    step = _compare(tmp_path / "step", _branch_head_config(), _step_merged_config(), STEP_EFAA67F0)
+
+    assert (glm, step) == ([], [])
+
+
+def test_a_variant_that_does_not_take_effect_keeps_its_inactive_value(tmp_path: Path) -> None:
+    baseline = _branch_head_config(connector="none", read_completion="transfer_end")
+
+    assert _compare(tmp_path, baseline, _glm_merged_config(connector="none"), GLM_00D7E15A) == []
+
+
+def test_a_variant_replaced_key_with_another_value_is_a_schema_map_finding(tmp_path: Path) -> None:
+    baseline = _branch_head_config(read_completion="transfer_end")
+
+    differences = _compare(tmp_path, baseline, _glm_merged_config(), GLM_00D7E15A)
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "'transfer_end'" in differences[0]["detail"]
+    assert "'engine_step'" in differences[0]["detail"]
+
+
+def test_the_added_column_of_a_pdd_run_is_accepted(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _branch_head_config(), _glm_merged_config(), GLM_00D7E15A,
+        {REQUEST_METRICS: BRANCH_REQUEST_METRICS},
+        {REQUEST_METRICS: MERGED_REQUEST_METRICS},
+    )
+
+    assert differences == []
+
+
+def test_the_added_column_outside_its_architecture_is_a_difference(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path,
+        _branch_head_config(connector="none", read_completion="transfer_end", sys_arch="co-location"),
+        _glm_merged_config(connector="none", sys_arch="co-location"),
+        GLM_00D7E15A,
+        {REQUEST_METRICS: BRANCH_REQUEST_METRICS},
+        {REQUEST_METRICS: MERGED_REQUEST_METRICS},
+    )
+
+    assert differences
+    assert {(difference["artifact"], difference["kind"]) for difference in differences} == {
+        (REQUEST_METRICS, "content")
+    }
+
+
+def test_a_pdd_run_without_the_added_column_is_a_schema_map_finding(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _branch_head_config(), _glm_merged_config(), GLM_00D7E15A,
+        {REQUEST_METRICS: BRANCH_REQUEST_METRICS},
+        {REQUEST_METRICS: BRANCH_REQUEST_METRICS},
+    )
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert differences[0]["detail"].endswith("the candidate has no client_ttft column")
+
+
+def test_a_reference_that_already_has_the_added_column_is_a_schema_map_finding(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _branch_head_config(), _glm_merged_config(), GLM_00D7E15A,
+        {REQUEST_METRICS: MERGED_REQUEST_METRICS},
+        {REQUEST_METRICS: MERGED_REQUEST_METRICS},
+    )
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert differences[0]["detail"].endswith("the reference already has a client_ttft column")
+
+
+def test_the_branch_head_maps_cover_the_current_flat_fields() -> None:
+    current = {field.name for field in fields(create_flat_dataclass(SimulationConfig))}
+
+    assert GLM_00D7E15A.flat_field_findings(current) == []
+    assert STEP_EFAA67F0.flat_field_findings(current) == []
 
 
 BASELINE_INVENTORY = {

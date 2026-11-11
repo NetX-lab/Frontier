@@ -176,12 +176,37 @@ def _compare_jsonl(
     return differences[:MAX_REPORTED_DIFFERENCES_PER_ARTIFACT]
 
 
+def _without_added_columns(
+    name: str, baseline_rows: list[list[str]], candidate_rows: list[list[str]], columns: Sequence[str]
+) -> list[list[str]]:
+    """Return the candidate rows without the columns the new schema adds."""
+
+    candidate_header = candidate_rows[0] if candidate_rows else []
+    baseline_header = baseline_rows[0] if baseline_rows else []
+    for column in columns:
+        if column not in candidate_header:
+            raise SchemaMapMismatch(f"{name}: the candidate has no {column} column")
+        if column in baseline_header:
+            raise SchemaMapMismatch(f"{name}: the reference already has a {column} column")
+    dropped = {candidate_header.index(column) for column in columns}
+    return [
+        [cell for index, cell in enumerate(row) if index not in dropped]
+        for row in candidate_rows
+    ]
+
+
 def _compare_csv(
-    name: str, baseline: Path, candidate: Path, substitutions_pair: tuple[Sequence[PathSubstitution], Sequence[PathSubstitution]]
+    name: str,
+    baseline: Path,
+    candidate: Path,
+    substitutions_pair: tuple[Sequence[PathSubstitution], Sequence[PathSubstitution]],
+    added_columns: Sequence[str] = (),
 ) -> list[ArtifactDifference]:
     baseline_subs, candidate_subs = substitutions_pair
     baseline_rows = list(csv.reader(io.StringIO(_read_text(baseline, baseline_subs))))
     candidate_rows = list(csv.reader(io.StringIO(_read_text(candidate, candidate_subs))))
+    if added_columns:
+        candidate_rows = _without_added_columns(name, baseline_rows, candidate_rows, added_columns)
     if len(baseline_rows) != len(candidate_rows):
         return [ArtifactDifference(
             name, "content",
@@ -240,7 +265,9 @@ def compare_artifact_directories(
     A file present on one side only is a difference; so is any content
     difference that survives path substitution.  With ``config_schema_map``,
     the baseline ``config.json`` is first migrated into the candidate's config
-    schema; a baseline that does not have the mapped schema is a difference.
+    schema, and the columns the map declares added are dropped from the
+    candidate's CSV rows; a baseline that does not have the mapped schema is a
+    difference.
 
     An absent directory is reported rather than treated as an empty one.
     ``list_artifacts`` returns an empty list for a path that does not exist, so
@@ -269,6 +296,11 @@ def compare_artifact_directories(
     for name in sorted(set(candidate_names) - set(baseline_names)):
         differences.append(ArtifactDifference(name, "missing_in_baseline", "produced only by the candidate"))
 
+    added_columns: dict[str, tuple[str, ...]] = {}
+    if config_schema_map is not None and config_schema_map.added_columns:
+        candidate_config = json.loads((candidate_dir / CONFIG_ARTIFACT).read_text(encoding="utf-8"))
+        added_columns = config_schema_map.added_columns_for(candidate_config)
+
     substitutions_pair = (baseline_substitutions, candidate_substitutions)
     for name in sorted(set(baseline_names) & set(candidate_names)):
         baseline_path = baseline_dir / name
@@ -287,7 +319,10 @@ def compare_artifact_directories(
             elif suffix == ".jsonl":
                 differences.extend(_compare_jsonl(name, baseline_path, candidate_path, substitutions_pair))
             elif suffix == ".csv":
-                differences.extend(_compare_csv(name, baseline_path, candidate_path, substitutions_pair))
+                differences.extend(_compare_csv(
+                    name, baseline_path, candidate_path, substitutions_pair,
+                    added_columns.get(name, ()),
+                ))
             else:
                 differences.extend(_compare_bytes(name, baseline_path, candidate_path))
         except (UnicodeDecodeError, json.JSONDecodeError, csv.Error) as error:

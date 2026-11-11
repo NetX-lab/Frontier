@@ -8,9 +8,12 @@ declare stays a difference.
 
 Each map is keyed by its source commit.  Its flat-field fixture is the list of
 ``create_flat_dataclass(SimulationConfig)`` field names at that commit; the
-map check compares that list plus the added and unwritten fields with the
-current schema before any case is compared.  Entries come from the design
+map check compares that list plus the added, removed and unwritten fields with
+the current schema before any case is compared.  Entries come from the design
 tables, never from the differences of a merged output.
+
+A map of a branch head also declares the keys the new schema removes in favor
+of a vLLM version variant, and the artifact columns the new schema adds.
 """
 
 from __future__ import annotations
@@ -19,6 +22,8 @@ import copy
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
+
+from frontier.config.vllm_versions import variant
 
 
 FLAT_FIELD_FIXTURES = Path(__file__).resolve().parent / "flat_fields"
@@ -52,6 +57,41 @@ class UnwrittenField:
 
 
 @dataclass(frozen=True)
+class RemovedKey:
+    """A key the new schema removes in favor of a vLLM version variant.
+
+    Where the key takes effect, the reference has to carry the behavior the
+    version table now gives the candidate; a different value is a different
+    scenario, not a schema difference.  ``active_when`` names the sibling key
+    and value that make it take effect, and is None for a key that the config
+    writes only where it applies.  ``inactive_value`` is the value the
+    reference carries where the key does not take effect.
+    """
+
+    path: str
+    flat_field: str
+    variant: str
+    active_when: tuple[str, str] | None
+    inactive_value: Any
+    source: str
+
+
+@dataclass(frozen=True)
+class AddedColumn:
+    """A column the new schema adds to one CSV artifact.
+
+    ``sys_arch`` names the architecture whose runs write it; a run of another
+    architecture writes the column on neither side.  The column is dropped
+    from the candidate rows, and every remaining column is compared as before.
+    """
+
+    artifact: str
+    column: str
+    sys_arch: str
+    source: str
+
+
+@dataclass(frozen=True)
 class ValueRename:
     """The exact old and new value of one path-valued field."""
 
@@ -66,7 +106,10 @@ class ConfigSchemaMap:
     source_revision: str
     flat_fields_fixture: str
     added: tuple[AddedKey, ...] = ()
+    removed: tuple[RemovedKey, ...] = ()
     unwritten: tuple[UnwrittenField, ...] = ()
+    #: Columns the candidate writes and the reference does not.
+    added_columns: tuple[AddedColumn, ...] = ()
     #: Templates and directory roots.  No file is required: ``config.json``
     #: keeps a template unexpanded, and a component that does not run opens
     #: no file.
@@ -81,13 +124,22 @@ class ConfigSchemaMap:
 
     def flat_field_findings(self, current_fields: Iterable[str]) -> list[str]:
         current = set(current_fields)
-        expected = self.source_flat_fields() | {
-            entry.flat_field for entry in (*self.added, *self.unwritten)
-        }
+        expected = (
+            self.source_flat_fields() - {entry.flat_field for entry in self.removed}
+        ) | {entry.flat_field for entry in (*self.added, *self.unwritten)}
         return [
             *(f"{name}: flat field without a map entry" for name in sorted(current - expected)),
             *(f"{name}: mapped flat field is not in the current schema" for name in sorted(expected - current)),
         ]
+
+    def added_columns_for(self, candidate_config: dict) -> dict[str, tuple[str, ...]]:
+        """Return the columns the candidate adds, per artifact, for one config."""
+
+        columns: dict[str, list[str]] = {}
+        for entry in self.added_columns:
+            if candidate_config.get("sys_arch") == entry.sys_arch:
+                columns.setdefault(entry.artifact, []).append(entry.column)
+        return {artifact: tuple(names) for artifact, names in columns.items()}
 
     def migrate(self, config: dict) -> dict:
         """Return the reference config rewritten into the current schema."""
@@ -98,14 +150,39 @@ class ConfigSchemaMap:
             {(entry.field, entry.old): entry.new for entry in (*self.templates, *self.files)},
         )
         for entry in self.added:
-            *parents, key = entry.path.strip("/").split("/")
-            parent = migrated
-            for name in parents:
-                parent = parent[name]
+            parent, key = _parent_of(migrated, entry.path)
             if key in parent:
                 raise SchemaMapMismatch(f"{entry.path}: the added key is already in the reference")
             parent[key] = entry.value
+        for entry in self.removed:
+            parent, key = _parent_of(migrated, entry.path)
+            if key not in parent:
+                # The config writes the key only where its component runs.
+                continue
+            takes_effect = (
+                entry.active_when is None
+                or parent.get(entry.active_when[0]) == entry.active_when[1]
+            )
+            expected = (
+                variant(migrated["vllm_version"], entry.variant)
+                if takes_effect
+                else entry.inactive_value
+            )
+            if parent[key] != expected:
+                raise SchemaMapMismatch(
+                    f"{entry.path}: the reference holds {parent[key]!r}, and the "
+                    f"candidate's vLLM version uses {expected!r}"
+                )
+            del parent[key]
         return migrated
+
+
+def _parent_of(config: dict, path: str) -> tuple[dict, str]:
+    *parents, key = path.strip("/").split("/")
+    parent = config
+    for name in parents:
+        parent = parent[name]
+    return parent, key
 
 
 def _rename_values(value: Any, renames: dict[tuple[str, str], str]) -> None:
@@ -254,8 +331,43 @@ MAIN_7FDAFCFB = ConfigSchemaMap(
 )
 
 
+#: The GLM and Step branch heads both precede the step-2 data move, so they
+#: carry main's predictor input templates unchanged.
+PRE_DATA_MOVE_TEMPLATES = MAIN_7FDAFCFB.templates
+
 GLM_MERGE = "step 3: merge of feat/glm53-dsv4-vllm028 at 00d7e15a (D27)"
 STEP_MERGE = "step 4: merge of feat/step5-preview at efaa67f0 (D27)"
+
+#: The ``client_ttft`` column of a PDD run, which the Step merge brings in.
+CLIENT_TTFT_COLUMNS = (
+    AddedColumn(
+        "request_metrics.csv",
+        "client_ttft",
+        "pd-disaggregation",
+        "D13: Step's pd-disaggregation-only client_ttft column",
+    ),
+)
+
+#: The two keys that the version table replaces with variants (D4).  Both
+#: branch heads still write them.
+VARIANT_REMOVED_KEYS = (
+    RemovedKey(
+        path="/cluster_config/cluster_scheduler_config/policy_version",
+        flat_field="vllm_load_balancing_cluster_scheduler_config_policy_version",
+        variant="dp_placement",
+        active_when=None,
+        inactive_value=None,
+        source="D4: the version table names the DP placement variant; policy_version is removed",
+    ),
+    RemovedKey(
+        path="/kv_cache_transfer_config/nixl_read_completion",
+        flat_field="analytical_kv_cache_transfer_config_nixl_read_completion",
+        variant="nixl_read_completion",
+        active_when=("kv_connector", "nixl"),
+        inactive_value="transfer_end",
+        source="D4: NIXL read completion is version-inherent; the config field is removed",
+    ),
+)
 
 #: Measured profiles that the Step merge adds to ``BaseExecutionTimePredictorConfig``.
 #: Their default is None without ``omit_if_none``, so every reference config
@@ -330,9 +442,74 @@ STEP2_F7CBE66B = ConfigSchemaMap(
         _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
         _omitted("replica_config_moe_all2all_backend", STEP_MERGE),
     ),
+    added_columns=CLIENT_TTFT_COLUMNS,
+)
+
+
+GLM_00D7E15A = ConfigSchemaMap(
+    source_revision="00d7e15a943939be49f205969a14756c93bf4f28",
+    flat_fields_fixture="glm_00d7e15a.txt",
+    added=(
+        AddedKey("/vllm_version", "vllm_version", "v0.28.0", "D36: the version of the GLM reference"),
+        *(
+            AddedKey(
+                f"/cluster_config/execution_time_predictor_config/{name}",
+                f"random_forrest_execution_time_predictor_config_{name}",
+                None,
+                STEP_MERGE,
+            )
+            for name in STEP_MEASURED_PROFILES
+        ),
+    ),
+    removed=VARIANT_REMOVED_KEYS,
+    unwritten=(
+        *(
+            UnwrittenField(
+                f"linear_regression_execution_time_predictor_config_{name}",
+                f"{STEP_MERGE}; type linear_regression, selected by no reference",
+            )
+            for name in STEP_MEASURED_PROFILES
+        ),
+        _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
+        _omitted("replica_config_moe_all2all_backend", STEP_MERGE),
+    ),
+    templates=PRE_DATA_MOVE_TEMPLATES,
+    added_columns=CLIENT_TTFT_COLUMNS,
+)
+
+
+STEP_EFAA67F0 = ConfigSchemaMap(
+    source_revision="efaa67f069fd24de82eb9247379202f643a9016c",
+    flat_fields_fixture="step_efaa67f0.txt",
+    added=(
+        AddedKey("/vllm_version", "vllm_version", "step-5-preview", "D36: the version of the Step reference"),
+        AddedKey("/request_ingress_delay_ms", "request_ingress_delay_ms", 0.0, GLM_MERGE),
+        AddedKey(
+            "/kv_cache_transfer_config/request_handoff_delay_ms",
+            "analytical_kv_cache_transfer_config_request_handoff_delay_ms",
+            0.0,
+            GLM_MERGE,
+        ),
+    ),
+    removed=VARIANT_REMOVED_KEYS,
+    unwritten=(
+        _omitted("replica_config_moe_gating_routing_runtime_path"),
+        *(
+            _omitted(f"{scheduler}_scheduler_config_max_forwards_in_flight")
+            for scheduler in (
+                "sglang",
+                "sj2q_bounded_carryover",
+                "sj2q_fastserve_lite",
+                "sj2q_penalty_only",
+                "vllm_v1",
+            )
+        ),
+    ),
+    templates=PRE_DATA_MOVE_TEMPLATES,
 )
 
 
 CONFIG_SCHEMA_MAPS = {
-    schema_map.source_revision: schema_map for schema_map in (MAIN_7FDAFCFB, STEP2_F7CBE66B)
+    schema_map.source_revision: schema_map
+    for schema_map in (MAIN_7FDAFCFB, STEP2_F7CBE66B, GLM_00D7E15A, STEP_EFAA67F0)
 }

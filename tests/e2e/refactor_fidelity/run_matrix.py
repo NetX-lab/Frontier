@@ -42,7 +42,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, fields
 from pathlib import Path
-from typing import Sequence
+from typing import Mapping, Protocol, Sequence
 
 from frontier.config.config import SimulationConfig
 from frontier.config.flat_dataclass import create_flat_dataclass
@@ -61,9 +61,23 @@ from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS
 DEFAULT_TIMEOUT_SECONDS = 1800
 
 
+class CaseIdentity(Protocol):
+    """What running one case needs of it: its identity and its record.
+
+    ``run_command`` and ``CaseOutcome`` work for the matrix cases of
+    ``cases.py`` and for the version reference cases of
+    ``reference_cases.py``.
+    """
+
+    case_id: str
+
+    def as_record(self) -> dict:
+        ...
+
+
 @dataclass
 class CaseOutcome:
-    case: FidelityCase
+    case: CaseIdentity
     returncode: int
     duration_seconds: float
     artifact_dir: str | None
@@ -151,22 +165,32 @@ def _log_tail(log_path: Path, max_lines: int = 20) -> str:
     return "\n".join(lines[-max_lines:])
 
 
-def _run_case(
-    case: FidelityCase,
+def case_root_of(label_root: Path, case_id: str) -> Path:
+    """Return the directory one case of one label runs in."""
+
+    return label_root / "cases" / case_id
+
+
+def run_command(
+    case: CaseIdentity,
+    command: Sequence[str],
+    env_overrides: Mapping[str, str],
     repo_root: Path,
     label_root: Path,
     python_bin: str,
     timeout_seconds: int,
 ) -> CaseOutcome:
-    case_root = label_root / "cases" / case.case_id
+    """Run one case command from ``repo_root`` and collect its artifacts.
+
+    The case directory is recreated, ``METRICS_OUTPUT_DIR`` points into it,
+    and the artifacts are the files of the run directory written there.
+    """
+
+    case_root = case_root_of(label_root, case.case_id)
     metrics_root = case_root / "metrics"
     if case_root.exists():
         shutil.rmtree(case_root)
     metrics_root.mkdir(parents=True)
-
-    script_path = repo_root / case.script
-    if not script_path.is_file():
-        return CaseOutcome(case, 127, 0.0, None, [], f"missing script: {script_path}")
 
     env = os.environ.copy()
     env.pop("PYTHONSTARTUP", None)
@@ -180,19 +204,14 @@ def _run_case(
         "METRICS_OUTPUT_DIR": str(metrics_root),
         "RUN_ID": case.case_id,
     })
-    env.update(case.env)
-
-    command = ["bash", str(script_path)]
-    if case.extra_args:
-        command.append("--")
-        command.extend(case.extra_args)
+    env.update(env_overrides)
 
     log_path = case_root / "run.log"
     started = time.monotonic()
     with log_path.open("w", encoding="utf-8") as log:
         log.write(f"# command: {' '.join(command)}\n")
         log.write(f"# cwd: {repo_root}\n")
-        log.write("# env overrides: " + json.dumps(dict(case.env), sort_keys=True) + "\n\n")
+        log.write("# env overrides: " + json.dumps(dict(env_overrides), sort_keys=True) + "\n\n")
         log.flush()
         try:
             completed = subprocess.run(
@@ -239,6 +258,26 @@ def _run_case(
         # Keep the evidence with the record: a later re-run of the same case
         # overwrites run.log, which would otherwise erase why it failed.
         log_tail=_log_tail(log_path) if (returncode != 0 or error) else None,
+    )
+
+
+def _run_case(
+    case: FidelityCase,
+    repo_root: Path,
+    label_root: Path,
+    python_bin: str,
+    timeout_seconds: int,
+) -> CaseOutcome:
+    script_path = repo_root / case.script
+    if not script_path.is_file():
+        return CaseOutcome(case, 127, 0.0, None, [], f"missing script: {script_path}")
+
+    command = ["bash", str(script_path)]
+    if case.extra_args:
+        command.append("--")
+        command.extend(case.extra_args)
+    return run_command(
+        case, command, case.env, repo_root, label_root, python_bin, timeout_seconds,
     )
 
 

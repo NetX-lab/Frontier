@@ -194,6 +194,9 @@ tests/**/*.txt
 !tests/e2e/refactor_fidelity/flat_fields/*.txt
 # Static regression fixture for the observed TP16 capacity census.
 !tests/fixtures/step5_environment/tp16_capacity03_uuid_census.json
+# The vLLM version reference cases and the request traces they replay.
+!tests/fixtures/vllm_versions/**/*.json
+!tests/fixtures/vllm_versions/**/*.csv
 
 
 tests/training/test_output/
