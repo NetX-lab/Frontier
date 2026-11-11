@@ -155,14 +155,14 @@ def step5_batch_workload(predictor, batch):
     from frontier.entities.batch import DummyForwardBatch
 
     config = predictor._model_config
-    descriptor = getattr(batch, "forward_start_descriptor", None)
+    descriptor = batch.forward_start_descriptor
     if getattr(predictor, "requires_forward_start_agreement", False):
         from frontier.scheduler.utils.forward_start_agreement import ForwardStartDescriptor
 
         if not isinstance(descriptor, ForwardStartDescriptor):
             raise ValueError("Measured Step first-layer prediction requires a forward-start descriptor")
     if isinstance(batch, DummyForwardBatch):
-        dummy = getattr(batch, "mrv2_dummy_descriptor", None)
+        dummy = batch.mrv2_dummy_descriptor
         if descriptor is not None:
             from frontier.attention.step5_inputs import MRv2DummyDescriptor
 
@@ -219,11 +219,11 @@ def step5_batch_features(predictor, batch, layer_id):
     config = predictor._model_config
     metadata = step5_layer_metadata(predictor, layer_id)
     workload = predictor._step5_attention_workload(batch)
-    dummy_descriptor = getattr(batch, "mrv2_dummy_descriptor", None)
+    dummy_descriptor = batch.mrv2_dummy_descriptor
     kind = step5_input_kind(has_attention_metadata=workload.has_attention_metadata,
                            dummy_descriptor=dummy_descriptor)
     uses_physical_phase = dummy_descriptor is not None or (
-        getattr(batch, "forward_start_descriptor", None) is not None and workload.graph_mode == "full"
+        batch.forward_start_descriptor is not None and workload.graph_mode == "full"
     )
     prefill_tokens = workload.valid_tokens if workload.phase == "prefill" else 0
     decode_tokens = workload.valid_tokens if workload.phase == "decode" else 0

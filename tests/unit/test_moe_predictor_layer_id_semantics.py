@@ -13,6 +13,7 @@ from frontier.config.model_config import BaseModelConfig
 
 from frontier.attention.ops import AttentionOperatorRole
 from frontier.execution_time_predictor import sklearn_moe_execution_time_predictor
+from frontier.entities.batch import Batch
 from frontier.entities.execution_time import ExecutionTime
 from frontier.entities.time_components import AttentionTime
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
@@ -57,6 +58,10 @@ def test_attention_dp_moe_communication_is_zero_when_shared_ep_owns_collective()
 
 
 class _DummyBatch:
+    # Borrows the batch accessor so the runtime mode comes from this double's
+    # own decode metadata through the same expression every batch class uses.
+    get_decode_cuda_graph_runtime_mode = Batch.get_decode_cuda_graph_runtime_mode
+
     def __init__(self, lane_workload: EPLaneWorkload | None = None) -> None:
         self.id = 1
         self.size = 1
@@ -66,6 +71,7 @@ class _DummyBatch:
         self.num_decode_tokens = 16
         self.requests = []
         self.is_idle = False
+        self.decode_cuda_graph_metadata = None
         if lane_workload is not None:
             self.lane_workload = lane_workload
 

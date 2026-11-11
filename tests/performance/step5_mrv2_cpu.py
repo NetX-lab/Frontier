@@ -243,6 +243,7 @@ def attention_batch(query, context, graph):
         num_decode_tokens=1 if query == 1 else 0,
         get_effective_total_tokens_for_compute=lambda _: query,
         get_decode_cuda_graph_runtime_mode=lambda: graph.upper(),
+        forward_start_descriptor=None, mrv2_dummy_descriptor=None,
     )
 
 

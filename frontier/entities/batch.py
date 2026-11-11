@@ -1,11 +1,15 @@
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, Iterable, List, Optional, Tuple
 from types import MappingProxyType
 
 from frontier.entities.base_entity import BaseEntity
 from frontier.entities.request import Request
 from frontier.logger import init_logger
 from frontier.moe_ep_workload import EPLaneWorkload
+
+if TYPE_CHECKING:
+    from frontier.attention.step5_inputs import MRv2DummyDescriptor
+    from frontier.scheduler.utils.forward_start_agreement import ForwardStartDescriptor
 
 logger = init_logger(__name__)
 
@@ -591,6 +595,11 @@ class Batch(BaseEntity):
         self._is_idle = is_idle
         self._is_moe = is_moe
         self.decode_cuda_graph_metadata: Optional[DecodeCudaGraphMetadata] = None
+        # Set when this forward's mode and width came from the DP-lane
+        # agreement instead of this batch's own admission. A dummy lane of an
+        # agreed forward also carries the MRv2 input descriptor it runs.
+        self.forward_start_descriptor: Optional["ForwardStartDescriptor"] = None
+        self.mrv2_dummy_descriptor: Optional["MRv2DummyDescriptor"] = None
         self.cache_block_zeroing: Optional[KVCacheBlockZeroing] = None
         self.kv_block_table_writes: Optional[KVBlockTableWrites] = None
         self._cluster_type = None
@@ -847,9 +856,11 @@ class Batch(BaseEntity):
         return self.total_num_tokens - self.num_prefill_tokens
 
     def get_decode_cuda_graph_runtime_mode(self) -> str:
-        descriptor = getattr(self, "forward_start_descriptor", None)
-        if descriptor is not None:
-            return descriptor.graph_mode
+        # The DP-lane agreement writes the descriptor and this metadata together
+        # with one agreed mode (forward_start_agreement.bind_forward_start), and
+        # the sites that rewrite a runtime mode afterwards are reachable only for
+        # the DeepSeek-V4 rendezvous, which never runs with the agreement. So the
+        # metadata is the single source of the mode.
         if self.decode_cuda_graph_metadata is None:
             return "NONE"
         return self.decode_cuda_graph_metadata.runtime_mode
@@ -876,17 +887,17 @@ class Batch(BaseEntity):
         # Import here to avoid circular imports
         from frontier.types import ClusterType
 
-        descriptor = getattr(self, "forward_start_descriptor", None)
-        if descriptor is not None and cluster_type in (
-            ClusterType.MONOLITHIC, ClusterType.PREFILL, ClusterType.DECODE,
-        ):
-            return descriptor.num_tokens
-
-        if cluster_type in (ClusterType.MONOLITHIC, ClusterType.DECODE):
-            if self.decode_cuda_graph_metadata is not None:
-                return (
-                    self.decode_cuda_graph_metadata.get_effective_total_tokens_for_compute()
-                )
+        # An agreed forward also prices the PREFILL role at its physical width;
+        # bind_forward_start sets the descriptor's width to the agreed capture
+        # width, or to the batch's own tokens when the agreed mode is NONE,
+        # which is what get_effective_total_tokens_for_compute returns.
+        graph_roles = (ClusterType.MONOLITHIC, ClusterType.DECODE)
+        if self.forward_start_descriptor is not None:
+            graph_roles += (ClusterType.PREFILL,)
+        if cluster_type in graph_roles and self.decode_cuda_graph_metadata is not None:
+            return (
+                self.decode_cuda_graph_metadata.get_effective_total_tokens_for_compute()
+            )
 
         if self.afd_stage_metadata is not None:
             afd_stage_represents_all_stages = bool(

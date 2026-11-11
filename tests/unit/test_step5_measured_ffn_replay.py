@@ -63,6 +63,7 @@ def _batch(model, tokens=16, *, routed=True):
         get_effective_total_tokens_rounded=lambda _: tokens,
         get_effective_total_tokens_for_compute=lambda _: tokens,
         get_decode_cuda_graph_runtime_mode=lambda: "NONE",
+        forward_start_descriptor=None, mrv2_dummy_descriptor=None,
     )
 
 

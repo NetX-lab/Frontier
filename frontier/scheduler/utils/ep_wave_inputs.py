@@ -101,7 +101,7 @@ def prepare_ep_wave_inputs(
         for source_batch in lane_batches
     ]
     native_bound = [
-        getattr(source_batch, "forward_start_descriptor", None) is not None
+        source_batch.forward_start_descriptor is not None
         for source_batch in lane_batches
     ]
     if any(native_bound) and not all(native_bound):

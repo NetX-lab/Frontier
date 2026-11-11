@@ -56,6 +56,10 @@ class _Batch:
     num_decode_tokens = 0
     num_prefill_tokens = 5
     requests = []
+    decode_cuda_graph_metadata = None
+    # Borrows the batch accessor so the runtime mode comes from this double's
+    # own decode metadata through the same expression every batch class uses.
+    get_decode_cuda_graph_runtime_mode = Batch.get_decode_cuda_graph_runtime_mode
 
     def get_effective_total_tokens_rounded(self, _cluster_type: ClusterType) -> int:
         return 5

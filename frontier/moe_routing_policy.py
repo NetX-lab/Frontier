@@ -107,7 +107,7 @@ def build_wave_routing_source(source_batches, *, policy_id, cluster_type, gather
     for lane_id, batch in sorted(source_batches.items()):
         if not isinstance(batch, Batch) or getattr(batch, "lane_workload", None) is not None:
             raise ValueError("routing source must contain actual request-owner batches")
-        binding = getattr(batch, "forward_start_descriptor", None)
+        binding = batch.forward_start_descriptor
         if binding is None:
             raise ValueError("routing source requires admitted forward_start_descriptor")
         if batch.get_effective_total_tokens_for_compute(cluster_type) != binding.num_tokens:

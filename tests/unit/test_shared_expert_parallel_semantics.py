@@ -223,6 +223,7 @@ def test_comm_prediction_uses_resolved_shared_expert_domain() -> None:
         batch=SimpleNamespace(
             total_num_tokens=4,
             get_effective_total_tokens_rounded=lambda _cluster_type: 4,
+            get_decode_cuda_graph_runtime_mode=lambda: "NONE",
         ),
         model_config=config,
         replica_config=replica,

@@ -11,6 +11,7 @@ from frontier.config import global_vars
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.device_sku_config import H800DeviceSKUConfig
 from frontier.entities import EPBatchGroup
+from frontier.entities.batch import Batch
 from frontier.execution_time_predictor.measurement_input_paths import (
     uses_two_stream_eager_pricing,
 )
@@ -116,10 +117,20 @@ def test_monolithic_prefill_and_true_mixed_use_eager() -> None:
 UNIFORM_ROUTING = {expert: 1.0 for expert in range(4)}
 
 
+class _ForwardStep(SimpleNamespace):
+    """A forward step known only through the fields the family selector reads.
+
+    It borrows the batch accessor so the selector reads the runtime mode through
+    the same single expression every batch class uses.
+    """
+
+    get_decode_cuda_graph_runtime_mode = Batch.get_decode_cuda_graph_runtime_mode
+
+
 def _forward_step(
     num_prefill_tokens: int, num_decode_tokens: int, runtime_mode: str | None
-) -> SimpleNamespace:
-    return SimpleNamespace(
+) -> _ForwardStep:
+    return _ForwardStep(
         id=1,
         global_id=1,
         replica_id=0,
@@ -134,7 +145,7 @@ def _forward_step(
 
 
 def _ep_lane(
-    step: SimpleNamespace,
+    step: _ForwardStep,
     *,
     ep_id: int,
     routing_ratios: dict[int, float],

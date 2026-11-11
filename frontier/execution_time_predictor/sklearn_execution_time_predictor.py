@@ -1015,9 +1015,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         # A vLLM DP dummy forward carries its own decode metadata and is priced
         # from it. A Step dummy instead holds a bound forward-start descriptor,
         # so its family follows the role policy and the agreement below.
-        if isinstance(batch, DummyForwardBatch) and (
-            getattr(batch, "forward_start_descriptor", None) is None
-        ):
+        if isinstance(batch, DummyForwardBatch) and batch.forward_start_descriptor is None:
             return (
                 MeasurementType.KERNEL_ONLY
                 if batch.get_decode_cuda_graph_runtime_mode() != "NONE"
@@ -5076,13 +5074,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         return self._replica_config.attn_tensor_parallel_size
 
     def _get_decode_cuda_graph_runtime_mode(self, batch: Batch) -> str:
-        if hasattr(batch, "get_decode_cuda_graph_runtime_mode"):
-            return str(batch.get_decode_cuda_graph_runtime_mode())
-
-        metadata = getattr(batch, "decode_cuda_graph_metadata", None)
-        if metadata is None:
-            return "NONE"
-        return str(getattr(metadata, "runtime_mode", "NONE"))
+        return batch.get_decode_cuda_graph_runtime_mode()
 
     def _replays_cuda_graph(self, batch: Batch) -> bool:
         """Whether the forward step that ``batch`` prices replays a captured CUDA graph."""

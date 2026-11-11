@@ -52,6 +52,7 @@ def _batch(query=16, context=4104, graph="none"):
         num_decode_tokens=0 if graph == "none" else query,
         get_effective_total_tokens_for_compute=lambda _: query,
         get_decode_cuda_graph_runtime_mode=lambda: graph.upper(),
+        forward_start_descriptor=None, mrv2_dummy_descriptor=None,
     )
 
 
