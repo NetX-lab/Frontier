@@ -20,6 +20,7 @@ from frontier.execution_time_predictor.prediction_model_identity import (
     _serialize_selected_layer_cache_identity,
 )
 from frontier.model_architectures import LayerKind, ResolvedLayerContract
+from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.moe_routing_runtime import (
     filter_moe_gating_routing_topk_rows,
     resolve_moe_gating_routing_runtime_path,
@@ -404,7 +405,7 @@ class LayerContractResolution:
                 filter_moe_operator_rows(df, operator_facts=facts,
                     requested_runtime_path=facts["native_context"]["routing_runtime_path"], source_name=file_path)
             return
-        if getattr(replica_config, "moe_routing_distribution_type", "balanced") == "position_cyclic":
+        if resolve_routing_count_policy(getattr(replica_config, "moe_routing_distribution_type", "balanced")).requires_source:
             raise ValueError("Position MoE preflight requires selected operator_facts before legacy helpers")
         required_columns = [
             "num_experts",

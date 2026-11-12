@@ -57,6 +57,7 @@ from frontier.moe_gating_runtime import (
     has_prefill_hot_moe_gating_rows,
     should_enable_prefill_hot_moe_gating_contract,
 )
+from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.moe_routing_runtime import (
     filter_moe_gating_routing_topk_rows,
     resolve_moe_gating_routing_runtime_path,
@@ -137,7 +138,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
         """
         models = {}
 
-        if operator_facts is None and is_moe_model and getattr(replica_config, "moe_routing_distribution_type", None) == "position_cyclic":
+        if operator_facts is None and is_moe_model and resolve_routing_count_policy(getattr(replica_config, "moe_routing_distribution_type", "balanced")).requires_source:
             from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts
             for facts in position_moe_operator_facts(pd.read_csv(moe_file), replica_config):
                 models.update(self._train_ffn_models_for_cluster(cluster_type, replica_config,
@@ -219,7 +220,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
             # MoE core operations with per-operation feature selection
             # Split gating into moe_gating_linear and moe_gating_routing_topk (Step 1.6)
             # Aligned with frontier/training/moe_trainer.py _get_feature_cols() method
-            position = getattr(replica_config, "moe_routing_distribution_type", "balanced") == "position_cyclic"
+            position = resolve_routing_count_policy(getattr(replica_config, "moe_routing_distribution_type", "balanced")).requires_source
             if position and not operator_facts:
                 raise ValueError("Position MoE training requires committed native row bindings before legacy enumeration")
             base_moe_model_names = list(operator_facts) if position else _get_moe_family_model_names()

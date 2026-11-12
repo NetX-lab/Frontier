@@ -449,6 +449,9 @@ class ModelArchitectureProfile:
     gathered_topk_ids_dtype: Literal["int32", "int64"] | None = None
     dense_layers_use_shared_expert_rows: bool = True
     moe_gating_routing_runtime_path: str | None = None
+    # Routing distributions that need a source frame and that this model's
+    # serving path implements.
+    source_routing_distributions: tuple[str, ...] = ()
     experimental: bool = False
     runtime_limitations: tuple[str, ...] = ()
     structural_requirements: tuple[StructuralRequirement, ...] = ()
@@ -691,6 +694,7 @@ class ModelArchitectureProfile:
         return cls(
             profile_id="step5",
             display_name="Step-5 text sparse GQA",
+            source_routing_distributions=("position_cyclic",),
             attention_linear_ops=AttentionLinearOpProfile(
                 sharded_impl=AttentionLinearOpImplementation.GENERIC,
                 # Native attention profiling owns every Step projection scope.

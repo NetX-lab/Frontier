@@ -33,6 +33,7 @@ from frontier.moe_load_imbalance import (
     MOE_SOURCE_LOCAL_FEATURES,
     block_size_m_for_tokens,
 )
+from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.moe_routing_runtime import filter_moe_gating_routing_topk_rows, moe_permutation_is_fused
 from frontier.operators.families import MOE_FAMILY, get_family_profiling_names
 from frontier.operators.typed_contracts import (
@@ -282,7 +283,7 @@ class MoeDatasetTraining:
                 filter_moe_operator_rows(moe_df, operator_facts=facts,
                     requested_runtime_path=facts["native_context"]["routing_runtime_path"], source_name=moe_input_file)
             return moe_df
-        if self._get_requested_moe_gating_routing_runtime_path() == "position_cyclic":
+        if resolve_routing_count_policy(getattr(self, "_moe_routing_distribution_type", "balanced")).requires_source:
             raise ValueError("Position MoE preflight requires selected operator_facts before legacy helpers")
         _validate_moe_columns(moe_df)
         required_columns = [
@@ -409,7 +410,7 @@ class MoeDatasetTraining:
         if "moe_prediction_coverage" in moe_df and any(
                 moe_prediction_coverage(value).uses_count_domain for value in moe_df.moe_prediction_coverage):
             raise ValueError("MoE operator_curves require the shared ExecutionTimePredictionModelManager")
-        if operator_facts is None and self._get_requested_moe_gating_routing_runtime_path() == "position_cyclic":
+        if operator_facts is None and resolve_routing_count_policy(getattr(self, "_moe_routing_distribution_type", "balanced")).requires_source:
             for facts in position_moe_operator_facts(moe_df, self._replica_config):
                 models.update(self._train_moe_models(operator_facts=facts))
             return models
@@ -472,7 +473,7 @@ class MoeDatasetTraining:
                     self._store_model_in_cache(fitted_name, fitted._frontier_model_hash, fitted)
                 models[name] = duration
             return models
-        if self._get_requested_moe_gating_routing_runtime_path() == "position_cyclic":
+        if resolve_routing_count_policy(getattr(self, "_moe_routing_distribution_type", "balanced")).requires_source:
             raise ValueError("Position MoE training requires committed native row bindings before legacy enumeration")
 
         metadata = self._get_profiling_metadata(moe_df, moe_input_file)
@@ -635,7 +636,7 @@ class MoeDatasetTraining:
                 metadata = self._get_profiling_metadata(rows, moe_input_file)
                 self._register_profiling_metadata_for_ops([name], replace(metadata, profiling_precision=facts["precision"]), moe_input_file)
             return
-        if self._get_requested_moe_gating_routing_runtime_path() == "position_cyclic":
+        if resolve_routing_count_policy(getattr(self, "_moe_routing_distribution_type", "balanced")).requires_source:
             for facts in position_moe_operator_facts(pd.read_csv(moe_input_file), self._replica_config):
                 self._register_additional_profiling_metadata_from_files(operator_facts=facts)
             return

@@ -84,6 +84,30 @@ def test_glm_router_kernel_is_not_the_workload_distribution(distribution):
     assert resolve_moe_gating_routing_runtime_path(distribution, profile) == "grouped_topk_sigmoid"
 
 
+@pytest.mark.parametrize(("distribution", "runtime_path", "message"), [
+    ("skewed", "balanced_topk", "balanced_topk requires"),
+    ("balanced", "position_cyclic", "position_cyclic requires"),
+    ("position_cyclic", "standard_fused_topk", "requires routing_runtime_path='position_cyclic'"),
+])
+def test_runtime_path_must_agree_with_the_distribution(distribution, runtime_path, message):
+    with pytest.raises(ValueError, match=message):
+        resolve_moe_gating_routing_runtime_path(distribution, requested_runtime_path=runtime_path)
+
+
+def test_model_runtime_path_must_agree_with_the_distribution():
+    from frontier.config.model_config import BaseModelConfig
+    profile = BaseModelConfig.create_from_name("zai-org/GLM-5.3").get_model_architecture_profile()
+    with pytest.raises(ValueError, match="requires routing_runtime_path='position_cyclic'"):
+        resolve_moe_gating_routing_runtime_path("position_cyclic", profile)
+
+
+def test_every_distribution_default_path_is_a_known_router_kernel():
+    from frontier.moe_routing_policy import ROUTING_COUNT_POLICIES
+    from frontier.moe_routing_runtime import MOE_GATING_ROUTING_RUNTIME_PATHS
+    for distribution, policy in ROUTING_COUNT_POLICIES.items():
+        assert MOE_GATING_ROUTING_RUNTIME_PATHS[policy.runtime_path] in (None, distribution)
+
+
 def test_glm_grouped_router_parameters_come_from_model_config():
     from frontier.profiling.common.model_config import ModelConfig
     model = ModelConfig.from_model_name("zai-org/GLM-5.3")
