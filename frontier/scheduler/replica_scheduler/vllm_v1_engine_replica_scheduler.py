@@ -30,7 +30,6 @@ from frontier.logger import get_cluster_logger
 from frontier.scheduler.replica_scheduler.base_replica_scheduler import (
     BaseReplicaScheduler,
 )
-from frontier.scheduler.replica_scheduler.vllm_v1_dp_dispatch import DataParallelDispatchBarrier
 from frontier.scheduler.replica_scheduler.vllm_v1_decode_attn_cohort import (
     DecodeAttentionCohort,
 )
@@ -72,7 +71,6 @@ class VLLMv1EngineReplicaScheduler(
     NixlReadCompletion,
     DecodeAttentionCohort,
     DisaggregatedRoleScheduling,
-    DataParallelDispatchBarrier,
     BaseReplicaScheduler,
 ):
     """
@@ -556,8 +554,6 @@ class VLLMv1EngineReplicaScheduler(
         # the block waits for that batch's output.
         if not self._has_engine_batch_queue:
             return super().on_schedule(time)
-        if not self._dp_dispatch_host_ready(time):
-            return []
         if (
             self._blocking_batch_id is not None
             or self._host_forward_wait

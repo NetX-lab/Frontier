@@ -12,9 +12,8 @@ map check compares that list plus the added, removed and unwritten fields with
 the current schema before any case is compared.  Entries come from the design
 tables, never from the differences of a merged output.
 
-A map of a branch head also declares the keys the new schema removes in favor
-of a vLLM version variant, and the artifact columns and record keys the new
-schema adds.
+A map of a branch head also declares the keys the new schema removes,
+and the artifact columns and record keys the new schema adds.
 """
 
 from __future__ import annotations
@@ -59,19 +58,20 @@ class UnwrittenField:
 
 @dataclass(frozen=True)
 class RemovedKey:
-    """A key the new schema removes in favor of a vLLM version variant.
+    """A key the new schema removes, with its exact permitted reference value.
 
     Where the key takes effect, the reference has to carry the behavior the
     version table now gives the candidate; a different value is a different
     scenario, not a schema difference.  ``active_when`` names the sibling key
     and value that make it take effect, and is None for a key that the config
     writes only where it applies.  ``inactive_value`` is the value the
-    reference carries where the key does not take effect.
+    reference carries where the key does not take effect. A removed input
+    with no version variant must equal ``inactive_value`` everywhere.
     """
 
     path: str
     flat_field: str
-    variant: str
+    variant: str | None
     active_when: tuple[str, str] | None
     inactive_value: Any
     source: str
@@ -193,13 +193,13 @@ class ConfigSchemaMap:
             )
             expected = (
                 variant(migrated["vllm_version"], entry.variant)
-                if takes_effect
+                if takes_effect and entry.variant is not None
                 else entry.inactive_value
             )
             if parent[key] != expected:
                 raise SchemaMapMismatch(
                     f"{entry.path}: the reference holds {parent[key]!r}, and the "
-                    f"candidate's vLLM version uses {expected!r}"
+                    f"merged schema requires {expected!r}"
                 )
             del parent[key]
         return migrated
@@ -403,7 +403,22 @@ VARIANT_REMOVED_KEYS = (
 STEP_MEASURED_PROFILES = (
     "nixl_read_profile",
     "kv_block_zeroing_host_profile",
-    "dp_dummy_step_host_profile",
+)
+
+
+#: D46 removes an unused profiling input from the Step head. Accepted runs
+#: wrote null; a reference that used the input remains a schema mismatch.
+STEP_REMOVED_KEYS = tuple(
+    RemovedKey(
+        path=f"/cluster_config/execution_time_predictor_config/{name}",
+        flat_field=f"{predictor}_execution_time_predictor_config_{name}",
+        variant=None,
+        active_when=None,
+        inactive_value=None,
+        source="D46 (2): the unadmitted dummy-step cadence input is removed",
+    )
+    for name in ("dp_dummy_step_host_profile",)
+    for predictor in ("random_forrest", "linear_regression")
 )
 
 
@@ -526,7 +541,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
             GLM_MERGE,
         ),
     ),
-    removed=VARIANT_REMOVED_KEYS,
+    removed=(*VARIANT_REMOVED_KEYS, *STEP_REMOVED_KEYS),
     unwritten=(
         _omitted("replica_config_moe_gating_routing_runtime_path"),
         *(

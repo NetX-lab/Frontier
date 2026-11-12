@@ -39,7 +39,6 @@ class VllmDPBusyLoop:
             and self._replica_is_moe
             and self._replica_config.attn_dp > 1
         )
-        self._initialize_dp_dispatch()
         self._dummy_pass_due = False
         self._max_forwards_in_flight = self._config.max_forwards_in_flight
         if self._runs_dp_forwards_ahead:
@@ -228,13 +227,10 @@ class VllmDPBusyLoop:
             for batch in batches:
                 self.on_engine_step_start(time, batch)
         self._in_flight_batch_ids.extend(batch.id for batch in batches)
-        for batch in batches:
-            self._record_dp_dispatch(batch._forward_cohort_id, time, is_dummy=False)
         return batches
 
     def _end_iteration(self) -> bool:
         """Count one ended busy-loop iteration; return whether the host then waits at the DP sync."""
-        unfinished_snapshot = self._take_dummy_unfinished_snapshot()
         self._dp_wave_steps += 1
         if not (
             self._dp_sync_first_step and self._dp_wave_steps == 1
@@ -242,9 +238,7 @@ class VllmDPBusyLoop:
         ):
             return False
         self._waits_at_dp_sync = True
-        self._unfinished_at_dp_sync = (
-            self.has_unfinished_requests if unfinished_snapshot is None else unfinished_snapshot
-        )
+        self._unfinished_at_dp_sync = self.has_unfinished_requests
         group = self._dp_group()
         if all(lane._waits_at_dp_sync for lane in group):
             # The all-reduce returns once the last engine joins it, and it ends
@@ -325,7 +319,6 @@ class VllmDPBusyLoop:
             and not self._host_forward_wait
             and not (self._runs_dp_forwards_ahead and self._iteration_open)
             and not self._waits_at_dp_sync
-            and getattr(self, "_host_returns_at", None) is None
         )
 
     def _issue_dummy_pass(self, time: float) -> List[Batch]:
@@ -356,7 +349,6 @@ class VllmDPBusyLoop:
         self._dummy_pass_start = time
         self._iteration_open = True
         self._clear_followup_polls()
-        self._record_dummy_dispatch(dummy_forwards[0].forward_index, time)
         return dummy_forwards
 
     def on_dummy_forward_end(self, time: float) -> bool:
@@ -365,7 +357,6 @@ class VllmDPBusyLoop:
             forward = self._unfinished_forwards.popleft()
             self._last_zero_cost_dummy_end = time if time == forward.formed_at else None
             return self._iteration_open and not self._host_forward_wait
-        self._validate_blocking_dummy_end()
         self._dummy_forwards_in_flight -= 1
         if self._dummy_forwards_in_flight:
             return False
