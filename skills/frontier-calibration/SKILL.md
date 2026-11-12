@@ -93,6 +93,11 @@ The call graph reaches the other ten entries: `groundtruth-run-check`,
   gaps, hardware or cluster instability, and gaps that only root-cause analysis
   of one deployment reveals stay recorded residuals (`references/contract.md`,
   "Uniform collective cost").
+- Keep the user's inputs few. When engine versions, runner implementations,
+  or options differ in a behavior and the measured effect on the E2E metrics
+  is small, model the newest supported version's behavior as the one default
+  for every version. Add no parameter, per-version rule, or setting for the
+  difference (`references/contract.md`, "One default behavior").
 - One correction is one ticket and one scoped commit, followed by the
   regression set and fresh evidence (`references/repair-approval.md`).
 - Published tables, readings, and run directories are never edited; a new

@@ -101,6 +101,36 @@ diagnostic. A proposal to add a rank-specific or variability term needs the
 user's decision under `repair-approval.md`, with evidence that the mechanism
 recurs across clusters and configurations.
 
+### One default behavior
+
+Frontier should stay cheap to use. A user chooses the engine version, model,
+hardware, topology, and workload, and should not have to learn and set further
+switches to get a prediction. Every added parameter, per-version rule, or
+setting raises that cost for all users, so it must buy a clear fidelity gain.
+
+Engine versions, runner implementations, and options often differ in one
+behavior, for example the order of two host steps. Before modeling such a
+difference, measure what it changes. Run the alternatives on the affected cases
+and the regression set, and report each E2E metric's absolute and relative
+change. When the change is small against the gate limit and the reference's
+run-to-run variation, and no gate verdict changes, model one behavior for every
+version: the behavior of the newest supported version. Add no parameter, no
+per-version rule, and no user setting for the difference. Remove a selector
+that this leaves without effect. Record the measured difference, and the
+versions whose engine really behaves otherwise, as a `declared_abstraction`.
+
+A version keeps its own behavior only where the measurement shows a clear
+difference: a gate verdict changes, or a metric moves by more than the
+reference's run-to-run variation at a size that matters for the claimed
+accuracy. Measured tables and profiling data are outside this rule. They stay
+separate per version, build, and device, because they are measured inputs and
+not switches the user has to reason about.
+
+Adopting one behavior changes Frontier numbers for the versions that move, so
+it is a decision under "Decisions and Approval". Propose the single default as
+the recommended option, together with the measured difference. After the
+change, the regression set must show that measured difference and nothing else.
+
 ### Warm steady state
 
 Comparison and calibration target the selected engine's warm steady state.
