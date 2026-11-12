@@ -160,9 +160,12 @@ def frontier_client_rows(run_dir: Path, trace_rows: pd.DataFrame) -> pd.DataFram
         identity, arrival = mapping.get(str(r["request_id"]), (f"unmapped:{r['request_id']}", None))
         if r["arrived_at"] != arrival:
             raise ValueError(f"Simulator arrival disagrees with pinned trace: {identity}")
-        rows.append(endpoint_row(identity, r["arrived_at"], r.get("first_decode_token_completed_at"),
-                                 r["completed_at"], r["num_prefill_tokens"], r["num_decode_tokens"],
-                                 internal_ttft_ms=r["ttft_ms"]))
+        row = endpoint_row(identity, r["arrived_at"], r.get("first_decode_token_completed_at"),
+                           r["completed_at"], r["num_prefill_tokens"], r["num_decode_tokens"],
+                           internal_ttft_ms=r["ttft_ms"])
+        # The simulator records client TTFT itself; the endpoints still bound TPOT and E2E.
+        row["ttft_ms"] = r["client_ttft_ms"]
+        rows.append(row)
     if not rows:
         raise ValueError("No completed simulator client records")
     return pd.DataFrame(rows)
