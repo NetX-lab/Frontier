@@ -71,6 +71,7 @@ def _layer_contract(model, replica, operator, ep):
         attention_tp_size=replica.attn_tensor_parallel_size,
         attention_dp_size=replica.attn_dp, num_pipeline_stages=replica.num_pipeline_stages,
         moe_tp_size=replica.moe_tensor_parallel_size, expert_parallel_size=ep,
+        moe_all2all_backend=replica.moe_all2all_backend,
     )
 
 

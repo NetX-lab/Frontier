@@ -30,7 +30,7 @@ def _replica(
         cluster_prefix=None if role is ClusterType.MONOLITHIC else role.name.lower(),
         attn_tensor_parallel_size=tp, attn_dp=ep // tp,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=ep,
-        num_pipeline_stages=1,
+        num_pipeline_stages=1, moe_all2all_backend="allgather_reducescatter",
     )
 
 

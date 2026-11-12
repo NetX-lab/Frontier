@@ -26,7 +26,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
 )
 from frontier.execution_time_predictor.sequence_parallel_moe import input_layernorm_tokens
 from frontier.logger import init_logger
-from frontier.model_architectures import ResidualAddPolicy
+from frontier.model_architectures import MoEDispatch, ResidualAddPolicy
 from frontier.moe_routing_runtime import (
     resolve_moe_gating_routing_runtime_path,
 )
@@ -39,6 +39,7 @@ from frontier.operators.families import (
     get_operator_family,
 )
 from frontier.operators.sequence_parallel_moe import (
+    moe_dispatch,
     source_tp_operator_names,
     uses_sequence_parallel_moe,
 )
@@ -874,8 +875,9 @@ class SklearnMoEExecutionTimePredictor(
                 pipeline_parallel_communication_time
             )
 
+        dispatch = moe_dispatch(self._model_config, self._replica_config)
         sp_moe_layer = (
-            uses_sequence_parallel_moe(self._model_config, self._replica_config)
+            dispatch is MoEDispatch.SEQUENCE_PARALLEL
             and self._model_config.is_moe_layer(layer_id)
         )
         if include_attention:
@@ -905,7 +907,7 @@ class SklearnMoEExecutionTimePredictor(
         # Dense-FFN (non-MoE layer) path still uses FFN TP allreduce semantics.
         # Keep it aligned with dense predictor behavior for mixed-layer models.
         moe_tp_allreduce_time = 0.0
-        dp_group_moe = self._replica_config.moe_all2all_backend == "allgather_reducescatter"
+        dp_group_moe = dispatch is MoEDispatch.DP_GROUP
         if (include_ffn and include_moe and dp_group_moe
                 and self._replica_config.attn_tensor_parallel_size > 1):
             # vLLM reduces the routed output over TP after the combine; with

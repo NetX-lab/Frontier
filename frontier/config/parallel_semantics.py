@@ -174,6 +174,7 @@ def resolve_shared_expert_tensor_parallel_size(
         getattr(replica_config, "attn_dp", None),
         getattr(replica_config, "num_pipeline_stages", None),
         getattr(replica_config, "moe_expert_parallel_size", None),
+        getattr(replica_config, "moe_all2all_backend", None),
     ):
         return 1
     if cluster_type is ClusterType.DECODE_FFN or mode in {

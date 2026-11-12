@@ -170,6 +170,7 @@ def parameter_memory_per_device_bytes(
     device: str,
     parallelism: GoldenParallelism,
     cluster_type: ClusterType = ClusterType.MONOLITHIC,
+    moe_all2all_backend: str | None = None,
 ) -> int:
     replica_config = ReplicaConfig(
         model_name=model_name,
@@ -179,6 +180,7 @@ def parameter_memory_per_device_bytes(
         moe_tensor_parallel_size=parallelism.moe_tensor_parallel_size,
         moe_expert_parallel_size=parallelism.moe_expert_parallel_size,
         num_pipeline_stages=parallelism.num_pipeline_stages,
+        moe_all2all_backend=moe_all2all_backend,
     )
     return ParamCounter(
         replica_config=replica_config,

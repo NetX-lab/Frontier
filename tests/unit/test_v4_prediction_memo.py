@@ -126,6 +126,7 @@ def test_layer_facts_equal_uncached_for_all_layers_and_replica_configs(monkeypat
     predictors = [SimpleNamespace(_model_config=model, _replica_config=SimpleNamespace(
         attn_tensor_parallel_size=tp, attn_dp=dp, num_pipeline_stages=1,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=tp * dp,
+        moe_all2all_backend="allgather_reducescatter",
     )) for tp, dp in ((8, 2), (4, 4))]
     facts = [_layer_facts(predictor) for predictor in predictors]
     assert facts[0] is not facts[1]
@@ -141,6 +142,7 @@ def test_layer_facts_equal_uncached_for_all_layers_and_replica_configs(monkeypat
                 attention_tp_size=replica.attn_tensor_parallel_size, attention_dp_size=replica.attn_dp,
                 num_pipeline_stages=replica.num_pipeline_stages,
                 moe_tp_size=replica.moe_tensor_parallel_size, expert_parallel_size=replica.moe_expert_parallel_size,
+                moe_all2all_backend=replica.moe_all2all_backend,
             )
             for name in DEEPSEEK_V4_OPERATOR_AXES:
                 assert cached.operator_tensor_parallel_size(name) == operator_tensor_parallel_size(model, replica, name)
@@ -164,6 +166,7 @@ def test_layer_fact_hits_preserve_layer_id_validation(layer):
     predictor = SimpleNamespace(_model_config=model, _replica_config=SimpleNamespace(
         attn_tensor_parallel_size=8, attn_dp=2, num_pipeline_stages=1,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=16,
+        moe_all2all_backend="allgather_reducescatter",
     ))
     cached = _layer_facts(predictor)
     cached.operator_names(1)

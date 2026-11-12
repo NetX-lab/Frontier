@@ -30,7 +30,7 @@ def _replica(ep=16, *, device="h800"):
         network_device=f"{device}_dgx",
         attn_tensor_parallel_size=8, attn_dp=ep // 8,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=ep,
-        num_pipeline_stages=1,
+        num_pipeline_stages=1, moe_all2all_backend="allgather_reducescatter",
     )
 
 
@@ -120,6 +120,7 @@ def test_sp_shared_weights_are_replicated_and_all_resident_experts_are_counted()
         model, layer_kind=LayerKind.SHARED, layer_id=0,
         attention_tp_size=8, attention_dp_size=2,
         expert_parallel_size=16, num_pipeline_stages=1,
+        moe_all2all_backend="allgather_reducescatter",
     )
     assert contract.tensor_parallel_mode is TensorParallelMode.REPLICATED
     assert contract.tensor_parallel_size == 1
@@ -298,7 +299,7 @@ def test_real_metrics_export_keeps_packed_bytes_and_conditional_storage_separate
     output = tmp_path / "metrics"
     output.mkdir()
     config = SimulationConfig(
-        cluster_config=cluster,
+        cluster_config=cluster, vllm_version="v0.28.0",
         metrics_config=MetricsConfig(output_dir=str(output), write_metrics=True, store_plots=False),
     )
     store = MetricsStore(config, {ClusterType.MONOLITHIC: cluster})

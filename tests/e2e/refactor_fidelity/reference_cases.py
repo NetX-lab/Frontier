@@ -11,7 +11,9 @@ simulators:
 - ``args`` is what both sides pass.
 - ``branch_args`` is what only the source branch accepts, which is the config
   fields the version table replaced with a variant.
-- ``merged_args`` is what only this branch accepts, which is ``--vllm_version``.
+- ``merged_args`` is what only this branch accepts: ``--vllm_version``, and
+  for the GLM cases the all-to-all backend that selects sequence-parallel
+  MoE, which the GLM branch assumed without a config field (D39).
 
 ``{repo}`` resolves to the checkout under test and ``{inputs}`` to the case's
 own copy of the fixture inputs, so each side reads the same request trace

@@ -41,7 +41,7 @@ def glm_predictor(*, dp=4, pp=1):
     predictor._replica_config = SimpleNamespace(
         attn_tensor_parallel_size=8, attn_dp=dp, num_pipeline_stages=pp,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=8 * dp,
-        moe_all2all_backend=None,
+        moe_all2all_backend="allgather_reducescatter",
     )
     return predictor
 

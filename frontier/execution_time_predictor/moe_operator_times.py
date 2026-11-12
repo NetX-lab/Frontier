@@ -12,6 +12,7 @@ from frontier.entities.time_components import MoEOperatorTimes, MoETime
 from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
 from frontier.execution_time_predictor.step5 import step5_grouped_gemm_includes_shuffling
 from frontier.logger import init_logger
+from frontier.model_architectures import MoEDispatch
 from frontier.moe_ep_workload import EPLaneWorkload, resolve_ep_lane_workload
 from frontier.moe_gating_runtime import (
     DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
@@ -25,6 +26,7 @@ from frontier.operators.families import (
     is_moe_operator_ep_agnostic,
     resolve_moe_operator_tp_key,
 )
+from frontier.operators.sequence_parallel_moe import moe_dispatch
 from frontier.profiling.collectives.vllm_forward_collectives import (
     DTYPE_BYTES,
     bytes_per_row,
@@ -341,7 +343,9 @@ class MoeOperatorTimes:
                 "expert_parallel_alltoall_dispatch": 0.0,
                 "expert_parallel_alltoall_combine": 0.0,
             }
-        if self._replica_config.moe_all2all_backend == "allgather_reducescatter":
+        # Sequence-parallel MoE keeps the named dispatch and combine operators,
+        # whose payloads follow the sequence-parallel widths.
+        if moe_dispatch(self._model_config, self._replica_config) is MoEDispatch.DP_GROUP:
             return self._predict_dp_dispatch_combine_times(batch)
         if not self._use_expert_parallel_alltoall_path(batch):
             raise ValueError(
@@ -429,6 +433,7 @@ class MoeOperatorTimes:
             if self._model_config.get_model_architecture_profile().uses_sequence_parallel_moe(
                 replica.attn_tensor_parallel_size, replica.attn_dp,
                 replica.num_pipeline_stages, replica.moe_expert_parallel_size,
+                replica.moe_all2all_backend,
             ):
                 lane = resolve_ep_lane_workload(batch, required=True)
                 return sum(lane.global_token_counts) // lane.router_topk

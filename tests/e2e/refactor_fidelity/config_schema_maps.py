@@ -36,12 +36,17 @@ class SchemaMapMismatch(Exception):
 
 @dataclass(frozen=True)
 class AddedKey:
-    """A key that the new schema adds, with its exact expected value."""
+    """A key that the new schema adds, with its exact expected value.
+
+    ``sys_arch`` names the architecture whose configs write the key, and is
+    None for a key every config writes.
+    """
 
     path: str
     flat_field: str
     value: Any
     source: str
+    sys_arch: str | None = None
 
 
 @dataclass(frozen=True)
@@ -178,6 +183,8 @@ class ConfigSchemaMap:
             {(entry.field, entry.old): entry.new for entry in (*self.templates, *self.files)},
         )
         for entry in self.added:
+            if entry.sys_arch is not None and migrated.get("sys_arch") != entry.sys_arch:
+                continue
             parent, key = _parent_of(migrated, entry.path)
             if key in parent:
                 raise SchemaMapMismatch(f"{entry.path}: the added key is already in the reference")
@@ -365,6 +372,9 @@ PRE_DATA_MOVE_TEMPLATES = MAIN_7FDAFCFB.templates
 
 GLM_MERGE = "step 3: merge of feat/glm53-dsv4-vllm028 at 00d7e15a (D27)"
 STEP_MERGE = "step 4: merge of feat/step5-preview at efaa67f0 (D27)"
+#: GLM ran sequence-parallel MoE under vLLM's default all-to-all backend
+#: without a config field; the merged config states the backend (D39).
+GLM_SEQUENCE_PARALLEL_BACKEND = "item 6.8: the all-to-all backend GLM assumed (D39)"
 
 #: The ``client_ttft`` column of a PDD run, which the Step merge brings in.
 CLIENT_TTFT_COLUMNS = (
@@ -479,6 +489,22 @@ GLM_00D7E15A = ConfigSchemaMap(
     flat_fields_fixture="glm_00d7e15a.txt",
     added=(
         AddedKey("/vllm_version", "vllm_version", "v0.28.0", "D36: the version of the GLM reference"),
+        AddedKey(
+            "/cluster_config/replica_config/moe_all2all_backend",
+            "replica_config_moe_all2all_backend",
+            "allgather_reducescatter",
+            GLM_SEQUENCE_PARALLEL_BACKEND,
+        ),
+        *(
+            AddedKey(
+                f"/cluster_config/{role}/moe_all2all_backend",
+                "replica_config_moe_all2all_backend",
+                "allgather_reducescatter",
+                GLM_SEQUENCE_PARALLEL_BACKEND,
+                sys_arch="pd-disaggregation",
+            )
+            for role in ("prefill_replica_config", "decode_replica_config")
+        ),
         *(
             AddedKey(
                 f"/cluster_config/execution_time_predictor_config/{name}",
@@ -499,7 +525,6 @@ GLM_00D7E15A = ConfigSchemaMap(
             for name in STEP_MEASURED_PROFILES
         ),
         _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
-        _omitted("replica_config_moe_all2all_backend", STEP_MERGE),
     ),
     templates=PRE_DATA_MOVE_TEMPLATES,
     added_columns=CLIENT_TTFT_COLUMNS,

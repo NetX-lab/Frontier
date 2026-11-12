@@ -38,6 +38,21 @@ class ExpertParallelCollective(Enum):
     ALLTOALL = "alltoall"
 
 
+ALLGATHER_REDUCESCATTER_BACKEND = "allgather_reducescatter"
+
+
+class MoEDispatch(Enum):
+    """MoE token exchange that vLLM runs for one parallel topology and all-to-all backend."""
+
+    # vLLM sequence-parallel MoE: attention TP ranks split their DP rank's
+    # tokens, then all-gather / reduce-scatter across TP x DP.
+    SEQUENCE_PARALLEL = "sequence_parallel"
+    # All-gather / reduce-scatter of whole DP-rank token sets across attention DP.
+    DP_GROUP = "dp_group"
+    # Expert-parallel all-to-all dispatch and combine.
+    EP_ALLTOALL = "ep_alltoall"
+
+
 class ResidualAddPolicy(Enum):
     """Residual add accounting policy selected by architecture."""
 
@@ -861,16 +876,37 @@ class ModelArchitectureProfile:
         attention_dp_size: int | None,
         num_pipeline_stages: int | None,
         expert_parallel_size: int | None,
+        moe_all2all_backend: str | None,
     ) -> bool:
         """Select vLLM's sequence-parallel MoE with allgather/reduce-scatter."""
 
         return (
             self.replicate_shared_expert_in_sequence_parallel
+            and moe_all2all_backend == ALLGATHER_REDUCESCATTER_BACKEND
             and num_pipeline_stages == 1
             and attention_tp_size is not None and attention_tp_size > 1
             and attention_dp_size is not None and attention_dp_size > 1
             and expert_parallel_size is not None and expert_parallel_size > 1
         )
+
+    def moe_dispatch(
+        self,
+        attention_tp_size: int | None,
+        attention_dp_size: int | None,
+        num_pipeline_stages: int | None,
+        expert_parallel_size: int | None,
+        moe_all2all_backend: str | None,
+    ) -> MoEDispatch:
+        """Classify the MoE token exchange for one topology and all-to-all backend."""
+
+        if self.uses_sequence_parallel_moe(
+            attention_tp_size, attention_dp_size, num_pipeline_stages,
+            expert_parallel_size, moe_all2all_backend,
+        ):
+            return MoEDispatch.SEQUENCE_PARALLEL
+        if moe_all2all_backend == ALLGATHER_REDUCESCATTER_BACKEND:
+            return MoEDispatch.DP_GROUP
+        return MoEDispatch.EP_ALLTOALL
 
     def resolve_layer_contract(
         self,
@@ -888,6 +924,7 @@ class ModelArchitectureProfile:
         tensor_parallel_size: int | None = None,
         expert_parallel_size: int | None = None,
         ep_size: int | None = None,
+        moe_all2all_backend: str | None = None,
     ) -> ResolvedLayerContract:
         """Resolve layer kind, width, and parallel domains from one profile."""
 
@@ -994,7 +1031,7 @@ class ModelArchitectureProfile:
             selected_kind is LayerKind.SHARED
             and self.uses_sequence_parallel_moe(
                 attention_tp_size, attention_dp_size,
-                num_pipeline_stages, expert_parallel_size,
+                num_pipeline_stages, expert_parallel_size, moe_all2all_backend,
             )
         ):
             tp_mode = TensorParallelMode.REPLICATED

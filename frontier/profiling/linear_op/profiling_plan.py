@@ -12,7 +12,7 @@ from frontier.operators.families import (
     get_operator_family,
     get_family_profiling_names,
 )
-from frontier.model_architectures import get_model_architecture_profile
+from frontier.model_architectures import ALLGATHER_REDUCESCATTER_BACKEND, get_model_architecture_profile
 from frontier.operators.spec import TensorParallelMode
 from frontier.spec_decode.mtp_registry import (
     get_target_embedded_mtp_linear_ops,
@@ -574,11 +574,12 @@ def build_sequence_parallel_shared_expert_plan(
 ) -> Dict[str, object]:
     """Plan the shared-expert rows of a sequence-parallel MoE deployment.
 
-    With attention TP > 1, attention DP > 1, EP > 1 and one pipeline stage, an
-    architecture profile that sets ``replicate_shared_expert_in_sequence_parallel``
-    keeps the full shared expert on every rank and gives it only that rank's
-    token slice. The rows are measured at TP=1 and carry the replicated typed
-    contract that ``resolve_layer_contract`` selects for that topology.
+    With attention TP > 1, attention DP > 1, EP > 1, one pipeline stage and the
+    ``allgather_reducescatter`` all-to-all backend, an architecture profile that
+    sets ``replicate_shared_expert_in_sequence_parallel`` keeps the full shared
+    expert on every rank and gives it only that rank's token slice. The rows
+    are measured at TP=1 and carry the replicated typed contract that
+    ``resolve_layer_contract`` selects for that topology.
     """
 
     profile = model_config.get_model_architecture_profile()
@@ -599,6 +600,7 @@ def build_sequence_parallel_shared_expert_plan(
             attention_dp_size=attention_dp_size,
             expert_parallel_size=expert_parallel_size,
             num_pipeline_stages=1,
+            moe_all2all_backend=ALLGATHER_REDUCESCATTER_BACKEND,
         )
         if resolved.tensor_parallel_mode is not TensorParallelMode.REPLICATED:
             raise ValueError(

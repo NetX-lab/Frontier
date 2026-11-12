@@ -1488,7 +1488,7 @@ class EPBatchGroup(Batch):
         # C2's immutable result identifies all source lanes, independent of routing.
         self.moe_sequence_parallel_token_widths = None
         # Per-DP-rank forward widths for DP-group MoE collectives
-        # (moe_all2all_backend='allgather_reducescatter'); None otherwise.
+        # (MoEDispatch.DP_GROUP); None otherwise.
         self.dp_forward_shape = None
         self._decode_ffn_execution_time_recorded_stage_ids: set[int] = set()
         self.activation_bytes: int = 0

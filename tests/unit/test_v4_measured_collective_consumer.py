@@ -53,7 +53,7 @@ def context(lanes=(1, 1), *, selected=None, role=ClusterType.MONOLITHIC, model=N
         num_pipeline_stages=1, attn_tensor_parallel_size=8, attn_dp=len(lanes),
         moe_tensor_parallel_size=1, moe_expert_parallel_size=8 * len(lanes),
         router_topk=model.num_experts_per_tok,
-        moe_all2all_backend=None,
+        moe_all2all_backend="allgather_reducescatter",
     )
     widths = sequence_parallel_moe_token_widths(lanes, 8)
     workload = materialize_layer_ep_workload(

@@ -140,6 +140,7 @@ def check_source_identity(before, after):
 def command(case, directory):
     mode, graph, count, prompt, decode = CASES[case]
     argv = [sys.executable, "-m", "frontier.main", *shlex.split("""
+        --vllm_version v0.28.0
         --sys_arch co-location --no-enable_parallel_clusters
         --log_level warning --cc_backend_config_type analytical
         --cluster_config_num_replicas 1
@@ -149,6 +150,7 @@ def command(case, directory):
         --replica_config_attn_tensor_parallel_size 8 --replica_config_attn_dp 8
         --replica_config_moe_tensor_parallel_size 1
         --replica_config_moe_expert_parallel_size 64
+        --replica_config_moe_all2all_backend allgather_reducescatter
         --replica_config_total_expert_num 256 --replica_config_router_topk 8
         --replica_config_moe_routing_distribution_type balanced
         --replica_config_moe_routing_seed 42
@@ -202,6 +204,7 @@ def check_config(config, case):
     require(config["decode_cuda_graph_mode"] == graph and not config["use_cuda_graph"],
             "wrong graph configuration")
     require(not config["enable_parallel_clusters"], "parallel clusters must be disabled")
+    require(config["vllm_version"] == "v0.28.0", "wrong vLLM version")
     require(config["cudagraph_capture_sizes"] == (None if graph == "none" else [1, 2, 4, 8, 16, 32]),
             "wrong graph capture size configuration")
     cluster = config["cluster_config"]
@@ -213,7 +216,7 @@ def check_config(config, case):
         "num_pipeline_stages": 1, "attn_tensor_parallel_size": 8, "attn_dp": 8,
         "moe_tensor_parallel_size": 1, "moe_expert_parallel_size": 64,
         "total_expert_num": 256, "router_topk": 8, "world_size": 64,
-        "memory_margin_fraction": 0.1,
+        "memory_margin_fraction": 0.1, "moe_all2all_backend": "allgather_reducescatter",
     }.items():
         require(replica[key] == value, f"wrong replica setting: {key}")
     model = replica["model_config"]

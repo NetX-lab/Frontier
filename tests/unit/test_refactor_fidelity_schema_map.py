@@ -13,10 +13,12 @@ go through ``STEP2_F7CBE66B``, which holds the keys of the merged branches.
 The reference comparisons of the two merged branches go through
 ``GLM_00D7E15A`` and ``STEP_EFAA67F0``.  Those maps also declare the two keys
 the version table replaced with a variant, the PDD-only ``client_ttft``
-column, and the op-trace record key the Step merge adds, so the tests below
-cover an accepted variant value, a variant that does not take effect, the
-column inside and outside its architecture, and the record key beside the
-run timestamp that every op trace opens with.
+column, the op-trace record key the Step merge adds, and the all-to-all
+backend that the GLM configs now state in every replica config they write,
+so the tests below cover an accepted variant value, a variant that does not
+take effect, the column inside and outside its architecture, the record key
+beside the run timestamp that every op trace opens with, and the backend
+key in co-location and PDD configs.
 """
 
 from __future__ import annotations
@@ -222,6 +224,16 @@ BRANCH_REQUEST_METRICS = "request_id,ttft\n0,1.5\n"
 MERGED_REQUEST_METRICS = "request_id,ttft,client_ttft\n0,1.5,2.5\n"
 
 
+def _with_replica_configs(config: dict) -> dict:
+    """Add the replica configs that a run of the config's architecture writes."""
+
+    roles = ["replica_config"]
+    if config["sys_arch"] == "pd-disaggregation":
+        roles += ["prefill_replica_config", "decode_replica_config"]
+    config["cluster_config"].update({role: {"attn_dp": 4} for role in roles})
+    return config
+
+
 def _branch_head_config(
     connector: str = "nixl",
     read_completion: str = "engine_step",
@@ -229,7 +241,7 @@ def _branch_head_config(
 ) -> dict:
     """A branch-head config, which still writes the two variant-replaced keys."""
 
-    config = _config("old", sys_arch=sys_arch)
+    config = _with_replica_configs(_config("old", sys_arch=sys_arch))
     config["cluster_config"]["cluster_scheduler_config"] = {
         "name": "vllm_load_balancing",
         "policy_version": "v0.28.0",
@@ -247,7 +259,7 @@ def _merged_branch_config(
 ) -> dict:
     """The merged config of the same run, where the version table holds both."""
 
-    config = _config("new", vllm_version=vllm_version, sys_arch=sys_arch)
+    config = _with_replica_configs(_config("new", vllm_version=vllm_version, sys_arch=sys_arch))
     config["cluster_config"]["cluster_scheduler_config"] = {"name": "vllm_load_balancing"}
     config["kv_cache_transfer_config"] = {"name": "analytical", "kv_connector": connector}
     return config
@@ -258,6 +270,9 @@ def _glm_merged_config(**overrides) -> dict:
     config["cluster_config"]["execution_time_predictor_config"].update(
         dict.fromkeys(STEP_MEASURED_PROFILES)
     )
+    for key, replica in config["cluster_config"].items():
+        if key.endswith("replica_config"):
+            replica["moe_all2all_backend"] = "allgather_reducescatter"
     return config
 
 
@@ -289,6 +304,46 @@ def test_a_variant_replaced_key_with_another_value_is_a_schema_map_finding(tmp_p
     assert [difference["kind"] for difference in differences] == ["schema_map"]
     assert "'transfer_end'" in differences[0]["detail"]
     assert "'engine_step'" in differences[0]["detail"]
+
+
+def test_a_glm_replica_config_without_the_backend_is_a_difference(tmp_path: Path) -> None:
+    candidate = _glm_merged_config()
+    del candidate["cluster_config"]["decode_replica_config"]["moe_all2all_backend"]
+
+    differences = _compare(tmp_path, _branch_head_config(), candidate, GLM_00D7E15A)
+
+    assert [difference["detail"] for difference in differences] == [
+        "/cluster_config/decode_replica_config/moe_all2all_backend: missing in candidate"
+    ]
+
+
+def test_a_glm_co_location_role_config_with_the_backend_is_a_difference(tmp_path: Path) -> None:
+    baseline = _branch_head_config(connector="none", read_completion="transfer_end", sys_arch="co-location")
+    candidate = _glm_merged_config(connector="none", sys_arch="co-location")
+    for role in ("prefill_replica_config", "decode_replica_config"):
+        baseline["cluster_config"][role] = {"attn_dp": 4}
+        candidate["cluster_config"][role] = {"attn_dp": 4, "moe_all2all_backend": "allgather_reducescatter"}
+
+    differences = _compare(tmp_path, baseline, candidate, GLM_00D7E15A)
+
+    assert [difference["detail"] for difference in differences] == [
+        f"/cluster_config/{role}/moe_all2all_backend: missing in baseline"
+        for role in ("decode_replica_config", "prefill_replica_config")
+    ]
+
+
+def test_a_glm_reference_that_already_states_the_backend_is_a_schema_map_finding(
+    tmp_path: Path,
+) -> None:
+    baseline = _branch_head_config()
+    baseline["cluster_config"]["replica_config"]["moe_all2all_backend"] = "allgather_reducescatter"
+
+    differences = _compare(tmp_path, baseline, _glm_merged_config(), GLM_00D7E15A)
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "replica_config/moe_all2all_backend: the added key is already in the reference" in (
+        differences[0]["detail"]
+    )
 
 
 def test_the_added_column_of_a_pdd_run_is_accepted(tmp_path: Path) -> None:

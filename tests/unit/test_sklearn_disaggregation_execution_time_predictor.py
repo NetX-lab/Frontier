@@ -787,6 +787,7 @@ def test_common_dummy_moe_predictor_zero_lane_has_no_routed_compute() -> None:
         moe_expert_parallel_size=2,
         attn_dp=1,
         num_pipeline_stages=1,
+        moe_all2all_backend=None,
     )
 
     lane_workload = _lane_workload(

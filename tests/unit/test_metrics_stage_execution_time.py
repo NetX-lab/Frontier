@@ -499,10 +499,11 @@ def test_system_memory_export_preserves_source_and_legacy_numeric_metadata(
         model_name=model_name, device="h800", attn_tensor_parallel_size=tp,
         attn_dp=ep // tp, moe_tensor_parallel_size=1,
         moe_expert_parallel_size=ep, num_pipeline_stages=1,
+        moe_all2all_backend="allgather_reducescatter",
     )
     cluster = ClusterConfig(replica_config=replica)
     config = SimulationConfig(
-        cluster_config=cluster,
+        cluster_config=cluster, vllm_version="v0.28.0",
         metrics_config=MetricsConfig(
             output_dir=str(tmp_path), write_metrics=True, store_plots=False,
         ),

@@ -116,7 +116,7 @@ def test_structural_boundary_validator_rejects_missing_store_and_wrong_write_row
     model = BaseModelConfig.create_from_name("deepseek-ai/DeepSeek-V4-Flash")
     replica = SimpleNamespace(
         num_pipeline_stages=1, attn_tensor_parallel_size=8, attn_dp=2,
-        attention_backend="FLASHMLA_SPARSE_DSV4",
+        moe_all2all_backend="allgather_reducescatter", attention_backend="FLASHMLA_SPARSE_DSV4",
         speculative_decoding_config=SimpleNamespace(enabled=False),
     )
     batch = Batch(0, [Request(0.0, 128, 3)], [1], num_context_tokens=[127],

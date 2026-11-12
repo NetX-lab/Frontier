@@ -184,7 +184,7 @@ def test_h200_tp8_dp4_capacity_matches_h800_with_enabled_family(
         network_device="h200_dgx", attn_tensor_parallel_size=8, attn_dp=4,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=32,
         attention_backend="FLASHMLA_SPARSE_DSV4", kv_cache_dtype="fp8",
-        indexer_kv_cache_dtype="fp8",
+        indexer_kv_cache_dtype="fp8", moe_all2all_backend="allgather_reducescatter",
     )
     assert h200.world_size == 32
     capacity = _capacity(h200)
