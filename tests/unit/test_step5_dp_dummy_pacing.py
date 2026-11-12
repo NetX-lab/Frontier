@@ -293,32 +293,31 @@ def test_new_arrival_during_device_drain_joins_idle_lanes_and_completes(monkeypa
 
 
 def test_no_profile_matches_original_busy_loop_times(monkeypatch):
-    # Recorded by the same PD event harness on the saved, unmodified d47f2ea5
-    # scheduler and events. Exact equality protects host formations, device
-    # completions, output pops and final request completion on the default path.
-    # The DECODE pops sit two engine steps after that recording: it ended the
-    # handoff on the wire (.3612827635 + .001 + .36 = .7222827635200005), while
-    # every version with the NIXL connector reports its READs at a DECODE
-    # engine step, so the lane spends one step posting the READ and one finding
-    # and reporting it before it decodes.
+    # At the V2 rendezvous, the real lane wakes every peer at time 0 before
+    # any attention work. The 1 ms attention of every lane ends at .001;
+    # the old order started dummies there and ended their attention at .002.
+    # Four dense layers cost 2 ms each and 88 routed layers cost 4 ms each:
+    # every forward lasts 360 ms. NIXL posts in the step from .36 to .72
+    # and reports in the step from .72 to 1.08. Two decode outputs then
+    # complete at 1.44 and 1.80. Exact floats retain the DES addition order.
     source = cluster(monkeypatch, cadence=None, capacity=None)
     execution = Trace(source)
     request = execution.arrival()
     execution.finish()
     assert [(time, lane, ordinal, dummy) for time, lane, ordinal, dummy, _ in execution.formations] == [
-        (0.0, 0, 0, False), (.001, 1, 0, True), (.001, 2, 0, True), (.001, 3, 0, True),
+        (0.0, 0, 0, False), (0.0, 1, 0, True), (0.0, 2, 0, True), (0.0, 3, 0, True),
     ]
     assert execution.device_ends == [
-        (.36100000000000027, 1, 0, False), (.36100000000000027, 2, 0, False),
-        (.36100000000000027, 3, 0, False),
+        (0.36000000000000026, 1, 0, False), (0.36000000000000026, 2, 0, False),
+        (0.36000000000000026, 3, 0, False),
     ]
-    assert request.prefill_completed_at == .36100000000000027
+    assert request.prefill_completed_at == 0.36000000000000026
     assert [(time, role, lane) for time, _, role, lane in execution.metrics.outputs] == [
-        (.36100000000000027, ClusterType.PREFILL, 0),
-        (1.441999999999976, ClusterType.DECODE, 0),
-        (1.8019999999999559, ClusterType.DECODE, 0),
+        (0.36000000000000026, ClusterType.PREFILL, 0),
+        (1.4399999999999762, ClusterType.DECODE, 0),
+        (1.799999999999956, ClusterType.DECODE, 0),
     ]
-    assert request.completed and request.completed_at == 1.8019999999999559
+    assert request.completed and request.completed_at == 1.799999999999956
 
 
 @pytest.mark.parametrize("role,runs_dummy", [(ClusterType.PREFILL, False), (ClusterType.DECODE, True)])

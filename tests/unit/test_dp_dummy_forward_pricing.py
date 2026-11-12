@@ -1,4 +1,4 @@
-"""DP dummy forwards inherit the coordinated runtime mode, not host timing."""
+"""DP lanes meet before input preparation and bind the dummy graph descriptor."""
 
 from types import SimpleNamespace
 
@@ -15,6 +15,7 @@ from frontier.scheduler.replica_scheduler.vllm_v1_iteration_policy import Iterat
 from frontier.scheduler.utils.dp_dummy_forward import (
     resolve_first_layer_inputs,
     start_dummy_forward,
+    runs_dp_rendezvous,
 )
 from frontier.types import ClusterType, MeasurementType
 
@@ -42,13 +43,6 @@ class PricingPredictor(SklearnExecutionTimePredictor):
         raise NotImplementedError
 
 
-def replica_config(profile_id="glm_moe_dsa"):
-    profile = SimpleNamespace(profile_id=profile_id)
-    return SimpleNamespace(replica_config=SimpleNamespace(
-        model_config=SimpleNamespace(get_model_architecture_profile=lambda: profile)
-    ))
-
-
 def predictor(role=ClusterType.MONOLITHIC):
     owner = object.__new__(PricingPredictor)
     owner._cluster_type = role
@@ -64,11 +58,14 @@ def test_dummy_graph_pricing_waits_for_the_peer_shape(monkeypatch):
         calls.append(args)
         return SimpleNamespace(
             forward_launch_time=0.0,
+            forward_preparation_time=0.0,
+            get_single_layer_pre_dp_time=lambda: 0.0,
             get_single_layer_attention_scope_time=lambda: 100.0,
         )
     scheduler = SimpleNamespace(
         _cluster_type=ClusterType.MONOLITHIC,
-        _config=replica_config(),
+        _sync_kind="forward",
+        _replica_dp_size=2,
         _predictor=SimpleNamespace(
             _num_layers_per_pipeline_stage=78,
             predict_stage_execution_time=predict,
@@ -97,8 +94,10 @@ def test_dummy_without_graph_metadata_selects_event_rows(role, monkeypatch):
     assert predictor(role)._select_measurement_type_for_batch(dummy) is MeasurementType.CUDA_EVENT
 
 
+@pytest.mark.parametrize("config_mode", ["none", "full_decode_only", "piecewise"])
 @pytest.mark.parametrize("runtime,width", [("FULL", 4), ("PIECEWISE", 4), ("NONE", 1)])
-def test_dummy_first_layer_uses_dp_mode_and_projection_width(runtime, width):
+def test_dummy_first_layer_uses_dp_mode_and_projection_width(runtime, width, config_mode, monkeypatch):
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", config_mode)
     real = decode_batch(4, runtime)
     dummy = DummyForwardBatch(0, 0, 0)
     dummy.decode_cuda_graph_metadata = decode_batch(1).decode_cuda_graph_metadata
@@ -111,25 +110,31 @@ def test_dummy_first_layer_uses_dp_mode_and_projection_width(runtime, width):
         seen.append((family, batch.get_effective_total_tokens_for_compute(ClusterType.MONOLITHIC)))
         return SimpleNamespace(
             forward_launch_time=0.0,
+            forward_preparation_time=0.0,
+            get_single_layer_pre_dp_time=lambda: 0.0,
             get_single_layer_attention_scope_time=lambda: 2.0,
         )
 
     scheduler = SimpleNamespace(
         _cluster_type=ClusterType.MONOLITHIC,
-        _config=replica_config(),
-        _predictor=SimpleNamespace(predict_stage_execution_time=predict),
+        _sync_kind="forward",
+        _replica_dp_size=2,
+        _predictor=SimpleNamespace(
+            predict_stage_execution_time=predict, requires_forward_start_agreement=False,
+        ),
     )
     room = {"batches": {0: real, 1: dummy}, "arrival_times": {0: 1.01, 1: 1.0}}
     resolve_first_layer_inputs(scheduler, 0, 0, 0, room)
     family = MeasurementType.CUDA_EVENT if runtime == "NONE" else MeasurementType.KERNEL_ONLY
-    assert seen == [(family, width)]
-    assert room["arrival_times"][1] == pytest.approx(1.002)
+    assert seen == [(family, 4), (family, width)]
+    # Both layers are priced at the latest stage entry, 1.01 s, plus 2 ms attention.
+    assert room["arrival_times"] == pytest.approx({0: 1.012, 1: 1.012})
     assert dummy.total_num_tokens == 1
     assert dummy.requests == []
     assert not dummy._first_layer_pricing_deferred
     # Only the first layer negotiates. Later layers retain the same descriptor.
     resolve_first_layer_inputs(scheduler, 0, 0, 1, room)
-    assert len(seen) == 1
+    assert len(seen) == 2
 
 
 def test_an_eager_peer_disables_dummy_graph_even_with_other_graph_peers():
@@ -139,10 +144,14 @@ def test_an_eager_peer_disables_dummy_graph_even_with_other_graph_peers():
     dummy.stage_start_time = 0.0
     scheduler = SimpleNamespace(
         _cluster_type=ClusterType.MONOLITHIC,
-        _config=replica_config(),
+        _sync_kind="forward",
+        _replica_dp_size=3,
         _predictor=SimpleNamespace(
+            requires_forward_start_agreement=False,
             predict_stage_execution_time=lambda *a, **kw: SimpleNamespace(
-                forward_launch_time=0.0, get_single_layer_attention_scope_time=lambda: 1.0,
+                forward_launch_time=0.0, forward_preparation_time=0.0,
+                get_single_layer_pre_dp_time=lambda: 0.0,
+                get_single_layer_attention_scope_time=lambda: 1.0,
             ),
         ),
     )
@@ -204,3 +213,45 @@ def test_full_dummy_attention_has_one_actual_zero_context_request(runtime, scope
         assert features.values["sum_key_len"] == 1
         assert variant == "full_index"
         assert capture_width == 4
+
+
+@pytest.mark.parametrize("dp_size,agreement,expected", [(1, False, False), (2, False, True),
+                                                       (4, False, True), (2, True, False)])
+def test_dp_peers_and_existing_agreement_alone_select_the_rendezvous(dp_size, agreement, expected):
+    scheduler = SimpleNamespace(
+        _replica_dp_size=dp_size,
+        _predictor=SimpleNamespace(requires_forward_start_agreement=agreement),
+    )
+    assert runs_dp_rendezvous(scheduler) is expected
+
+
+@pytest.mark.parametrize("role", [ClusterType.MONOLITHIC, ClusterType.PREFILL, ClusterType.DECODE])
+@pytest.mark.parametrize("config_mode", ["none", "full_decode_only", "piecewise", "full_and_piecewise"])
+@pytest.mark.parametrize("peer_mode", ["FULL", "PIECEWISE"])
+def test_missing_dummy_metadata_makes_the_dp_descriptor_eager(role, config_mode, peer_mode, monkeypatch):
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", config_mode)
+    real, dummy = decode_batch(4, peer_mode), DummyForwardBatch(0, 0, 0)
+    seen = []
+
+    def predict(batch, *args, **kwargs):
+        seen.append((batch, batch.get_decode_cuda_graph_runtime_mode(),
+                     batch.get_effective_total_tokens_for_compute(role)))
+        return SimpleNamespace(
+            forward_preparation_time=0.0, forward_launch_time=0.0,
+            get_single_layer_pre_dp_time=lambda: 0.0,
+            get_single_layer_attention_scope_time=lambda: 1.0,
+        )
+
+    scheduler = SimpleNamespace(
+        _cluster_type=role, _sync_kind=role.name.lower(),
+        _predictor=SimpleNamespace(
+            predict_stage_execution_time=predict, requires_forward_start_agreement=False,
+        ),
+    )
+    real._prefill_model_execution_components_ms_by_stage = {0: []}
+    real._first_layer_pricing_deferred = dummy._first_layer_pricing_deferred = True
+    room = {"batches": {0: real, 1: dummy}, "arrival_times": {0: 0.0, 1: 0.1}}
+    resolve_first_layer_inputs(scheduler, 0, 0, 0, room)
+    assert dummy.decode_cuda_graph_metadata is None
+    assert seen[-1] == (dummy, "NONE", 1)
+    assert room["arrival_times"] == {0: .101, 1: .101}

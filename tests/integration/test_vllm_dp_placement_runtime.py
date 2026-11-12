@@ -479,9 +479,11 @@ def test_a_request_reaching_a_lane_during_its_dummy_forward_starts_the_next_forw
         first_starts = {}
         for record in stage0:
             first_starts.setdefault(record["lane"], (record["group"], record["dummy"]))
+        # The first stage rendezvous wakes idle lanes before input preparation.
+        # Lane 1's later arrival, like lane 2's, therefore joins the next forward.
         assert first_starts == {
             0: (0, False),
-            1: (0, False),
+            1: (0, True),
             2: (0, True),
             3: (0, True),
         }

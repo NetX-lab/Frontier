@@ -78,6 +78,10 @@ class _ExecutionTime:
         self.decode_draft_proposer_time = 0.0
         self.expert_parallel_communication_time = 0.0
         self.forward_launch_time = 0.0
+        self.forward_preparation_time = 0.0
+
+    def get_single_layer_pre_dp_time(self) -> float:
+        return 0.0
 
     def get_single_layer_attention_scope_time(self) -> float:
         return float(self.tokens)
@@ -104,6 +108,7 @@ class _ExecutionTime:
 
 
 class _LanePredictor:
+    requires_forward_start_agreement = False
     _num_layers_per_pipeline_stage = STAGE_LAYERS
     _kv_block_zeroing_host_time = None
     get_kv_block_zeroing_host_time_ms = (

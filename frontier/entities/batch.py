@@ -858,7 +858,7 @@ class Batch(BaseEntity):
         # The DP-lane agreement writes the descriptor and this metadata together
         # with one agreed mode (forward_start_agreement.bind_forward_start), and
         # the sites that rewrite a runtime mode afterwards are reachable only for
-        # the DeepSeek-V4 rendezvous, which never runs with the agreement. So the
+        # the DP rendezvous, which never runs with the agreement. So the
         # metadata is the single source of the mode.
         if self.decode_cuda_graph_metadata is None:
             return "NONE"

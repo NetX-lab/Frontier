@@ -5,11 +5,11 @@ The dummy part walks the stage's layers through the same pre_moe rooms as a
 real forward, so every MoE layer of the other lanes finds this lane's partner.
 It carries no request: no layer is credited and no metric is recorded.
 
-A lane whose first layer depends on its peers enters the first pre_moe room at
-its stage start and is priced there once the room is full. For DeepSeek V4,
-served by the vLLM V2 runner, that room is the DP rendezvous of every lane:
-the runner synchronizes the lanes' CUDA graph descriptors before it prepares
-inputs (v1/worker/gpu/dp_utils.py, sync_cudagraph_and_dp_padding).
+A lane with DP peers enters the first pre_moe room at its stage start and is
+priced there once the room is full. That room is the forward's DP rendezvous:
+the vLLM V2 runner synchronizes the lanes' CUDA graph descriptors before it
+prepares inputs (v1/worker/gpu/dp_utils.py, sync_cudagraph_and_dp_padding).
+Frontier models this order for every vLLM version.
 """
 
 from dataclasses import replace
@@ -31,12 +31,15 @@ _GRAPH_MODE_ORDER = {"NONE": 0, "PIECEWISE": 1, "FULL": 2}
 def runs_dp_rendezvous(scheduler: Any) -> bool:
     """Whether every lane's first layer waits for the forward's DP rendezvous.
 
-    DeepSeek V4 is served by the vLLM V2 runner, which synchronizes the DP
-    group's descriptor before any lane prepares its inputs.
+    It does whenever the replica has DP peers. The Step forward-start agreement
+    is the exception: it has already held the lanes, bound their descriptor
+    and added the measured host time before the stage starts.
     """
 
-    model_config = scheduler._config.replica_config.model_config
-    return model_config.get_model_architecture_profile().profile_id == "deepseek_v4"
+    return (
+        scheduler._replica_dp_size > 1
+        and not scheduler._predictor.requires_forward_start_agreement
+    )
 
 
 def _predict_layer(
@@ -138,17 +141,8 @@ def start_dummy_forward(
             dummy_forward._stage_owner_replica_local_id,
             prefill=scheduler._cluster_type == ClusterType.PREFILL,
         )
-    if (
-        scheduler._cluster_type in (ClusterType.MONOLITHIC, ClusterType.DECODE)
-        and global_vars.get_decode_cuda_graph_mode() != "none"
-        # The Step forward-start agreement has already bound the graph mode and width.
-        and not scheduler._predictor.requires_forward_start_agreement
-    ):
-        # Charge no eager host overhead before the DP negotiation.
-        return defer_first_layer(
-            scheduler, time, replica_id, stage_id, dummy_forward,
-            dummy_forward._stage_owner_replica_local_id, prefill=False,
-        )
+    # The Step forward-start agreement has already bound the graph mode and
+    # width and set the host delay, so the first layer is priced at once.
     execution_time = _predict_layer(scheduler, stage_id, dummy_forward, first_layer_id)
     launch_start_time = time + dummy_forward._forward_start_host_delay
     dummy_forward._forward_launch_start_time = launch_start_time
@@ -170,10 +164,9 @@ def resolve_first_layer_inputs(
         return
     if global_vars.get_decode_cuda_graph_mode() == "full_and_piecewise":
         _synchronize_dp_descriptors(scheduler, replica_id, batches)
-    if runs_dp_rendezvous(scheduler):
-        _price_dp_rendezvous(scheduler, stage_id, layer_id, room)
     else:
-        _price_deferred_dummies(scheduler, stage_id, layer_id, room)
+        _bind_dummy_descriptors(scheduler, batches)
+    _price_dp_rendezvous(scheduler, stage_id, layer_id, room)
 
 
 def _synchronize_dp_descriptors(scheduler: Any, replica_id: int, batches: dict) -> None:
@@ -225,11 +218,11 @@ def _synchronize_dp_descriptors(scheduler: Any, replica_id: int, batches: dict) 
 def _price_dp_rendezvous(scheduler: Any, stage_id: int, layer_id: int, room: dict) -> None:
     """Place every lane's first layer on the V2 runner's DP rendezvous timeline.
 
-    A lane entered at its stage start: V4 host time is an explicit zero, so
-    its pre-DP host share is zero, and its pre-DP device work (cache-block
-    zeroing) starts there. The rendezvous is the latest entry; device work
-    does not delay it. Each lane's preparation and first layer start at the
-    later of the rendezvous plus its preparation and its pre-DP device end.
+    A lane entered at its stage start, where its pre-DP device work
+    (cache-block zeroing) begins; no host time is priced before the
+    rendezvous. The rendezvous is the latest entry; device work does not
+    delay it. Each lane's preparation and first layer start at the later of
+    the rendezvous plus its preparation and its pre-DP device end.
     """
 
     entry_times = dict(room["arrival_times"])
@@ -254,20 +247,17 @@ def _price_dp_rendezvous(scheduler: Any, stage_id: int, layer_id: int, room: dic
         batch._first_layer_pricing_deferred = False
 
 
-def _price_deferred_dummies(scheduler: Any, stage_id: int, layer_id: int, room: dict) -> None:
-    """Price deferred dummy first layers with vLLM's DP-min mode and DP-max width."""
-    batches = room["batches"]
-    pending = [
-        (lane_id, batch) for lane_id, batch in batches.items()
-        if getattr(batch, "_first_layer_pricing_deferred", False)
-    ]
+def _bind_dummy_descriptors(scheduler: Any, batches: dict) -> None:
+    """Give every dummy lane vLLM's DP-min graph mode and DP-max width."""
     modes = [batch.get_decode_cuda_graph_runtime_mode() for batch in batches.values()]
     graph_mode = "NONE" if "NONE" in modes else (
         "PIECEWISE" if "PIECEWISE" in modes else "FULL"
     )
     width = max(batch.get_effective_total_tokens_for_compute(scheduler._cluster_type)
                 for batch in batches.values())
-    for lane_id, dummy in pending:
+    for dummy in batches.values():
+        if not isinstance(dummy, DummyForwardBatch):
+            continue
         if graph_mode == "NONE":
             dummy.decode_cuda_graph_metadata = None
         else:
@@ -276,12 +266,6 @@ def _price_deferred_dummies(scheduler: Any, stage_id: int, layer_id: int, room: 
                 runtime_mode=graph_mode, padded_total_tokens=width,
                 padded_decode_batch_size=width,
             )
-        execution_time = _predict_layer(scheduler, stage_id, dummy, layer_id)
-        dummy._forward_launch_time = execution_time.forward_launch_time * 1e-3
-        room["arrival_times"][lane_id] = (
-            dummy.stage_start_time + attention_delay_seconds(execution_time)
-        )
-        dummy._first_layer_pricing_deferred = False
 
 
 def advance_dummy_forward(
