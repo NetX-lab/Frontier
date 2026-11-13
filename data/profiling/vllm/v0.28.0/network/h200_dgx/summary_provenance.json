@@ -1,9 +1,9 @@
 {
  "table": "summary.csv",
  "rows": 384,
- "columns": 21,
- "sha256": "1a7c701f2701aa94440f091fb6c5d03477b61f81ad7d43924f0a51008f3d4c65",
- "rule": "byte copy: the G5h-16 _02 file, then the G5h-32 _01 file without its header; G5h-16 _02 gives the TP calls and EP16, G5h-32 _01 gives EP32; replace EP-group eager rows with a 6144-token DP lane by the matching isolated _01 line (group_size, pass, scenario, call): G5h-16 for EP16, G5h-32 for EP32; all other lines remain byte-identical",
+ "columns": 22,
+ "sha256": "0596dab6238ee0fd5cd8f46db8eb526848732058b258bd10f6e8acc50a6f2da2",
+ "rule": "last_entry_median_us appended to every line of the 21-column table (sha256 1a7c701f2701aa94440f091fb6c5d03477b61f81ad7d43924f0a51008f3d4c65); that table: byte copy: the G5h-16 _02 file, then the G5h-32 _01 file without its header; G5h-16 _02 gives the TP calls and EP16, G5h-32 _01 gives EP32; replace EP-group eager rows with a 6144-token DP lane by the matching isolated _01 line (group_size, pass, scenario, call): G5h-16 for EP16, G5h-32 for EP32; all other lines remain byte-identical",
  "workspace_head_at_submission": "eaee355046ea809b716f2e9abf8b00d18fa72cea",
  "acceptance_report": "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/test_report_2026-10-28_g5h_collective_kernel_comparison.md",
  "sources": [
@@ -19,7 +19,14 @@
    "output_rows": [
     0,
     246
-   ]
+   ],
+   "raw_files_sha256": {
+    "summary.csv": "c142ac9a876f18f8c3af7386a33dd822a2b48b7c2be30b9df7aefbae71f42673",
+    "measurements.jsonl": "a53b10ff70e513ef380c26b74c29fb9ab06db625f714a83a5d5546d69a983f27",
+    "kernels.jsonl": "3fc85eeaeb48b2077cbf0d30f2d6f4330e18a3a07cdc0624faec8e0ade9aa386",
+    "plan.json": "b9c6d29dc09997032ecd0d161666ce686d24bedafc87b60c14853818ce23d7c0"
+   },
+   "raw_directory": "/data/ycfeng/tmp/glm53_dsv4/h200/g5h16_02/download"
   },
   {
    "run": "G5h-32 _01",
@@ -33,7 +40,14 @@
    "output_rows": [
     246,
     384
-   ]
+   ],
+   "raw_files_sha256": {
+    "summary.csv": "0ca76121531180eb69199a084821feaccd8d65d430d5ecabf04edcd2551990ca",
+    "measurements.jsonl": "61444050b66d0b08553e7f3e82b9a24f8b2b18b041fede3c930485d4f194a9b5",
+    "kernels.jsonl": "11a513e46ce5f056c31d9332e2b407e5e41c429c8b08f158f30ee4ebe2cd9d19",
+    "plan.json": "a7a441b8e6645bc0231df97a4502d54caa2b6c22ee64ee4af1b4012c394b2539"
+   },
+   "raw_directory": "/data/ycfeng/tmp/glm53_dsv4/h200/g5h32_01/download"
   },
   {
    "run": "G5h-16 isolated _01",
@@ -65,7 +79,14 @@
     184,
     196,
     222
-   ]
+   ],
+   "raw_files_sha256": {
+    "summary.csv": "e26e697a948c8f1dcb9a5190cd828450219697b254c4d1205d163e47a5719886",
+    "measurements.jsonl": "ce6ef9ba7e5caf0eb1e3d40383621296054a542ab3b3ea4ba8869d69741bdc65",
+    "kernels.jsonl": "89a98817c7d4d0b74d31d5fa8a660325dba0a40e31769fb95873d5fb9051153a",
+    "plan.json": "6d3435fcdf659665678d3d9046e922c3f3113048311aed0f4060d6214345d48c"
+   },
+   "raw_directory": "/data/ycfeng/tmp/glm53_dsv4/h200/g5h16_iso_01/download"
   },
   {
    "run": "G5h-32 isolated _01",
@@ -169,7 +190,20 @@
     381,
     382,
     383
-   ]
+   ],
+   "raw_files_sha256": {
+    "summary.csv": "8ed9d86330cf7c462867efc23e83a7e2d23bc7d8eb7a1a8e50b9150c1bc907a0",
+    "measurements.jsonl": "486e50c066d396b9a6a361a3318268ee80687dd159c72e58c9165a000d173dce",
+    "kernels.jsonl": "f0e6629658e91f6f0396b2b8ed4017f9e40445cb68c1dfa723092fa6c6d833a5",
+    "plan.json": "fd4ece69802388162b446ff8a7d19d2ca591c8abb8d0d688d75018e9e1e2154c"
+   },
+   "raw_directory": "/data/ycfeng/tmp/glm53_dsv4/h200/g5h32_iso_01/download"
   }
- ]
+ ],
+ "previous": {
+  "revision": "00d7e15a",
+  "path": "data/profiling/network/h200_dgx/summary.csv",
+  "columns": 21,
+  "sha256": "1a7c701f2701aa94440f091fb6c5d03477b61f81ad7d43924f0a51008f3d4c65"
+ }
 }

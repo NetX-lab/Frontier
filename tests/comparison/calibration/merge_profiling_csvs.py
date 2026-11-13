@@ -45,7 +45,7 @@ MEASUREMENT_PREFIX = "time_stats."
 # Native collective summaries use microsecond statistics, not time_stats names.
 COLLECTIVE_MEASUREMENTS = frozenset({
     "median_us", "mean_us", "std_us", "min_us", "max_us", "p10_us", "p90_us",
-    "launch_median_us", "queue_held_fraction",
+    "launch_median_us", "queue_held_fraction", "last_entry_median_us",
 })
 
 

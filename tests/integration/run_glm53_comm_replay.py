@@ -72,10 +72,10 @@ def replay(role, lane_tokens, logits_rows):
             operator = get_comm_operator(name)
             size = operator.build_payload_bytes(ctx)
             try:
-                time = measured_collective_time(operator, ctx, backend, size)
+                # The replay prices eager calls; only all-reduce takes the graph mode.
+                time = measured_collective_time(operator, ctx, backend, size, cuda_graph=False)
                 if time is None:
                     alias = operator.resolve_collective_alias(ctx)
-                    # The replay prices eager calls; only all-reduce takes the graph mode.
                     graph_mode = dict(cuda_graph=False) if alias == "allreduce" else {}
                     time = backend.predict_comm_cost(
                         "all_to_all" if alias == "alltoall" else alias, data_size_bytes=size,

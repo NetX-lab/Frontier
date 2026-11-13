@@ -91,8 +91,9 @@ def test_v4_spec_resolves_native_curve(h200, name, implementation, curve):
     operator = get_comm_operator(name)
     assert operator.collective_implementation is implementation
     size = operator.build_payload_bytes(ctx)
-    key = (curve, "ep" if operator.comm_domain == "MOE_EP" else "tp", operator.num_devices(ctx))
-    assert measured_collective_time(operator, ctx, h200, size) == h200._curves[key].predict_us(size) / 1000
+    domain = "ep" if operator.comm_domain == "MOE_EP" else "tp"
+    key = (curve, domain, operator.num_devices(ctx), False if curve == "all_reduce" else None)
+    assert measured_collective_time(operator, ctx, h200, size, cuda_graph=False) == h200._curves[key].predict_us(size) / 1000
 
 
 def test_glm_specs_keep_group_coordinator_default():
@@ -130,7 +131,7 @@ def test_grouped_dispatch_and_combine_match_ordered_eager_grid(h200, lanes):
     assert size == widths.gathered_tokens * 8192
     for operator, curve in [(dispatch, "all_gatherv"), (combine, "reduce_scatterv")]:
         size = operator.build_payload_bytes(ctx)
-        key = (curve, "ep", len(lanes) * 8)
+        key = (curve, "ep", len(lanes) * 8, None)
         assert operator.sp_rows_builder(ctx) == widths.local_tokens
         if len(set(widths.local_tokens)) > 1:
             assert h200.uses_exact_sp_rows(key, widths.local_tokens)
@@ -165,7 +166,7 @@ def test_exact_ep_collective_is_spec_driven_with_renamed_operator(profile, lanes
         )
     size = operator.build_payload_bytes(ctx)
     curve = "all_gatherv" if operator.resolve_collective_alias(ctx) == "allgather" else "reduce_scatterv"
-    key = ((curve, "ep", len(lanes) * 8), operator.sp_rows_builder(ctx), size)
+    key = ((curve, "ep", len(lanes) * 8, None), operator.sp_rows_builder(ctx), size)
     assert measured_collective_time(operator, ctx, backend, size) == backend._exact_sp_times[key] / 1000
 
 
@@ -174,7 +175,7 @@ def test_unmeasured_combine_size_or_ordered_vector_is_typed(h200, size_delta, ro
     with pytest.raises(MeasuredCCOutOfRangeError) as caught:
         h200.predict_operator_collective("reduce_scatter", CollectiveImplementation.GROUP_COORDINATOR_DIM0,
                                         50397184 + size_delta, 16, "MOE_EP", rows)
-    assert caught.value.curve_key == ("reduce_scatterv", "ep", 16)
+    assert caught.value.curve_key == ("reduce_scatterv", "ep", 16, None)
     assert "exact collective measurement" in caught.value.reason
 
 
@@ -184,12 +185,12 @@ def test_unmeasured_dispatch_size_or_ordered_vector_is_typed(h200, size_delta, l
     operator = get_comm_operator("dsv4_ep_dispatch_allgather")
     with pytest.raises(MeasuredCCOutOfRangeError) as caught:
         measured_collective_time(operator, ctx, h200, operator.build_payload_bytes(ctx) + size_delta)
-    assert caught.value.curve_key == ("all_gatherv", "ep", 16)
+    assert caught.value.curve_key == ("all_gatherv", "ep", 16, None)
     assert "exact collective measurement" in caught.value.reason
 
 
 @pytest.mark.parametrize("lanes,dispatch_us,combine_us", [
-    ((6144, 1), 560.2, 734.6), ((6144, 1, 1, 1), 1043.0, 2172.0),
+    ((6144, 1), 530.1, 545.4), ((6144, 1, 1, 1), 1009.1, 1452.8),
 ])
 def test_h200_eager_ep_prices_equal_isolated_decision(h200, lanes, dispatch_us, combine_us):
     import csv
@@ -207,7 +208,7 @@ def test_h200_eager_ep_prices_equal_isolated_decision(h200, lanes, dispatch_us, 
         ("dsv4_ep_output_reduce_scatter", "moe_combine_reduce_scatterv", combine_us),
     ]:
         operator = get_comm_operator(name)
-        samples = [float(row["median_us"]) for row in rows if row["call"] == call]
+        samples = [float(row["last_entry_median_us"]) for row in rows if row["call"] == call]
         assert len(samples) == 3
         time_ms = measured_collective_time(operator, ctx, h200, operator.build_payload_bytes(ctx))
         assert time_ms == median(samples) / 1000
@@ -236,7 +237,7 @@ def test_exact_dispatch_and_combine_vectors_have_identical_coverage(network):
             ep = int(row["group_size"])
             widths = sequence_parallel_moe_token_widths(tokens, ep // len(tokens))
             size = int(row["max_input_bytes"])
-            key = ((row["op"], "ep", ep), widths.local_tokens, size)
+            key = ((row["op"], "ep", ep, None), widths.local_tokens, size)
             if key not in backend._exact_sp_times:
                 continue
             name = ("dsv4_ep_dispatch_allgather" if row["op"] == "all_gatherv"
@@ -253,9 +254,9 @@ def test_exact_dispatch_and_combine_vectors_have_identical_coverage(network):
 
 
 @pytest.mark.parametrize("name,key", [
-    ("dsv4_sp_attention_allgather", ("sp_all_gather", "tp", 8)),
-    ("dsv4_sp_attention_reduce_scatter", ("sp_reduce_scatter", "tp", 8)),
-    ("dsv4_logits_gather", ("logits_all_gather", "tp", 8)),
+    ("dsv4_sp_attention_allgather", ("sp_all_gather", "tp", 8, None)),
+    ("dsv4_sp_attention_reduce_scatter", ("sp_reduce_scatter", "tp", 8, None)),
+    ("dsv4_logits_gather", ("logits_all_gather", "tp", 8, None)),
 ])
 def test_outside_uniform_measurement_names_implementation_curve(h200, name, key):
     ctx, _ = context(selected=1)
@@ -385,7 +386,7 @@ def test_v4_wave_passes_widths_without_mutating_source_batches(predictor, monkey
 
 
 def test_h200_row_classes_are_separate(h200):
-    assert len(h200.describe_curves()) == 8
+    assert len(h200.describe_curves()) == 9
     assert len(h200._exact_sp_times) == 32
     assert sum(key[0] == "all_gatherv" for key, _, _ in h200._exact_sp_times) == 16
     assert sum(key[0] == "reduce_scatterv" for key, _, _ in h200._exact_sp_times) == 16
@@ -411,10 +412,10 @@ def test_endpoints_use_measured_backend_and_forward_presence(predictor, h200, du
     assert ("dsv4_embedding_allreduce" in timing.op_times) == (layer == 0)
     assert ("dsv4_logits_gather" in timing.op_times) == (layer == 42 and not dummy)
     if layer == 0:
-        assert timing.op_times["dsv4_embedding_allreduce"] == h200._curves[("all_reduce", "tp", 8)].predict_us(8192) / 1000
+        assert timing.op_times["dsv4_embedding_allreduce"] == h200._curves[("all_reduce", "tp", 8, False)].predict_us(8192) / 1000
         assert timing._dsv4_workloads["dsv4_embedding_allreduce"]["input_shape"] == (1, 4096)
     if layer == 42 and not dummy:
-        assert timing.op_times["dsv4_logits_gather"] == h200._curves[("logits_all_gather", "tp", 8)].predict_us(32320) / 1000
+        assert timing.op_times["dsv4_logits_gather"] == h200._curves[("logits_all_gather", "tp", 8, None)].predict_us(32320) / 1000
         assert timing._dsv4_workloads["dsv4_logits_gather"]["selected_logits_rows"] == 1
     assert timing._dsv4_workloads["moe_gating_routing_topk"]["topk_ids_dtype"] == "int64"
 

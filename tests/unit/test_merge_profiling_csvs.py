@@ -194,6 +194,7 @@ COLLECTIVE = {
     "op": "all_gatherv", "group": "ep", "group_size": "16", "max_input_bytes": "12352",
     "median_us": "12.5", "mean_us": "13", "std_us": "1", "min_us": "11", "max_us": "15",
     "p10_us": "11", "p90_us": "15", "launch_median_us": "99", "queue_held_fraction": "1",
+    "last_entry_median_us": "12",
 }
 
 
@@ -219,7 +220,8 @@ def test_collective_summary_uses_existing_merge_and_base_receipts(tmp_path):
 
 def test_collective_timing_change_is_not_a_new_identity(tmp_path):
     run = tmp_path / "run"
-    publish_run(run, {"a.csv": [COLLECTIVE], "b.csv": [{**COLLECTIVE, "median_us": "14"}]})
+    publish_run(run, {"a.csv": [COLLECTIVE],
+                      "b.csv": [{**COLLECTIVE, "median_us": "14", "last_entry_median_us": "13"}]})
     with pytest.raises(ValueError, match="repeats the identity"):
         main(["--run-dir", str(run), "--output-dir", str(tmp_path / "output"),
               "--table", "summary.csv", "a.csv", "b.csv"])

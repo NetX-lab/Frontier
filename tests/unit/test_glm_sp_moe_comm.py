@@ -92,7 +92,7 @@ def test_unequal_combine_rejected_before_measured_lookup(role):
     predictor._cc_backend = measured_backend(role)
     with pytest.raises(MeasuredCCOutOfRangeError, match="unequal SP rows") as caught:
         predictor._predict_comm_operator_with_context(get_comm_operator("expert_parallel_alltoall_combine"), ctx)
-    assert caught.value.curve_key == ("reduce_scatterv", "ep", 32)
+    assert caught.value.curve_key == ("reduce_scatterv", "ep", 32, None)
     assert caught.value.requested_bytes == 96 * 6144 * 2
     assert caught.value.covered_range == (393216, 402653184)
 
@@ -119,9 +119,9 @@ def test_unequal_combine_uses_exact_retained_k5_point(role, lanes):
     operator = get_comm_operator("expert_parallel_alltoall_combine")
     assert operator.build_payload_bytes(ctx) == 3440640
     time_ms = predictor._predict_comm_operator_with_context(operator, ctx)
-    # Median of all six retained t256/r1 and t256/r2 pass medians, without rounding.
-    assert time_ms == pytest.approx(.3395576000213623)
-    assert time_ms * 1000 == pytest.approx(339.5, abs=.1)
+    # Median of the last-entry medians of all six retained t256/r1 and t256/r2 passes, without rounding.
+    assert time_ms == pytest.approx(.3276888012886047)
+    assert time_ms * 1000 == pytest.approx(327.7, abs=.1)
 
 
 @pytest.mark.parametrize("lanes", [[8, 256, 8, 8], [248, 16, 8, 8], [128, 128, 8, 8]])
@@ -143,7 +143,7 @@ def test_unequal_dispatch_uses_its_exact_measured_row():
     operator = get_comm_operator("expert_parallel_alltoall_dispatch")
     size = operator.build_payload_bytes(ctx)
     assert size == 395264
-    measured = [float(row["median_us"]) for row in csv.DictReader(
+    measured = [float(row["last_entry_median_us"]) for row in csv.DictReader(
         (ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/summary.csv").open())
         if row["op"] == "all_gatherv" and row["tokens_per_dp_rank"] == "256/1/1/1"]
     assert len(measured) == 6
@@ -354,7 +354,7 @@ def test_prefill_above_dispatch_range_is_typed():
     predictor._cc_backend = measured_backend(ctx.cluster_type)
     with pytest.raises(MeasuredCCOutOfRangeError) as caught:
         predictor._predict_comm_operator_with_context(get_comm_operator("expert_parallel_alltoall_dispatch"), ctx)
-    assert caught.value.curve_key == ("all_gatherv", "ep", 32)
+    assert caught.value.curve_key == ("all_gatherv", "ep", 32, None)
     assert caught.value.requested_bytes == 1025 * 12352
 
 

@@ -1,0 +1,91 @@
+{
+ "table": "summary.csv",
+ "rows": 1241,
+ "columns": 22,
+ "rule": "last_entry_median_us appended to every line of the 21-column table (sha256 b710372e80c5d77d949915903823f7cfb7f31fc1c315b2a58902fab11c8a1b44), which merge_receipt.json and provenance.json in this directory describe; the base lines keep the base table's prices",
+ "previous": {
+  "revision": "00d7e15a",
+  "path": "data/profiling/network/h800_dgx/glm_p0_ep16_20261021b/summary.csv",
+  "columns": 21,
+  "sha256": "b710372e80c5d77d949915903823f7cfb7f31fc1c315b2a58902fab11c8a1b44"
+ },
+ "base": {
+  "sha256": "232c70faf1a89201764436f567094248ad678087aa1282c0edbbad6355c4c4b5",
+  "output_rows": [
+   0,
+   1187
+  ]
+ },
+ "sources": [
+  {
+   "raw_directory": "/data/ycfeng/tmp/glm53_dsv4/p0_ep16_6144_20261021b",
+   "output_rows": [
+    1187,
+    1241
+   ],
+   "raw_rows": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53
+   ],
+   "raw_files_sha256": {
+    "summary.csv": "d10668927e5a5d5a56aa1fc1305db1887b629dd52b6bdd988ff2bad94ab537b3",
+    "measurements.jsonl": "693f3c5cf1e80ed2442860d4cc1ee4b5de9d006e7e10e525fddaece8be643bfb",
+    "kernels.jsonl": "9f83db69817fd7414bf194e32054f199da0ce20a3af1e1648c78de0db90f58c5",
+    "plan.json": "92a14d8206e1304681d5d23cab16b8b372d6d8a2e26d2fb433a8314c2e84ad1e"
+   }
+  }
+ ],
+ "sha256": "dc180baefe9cb71eafba269034dd2712e27e882d20c87325279975bde5f2c49f"
+}

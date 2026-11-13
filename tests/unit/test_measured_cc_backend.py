@@ -38,8 +38,8 @@ def _row(size=100, time_us=10.0):
     return dict(
         scenario="eager_uniform_t8_r1", call="embedding_all_reduce",
         op="all_reduce", group="tp", group_size=8,
-        max_input_bytes=size, median_us=time_us, cuda_graph=False,
-        tokens_per_dp_rank="8/8",
+        max_input_bytes=size, max_output_bytes=size, last_entry_median_us=time_us,
+        median_us=9999.0, cuda_graph=False, tokens_per_dp_rank="8/8",
         launch_median_us=9999.0,
     )
 
@@ -95,7 +95,7 @@ def test_outside_range_is_typed_without_extrapolation(tmp_path, size):
     backend = _backend(tmp_path, [_row(), _row(400, 40.0)])
     with pytest.raises(MeasuredCCOutOfRangeError) as caught:
         backend.predict_allreduce(size, 8, comm_domain="ATTN_TP", cuda_graph=False)
-    assert caught.value.curve_key == ("all_reduce", "tp", 8)
+    assert caught.value.curve_key == ("all_reduce", "tp", 8, False)
     assert caught.value.requested_bytes == size
     assert caught.value.covered_range == (100, 400)
 
@@ -135,10 +135,10 @@ def test_domain_mapping(tmp_path, operation, domain, op, group, devices):
     assert backend.predict_comm_cost(
         operation, data_size_bytes=100, num_devices=devices, comm_domain=domain, **graph,
     ) == .01
-    assert backend.describe_curves()[0]["key"] == (op, group, devices)
+    assert backend.describe_curves()[0]["key"] == (op, group, devices, False if op == "all_reduce" else None)
 
 
-def test_pool_graph_eager_calls_passes_and_ignore_host_launch_time(tmp_path):
+def test_all_reduce_keys_graph_mode_other_collectives_pool_both_and_host_time_is_ignored(tmp_path):
     rows = [_row(), _row(100, 20), _row(100, 60), _row(100, 80)]
     rows[1].update(cuda_graph=True)
     rows[2].update(call="dense_layer_all_reduce")
@@ -146,13 +146,43 @@ def test_pool_graph_eager_calls_passes_and_ignore_host_launch_time(tmp_path):
     for i, row in enumerate(rows):
         row["pass"] = i % 2
     backend = _backend(tmp_path, rows)
-    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=False) == .04
+    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=False) == .035
+    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=True) == .05
     description = backend.describe_curves()[0]
+    assert description["key"] == ("all_reduce", "tp", 8, False)
     assert description["point_count"] == 1
     assert description["calls"] == ("dense_layer_all_reduce", "embedding_all_reduce")
     assert description["source_files"] == (str(tmp_path / "summary.csv"),)
-    assert description["time_range_us"] == (40, 40)
+    assert description["time_range_us"] == (35, 35)
     assert description["loo_absolute_relative_error"]["median"] is None
+    for row in rows:
+        row.update(op="all_gather", call=row["call"].replace("all_reduce", "all_gather"))
+    backend = _backend(tmp_path, rows)
+    assert backend.predict_allgather(100, 8, comm_domain="ATTN_TP") == .04
+    assert [c["key"] for c in backend.describe_curves()] == [("all_gather", "tp", 8, None)]
+
+
+def test_collective_implementations_keep_their_own_curves(tmp_path):
+    from frontier.operators.spec import CollectiveImplementation
+
+    rows = [_row(100, time_us) for time_us in (10.0, 20.0, 30.0)]
+    for row, (op, call) in zip(rows, [("all_gather", "moe_layer_input_all_gather"),
+                                      ("sp_all_gather", "sp_moe_layer_input_all_gather"),
+                                      ("all_gather", "logits_all_gather")]):
+        row.update(op=op, call=call)
+    backend = _backend(tmp_path, rows)
+    query = lambda implementation: backend.predict_operator_collective(
+        "allgather", implementation, 100, 8, "ATTN_TP")
+    assert query(CollectiveImplementation.GROUP_COORDINATOR_DIM0) == .01
+    assert query(CollectiveImplementation.VLLM_SEQUENCE_PARALLEL) == .02
+    assert query(CollectiveImplementation.GROUP_COORDINATOR_LAST_DIM) == .03
+    # A missing implementation stops; it never falls back to another one.
+    backend = _backend(tmp_path, rows[:1])
+    for implementation in (CollectiveImplementation.VLLM_SEQUENCE_PARALLEL,
+                           CollectiveImplementation.GROUP_COORDINATOR_LAST_DIM):
+        with pytest.raises(MeasuredCCOutOfRangeError) as caught:
+            query(implementation)
+        assert caught.value.covered_range is None
 
 
 def test_uneven_and_cpu_holdouts_stay_out_and_logits_get_separate_curve(tmp_path):
@@ -213,7 +243,7 @@ def test_unequal_rows_outside_the_ep_combine_curve_use_no_exact_entry(tmp_path):
     backend = _backend(tmp_path, [_row(), _unequal_ep_row()])
     with pytest.raises(MeasuredCCOutOfRangeError) as caught:
         _combine(backend, 3440640, 32, (32, 1, 1, 1), comm_domain="ATTN_TP")
-    assert caught.value.curve_key == ("reduce_scatter", "tp", 32)
+    assert caught.value.curve_key == ("reduce_scatter", "tp", 32, None)
 
 
 @pytest.mark.parametrize("change", [
@@ -221,7 +251,7 @@ def test_unequal_rows_outside_the_ep_combine_curve_use_no_exact_entry(tmp_path):
     {"kernels": "ncclDevKernel_ReduceScatter_Sum_bf16_RING_LL(args)"},
     {"kernels": "ncclDevKernel_Reduce_Sum_f32_RING_LL(args)"},
     {"kernels": "ncclDevKernel_Reduce_Sum_bf16_RING_LL(args);ncclDevKernel_ReduceScatter_Sum_bf16_RING_LL(args)"},
-    {"tokens_per_dp_rank": ""}, {"tokens_per_dp_rank": "256/1/1"},
+    {"tokens_per_dp_rank": "256/1/1"},
     {"tokens_per_dp_rank": "256/0/1/1"}, {"group_size": 31},
     {"max_input_bytes": 3440641}, {"max_output_bytes": 393217},
     {"max_input_bytes": 840, "max_output_bytes": 96},
@@ -320,7 +350,8 @@ def test_a_repeated_sample_is_rejected_and_the_jobs_of_one_summary_pool(tmp_path
 
 @pytest.mark.parametrize("change", [
     {"op": "all_gatherv"}, {"group_size": 1}, {"max_input_bytes": 0},
-    {"median_us": 0}, {"median_us": "nan"}, {"median_us": "inf"},
+    {"last_entry_median_us": 0}, {"last_entry_median_us": "nan"},
+    {"last_entry_median_us": "inf"}, {"cuda_graph": "yes"}, {"tokens_per_dp_rank": ""},
 ])
 def test_invalid_measured_rows_are_rejected(tmp_path, change):
     row = _row()
@@ -333,7 +364,7 @@ def test_missing_columns_and_no_curves_fail(tmp_path):
     with pytest.raises(ValueError, match="missing columns"):
         _backend(tmp_path, [{"median_us": 1}])
     row = _row()
-    row["group"] = "dp"
+    row.update(group="dp", op="cpu_all_reduce")
     with pytest.raises(ValueError, match="no device collective curves"):
         _backend(tmp_path, [row])
     with pytest.raises(FileNotFoundError):
@@ -420,19 +451,20 @@ def test_checked_in_curves_match_producer_medians_and_ranges(glm_version):
     rows = list(csv.DictReader(GLM_H800.open()))
     assert len(rows) == 971
     expected = {
-        ("all_reduce", "tp", 8): (14, (12288, 100663296)),
-        ("all_gather", "tp", 8): (12, (12288, 25165824)),
-        ("reduce_scatter", "tp", 8): (11, (98304, 100663296)),
-        ("all_gatherv", "ep", 32): (11, (12352, 12648448)),
-        ("reduce_scatterv", "ep", 32): (11, (393216, 402653184)),
-        ("logits_all_gather", "tp", 8): (10, (38720, 19824640)),
+        ("all_reduce", "tp", 8, False): (12, (12288, 100663296)),
+        ("all_reduce", "tp", 8, True): (10, (12288, 6291456)),
+        ("all_gather", "tp", 8, None): (12, (12288, 25165824)),
+        ("reduce_scatter", "tp", 8, None): (11, (98304, 100663296)),
+        ("all_gatherv", "ep", 32, None): (11, (12352, 12648448)),
+        ("reduce_scatterv", "ep", 32, None): (11, (393216, 402653184)),
+        ("logits_all_gather", "tp", 8, None): (10, (38720, 19824640)),
     }
     assert {c["key"]: (c["point_count"], c["byte_range"]) for c in backend.describe_curves()} == expected
     assert [c["key"] for c in backend.describe_curves() if "logits_all_gather" in c["calls"]] == [
-        ("logits_all_gather", "tp", 8),
+        ("logits_all_gather", "tp", 8, None),
     ]
     from statistics import median
-    times = [float(r["median_us"]) for r in rows if r["op"] == "all_gatherv"
+    times = [float(r["last_entry_median_us"]) for r in rows if r["op"] == "all_gatherv"
              and "single_active" not in r["scenario"] and int(r["max_input_bytes"]) == 12352]
     assert backend.predict_allgather(12352, 32, comm_domain="EP") == median(times) / 1000
     # Maximum measured prefill rows; a larger dispatch cannot silently extrapolate.
@@ -453,7 +485,7 @@ def test_retained_unequal_samples_preserve_all_uniform_curves_and_predictions(tm
                                          for c in baseline.describe_curves()]
     assert backend._curves == baseline._curves
     for key, curve in baseline._curves.items():
-        op, group, devices = key
+        op, group, devices, cuda_graph = key
         alias = {"all_reduce": "allreduce", "all_gather": "allgather",
                  "all_gatherv": "allgather", "reduce_scatterv": "reduce_scatter"}.get(op, op)
         domain = "EP" if group == "ep" else "ATTN_TP"
@@ -468,7 +500,7 @@ def test_retained_unequal_samples_preserve_all_uniform_curves_and_predictions(tm
                 continue
             args = dict(data_size_bytes=size, num_devices=devices, comm_domain=domain)
             if alias == "allreduce":
-                args["cuda_graph"] = False
+                args["cuda_graph"] = cuda_graph
             assert backend.predict_comm_cost(alias, **args) == baseline.predict_comm_cost(alias, **args)
 
 
@@ -505,7 +537,8 @@ def test_checked_in_unequal_ep_samples_match_producer_medians(glm_version):
                                if row["op"] == "all_gatherv"
                                else max(widths.local_tokens) * (size // widths.gathered_tokens))
             assert int(row["max_output_bytes"]) == expected_output
-            samples[((row["op"], "ep", 32), widths.local_tokens, size)].append(float(row["median_us"]))
+            samples[((row["op"], "ep", 32, None), widths.local_tokens, size)].append(
+                float(row["last_entry_median_us"]))
     assert sum(len(times) for times in samples.values()) == 60
     assert len(samples) == len(backend._exact_sp_times) == 18
     for op, (_, alias) in calls.items():

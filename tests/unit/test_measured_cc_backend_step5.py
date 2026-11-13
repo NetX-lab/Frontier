@@ -1,9 +1,9 @@
-"""Measured collective lookup and coverage on last-entry step-5-preview summaries.
+"""Measured collective lookup and coverage on the step-5-preview summaries.
 
-Configuration selection, factory registration and the curve contract shared by
-both summary generations are covered by `test_measured_cc_backend.py`. This
-module exercises what only last-entry summaries reach: CUDA-graph-keyed
-all-reduce curves, uneven DP-rank rows as samples, and per-rank DP row pricing.
+Configuration selection, factory registration and the curve contract shared
+with the v0.28.0 summaries are covered by `test_measured_cc_backend.py`. This
+module exercises what the Step measurements reach: CUDA-graph-keyed all-reduce
+curves, uneven DP-rank rows as samples, and per-rank DP row pricing.
 """
 
 import csv
@@ -141,21 +141,21 @@ def test_all_reduce_splits_graph_modes_and_pools_calls_and_passes(tmp_path):
     assert [c["key"] for c in backend.describe_curves()] == [("all_gather", "tp", 8, None)]
 
 
-def test_uneven_ep_and_cpu_holdouts_and_logits_do_not_fit_the_curves(tmp_path):
-    rows = [_row(), _row(100, 1000), _row(100, 2000), _row(100, 3000)]
-    rows[1].update(scenario="eager_single_active_t64_r1", tokens_per_dp_rank="64/1/1/1",
-                   op="all_gatherv", group="ep", call="moe_all_gatherv")
-    rows[2].update(group="dp", op="cpu_all_reduce", call="dp_batch_sync_all_reduce")
-    rows[3].update(op="all_gather", call="logits_all_gather")
+def test_cpu_rows_stay_out_and_logits_get_their_own_curve(tmp_path):
+    rows = [_row(), _row(100, 2000), _row(100, 3000)]
+    rows[1].update(group="dp", op="cpu_all_reduce", call="dp_batch_sync_all_reduce")
+    rows[2].update(op="all_gather", call="logits_all_gather")
     backend = _backend(tmp_path, rows)
-    assert len(backend.describe_curves()) == 1
+    assert [c["key"] for c in backend.describe_curves()] == [
+        ("all_reduce", "tp", 8, False), ("logits_all_gather", "tp", 8, None),
+    ]
     assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=False) == .01
 
 
 def test_uneven_tp_rows_are_samples_at_their_group_payload(tmp_path):
     # The one-row TP groups of a 64/1/1/1 measurement extend the curve below
     # the smallest balanced payload; its 64-row groups join the balanced point.
-    uneven = dict(scenario="eager_single_active_t64_r1", tokens_per_dp_rank="64/1/1/1")
+    uneven = dict(scenario="eager_uneven_t64_one", tokens_per_dp_rank="64/1/1/1")
     rows = [_row(), {**_row(100, 30.0), **uneven}, {**_row(25, 5.0), **uneven}]
     backend = _backend(tmp_path, rows)
     (curve,) = backend.describe_curves()
@@ -307,6 +307,7 @@ def test_step_h800_curves_match_measured_medians_and_coverage():
         # The one-row TP groups of uneven eager measurements give the 8192-byte point.
         ("all_reduce", "tp", 8, False): (13, (8192, 67117056)),
         ("all_reduce", "tp", 8, True): (10, (8192, 512 * 8192)),
+        ("logits_all_gather", "tp", 8, None): (10, (32224, 512 * 32224)),
         ("all_gatherv", "dp", 2, 4288, False, False): (12, (16 * 4288, 8193 * 4288)),
         ("all_gatherv", "dp", 2, 4288, False, True): (15, (257 * 4288, 12288 * 4288)),
         ("all_gatherv", "dp", 2, 4288, True, False): (10, (4288, 512 * 4288)),
@@ -352,8 +353,9 @@ def test_step_h800_curves_match_measured_medians_and_coverage():
         dp("reduce_scatter", (100, 1), 8192)
 
 
-# D28 maxima of the relative change of a TP point when both jobs pool, rounded up.
-POOLING_BOUNDS = {"h200_dgx": 0.0048865, "h800_dgx": 0.0077408}
+# D28 maxima of the relative change of a TP all-reduce or logits point when both
+# jobs pool, rounded up.
+POOLING_BOUNDS = {"h200_dgx": 0.0048865, "h800_dgx": 0.0093391}
 
 
 @pytest.mark.parametrize("network_device", sorted(POOLING_BOUNDS))
