@@ -30,10 +30,15 @@ import pytest
 from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION
 
 
-def _run_child(tmp_path: Path, case: str) -> dict:
+def _run_child(tmp_path: Path, case: str, *, trace: str | None = None) -> dict:
     repo_root = Path(__file__).resolve().parents[2]
+    command = [sys.executable, str(Path(__file__).resolve()), str(tmp_path), case]
+    if trace is not None:
+        trace_path = tmp_path / f"{case}_arrivals.csv"
+        trace_path.write_text(trace)
+        command.append(str(trace_path))
     result = subprocess.run(
-        [sys.executable, str(Path(__file__).resolve()), str(tmp_path), case],
+        command,
         env={
             **os.environ,
             "OMP_NUM_THREADS": "1",
@@ -1389,6 +1394,7 @@ if __name__ == "__main__":
     root = Path(sys.argv[1])
     case = sys.argv[2]
     shape = CASES[case]
+    trace_override = Path(sys.argv[3]).read_text() if len(sys.argv) > 3 else None
     comparison = COMPARISONS.get(case, "round_robin")
     evidence = {}
     for run_name in ("vllm_load_balancing", comparison):
@@ -1397,7 +1403,9 @@ if __name__ == "__main__":
         arguments = dict(shape)
         if "trace" in arguments:
             trace_path = case_root / f"{arguments['trace']}_arrivals.csv"
-            trace_path.write_text(TRACES[arguments["trace"]])
+            trace_path.write_text(
+                TRACES[arguments["trace"]] if trace_override is None else trace_override
+            )
             arguments["trace"] = str(trace_path)
         evidence[run_name] = run_case(
             case_root,

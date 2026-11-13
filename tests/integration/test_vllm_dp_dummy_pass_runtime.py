@@ -16,9 +16,16 @@ from collections import defaultdict
 import pytest
 
 from tests.integration.test_vllm_dp_placement_runtime import (
+    KV_PRESSURE_TRACE,
     _assert_run_conserves_work,
     _run_child,
 )
+
+
+# Request 13 stops at the third decode token, which its held output carries
+# after the first two tokens have been applied. The hidden thinking round
+# uses the same lengths, so the held output starts a tool wait in that case.
+OUTPUT_HOLD_TRACE = KV_PRESSURE_TRACE.replace("0.074439,67,17", "0.074439,67,3")
 
 
 def _records(run: dict, kind: str) -> list[dict]:
@@ -138,7 +145,7 @@ def test_an_output_held_at_the_dp_sync_is_applied_when_its_engine_pops_it(
     metrics and any tool wait untouched until the first iteration after the
     release, whose schedule call still sees that occupancy."""
 
-    evidence = _run_child(tmp_path, case)
+    evidence = _run_child(tmp_path, case, trace=OUTPUT_HOLD_TRACE)
 
     held_transitions = []
     for run in evidence.values():

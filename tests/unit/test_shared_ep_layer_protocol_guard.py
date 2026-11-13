@@ -131,6 +131,7 @@ def _schedule_stage_one(
         _execution_time_predictor=predictor,
     )
     cluster_scheduler = SimpleNamespace(
+        _replica_dp_size=1,
         _config=SimpleNamespace(
             replica_config=SimpleNamespace(model_config=_MixedModelConfig())
         ),
@@ -185,8 +186,7 @@ def test_stage_forward_launches_after_its_preparation(
     num_decode_tokens: int,
     event_type,
 ) -> None:
-    # vLLM's model runner prepares the inputs before the forward's DP
-    # all-reduce and kernel launches.
+    # There are no DP peers to delay this stage's input preparation.
     events, batch = _schedule_stage_one(
         cluster_type,
         num_prefill_tokens,
