@@ -24,6 +24,7 @@ import time
 from frontier.attention.memory import AttentionKVCacheSelection, get_attention_kv_transfer_payload
 from frontier.attention.step5_memory import resolve_step5_kv_cache_capacity
 from frontier.config import ReplicaConfig
+from frontier.entities.kv_cache_transfer_info import ReplicaTopology
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -96,13 +97,13 @@ def write_read_cost(path):
         )
         measurements.append(dict(num_prefill_tokens=prompt, num_computed_tokens=prefix,
                                  transfer_bytes_per_rank=payload.transfer_bytes_per_rank, time_ms=3.5))
-    document = dict(
-        schema="nixl_read_cost.v1", model_architecture_profile="step5",
-        profile_identity="CPU_CONTRACT_FIXTURE_NOT_NATIVE",
+    topology = asdict(ReplicaTopology.of_replica(replica))
+    document = dict(schema="nixl_read_cost.v2", entries=[dict(
+        model_architecture_profile="step5", profile_identity="CPU_CONTRACT_FIXTURE_NOT_NATIVE",
         source_device="h800", target_device="h800",
-        source_attention_tp=8, target_attention_tp=8, duration_scope="read_to_gpu_ready",
+        source_topology=topology, target_topology=topology, duration_scope="read_to_gpu_ready",
         cache_capacity=asdict(capacity), measurements=measurements,
-    )
+    )])
     write_json(path, document)
     return document
 
@@ -138,7 +139,8 @@ def command(mode, root, fixture, read_cost):
         "--vllm_v1_scheduler_config_num_blocks", "0",
         "--vllm_v1_scheduler_config_num_blocks_mode", "memory_planner",
         "--no-vllm_v1_scheduler_config_enable_runtime_non_kv_cache_overhead_profiling",
-        "--analytical_kv_cache_transfer_config_kv_connector", "nixl",
+        "--kv_cache_transfer_config_type", "measured",
+        "--measured_kv_cache_transfer_config_nixl_read_profile", str(read_cost),
         "--request_generator_config_type", "trace_replay",
         "--trace_request_generator_config_trace_file", str(root / "requests.csv"),
         "--trace_request_generator_config_max_tokens", "8192",
@@ -165,7 +167,7 @@ def command(mode, root, fixture, read_cost):
                                moe_tensor_parallel_size=1, moe_expert_parallel_size=16,
                                total_expert_num=352, router_topk=8, device="h800").items():
             args.extend((prefix + key, str(value)))
-    options = {**fixture["predictor_config"], "nixl_read_profile": str(read_cost)}
+    options = fixture["predictor_config"]
     prefix = "random_forrest_execution_time_predictor_config_"
     for key, value in options.items():
         if isinstance(value, bool):
@@ -216,7 +218,7 @@ def validate(root, mode, document):
         require(math.isfinite(float(request[key])) and float(request[key]) > 0, f"Invalid final metric {key}")
     [transfer] = [json.loads(line) for line in (run / "frontier_transfer_ledger.jsonl").read_text().splitlines()]
     require(transfer["status"] == "completed" and transfer["target_bound"], "Incomplete READ")
-    require(transfer["bytes"] == document["measurements"][0]["transfer_bytes_per_rank"], "Wrong READ bytes")
+    require(transfer["bytes"] == document["entries"][0]["measurements"][0]["transfer_bytes_per_rank"], "Wrong READ bytes")
     require(abs(transfer["duration_ms"] - 3.5) < 1e-6, "Wrong READ cost")
     events = json.loads((run / "event_trace.json").read_text())
     [read_end] = [event for event in events if event["event_type"] == "KV_CACHE_TRANSFER_END"]

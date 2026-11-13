@@ -1,73 +1,66 @@
-"""File-backed transfer inputs; all timings here are CPU contract fixtures."""
+"""File-backed measured NIXL READ tables; all timings here are CPU contract fixtures."""
 
-from dataclasses import asdict, replace
+from copy import deepcopy
+from dataclasses import replace
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
 
-from frontier.attention.memory import get_attention_kv_transfer_payload
+from frontier.config.kv_cache_transfer_config import MeasuredKVCacheTransferConfig
 from frontier.entities import Request
 from frontier.entities.batch import DummyForwardBatch
 from frontier.kv_cache_transfer.nixl_read_cost import NixlReadCost
-from frontier.model_architectures import get_model_architecture_profile
 from frontier.types import ClusterType
 from tests.unit.nixl_handoff import transfer_end_event
-from tests.unit.test_step5_measured_pd import _measured_cluster
+from tests.unit.test_step5_measured_pd import (
+    NIXL_READ_TABLE, _measured_pd, _measured_predictor, _nixl_read_entry, _write_nixl_read_table,
+)
 from tests.unit.test_step5_structural_pd import (
-    _GlobalScheduler, _Metrics, _start_event, capacity, simulation_globals, step_config,
+    _GlobalScheduler, _Metrics, _replica_config, _start_event, capacity, simulation_globals, step_config,
 )
 
-
-class _ExecutionCosts(NixlReadCost):
-    get_nixl_transfer_coverage = NixlReadCost.get_coverage
-    get_nixl_transfer_time_ms = NixlReadCost.get_time_ms
+# A 6144-token prompt whose P computes the 6128-token prefix.
+FIXTURE_READ = {(6144, 6128): 3.5}
 
 
 @pytest.fixture
-def document(step_config, capacity):
-    payload = get_attention_kv_transfer_payload(
-        step_config.model_config, capacity, prompt_tokens=6128,
-        tensor_parallel_size=8, target_reserved_blocks=4096,
-    )
-    return {
-        "schema": "nixl_read_cost.v1",
-        "model_architecture_profile": get_model_architecture_profile(step_config.model_config).profile_id,
-        "profile_identity": "CPU_CONTRACT_FIXTURE_NOT_NATIVE",
-        "source_device": "h800", "target_device": "h800",
-        "source_attention_tp": 8, "target_attention_tp": 8,
-        "duration_scope": "read_to_gpu_ready",
-        "cache_capacity": asdict(capacity),
-        "measurements": [{
-            "num_prefill_tokens": 6144, "num_computed_tokens": 6128,
-            "transfer_bytes_per_rank": payload.transfer_bytes_per_rank,
-            "time_ms": 3.5,
-        }],
-    }
+def entry(step_config, capacity):
+    return _nixl_read_entry(step_config, capacity, FIXTURE_READ)
 
 
-def _write(tmp_path, document):
-    path = tmp_path / "read_cost.json"
-    path.write_text(json.dumps(document))
-    return path
+def _write(tmp_path, *entries):
+    return _write_nixl_read_table(tmp_path / NIXL_READ_TABLE, *entries)
 
 
-def _coverage(costs, step_config, capacity, *, prompt=6144):
+def _set(entry, keys, value):
+    *parents, key = keys
+    for parent in parents:
+        entry = entry[parent]
+    entry[key] = value
+
+
+def _coverage(costs, replica_config, capacity, *, prompt=6144):
     return costs.get_coverage(
-        request=Request(0, prompt, 1024), source_replica_config=step_config,
-        target_replica_config=step_config, cache_capacity=capacity,
-        target_cost_provider=costs,
+        request=Request(0, prompt, 1024), source_replica_config=replica_config,
+        target_replica_config=replica_config, cache_capacity=capacity,
     )
+
+
+def _topology(attention_dp):
+    replica_config = _replica_config()
+    replica_config.attn_dp = attention_dp
+    replica_config.moe_expert_parallel_size = replica_config.attn_tensor_parallel_size * attention_dp
+    return replica_config
 
 
 @pytest.mark.parametrize("mode", ["offline", "online"])
-def test_file_backed_cost_runs_fixed_request_pd_lifecycle(tmp_path, document, monkeypatch, mode):
+def test_file_backed_cost_runs_fixed_request_pd_lifecycle(tmp_path, monkeypatch, mode):
     from frontier.config import global_vars
 
     monkeypatch.setattr(global_vars, "SIMULATION_MODE", mode)
-    costs = _ExecutionCosts.from_file(_write(tmp_path, document))
-    source_cluster = _measured_cluster(ClusterType.PREFILL, costs)
-    target_cluster = _measured_cluster(ClusterType.DECODE, costs)
+    source_cluster, target_cluster = _measured_pd(tmp_path, FIXTURE_READ)
     scheduler = _GlobalScheduler(source_cluster, target_cluster)
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     request = Request(0, 6144, 1024)
@@ -80,7 +73,8 @@ def test_file_backed_cost_runs_fixed_request_pd_lifecycle(tmp_path, document, mo
     info = end._transfer_info
     target = target_cluster.get_replica_scheduler(info.target_replica_id, info.target_replica_local_id)
     assert info.transfer_time_ms == 3.5
-    assert info.kv_cache_size_bytes == document["measurements"][0]["transfer_bytes_per_rank"]
+    # The 6128-token prefix at attention TP8, as the Step H200 READ tables record it.
+    assert info.kv_cache_size_bytes == 139_887_104
     assert target.on_schedule(end.time - 0.001) == []
     end.handle_event(scheduler, metrics)
 
@@ -119,57 +113,129 @@ def test_file_backed_cost_runs_fixed_request_pd_lifecycle(tmp_path, document, mo
     ("num_computed_tokens", 6144), ("num_computed_tokens", 6129),
     ("num_computed_tokens", True),
 ])
-def test_bad_measurement_is_rejected_at_load(tmp_path, document, field, value):
-    document["measurements"][0][field] = value
-    with pytest.raises(ValueError):
-        NixlReadCost.from_file(_write(tmp_path, document))
+def test_bad_measurement_is_rejected_at_load(tmp_path, entry, field, value):
+    entry["measurements"][0][field] = value
+    with pytest.raises(ValueError, match="Measured NIXL"):
+        NixlReadCost.from_file(_write(tmp_path, entry))
 
 
-@pytest.mark.parametrize("field,value", [
-    ("schema", "unknown"), ("duration_scope", "network_only"),
-    ("profile_identity", ""), ("source_device", ""),
-    ("source_attention_tp", 0), ("target_attention_tp", True),
-    ("measurements", []),
+@pytest.mark.parametrize("keys,value,message", [
+    (("duration_scope",), "network_only", "READ through GPU readiness"),
+    (("profile_identity",), "", "requires profile_identity"),
+    (("source_device",), "", "requires source_device"),
+    (("source_topology", "attention_tp"), 0, "positive integers"),
+    (("target_topology", "moe_ep"), True, "positive integers"),
+    (("target_topology", "pipeline_stages"), None, "positive integers"),
+    (("measurements",), [], "has no measurement rows"),
 ])
-def test_bad_header_is_rejected_at_load(tmp_path, document, field, value):
-    document[field] = value
-    with pytest.raises(ValueError):
-        NixlReadCost.from_file(_write(tmp_path, document))
+def test_bad_entry_is_rejected_at_load(tmp_path, entry, keys, value, message):
+    _set(entry, keys, value)
+    with pytest.raises(ValueError, match=message):
+        NixlReadCost.from_file(_write(tmp_path, entry))
 
 
-def test_duplicate_and_missing_records_rejected(tmp_path, document):
-    document["measurements"].append(dict(document["measurements"][0]))
-    with pytest.raises(ValueError, match="Duplicate"):
-        NixlReadCost.from_file(_write(tmp_path, document))
-    del document["measurements"]
+def test_table_rejects_another_schema_repeats_and_missing_parts(tmp_path, entry):
+    path = _write(tmp_path, entry)
+    document = json.loads(path.read_text())
+    for change, message in (
+        ({"schema": "nixl_read_cost.v1"}, "expected 'nixl_read_cost.v2'"),
+        ({"entries": []}, "has no entries"),
+        ({"entries": [entry, entry]}, "repeats the entry"),
+        ({"entries": [{**entry, "measurements": entry["measurements"] * 2}]}, "repeats prompt length 6144"),
+    ):
+        path.write_text(json.dumps({**document, **change}))
+        with pytest.raises(ValueError, match=message):
+            NixlReadCost.from_file(path)
+    del document["entries"][0]["source_topology"]["moe_ep"]
+    path.write_text(json.dumps(document))
     with pytest.raises(ValueError, match="Incomplete"):
-        NixlReadCost.from_file(_write(tmp_path, document))
-    with pytest.raises(ValueError, match="Missing measured NIXL profile"):
-        NixlReadCost.from_file(None)
+        NixlReadCost.from_file(path)
+    with pytest.raises(FileNotFoundError, match="does not exist"):
+        NixlReadCost.from_file(tmp_path / "absent.json")
 
 
-@pytest.mark.parametrize("field,value", [
-    ("model_architecture_profile", "another_model"),
-    ("source_device", "h200"), ("target_device", "h200"),
-    ("source_attention_tp", 4), ("target_attention_tp", 4),
+@pytest.mark.parametrize("keys,value", [
+    (("model_architecture_profile",), "another_model"),
+    (("source_device",), "h200"), (("target_device",), "h200"),
+    (("source_topology", "attention_tp"), 4), (("target_topology", "attention_tp"), 4),
+    (("source_topology", "attention_dp"), 2), (("target_topology", "attention_dp"), 2),
+    (("source_topology", "moe_ep"), 16), (("target_topology", "pipeline_stages"), 2),
 ])
-def test_cross_profile_lookup_rejected(tmp_path, document, step_config, capacity, field, value):
-    document[field] = value
-    costs = NixlReadCost.from_file(_write(tmp_path, document))
-    with pytest.raises(ValueError, match="mismatch"):
+def test_lookup_requires_the_exact_measured_entry(tmp_path, entry, step_config, capacity, keys, value):
+    _set(entry, keys, value)
+    costs = NixlReadCost.from_file(_write(tmp_path, entry))
+    with pytest.raises(ValueError, match="No measured NIXL entry covers .*Covered entries: "):
         _coverage(costs, step_config, capacity)
 
 
-def test_layout_payload_and_scope_remain_bound(tmp_path, document, step_config, capacity):
-    costs = NixlReadCost.from_file(_write(tmp_path, document))
+@pytest.mark.parametrize("reverse", [False, True])
+def test_each_replica_topology_reads_its_own_entry(tmp_path, entry, capacity, reverse):
+    entries = []
+    for attention_dp, time_ms in ((2, 3.5), (4, 4.5)):
+        topology_entry = deepcopy(entry)
+        for side in ("source_topology", "target_topology"):
+            topology_entry[side].update(attention_dp=attention_dp, moe_ep=8 * attention_dp)
+        topology_entry["measurements"][0]["time_ms"] = time_ms
+        entries.append(topology_entry)
+    costs = NixlReadCost.from_file(_write(tmp_path, *(entries[::-1] if reverse else entries)))
+    payload = SimpleNamespace(transfer_bytes_per_rank=entry["measurements"][0]["transfer_bytes_per_rank"])
+    for attention_dp, time_ms in ((2, 3.5), (4, 4.5)):
+        coverage = _coverage(costs, _topology(attention_dp), capacity)
+        assert costs.get_time_ms(coverage=coverage, payload=payload) == time_ms
+    with pytest.raises(ValueError) as error:
+        _coverage(costs, _topology(8), capacity)
+    assert "covers [step5" in str(error.value) and "TP8 DP8 EP64 PP1" in str(error.value)
+    covered = str(error.value).split("Covered entries: ")[1]
+    assert "source h800 TP8 DP2 EP16 PP1" in covered and "source h800 TP8 DP4 EP32 PP1" in covered
+
+
+def test_layout_payload_and_scope_remain_bound(tmp_path, entry, step_config, capacity):
+    costs = NixlReadCost.from_file(_write(tmp_path, entry))
     coverage = _coverage(costs, step_config, capacity)
-    with pytest.raises(ValueError, match="prompt length"):
+    with pytest.raises(ValueError, match=re.escape("no row for prompt length 6145. Covered prompt lengths: [6144]")):
         _coverage(costs, step_config, capacity, prompt=6145)
-    with pytest.raises(ValueError, match="mismatch"):
+    with pytest.raises(ValueError, match="No measured NIXL entry covers"):
         _coverage(costs, step_config, replace(capacity, fixed_bytes_per_request_slot=1))
-    size = document["measurements"][0]["transfer_bytes_per_rank"]
+    size = entry["measurements"][0]["transfer_bytes_per_rank"]
     with pytest.raises(ValueError, match="payload"):
         costs.get_time_ms(coverage=coverage, payload=SimpleNamespace(transfer_bytes_per_rank=size + 1))
     with pytest.raises(ValueError, match="belong"):
         costs.get_time_ms(coverage=replace(coverage, profile_identity="another"), payload=SimpleNamespace(transfer_bytes_per_rank=size))
     assert costs.get_time_ms(coverage=coverage, payload=SimpleNamespace(transfer_bytes_per_rank=size)) == 3.5
+
+
+def test_predictor_resolves_the_table_from_the_prefill_replica_and_loads_it_once(
+    tmp_path, monkeypatch, entry, step_config, capacity,
+):
+    path = tmp_path / "step-5-preview" / "h800_dgx" / step_config.model_config.get_name() / NIXL_READ_TABLE
+    path.parent.mkdir(parents=True)
+    _write_nixl_read_table(path, entry)
+    predictor = _measured_predictor(
+        tmp_path / "{VLLM_VERSION}" / "{NETWORK_DEVICE}" / "{MODEL}" / NIXL_READ_TABLE
+    )
+    load = NixlReadCost.from_file.__func__
+    loads = []
+    monkeypatch.setattr(
+        NixlReadCost, "from_file", classmethod(lambda cls, table: loads.append(table) or load(cls, table)),
+    )
+    for _ in range(2):
+        coverage = predictor.get_measured_nixl_coverage(
+            request=Request(0, 6144, 1024), source_replica_config=step_config,
+            target_replica_config=step_config, cache_capacity=capacity,
+        )
+    assert loads == [str(path)]
+    assert coverage.num_computed_tokens == 6128
+
+
+def test_predictor_names_a_missing_table(tmp_path, step_config, capacity):
+    predictor = _measured_predictor(tmp_path / NIXL_READ_TABLE)
+    with pytest.raises(FileNotFoundError, match=re.escape(f"{tmp_path / NIXL_READ_TABLE} does not exist")):
+        predictor.get_measured_nixl_coverage(
+            request=Request(0, 6144, 1024), source_replica_config=step_config,
+            target_replica_config=step_config, cache_capacity=capacity,
+        )
+
+
+def test_measured_config_reads_nixl_only():
+    with pytest.raises(ValueError, match="requires kv_connector='nixl'"):
+        MeasuredKVCacheTransferConfig(kv_connector="p2p_nccl")

@@ -4,13 +4,15 @@ from collections import Counter
 
 import pytest
 
+from frontier.config import AnalyticalKVCacheTransferConfig
 from frontier.entities import Request
 from frontier.entities.batch import DummyForwardBatch
 from frontier.events.cluster_batch_end_event import ClusterBatchEndEvent
 from frontier.events.kv_cache_transfer_start_event import KVCacheTransferStartEvent
+from frontier.kv_cache_transfer import AnalyticalKVCacheTransferPredictor
 from frontier.types import ClusterType
 from tests.unit.nixl_handoff import transfer_end_event
-from tests.unit.test_step5_measured_pd import _FixtureCosts, _measured_cluster
+from tests.unit.test_step5_measured_pd import _measured_pd, _measured_predictor, _pd_cluster
 from tests.unit.test_step5_structural_pd import _GlobalScheduler, _Metrics, simulation_globals
 
 
@@ -21,13 +23,13 @@ class _BatchMetrics(_Metrics):
 
 @pytest.mark.parametrize("mode", ["offline", "online"])
 @pytest.mark.parametrize("prompt,prefix,outputs", [(6143, 6112, 1024), (6144, 6128, 1024), (6145, 6128, 1023)])
-def test_scheduler_prefill_transfer_tail_and_outputs_preserve_client_lengths(monkeypatch, mode, prompt, prefix, outputs):
+def test_scheduler_prefill_transfer_tail_and_outputs_preserve_client_lengths(
+    monkeypatch, tmp_path, mode, prompt, prefix, outputs,
+):
     from frontier.config import global_vars
 
     monkeypatch.setattr(global_vars, "SIMULATION_MODE", mode)
-    costs = _FixtureCosts(changes={"num_prefill_tokens": prompt, "num_computed_tokens": prefix})
-    source_cluster = _measured_cluster(ClusterType.PREFILL, costs, attn_dp=2)
-    target_cluster = _measured_cluster(ClusterType.DECODE, costs, attn_dp=2)
+    source_cluster, target_cluster = _measured_pd(tmp_path, {(prompt, prefix): 3.5}, attn_dp=2)
     scheduler = _GlobalScheduler(source_cluster, target_cluster)
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     # Keep the native semantic bound, independently of the P compute target.
@@ -106,19 +108,22 @@ def test_scheduler_prefill_transfer_tail_and_outputs_preserve_client_lengths(mon
     assert len(metrics.starts) == len(metrics.ends) == 1
 
 
-@pytest.mark.parametrize("qualifier", ["dummy_timing", "no_connector", "co_location", "prefix_cache"])
-def test_nonqualifying_prefill_keeps_the_full_semantic_prompt(monkeypatch, qualifier):
+@pytest.mark.parametrize("qualifier", ["analytical_transfer", "no_connector", "co_location", "prefix_cache"])
+def test_nonqualifying_prefill_keeps_the_full_semantic_prompt(monkeypatch, tmp_path, qualifier):
     from frontier.config import global_vars
 
-    source_cluster = _measured_cluster(ClusterType.PREFILL, _FixtureCosts())
+    transfer_predictor = (
+        AnalyticalKVCacheTransferPredictor(AnalyticalKVCacheTransferConfig(kv_connector="nixl"))
+        if qualifier == "analytical_transfer"
+        else _measured_predictor(tmp_path / "unread_nixl_read_cost.json")
+    )
+    source_cluster = _pd_cluster(ClusterType.PREFILL, transfer_predictor)
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
-    if qualifier == "dummy_timing":
-        source_cluster._config.execution_time_predictor_config.enable_dummy_mode = True
-    elif qualifier == "no_connector":
+    if qualifier == "no_connector":
         monkeypatch.setattr(global_vars, "KV_CONNECTOR", "none")
     elif qualifier == "co_location":
         monkeypatch.setattr(global_vars, "SYS_ARCH", "co-location")
-    else:
+    elif qualifier == "prefix_cache":
         monkeypatch.setattr(source, "_is_prefix_caching_enabled", lambda: True)
     request = Request(0, 6144, 1024)
     source.add_request(request)
@@ -134,10 +139,8 @@ def test_only_step_registers_this_native_prefix_contract():
     assert get_attention_family("dense_attention").kv_transfer_prefill_target_resolver is None
 
 
-def test_mismatched_exact_transfer_coverage_fails_before_read_or_placement():
-    costs = _FixtureCosts(changes={"num_prefill_tokens": 6144, "num_computed_tokens": 6112})
-    source_cluster = _measured_cluster(ClusterType.PREFILL, costs)
-    target_cluster = _measured_cluster(ClusterType.DECODE, costs)
+def test_mismatched_exact_transfer_coverage_fails_before_read_or_placement(tmp_path):
+    source_cluster, target_cluster = _measured_pd(tmp_path, {(6144, 6112): 3.5})
     scheduler = _GlobalScheduler(source_cluster, target_cluster)
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     request = Request(0, 6144, 1024)
@@ -156,8 +159,8 @@ def test_mismatched_exact_transfer_coverage_fails_before_read_or_placement():
     assert metrics.starts == metrics.ends == []
 
 
-def test_partial_prefill_completes_at_target_and_preemption_retains_target():
-    source_cluster = _measured_cluster(ClusterType.PREFILL, _FixtureCosts())
+def test_partial_prefill_completes_at_target_and_preemption_retains_target(tmp_path):
+    source_cluster = _pd_cluster(ClusterType.PREFILL, _measured_predictor(tmp_path / "unread_nixl_read_cost.json"))
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     request = Request(0, 6144, 1024)
     source.add_request(request)
@@ -178,8 +181,8 @@ def test_partial_prefill_completes_at_target_and_preemption_retains_target():
     assert request.num_emitted_decode_tokens == 0
 
 
-def test_prefill_target_does_not_relax_the_client_model_length_bound():
-    source_cluster = _measured_cluster(ClusterType.PREFILL, _FixtureCosts())
+def test_prefill_target_does_not_relax_the_client_model_length_bound(tmp_path):
+    source_cluster = _pd_cluster(ClusterType.PREFILL, _measured_predictor(tmp_path / "unread_nixl_read_cost.json"))
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     source._max_model_len = 7168
     request = Request(0, 6145, 1024)

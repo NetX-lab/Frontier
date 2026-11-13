@@ -1,17 +1,20 @@
 """CPU PD contract checks; fixture timings are not native qualification."""
 
-from dataclasses import replace
+from dataclasses import asdict
+import json
+
 import pytest
 
 from frontier.config import (
-    AnalyticalKVCacheTransferConfig, ClusterConfig, MetricsConfig,
-    RandomForrestExecutionTimePredictorConfig, SyntheticRequestGeneratorConfig,
+    ClusterConfig, MetricsConfig, SyntheticRequestGeneratorConfig,
     VllmLoadBalancingClusterSchedulerConfig, VllmV1SchedulerConfig,
 )
+from frontier.config.kv_cache_transfer_config import MeasuredKVCacheTransferConfig
 from frontier.entities import Cluster, Request
-from frontier.kv_cache_transfer.analytical_kv_cache_transfer_predictor import (
-    AnalyticalKVCacheTransferPredictor,
-)
+from frontier.entities.kv_cache_transfer_info import ReplicaTopology
+from frontier.kv_cache_transfer import MeasuredKVCacheTransferPredictor
+from frontier.kv_cache_transfer.nixl_read_cost import NixlReadCost
+from frontier.model_architectures import get_model_architecture_profile
 from frontier.scheduler.cluster_scheduler.vllm_load_balancing_cluster_scheduler import (
     VllmLoadBalancingClusterScheduler,
 )
@@ -22,6 +25,7 @@ from tests.unit.test_step5_structural_pd import (
     _GlobalScheduler,
     _Metrics,
     _harness,
+    _payload,
     _request_owned_by_prefill,
     _replica_config,
     _start_event,
@@ -69,39 +73,44 @@ def test_step_nixl_cost_shape_uses_computed_frontier_without_changing_outputs(
     assert target._scheduled_num_computed_tokens_by_request == {}
 
 
-class _FixtureCosts(_StageCosts):
-    """Explicit CPU contract input, not fitted H200 or native evidence."""
-
-    def __init__(self, *, duration=3.5, changes=None, covered=True):
-        super().__init__(_replica_config(), ())
-        self.reads = []
-        self.duration = duration
-        self.changes = changes or {}
-        self.covered = covered
-
-    def get_nixl_transfer_coverage(
-        self, *, request, source_replica_config, target_replica_config,
-        cache_capacity, target_cost_provider,
-    ):
-        from frontier.entities.kv_cache_transfer_info import NixlTransferCoverage
-
-        if not self.covered:
-            return None
-        return replace(NixlTransferCoverage(
-            num_prefill_tokens=4105, num_computed_tokens=4080,
-            cache_capacity=cache_capacity,
-            source_attention_tp=8, target_attention_tp=8,
-            source_device="h800", target_device="h800",
-            profile_identity="CPU_CONTRACT_FIXTURE_NOT_NATIVE",
-            duration_scope="read_to_gpu_ready",
-        ), **self.changes)
-
-    def get_nixl_transfer_time_ms(self, *, coverage, payload):
-        self.reads.append((coverage, payload))
-        return self.duration
+NIXL_READ_TABLE = "nixl_read_cost.json"
+# A 4105-token prompt whose P computes the 4080-token prefix.
+COVERED_READ = {(4105, 4080): 3.5}
 
 
-def _measured_cluster(role, costs, *, max_tokens=8192, attn_dp=4):
+def _nixl_read_entry(replica_config, capacity, rows):
+    """One schema-2 table entry with `replica_config` on both sides of the READ.
+
+    `rows` maps a prompt length and its computed prefix to an explicit CPU
+    contract time in ms, not fitted or native evidence. The bytes are the
+    attention family's payload of the prefix.
+    """
+    topology = asdict(ReplicaTopology.of_replica(replica_config))
+    return {
+        "model_architecture_profile": get_model_architecture_profile(replica_config.model_config).profile_id,
+        "profile_identity": "CPU_CONTRACT_FIXTURE_NOT_NATIVE",
+        "source_device": replica_config.device, "target_device": replica_config.device,
+        "source_topology": topology, "target_topology": dict(topology),
+        "duration_scope": "read_to_gpu_ready",
+        "cache_capacity": asdict(capacity),
+        "measurements": [{
+            "num_prefill_tokens": prompt, "num_computed_tokens": computed,
+            "transfer_bytes_per_rank": _payload(replica_config, capacity, computed).transfer_bytes_per_rank,
+            "time_ms": time_ms,
+        } for (prompt, computed), time_ms in rows.items()],
+    }
+
+
+def _write_nixl_read_table(path, *entries):
+    path.write_text(json.dumps({"schema": "nixl_read_cost.v2", "entries": list(entries)}))
+    return path
+
+
+def _measured_predictor(path):
+    return MeasuredKVCacheTransferPredictor(MeasuredKVCacheTransferConfig(nixl_read_profile=str(path)))
+
+
+def _pd_cluster(role, transfer_predictor, *, max_tokens=8192, attn_dp=4):
     generator = SyntheticRequestGeneratorConfig()
     replica_config = _replica_config()
     replica_config.attn_dp = attn_dp
@@ -114,31 +123,44 @@ def _measured_cluster(role, costs, *, max_tokens=8192, attn_dp=4):
             max_model_len=8192, max_tokens_in_batch=max_tokens, batch_size_cap=1,
             enable_chunked_prefill=False, watermark_blocks_fraction=0,
         ),
-        execution_time_predictor_config=RandomForrestExecutionTimePredictorConfig(
-            enable_dummy_mode=False,
-        ),
     )
     cluster = Cluster(config, MetricsConfig(write_metrics=False), generator)
-    if isinstance(costs, _FixtureCosts):
-        costs._prefill_routing_details.update(_StageCosts(replica_config, cluster.replicas)._prefill_routing_details)
     return VllmLoadBalancingClusterScheduler(
         config=config, cluster=cluster,
-        request_generator_config=generator, predictor=costs,
-        kv_cache_transfer_predictor=AnalyticalKVCacheTransferPredictor(
-            AnalyticalKVCacheTransferConfig(kv_connector="nixl"),
-        ),
+        request_generator_config=generator,
+        predictor=_StageCosts(replica_config, cluster.replicas),
+        kv_cache_transfer_predictor=transfer_predictor,
         available_clusters={ClusterType.PREFILL, ClusterType.DECODE},
     )
 
 
-def test_measured_nixl_uses_covered_read_cost_and_prompt_tail_in_existing_owners(monkeypatch):
-    def no_analytical_fallback(*args, **kwargs):
-        raise AssertionError("Measured NIXL must not price analytical bandwidth")
+def _cluster_entry(cluster, rows):
+    """The table entry with `cluster`'s replicas on both sides of the READ."""
+    lane = cluster.get_replica_scheduler(cluster._serving_replica_id, 0)
+    return _nixl_read_entry(cluster._config.replica_config, lane._kv_cache_capacity, rows)
 
-    monkeypatch.setattr(AnalyticalKVCacheTransferPredictor, "get_transfer_time", no_analytical_fallback)
-    costs = _FixtureCosts()
-    source_cluster = _measured_cluster(ClusterType.PREFILL, costs)
-    target_cluster = _measured_cluster(ClusterType.DECODE, costs)
+
+def _measured_pd(tmp_path, rows=COVERED_READ, *, attn_dp=4, decode_max_tokens=8192):
+    """PREFILL and DECODE clusters that price NIXL READs from a table in `tmp_path`."""
+    predictor = _measured_predictor(tmp_path / NIXL_READ_TABLE)
+    source_cluster = _pd_cluster(ClusterType.PREFILL, predictor, attn_dp=attn_dp)
+    target_cluster = _pd_cluster(
+        ClusterType.DECODE, predictor, attn_dp=attn_dp, max_tokens=decode_max_tokens,
+    )
+    _write_nixl_read_table(tmp_path / NIXL_READ_TABLE, _cluster_entry(source_cluster, rows))
+    return source_cluster, target_cluster
+
+
+def _replace_table(monkeypatch, tmp_path, cluster, entry):
+    """Make the measured predictor read `entry` from now on."""
+    table = NixlReadCost.from_file(
+        _write_nixl_read_table(tmp_path / f"changed_{NIXL_READ_TABLE}", entry)
+    )
+    monkeypatch.setattr(cluster._kv_cache_transfer_predictor, "_get_table", lambda _: table)
+
+
+def test_measured_nixl_uses_covered_read_cost_and_prompt_tail_in_existing_owners(tmp_path):
+    source_cluster, target_cluster = _measured_pd(tmp_path)
     scheduler = _GlobalScheduler(source_cluster, target_cluster)
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     request = Request(0, 4105, 9)
@@ -197,42 +219,17 @@ def test_measured_nixl_uses_covered_read_cost_and_prompt_tail_in_existing_owners
     assert target._allocation_map == {}
     assert target_cluster._load_balancer.request_owners == {}
     assert len(metrics.starts) == len(metrics.ends) == 1
-    assert costs.reads
 
 
-def test_measured_constructor_rejects_a_provider_without_coverage():
-    with pytest.raises(ValueError, match="measured NIXL coverage"):
-        _measured_cluster(ClusterType.PREFILL, object())
-
-
-@pytest.mark.parametrize("changes", [
-    {"num_prefill_tokens": 4106}, {"num_computed_tokens": 4104},
-    {"num_computed_tokens": True}, {"source_attention_tp": 4},
-    {"target_attention_tp": 4}, {"source_device": "h200"},
-    {"target_device": "h200"}, {"profile_identity": ""},
-    {"duration_scope": "read_network_only"},
-])
-def test_measured_coverage_rejects_wrong_geometry_or_incomplete_readiness(
-    changes, step_config, capacity,
-):
-    costs = _FixtureCosts(changes=changes)
-    predictor = AnalyticalKVCacheTransferPredictor(AnalyticalKVCacheTransferConfig(kv_connector="nixl"))
-    with pytest.raises(ValueError, match="Measured NIXL"):
-        predictor.get_measured_nixl_coverage(
-            request=Request(0, 4105, 9), source_replica_config=step_config,
-            target_replica_config=step_config, cache_capacity=capacity,
-            cost_provider=costs, target_cost_provider=costs,
-        )
-
-
-def test_measured_missing_cost_unwinds_reservation_and_frontend_owner():
-    costs = _FixtureCosts(duration=None)
-    source_cluster = _measured_cluster(ClusterType.PREFILL, costs)
-    target_cluster = _measured_cluster(ClusterType.DECODE, costs)
+def test_measured_payload_mismatch_unwinds_reservation_and_frontend_owner(tmp_path):
+    source_cluster, target_cluster = _measured_pd(tmp_path)
+    entry = _cluster_entry(source_cluster, COVERED_READ)
+    entry["measurements"][0]["transfer_bytes_per_rank"] += 1
+    _write_nixl_read_table(tmp_path / NIXL_READ_TABLE, entry)
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     request = _request_owned_by_prefill(source, 4105)
     metrics = _Metrics()
-    with pytest.raises(ValueError, match="READ cost"):
+    with pytest.raises(ValueError, match="payload does not match the reserved prefix"):
         _start_event(request, source).handle_event(_GlobalScheduler(source_cluster, target_cluster), metrics)
     assert source._kv_transfer_start_claimed_request_ids == set()
     assert request.id in source._allocation_map
@@ -244,41 +241,19 @@ def test_measured_missing_cost_unwinds_reservation_and_frontend_owner():
     assert metrics.starts == metrics.ends == []
 
 
-@pytest.mark.parametrize("duration", [0, -1, float("nan"), float("inf"), True, "3.5"])
-def test_measured_cost_rejects_invalid_or_missing_samples(duration, step_config, capacity):
-    costs = _FixtureCosts(duration=duration)
-    predictor = AnalyticalKVCacheTransferPredictor(AnalyticalKVCacheTransferConfig(kv_connector="nixl"))
-    request = Request(0, 4105, 9)
-    coverage = predictor.get_measured_nixl_coverage(
-        request=request, source_replica_config=step_config,
-        target_replica_config=step_config, cache_capacity=capacity,
-        cost_provider=costs, target_cost_provider=costs,
-    )
-    with pytest.raises(ValueError, match="READ cost"):
-        predictor.get_measured_nixl_transfer_info_for_request(
-            request=request, replica_config=step_config, cache_capacity=capacity,
-            source_prompt_common_blocks=257, target_reserved_common_blocks=1020,
-            coverage=coverage, cost_provider=costs,
-        )
-
-
-def test_measured_missing_request_coverage_rejects_before_placement():
-    costs = _FixtureCosts(covered=False)
-    source_cluster = _measured_cluster(ClusterType.PREFILL, costs)
-    target_cluster = _measured_cluster(ClusterType.DECODE, costs)
+def test_measured_missing_request_coverage_rejects_before_placement(tmp_path):
+    source_cluster, target_cluster = _measured_pd(tmp_path, {(4106, 4080): 3.5})
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     request = _request_owned_by_prefill(source, 4105)
-    with pytest.raises(ValueError, match="Missing measured NIXL coverage"):
+    with pytest.raises(ValueError, match="no row for prompt length 4105"):
         _start_event(request, source).handle_event(_GlobalScheduler(source_cluster, target_cluster), _Metrics())
     assert target_cluster._load_balancer.request_owners == {}
     assert source._kv_transfer_start_claimed_request_ids == set()
     assert all(not lane._allocation_map for lane in target_cluster._replica_schedulers.values())
 
 
-def test_uncovered_first_d_budget_rejects_before_source_claim_or_placement():
-    costs = _FixtureCosts()
-    source_cluster = _measured_cluster(ClusterType.PREFILL, costs)
-    target_cluster = _measured_cluster(ClusterType.DECODE, costs, max_tokens=16)
+def test_uncovered_first_d_budget_rejects_before_source_claim_or_placement(tmp_path):
+    source_cluster, target_cluster = _measured_pd(tmp_path, decode_max_tokens=16)
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     request = _request_owned_by_prefill(source, 4105)
     with pytest.raises(ValueError, match="D token budget"):
@@ -309,14 +284,13 @@ def test_remote_prefix_uses_existing_allocation_plan_without_a_query(capacity):
     assert manager.block_pool.get_num_free_blocks() == before
 
 
-def test_shared_legacy_glm_nixl_keeps_non_dummy_full_prompt_contract():
+def test_analytical_glm_nixl_keeps_the_full_prompt_contract():
     from tests.unit.test_glm53_structural_pd import (
         _harness as glm_harness, _request_owned_by_prefill as glm_request,
         _start_event as glm_start,
     )
 
     source, target, scheduler, predictor = glm_harness()
-    scheduler.get_cluster_scheduler(ClusterType.PREFILL)._config.execution_time_predictor_config.enable_dummy_mode = False
     request = glm_request(source, 128)
     end = transfer_end_event(glm_start(request, source), scheduler, _Metrics())
     info = end._transfer_info
@@ -339,10 +313,10 @@ def test_shared_legacy_glm_nixl_keeps_non_dummy_full_prompt_contract():
 
 
 @pytest.mark.parametrize("changed", [False, True])
-def test_capacity_retry_rejects_changed_coverage_and_releases_reserved_owners(monkeypatch, changed):
-    costs = _FixtureCosts()
-    source_cluster = _measured_cluster(ClusterType.PREFILL, costs)
-    target_cluster = _measured_cluster(ClusterType.DECODE, costs)
+def test_capacity_retry_rejects_changed_coverage_and_releases_reserved_owners(
+    monkeypatch, tmp_path, changed,
+):
+    source_cluster, target_cluster = _measured_pd(tmp_path)
     scheduler = _GlobalScheduler(source_cluster, target_cluster)
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     target = target_cluster.get_replica_scheduler(target_cluster._serving_replica_id, 0)
@@ -373,8 +347,10 @@ def test_capacity_retry_rejects_changed_coverage_and_releases_reserved_owners(mo
         assert target_cluster._load_balancer.request_owners == {}
         assert len(metrics.starts) == len(metrics.ends) == 1
         return
-    costs.changes = {"num_computed_tokens": 4096}
-    with pytest.raises(RuntimeError, match="coverage changed"):
+    entry = _cluster_entry(source_cluster, COVERED_READ)
+    entry["profile_identity"] = "ANOTHER_CPU_CONTRACT_FIXTURE"
+    _replace_table(monkeypatch, tmp_path, source_cluster, entry)
+    with pytest.raises(RuntimeError, match="coverage changed during capacity retry"):
         retry.handle_event(scheduler, metrics)
     assert retry._nixl_coverage.num_computed_tokens == 4080
     assert source._kv_transfer_start_claimed_request_ids == set()
@@ -385,11 +361,17 @@ def test_capacity_retry_rejects_changed_coverage_and_releases_reserved_owners(mo
     assert metrics.starts == metrics.ends == []
 
 
-@pytest.mark.parametrize("mutation", ["missing_cost", "missing_coverage", "wrong_duration"])
-def test_measured_completion_failure_releases_transfer_owners_without_ready(mutation):
-    costs = _FixtureCosts()
-    source_cluster = _measured_cluster(ClusterType.PREFILL, costs)
-    target_cluster = _measured_cluster(ClusterType.DECODE, costs)
+@pytest.mark.parametrize("mutation,message", [
+    ("changed_time", "READ-to-ready duration changed"),
+    ("changed_payload", "payload does not match the reserved prefix"),
+    ("changed_coverage", "coverage changed during READ"),
+    ("missing_coverage", "no row for prompt length 4105"),
+    ("wrong_duration", "READ-to-ready duration changed"),
+])
+def test_measured_completion_failure_releases_transfer_owners_without_ready(
+    monkeypatch, tmp_path, mutation, message,
+):
+    source_cluster, target_cluster = _measured_pd(tmp_path)
     scheduler = _GlobalScheduler(source_cluster, target_cluster)
     source = source_cluster.get_replica_scheduler(source_cluster._serving_replica_id, 0)
     request = _request_owned_by_prefill(source, 4105)
@@ -397,13 +379,16 @@ def test_measured_completion_failure_releases_transfer_owners_without_ready(muta
     end = transfer_end_event(_start_event(request, source), scheduler, metrics)
     info = end._transfer_info
     target = target_cluster.get_replica_scheduler(info.target_replica_id, info.target_replica_local_id)
-    if mutation == "missing_cost":
-        costs.duration = None
-    elif mutation == "missing_coverage":
-        costs.covered = False
-    else:
+    rows = {"changed_time": {(4105, 4080): 4.5}, "missing_coverage": {(4106, 4080): 3.5}}
+    entry = _cluster_entry(source_cluster, rows.get(mutation, COVERED_READ))
+    if mutation == "changed_payload":
+        entry["measurements"][0]["transfer_bytes_per_rank"] += 1
+    elif mutation == "changed_coverage":
+        entry["profile_identity"] = "ANOTHER_CPU_CONTRACT_FIXTURE"
+    elif mutation == "wrong_duration":
         info.transfer_time_ms += 1
-    with pytest.raises((ValueError, RuntimeError)):
+    _replace_table(monkeypatch, tmp_path, source_cluster, entry)
+    with pytest.raises((ValueError, RuntimeError), match=message):
         end.handle_event(scheduler, metrics)
     assert source._kv_transfer_start_claimed_request_ids == set()
     assert request.id in source._pending_kv_transfer_requests

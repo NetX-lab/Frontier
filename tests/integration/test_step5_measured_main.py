@@ -29,7 +29,7 @@ def _completed_position_validator_inputs(root, quant, deferred=False):
     write_json(run/"system_metrics.json",dict(simulation_metadata=dict(total_requests=1,completed_requests=1)))
     (run/"request_metrics.csv").write_text("request_num_prefill_tokens,request_num_decode_tokens,request_e2e_time,client_ttft,tpot\n6144,1024,2,1,0.001\n")
     document = write_read_cost(root/"read.json")
-    transfer=dict(status="completed",target_bound=True,bytes=document["measurements"][0]["transfer_bytes_per_rank"],duration_ms=3.5)
+    transfer=dict(status="completed",target_bound=True,bytes=document["entries"][0]["measurements"][0]["transfer_bytes_per_rank"],duration_ms=3.5)
     (run/"frontier_transfer_ledger.jsonl").write_text(json.dumps(transfer)+"\n")
     write_json(run/"event_trace.json",[dict(event_type="KV_CACHE_TRANSFER_END",payload_kind="prefix_pages_per_worker_lane",
         target_ready_time=1,source_release_time=1,time=1,target_reserved_common_blocks=4*(6128//16),source_prompt_common_blocks=6128//16)])
@@ -350,10 +350,16 @@ def test_actual_main_command_retains_capacity_graph_topology_and_measured_read(t
         for key, value in (("num_pipeline_stages", "1"), ("attn_tensor_parallel_size", "8"),
                            ("moe_expert_parallel_size", "16")):
             assert argv[argv.index(f"--cluster_config_{role}_replica_config_{key}") + 1] == value
-    assert document["measurements"][0]["num_computed_tokens"] == 6128
-    assert {(row["num_prefill_tokens"], row["num_computed_tokens"]) for row in document["measurements"]} == {
+    assert argv[argv.index("--kv_cache_transfer_config_type") + 1] == "measured"
+    assert argv[argv.index("--measured_kv_cache_transfer_config_nixl_read_profile") + 1] == str(path)
+    (entry,) = document["entries"]
+    assert entry["source_topology"] == entry["target_topology"] == dict(
+        attention_tp=8, attention_dp=2, moe_ep=16, pipeline_stages=1)
+    measurements = entry["measurements"]
+    assert measurements[0]["num_computed_tokens"] == 6128
+    assert {(row["num_prefill_tokens"], row["num_computed_tokens"]) for row in measurements} == {
         (6143, 6112), (6144, 6128), (6145, 6128)}
-    assert document["measurements"][0]["transfer_bytes_per_rank"] > 0
+    assert measurements[0]["transfer_bytes_per_rank"] > 0
 
 
 @pytest.mark.parametrize("role", ["PREFILL", "DECODE"])

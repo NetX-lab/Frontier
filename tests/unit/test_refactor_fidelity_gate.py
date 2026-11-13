@@ -464,8 +464,7 @@ STEP2_CONFIG = (
     '"kv_cache_transfer_config": {"name": "analytical"}, "vllm_version": "v0.10.2"}'
 )
 MERGED_CONFIG = (
-    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest", '
-    '"nixl_read_profile": null}}, '
+    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest"}}, '
     '"kv_cache_transfer_config": {"name": "analytical", '
     '"request_handoff_delay_ms": 0.0}, "request_ingress_delay_ms": 0.0, "vllm_version": "v0.10.2"}'
 )

@@ -24,6 +24,7 @@ sys.path.insert(0, str(REPO))
 from frontier.attention.memory import AttentionKVCacheSelection, get_attention_kv_transfer_payload
 from frontier.attention.step5_memory import resolve_step5_kv_cache_capacity
 from frontier.config import ReplicaConfig
+from frontier.entities.kv_cache_transfer_info import ReplicaTopology
 from tests.integration.step5_pd.frontier_workload import CASES, DEVICES, MODEL
 
 ENGINE = json.loads((Path(__file__).with_name("canonical_run_h200.json")).read_text())["engine"]
@@ -78,14 +79,17 @@ def main() -> int:
                          f"{payload.transfer_bytes_per_rank} B per rank")
     reads = sum(row["Num successful transfers"] for row in intervals)
     time_ms = sum(row["Num successful transfers"] * row["Avg xfer time (ms)"] for row in intervals) / reads
-    document = dict(
-        schema="nixl_read_cost.v1", model_architecture_profile="step5",
-        profile_identity=args.profile_identity, source_device=device, target_device=device,
-        source_attention_tp=tp, target_attention_tp=tp, duration_scope="read_to_gpu_ready",
+    # The native P and D instances share one layout.
+    topology = asdict(ReplicaTopology.of_replica(replica))
+    entry = dict(
+        model_architecture_profile="step5", profile_identity=args.profile_identity,
+        source_device=device, target_device=device,
+        source_topology=topology, target_topology=topology, duration_scope="read_to_gpu_ready",
         cache_capacity=asdict(capacity),
         measurements=[dict(num_prefill_tokens=args.prompt_tokens, num_computed_tokens=prefix,
                            transfer_bytes_per_rank=payload.transfer_bytes_per_rank, time_ms=time_ms)],
     )
+    document = dict(schema="nixl_read_cost.v2", entries=[entry])
     args.output.write_text(json.dumps(document, indent=2) + "\n")
     print(json.dumps(dict(intervals=len(intervals), reads=int(reads), time_ms=time_ms,
                           transfer_bytes_per_rank=payload.transfer_bytes_per_rank,

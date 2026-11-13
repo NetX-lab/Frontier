@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
+from frontier.attention.memory import get_attention_kv_transfer_payload
 from frontier.types import ClusterType
 
 if TYPE_CHECKING:
@@ -64,3 +65,35 @@ class BaseKVCacheTransferPredictor(ABC):
             source_cluster_type, target_cluster_type, None, kv_cache_size
         )
         return kv_cache_size, transfer_time
+
+    def _get_nixl_transfer_payload(
+        self, *, request, replica_config, cache_capacity,
+        source_prompt_common_blocks, target_reserved_common_blocks, prompt_tokens,
+    ):
+        if self._config.kv_connector != "nixl":
+            raise ValueError("Structural NIXL sizing requires kv_connector='nixl'")
+        if (
+            type(source_prompt_common_blocks) is not int
+            or source_prompt_common_blocks <= 0
+        ):
+            raise ValueError("source_prompt_common_blocks must be a positive int")
+        if (
+            type(target_reserved_common_blocks) is not int
+            or target_reserved_common_blocks < source_prompt_common_blocks
+        ):
+            raise ValueError(
+                "D reservation does not cover every source-backed prompt common block"
+            )
+        payload = get_attention_kv_transfer_payload(
+            replica_config.model_config,
+            cache_capacity,
+            prompt_tokens=prompt_tokens,
+            tensor_parallel_size=int(replica_config.attn_tensor_parallel_size),
+            target_reserved_blocks=target_reserved_common_blocks,
+        )
+        if any(
+            component.page_count > source_prompt_common_blocks
+            for component in payload.components
+        ):
+            raise ValueError("NIXL payload exceeds the source-backed prompt pages")
+        return payload

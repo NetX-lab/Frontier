@@ -50,8 +50,16 @@ def collective_args(network_device: str, tp: int, dp: int, measured: bool) -> li
             "--replica_config_moe_all2all_backend", "allgather_reducescatter"]
 
 
+def kv_transfer_args(nixl_read_profile: Path | None) -> list[str]:
+    """The measured NIXL READ table when one is given, otherwise the analytical NIXL link."""
+    if nixl_read_profile is None:
+        return ["--analytical_kv_cache_transfer_config_kv_connector", "nixl"]
+    return ["--kv_cache_transfer_config_type", "measured",
+            "--measured_kv_cache_transfer_config_nixl_read_profile", str(nixl_read_profile)]
+
+
 def command(case: str, engine: dict, trace: Path, output_dir: Path, predictor_options: dict,
-            measured_collectives: bool = False) -> list[str]:
+            measured_collectives: bool = False, nixl_read_profile: Path | None = None) -> list[str]:
     from frontier.config import ReplicaConfig
 
     topology = CASES[case]
@@ -95,7 +103,7 @@ def command(case: str, engine: dict, trace: Path, output_dir: Path, predictor_op
         "--vllm_v1_scheduler_config_num_blocks", "0",
         "--vllm_v1_scheduler_config_num_blocks_mode", "memory_planner",
         "--no-vllm_v1_scheduler_config_enable_runtime_non_kv_cache_overhead_profiling",
-        "--analytical_kv_cache_transfer_config_kv_connector", "nixl",
+        *kv_transfer_args(nixl_read_profile),
         # Native PREFILL and DECODE engines keep two batches in flight with
         # vLLM's async scheduling.
         "--cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", "2",
@@ -193,6 +201,8 @@ def main() -> int:
     run.add_argument("--measured-collectives", action="store_true",
                      help="Run vLLM's allgather_reducescatter MoE path and price collectives from "
                           "data/profiling/network/<network_device>/step5_tp<TP>_dp<DP>/summary.csv")
+    run.add_argument("--nixl-read-profile", type=Path,
+                     help="Measured NIXL READ table (schema nixl_read_cost.v2); omit for the analytical NIXL link")
     check = commands.add_parser("compare")
     check.add_argument("--frontier", type=Path, required=True, help="frontier_summary.json from `run`")
     check.add_argument("--native", type=Path, required=True, help="workload_metrics.py output")
@@ -215,7 +225,8 @@ def main() -> int:
     engine = json.loads(args.run_definition.read_text())["engine"]
     options = ({"enable_dummy_mode": True} if args.predictor_options is None
                else json.loads(args.predictor_options.read_text()))
-    argv = command(args.case, engine, args.trace.resolve(), output_dir, options, args.measured_collectives)
+    argv = command(args.case, engine, args.trace.resolve(), output_dir, options, args.measured_collectives,
+                   args.nixl_read_profile and args.nixl_read_profile.resolve())
     (output_dir / "command.json").write_text(json.dumps(argv, indent=1) + "\n")
     env = {**os.environ, "PYTHONPATH": str(REPO), "PYTHONDONTWRITEBYTECODE": "1", "OMP_NUM_THREADS": "1",
            "WANDB_DISABLED": "true", "VIDUR_DISABLE_WANDB": "1"}

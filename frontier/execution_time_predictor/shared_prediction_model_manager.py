@@ -146,13 +146,11 @@ class ExecutionTimePredictionModelManager(
                 "device": replica.device, "role": str(role), "topology": topology,
                 "graph_policy": {"decode_mode": str(global_vars.get_decode_cuda_graph_mode()).lower()},
             }
-            bindings = {}
-            for name in ("kernel_gap_input_file", "nixl_read_profile"):
-                path = getattr(cluster.execution_time_predictor_config, name, None)
-                if path:
-                    bindings[name] = {"path": os.path.abspath(path), "sha256": dataset_fingerprint(path)}
-            if bindings:
-                identity["input_bindings"] = bindings
+            path = cluster.execution_time_predictor_config.kernel_gap_input_file
+            if path:
+                identity["input_bindings"] = {"kernel_gap_input_file": {
+                    "path": os.path.abspath(path), "sha256": dataset_fingerprint(path),
+                }}
             for method in self._get_measurement_types_for_cluster(role, replica):
                 family = self._measurement_family_name(method)
                 models = self._models_view_for_family(family, role)

@@ -345,7 +345,6 @@ def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile
         min_samples_split=[2], k_fold_cv_splits=2, num_training_job_threads=1,
     )
     config = RandomForrestExecutionTimePredictorConfig(**options)
-    config.nixl_read_profile = nixl_read_profile
     replica = ffn._replica(model)
     replica.device, replica.moe_expert_parallel_size = device, ep
     replica.moe_routing_distribution_type, replica.moe_routing_seed = "position_cyclic" if position_cyclic else "balanced", 42
@@ -375,7 +374,7 @@ def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile
         "moe_tp": 1, "moe_ep": ep, "global_layer_ids": list(range(model.num_layers)),
         "max_model_len": capacity, "block_size": block, "batch_width": 1,
         "decode_cuda_graph_mode": "full_and_piecewise", "cudagraph_capture_sizes": CAPTURE_SIZES,
-        "cases": cases, "predictor_config": {**options, "nixl_read_profile": nixl_read_profile},
+        "cases": cases, "predictor_config": options, "nixl_read_profile": nixl_read_profile,
         "prefill_cases": [dict(num_prefill_tokens=prompt, prefill_compute_target=prefix,
                                decode_tail_tokens=tail, decode_physical_width=physical)
                           for prompt, prefix, tail, physical in PREFILL_CASES],

@@ -4,11 +4,11 @@ Frontier's measured predictor reads one table per family and measurement type fo
 roles. Each role package measures its own cells, so the merged table is the union of the role
 rows; rows of both roles at the same operator key are averaged by the predictor's exact lookup.
 A role may have several packages, for example a later package that adds MoE rows.
-The script also writes the predictor options that select the merged tables, the kernel gap and
-the NIXL READ profile.
+The script also writes the predictor options that select the merged tables and the kernel gap.
+The NIXL READ table belongs to the measured KV cache transfer, not to these options.
 
 Usage: merge_role_profiles.py --prefill <dir>... --decode <dir>... --output <dir>
-           --kernel-gap <csv> --nixl-read-profile <json>
+           --kernel-gap <csv>
 """
 
 from __future__ import annotations
@@ -49,13 +49,11 @@ def main() -> int:
     parser.add_argument("--decode", type=Path, nargs="+", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--kernel-gap", type=Path, required=True)
-    parser.add_argument("--nixl-read-profile", type=Path, required=True)
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=False)
     options = dict(enable_dummy_mode=False, skip_cpu_overhead_modeling=True,
-                   kernel_gap_input_file=str(args.kernel_gap.resolve()),
-                   nixl_read_profile=str(args.nixl_read_profile.resolve()))
+                   kernel_gap_input_file=str(args.kernel_gap.resolve()))
     counts = {}
     for option, (family, name) in TABLES.items():
         frames = [(role, frame) for role, roots in (("PREFILL", args.prefill), ("DECODE", args.decode))

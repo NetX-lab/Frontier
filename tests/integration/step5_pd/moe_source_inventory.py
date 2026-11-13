@@ -25,6 +25,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=sorted(CASES), required=True)
     parser.add_argument("--predictor-options", type=Path, required=True)
+    parser.add_argument("--nixl-read-profile", type=Path,
+                        help="Measured NIXL READ table (schema nixl_read_cost.v2); omit for the analytical NIXL link")
     parser.add_argument("--cache-source", type=Path)
     parser.add_argument("--trace", type=Path, default=REPO / "data/processed_traces/canonical_fixed_6144_1024_req128_qps1/trace.csv")
     parser.add_argument("--run-definition", type=Path, default=REPO / "tests/integration/step5_pd/canonical_run_h200.json")
@@ -39,7 +41,8 @@ def main():
         shutil.copytree(args.cache_source, output / "cache")
     engine = json.loads(args.run_definition.read_text())["engine"]
     options = json.loads(args.predictor_options.read_text())
-    argv = command(args.case, engine, args.trace.resolve(), output, options, True)
+    nixl_read_profile = args.nixl_read_profile and args.nixl_read_profile.resolve()
+    argv = command(args.case, engine, args.trace.resolve(), output, options, True, nixl_read_profile)
     (output / "command.json").write_text(json.dumps(argv, indent=2) + "\n")
     original = BaseClusterScheduler._materialize_layer_ep_workload_for_batch
     seen = set()
@@ -115,6 +118,7 @@ def main():
         simulator_source=source, recorder=str(Path(__file__).resolve()), elapsed_s=time.monotonic() - started,
         actual_pricing_policy="balanced", planned_source_count_policy="position_cyclic",
         trace=str(args.trace.resolve()), predictor_options=str(args.predictor_options.resolve()),
+        nixl_read_profile=nixl_read_profile and str(nixl_read_profile),
         forwards=len(seen), unique_inputs={role: len(items) for role, items in inputs.items()},
         widths=[dict(role=role, source_physical_rows=list(shape), forwards=count)
                 for (role, shape), count in sorted(widths.items())],

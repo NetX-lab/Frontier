@@ -12,8 +12,9 @@ map check compares that list plus the added, removed and unwritten fields with
 the current schema before any case is compared.  Entries come from the design
 tables, never from the differences of a merged output.
 
-A map of a branch head also declares the keys the new schema removes,
-and the artifact columns and record keys the new schema adds.
+A map of a branch head also declares the keys the new schema removes, the
+polymorphic configs whose type it changes, and the artifact columns and record
+keys the new schema adds.
 """
 
 from __future__ import annotations
@@ -125,12 +126,63 @@ class ValueRename:
 
 
 @dataclass(frozen=True)
+class Retype:
+    """A polymorphic config whose type the new schema changes.
+
+    The retype applies where every ``condition`` path holds its value and every
+    ``moved`` source holds a value other than None: there the old config took
+    the behavior that the new type now owns.  The config at ``path`` must have
+    the type ``old_name``.  It gets the type ``new_name``, each ``dropped`` key
+    must hold its exact old value and is removed, and each ``moved`` value
+    leaves its old path for the named key of the config.  Every other key is
+    kept, and the strict comparison checks its value.  ``flat_fields`` are the
+    flat fields of the new type, which the retyped references cover.
+    """
+
+    path: str
+    old_name: str
+    new_name: str
+    condition: tuple[tuple[str, Any], ...]
+    dropped: tuple[tuple[str, Any], ...]
+    moved: tuple[tuple[str, str], ...]
+    flat_fields: tuple[str, ...]
+    source: str
+
+    def migrate(self, config: dict) -> None:
+        if any(_value_at(config, path) != value for path, value in self.condition):
+            return
+        if any(_value_at(config, old_path) is None for old_path, _ in self.moved):
+            return
+        parent, name = _parent_of(config, self.path)
+        retyped = parent[name]
+        if retyped["name"] != self.old_name:
+            raise SchemaMapMismatch(
+                f"{self.path}: the reference has the type {retyped['name']!r}, and the "
+                f"retype to {self.new_name!r} requires {self.old_name!r}"
+            )
+        for key, value in self.dropped:
+            if key not in retyped or retyped[key] != value:
+                raise SchemaMapMismatch(
+                    f"{self.path}/{key}: the reference holds {retyped.get(key, '<missing>')!r}, "
+                    f"and the retype to {self.new_name!r} drops only {value!r}"
+                )
+            del retyped[key]
+        for old_path, key in self.moved:
+            if key in retyped:
+                raise SchemaMapMismatch(f"{self.path}/{key}: the moved key is already in the reference")
+            source, old_key = _parent_of(config, old_path)
+            retyped[key] = source.pop(old_key)
+        retyped["name"] = self.new_name
+
+
+@dataclass(frozen=True)
 class ConfigSchemaMap:
     source_revision: str
     flat_fields_fixture: str
     added: tuple[AddedKey, ...] = ()
     removed: tuple[RemovedKey, ...] = ()
     unwritten: tuple[UnwrittenField, ...] = ()
+    retypes: tuple[Retype, ...] = ()
     #: Columns the candidate writes and the reference does not.
     added_columns: tuple[AddedColumn, ...] = ()
     #: Record keys the candidate writes and the reference does not.
@@ -151,7 +203,9 @@ class ConfigSchemaMap:
         current = set(current_fields)
         expected = (
             self.source_flat_fields() - {entry.flat_field for entry in self.removed}
-        ) | {entry.flat_field for entry in (*self.added, *self.unwritten)}
+        ) | {entry.flat_field for entry in (*self.added, *self.unwritten)} | {
+            name for entry in self.retypes for name in entry.flat_fields
+        }
         return [
             *(f"{name}: flat field without a map entry" for name in sorted(current - expected)),
             *(f"{name}: mapped flat field is not in the current schema" for name in sorted(expected - current)),
@@ -182,6 +236,8 @@ class ConfigSchemaMap:
             migrated,
             {(entry.field, entry.old): entry.new for entry in (*self.templates, *self.files)},
         )
+        for entry in self.retypes:
+            entry.migrate(migrated)
         for entry in self.added:
             if entry.sys_arch is not None and migrated.get("sys_arch") != entry.sys_arch:
                 continue
@@ -218,6 +274,11 @@ def _parent_of(config: dict, path: str) -> tuple[dict, str]:
     for name in parents:
         parent = parent[name]
     return parent, key
+
+
+def _value_at(config: dict, path: str) -> Any:
+    parent, key = _parent_of(config, path)
+    return parent.get(key)
 
 
 def _rename_values(value: Any, renames: dict[tuple[str, str], str]) -> None:
@@ -407,16 +468,54 @@ VARIANT_REMOVED_KEYS = (
     ),
 )
 
-#: Measured profiles that the Step merge adds to ``BaseExecutionTimePredictorConfig``.
-#: Their default is None without ``omit_if_none``, so every reference config
-#: gains one null key per field.
-STEP_MEASURED_PROFILES = (
-    "nixl_read_profile",
+MEASURED_NIXL = "step 6.6: the measured KV cache transfer type (D32, D39)"
+
+#: The flat fields of the ``measured`` KV cache transfer config.
+MEASURED_KV_CACHE_TRANSFER_FIELDS = tuple(
+    f"measured_kv_cache_transfer_config_{name}"
+    for name in (
+        "compression_ratio",
+        "enable_compression",
+        "enable_latency_hiding",
+        "enable_request_transfer",
+        "kv_connector",
+        "kv_send_slowdown_per_layer_ms",
+        "network_bandwidth_gbps",
+        "network_latency_ms",
+        "nixl_read_profile",
+        "request_handoff_delay_ms",
+        "transfer_protocol",
+    )
+)
+
+#: The Step head priced a NIXL READ from the predictor's ``nixl_read_profile``
+#: when the connector was NIXL, the predictor was not in dummy mode and the
+#: profile was set.  Those references now select the ``measured`` type.  Its
+#: table comes from the moved profile, and the analytical-only sizing keys,
+#: which the measured path never read, must hold their defaults.
+NIXL_READ_RETYPE = Retype(
+    path="/kv_cache_transfer_config",
+    old_name="analytical",
+    new_name="measured",
+    condition=(
+        ("/kv_cache_transfer_config/kv_connector", "nixl"),
+        ("/cluster_config/execution_time_predictor_config/enable_dummy_mode", False),
+    ),
+    dropped=(
+        ("kv_cache_dtype_size_bytes", 2),
+        ("override_num_layers", None),
+        ("override_num_heads", None),
+        ("override_head_dim", None),
+    ),
+    moved=(("/cluster_config/execution_time_predictor_config/nixl_read_profile", "nixl_read_profile"),),
+    flat_fields=MEASURED_KV_CACHE_TRANSFER_FIELDS,
+    source=MEASURED_NIXL,
 )
 
 
-#: D46 and D47 remove Step-only profiling inputs. Accepted references wrote
-#: null; a reference that used either input remains a schema mismatch.
+#: D32, D46 and D47 remove Step-only inputs of the predictor config.  Accepted
+#: references wrote null, or had the NIXL table moved by ``NIXL_READ_RETYPE``;
+#: any other value remains a schema mismatch.
 STEP_REMOVED_KEYS = tuple(
     RemovedKey(
         path=f"/cluster_config/execution_time_predictor_config/{name}",
@@ -429,6 +528,7 @@ STEP_REMOVED_KEYS = tuple(
     for name, source in (
         ("dp_dummy_step_host_profile", "D46 (2): the unadmitted dummy-step cadence input is removed"),
         ("kv_block_zeroing_host_profile", "D47: the KV reset host time stays only on the Step branch"),
+        ("nixl_read_profile", f"{MEASURED_NIXL}: the NIXL table moves into the KV cache transfer config"),
     )
     for predictor in ("random_forrest", "linear_regression")
 )
@@ -436,6 +536,13 @@ STEP_REMOVED_KEYS = tuple(
 
 def _omitted(flat_field: str, source: str = GLM_MERGE) -> UnwrittenField:
     return UnwrittenField(flat_field, f"{source}; default None with omit_if_none")
+
+
+def _measured_kv_cache_transfer_unwritten() -> tuple[UnwrittenField, ...]:
+    return tuple(
+        UnwrittenField(name, f"{MEASURED_NIXL}; type measured, selected by no reference")
+        for name in MEASURED_KV_CACHE_TRANSFER_FIELDS
+    )
 
 
 STEP2_F7CBE66B = ConfigSchemaMap(
@@ -448,15 +555,6 @@ STEP2_F7CBE66B = ConfigSchemaMap(
             "analytical_kv_cache_transfer_config_request_handoff_delay_ms",
             0.0,
             GLM_MERGE,
-        ),
-        *(
-            AddedKey(
-                f"/cluster_config/execution_time_predictor_config/{name}",
-                f"random_forrest_execution_time_predictor_config_{name}",
-                None,
-                STEP_MERGE,
-            )
-            for name in STEP_MEASURED_PROFILES
         ),
     ),
     unwritten=(
@@ -487,15 +585,9 @@ STEP2_F7CBE66B = ConfigSchemaMap(
             )
             for name in ("max_concurrent_batches", "max_forwards_in_flight")
         ),
-        *(
-            UnwrittenField(
-                f"linear_regression_execution_time_predictor_config_{name}",
-                f"{STEP_MERGE}; type linear_regression, selected by no reference",
-            )
-            for name in STEP_MEASURED_PROFILES
-        ),
         _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
         _omitted("replica_config_moe_all2all_backend", STEP_MERGE),
+        *_measured_kv_cache_transfer_unwritten(),
     ),
     added_columns=CLIENT_TTFT_COLUMNS,
 )
@@ -522,26 +614,11 @@ GLM_00D7E15A = ConfigSchemaMap(
             )
             for role in ("prefill_replica_config", "decode_replica_config")
         ),
-        *(
-            AddedKey(
-                f"/cluster_config/execution_time_predictor_config/{name}",
-                f"random_forrest_execution_time_predictor_config_{name}",
-                None,
-                STEP_MERGE,
-            )
-            for name in STEP_MEASURED_PROFILES
-        ),
     ),
     removed=VARIANT_REMOVED_KEYS,
     unwritten=(
-        *(
-            UnwrittenField(
-                f"linear_regression_execution_time_predictor_config_{name}",
-                f"{STEP_MERGE}; type linear_regression, selected by no reference",
-            )
-            for name in STEP_MEASURED_PROFILES
-        ),
         _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
+        *_measured_kv_cache_transfer_unwritten(),
     ),
     templates=PRE_DATA_MOVE_TEMPLATES,
     added_columns=CLIENT_TTFT_COLUMNS,
@@ -569,6 +646,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
         ),
     ),
     removed=(*VARIANT_REMOVED_KEYS, *STEP_REMOVED_KEYS),
+    retypes=(NIXL_READ_RETYPE,),
     unwritten=(
         _omitted("replica_config_moe_gating_routing_runtime_path"),
         *(

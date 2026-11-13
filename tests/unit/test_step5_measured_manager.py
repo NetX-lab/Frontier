@@ -151,9 +151,6 @@ def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
         # An eager-only policy must not require captured compute inputs.
         config.linear_op_kernel_only_input_file = str(tmp_path / "absent_kernel_linear.csv")
         config.moe_kernel_only_input_file = str(tmp_path / "absent_kernel_moe.csv")
-    transfer_input = tmp_path / "nixl_input_binding_fixture.json"
-    transfer_input.write_text('{"evidence_kind":"cpu_fixture","purpose":"binding_only"}')
-    config.nixl_read_profile = str(transfer_input)
     replica = ffn_fixture._replica(model)
     replica.num_pipeline_stages = 1
     replica.attn_dp = 4
@@ -187,7 +184,8 @@ def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
     receipts = manager._step5_model_bundles[ClusterType.PREFILL]
     assert set(receipts) == {"eager", "kernel_only"}
     for receipt in receipts.values():
-        assert receipt["identity"]["input_bindings"]["nixl_read_profile"]["path"] == str(transfer_input)
+        # The NIXL READ table belongs to the KV cache transfer, not to the compute bundles.
+        assert set(receipt["identity"]["input_bindings"]) == {"kernel_gap_input_file"}
         loaded = manager.load_model_bundle(receipt["path"], receipt["identity"])
         assert loaded
     event_precisions = {
@@ -200,7 +198,8 @@ def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
         for registration in receipts["kernel_only"]["identity"]["registrations"].values()
     }
     assert kernel_precisions == ({"BF16", "FP8", "FP32"} if kernel_compute else {"BF16"})
-    transfer_input.write_text('{"evidence_kind":"cpu_fixture","purpose":"changed_input"}')
+    pd.DataFrame({"execution_mode": ["eager", "cuda_graph"], "num_tensor_parallel_workers": [8, 8],
+                  "kernel_gap_us": [1., 3.]}).to_csv(gap, index=False)
     with pytest.raises(ValueError, match="input binding checksum mismatch"):
         manager.load_model_bundle(receipt["path"], receipt["identity"])
     with pytest.raises(ValueError, match="input binding checksum mismatch"):

@@ -162,3 +162,40 @@ class AnalyticalKVCacheTransferConfig(BaseKVCacheTransferConfig):
     @classmethod
     def get_name(cls) -> str:
         return "analytical"
+
+
+@dataclass
+class MeasuredKVCacheTransferConfig(BaseKVCacheTransferConfig):
+    """NIXL READ time looked up in a measured per-prompt-length table.
+
+    The payload comes from the attention family; the table gives the time from
+    the READ start to the destination's GPU-ready point for each measured prompt
+    length, source and target topology. Missing coverage stops the run.
+    """
+
+    kv_connector: str = field(
+        default="nixl",
+        metadata={"help": "vLLM KV connector of the PDD prefill instance; the measured table describes NIXL READs only."},
+    )
+    nixl_read_profile: str = field(
+        default="./data/profiling/vllm/{VLLM_VERSION}/network/{NETWORK_DEVICE}/{MODEL}/nixl_read_cost.json",
+        metadata={
+            "help": "Measured NIXL READ table (schema nixl_read_cost.v2). {VLLM_VERSION}, "
+            "{NETWORK_DEVICE} and {MODEL} resolve from the PREFILL replica."
+        },
+    )
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.kv_connector != "nixl":
+            raise ValueError(
+                f"The measured KV cache transfer reads a NIXL table and requires kv_connector='nixl', got {self.kv_connector!r}"
+            )
+
+    @classmethod
+    def get_type(cls) -> KVCacheTransferType:
+        return KVCacheTransferType.MEASURED
+
+    @classmethod
+    def get_name(cls) -> str:
+        return "measured"

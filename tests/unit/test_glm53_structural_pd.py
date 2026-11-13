@@ -10,7 +10,6 @@ from frontier.config import (
     AnalyticalKVCacheTransferConfig,
     ClusterConfig,
     MetricsConfig,
-    RandomForrestExecutionTimePredictorConfig,
     ReplicaConfig,
     SyntheticRequestGeneratorConfig,
     VllmLoadBalancingClusterSchedulerConfig,
@@ -145,12 +144,7 @@ def _lane(
 
 def _source_cluster(lane, replica_config, predictor):
     return SimpleNamespace(
-        _config=SimpleNamespace(
-            replica_config=replica_config,
-            execution_time_predictor_config=RandomForrestExecutionTimePredictorConfig(
-                enable_dummy_mode=True
-            ),
-        ),
+        _config=SimpleNamespace(replica_config=replica_config),
         _kv_cache_transfer_predictor=predictor,
         get_replica_scheduler=lambda replica_id, local_id: lane,
     )
@@ -343,10 +337,8 @@ def test_generic_nixl_sizing_is_fail_closed() -> None:
         predictor.get_kv_cache_size_for_request(request, _replica_config())
 
 
-@pytest.mark.parametrize("dummy_compute", [True, False])
-def test_nixl_reservation_and_payload_do_not_depend_on_compute_timing(dummy_compute) -> None:
+def test_nixl_reservation_and_payload_follow_the_analytical_link() -> None:
     source, target, scheduler, predictor = _harness()
-    scheduler._clusters[ClusterType.PREFILL]._config.execution_time_predictor_config.enable_dummy_mode = dummy_compute
     predictor._config.network_bandwidth_gbps = 126.2
     predictor._config.network_latency_ms = 0.0647
     request = _request_owned_by_prefill(source, 65)
@@ -362,6 +354,27 @@ def test_nixl_reservation_and_payload_do_not_depend_on_compute_timing(dummy_comp
     assert request.id not in source._allocation_map
     assert target._allocation_map[request.id] == 2
     assert len(metrics.starts) == len(metrics.ends) == 1
+
+
+def test_measured_nixl_table_rejects_an_ungrouped_cache_before_side_effects(tmp_path) -> None:
+    from frontier.config.kv_cache_transfer_config import MeasuredKVCacheTransferConfig
+    from frontier.kv_cache_transfer import MeasuredKVCacheTransferPredictor
+
+    source, target, scheduler, _ = _harness()
+    assert not source._kv_cache_capacity.is_grouped
+    predictor = MeasuredKVCacheTransferPredictor(
+        MeasuredKVCacheTransferConfig(nixl_read_profile=str(tmp_path / "unread_nixl_read_cost.json"))
+    )
+    scheduler._clusters[ClusterType.PREFILL] = _source_cluster(source, source._replica_config, predictor)
+    request = _request_owned_by_prefill(source, 65)
+    metrics = _Metrics()
+
+    with pytest.raises(NotImplementedError, match="ungrouped caches use the analytical"):
+        _start_event(request, source).handle_event(scheduler, metrics)
+
+    assert source._kv_transfer_start_claimed_request_ids == set()
+    assert target._allocation_map == {}
+    assert metrics.starts == []
 
 
 def test_structural_start_rejects_source_prefix_before_side_effects() -> None:
