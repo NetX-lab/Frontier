@@ -342,6 +342,26 @@ def test_other_grouped_pd_connectors_remain_unsupported(monkeypatch, role, conne
         _lane(role)
 
 
+def test_measured_nixl_table_rejects_v4_pages_before_side_effects(tmp_path):
+    from frontier.config.kv_cache_transfer_config import MeasuredKVCacheTransferConfig
+    from frontier.kv_cache_transfer import MeasuredKVCacheTransferPredictor
+
+    source, target, scheduler, _ = _harness()
+    predictor = MeasuredKVCacheTransferPredictor(
+        MeasuredKVCacheTransferConfig(nixl_read_profile=str(tmp_path / "unread_nixl_read_cost.json"))
+    )
+    scheduler._clusters[ClusterType.PREFILL] = _source_cluster(source, source._replica_config, predictor)
+    request, _ = _prefill(source)
+    metrics = _Metrics()
+
+    with pytest.raises(NotImplementedError, match="DeepSeek-V4 pages"):
+        _start_event(request, source).handle_event(scheduler, metrics)
+
+    assert source._kv_transfer_start_claimed_request_ids == set()
+    assert request.id not in target._allocation_map
+    assert metrics.starts == []
+
+
 @pytest.mark.parametrize("dummy", [False, True])
 def test_grouped_transport_admits_v4_context(dummy):
     from frontier.entities import Batch

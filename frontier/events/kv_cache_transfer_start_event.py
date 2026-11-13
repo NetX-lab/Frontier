@@ -3,6 +3,9 @@ from typing import TYPE_CHECKING, List, Optional
 from frontier.attention.families import get_attention_family
 from frontier.config import global_vars
 from frontier.events.base_event import BaseEvent
+from frontier.kv_cache_transfer.measured_kv_cache_transfer_predictor import (
+    MeasuredKVCacheTransferPredictor,
+)
 from frontier.types import ClusterType, EventType
 
 if TYPE_CHECKING:
@@ -137,10 +140,7 @@ class KVCacheTransferStartEvent(BaseEvent):
             source_cluster_scheduler = scheduler.get_cluster_scheduler(
                 self._source_cluster_type
             )
-            source_config = source_cluster_scheduler._config
-            predictor_config = source_config.execution_time_predictor_config
-            measured = not bool(getattr(predictor_config, "enable_dummy_mode", False))
-            replica_config = source_config.replica_config
+            replica_config = source_cluster_scheduler._config.replica_config
             if int(replica_config.num_pipeline_stages) != 1:
                 raise NotImplementedError("NIXL structural PD supports PP1 only")
             source_replica_scheduler = source_cluster_scheduler.get_replica_scheduler(
@@ -167,12 +167,16 @@ class KVCacheTransferStartEvent(BaseEvent):
                 self._source_group_block_ids = source_replica_scheduler.get_kv_transfer_source_group_block_ids(request)
             else:
                 self._source_prompt_common_blocks = source_replica_scheduler.get_kv_transfer_source_prompt_common_blocks(request)
-            # Preserve shared non-grouped transport; grouped measured READs
-            # additionally require admitted prefix and GPU-ready coverage.
-            # Grouped V4 keeps its structural page path.
-            measured = measured and source_capacity.is_grouped and not grouped_v4
             predictor = source_cluster_scheduler._kv_cache_transfer_predictor
-            if not hasattr(
+            measured = isinstance(predictor, MeasuredKVCacheTransferPredictor)
+            # Only a grouped cache's PREFILL replica stops at the measured prefix.
+            if measured and (grouped_v4 or not source_capacity.is_grouped):
+                raise NotImplementedError(
+                    "The measured NIXL READ table prices grouped attention caches with a structural "
+                    "transfer payload; DeepSeek-V4 pages and ungrouped caches use the analytical "
+                    "KV cache transfer"
+                )
+            if not measured and not hasattr(
                 predictor, "get_structural_nixl_transfer_info_for_request"
             ):
                 raise NotImplementedError(
@@ -188,8 +192,6 @@ class KVCacheTransferStartEvent(BaseEvent):
                         request=request, source_replica_config=replica_config,
                         target_replica_config=target_cluster_scheduler._config.replica_config,
                         cache_capacity=source_capacity,
-                        cost_provider=getattr(source_cluster_scheduler, "_predictor", None),
-                        target_cost_provider=getattr(target_cluster_scheduler, "_predictor", None),
                     )
                     if self._nixl_coverage is not None and coverage != self._nixl_coverage:
                         raise RuntimeError("Measured NIXL coverage changed during capacity retry")
@@ -264,7 +266,6 @@ class KVCacheTransferStartEvent(BaseEvent):
                     self._transfer_payload, self._transfer_time_ms = (
                         predictor.get_measured_nixl_transfer_info_for_request(
                             **transfer_args, coverage=self._nixl_coverage,
-                            cost_provider=source_cluster_scheduler._predictor,
                         )
                     )
                 else:

@@ -88,14 +88,6 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
                 "vllm_load_balancing PD requires paired Step PREFILL/DECODE endpoints, "
                 "v0.28.0, PP1, MoE TP1/EP=attention TP*DP and NIXL"
             )
-        if not self._config.execution_time_predictor_config.enable_dummy_mode:
-            if not all(callable(getattr(self._predictor, name, None)) for name in (
-                "get_nixl_transfer_coverage", "get_nixl_transfer_time_ms",
-            )):
-                raise ValueError(
-                    "vllm_load_balancing requires measured NIXL coverage from "
-                    "the configured cost provider"
-                )
 
     def abandon_kv_transfer_target_selection(self, request: Request) -> None:
         self._load_balancer.finish_requests([request.id])

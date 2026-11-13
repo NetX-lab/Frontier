@@ -324,13 +324,11 @@ def digest(path):
     return h.hexdigest()
 
 
-def bundles(source, read_profile):
+def bundles(source):
     selected = {}
     for path in sorted(source.glob("bundle_*.json")):
         bundle = json.loads(path.read_text())
         identity = bundle["identity"]
-        if identity.get("input_bindings", {}).get("nixl_read_profile", {}).get("path") != read_profile:
-            continue
         roots = [entry for entry in bundle["models"].values()
                  if entry.get("cache_model_name") == "step5_layer_e2e"]
         if not roots or not all(binding["shape_policy"].get("max_tokens_in_batch") == 8192
@@ -425,8 +423,7 @@ def main(args):
     setup_start = time.perf_counter()
     command = json.loads((args.actual / args.mode / "command.json").read_text())
     source_cache = Path(command[command.index("--metrics_config_cache_dir") + 1])
-    read_profile = command[command.index("--random_forrest_execution_time_predictor_config_nixl_read_profile") + 1]
-    selected = bundles(source_cache, read_profile)
+    selected = bundles(source_cache)
     cache = output / "model_cache"
     cache.mkdir()
     artifacts = {}

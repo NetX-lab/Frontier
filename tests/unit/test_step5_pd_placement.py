@@ -148,7 +148,7 @@ def _scheduler(role=ClusterType.DECODE, **changes):
             enable_chunked_prefill=True, watermark_blocks_fraction=0,
         ),
         execution_time_predictor_config=RandomForrestExecutionTimePredictorConfig(
-            enable_dummy_mode=changes.pop("dummy", True)),
+            enable_dummy_mode=True),
     )
     predictor = AnalyticalKVCacheTransferPredictor(
         AnalyticalKVCacheTransferConfig(kv_connector=changes.pop("connector", "nixl")))
@@ -234,7 +234,7 @@ def test_step_pd_constructs_one_endpoint_with_four_request_owners(role):
 
 
 @pytest.mark.parametrize("changes", [
-    {"vllm_version": "v0.10.2"}, {"dummy": False}, {"connector": "none"},
+    {"vllm_version": "v0.10.2"}, {"connector": "none"},
     {"available": {ClusterType.PREFILL}}, {"num_replicas": 2},
 ])
 def test_pd_scope_is_not_a_removed_guard(changes):

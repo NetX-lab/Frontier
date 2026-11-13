@@ -177,9 +177,12 @@ def main():
     engine = json.loads(args.run_definition.read_text())["engine"]
     options = json.loads(Path(inventory["predictor_options"]).read_text())
     stored_command = json.loads((args.inventory_dir / "command.json").read_text())
-    expected_command = command(inventory["case"], engine, Path(inventory["trace"]), args.inventory_dir, options, True)
+    nixl_read_profile = inventory["nixl_read_profile"] and Path(inventory["nixl_read_profile"])
+    expected_command = command(inventory["case"], engine, Path(inventory["trace"]), args.inventory_dir, options, True,
+                               nixl_read_profile)
     if stored_command[1:] != expected_command[1:]:
-        raise ValueError("Inventory command differs from the requested run definition and predictor options")
+        raise ValueError("Inventory command differs from the requested run definition, predictor options "
+                         "and NIXL READ table")
     topology = CASES[inventory["case"]]
     device, network_device = DEVICES[topology["gpu_type"]]
     replica = ReplicaConfig(model_name=MODEL, device=device, network_device=network_device,

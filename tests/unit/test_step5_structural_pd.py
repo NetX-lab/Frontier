@@ -20,7 +20,6 @@ from frontier.attention.memory import (
 from frontier.attention.step5_memory import resolve_step5_kv_cache_capacity
 from frontier.config import (
     AnalyticalKVCacheTransferConfig,
-    RandomForrestExecutionTimePredictorConfig,
     ReplicaConfig,
     SyntheticRequestGeneratorConfig,
     VllmV1SchedulerConfig,
@@ -294,12 +293,7 @@ def _harness(decode_attention_tp: int = TENSOR_PARALLEL_SIZE):
         AnalyticalKVCacheTransferConfig(kv_connector="nixl")
     )
     source = SimpleNamespace(
-        _config=SimpleNamespace(
-            replica_config=source_config,
-            execution_time_predictor_config=RandomForrestExecutionTimePredictorConfig(
-                enable_dummy_mode=True
-            ),
-        ),
+        _config=SimpleNamespace(replica_config=source_config),
         _kv_cache_transfer_predictor=predictor,
         get_replica_scheduler=lambda replica_id, local_id: source_lane,
     )

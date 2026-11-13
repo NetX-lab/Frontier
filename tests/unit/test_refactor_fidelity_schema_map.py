@@ -16,13 +16,15 @@ the version table replaced with a variant, the PDD-only ``client_ttft``
 column, and the op-trace record key the Step merge adds, so the tests below
 cover an accepted variant value, a variant that does not take effect, the
 column inside and outside its architecture, and the record key beside the
-run timestamp that every op trace opens with.
+run timestamp that every op trace opens with.  ``STEP_EFAA67F0`` also retypes
+the KV cache transfer config of a Step reference that read a measured NIXL
+table, so the tests below check that retype and each way it can go wrong.
 """
 
 from __future__ import annotations
 
 import json
-from dataclasses import fields
+from dataclasses import fields, replace
 from pathlib import Path
 
 import pytest
@@ -39,8 +41,8 @@ from tests.e2e.refactor_fidelity.config_schema_maps import (
     GLM_00D7E15A,
     MAIN_7FDAFCFB,
     STEP2_F7CBE66B,
+    NIXL_READ_RETYPE,
     STEP_EFAA67F0,
-    STEP_MEASURED_PROFILES,
     ConfigSchemaMap,
 )
 
@@ -185,9 +187,6 @@ def _step2_config(**overrides) -> dict:
 def _merged_config(**overrides) -> dict:
     config = _step2_config(request_ingress_delay_ms=0.0, **overrides)
     config["kv_cache_transfer_config"].update(request_handoff_delay_ms=0.0)
-    config["cluster_config"]["execution_time_predictor_config"].update(
-        dict.fromkeys(STEP_MEASURED_PROFILES)
-    )
     return config
 
 
@@ -256,11 +255,7 @@ def _merged_branch_config(
 
 
 def _glm_merged_config(**overrides) -> dict:
-    config = _merged_branch_config("v0.28.0", **overrides)
-    config["cluster_config"]["execution_time_predictor_config"].update(
-        dict.fromkeys(STEP_MEASURED_PROFILES)
-    )
-    return config
+    return _merged_branch_config("v0.28.0", **overrides)
 
 
 def _step_merged_config(**overrides) -> dict:
@@ -407,6 +402,142 @@ def test_the_run_timestamp_of_another_artifact_is_a_difference(tmp_path: Path) -
     assert [difference["detail"] for difference in differences] == [
         "record 0: /meta/timestamp: 1.0 != 2.0"
     ]
+
+
+NIXL_TABLE = "evidence/d31_h200_32_nixl_read_cost_20261027.json"
+#: The analytical-only sizing keys of a Step reference, at their defaults.
+ANALYTICAL_SIZING = {
+    "kv_cache_dtype_size_bytes": 2,
+    "override_num_layers": None,
+    "override_num_heads": None,
+    "override_head_dim": None,
+}
+
+
+def _step_nixl_reference(dummy_mode: bool = False, name: str = "analytical", **transfer) -> dict:
+    """A Step reference that read the measured NIXL table through its predictor."""
+
+    config = _branch_head_config()
+    config["cluster_config"]["execution_time_predictor_config"].update(
+        enable_dummy_mode=dummy_mode, nixl_read_profile=NIXL_TABLE,
+    )
+    config["kv_cache_transfer_config"].update(
+        name=name, network_bandwidth_gbps=100.0, **{**ANALYTICAL_SIZING, **transfer},
+    )
+    return config
+
+
+def _step_measured_candidate(**transfer) -> dict:
+    """The merged config of the same run, which selects the measured type."""
+
+    config = _step_merged_config()
+    config["cluster_config"]["execution_time_predictor_config"]["enable_dummy_mode"] = False
+    config["kv_cache_transfer_config"].update(
+        name="measured", nixl_read_profile=NIXL_TABLE, **{"network_bandwidth_gbps": 100.0, **transfer},
+    )
+    return config
+
+
+def _step_analytical_candidate() -> dict:
+    config = _step_merged_config()
+    config["cluster_config"]["execution_time_predictor_config"]["enable_dummy_mode"] = False
+    config["kv_cache_transfer_config"].update(network_bandwidth_gbps=100.0, **ANALYTICAL_SIZING)
+    return config
+
+
+def _with_retype(**changes) -> ConfigSchemaMap:
+    return replace(STEP_EFAA67F0, retypes=(replace(NIXL_READ_RETYPE, **changes),))
+
+
+def test_a_step_reference_that_read_the_nixl_table_is_retyped(tmp_path: Path) -> None:
+    assert _compare(tmp_path, _step_nixl_reference(), _step_measured_candidate(), STEP_EFAA67F0) == []
+
+
+def test_a_reference_that_did_not_read_the_table_keeps_its_type(tmp_path: Path) -> None:
+    dummy = _step_nixl_reference(dummy_mode=True)
+    dummy["cluster_config"]["execution_time_predictor_config"]["nixl_read_profile"] = None
+    candidate = _step_analytical_candidate()
+    candidate["cluster_config"]["execution_time_predictor_config"]["enable_dummy_mode"] = True
+
+    assert _compare(tmp_path, dummy, candidate, STEP_EFAA67F0) == []
+
+
+def test_a_retyped_reference_against_an_analytical_candidate_is_a_difference(tmp_path: Path) -> None:
+    differences = _compare(tmp_path, _step_nixl_reference(), _step_analytical_candidate(), STEP_EFAA67F0)
+
+    assert [difference["detail"] for difference in differences] == [
+        "/kv_cache_transfer_config/nixl_read_profile: missing in candidate",
+        *(f"/kv_cache_transfer_config/{key}: missing in baseline" for key in sorted(ANALYTICAL_SIZING)),
+    ]
+
+
+def test_a_measured_candidate_without_a_table_read_is_a_difference(tmp_path: Path) -> None:
+    reference = _step_nixl_reference()
+    reference["cluster_config"]["execution_time_predictor_config"]["nixl_read_profile"] = None
+
+    differences = _compare(tmp_path, reference, _step_measured_candidate(), STEP_EFAA67F0)
+
+    assert [difference["detail"] for difference in differences] == [
+        *(f"/kv_cache_transfer_config/{key}: missing in candidate" for key in sorted(ANALYTICAL_SIZING)),
+        "/kv_cache_transfer_config/nixl_read_profile: missing in baseline",
+    ]
+
+
+def test_a_table_set_where_it_was_not_read_is_a_schema_map_finding(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _step_nixl_reference(dummy_mode=True), _step_analytical_candidate(), STEP_EFAA67F0,
+    )
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "nixl_read_profile" in differences[0]["detail"]
+
+
+def test_a_retype_from_another_old_type_is_a_schema_map_finding(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _step_nixl_reference(name="vidur"), _step_measured_candidate(), STEP_EFAA67F0,
+    )
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "'vidur'" in differences[0]["detail"]
+
+
+def test_a_retype_to_another_new_type_is_a_difference(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _step_nixl_reference(), _step_measured_candidate(), _with_retype(new_name="vidur"),
+    )
+
+    assert [difference["detail"] for difference in differences] == [
+        "/kv_cache_transfer_config/name: 'vidur' != 'measured'"
+    ]
+
+
+def test_an_extra_dropped_key_is_a_difference(tmp_path: Path) -> None:
+    schema_map = _with_retype(dropped=(*NIXL_READ_RETYPE.dropped, ("network_bandwidth_gbps", 100.0)))
+
+    differences = _compare(tmp_path, _step_nixl_reference(), _step_measured_candidate(), schema_map)
+
+    assert [difference["detail"] for difference in differences] == [
+        "/kv_cache_transfer_config/network_bandwidth_gbps: missing in baseline"
+    ]
+
+
+def test_a_changed_kept_value_is_a_difference(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _step_nixl_reference(), _step_measured_candidate(network_bandwidth_gbps=50.0), STEP_EFAA67F0,
+    )
+
+    assert [difference["detail"] for difference in differences] == [
+        "/kv_cache_transfer_config/network_bandwidth_gbps: 100.0 != 50.0"
+    ]
+
+
+def test_a_non_default_analytical_only_value_is_a_schema_map_finding(tmp_path: Path) -> None:
+    differences = _compare(
+        tmp_path, _step_nixl_reference(kv_cache_dtype_size_bytes=1), _step_measured_candidate(), STEP_EFAA67F0,
+    )
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "kv_cache_dtype_size_bytes" in differences[0]["detail"]
 
 
 def test_the_branch_head_maps_cover_the_current_flat_fields() -> None:

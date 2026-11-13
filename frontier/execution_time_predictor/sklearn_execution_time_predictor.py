@@ -373,32 +373,6 @@ def _get_operator_spec_by_name(family, op_name: str) -> OperatorSpec:
 
 
 class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseExecutionTimePredictor):
-    def _get_nixl_read_cost(self):
-        profile = getattr(self._config, "nixl_read_profile", None)
-        if not profile:
-            raise ValueError("Missing measured NIXL profile")
-        cost = getattr(self, "_nixl_read_cost_model", None)
-        if cost is None:
-            manager = getattr(self, "_model_manager", None)
-            role = getattr(self, "_cluster_type", None)
-            for receipt in getattr(manager, "_step5_model_bundles", {}).get(role, {}).values():
-                identity = receipt["identity"]
-                binding = identity.get("input_bindings", {}).get("nixl_read_profile")
-                if binding is None or os.path.abspath(profile) != binding["path"]:
-                    raise ValueError("NIXL profile conflicts with bound model input")
-                manager._validate_bundle_input_bindings(identity)
-            from frontier.kv_cache_transfer.nixl_read_cost import NixlReadCost
-
-            cost = NixlReadCost.from_file(profile)
-            self._nixl_read_cost_model = cost
-        return cost
-
-    def get_nixl_transfer_coverage(self, **kwargs):
-        return self._get_nixl_read_cost().get_coverage(**kwargs)
-
-    def get_nixl_transfer_time_ms(self, **kwargs):
-        return self._get_nixl_read_cost().get_time_ms(**kwargs)
-
     @staticmethod
     def _dense_attention_cache_write_op_name() -> str:
         return get_enabled_predictor_metric_name_by_role(

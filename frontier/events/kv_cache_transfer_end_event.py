@@ -104,14 +104,11 @@ class KVCacheTransferEndEvent(BaseEvent):
                 source_replica_config=source_cluster_scheduler._config.replica_config,
                 target_replica_config=target_cluster_scheduler._config.replica_config,
                 cache_capacity=source_capacity,
-                cost_provider=source_cluster_scheduler._predictor,
-                target_cost_provider=target_cluster_scheduler._predictor,
             )
             if expected_coverage != self._transfer_info.nixl_coverage:
                 raise RuntimeError("Measured NIXL coverage changed during READ")
             expected_payload, expected_time_ms = predictor.get_measured_nixl_transfer_info_for_request(
                 **transfer_args, coverage=expected_coverage,
-                cost_provider=source_cluster_scheduler._predictor,
             )
             wire_end = self._transfer_info.transfer_start_time + expected_time_ms * 1e-3
             # The DECODE step that reports a READ runs at or after its wire end.

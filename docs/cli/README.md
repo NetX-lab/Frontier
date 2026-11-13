@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-13 | Documented the KV cache transfer types, including the measured NIXL READ table. |
 | 2026-10-31 | Documented measured serving path ingress and handoff delays. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
 | 2026-10-14 | Documented `attn_dp`, the device fields, the cluster scheduler choice, and the kernel-only, kernel-gap and CPU-overhead inputs; updated the profiling taxonomy. |
@@ -376,6 +377,20 @@ Rules that decide which tables a non-dummy run reads:
 - On a ROCm device such as `mi355x`, the predictor reads the
   `<op>_device_event.csv` tables instead.
 
+### KV cache transfer
+
+PDD and PD-AF price each prefill-to-decode KV transfer with the selected type:
+
+| Option | Use |
+|--------|-----|
+| `--kv_cache_transfer_config_type analytical` | Default. Bandwidth and latency model for every KV connector. |
+| `--kv_cache_transfer_config_type measured` | PDD NIXL READs priced from a measured table; see `docs/general/step5-measured-nixl.md`. |
+| `--measured_kv_cache_transfer_config_nixl_read_profile` | Path to the measured table (`nixl_read_cost.v2`). Default: `./data/profiling/vllm/{VLLM_VERSION}/network/{NETWORK_DEVICE}/{MODEL}/nixl_read_cost.json`. |
+
+The measured type stops the run when the table has no entry for the run's
+model, devices, replica topologies and cache layout, or no row for a request's
+prompt length.
+
 ### Metrics output
 
 | Option | Use |
@@ -424,7 +439,8 @@ events while `Request.arrived_at` stays the client arrival, so TTFT and E2E stil
 start there. Nonzero values require online mode or
 `--offline_use_generated_request_arrivals`; offline batch mode has no arrival events.
 
-`--analytical_kv_cache_transfer_config_request_handoff_delay_ms` covers prefill
+`--analytical_kv_cache_transfer_config_request_handoff_delay_ms`, or
+`--measured_kv_cache_transfer_config_request_handoff_delay_ms`, covers prefill
 engine output through the prefill API server response, proxy and decode API
 server enqueue. It delays KV transfer start while prefill retains its KV blocks.
 It applies to every KV connector and leaves the transfer duration model intact.

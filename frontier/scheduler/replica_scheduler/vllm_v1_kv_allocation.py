@@ -73,19 +73,21 @@ class KvBlockAllocation:
             self._group_block_table_lengths.pop(request_id, None)
 
     def _set_prefill_compute_target(self, request: Request) -> None:
-        """Select the registered P target only for the existing measured PD path."""
+        """Select the registered P target only for the measured NIXL transfer."""
         from frontier.config import global_vars
+        from frontier.kv_cache_transfer.measured_kv_cache_transfer_predictor import (
+            MeasuredKVCacheTransferPredictor,
+        )
 
         if self._cluster_type != ClusterType.PREFILL:
             return
         capacity = self._kv_cache_capacity
-        cluster_config = getattr(self._cluster_scheduler, "_config", None)
-        predictor_config = getattr(cluster_config, "execution_time_predictor_config", None)
+        transfer_predictor = getattr(self._cluster_scheduler, "_kv_cache_transfer_predictor", None)
         if (
             global_vars.get_sys_arch() != "pd-disaggregation"
             or global_vars.get_kv_connector() != "nixl"
             or capacity is None or not capacity.is_grouped
-            or predictor_config is None or predictor_config.enable_dummy_mode
+            or not isinstance(transfer_predictor, MeasuredKVCacheTransferPredictor)
             or int(self._replica_config.num_pipeline_stages) != 1
             or self._is_prefix_caching_enabled()
             or self._spec_decode_enabled

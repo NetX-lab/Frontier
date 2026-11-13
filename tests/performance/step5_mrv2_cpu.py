@@ -46,14 +46,12 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def load_attention(cache, read_profile):
+def load_attention(cache):
     selected = {}
     artifacts = []
     for bundle_path in sorted(cache.glob("bundle_*.json")):
         bundle = json.loads(bundle_path.read_text())
         if bundle["identity"]["role"].lower() != "decode":
-            continue
-        if bundle["identity"].get("input_bindings", {}).get("nixl_read_profile", {}).get("path") != read_profile:
             continue
         entries = bundle["models"]
         roots = [(label, entry) for label, entry in entries.items()
@@ -327,7 +325,7 @@ def main(args):
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=False)
     start = time.perf_counter()
-    selected, artifacts = load_attention(Path(args.fixture) / "cache", args.read_profile)
+    selected, artifacts = load_attention(Path(args.fixture) / "cache")
     predictor = predictor_from_cache(selected, Path(args.fixture))
     if args.mode == "ffn":
         artifacts.extend(load_ffn(predictor, list(artifacts)))
@@ -381,7 +379,6 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixture", default="/data/ycfeng/tmp/d23_main_fixture02")
-    parser.add_argument("--read-profile", default="/data/ycfeng/tmp/d23_main_actual05_offline/synthetic_read_cost.json")
     parser.add_argument("--output", required=True)
     parser.add_argument("--mode", choices=("attention", "ffn"), default="attention")
     parser.add_argument("--layers", type=int, nargs="+", default=[0, 3, 88])

@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import astuple, dataclass
 from typing import TYPE_CHECKING, Optional
 
 from frontier.types import ClusterType
@@ -9,18 +9,41 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class NixlTransferCoverage:
-    """A cost provider's admitted request geometry and completion boundary.
+class ReplicaTopology:
+    """Parallel layout of one PDD replica, as a measured NIXL READ records it."""
 
-    The provider owns profile admission and immutable profile identity. This
+    attention_tp: int
+    attention_dp: int
+    moe_ep: int
+    pipeline_stages: int
+
+    def __post_init__(self) -> None:
+        if any(type(size) is not int or size <= 0 for size in astuple(self)):
+            raise ValueError(f"Replica topology sizes must be positive integers, got {self}")
+
+    @classmethod
+    def of_replica(cls, replica_config) -> "ReplicaTopology":
+        return cls(
+            attention_tp=int(replica_config.attn_tensor_parallel_size),
+            attention_dp=int(replica_config.attn_dp),
+            moe_ep=int(replica_config.moe_expert_parallel_size),
+            pipeline_stages=int(replica_config.num_pipeline_stages),
+        )
+
+
+@dataclass(frozen=True)
+class NixlTransferCoverage:
+    """A measured table's admitted request geometry and completion boundary.
+
+    The table owns profile admission and immutable profile identity. This
     declaration does not qualify native execution or accept observer verdicts.
     """
 
     num_prefill_tokens: int
     num_computed_tokens: int
     cache_capacity: "AttentionKVCacheCapacity"
-    source_attention_tp: int
-    target_attention_tp: int
+    source_topology: ReplicaTopology
+    target_topology: ReplicaTopology
     source_device: str
     target_device: str
     profile_identity: str
@@ -35,10 +58,10 @@ class NixlTransferCoverage:
             raise ValueError("Measured NIXL requires a nonempty prompt prefix and tail")
         if self.num_computed_tokens % self.cache_capacity.block_size:
             raise ValueError("Measured NIXL prefix must contain complete cache blocks")
-        if any(type(tp) is not int or tp <= 0 for tp in (
-            self.source_attention_tp, self.target_attention_tp,
-        )):
-            raise ValueError("Measured NIXL attention TP must be a positive integer")
+        if not isinstance(self.source_topology, ReplicaTopology) or not isinstance(
+            self.target_topology, ReplicaTopology
+        ):
+            raise ValueError("Measured NIXL coverage requires source and target topologies")
         if not isinstance(self.profile_identity, str) or not self.profile_identity.strip():
             raise ValueError("Measured NIXL requires admitted profile identity")
         if self.duration_scope != "read_to_gpu_ready":
