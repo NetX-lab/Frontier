@@ -98,6 +98,10 @@ The call graph reaches the other ten entries: `groundtruth-run-check`,
   is small, model the newest supported version's behavior as the one default
   for every version. Add no parameter, per-version rule, or setting for the
   difference (`references/contract.md`, "One default behavior").
+- Every profiling input belongs to one of four categories: `compute`,
+  `cpu_overhead`, `network`, or `memory`. The category sets its default model
+  and its absent-file rule. Place a new input in one of them
+  (`references/contract.md`, "Profiling Input Categories").
 - One correction is one ticket and one scoped commit, followed by the
   regression set and fresh evidence (`references/repair-approval.md`).
 - Published tables, readings, and run directories are never edited; a new

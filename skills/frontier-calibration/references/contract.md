@@ -431,6 +431,41 @@ current tickets) is recorded once in `requirements.md` and cited in each
 receipt it covers; it never covers a new ticket, a gate-rule change, or larger
 resources.
 
+## Profiling Input Categories
+
+Every measured input that Frontier reads belongs to one of four categories. The
+category sets the input's default model and what a run does when its file is
+absent. The directory a file sits in does not decide its category; for example,
+`kernel_gap.csv` sits under `compute/` and belongs to `cpu_overhead`.
+
+| Category | Contents | Default model | File absent |
+| --- | --- | --- | --- |
+| `compute` | the operator tables that the model architecture and the run configuration require: attention, linear_op, moe for MoE models, gdn, the DeepSeek-V4 and Step-5 tables, and the kernel-only tables for CUDA Graph decode and the PD-AF decode roles | measured | the run stops; the error lists every missing file with its profiling command and the dummy-mode option |
+| `cpu_overhead` | all host time and launch gaps: the CPU step terms, forward launch and drain, engine-specific host terms such as a KV side-storage reset, `kernel_gap.csv`, and the PP stage-boundary host terms | measured | one warning per component; the component is not modeled |
+| `network` | collective curves and KV transfer cost, such as `nixl_read_profile` | the existing analytical backends | the run stops, only when it selected the measured model |
+| `memory` | non-KV-cache memory overhead (`non_kv_cache_overhead_bytes`) | the existing memory planner modes (`num_blocks_mode`) | the planner mode decides |
+
+A change that adds, moves, or reads a profiling input follows these rules:
+
+- Place every new input in one of the four categories and give it that
+  category's default model and absent-file rule. A fifth category is a last
+  resort: it needs an input whose default model and absent-file rule differ from
+  every row above, and the user's decision under "Decisions and Approval".
+- A present file that does not match the run (model, device, topology, engine
+  version, or schema) stops the run, in every category. Skipping it would hide
+  a wrong input.
+- `cpu_overhead` components cover disjoint parts of one host step, so they add
+  without double counting. Each component has a measured model. Where an
+  analytical model exists, one selector per component chooses it, and measured
+  stays the default. Its reference coefficients record their host CPU, engine
+  version, and model in provenance. They carry over to other GPU counts and
+  topologies, and stay bound to that host CPU and engine version.
+- Profilers write each category to one default location per engine version,
+  and the reader resolves the same template. An explicit path overrides it and
+  is recorded in the run's metadata, together with the source of each
+  `cpu_overhead` component: its file and hash, the analytical model, or not
+  modeled.
+
 ## Supplement Integrity
 
 A supplement publishes a new table set; it never edits a published one.
