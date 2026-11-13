@@ -20,7 +20,7 @@ keys the new schema adds.
 from __future__ import annotations
 
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -427,9 +427,15 @@ MAIN_7FDAFCFB = ConfigSchemaMap(
 )
 
 
+STEP7_DATA_MOVE = (
+    "step 7: branch data move, data/profiling/ -> data/profiling/vllm/<branch version>/ "
+    "(tests/e2e/refactor_fidelity/branch_data_move.py)"
+)
+
 #: The GLM and Step branch heads both precede the step-2 data move, so they
-#: carry main's predictor input templates unchanged.
-PRE_DATA_MOVE_TEMPLATES = MAIN_7FDAFCFB.templates
+#: carry main's predictor input templates unchanged.  Their branch tables move
+#: at step 7 by the same rule, so the template pairs are main's pairs.
+BRANCH_DATA_MOVE_TEMPLATES = tuple(replace(entry, source=STEP7_DATA_MOVE) for entry in MAIN_7FDAFCFB.templates)
 
 GLM_MERGE = "step 3: merge of feat/glm53-dsv4-vllm028 at 00d7e15a (D27)"
 STEP_MERGE = "step 4: merge of feat/step5-preview at efaa67f0 (D27)"
@@ -620,7 +626,7 @@ GLM_00D7E15A = ConfigSchemaMap(
         _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
         *_measured_kv_cache_transfer_unwritten(),
     ),
-    templates=PRE_DATA_MOVE_TEMPLATES,
+    templates=BRANCH_DATA_MOVE_TEMPLATES,
     added_columns=CLIENT_TTFT_COLUMNS,
     added_record_keys=(
         AddedRecordKey(
@@ -660,7 +666,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
             )
         ),
     ),
-    templates=PRE_DATA_MOVE_TEMPLATES,
+    templates=BRANCH_DATA_MOVE_TEMPLATES,
 )
 
 

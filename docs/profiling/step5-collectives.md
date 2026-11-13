@@ -190,7 +190,7 @@ it must mark evidence unverified without stopping healthy measurements.
 The optional S1R repeats S1 on a different host set. Ticket 13 owns Step NIXL
 and shared-network measurements. The ported NIXL/overlap tools are retained,
 but S0 does not run them. Simulator cost-table integration belongs to ticket
-21; this preparation creates no measured `data/profiling/network/h800_dgx/`
+21; this preparation creates no measured `data/profiling/vllm/step-5-preview/network/h800_dgx/`
 dataset and makes no prediction-accuracy claim.
 
 ## Offline judging and candidate costs

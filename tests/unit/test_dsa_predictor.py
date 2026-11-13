@@ -172,7 +172,7 @@ def test_regular_zero_context_measurements_cannot_qualify_full_dummy(
 @pytest.mark.parametrize("variant", ["full_index", "shared_index"])
 def test_checked_in_one_token_context_band_never_expands_through_an_unmeasured_hole(model, variant):
     path = (Path(__file__).resolve().parents[2] /
-            "data/profiling/compute/h800/zai-org/GLM-5.3/dsa_attention_kernel_only.csv")
+            "data/profiling/vllm/v0.28.0/compute/h800/zai-org/GLM-5.3/dsa_attention_kernel_only.csv")
     rows = load_dsa_dataframe(str(path), model, 8, 64, MeasurementType.KERNEL_ONLY)
     predictor = DSAPredictor(train_dsa_models(rows, _fit))
     single = rows[

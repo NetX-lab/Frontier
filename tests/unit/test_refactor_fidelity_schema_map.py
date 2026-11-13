@@ -21,6 +21,10 @@ beside the run timestamp that every op trace opens with, and the backend
 key in co-location and PDD configs.  ``STEP_EFAA67F0`` also retypes the KV
 cache transfer config of a Step reference that read a measured NIXL table,
 so the tests below check that retype and each way it can go wrong.
+
+The step-7 move of the branch data into their version directories is checked
+by ``branch_data_move.py``: unchanged files through its path map, converted
+files through their receipts, and the branch templates through the same rule.
 """
 
 from __future__ import annotations
@@ -33,6 +37,12 @@ import pytest
 
 from frontier.config.config import SimulationConfig
 from frontier.config.flat_dataclass import create_flat_dataclass
+from tests.e2e.refactor_fidelity.branch_data_move import (
+    branch_move_findings,
+    path_map,
+    receipts,
+    template_findings,
+)
 from tests.e2e.refactor_fidelity.compare import compare_artifact_directories
 from tests.e2e.refactor_fidelity.compare_data_move import (
     cache_findings,
@@ -739,3 +749,108 @@ def test_step_only_removed_input_accepts_only_the_unused_null_value(tmp_path, pr
 @pytest.mark.parametrize("reference_value", [None, "unadmitted-profile.json"])
 def test_step_reset_input_accepts_only_the_unused_null_value(tmp_path, predictor, reference_value):
     _check_unused_step_input(tmp_path, predictor, reference_value, "D47")
+
+
+MAIN_FILE = "data/profiling/vllm/v0.10.2/network/h100_dgx/all_reduce.csv"
+
+
+def _branch_move() -> tuple[dict, dict, dict, dict]:
+    """Return the inventories of a clean step-7 move, its receipts and the branch file digests.
+
+    Each converted output has one source inside the moved data and one source
+    from the branch task records.
+    """
+
+    baseline = {old: f"{index:064x}" for index, old in enumerate(path_map())}
+    candidate = {new: baseline[old] for old, new in path_map().items()}
+    baseline[MAIN_FILE] = candidate[MAIN_FILE] = "a" * 64
+    documents, branch = {}, {}
+    for index, (output, receipt) in enumerate(receipts().items()):
+        moved_source = f"data/profiling/network/h200_dgx/job_{index}/summary.csv"
+        branch_source = f"task_memory/step/evidence_{index}.json"
+        baseline[moved_source] = f"{index:b>64}"
+        branch[("efaa67f0", branch_source)] = f"{index:e>64}"
+        candidate[output] = f"{index:c>64}"
+        candidate[receipt] = f"{index:f>64}"
+        documents[receipt] = {"sha256": candidate[output], "sources": [
+            {"path": moved_source, "sha256": baseline[moved_source]},
+            {"path": branch_source, "revision": "efaa67f0", "sha256": branch[("efaa67f0", branch_source)]},
+        ]}
+    return baseline, candidate, documents, branch
+
+
+def _branch_findings(baseline: dict, candidate: dict, documents: dict, branch: dict) -> list[str]:
+    return branch_move_findings(
+        baseline, candidate, documents.__getitem__, lambda revision, path: branch.get((revision, path)),
+    )
+
+
+def test_a_branch_move_with_matching_receipts_has_no_finding() -> None:
+    assert _branch_findings(*_branch_move()) == []
+
+
+def test_a_changed_byte_of_a_moved_branch_file_is_a_finding() -> None:
+    baseline, candidate, documents, branch = _branch_move()
+    old, new = next(iter(path_map().items()))
+    candidate[new] = "9" * 64
+
+    assert _branch_findings(baseline, candidate, documents, branch) == [
+        f"{old}: sha256 {baseline[old][:16]} is not the sha256 of {new}"
+    ]
+
+
+def test_a_missing_receipt_is_a_finding_and_leaves_its_sources_unconsumed() -> None:
+    baseline, candidate, documents, branch = _branch_move()
+    output, receipt = next(iter(receipts().items()))
+    del candidate[receipt]
+    moved_source = documents[receipt]["sources"][0]["path"]
+
+    assert _branch_findings(baseline, candidate, documents, branch) == [
+        f"{output}: the file or its receipt {receipt} is missing",
+        f"{moved_source}: changed or removed outside the path map",
+    ]
+
+
+def test_a_receipt_that_names_another_output_or_source_is_a_finding() -> None:
+    baseline, candidate, documents, branch = _branch_move()
+    output, receipt = next(iter(receipts().items()))
+    documents[receipt]["sha256"] = "9" * 64
+    branch_source = documents[receipt]["sources"][1]
+    branch[("efaa67f0", branch_source["path"])] = "8" * 64
+
+    assert _branch_findings(baseline, candidate, documents, branch) == [
+        f"{output}: sha256 {candidate[output][:16]} is not the receipt's output",
+        f"{output}: source {branch_source['path']} has sha256 {'8' * 64}, not the receipt's",
+    ]
+
+
+def test_a_converted_source_left_in_place_is_a_finding() -> None:
+    baseline, candidate, documents, branch = _branch_move()
+    moved_source = next(iter(documents.values()))["sources"][0]["path"]
+    candidate[moved_source] = baseline[moved_source]
+
+    assert _branch_findings(baseline, candidate, documents, branch) == [
+        f"{moved_source}: moved or converted but still present",
+        f"{moved_source}: outside the version directories",
+    ]
+
+
+def test_a_file_outside_the_version_directories_is_a_finding() -> None:
+    baseline, candidate, documents, branch = _branch_move()
+    unmoved = "data/profiling/network/h800_dgx/p0/summary.csv"
+    baseline[unmoved] = candidate[unmoved] = "7" * 64
+
+    assert _branch_findings(baseline, candidate, documents, branch) == [
+        f"{unmoved}: outside the version directories"
+    ]
+
+
+def test_branch_templates_move_by_the_step7_rule() -> None:
+    assert template_findings() == []
+
+    entry = replace(GLM_00D7E15A.templates[0], new="data/profiling/other/linear_op.csv")
+    findings = template_findings((replace(GLM_00D7E15A, templates=(entry,)),))
+
+    assert len(findings) == 1
+    assert findings[0].startswith(f"{GLM_00D7E15A.source_revision[:8]} {entry.field}: ")
+    assert "is not the step-7 move to" in findings[0]

@@ -54,6 +54,14 @@ CurveKey = Tuple[Any, ...]
 # non-DP collectives pool graph and eager rows under cuda_graph=None.
 _GRAPH_KEYED_OPS = {"all_reduce"}
 
+# One measured sample. Rows that share a curve point are pooled; two rows with
+# the same sample identity are one sample recorded twice. A summary without the
+# job column comes from one measurement job.
+_SAMPLE_IDENTITY = (
+    "job", "pass", "scenario", "call", "op", "group", "group_size",
+    "cuda_graph", "tokens_per_dp_rank", "max_input_bytes",
+)
+
 # Alias, domain and native implementation select the measured curve, never an operator name.
 _COLLECTIVE_CURVES = {
     ("allreduce", "ATTN_TP", CollectiveImplementation.GROUP_COORDINATOR_DIM0): ("all_reduce", "tp"),
@@ -194,6 +202,15 @@ class MeasuredCCBackend(BaseCCBackend):
             reader = csv.DictReader(stream)
             fields = set(reader.fieldnames or ())
             rows = list(reader)
+        sample_lines = {}
+        for line, row in enumerate(rows, 2):
+            sample = tuple(row.get(column) for column in _SAMPLE_IDENTITY)
+            if sample in sample_lines:
+                raise ValueError(
+                    f"{self._source_path}: lines {sample_lines[sample]} and {line} repeat the measured "
+                    f"sample {dict(zip(_SAMPLE_IDENTITY, sample))}"
+                )
+            sample_lines[sample] = line
         # The rail count marks the last-entry profiler. Unification item 6.1 joins the
         # two generations once both datasets report one pricing statistic.
         if "concurrent_dp_rails" in fields:

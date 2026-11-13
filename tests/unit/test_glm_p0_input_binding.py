@@ -13,18 +13,17 @@ from frontier.operators.spec import CollectiveImplementation
 from frontier.types import ClusterType
 
 ROOT = Path(__file__).resolve().parents[2]
-NETWORK = ROOT / "data/profiling/network/h800_dgx"
-GENERATION = NETWORK / "glm_p0_ep16_20261021a"
+GENERATION = ROOT / "data/profiling/network/h800_dgx/glm_p0_ep16_20261021a"
+BASE = ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/summary.csv"
 
 
 def test_case_generation_preserves_original_rows_and_receipt():
-    base = NETWORK / "summary.csv"
     receipt = json.loads((GENERATION / "merge_receipt.json").read_text())
     provenance = json.loads((GENERATION / "provenance.json").read_text())
     table = GENERATION / "summary.csv"
     rows = list(csv.DictReader(table.open()))
-    assert hashlib.sha256(base.read_bytes()).hexdigest() == provenance["original_summary_sha256"]
-    assert rows[:971] == list(csv.DictReader(base.open()))
+    assert hashlib.sha256(BASE.read_bytes()).hexdigest() == provenance["original_summary_sha256"]
+    assert rows[:971] == list(csv.DictReader(BASE.open()))
     assert len(rows) == 1187
     assert {(r["group"], r["group_size"]) for r in rows[971:]} == {("ep", "16")}
     assert hashlib.sha256(table.read_bytes()).hexdigest() == provenance["output_sha256"]

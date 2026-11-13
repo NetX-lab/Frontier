@@ -14,6 +14,24 @@ from frontier.types import ClusterType
 from tests.integration.step5_pd import decode_sequence_admission as admission
 from tests.unit.test_decode_sequence import config, make_case, preflight_readings, ROOT
 
+STEP_H200 = ROOT / "data/profiling/vllm/step-5-preview/network/h200_dgx/summary.csv"
+
+
+def job_summary(directory, dp):
+    """Write the TP8 DP<dp> job's lines of the pooled H200 summary without the job column.
+
+    The pooled summary keeps each job's source lines byte for byte behind its job value,
+    so this is the summary that job measured.
+    """
+    receipt = json.loads(STEP_H200.with_name("summary_provenance.json").read_text())
+    [job] = [source["job"] for source in receipt["sources"] if source["topology"] == f"TP8 DP{dp} EP{8 * dp}"]
+    header, *lines = STEP_H200.read_bytes().splitlines(keepends=True)
+    prefix = f"{job},".encode()
+    path = directory / f"summary_dp{dp}.csv"
+    path.write_bytes(header.removeprefix(b"job,") + b"".join(
+        line.removeprefix(prefix) for line in lines if line.startswith(prefix)))
+    return path
+
 
 def gate_fixture():
     cases, rows, totals, profiles, checks, reference, receipts = [], [], [], [], {}, {}, {}
@@ -136,7 +154,7 @@ def test_missing_or_out_of_budget_evidence_fails_its_gate(gate, mutation):
 
 @pytest.mark.parametrize("dp", [2, 4])
 def test_candidate_replaces_all_pooled_keys_preserving_tp_and_eager_curves(tmp_path, dp):
-    base_path = ROOT / f"data/profiling/network/h200_dgx/step5_tp8_dp{dp}/summary.csv"
+    base_path = job_summary(tmp_path, dp)
     base = admission.read_csv(base_path)
     sequence_rows = []
     for width in sequence.WIDTHS:
@@ -308,7 +326,7 @@ def test_postrun_analyzer_reads_real_geometry_outputs_and_builds_both_candidates
     assert len(result["reconciliation"]) == 22
     for dp in (2, 4):
         geometry = f"dp{dp}"
-        base = ROOT / f"data/profiling/network/h200_dgx/step5_tp8_dp{dp}/summary.csv"
+        base = job_summary(tmp_path, dp)
         candidate, _ = admission.build_candidate(admission.read_csv(base), rows[geometry])
         candidate_path = tmp_path / f"candidate_{geometry}.csv"
         write_csv(candidate_path, candidate)
@@ -324,7 +342,7 @@ def test_postrun_analyzer_reads_real_geometry_outputs_and_builds_both_candidates
         receipt = tmp_path / f"{geometry}_image.json"
         receipt.write_text(json.dumps(receipts[geometry]))
         command.extend(["--job", f"{geometry}={directory}", "--image-receipt", f"{geometry}={receipt}",
-            "--base-summary", f"{geometry}={ROOT / ('data/profiling/network/h200_dgx/step5_tp8_' + geometry + '/summary.csv')}"])
+            "--base-summary", f"{geometry}={job_summary(tmp_path, int(geometry[2:]))}"])
     monkeypatch.setattr("sys.argv", command)
     assert admission.main() == 0
     assert json.loads((output / "admission.json").read_text())["admitted"]

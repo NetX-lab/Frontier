@@ -3,6 +3,7 @@
 from copy import deepcopy
 from dataclasses import replace
 import json
+from pathlib import Path
 import re
 from types import SimpleNamespace
 
@@ -23,6 +24,8 @@ from tests.unit.test_step5_structural_pd import (
 
 # A 6144-token prompt whose P computes the 6128-token prefix.
 FIXTURE_READ = {(6144, 6128): 3.5}
+STEP_H200_TABLE = (Path(__file__).resolve().parents[2] / "data/profiling/vllm/step-5-preview/network/"
+                   "h200_dgx/stepfun-ai/Step-5-Preview/nixl_read_cost.json")
 
 
 @pytest.fixture
@@ -48,10 +51,11 @@ def _coverage(costs, replica_config, capacity, *, prompt=6144):
     )
 
 
-def _topology(attention_dp):
+def _topology(attention_dp, device="h800"):
     replica_config = _replica_config()
     replica_config.attn_dp = attention_dp
     replica_config.moe_expert_parallel_size = replica_config.attn_tensor_parallel_size * attention_dp
+    replica_config.device = device
     return replica_config
 
 
@@ -239,3 +243,35 @@ def test_predictor_names_a_missing_table(tmp_path, step_config, capacity):
 def test_measured_config_reads_nixl_only():
     with pytest.raises(ValueError, match="requires kv_connector='nixl'"):
         MeasuredKVCacheTransferConfig(kv_connector="p2p_nccl")
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_checked_in_h200_table_prices_each_measured_topology(tmp_path, capacity, reverse):
+    document = json.loads(STEP_H200_TABLE.read_text())
+    if reverse:
+        document["entries"].reverse()
+    path = tmp_path / NIXL_READ_TABLE
+    path.write_text(json.dumps(document))
+    costs = NixlReadCost.from_file(path)
+    # The 6128-token prefix at attention TP8 on both measured topologies.
+    payload = SimpleNamespace(transfer_bytes_per_rank=139_887_104)
+    for attention_dp, time_ms in ((2, 51.374646939367565), (4, 56.54669704861111)):
+        coverage = _coverage(costs, _topology(attention_dp, "h200"), capacity)
+        assert coverage.num_computed_tokens == 6128
+        assert costs.get_time_ms(coverage=coverage, payload=payload) == time_ms
+    with pytest.raises(ValueError, match="No measured NIXL entry covers .*h200 TP8 DP8 EP64 PP1"):
+        _coverage(costs, _topology(8, "h200"), capacity)
+    with pytest.raises(ValueError, match="No measured NIXL entry covers .*h800 TP8 DP2 EP16 PP1"):
+        _coverage(costs, _topology(2), capacity)
+
+
+def test_checked_in_h200_table_rejects_a_repeated_topology(tmp_path):
+    document = json.loads(STEP_H200_TABLE.read_text())
+    repeated = deepcopy(document["entries"][0])
+    repeated["profile_identity"] += " remeasured"
+    repeated["measurements"][0]["time_ms"] *= 2
+    document["entries"].append(repeated)
+    path = tmp_path / NIXL_READ_TABLE
+    path.write_text(json.dumps(document))
+    with pytest.raises(ValueError, match="repeats the entry .*source h200 TP8 DP2 EP16 PP1"):
+        NixlReadCost.from_file(path)

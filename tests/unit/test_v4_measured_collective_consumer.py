@@ -72,7 +72,7 @@ def context(lanes=(1, 1), *, selected=None, role=ClusterType.MONOLITHIC, model=N
 @pytest.fixture(scope="module")
 def h200():
     return MeasuredCCBackend(
-        MeasuredCCBackendConfig(summary_csv_path=str(ROOT / "data/profiling/network/h200_dgx/summary.csv")),
+        MeasuredCCBackendConfig(summary_csv_path=str(ROOT / "data/profiling/vllm/v0.28.0/network/h200_dgx/summary.csv")),
         ClusterType.MONOLITHIC, "h200", "h200_dgx", 32,
     )
 
@@ -159,7 +159,10 @@ def test_exact_ep_collective_is_spec_driven_with_renamed_operator(profile, lanes
     if profile == "zai-org/GLM-5.3":
         ctx.batch.moe_sequence_parallel_token_widths = ctx.sp_token_widths
         ctx = replace(ctx, sp_token_widths=None)
-        backend = MeasuredCCBackend(MeasuredCCBackendConfig(), ClusterType.MONOLITHIC, "h800", "h800_dgx", 32)
+        backend = MeasuredCCBackend(
+            MeasuredCCBackendConfig(summary_csv_path=str(ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/summary.csv")),
+            ClusterType.MONOLITHIC, "h800", "h800_dgx", 32,
+        )
     size = operator.build_payload_bytes(ctx)
     curve = "all_gatherv" if operator.resolve_collective_alias(ctx) == "allgather" else "reduce_scatterv"
     key = ((curve, "ep", len(lanes) * 8), operator.sp_rows_builder(ctx), size)
@@ -194,7 +197,7 @@ def test_h200_eager_ep_prices_equal_isolated_decision(h200, lanes, dispatch_us, 
 
     ctx, _ = context(lanes)
     ep = len(lanes) * 8
-    source = ROOT / "data/profiling/network/h200_dgx/summary.csv"
+    source = ROOT / "data/profiling/vllm/v0.28.0/network/h200_dgx/summary.csv"
     # build_table verifies these copied lines against the hashed isolated sources.
     scenario = "eager_t" + "_".join(map(str, lanes))
     with source.open(newline="") as stream:
@@ -214,7 +217,7 @@ def test_h200_eager_ep_prices_equal_isolated_decision(h200, lanes, dispatch_us, 
 @pytest.mark.parametrize("network", ["h200_dgx", "h800_dgx"])
 def test_exact_dispatch_and_combine_vectors_have_identical_coverage(network):
     backend = MeasuredCCBackend(
-        MeasuredCCBackendConfig(summary_csv_path=str(ROOT / "data/profiling/network" / network / "summary.csv")),
+        MeasuredCCBackendConfig(summary_csv_path=str(ROOT / "data/profiling/vllm/v0.28.0/network" / network / "summary.csv")),
         ClusterType.MONOLITHIC, network.split("_")[0], network, 32,
     )
     dispatch = {(key[2], rows) for key, rows, size in backend._exact_sp_times if key[0] == "all_gatherv"}

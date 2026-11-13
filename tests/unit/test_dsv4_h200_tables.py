@@ -15,7 +15,7 @@ from frontier.profiling.kernel_gap.schema import DSV4_EXECUTION_MODES
 ROOT = Path(__file__).resolve().parents[2]
 PROMOTION_DIRECTORY = (ROOT / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/"
                        "h3o_operator_costs/h200_tables")
-TABLE_DIRECTORY = ROOT / "data/profiling/compute/h200/deepseek-ai/DeepSeek-V4-Flash"
+TABLE_DIRECTORY = ROOT / "data/profiling/vllm/v0.28.0/compute/h200/deepseek-ai/DeepSeek-V4-Flash"
 EXPECTED_GAPS_US = {
     "cuda_graph": 0.49773414267747085,
     "cuda_graph_piecewise": 0.6249537992538311,

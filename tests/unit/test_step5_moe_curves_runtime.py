@@ -149,9 +149,9 @@ def runtime(request, curve_rows, tmp_path, monkeypatch):
             for size, time_us in ((1, 1), (2**24, 2)) for graph in (False, True)]
     for fp8 in (None, model.quantization_config.weight_block_size[1]):
         width = bytes_per_row(*step5_dispatch_row(model.embedding_dim, 8, model.torch_dtype, fp8))
-        for graph in (False, True):
-            comm.append(_dp_row('all_gatherv', [8]*dp, width, 10, graph))
-            comm.append(_dp_row('reduce_scatterv', [8]*dp, model.embedding_dim*2, 20, graph))
+        comm += [_dp_row('all_gatherv', [8]*dp, width, 10, graph) for graph in (False, True)]
+    # The combine width does not depend on the dispatch quantization.
+    comm += [_dp_row('reduce_scatterv', [8]*dp, model.embedding_dim*2, 20, graph) for graph in (False, True)]
     backend = _backend(tmp_path, comm)
     metrics = MetricsConfig(output_dir=str(tmp_path/'metrics'), cache_dir=str(tmp_path/'runtime_cache'),
         write_metrics=False, enable_chrome_trace=False)

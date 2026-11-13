@@ -36,7 +36,7 @@ from frontier.profiling.linear_op.deepseek_v4_plan import build_operator_plans
 from frontier.types import ClusterType, MeasurementType
 from test_dsv4_source_execution import RecordingCCBackend
 
-TABLES = Path(__file__).resolve().parents[2] / 'data/profiling/compute/h200/deepseek-ai/DeepSeek-V4-Flash'
+TABLES = Path(__file__).resolve().parents[2] / 'data/profiling/vllm/v0.28.0/compute/h200/deepseek-ai/DeepSeek-V4-Flash'
 HOST_FIELDS = ('schedule_time', 'sampler_e2e_time', 'prepare_inputs_e2e_time',
                'process_model_outputs_time', 'ray_comm_time')
 
@@ -76,6 +76,7 @@ def trained(tmp_path_factory):
     root = tmp_path_factory.mktemp('v4_models')
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(global_vars, 'KV_CONNECTOR', 'none')
+        patch.setattr(global_vars, 'VLLM_VERSION', 'v0.28.0')
         patch.setattr(global_vars, 'DECODE_CUDA_GRAPH_MODE', 'full_and_piecewise')
 
         def forbidden(_self):

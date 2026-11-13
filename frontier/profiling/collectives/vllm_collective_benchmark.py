@@ -312,7 +312,7 @@ def forward_totals(summary_rows: list[dict]) -> list[dict]:
 
 
 def network_all_reduce_rows(summary_rows: list[dict], gpus_per_node: int) -> list[dict]:
-    """TP all-reduce rows in the ``data/profiling/network/<device>/all_reduce.csv`` schema.
+    """TP all-reduce rows in the ``data/profiling/vllm/<version>/network/<device>/all_reduce.csv`` schema.
 
     ``size`` is in bytes and times are in milliseconds, as the Vidur CC backend
     reads them. Only eager TP groups within one node qualify, because the

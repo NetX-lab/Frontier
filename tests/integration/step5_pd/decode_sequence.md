@@ -106,14 +106,21 @@ an `image` field. The collector's Python runtime policy is observed inside the
 job; the separate platform receipt supplies the launched image identity.
 Preparing/retrieving those receipts belongs to the stage owner.
 
+Each base summary is one job's measured summary. The checked-in
+`data/profiling/vllm/step-5-preview/network/h200_dgx/summary.csv` pools the
+DP2 and DP4 jobs: every line is the job's source line behind its `job` value,
+and `summary_provenance.json` beside it names the job of each geometry. A base
+summary is that job's lines with the `job` value and the header's `job,`
+removed.
+
 ```bash
 python -B -m tests.integration.step5_pd.decode_sequence_admission analyze \
   --job dp4=/path/to/dp4/collectives --job dp2=/path/to/dp2/collectives \
   --runtime-reference /path/to/item5_runtime_reference.json \
   --image-receipt dp4=/path/to/dp4_image_receipt.json \
   --image-receipt dp2=/path/to/dp2_image_receipt.json \
-  --base-summary dp4=data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv \
-  --base-summary dp2=data/profiling/network/h200_dgx/step5_tp8_dp2/summary.csv \
+  --base-summary dp4=/path/to/dp4_base_summary.csv \
+  --base-summary dp2=/path/to/dp2_base_summary.csv \
   --model-config data/config/models/stepfun-ai__Step-5-Preview.json \
   --template /path/to/decode_sequence_template_dp4_b16.json \
   --output-dir /path/to/new/admission_output

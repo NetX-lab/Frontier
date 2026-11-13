@@ -44,7 +44,7 @@ def context(tokens=64, role=ClusterType.DECODE, lanes=None, requests=1):
 
 def measured_backend(role=ClusterType.DECODE):
     return MeasuredCCBackend(
-        MeasuredCCBackendConfig(summary_csv_path=str(ROOT / "data/profiling/network/h800_dgx/summary.csv")),
+        MeasuredCCBackendConfig(summary_csv_path=str(ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/summary.csv")),
         role, "h800", "h800_dgx", 32,
     )
 
@@ -144,7 +144,7 @@ def test_unequal_dispatch_uses_its_exact_measured_row():
     size = operator.build_payload_bytes(ctx)
     assert size == 395264
     measured = [float(row["median_us"]) for row in csv.DictReader(
-        (ROOT / "data/profiling/network/h800_dgx/summary.csv").open())
+        (ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/summary.csv").open())
         if row["op"] == "all_gatherv" and row["tokens_per_dp_rank"] == "256/1/1/1"]
     assert len(measured) == 6
     exact = predictor._predict_comm_operator_with_context(operator, ctx)

@@ -19,12 +19,19 @@ from frontier.cc_backend import (
     MeasuredCCOutOfRangeError,
 )
 from frontier.cc_backend.cc_backend_config import AnalyticalCCBackendConfig
-from frontier.config import AnalyticalKVCacheTransferConfig, ClusterConfig
+from frontier.config import AnalyticalKVCacheTransferConfig, ClusterConfig, global_vars
 from frontier.config.cluster_role_config import _get_cc_backend_configs
 from frontier.entities.cluster import Cluster
 from frontier.types import CCBackendType, ClusterType
 
 ROOT = Path(__file__).resolve().parents[2]
+GLM_H800 = ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/summary.csv"
+
+
+@pytest.fixture
+def glm_version(monkeypatch):
+    """Resolve the default summary template to the GLM release, whose summary is checked in."""
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.28.0")
 
 
 def _row(size=100, time_us=10.0):
@@ -179,6 +186,8 @@ def test_unequal_combine_exact_match_pools_samples_without_changing_uniform_curv
     uniform.update(op="reduce_scatterv", group="ep", group_size=32)
     rows = [uniform, *[_unequal_ep_row(t) for t in (339.0, 339.5, 340.0)]]
     rows[-1].update(scenario="eager_single_active_t256_r2")
+    for i, row in enumerate(rows):
+        row["pass"] = i
     backend = _backend(tmp_path, rows)
     assert _combine(backend, 3440640, 32, (32, 1, 1, 1), comm_domain=domain) == .3395
     assert backend.predict_reduce_scatter(3440640, 32, comm_domain=domain) == .1338
@@ -299,6 +308,16 @@ def test_conflicting_call_meanings_are_rejected(tmp_path):
         _backend(tmp_path, rows)
 
 
+def test_a_repeated_sample_is_rejected_and_the_jobs_of_one_summary_pool(tmp_path):
+    rows = [_row(), _row(100, 30.0)]
+    with pytest.raises(ValueError, match=r"lines 2 and 3 repeat the measured sample .*'max_input_bytes': '100'"):
+        _backend(tmp_path, rows)
+    for job, row in zip(("tp8_dp2", "tp8_dp4"), rows):
+        row["job"] = job
+    backend = _backend(tmp_path, rows)
+    assert backend.predict_allreduce(100, 8, comm_domain="ATTN_TP", cuda_graph=False) == .02
+
+
 @pytest.mark.parametrize("change", [
     {"op": "all_gatherv"}, {"group_size": 1}, {"max_input_bytes": 0},
     {"median_us": 0}, {"median_us": "nan"}, {"median_us": "inf"},
@@ -355,7 +374,7 @@ def test_role_selection_preserves_measured_path_and_defaults(role):
     assert isinstance(config._create_cc_backend_config_for_cluster(role), MeasuredCCBackendConfig)
 
 
-def test_config_cli_factory_and_path_template(tmp_path):
+def test_config_cli_factory_and_path_template(tmp_path, glm_version):
     args = [
         "--sys_arch", "pd-disaggregation", "--no-enable_parallel_clusters",
         "--cluster_config_prefill_cluster_num_replicas", "1",
@@ -394,11 +413,11 @@ print(json.dumps([c.cc_backend_config.get_name(), c.cc_backend_config.summary_cs
     assert "measured" in CCBackendFactory.get_available_backends()
 
 
-def test_checked_in_curves_match_producer_medians_and_ranges():
+def test_checked_in_curves_match_producer_medians_and_ranges(glm_version):
     backend = MeasuredCCBackend(
         MeasuredCCBackendConfig(), ClusterType.PREFILL, "h800", "h800_dgx", 32,
     )
-    rows = list(csv.DictReader((ROOT / "data/profiling/network/h800_dgx/summary.csv").open()))
+    rows = list(csv.DictReader(GLM_H800.open()))
     assert len(rows) == 971
     expected = {
         ("all_reduce", "tp", 8): (14, (12288, 100663296)),
@@ -424,8 +443,8 @@ def test_checked_in_curves_match_producer_medians_and_ranges():
     assert math.isfinite(backend.predict_allgather(19824640, 8, comm_domain="ATTN_TP"))
 
 
-def test_retained_unequal_samples_preserve_all_uniform_curves_and_predictions(tmp_path):
-    rows = list(csv.DictReader((ROOT / "data/profiling/network/h800_dgx/summary.csv").open()))
+def test_retained_unequal_samples_preserve_all_uniform_curves_and_predictions(tmp_path, glm_version):
+    rows = list(csv.DictReader(GLM_H800.open()))
     baseline = _backend(tmp_path, [r for r in rows if "single_active" not in r["scenario"]])
     backend = MeasuredCCBackend(
         MeasuredCCBackendConfig(), ClusterType.PREFILL, "h800", "h800_dgx", 32,
@@ -453,7 +472,7 @@ def test_retained_unequal_samples_preserve_all_uniform_curves_and_predictions(tm
             assert backend.predict_comm_cost(alias, **args) == baseline.predict_comm_cost(alias, **args)
 
 
-def test_checked_in_unequal_ep_samples_match_producer_medians():
+def test_checked_in_unequal_ep_samples_match_producer_medians(glm_version):
     from collections import defaultdict
     from statistics import median
     from frontier.config.model_config import BaseModelConfig
@@ -468,7 +487,7 @@ def test_checked_in_unequal_ep_samples_match_producer_medians():
     calls = {"all_gatherv": ("expert_parallel_alltoall_dispatch", "allgather"),
              "reduce_scatterv": ("expert_parallel_alltoall_combine", "reduce_scatter")}
     samples = defaultdict(list)
-    with (ROOT / "data/profiling/network/h800_dgx/summary.csv").open() as stream:
+    with GLM_H800.open() as stream:
         for row in csv.DictReader(stream):
             if "single_active" not in row["scenario"] or row["op"] not in calls:
                 continue
@@ -512,7 +531,7 @@ def test_glm_run_uses_k5_nixl_values_without_changing_global_defaults(tmp_path):
     default = AnalyticalKVCacheTransferConfig()
     assert default.network_bandwidth_gbps == 100
     assert default.network_latency_ms == 0.1
-    rows = list(csv.DictReader((ROOT / "data/profiling/network/h800_dgx/nixl_summary.csv").open()))
+    rows = list(csv.DictReader((ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/nixl_summary.csv").open()))
     assert len(rows) == 186
     errors = []
     for row in rows:

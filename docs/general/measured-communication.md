@@ -50,7 +50,7 @@ this type. There is no extrapolation or analytical fallback.
 ## Checked-in K5 data and coverage
 
 Both files are unchanged curated producer outputs under
-`data/profiling/network/h800_dgx/`:
+`data/profiling/vllm/v0.28.0/network/h800_dgx/`:
 
 | File | Data rows | SHA-256 |
 | --- | --- | --- |

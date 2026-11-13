@@ -179,8 +179,8 @@ cache pool, scheduler, predictor and metrics owners. Useful review entry points:
 ### Checked-in GLM H800 tables
 
 The model-name path substitution resolves to
-[`data/profiling/compute/h800/zai-org/GLM-5.3/`](../../data/profiling/compute/h800/zai-org/GLM-5.3/).
-Its [SHA256 manifest](../../data/profiling/compute/h800/zai-org/GLM-5.3/SHA256SUMS)
+[`data/profiling/vllm/v0.28.0/compute/h800/zai-org/GLM-5.3/`](../../data/profiling/vllm/v0.28.0/compute/h800/zai-org/GLM-5.3/).
+Its [SHA256 manifest](../../data/profiling/vllm/v0.28.0/compute/h800/zai-org/GLM-5.3/SHA256SUMS)
 covers `dsa_attention.csv`, `dsa_attention_kernel_only.csv`, both `linear_op`
 tables, both `moe` tables and `moe_config.yaml`. All 12 runtime identity columns
 are retained. These measurements used native dummy weights, not simulator

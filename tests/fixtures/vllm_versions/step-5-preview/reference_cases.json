@@ -651,7 +651,9 @@
       "case_id": "step5_workload_h200_32_measured_collectives",
       "runner": "tests/integration/step5_pd/frontier_workload.py command(\"h200_32\", measured_collectives=True)",
       "purpose": "Step-5 H200 P32/D32 workload of 128 canonical requests, measured MoE collectives",
-      "inputs": [],
+      "inputs": [
+        "summary.csv"
+      ],
       "args": [
         "--simulation_mode",
         "online",
@@ -702,7 +704,7 @@
         "--cc_backend_config_type",
         "measured",
         "--measured_cc_backend_config_summary_csv_path",
-        "{repo}/data/profiling/network/h200_dgx/step5_tp8_dp2/summary.csv",
+        "{inputs}/summary.csv",
         "--replica_config_moe_all2all_backend",
         "allgather_reducescatter",
         "--cluster_scheduler_config_type",

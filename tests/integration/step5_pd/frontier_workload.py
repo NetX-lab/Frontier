@@ -37,16 +37,12 @@ def capture_sizes(max_size: int) -> list[int]:
             if size <= max_size]
 
 
-def collective_args(network_device: str, tp: int, dp: int, measured: bool) -> list[str]:
+def collective_args(measured: bool) -> list[str]:
     """Analytical collectives, or vLLM's allgather_reducescatter MoE path priced from the
-    measured curves of this network device and TP/DP layout."""
+    measured summary of the run's network device, which pools the TP8 DP2 and DP4 jobs."""
     if not measured:
         return ["--cc_backend_config_type", "analytical"]
-    curves = REPO / f"data/profiling/network/{network_device}/step5_tp{tp}_dp{dp}/summary.csv"
-    if not curves.is_file():
-        raise FileNotFoundError(f"No measured collective curves for {network_device} TP{tp}/DP{dp}: {curves}")
     return ["--cc_backend_config_type", "measured",
-            "--measured_cc_backend_config_summary_csv_path", str(curves),
             "--replica_config_moe_all2all_backend", "allgather_reducescatter"]
 
 
@@ -80,7 +76,7 @@ def command(case: str, engine: dict, trace: Path, output_dir: Path, predictor_op
         "--no-speculative_decoding_config_enabled", "--no-use_cuda_graph",
         "--decode_cuda_graph_mode", compilation["cudagraph_mode"].lower(),
         "--cudagraph_capture_sizes", *map(str, capture_sizes(compilation["max_cudagraph_capture_size"])),
-        *collective_args(network_device, tp, dp, measured_collectives),
+        *collective_args(measured_collectives),
         "--cluster_scheduler_config_type", "vllm_load_balancing",
         "--cluster_config_prefill_cluster_num_replicas", "1",
         "--cluster_config_decode_cluster_num_replicas", "1",
@@ -200,7 +196,7 @@ def main() -> int:
                      help="JSON object of execution-time predictor options; omit for dummy mode")
     run.add_argument("--measured-collectives", action="store_true",
                      help="Run vLLM's allgather_reducescatter MoE path and price collectives from "
-                          "data/profiling/network/<network_device>/step5_tp<TP>_dp<DP>/summary.csv")
+                          "data/profiling/vllm/step-5-preview/network/<network_device>/summary.csv")
     run.add_argument("--nixl-read-profile", type=Path,
                      help="Measured NIXL READ table (schema nixl_read_cost.v2); omit for the analytical NIXL link")
     check = commands.add_parser("compare")

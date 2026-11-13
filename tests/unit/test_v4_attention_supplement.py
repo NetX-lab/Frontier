@@ -22,7 +22,7 @@ from v4_attention_replay_coverage import check_requests, model_ranges, projected
 ROOT = Path(__file__).resolve().parents[2]
 H3O = ROOT / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs"
 SUPPLEMENT = H3O / "g1h_supplement"
-TABLE = ROOT / "data/profiling/compute/h200/deepseek-ai/DeepSeek-V4-Flash/attention_graph_replay_kernel_only.csv"
+TABLE = ROOT / "data/profiling/vllm/v0.28.0/compute/h200/deepseek-ai/DeepSeek-V4-Flash/attention_graph_replay_kernel_only.csv"
 
 
 def test_writer_extremes_add_only_the_agreed_categories_and_widths():

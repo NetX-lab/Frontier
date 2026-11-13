@@ -34,3 +34,7 @@ A run selects the entry whose architecture, devices, both topologies and full st
 `MeasuredKVCacheTransferPredictor` owns the table and answers the NIXL coverage and time queries of the transfer events. The transfer event and scheduler retain ownership of reservation, readiness, source release, tail recomputation and emitted-output counting. The PREFILL replica selects the measured prefix as its compute target only under this predictor.
 
 Schema validity is a consumable-input contract, not native qualification. A profile identity string alone proves neither measurement quality nor provenance. Formal canonical comparison still requires the case-bound profile/native receipts described by the task and `tests/comparison/e2e_gate/client_metrics.md`. CPU contract fixtures must be identified as fixtures; they cannot be published as qualified H200 observations.
+
+## Checked-in Step table
+
+`data/profiling/vllm/step-5-preview/network/h200_dgx/stepfun-ai/Step-5-Preview/nixl_read_cost.json` is the default table of Step-5 H200 runs. It holds two entries, TP8 DP2 EP16 and TP8 DP4 EP32, converted from the two schema v1 documents of the Step D31 native workloads. `nixl_read_cost_provenance.json` beside it records each source document, its job and the deployment record that supplies both topologies.

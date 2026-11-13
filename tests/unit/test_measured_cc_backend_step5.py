@@ -22,8 +22,8 @@ from frontier.types import ClusterType
 ROOT = Path(__file__).resolve().parents[2]
 
 
-STEP_H800_DP2 = ROOT / "data/profiling/network/h800_dgx/step5_tp8_dp2/summary.csv"
-STEP_H800_DP4 = ROOT / "data/profiling/network/h800_dgx/step5_tp8_dp4/summary.csv"
+# One summary pools the TP8 DP2 and DP4 jobs; the column job tells their rows apart.
+STEP_H800 = ROOT / "data/profiling/vllm/step-5-preview/network/h800_dgx/summary.csv"
 
 
 def _row(size=100, time_us=10.0):
@@ -237,7 +237,7 @@ def test_dp_rows_select_layout_graph_mode_and_row_pattern(tmp_path):
         _dp_row("all_gatherv", (16, 16), 8256, 100.0),
         _dp_row("all_gatherv", (16, 1), 4288, 120.0),
         _dp_row("all_gatherv", (16, 8), 4288, 160.0),
-        _dp_row("all_gatherv", (16, 16), 4288, 900.0, rails=1),
+        dict(_dp_row("all_gatherv", (16, 16), 4288, 900.0, rails=1), scenario="eager_one_rail_t16"),
         _dp_row("reduce_scatterv", (4, 4), 8192, 30.0),
         _dp_row("reduce_scatterv", (16, 16), 8192, 60.0),
         _dp_row("reduce_scatterv", (8, 1), 8192, 40.0),
@@ -299,7 +299,7 @@ def test_step_h800_curves_match_measured_medians_and_coverage():
     from statistics import median
 
     backend = MeasuredCCBackend(
-        MeasuredCCBackendConfig(summary_csv_path=str(STEP_H800_DP2)),
+        MeasuredCCBackendConfig(summary_csv_path=str(STEP_H800)),
         ClusterType.PREFILL, "h800", "h800_dgx", 16,
     )
     coverage = {c["key"]: (c["point_count"], c["byte_range"]) for c in backend.describe_curves()}
@@ -316,10 +316,19 @@ def test_step_h800_curves_match_measured_medians_and_coverage():
         ("reduce_scatterv", "dp", 2, 8192, False, False): (12, (32 * 8192, 16386 * 8192)),
         ("reduce_scatterv", "dp", 2, 8192, False, True): (4, (256 * 8192, 8192 * 8192)),
         ("reduce_scatterv", "dp", 2, 8192, True, False): (10, (2 * 8192, 1024 * 8192)),
+        ("all_gatherv", "dp", 4, 4288, False, False): (12, (16 * 4288, 8193 * 4288)),
+        ("all_gatherv", "dp", 4, 4288, False, True): (20, (259 * 4288, 24577 * 4288)),
+        ("all_gatherv", "dp", 4, 4288, True, False): (10, (4288, 512 * 4288)),
+        ("all_gatherv", "dp", 4, 8256, False, False): (12, (16 * 8256, 8193 * 8256)),
+        ("all_gatherv", "dp", 4, 8256, False, True): (20, (259 * 8256, 24577 * 8256)),
+        ("all_gatherv", "dp", 4, 8256, True, False): (10, (8256, 512 * 8256)),
+        ("reduce_scatterv", "dp", 4, 8192, False, False): (12, (64 * 8192, 32772 * 8192)),
+        ("reduce_scatterv", "dp", 4, 8192, False, True): (20, (258 * 8192, 24576 * 8192)),
+        ("reduce_scatterv", "dp", 4, 8192, True, False): (10, (4 * 8192, 2048 * 8192)),
     }
-    # TP all-reduce points pool every call and scenario at equal bytes within one graph mode.
+    # TP all-reduce points pool every call and scenario of both jobs at equal bytes within one graph mode.
     tp_b64 = lambda graph: [
-        float(row["last_entry_median_us"]) for row in csv.DictReader(STEP_H800_DP2.open())
+        float(row["last_entry_median_us"]) for row in csv.DictReader(STEP_H800.open())
         if row["op"] == "all_reduce" and row["max_input_bytes"] == str(64 * 8192)
         and row["cuda_graph"] == graph
     ]
@@ -328,23 +337,53 @@ def test_step_h800_curves_match_measured_medians_and_coverage():
     assert tp(False) == median(tp_b64("False")) / 1000
     dp = lambda op, rows, row_bytes, graph=False: backend.predict_dp_rows(
         op, rows, row_bytes, graph, comm_domain="ATTN_DP")
-    fp8_one_prompt = _step_medians(STEP_H800_DP2, "moe_dispatch_all_gatherv_fp8", "8192/1", "False")
+    fp8_one_prompt = _step_medians(STEP_H800, "moe_dispatch_all_gatherv_fp8", "8192/1", "False")
     assert dp("allgather", (8192, 1), 4288) == median(fp8_one_prompt) / 1000
-    graph_decode = _step_medians(STEP_H800_DP2, "moe_combine_reduce_scatterv", "64/64", "True")
+    graph_decode = _step_medians(STEP_H800, "moe_combine_reduce_scatterv", "64/64", "True")
     assert dp("reduce_scatter", (64, 64), 8192, graph=True) == median(graph_decode) / 1000
     # Every 2048-row combine shares one busiest-link load whatever the other rank holds.
     combines = [
         time for other in (1, 64, 512, 1024) for time in _step_medians(
-            STEP_H800_DP2, "moe_combine_reduce_scatterv", f"2048/{other}", "False")
+            STEP_H800, "moe_combine_reduce_scatterv", f"2048/{other}", "False")
     ]
     assert dp("reduce_scatter", (2048, 1), 8192) == median(combines) / 1000
     # A short prompt beside a dummy pass has no measured per-root Reduce coverage.
     with pytest.raises(MeasuredCCOutOfRangeError, match="covered_range=.2097152, 67108864"):
         dp("reduce_scatter", (100, 1), 8192)
-    dp4 = MeasuredCCBackend(
-        MeasuredCCBackendConfig(summary_csv_path=str(STEP_H800_DP4)),
-        ClusterType.PREFILL, "h800", "h800_dgx", 32,
+
+
+# D28 maxima of the relative change of a TP point when both jobs pool, rounded up.
+POOLING_BOUNDS = {"h200_dgx": 0.0048865, "h800_dgx": 0.0077408}
+
+
+@pytest.mark.parametrize("network_device", sorted(POOLING_BOUNDS))
+def test_pooled_summary_keeps_each_jobs_dp_curves_and_tp_sizes(tmp_path, network_device):
+    """Each job alone gives the pooled DP curves exactly and TP points within the pooling bound."""
+
+    path = ROOT / f"data/profiling/vllm/step-5-preview/network/{network_device}/summary.csv"
+    rows = list(csv.DictReader(path.open(newline="")))
+    load = lambda source: MeasuredCCBackend(
+        MeasuredCCBackendConfig(summary_csv_path=str(source)), ClusterType.PREFILL,
+        network_device.split("_")[0], network_device, 16,
     )
-    assert {c["key"][:3] for c in dp4.describe_curves()} == {
-        ("all_reduce", "tp", 8), ("all_gatherv", "dp", 4), ("reduce_scatterv", "dp", 4),
+    pooled = load(path)
+    jobs = dict.fromkeys(row["job"] for row in rows)
+    assert len(jobs) == 2
+    deviations = []
+    for job in jobs:
+        source = tmp_path / f"{job}.csv"
+        with source.open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0])[1:], extrasaction="ignore")
+            writer.writeheader()
+            writer.writerows(row for row in rows if row["job"] == job)
+        alone = load(source)
+        assert {key[1] for key in alone._curves} == {"tp"}
+        for key, curve in alone._curves.items():
+            points = dict(zip(pooled._curves[key].sizes, pooled._curves[key].times_us))
+            assert set(curve.sizes) == set(points)
+            deviations += [abs(points[size] / time - 1) for size, time in zip(curve.sizes, curve.times_us)]
+        assert alone._dp_curves == {key: pooled._dp_curves[key] for key in alone._dp_curves}
+    assert pooled._dp_curves.keys() == {
+        key for job in jobs for key in load(tmp_path / f"{job}.csv")._dp_curves
     }
+    assert max(deviations) <= POOLING_BOUNDS[network_device]

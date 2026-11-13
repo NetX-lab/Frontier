@@ -24,6 +24,12 @@ the stage batch ledger, which their runner turns off outside its single-request
 scenario, so that every short case writes it on both sides and the comparison
 covers it.  The two Step workload cases are formal cases and keep the output
 set of their own runner, which that ledger is not part of.
+
+The Step measured-collective case reads its collective summary as a case
+input, so both sides price from the same bytes.  The input links to the
+pooled ``data/profiling/vllm/step-5-preview/network/h200_dgx/summary.csv``
+that replaced the branch's per-job DP2 and DP4 summaries (D28), and the
+branch side therefore runs the source revision with the pooled summary.
 """
 
 from __future__ import annotations

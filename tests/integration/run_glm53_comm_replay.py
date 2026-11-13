@@ -15,6 +15,7 @@ from frontier.cc_backend.backends.analytical_cc_backend import AnalyticalCCBacke
 from frontier.cc_backend.cc_backend_config import AnalyticalCCBackendConfig
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.parallel_semantics import sequence_parallel_moe_token_widths
+from frontier.config.vllm_versions import profiling_data_dir
 from frontier.entities import Batch, Request
 from frontier.moe_ep_workload import build_contiguous_expert_ownership, materialize_layer_ep_workload
 from frontier.operators.families import get_comm_operator
@@ -32,7 +33,8 @@ def replay(role, lane_tokens, logits_rows):
     model = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
     replica = SimpleNamespace(attn_tensor_parallel_size=8, attn_dp=4,
         num_pipeline_stages=1, moe_tensor_parallel_size=1,
-        moe_expert_parallel_size=32, router_topk=model.num_experts_per_tok)
+        moe_expert_parallel_size=32, router_topk=model.num_experts_per_tok,
+        moe_all2all_backend="allgather_reducescatter")
     widths = sequence_parallel_moe_token_widths(lane_tokens, replica.attn_tensor_parallel_size)
     batch = Batch(0, [Request(0., max(lane_tokens), 1) for _ in range(logits_rows)],
                   [1] * logits_rows, is_moe=True)
@@ -47,7 +49,11 @@ def replay(role, lane_tokens, logits_rows):
     )
     ctx = CommPayloadContext(batch, model, replica, role, BF16Activations(), routing.lane(0))
     analytical = AnalyticalCCBackend(AnalyticalCCBackendConfig(), role, "h800", "h800_dgx", 32)
-    measured = MeasuredCCBackend(MeasuredCCBackendConfig(), role, "h800", "h800_dgx", 32)
+    # GLM-5.3 collectives were measured under vLLM v0.28.0.
+    measured = MeasuredCCBackend(
+        MeasuredCCBackendConfig(profiling_data_dir=f"{profiling_data_dir('v0.28.0')}/network"),
+        role, "h800", "h800_dgx", 32,
+    )
     before, after = Counter(), Counter()
     for layer in range(model.num_layers):
         before.update(("attn_tensor_parallel_allreduce",))
@@ -69,10 +75,12 @@ def replay(role, lane_tokens, logits_rows):
                 time = measured_collective_time(operator, ctx, backend, size)
                 if time is None:
                     alias = operator.resolve_collective_alias(ctx)
+                    # The replay prices eager calls; only all-reduce takes the graph mode.
+                    graph_mode = dict(cuda_graph=False) if alias == "allreduce" else {}
                     time = backend.predict_comm_cost(
                         "all_to_all" if alias == "alltoall" else alias, data_size_bytes=size,
                         num_devices=operator.num_devices(ctx), cluster_type=role,
-                        comm_domain=operator.resolve_comm_domain(ctx),
+                        comm_domain=operator.resolve_comm_domain(ctx), **graph_mode,
                     )
                 rows.append(dict(operator=name, calls=calls, bytes=size, per_call_ms=time,
                                  step_ms=calls * time, coverage="covered"))
