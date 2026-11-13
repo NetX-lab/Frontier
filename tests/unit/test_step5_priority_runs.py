@@ -267,6 +267,8 @@ def test_dependency30_is_per_repeat_and_not_final10(release_inputs, relative_err
             first = 2.5 * (1 + relative_error)
             event["first_decode_token_completed_at"] = event["arrived_at"] + first
             event["completed_at"] = event["arrived_at"] + first + 2.25
+            # The simulator records client TTFT from the same two timestamps.
+            event["client_ttft_ms"] = (event["first_decode_token_completed_at"] - event["arrived_at"]) * 1000
     truth.write_text("".join(json.dumps(event)+"\n" for event in events))
     accuracy["frontier_artifacts"] = [formal_release.pin(p) for p in (truth, truth.with_name("config.json"))]
     if passes:
