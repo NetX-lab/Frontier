@@ -357,6 +357,7 @@ def rendezvous_room(lanes, cluster_type=ClusterType.DECODE):
         _config=v4_config(),
         _predictor=SimpleNamespace(
             _num_layers_per_pipeline_stage=4, predict_stage_execution_time=predict,
+            requires_forward_start_agreement=False,
         ),
         get_pipeline_stage_layer_bounds=lambda stage_id, num_layers: (0, num_layers),
     )
@@ -429,8 +430,12 @@ def test_only_real_prefill_lanes_extend_the_prefill_ledger():
     assert not hasattr(dummy, "_prefill_model_execution_components_ms_by_stage")
 
 
-def test_v4_lanes_keep_their_own_launch_start_through_the_room(monkeypatch):
-    """The V4 room replaces the launch-start alignment of the other models."""
+@pytest.mark.parametrize("model_name", [
+    "deepseek-ai/DeepSeek-V4-Flash", "zai-org/GLM-5.3", "stepfun-ai/Step-5-Preview",
+])
+@pytest.mark.parametrize("version", ["v0.10.2", "v0.28.0", "step-5-preview"])
+def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_name, version):
+    """Every model and version prepares each lane after the same DP rendezvous."""
     from frontier.scheduler.cluster_scheduler.round_robin_cluster_scheduler import (
         RoundRobinClusterScheduler,
     )
@@ -438,6 +443,7 @@ def test_v4_lanes_keep_their_own_launch_start_through_the_room(monkeypatch):
     from frontier.scheduler.utils.sync_state import initialize_sync_waiting_rooms
 
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "none")
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", version)
     real, dummy = decode_lane(4), dummy_lane()
     costs = {id(real): (0.0, 10.0, 2.0, 4.0), id(dummy): (0.0, 10.0, 1.0, 0.0)}
 
@@ -452,12 +458,16 @@ def test_v4_lanes_keep_their_own_launch_start_through_the_room(monkeypatch):
 
     scheduler = object.__new__(RoundRobinClusterScheduler)
     scheduler._cluster_type = ClusterType.DECODE
-    scheduler._config = v4_config()
+    scheduler._config = SimpleNamespace(
+        vllm_version=version,
+        replica_config=SimpleNamespace(model_config=BaseModelConfig.create_from_name(model_name)),
+    )
     initialize_sync_waiting_rooms(scheduler)
     scheduler._forward_sync_state = ForwardSyncState()
     scheduler._replica_dp_size = 2
     scheduler._predictor = SimpleNamespace(
         _num_layers_per_pipeline_stage=4, predict_stage_execution_time=predict,
+        requires_forward_start_agreement=False,
     )
     scheduler._uses_shared_decode_layer_path = lambda *_: True
     scheduler._replica_schedulers = {

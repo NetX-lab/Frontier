@@ -7,14 +7,10 @@ pd_replay arguments, and `evidence_dir` names a task-local directory that receiv
 each node's small records and the replay outputs after the run. `role_profiler_config` maps a
 role to the vLLM `--profiler-config` of its servers; each node copies its worker-local
 `torch_profiler_dir` into `torch_trace/` of its node record after its server stops.
-`host_step_probe` (absent for clean runs) enables the diagnostic host-step probe in the role
-servers; each node gzips the probe's per-process step records into `host_probe/` of its
-node record after its server stops.
 """
 
 import argparse
 from datetime import datetime, timezone
-import gzip
 import hashlib
 import importlib.metadata
 import json
@@ -244,23 +240,6 @@ def pd_state_environment(config, role, scratch, stage, inherited):
     return inherited | changed, changed
 
 
-def host_probe_environment(config, role, scratch, stage, inherited):
-    """Activate the diagnostic host-step probe only in role servers, never replay clients.
-
-    The probe variable is owned here: an inherited value never reaches a server, so only a
-    run that declares `host_step_probe` is instrumented.
-    """
-    env = {key: value for key, value in inherited.items() if key != 'STEP5_HOST_STEP_PROBE'}
-    if 'host_step_probe' not in config:
-        return env, {}
-    changed = {
-        'STEP5_HOST_STEP_PROBE': json.dumps({'role': role, 'output_dir': str(scratch / 'host_probe')},
-                                            sort_keys=True),
-        'PYTHONPATH': os.pathsep.join([str(stage / 'host_probe_bootstrap'),
-                                      env.get('PYTHONPATH', '')]).rstrip(os.pathsep)}
-    return env | changed, changed
-
-
 def run(config):
     stage = Path(config['script']).parent
     sys.path[:0] = [str(stage), str(Path(config['harness_dir']))]
@@ -438,8 +417,6 @@ def run(config):
                 print('NATIVE_PD_OBSERVATION_ERROR', result['observation_errors'][-1], flush=True)
         env, state_env = pd_state_environment(config, role, scratch, stage, env)
         changed.update(state_env)
-        env, probe_env = host_probe_environment(config, role, scratch, stage, env)
-        changed.update(probe_env)
         port = config['http_ports'][role]
         command = server_command(plan['engine'], model, port) + [
             '--kv-transfer-config', json.dumps(kv_transfer_config(plan['engine'], role, port))]
@@ -585,17 +562,6 @@ def run(config):
             error = traceback.format_exc()
             result['observation_errors'].append(error)
             print('PD_STATE_OBSERVATION_ERROR', error, flush=True)
-        try:
-            if 'host_step_probe' in config and (scratch / 'host_probe').is_dir():
-                (node / 'host_probe').mkdir(exist_ok=True)
-                for path in sorted((scratch / 'host_probe').glob('*.jsonl')):
-                    with path.open('rb') as source, gzip.open(
-                            node / 'host_probe' / (path.name + '.gz'), 'wb') as target:
-                        shutil.copyfileobj(source, target)
-        except Exception:
-            error = traceback.format_exc()
-            result['observation_errors'].append(error)
-            print('HOST_STEP_PROBE_ERROR', error, flush=True)
         result['workload_returncode'] = exit_code
         record('finished')
         if 'evidence_dir' in config:

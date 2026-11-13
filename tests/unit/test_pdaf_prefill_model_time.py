@@ -609,7 +609,6 @@ def test_prefill_stage_schedule_resets_component_ledger_for_pipeline_stage() -> 
         requests=[],
         num_prefill_tokens=8,
         num_decode_tokens=0,
-        _forward_start_host_delay=0.0,
         _prefill_model_execution_components_ms_by_stage={99: [123.0]},
     )
     stage_scheduler = SimpleNamespace(
@@ -621,6 +620,7 @@ def test_prefill_stage_schedule_resets_component_ledger_for_pipeline_stage() -> 
         _execution_time_predictor=predictor,
     )
     cluster_scheduler = SimpleNamespace(
+        _replica_dp_size=1,
         _config=SimpleNamespace(replica_config=SimpleNamespace(
             model_config=SimpleNamespace(
                 get_model_architecture_profile=lambda: SimpleNamespace(profile_id="generic"),
@@ -630,7 +630,7 @@ def test_prefill_stage_schedule_resets_component_ledger_for_pipeline_stage() -> 
         get_replica=Mock(
             return_value=SimpleNamespace(
                 is_moe=True,
-                dp_size=2,
+                dp_size=1,
                 num_moe_expert_parallel_size=1,
             )
         ),

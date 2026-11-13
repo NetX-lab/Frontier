@@ -306,8 +306,7 @@ def test_public_boundary_gaps_reach_real_and_dummy_completion(tmp_path, monkeypa
         if is_dummy:
             stage_scheduler = SimpleNamespace(is_last_stage=True, on_stage_end=Mock(),
                                               is_empty=lambda: True)
-            engine = SimpleNamespace(consume_paced_dummy_end=lambda _: False,
-                                     on_dummy_forward_end=Mock(return_value=False))
+            engine = SimpleNamespace(on_dummy_forward_end=Mock(return_value=False))
             cluster_scheduler = SimpleNamespace(
                 _predictor=predictor, _cluster_type=role,
                 get_replica_stage_scheduler=lambda *args: stage_scheduler,

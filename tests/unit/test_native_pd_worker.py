@@ -581,18 +581,6 @@ def test_native_stop_exception_is_not_suppressed_by_diagnostic_timing(tmp_path):
         exercise(native_pd_worker, tmp_path, 'canonical_clean', lifecycle={'stop_raises': True})
 
 
-def test_only_a_declared_host_probe_run_instruments_its_servers(tmp_path):
-    inherited = {"STEP5_HOST_STEP_PROBE": json.dumps({"role": "decode", "output_dir": "/stale"}),
-                 "PYTHONPATH": "/stale/host_probe_bootstrap", "HOME": "/root"}
-    env, changed = native_pd_worker.host_probe_environment({}, "prefill", tmp_path, tmp_path / "stage", inherited)
-    assert env == {"PYTHONPATH": "/stale/host_probe_bootstrap", "HOME": "/root"} and changed == {}
-    env, changed = native_pd_worker.host_probe_environment(
-        {"host_step_probe": True}, "prefill", tmp_path, tmp_path / "stage", inherited)
-    assert json.loads(env["STEP5_HOST_STEP_PROBE"]) == {"role": "prefill", "output_dir": str(tmp_path / "host_probe")}
-    assert env["PYTHONPATH"] == f"{tmp_path / 'stage/host_probe_bootstrap'}:/stale/host_probe_bootstrap"
-    assert changed == {key: env[key] for key in ("STEP5_HOST_STEP_PROBE", "PYTHONPATH")}
-
-
 def test_stopped_peer_heartbeat_fails_the_startup_wait_before_its_timeout(tmp_path):
     result = exercise(native_pd_worker, tmp_path, "peer_heartbeat_stopped")
     assert result["worker_returncode"] == 1 and result["failed_sentinel"]

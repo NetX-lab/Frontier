@@ -119,11 +119,11 @@ def enter_layer_sync(
         lane_batch._forward_launch_start_time for lane_batch in step_batches.values()
     )
     if not runs_dp_rendezvous(scheduler):
-        # vLLM all-reduces the token count over the DP group as each stage
-        # forward starts, and an eager forward launches its kernels only after
-        # it. Every lane of this forward therefore launches from the latest
-        # lane's start. Under the V2 runner each lane already launches from the
-        # DP rendezvous plus its own preparation.
+        # Lanes held by the Step forward-start agreement did not meet at the
+        # DP rendezvous. Their DP all-reduce ends before any lane launches its
+        # kernels, so every lane launches from the latest lane's start. A
+        # rendezvous lane already launches from the rendezvous plus its own
+        # preparation.
         for lane_batch in step_batches.values():
             lane_batch._forward_launch_start_time = launch_start_time
     if expected_lanes > 1:

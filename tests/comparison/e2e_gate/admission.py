@@ -283,7 +283,8 @@ def client_reference(cell: dict, case: dict, run_dir: Path, run_check: Path | No
     config = json.loads(artifacts[required[0].resolve()])
     kinds = {config.get("canonical_replay", {}).get("kind"),
              json.loads(artifacts[required[2].resolve()]).get("replay_kind")}
-    if kinds & DIAGNOSTIC_KINDS or "host_step_probe" in config:
+    # Step-branch run directories can still carry the host-step probe that main no longer stages.
+    if kinds & (DIAGNOSTIC_KINDS | {"host_probe"}) or "host_step_probe" in config:
         reasons.append("A diagnostic run perturbs native timing and is never a clean reference")
     identity = expected_runtime | {"source_hashes": config.get("expected_source_hashes"),
                                     "harness_commit": config.get("source", {}).get("commit")}

@@ -20,9 +20,8 @@ COLLECTION_KINDS = {
     "qualification": "Basic qualification has no accuracy dependency",
     "workload": "Full native workload collection; calibration readiness and accuracy remain unverified",
     "device_timeline": "Diagnostic decode device timeline; profiler windows perturb native timing, never a reference",
-    "host_probe": "Diagnostic host-step probe; probe hooks perturb native timing, never a reference",
 }
-DIAGNOSTIC_KINDS = frozenset({"device_timeline", "host_probe"})
+DIAGNOSTIC_KINDS = frozenset({"device_timeline"})
 
 
 def pin(path: Path) -> dict:

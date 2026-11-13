@@ -28,7 +28,9 @@ def test_a_lone_lane_wakes_its_idle_sibling_engine_and_waits_for_its_dummy_forwa
     initialize_sync_waiting_rooms(scheduler)
     scheduler._forward_sync_state = ForwardSyncState()
     scheduler._replica_dp_size = 2
-    scheduler._predictor = SimpleNamespace(_num_layers_per_pipeline_stage=4)
+    scheduler._predictor = SimpleNamespace(
+        _num_layers_per_pipeline_stage=4, requires_forward_start_agreement=False,
+    )
     setattr(scheduler, f"_uses_shared_{sync_kind}_layer_path", lambda *_: True)
     sibling_engine = SimpleNamespace(engine_loop_idle=True)
     scheduler._replica_schedulers = {
@@ -41,7 +43,8 @@ def test_a_lone_lane_wakes_its_idle_sibling_engine_and_waits_for_its_dummy_forwa
         lane_batch.set_global_id(lane_id)
         lane_batch._forward_cohort_id = 0
         lane_batch._forward_cohort_provisional_id = 0
-    # The woken engine starts its stage forward after the lone lane did.
+    # These already priced layers share a rendezvous at 0; their local input
+    # preparation ends at 0 and .5 s. This entry must retain both launch starts.
     batch._forward_launch_start_time = 0.0
     dummy._forward_launch_start_time = 0.5
     # The real lane's host launches its stage over 8 s, the dummy's over 0.4 s.
@@ -71,8 +74,9 @@ def test_a_lone_lane_wakes_its_idle_sibling_engine_and_waits_for_its_dummy_forwa
         assert completed == list(range(layer_id))
         assert sync(float(layer_id), 0, 0, dummy, 1, "pre_moe", layer_id, 0.0) == []
         assert completed == list(range(layer_id + 1))
-        # vLLM's per-forward DP all-reduce: both lanes launch from the later start.
-        assert batch._forward_launch_start_time == dummy._forward_launch_start_time == 0.5
+        # These already priced layers retain each lane's post-rendezvous launch start.
+        assert batch._forward_launch_start_time == 0.0
+        assert dummy._forward_launch_start_time == 0.5
         assert scheduler._forward_sync_state._open_steps == {}
         assert batch._forward_cohort_id == dummy._forward_cohort_id == layer_id
 

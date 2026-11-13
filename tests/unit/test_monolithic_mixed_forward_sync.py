@@ -21,9 +21,6 @@ from frontier.events.dense_layer_complete_event import DenseLayerCompleteEvent
 from frontier.events.prefill_sync_collective_event import PrefillSyncCollectiveEvent
 from frontier.events.prefill_sync_event import PrefillSyncEvent
 from frontier.events.replica_schedule_event import ReplicaScheduleEvent
-from frontier.execution_time_predictor.base_execution_time_predictor import (
-    BaseExecutionTimePredictor,
-)
 from frontier.scheduler.cluster_scheduler.round_robin_cluster_scheduler import (
     RoundRobinClusterScheduler,
 )
@@ -78,6 +75,10 @@ class _ExecutionTime:
         self.decode_draft_proposer_time = 0.0
         self.expert_parallel_communication_time = 0.0
         self.forward_launch_time = 0.0
+        self.forward_preparation_time = 0.0
+
+    def get_single_layer_pre_dp_time(self) -> float:
+        return 0.0
 
     def get_single_layer_attention_scope_time(self) -> float:
         return float(self.tokens)
@@ -104,11 +105,8 @@ class _ExecutionTime:
 
 
 class _LanePredictor:
+    requires_forward_start_agreement = False
     _num_layers_per_pipeline_stage = STAGE_LAYERS
-    _kv_block_zeroing_host_time = None
-    get_kv_block_zeroing_host_time_ms = (
-        BaseExecutionTimePredictor.get_kv_block_zeroing_host_time_ms
-    )
 
     def __init__(self) -> None:
         # (layer_id, the token count of the batch the call was made for).

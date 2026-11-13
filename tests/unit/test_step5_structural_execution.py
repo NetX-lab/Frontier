@@ -413,6 +413,7 @@ def test_first_serving_event_includes_input_scope_and_preserves_launch_start(inp
         consume_last_stale_drops=Mock(return_value=[]), _execution_time_predictor=predictor,
     )
     cluster = SimpleNamespace(
+        _replica_dp_size=inputs["replica_config"].attn_dp,
         get_replica_stage_scheduler=Mock(return_value=stage_scheduler),
         get_replica=Mock(return_value=SimpleNamespace(is_moe=True)),
         _config=SimpleNamespace(replica_config=inputs["replica_config"]),
