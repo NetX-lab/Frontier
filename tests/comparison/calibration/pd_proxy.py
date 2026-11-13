@@ -133,8 +133,6 @@ class HttpCapture:
             attempt["connection"] = "fresh_connecting"
         elif event == "connection_create_end":
             attempt["connection"] = "fresh"
-        elif event == "connection_reuseconn":
-            attempt["connection"] = "reused"
         if len(attempt["events"]) < HTTP_TRACE_EVENT_LIMIT:
             attempt["events"].append({"event": event, "monotonic": time.monotonic()})
         else:
@@ -167,7 +165,7 @@ def _http_trace_config():
 
     config = TraceConfig()
     for event in ("request_start", "connection_create_start", "connection_create_end",
-                  "connection_reuseconn", "request_headers_sent", "request_end", "request_exception"):
+                  "request_headers_sent", "request_end", "request_exception"):
         async def callback(session, context, params, event=event):
             capture = None
             try:
