@@ -418,7 +418,7 @@ def test_replay_repeats_token_ids_without_reusing_request_identity(version):
     _, records = asyncio.run(exercise())
     assert len(records) == len(bodies) == 3
     assert bodies["r1h20001-w1-0"] == bodies["new-w1-0"] == bodies["new-warm-0"]
-    assert bodies["new-w1-0"]["stream"] is False
+    assert bodies["new-w1-0"]["stream"] is (vllm_replay.adapter_record(version)["client_contract"] == "token_stream")
 
 
 def test_warm_stage_freezes_sequential_boundary_traces_and_expected_splits(tmp_path):

@@ -105,14 +105,12 @@ def test_derived_stage_rejects_missing_or_conflicting_identity(tmp_path, derived
 
 
 @pytest.mark.parametrize('version', ['step5', 'step5_position_cyclic', '0.10.2', '0.28.0'])
-@pytest.mark.parametrize('eof_on_reuse', [False, True])
-def test_actual_http_capability_covers_derived_and_legacy(tmp_path, version, eof_on_reuse):
+def test_actual_http_capability_covers_derived_and_legacy(tmp_path, version):
     from tests.unit.test_step5_http_capture import exchange
-    results, records, connections = asyncio.run(exchange(tmp_path, repeat=2,
-        eof_on_reuse=eof_on_reuse, version=version))
-    assert results[-1][0] == (502 if eof_on_reuse else 200)
+    results, records, connections = asyncio.run(exchange(tmp_path, repeat=2, version=version))
+    assert results[-1][0] == 200
     if version.startswith('step5'):
-        assert [row['http_capture']['attempts']['decode']['connection'] for row in records] == ['fresh', 'reused']
+        assert [row['http_capture']['attempts']['decode']['connection'] for row in records] == ['fresh', 'fresh']
         assert records[-1]['http_capture']['attempts']['decode']['events']
     else:
         assert 'http_capture' not in records[0]

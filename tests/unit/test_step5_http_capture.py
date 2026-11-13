@@ -17,7 +17,7 @@ BODY = {"model": "dp_pp_case", "prompt": [17, 23, 42], "stream": True,
 SSE = b'data: {"choices":[{"token_ids":[7]}]}\n\ndata: [DONE]\n\n'
 
 
-async def exchange(tmp_path, *, eof=False, eof_on_reuse=False, repeat=1, version="step5", stream=True,
+async def exchange(tmp_path, *, eof=False, repeat=1, version="step5", stream=True,
                    prefill_eof=False, invalid_metadata=False):
     from aiohttp import web
     from aiohttp.test_utils import TestClient, TestServer
@@ -47,7 +47,7 @@ async def exchange(tmp_path, *, eof=False, eof_on_reuse=False, repeat=1, version
                 received.append(("D", path, headers["X-Request-Id"], body))
                 assert headers["Content-Type"] == "application/json" and "Authorization" not in headers
                 connections[index].append(headers["X-Request-Id"])
-                if eof or (eof_on_reuse and len(connections[index]) > 1):
+                if eof:
                     break
                 writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: "
                              + str(len(SSE)).encode() + b"\r\n\r\n" + SSE)
@@ -139,23 +139,13 @@ def test_public_trace_does_not_copy_headers_tokens_or_callback_parameters():
 
 
 @pytest.mark.parametrize("stream", [True, False])
-def test_actual_proxy_healthy_records_fresh_and_reused_without_policy_change(tmp_path, stream):
+def test_actual_proxy_records_a_fresh_connection_for_every_post(tmp_path, stream):
     results, records, connections = asyncio.run(exchange(tmp_path, repeat=2, stream=stream))
     assert results == [(200, SSE), (200, SSE)]
-    assert connections == [["local-0", "local-1"]]
-    assert [row["http_capture"]["attempts"]["decode"]["connection"] for row in records] == ["fresh", "reused"]
-    assert [row["http_capture"]["attempts"]["prefill"]["connection"] for row in records] == ["fresh", "reused"]
+    assert connections == [["local-0"], ["local-1"]]
+    assert [row["http_capture"]["attempts"]["decode"]["connection"] for row in records] == ["fresh", "fresh"]
+    assert [row["http_capture"]["attempts"]["prefill"]["connection"] for row in records] == ["fresh", "fresh"]
     assert all("failure" not in row["http_capture"] for row in records)
-
-
-def test_actual_proxy_reused_connection_eof_records_the_failed_attempt(tmp_path):
-    results, records, connections = asyncio.run(exchange(tmp_path, eof_on_reuse=True, repeat=2))
-    assert results == [(200, SSE), (502, b'{"error": "ServerDisconnectedError: Server disconnected"}')]
-    assert connections == [["local-0", "local-1"]]
-    capture = records[1]["http_capture"]
-    assert capture["attempts"]["decode"]["connection"] == "reused"
-    assert capture["failure"]["phase"] == "decode" and capture["failure"]["boundary"] == "response_headers"
-    assert capture["failure"]["exceptions"][0]["type"] == "ServerDisconnectedError"
 
 
 @pytest.mark.parametrize("version", ["0.10.2", "0.28.0"])
