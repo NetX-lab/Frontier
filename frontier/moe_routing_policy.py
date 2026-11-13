@@ -197,8 +197,12 @@ def validate_position_routing_geometry(replica_config, cluster_type):
     from frontier.types import ClusterType
     if global_vars.SYS_ARCH != "pd-disaggregation" or cluster_type not in (ClusterType.PREFILL, ClusterType.DECODE):
         raise ValueError("source-based routing supports only Step P/D")
-    if replica_config.model_config.get_model_architecture_profile().profile_id != "step5":
-        raise ValueError("source-based serving routing requires the Step architecture")
+    profile = replica_config.model_config.get_model_architecture_profile()
+    if replica_config.moe_routing_distribution_type not in profile.source_routing_distributions:
+        raise ValueError(
+            f"{profile.profile_id} does not support source-based routing "
+            f"{replica_config.moe_routing_distribution_type!r}"
+        )
     geometry = tuple(getattr(replica_config, name) for name in (
         "num_pipeline_stages", "attn_tensor_parallel_size", "attn_dp",
         "moe_tensor_parallel_size", "moe_expert_parallel_size",

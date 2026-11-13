@@ -176,7 +176,7 @@ class SklearnMoEExecutionTimePredictor(
         family = self._measurement_family_name(self._active_measurement_type)
         layer_coverage = getattr(self, "_step5_moe_coverages", {}).get(family)
         position_scope = is_step5_position_context(context) or (
-            getattr(self, "_moe_gating_routing_runtime_path", None) == "position_cyclic"
+            resolve_routing_count_policy(getattr(self, "_moe_routing_distribution_type", "balanced")).requires_source
             and not (layer_coverage and layer_coverage.uses_count_domain))
         if position_scope:
             if context is not None:

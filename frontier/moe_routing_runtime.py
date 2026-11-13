@@ -3,14 +3,21 @@ from __future__ import annotations
 import pandas as pd
 import math
 from numbers import Real
-from frontier.moe_routing_policy import ROUTING_COUNT_POLICIES, resolve_routing_count_policy
+from types import MappingProxyType
+from frontier.moe_routing_policy import resolve_routing_count_policy
 
 
 STANDARD_MOE_GATING_ROUTING_RUNTIME_PATH = "standard_fused_topk"
 UNIFORM_MOE_GATING_ROUTING_RUNTIME_PATH = "uniform_topk"
-SUPPORTED_MOE_GATING_ROUTING_RUNTIME_PATHS = {
-    policy.runtime_path for policy in ROUTING_COUNT_POLICIES.values()
-} | {"grouped_topk_sigmoid", "balanced_topk"}
+# Each router kernel maps to the workload distribution its measured expert
+# assignment fixes, or to None when any distribution may drive it.
+MOE_GATING_ROUTING_RUNTIME_PATHS = MappingProxyType({
+    STANDARD_MOE_GATING_ROUTING_RUNTIME_PATH: None,
+    UNIFORM_MOE_GATING_ROUTING_RUNTIME_PATH: None,
+    "grouped_topk_sigmoid": None,
+    "balanced_topk": "balanced",
+    "position_cyclic": "position_cyclic",
+})
 
 # Only classified producer backends may change the standalone shuffle charge.
 MOE_BACKEND_FUSES_PERMUTATION = {
@@ -42,10 +49,10 @@ def moe_permutation_is_fused(df: pd.DataFrame) -> bool:
 
 def validate_moe_gating_routing_runtime_path(requested_runtime_path: str) -> str:
     normalized_path = str(requested_runtime_path).strip()
-    if normalized_path not in SUPPORTED_MOE_GATING_ROUTING_RUNTIME_PATHS:
+    if normalized_path not in MOE_GATING_ROUTING_RUNTIME_PATHS:
         raise ValueError(
             f"Unsupported routing_runtime_path={requested_runtime_path!r}. "
-            f"Expected one of {sorted(SUPPORTED_MOE_GATING_ROUTING_RUNTIME_PATHS)}."
+            f"Expected one of {sorted(MOE_GATING_ROUTING_RUNTIME_PATHS)}."
         )
     return normalized_path
 
@@ -55,16 +62,29 @@ def resolve_moe_gating_routing_runtime_path(
     architecture_profile=None,
     requested_runtime_path: str | None = None,
 ) -> str:
-    """Use the model's router kernel independently of the workload distribution."""
+    """Select the measured router kernel for the workload distribution.
+
+    A requested or model-declared kernel overrides the distribution's default
+    kernel, but it must agree with the expert assignment the distribution uses.
+    """
+    policy = resolve_routing_count_policy(moe_routing_distribution_type)
     if requested_runtime_path is not None:
         path = validate_moe_gating_routing_runtime_path(requested_runtime_path)
-        if path == "balanced_topk" and str(moe_routing_distribution_type).strip().lower() != "balanced":
-            raise ValueError("balanced_topk requires moe_routing_distribution_type='balanced'")
-        return path
-    if architecture_profile is not None and architecture_profile.moe_gating_routing_runtime_path:
-        return validate_moe_gating_routing_runtime_path(
+    elif architecture_profile is not None and architecture_profile.moe_gating_routing_runtime_path:
+        path = validate_moe_gating_routing_runtime_path(
             architecture_profile.moe_gating_routing_runtime_path)
-    return resolve_routing_count_policy(moe_routing_distribution_type).runtime_path
+    else:
+        return policy.runtime_path
+    distribution = str(moe_routing_distribution_type).strip().lower()
+    fixed_distribution = MOE_GATING_ROUTING_RUNTIME_PATHS[path]
+    if fixed_distribution is not None and fixed_distribution != distribution:
+        raise ValueError(f"{path} requires moe_routing_distribution_type={fixed_distribution!r}")
+    if policy.requires_source and path != policy.runtime_path:
+        raise ValueError(
+            f"moe_routing_distribution_type={distribution!r} requires "
+            f"routing_runtime_path={policy.runtime_path!r}"
+        )
+    return path
 
 
 def filter_moe_gating_routing_topk_rows(

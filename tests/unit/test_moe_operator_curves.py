@@ -168,6 +168,7 @@ def test_shared_fit_and_cached_queries_retain_active_empty_counts_and_role(
             predictor._replica_config = replica
             predictor._cluster_type = role
             predictor._moe_gating_routing_runtime_path = 'position_cyclic'
+            predictor._moe_routing_distribution_type = 'position_cyclic'
             with predictor._step5_measured_layer(3):
                 for counts in model._frontier_moe_curve_support._domain.observations:
                     features = moe_operator_curve_features(physical_rows=2,

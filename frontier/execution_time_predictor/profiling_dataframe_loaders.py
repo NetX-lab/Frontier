@@ -36,6 +36,7 @@ from frontier.execution_time_predictor.profiling_metadata import (
 from frontier.logger import init_logger
 from frontier.model_architectures import ResolvedLayerContract
 from frontier.moe_load_imbalance import MOE_LOAD_IMBALANCE_FEATURES
+from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.operators.typed_contracts import (
     TYPED_OPERATOR_CONTRACTS_COLUMN,
     validate_typed_operator_contracts,
@@ -748,7 +749,7 @@ class ProfilingDataFrameLoaders:
                 raise ValueError("MoE loader arguments conflict with selected operator_facts")
             return filter_moe_operator_rows(df, operator_facts=operator_facts,
                 requested_runtime_path=operator_facts["native_context"]["routing_runtime_path"], source_name=file_path)
-        if getattr(replica_config, "moe_routing_distribution_type", "balanced") == "position_cyclic":
+        if resolve_routing_count_policy(getattr(replica_config, "moe_routing_distribution_type", "balanced")).requires_source:
             raise ValueError("Position MoE loader requires selected operator_facts before legacy filtering")
         model_config = replica_config.model_config
         training_mode = "load_imbalance (load_imbalance=True)" if load_imbalance else "standard (load_imbalance=False)"
