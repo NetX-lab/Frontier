@@ -72,6 +72,7 @@ def _replica(
         moe_expert_parallel_size=moe_ep,
         num_pipeline_stages=1,
         router_topk=2,
+        moe_all2all_backend=None,
     )
 
 
@@ -193,6 +194,7 @@ def test_sequence_parallel_shared_expert_resolver_matches_replicated_contract(ro
     config = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
     replica = _replica(config, attn_tp=8, moe_tp=1, moe_ep=32)
     replica.attn_dp = 4
+    replica.moe_all2all_backend = "allgather_reducescatter"
     assert resolve_shared_expert_tensor_parallel_size(
         cluster_type=role, replica_config=replica,
     ) == 1
@@ -202,6 +204,7 @@ def test_sequence_parallel_shared_expert_resolver_keeps_decode_ffn_domain() -> N
     config = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
     replica = _replica(config, attn_tp=8, moe_tp=2, moe_ep=16)
     replica.attn_dp = 4
+    replica.moe_all2all_backend = "allgather_reducescatter"
     assert resolve_shared_expert_tensor_parallel_size(
         cluster_type=ClusterType.DECODE_FFN, replica_config=replica,
     ) == 2

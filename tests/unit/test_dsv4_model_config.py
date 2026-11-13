@@ -214,6 +214,7 @@ def test_dsv4_shared_weight_contract_follows_source_sp_topology(
         model, layer_id=0, layer_kind=LayerKind.SHARED,
         attention_tp_size=tp, attention_dp_size=dp,
         num_pipeline_stages=pp, expert_parallel_size=ep,
+        moe_all2all_backend="allgather_reducescatter",
     )
     assert contract.tensor_parallel_mode is expected_mode
     assert contract.tensor_parallel_size == expected_tp

@@ -3029,6 +3029,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 "moe_expert_parallel_size",
                 None,
             ),
+            moe_all2all_backend=getattr(self._replica_config, "moe_all2all_backend", None),
         )
 
     def _resolve_typed_linear_tp_size(self, op_name: str) -> Optional[int]:

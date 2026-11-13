@@ -48,6 +48,7 @@ def replica():
         moe_expert_parallel_size=16, total_expert_num=256, router_topk=6,
         attention_backend='FLASHMLA_SPARSE_DSV4', kv_cache_dtype='fp8',
         indexer_kv_cache_dtype='fp8', moe_routing_distribution_type='balanced',
+        moe_all2all_backend='allgather_reducescatter',
     )
     r.cluster_num_replicas = 1
     return r

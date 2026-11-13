@@ -846,6 +846,7 @@ class ParamCounter:
             moe_tp_size=self._get_moe_tp_size(), expert_parallel_size=self._get_ep_size(),
             attention_dp_size=self._replica_config.attn_dp,
             num_pipeline_stages=self._replica_config.num_pipeline_stages,
+            moe_all2all_backend=self._replica_config.moe_all2all_backend,
         )
 
     def _get_dsa_mlp_layer_totals(self, layer_id: int) -> tuple[int, int]:

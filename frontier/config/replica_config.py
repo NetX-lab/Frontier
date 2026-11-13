@@ -129,9 +129,12 @@ class ReplicaConfig:
         default=None,
         metadata={
             "help": "vLLM all2all_backend of MoE expert parallelism. None prices "
-            "Frontier's EP all-to-all; 'allgather_reducescatter' prices vLLM's "
-            "attention-DP AllGatherV dispatch and ReduceScatterV combine with the "
-            "tensor-parallel reductions of the MoE outputs (Step5 only).",
+            "Frontier's EP all-to-all. 'allgather_reducescatter' selects vLLM's "
+            "sequence-parallel MoE for profiles that replicate the shared expert "
+            "at attention TP > 1, attention DP > 1, EP > 1 and one pipeline stage; "
+            "otherwise it prices the attention-DP AllGatherV dispatch and "
+            "ReduceScatterV combine with the tensor-parallel reductions of the "
+            "MoE outputs.",
             "omit_if_none": True,
         },
     )

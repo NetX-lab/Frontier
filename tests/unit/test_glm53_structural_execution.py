@@ -328,6 +328,7 @@ def test_real_metrics_writer_preserves_glm_parameter_and_storage_ownership(
         model_name="zai-org/GLM-5.3", device="h800", network_device="h800_dgx",
         attn_tensor_parallel_size=8, attn_dp=8,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=64,
+        moe_all2all_backend="allgather_reducescatter",
     )
     cluster = ClusterConfig(
         replica_config=replica,
@@ -337,7 +338,7 @@ def test_real_metrics_writer_preserves_glm_parameter_and_storage_ownership(
     output_dir = tmp_path / "metrics"
     output_dir.mkdir()
     config = SimulationConfig(
-        cluster_config=cluster,
+        cluster_config=cluster, vllm_version="v0.28.0",
         metrics_config=MetricsConfig(
             output_dir=str(output_dir), write_metrics=True, store_plots=False,
         ),

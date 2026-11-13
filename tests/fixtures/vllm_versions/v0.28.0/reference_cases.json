@@ -104,7 +104,9 @@
       "branch_args": [],
       "merged_args": [
         "--vllm_version",
-        "v0.28.0"
+        "v0.28.0",
+        "--replica_config_moe_all2all_backend",
+        "allgather_reducescatter"
       ]
     },
     {
@@ -215,7 +217,9 @@
       "branch_args": [],
       "merged_args": [
         "--vllm_version",
-        "v0.28.0"
+        "v0.28.0",
+        "--replica_config_moe_all2all_backend",
+        "allgather_reducescatter"
       ]
     },
     {
@@ -326,7 +330,9 @@
       "branch_args": [],
       "merged_args": [
         "--vllm_version",
-        "v0.28.0"
+        "v0.28.0",
+        "--replica_config_moe_all2all_backend",
+        "allgather_reducescatter"
       ]
     },
     {
@@ -441,7 +447,9 @@
       ],
       "merged_args": [
         "--vllm_version",
-        "v0.28.0"
+        "v0.28.0",
+        "--replica_config_moe_all2all_backend",
+        "allgather_reducescatter"
       ]
     },
     {
@@ -556,7 +564,9 @@
       ],
       "merged_args": [
         "--vllm_version",
-        "v0.28.0"
+        "v0.28.0",
+        "--replica_config_moe_all2all_backend",
+        "allgather_reducescatter"
       ]
     },
     {
@@ -650,7 +660,9 @@
       "branch_args": [],
       "merged_args": [
         "--vllm_version",
-        "v0.28.0"
+        "v0.28.0",
+        "--replica_config_moe_all2all_backend",
+        "allgather_reducescatter"
       ]
     },
     {
@@ -744,7 +756,9 @@
       "branch_args": [],
       "merged_args": [
         "--vllm_version",
-        "v0.28.0"
+        "v0.28.0",
+        "--replica_config_moe_all2all_backend",
+        "allgather_reducescatter"
       ]
     }
   ]

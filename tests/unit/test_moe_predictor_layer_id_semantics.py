@@ -332,6 +332,7 @@ def _build_dummy_mixed_layer_predictor(
         moe_tensor_parallel_size=1,
         moe_expert_parallel_size=1,
         attn_dp=1,
+        moe_all2all_backend=None,
     )
     predictor._log_architecture_attention_shape = lambda _batch: None
     return predictor
@@ -786,6 +787,7 @@ def test_monolithic_decode_shared_domain_lane_moe_times_respects_dummy_mode() ->
         moe_expert_parallel_size=2,
         attn_dp=1,
         num_pipeline_stages=1,
+        moe_all2all_backend=None,
     )
     predictor._model_config = _DummyModelConfig(ModelArchitectureProfile.generic())
 

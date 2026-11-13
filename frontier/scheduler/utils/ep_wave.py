@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Callable, NamedTuple
 
+from frontier.model_architectures import MoEDispatch
+from frontier.operators.sequence_parallel_moe import moe_dispatch
 from frontier.scheduler.utils.ep_wave_inputs import dp_forward_shape, prepare_ep_wave_inputs
 from frontier.scheduler.utils.expert_parallel import (
     EPWavePhaseTimes,
@@ -102,33 +104,38 @@ def prepare_moe_wave_from_inputs(
     sample_batch = wave_inputs.sample_batch
     cohort_id = wave_inputs.step_id
     model = getattr(predictor, "_model_config", None)
-    v4 = model is not None and model.get_model_architecture_profile().profile_id == "deepseek_v4"
+    v4 = False
     physical_rows = {}
     sp_token_widths = None
-    if v4:
-        from frontier.execution_time_predictor.deepseek_v4 import source_sp_token_widths
-
-        sp_token_widths = source_sp_token_widths(predictor, wave_inputs.source_batches)
-        physical_rows["routing_token_count"] = sp_token_widths.gathered_tokens
-    elif model is not None:
+    dp_shape = None
+    if model is not None:
+        profile = model.get_model_architecture_profile()
         replica = predictor._get_cluster_replica_config(cluster_type)
-        if model.get_model_architecture_profile().uses_sequence_parallel_moe(
-            replica.attn_tensor_parallel_size, replica.attn_dp,
-            replica.num_pipeline_stages, replica.moe_expert_parallel_size,
-        ):
+        dispatch = moe_dispatch(model, replica)
+        v4 = profile.profile_id == "deepseek_v4"
+        if v4 and dispatch is not MoEDispatch.SEQUENCE_PARALLEL:
+            raise ValueError(
+                f"Profile {profile.profile_id!r} prices MoE waves only for sequence-parallel MoE; "
+                f"got attention TP={replica.attn_tensor_parallel_size}, DP={replica.attn_dp}, "
+                f"PP={replica.num_pipeline_stages}, EP={replica.moe_expert_parallel_size} and "
+                f"moe_all2all_backend={replica.moe_all2all_backend!r}, which select {dispatch.value}"
+            )
+        if v4:
+            from frontier.execution_time_predictor.deepseek_v4 import source_sp_token_widths
+
+            sp_token_widths = source_sp_token_widths(predictor, wave_inputs.source_batches)
+            physical_rows["routing_token_count"] = sp_token_widths.gathered_tokens
+        elif dispatch is MoEDispatch.SEQUENCE_PARALLEL:
             from frontier.config.parallel_semantics import sequence_parallel_moe_token_widths
 
             padded = wave_inputs.lane_compute_tokens
-            widths = sequence_parallel_moe_token_widths(
+            sp_token_widths = sequence_parallel_moe_token_widths(
                 [padded[d] for d in range(replica.attn_dp)],
                 replica.attn_tensor_parallel_size,
             )
-            sp_token_widths = widths
-            physical_rows["routing_token_count"] = widths.gathered_tokens
-    replica_config = getattr(predictor, "_replica_config", None)
-    dp_shape = None
-    if replica_config is not None and replica_config.moe_all2all_backend == "allgather_reducescatter":
-        dp_shape = dp_forward_shape(wave_inputs, replica_config.attn_dp)
+            physical_rows["routing_token_count"] = sp_token_widths.gathered_tokens
+        elif dispatch is MoEDispatch.DP_GROUP:
+            dp_shape = dp_forward_shape(wave_inputs, replica.attn_dp)
     trace_identity = trace_identity_builder(
         batch=sample_batch,
         replica_id=replica_id,

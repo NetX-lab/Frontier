@@ -146,6 +146,7 @@ class DeepSeekV4LayerFacts:
                 num_pipeline_stages=replica.num_pipeline_stages,
                 moe_tp_size=replica.moe_tensor_parallel_size,
                 expert_parallel_size=replica.moe_expert_parallel_size,
+                moe_all2all_backend=replica.moe_all2all_backend,
             )
         return self._shared_contracts[layer_id]
 

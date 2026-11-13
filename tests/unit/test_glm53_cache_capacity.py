@@ -54,6 +54,7 @@ def _planner(model, pp_size=1, *, role=ClusterType.MONOLITHIC, ep=16):
         attn_dp=ep // 8,
         moe_tensor_parallel_size=1,
         moe_expert_parallel_size=ep,
+        moe_all2all_backend="allgather_reducescatter",
     )
     assert replica_config.model_config == model
     replica = Replica(

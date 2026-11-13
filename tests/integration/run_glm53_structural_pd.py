@@ -78,6 +78,7 @@ def command(case: str, output_root: Path) -> list[str]:
         "--replica_config_model_name", "zai-org/GLM-5.3",
         "--replica_config_network_device", "h800_dgx",
         "--replica_config_attn_dp", "4",
+        "--replica_config_moe_all2all_backend", "allgather_reducescatter",
         "--replica_config_moe_routing_distribution_type", "balanced",
         "--replica_config_moe_routing_seed", "42",
         "--replica_scheduler_config_type", "vllm_v1",
@@ -118,6 +119,7 @@ def command(case: str, output_root: Path) -> list[str]:
 def validate_config(config: dict, case: str) -> None:
     require(config["simulation_mode"] == case, "wrong simulation mode")
     require(config["sys_arch"] == "pd-disaggregation", "wrong architecture")
+    require(config["vllm_version"] == "v0.28.0", "wrong vLLM version")
     require(not config["enable_parallel_clusters"], "parallel PDD is unsupported")
     require(config["decode_cuda_graph_mode"] == "none", "graph mode must be none")
     require(config["kv_cache_transfer_config"]["kv_connector"] == "nixl", "wrong connector")
@@ -131,6 +133,8 @@ def validate_config(config: dict, case: str) -> None:
         require(replica["attn_dp"] == 4, f"wrong {role} attention DP")
         require(replica["moe_tensor_parallel_size"] == 1, f"wrong {role} MoE TP")
         require(replica["moe_expert_parallel_size"] == 32, f"wrong {role} MoE EP")
+        require(replica["moe_all2all_backend"] == "allgather_reducescatter",
+                f"wrong {role} all-to-all backend")
         require(replica["world_size"] == 32, f"wrong {role} logical GPU count")
         model = replica["model_config"]
         require(model["num_layers"] == 78, "GLM must retain all 78 layers")

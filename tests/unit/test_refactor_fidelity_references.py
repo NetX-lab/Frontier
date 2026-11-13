@@ -4,8 +4,9 @@ Each fixture under ``tests/fixtures/vllm_versions/<version>/`` holds the
 ``frontier.main`` arguments of the structural runs its source branch used as
 its own evidence.  The checks below cover what the gate relies on: the
 fixtures load with the inputs they declare, only the merged side selects the
-version, only the branch side passes the config fields the version table
-replaced, and the two templates resolve on both sides.
+version and passes the fields its branch lacks, only the branch side passes
+the config fields the version table replaced, and the two templates resolve
+on both sides.
 
 The comparison checks cover the bookkeeping of ``compare_labels``: a branch
 checkout at another revision is refused before anything runs, and a case id
@@ -80,9 +81,17 @@ def test_the_branch_revision_of_every_case_has_a_config_schema_map(version: str)
 
 def test_only_the_merged_side_selects_the_version(version: str) -> None:
     for case in build_cases(version):
-        assert case.merged_args == ("--vllm_version", version)
+        assert case.merged_args[:2] == ("--vllm_version", version)
         assert "--vllm_version" not in case.args
         assert "--vllm_version" not in case.branch_args
+
+
+def test_the_merged_side_adds_only_fields_its_branch_lacks(version: str) -> None:
+    for case in build_cases(version):
+        schema_map = CONFIG_SCHEMA_MAPS[case.source_revision]
+        flags = {token[2:] for token in case.merged_args[2:] if token.startswith("--")}
+        added = {entry.flat_field for entry in schema_map.added}
+        assert flags <= added - schema_map.source_flat_fields(), case.case_id
 
 
 def test_the_branch_side_only_adds_the_version_replaced_fields(version: str) -> None:

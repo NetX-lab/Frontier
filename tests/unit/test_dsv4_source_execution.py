@@ -32,7 +32,7 @@ def predictor():
     result._replica_config = SimpleNamespace(
         num_pipeline_stages=1, attn_tensor_parallel_size=8, attn_dp=8,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=64,
-        attention_backend="FLASHMLA_SPARSE_DSV4",
+        moe_all2all_backend="allgather_reducescatter", attention_backend="FLASHMLA_SPARSE_DSV4",
         speculative_decoding_config=SimpleNamespace(enabled=False),
     )
     result._cluster_type = ClusterType.MONOLITHIC

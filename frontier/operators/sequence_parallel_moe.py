@@ -13,11 +13,18 @@ SP_TP_OPERATORS = (
 EMBEDDING_LOGITS_OPERATORS = ("embedding_allreduce", "logits_allgather")
 
 
-def uses_sequence_parallel_moe(model, replica):
-    return model.get_model_architecture_profile().uses_sequence_parallel_moe(
+def moe_dispatch(model, replica):
+    return model.get_model_architecture_profile().moe_dispatch(
         replica.attn_tensor_parallel_size, replica.attn_dp,
         replica.num_pipeline_stages, replica.moe_expert_parallel_size,
+        replica.moe_all2all_backend,
     )
+
+
+def uses_sequence_parallel_moe(model, replica):
+    from frontier.model_architectures import MoEDispatch
+
+    return moe_dispatch(model, replica) is MoEDispatch.SEQUENCE_PARALLEL
 
 
 def source_tp_operator_names(model, replica, layer_id):

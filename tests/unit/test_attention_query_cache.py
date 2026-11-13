@@ -189,6 +189,7 @@ def test_glm_attention_cache_separates_sequence_parallel_input_norm_widths(monke
     predictor._replica_config.attn_tensor_parallel_size = 8
     predictor._replica_config.attn_dp = 2
     predictor._replica_config.moe_expert_parallel_size = 16
+    predictor._replica_config.moe_all2all_backend = "allgather_reducescatter"
     batch = Batch(0, [Request(0.0, 512, 4)], [512], is_moe=True)
 
     def attention(*, batch, layer_id, cluster_type):
