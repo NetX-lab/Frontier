@@ -38,7 +38,6 @@ def cluster(monkeypatch, *, capacity=2, agreement=False):
     if agreement:
         predictor = next(iter(source._replica_schedulers.values()))._predictor
         predictor.requires_forward_start_agreement = True
-        predictor.get_kv_block_zeroing_host_time_ms = lambda _: 0.0
         monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
         monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", [1, 2, 4, 8, 16, 32])
     return source

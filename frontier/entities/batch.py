@@ -602,8 +602,6 @@ class Batch(BaseEntity):
         self.cache_block_zeroing: Optional[KVCacheBlockZeroing] = None
         self.kv_block_table_writes: Optional[KVBlockTableWrites] = None
         self._cluster_type = None
-        # Host time from the DP forward-start agreement to this lane's launch.
-        self._forward_start_host_delay = 0.0
         self._request_runtime_epochs = [
             int(getattr(request, "runtime_epoch", 0)) for request in self._requests
         ]

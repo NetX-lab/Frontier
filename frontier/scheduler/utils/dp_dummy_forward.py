@@ -33,7 +33,7 @@ def runs_dp_rendezvous(scheduler: Any) -> bool:
 
     It does whenever the replica has DP peers. The Step forward-start agreement
     is the exception: it has already held the lanes, bound their descriptor
-    and added the measured host time before the stage starts.
+    before the stage starts.
     """
 
     return (
@@ -142,13 +142,12 @@ def start_dummy_forward(
             prefill=scheduler._cluster_type == ClusterType.PREFILL,
         )
     # The Step forward-start agreement has already bound the graph mode and
-    # width and set the host delay, so the first layer is priced at once.
+    # width, so the first layer is priced at once.
     execution_time = _predict_layer(scheduler, stage_id, dummy_forward, first_layer_id)
-    launch_start_time = time + dummy_forward._forward_start_host_delay
-    dummy_forward._forward_launch_start_time = launch_start_time
+    dummy_forward._forward_launch_start_time = time
     dummy_forward._forward_launch_time = execution_time.forward_launch_time * 1e-3
     return _enter_layer(
-        scheduler, launch_start_time, replica_id, stage_id, dummy_forward, first_layer_id,
+        scheduler, time, replica_id, stage_id, dummy_forward, first_layer_id,
         execution_time,
     )
 

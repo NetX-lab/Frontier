@@ -402,12 +402,11 @@ VARIANT_REMOVED_KEYS = (
 #: gains one null key per field.
 STEP_MEASURED_PROFILES = (
     "nixl_read_profile",
-    "kv_block_zeroing_host_profile",
 )
 
 
-#: D46 removes an unused profiling input from the Step head. Accepted runs
-#: wrote null; a reference that used the input remains a schema mismatch.
+#: D46 and D47 remove Step-only profiling inputs. Accepted references wrote
+#: null; a reference that used either input remains a schema mismatch.
 STEP_REMOVED_KEYS = tuple(
     RemovedKey(
         path=f"/cluster_config/execution_time_predictor_config/{name}",
@@ -415,9 +414,12 @@ STEP_REMOVED_KEYS = tuple(
         variant=None,
         active_when=None,
         inactive_value=None,
-        source="D46 (2): the unadmitted dummy-step cadence input is removed",
+        source=source,
     )
-    for name in ("dp_dummy_step_host_profile",)
+    for name, source in (
+        ("dp_dummy_step_host_profile", "D46 (2): the unadmitted dummy-step cadence input is removed"),
+        ("kv_block_zeroing_host_profile", "D47: the KV reset host time stays only on the Step branch"),
+    )
     for predictor in ("random_forrest", "linear_regression")
 )
 

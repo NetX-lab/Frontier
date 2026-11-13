@@ -524,11 +524,9 @@ def test_a_lock_for_another_hash_is_a_cache_finding(tmp_path: Path) -> None:
     assert findings == ["candidate: _model_lock.file hashes differ from the .pkl hashes"]
 
 
-@pytest.mark.parametrize("predictor", ["random_forrest", "linear_regression"])
-@pytest.mark.parametrize("reference_value", [None, "unadmitted-profile.json"])
-def test_step_only_removed_input_accepts_only_the_unused_null_value(tmp_path, predictor, reference_value):
+def _check_unused_step_input(tmp_path, predictor, reference_value, decision):
     entry, = (entry for entry in STEP_EFAA67F0.removed
-              if entry.variant is None and entry.flat_field.startswith(predictor + "_"))
+              if entry.source.startswith(decision) and entry.flat_field.startswith(predictor + "_"))
     baseline = _branch_head_config()
     baseline["cluster_config"]["execution_time_predictor_config"].update({
         "name": predictor, entry.path.rsplit("/", 1)[-1]: reference_value,
@@ -542,3 +540,15 @@ def test_step_only_removed_input_accepts_only_the_unused_null_value(tmp_path, pr
         assert [difference["kind"] for difference in differences] == ["schema_map"]
         assert entry.path in differences[0]["detail"]
         assert "unadmitted-profile.json" in differences[0]["detail"]
+
+
+@pytest.mark.parametrize("predictor", ["random_forrest", "linear_regression"])
+@pytest.mark.parametrize("reference_value", [None, "unadmitted-profile.json"])
+def test_step_only_removed_input_accepts_only_the_unused_null_value(tmp_path, predictor, reference_value):
+    _check_unused_step_input(tmp_path, predictor, reference_value, "D46")
+
+
+@pytest.mark.parametrize("predictor", ["random_forrest", "linear_regression"])
+@pytest.mark.parametrize("reference_value", [None, "unadmitted-profile.json"])
+def test_step_reset_input_accepts_only_the_unused_null_value(tmp_path, predictor, reference_value):
+    _check_unused_step_input(tmp_path, predictor, reference_value, "D47")
