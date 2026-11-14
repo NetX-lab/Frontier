@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-14 | Documented `VLLM_VERSION` and the output root it selects. |
 | 2026-09-14 | Documented the non-destructive profiling example migration and canonical output contracts. |
 
 ## Scope
@@ -19,7 +20,7 @@ data/profiling/vllm/<version>/compute/<device>/<model>/
 └── moe.csv
 ```
 
-You can override `PYTHON_BIN`, `MODEL`, `DEVICE`, `DATA_DIR_BASE`, and script-specific sizing variables from the shell or via CLI flags. Smoke scripts reject unknown CLI arguments before running dependency checks, so mistyped validation commands fail fast instead of silently validating a different target.
+You can override `PYTHON_BIN`, `MODEL`, `DEVICE`, `VLLM_VERSION`, `DATA_DIR_BASE`, and script-specific sizing variables from the shell or via CLI flags. Smoke scripts reject unknown CLI arguments before running dependency checks, so mistyped validation commands fail fast instead of silently validating a different target.
 
 ## Operator Coverage
 
@@ -34,7 +35,7 @@ You can override `PYTHON_BIN`, `MODEL`, `DEVICE`, `DATA_DIR_BASE`, and script-sp
 | Contract | Release wrapper behavior |
 |----------|--------------------------|
 | Measurement default | The wrapper default is `PROFILE_METHOD=cuda_event`, producing simulator-ready `CUDA_EVENT` rows. The lower-level implementation CLIs may default to `record_function` for `KERNEL_ONLY`; the wrappers pass `--profile_method "$PROFILE_METHOD"` explicitly. |
-| Output taxonomy | All wrapper outputs are routed under `data/profiling/vllm/<version>/compute/<device>/<model>/`. |
+| Output taxonomy | All wrapper outputs are routed under `data/profiling/vllm/<version>/compute/<device>/<model>/`. `VLLM_VERSION` or `--vllm-version` selects `<version>`: `v0.10.2` (default), `v0.28.0` or `step-5-preview`. `DATA_DIR_BASE` replaces the whole root. |
 | Dry-run scope | `--dry-run` validates command construction, path routing, argument parsing, and defaults; it does not collect GPU timing data. |
 | Downstream CSV smokes | `smoke_simulator_dense_csv.sh` and `smoke_simulator_moe_csv.sh` consume checked-in CSV profiles by default, rather than freshly generated CSVs from the current shell session. |
 | MoE routing alignment | The MoE downstream smoke binds `moe_routing_distribution_type=random` to `uniform_topk` rows. A mismatched CSV fails fast instead of falling back to another routing family. |

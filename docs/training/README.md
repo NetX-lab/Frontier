@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-14 | Documented the startup check that lists the missing compute tables of the selected vLLM version. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
 | 2026-10-14 | Documented the full input layout (kernel-only, kernel-gap and CPU-overhead tables), the E2E-only inputs, the GDN manifest requirement, and replaced the broken `mlp` alias with `linear_op`. |
 | 2026-09-17 | Documented the temporary GDN mixed-batch prefill approximation in co-location. |
@@ -370,7 +371,7 @@ in Frontier's checks.
 
 When dummy predictor mode is disabled, E2E simulation initializes execution-time predictors from the configured CSVs. The predictor path works as follows:
 
-1. Resolve profiling CSV paths and the model architecture profile from CLI/config values.
+1. Resolve profiling CSV paths and the model architecture profile from CLI/config values. Default paths are in the directory of the selected `--vllm_version`. If a compute table that the active predictor families read is missing, startup stops before any training. The error lists each missing path with the profiler command that writes it, and names the dummy-mode flag. It never reads another version's table instead.
 2. Validate `model_architecture_profile` against the active model profile when the CSV carries that column.
 3. When `typed_operator_contracts` is present, parse every typed row and select exact operator, TP, EP, and width identities where the predictor path requires them. Legacy CSVs use the scalar compatibility path.
 4. Build the cache identity from predictor settings, architecture profile, typed contract signature, and profiling inputs.
@@ -430,5 +431,6 @@ Do not copy cached model files between incompatible CSVs or predictor settings. 
 | Training fails with missing columns.         | The CSV schema does not match the selected predictor path.                                          | Regenerate the profile with the matching example script and measurement family.                     |
 | MoE training has no matching rows.           | `routing_runtime_path`, `gating_runtime_context`, TP, or EP settings do not match the CSV metadata. | Align CLI settings with the CSV.                                                                    |
 | E2E training reports a profile or typed operator mismatch. | The CSV profile, operator owner, TP/EP domain, or selected width does not match the runtime model contract. | Regenerate the CSV for the active model profile and parallel settings; keep the failure visible. |
+| E2E startup stops with "Required compute tables are missing". | The selected version's directory lacks a table that the run reads. | Run the profiler command printed for each table, pass an explicit input path, or enable dummy mode. |
 | E2E run spends time training at startup.     | Predictor cache was missing.                                                                        | Pre-run standalone training if startup time matters.                                                |
 | E2E run uses fixed latencies.                | Dummy predictor mode is enabled.                                                                    | Pass `--no-random_forrest_execution_time_predictor_config_enable_dummy_mode` and provide CSV paths. |

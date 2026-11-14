@@ -313,9 +313,12 @@ Important flags:
 - `--single_node_gpu_capacity <int>`: override auto-detected local measurable TP capacity
 - `--enable_analytical_tp_modeling`: allow analytical TP extrapolation for missing TP degrees
 - `--vllm_cpu_overhead_input_file <path>`: replay input for `--backend vllm` (`.json` / `.jsonl`)
-- `--output_dir <dir>` (default `profiling_outputs`)
+- `--vllm_version` (default `v0.10.2`) and `--output_dir <dir>`
 
-The CSV is written to `<output_dir>/cpu_overhead/<YYYY-MM-DD_HH-MM-SS>/<model>/cpu_overhead.csv`.
+The CSV is written to `<root>/cpu_overhead/<YYYY-MM-DD_HH-MM-SS>/<model>/cpu_overhead.csv`.
+`<root>` is `--output_dir`, or `data/profiling/vllm/<version>` when it is omitted.
+A default campaign directory is created new, so a second campaign that starts
+in the same second fails instead of overwriting the first.
 To publish it where the simulator reads by default, add `sys_arch` to each row
 and append the rows to
 `data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/cpu_overheads.csv`
@@ -636,7 +639,7 @@ bash examples/profiling/smoke_simulator_dense_csv.sh
 bash examples/profiling/smoke_simulator_moe_csv.sh
 ```
 
-Advanced users can call the package entrypoints directly. Direct CLI usage follows the same taxonomy: pass `--output_dir data/profiling/vllm/v0.10.2` and the hardware label with `--device` (the attention and linear-op CLIs default to `unknown`; the MoE CLI requires it). Each run asks for confirmation before it starts; `--yes` skips the prompt.
+Advanced users can call the package entrypoints directly. Direct CLI usage follows the same taxonomy: `--vllm_version` (default `v0.10.2`) selects the output root `data/profiling/vllm/<version>` unless `--output_dir` is given, a CLI that starts vLLM checks the installed `vllm.__version__` against it before measuring, and `--device` gives the hardware label (the attention and linear-op CLIs default to `unknown`; the MoE CLI requires it). Each run asks for confirmation before it starts; `--yes` skips the prompt.
 
 For standard attention, `max_seq_len` bounds automatically generated profiling
 axes. `max_model_len` is the runtime context boundary: an explicit decode KV
@@ -837,8 +840,8 @@ On ROCm, `device_event` runs write `<op>_device_event.csv` beside the tables abo
 profiler can also write `attention_mixed.csv`, `attention_true_mixed.csv` and
 `attention_combined.csv` (see `attention/README_MIXED_BATCH.md`).
 
-The operator profilers write `<output_dir>/compute/<device>/<model>/<op_name>.csv`: pass
-`--output_dir data/profiling/vllm/v0.10.2` and they append `compute/<device>/<model>/` internally. The
+The operator profilers write `<output_dir>/compute/<device>/<model>/<op_name>.csv`. `--output_dir`
+defaults to `data/profiling/vllm/<version>` of `--vllm_version`, and they append `compute/<device>/<model>/` internally. The
 CPU-overhead profiler uses a different layout (see [CPU Overhead Profiling](#cpu-overhead-profiling)).
 
 ### CSV Column Structure

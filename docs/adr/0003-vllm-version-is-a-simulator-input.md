@@ -8,5 +8,7 @@ Frontier models serving-engine control logic (DP placement, the DP forward start
 - A value the user gives is never rewritten. An unset version-dependent setting takes the version default only where its component is active, and a given value outside the version's allowed values stops the run.
 - `v0.10.2` is the default and keeps `main`'s behavior. A change to a `v0.10.2` result needs an approved fidelity fix.
 - The default input paths resolve only into the selected version's directory, so a run never reads another version's data by default. Explicit per-file paths stay available; the run's `config.json` records each path as given, next to `vllm_version`.
-- The version table records the `vllm.__version__` that each label corresponds to. Image digests and source revisions are not part of the table.
+- With dummy timing off, startup lists every missing compute table of the selected version with the command that produces it, instead of reading another version's table.
+- Profilers take the same `--vllm_version` and write their default output into the selected version's directory.
+- The version table records the `vllm.__version__` that each label corresponds to. Image digests and source revisions are not part of the table. A profiler that starts vLLM compares the installed version with this entry before it measures.
 - `vllm_version` is not part of the predictor cache key. The key already hashes the content of each input table, and the tables differ per version.

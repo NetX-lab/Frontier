@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-14 | Documented `--vllm_version` and the `full_and_piecewise` decode CUDA Graph default of `v0.28.0` and `step-5-preview`. |
 | 2026-11-13 | Documented the KV cache transfer types, including the measured NIXL READ table. |
 | 2026-10-31 | Documented measured serving path ingress and handoff delays. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
@@ -267,6 +268,7 @@ Dummy predictor mode is useful for smoke tests. For latency studies, disable dum
 | `--sys_arch co-location` | Release-supported architecture. |
 | `--sys_arch pd-disaggregation` | Sequential PDD architecture; requires `--no-enable_parallel_clusters`. |
 | `--sys_arch pd-af-disaggregation` | Sequential PD-AF architecture; requires `--no-enable_parallel_clusters`. |
+| `--vllm_version v0.10.2` | Simulated vLLM version: `v0.10.2` (default), `v0.28.0` or `step-5-preview`. Selects the version's engine behavior, its setting defaults and the profiling data directory `data/profiling/vllm/<version>/`. `docs/general/vllm-<version>.md` describes each version. |
 
 PDD uses `--cluster_config_prefill_*` and `--cluster_config_decode_*` fields.
 PD-AF uses `--cluster_config_prefill_*`, `--cluster_config_decode_attn_*`,
@@ -314,7 +316,8 @@ shared-expert local work and routed intra-expert work use the role-local
 | Option | Use |
 |--------|-----|
 | `--decode_cuda_graph_mode full_decode_only` | Model decode CUDA Graph behavior for co-location/PDD decode-only batches. |
-| `--decode_cuda_graph_mode none` | Disable decode CUDA Graph modeling. Required by the Speculative Decoding example. |
+| `--decode_cuda_graph_mode full_and_piecewise` | FULL graphs for uniform decode batches and PIECEWISE graphs for other captured batches. Available under `v0.28.0` and `step-5-preview`, where it is the default. |
+| `--decode_cuda_graph_mode none` | Disable decode CUDA Graph modeling. Required by Speculative Decoding; under `v0.28.0` and `step-5-preview` pass it explicitly. |
 | `--use_cuda_graph` | Enable the global CUDA Graph model for PD-AF. |
 | `--cudagraph_capture_sizes 8 16 32 64` | Set the global CUDA Graph capture sizes used by PD-AF examples. Without it, co-location and PDD decode graphs use the sizes that the selected `--vllm_version` builds from the scheduler limits. |
 | `--vllm_v1_scheduler_config_enable_chunked_prefill` | Enable Chunked Prefill on the `vllm_v1` scheduler. |

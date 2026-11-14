@@ -1,0 +1,67 @@
+# vLLM v0.28.0
+
+`--vllm_version v0.28.0` simulates the vLLM v0.28.0 engine that the GLM-5.3 and DeepSeek-V4-Flash work used. The native reference is vLLM `0.28.0` built from source commit `2cf0a6915ce544dc493a0990f2ea38d81601128a`. [GLM-5.3 and DeepSeek-V4-Flash development status](glm53-dsv4-vllm028.md) describes the models, the native runs and the calibration state.
+
+`frontier/config/vllm_versions.py` is the authority for the version's behavior and settings. This page summarizes them, lists the measured data that the repository holds for the version, and states the limits of that data.
+
+## Behavior and settings
+
+| Component or setting | Under `v0.28.0` |
+| --- | --- |
+| DP placement of `VllmLoadBalancingClusterScheduler` | Scores each lane as `max(client_count * in_flight, waiting + running) + waiting * 6 * max(0, kv_usage - 0.5)` and picks the lowest score. The scan starts one lane later for each request, so ties rotate. A request keeps its lane until its terminal output, and each placement adds `client_count` to the lane's waiting count until the next load snapshot. |
+| CUDA Graph capture sizes | A given `--cudagraph_capture_sizes` list is deduplicated, cut at `max_num_batched_tokens` and sorted. Without one, the sizes are 1, 2, 4, then steps of 8 below 256 and steps of 16 from 256, up to `min(max_num_seqs * (1 + spec tokens) * 2, 512, max_num_batched_tokens)`. `max_num_batched_tokens` is added when it is within that ceiling. |
+| NIXL read completion | Each read goes through DECODE engine steps. The lane's next schedule pass claims the reserved request, the read is posted when that pass's step starts, and it is found complete at the start of a later step, whose output reports it. |
+| `--decode_cuda_graph_mode` | Default `full_and_piecewise` for co-location and PDD, where the mode applies. Allowed: `none`, `full_decode_only`, `piecewise`, `full_and_piecewise`. For DeepSeek-V4, `full_and_piecewise` is the V2 runner's graph manager, synchronized across DP lanes. |
+| `kv_connector` | Default `none`. Allowed: `none`, `p2p_nccl`, `nixl`. A connector other than `none` requires `pd-disaggregation`. |
+| `--replica_config_moe_all2all_backend` | Unset, which gives the EP all-to-all dispatch, or `allgather_reducescatter`. |
+
+Two consequences of the graph-mode default:
+
+- Speculative decoding requires `--decode_cuda_graph_mode none`, so a speculative run under this version passes it explicitly.
+- DeepSeek-V4 stops when `full_and_piecewise` meets speculative decoding.
+
+With `allgather_reducescatter`, MoE dispatch is sequence parallel when the model keeps a full shared-expert copy on each rank (GLM-5.3, DeepSeek-V4) and the replica runs PP 1 with attention TP > 1, DP > 1 and EP > 1. In that case the attention TP ranks split their DP lane's tokens and gather and scatter them across TP x DP. Otherwise whole DP-lane token sets are gathered and scattered across attention DP, except that DeepSeek-V4 outside that case stops the run.
+
+## Measured data in the repository
+
+Everything sits under `data/profiling/vllm/v0.28.0/`.
+
+Compute tables, `compute/<device>/<org>/<model>/`:
+
+| Device | Model | Tables | Coverage |
+| --- | --- | --- | --- |
+| `h200` | `deepseek-ai/DeepSeek-V4-Flash` | kernel-only tables: graph-replay attention, linear op, MoE, model-runner block operations and model-runner replay operations; kernel gap | attention TP 8 under `FULL_AND_PIECEWISE` with sparse MLA and fp8 KV, in decode, prefill, dummy and first-tail phases; linear op TP 1, 8, eager; MoE TP 1, EP 16, 32, eager; 256 experts |
+| `h800` | `zai-org/GLM-5.3` | DSA attention, linear op and MoE, each with a kernel-only twin; `moe_config.yaml`; `SHA256SUMS` | eager; attention TP 8; linear op TP 1, 8; MoE EP 8, 16, 32; 256 experts |
+
+Collective tables, `network/<network_device>/`, read by `--cc_backend_config_type measured` ([Measured collective communication](measured-communication.md)):
+
+| File | Rows | Coverage |
+| --- | --- | --- |
+| `h200_dgx/summary.csv` | 384 | graph and eager; all-gather, all-reduce, variable all-gather and reduce-scatter, and the sequence-parallel all-gather and reduce-scatter; TP and EP groups of 8, 16 and 32 |
+| `h800_dgx/summary.csv` | 971 | graph and eager; the same operations without the sequence-parallel pair, plus CPU all-reduce and reduce-scatter; DP, EP and TP groups of 4, 8 and 32 |
+| `h800_dgx/nixl_summary.csv` | 186 | NIXL read measurements. They are the evidence for the analytical NIXL values below; the simulator does not read this file. |
+
+Each summary has a provenance JSON beside it.
+
+## Reference cases
+
+`tests/fixtures/vllm_versions/v0.28.0/reference_cases.json` holds seven cases taken from `feat/glm53-dsv4-vllm028` at `00d7e15a`. `tests/e2e/refactor_fidelity/run_references.py` runs them on the source branch and on this tree and compares the outputs.
+
+| Case | What it runs |
+| --- | --- |
+| `glm53_colocation_offline_none` | GLM-5.3 co-location, attention DP 8, no decode CUDA Graph |
+| `glm53_colocation_online_piecewise` | the same with piecewise graphs and online arrivals |
+| `glm53_colocation_offline_full_decode_only` | the same with full decode-only graphs |
+| `glm53_pdd_offline`, `glm53_pdd_online` | GLM-5.3 sequential PDD with the NIXL KV payload |
+| `dsv4_colocation_offline_dp4`, `dsv4_colocation_online_dp4` | DeepSeek-V4-Flash co-location with sparse MLA, fp8 KV and attention DP 4 |
+
+Every case uses dummy timing. The cases check structure and lifecycle against the source branch; they are not calibration evidence.
+
+## Limits
+
+- There are no CPU-overhead tables, so host time is not modeled. A run warns once about each absent table.
+- There is no measured NIXL table, so `--kv_cache_transfer_config_type measured` stops at the first transfer under this version. Use the analytical transfer with `kv_connector nixl` and explicit values. The GLM PDD driver passes 126.2 Gbps and 0.0647 ms, as [Measured collective communication](measured-communication.md) describes.
+- In `h200_dgx/summary.csv` the eager TP all-reduce is measured at 8,192 B and 50,331,648 B only. The measured backend interpolates on the log-log line between the two points, which prices the sizes between them high. In DeepSeek-V4 this all-reduce runs once per step, and the excess stays below 0.3% of an eager step. The graph rows of that file cover seven sizes, and the H800 eager curve has twelve.
+- A group size without rows, or a payload outside a curve's measured byte range, stops a measured-collective run with `MeasuredCCOutOfRangeError`; there is no extrapolation.
+- The capture sizes leave out `max_cudagraph_capture_size`, the interactivity performance mode, compilation sequence parallelism, and the V1 runner's rounding under speculative decoding with FULL graphs.
+- vLLM derives the number of batches in flight from async scheduling, which v0.28.0 turns on by default. Frontier takes it as the replica scheduler input `max_concurrent_batches`, and its two-batch capacity covers only some scheduler configurations. The GLM reference cases do not give PREFILL two batches, although the capacity exists.

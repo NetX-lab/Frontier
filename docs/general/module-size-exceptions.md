@@ -394,7 +394,7 @@ second owner. The planned split above is unchanged and is not performed here.
 ## P7 CPU-overhead layout selection (D56, 2026-11-14)
 
 Against `cbed76ee`, `frontier/execution_time_predictor/sklearn_execution_time_predictor.py`
-shrinks from 8,753 to 8,691 lines. Cleanup removes its duplicate CPU-table loader and
+shrinks from 8,753 to 8,692 lines. Cleanup removes its duplicate CPU-table loader and
 its repeated absent-file warnings; missing predictions no longer repeat the
 file-absence warning. `profiling_dataframe_loaders.py` now owns the shared loader; `cpu_overhead/validation.py` selects model, attention TP, and
 `sys_arch` rows before either predictor training or two-stream stage checks.
@@ -406,3 +406,20 @@ which depend on the active family and cluster role. Moving that state alone
 would split ownership across the subclasses. The existing CPU-overhead pricing
 and measurement-family split above remains the next boundary; this change adds
 no module and does not perform that split or claim its fidelity acceptance.
+
+## Profiler version input, startup table check and MTP input discovery (I-09, I-06, 2026-11-14)
+
+Against `c6854a7a`, two modules above the limit change.
+
+| Module | Before | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 8,692 | 8,643 (+14/-63) | I-09 adds one import and one five-line call: before its first family is trained, an independent predictor checks that the tables of the families it loads exist. I-06 removes the unreachable draft-model branch of MTP input discovery and its `mlp.csv` fallback; discovery returns the target model's inputs. |
+| `frontier/profiling/attention/main.py` | 2,162 | 2,168 (+13/-7) | `--vllm_version`, the selected version's default output root and the installed-vLLM check before measuring. The workers read the resolved root instead of keeping their own default. |
+
+The check lives in `frontier/execution_time_predictor/required_compute_inputs.py`,
+below the limit, and the shared prediction model manager calls the same module. The
+predictor keeps only the call, at the point where it chooses its measurement
+families; moved elsewhere, the call would no longer see that choice. The
+attention profiler's argument parsing stays in place until step 4 of the
+planned split moves it. I-06 only removes code. Neither split is performed
+here.

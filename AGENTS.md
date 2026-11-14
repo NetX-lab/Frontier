@@ -21,6 +21,7 @@
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
 | 2026-11-07 | Moved the profiling data under `data/profiling/vllm/<version>/` and added `--vllm_version`, which selects that directory. |
 | 2026-11-14 | Recorded that CPU-overhead tables are used when present and are read by model, attention TP and `sys_arch`. |
+| 2026-11-14 | Linked the coverage pages of the three simulated vLLM versions, and recorded the profilers' `--vllm_version` and the startup check for missing compute tables. |
 
 - Current public branch supports `co-location`, sequential PDD / `pd-disaggregation`, and sequential PD-AF / `pd-af-disaggregation`.
 - The public co-location, PDD, and PD-AF examples explicitly select `--cc_backend_config_type analytical` for one-click smoke runs using the built-in analytical model.
@@ -163,6 +164,7 @@ Use this guide for the project overview and installation path. Use the focused g
 | `docs/training/README.md`  | Standalone predictor training, typed E2E admission, cache management, and on-demand predictor training behavior.                       |
 | `docs/roadmap/README.md`   | Current release-hardening priorities and longer-term modeling work.                                                                    |
 | `docs/profiling/ROCM_MI355X.md` | ROCm / MI355X profiling runbook, including standard GDN profiling.                                                               |
+| `docs/general/vllm-<version>.md` | Behavior, setting defaults, checked-in measured data and limits of each `--vllm_version`: `v0.10.2`, `v0.28.0` and `step-5-preview`. |
 
 The release examples remain under `examples/`. The `docs/` guides explain how to adapt those examples into custom commands without starting from the full dataclass-generated CLI surface.
 
@@ -526,7 +528,7 @@ Practical implications:
 
 - Many flags look like `--cluster_config_<subconfig>_<field>` for co-location settings.
 - Polymorphic configs use an explicit `*_type` field (e.g., request generator type).
-- `--vllm_version` selects the simulated vLLM version (default `v0.10.2`). Default profiling inputs are read from `data/profiling/vllm/<version>/`.
+- `--vllm_version` selects the simulated vLLM version: `v0.10.2` (default), `v0.28.0` or `step-5-preview`. Default profiling inputs are read from `data/profiling/vllm/<version>/`, and `docs/general/vllm-<version>.md` describes each version.
 - Defaults exist for many fields, but some options may be required depending on which config objects are instantiated.
 - Backend-specific CC subconfigs use backend-prefixed flat flags such as `--analytical_cc_backend_config_*`, `--collective_sim_cc_backend_config_*`, and `--astra_sim_analytical_cc_backend_config_*`.
 - PDD cluster-specific parser fields such as `--cluster_config_prefill_*` and `--cluster_config_decode_*` are release-supported for `pd-disaggregation`.
@@ -729,7 +731,7 @@ python -m frontier.training.cli -h
 
 Typical workflows train models from CSV profiling datasets under `data/profiling/vllm/<version>/` and save artifacts into `cache/`.
 
-Standalone training is optional for normal E2E simulation. When dummy predictor mode is disabled, Frontier checks the predictor cache through `metrics_config.cache_dir`. If a required predictor is missing, the simulator trains it during initialization from the configured profiling CSVs and writes the trained model to cache. Run the training CLI separately when you want to pre-warm cache files, debug a profiling CSV schema issue, or compare predictor artifacts without launching a full simulation.
+Standalone training is optional for normal E2E simulation. When dummy predictor mode is disabled, Frontier checks the predictor cache through `metrics_config.cache_dir`. If a required predictor is missing, the simulator trains it during initialization from the configured profiling CSVs and writes the trained model to cache. If a compute table that the run reads is missing, startup stops before any training and lists each missing table with the profiler command that writes it; it never reads another version's table instead. Run the training CLI separately when you want to pre-warm cache files, debug a profiling CSV schema issue, or compare predictor artifacts without launching a full simulation.
 
 See `docs/training/README.md` for the command-level training guide.
 
@@ -762,6 +764,7 @@ data/profiling/vllm/<version>/
 - `record_function` profiling writes the `*_kernel_only.csv` tables, which price CUDA Graph decode steps and the PD-AF decode roles. ROCm profiling writes `*_device_event.csv` tables instead.
 - `frontier.profiling.kernel_gap.main` writes `kernel_gap.csv`, the mean device idle time between kernels. While the file exists, kernel-only steps pay it once per kernel, and PD-AF, GDN, and speculative-decoding runs stop with an error.
 - `frontier.profiling.cpu_overhead.vllm_cpu_probe` builds the CPU-overhead tables from the CPU-probe logs of an instrumented vLLM run. CPU-overhead tables are used when present (`skip_cpu_overhead_modeling=False`): rows are selected by model, attention TP and, when the table has a `sys_arch` column, the run's `sys_arch`. An absent file gives one warning, and a present table without rows for the run stops it.
+- The profilers take `--vllm_version` (default `v0.10.2`; the DSA, DeepSeek-V4 and Step-5 profilers require it) and write their default output under `data/profiling/vllm/<version>/`. A profiler that starts vLLM stops before it measures when the installed `vllm.__version__` is not the selected version's build.
 - Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/vllm/v0.10.2/compute/h200/` and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
 
 Lightweight profiling planning, schema, metadata, migration, and validation modules can be imported from the minimal environment. Real GPU profiling entry points require additional packages such as `torch`, and explicit `collective_sim` runs may require optional backend build dependencies.
@@ -856,5 +859,6 @@ These checked-in docs are useful follow-up references:
 - `examples/README.md` - runnable example catalog
 - `frontier/profiling/README.md` - profiling workflow details
 - `docs/profiling/ROCM_MI355X.md` - ROCm / MI355X profiling runbook
+- `docs/general/vllm-v0.10.2.md`, `docs/general/vllm-v0.28.0.md`, `docs/general/vllm-step-5-preview.md` - behavior, measured data and limits of each simulated vLLM version
 - `docs/general/module-size-exceptions.md` - modules above 2,000 lines, their boundary reasons, and planned splits
 - `tests/comparison/e2e_gate/README.md` - Frontier vs vLLM accuracy gate

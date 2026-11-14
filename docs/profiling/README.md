@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-14 | Documented the profilers' `--vllm_version`, their default output directories and the `VLLM_VERSION` wrapper override, and linked the version coverage pages. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
 | 2026-10-14 | Documented the measurement methods and their output files, the kernel-gap and CPU-overhead producers, the full input taxonomy, and the checked-in H200 tables. |
 | 2026-10-10 | Documented the padded grouped-GEMM columns and the BLOCK_SIZE_M ranges the simulator requires. |
@@ -75,6 +76,32 @@ Checked-in H200 tables follow this layout for `llama2_7b_dense_example`,
 `data/profiling/vllm/v0.10.2/compute/h200/` and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`.
 They come from the profiling runs of the vLLM accuracy gate in
 `tests/comparison/e2e_gate/`.
+`docs/general/vllm-<version>.md` lists the measured data of each version's
+directory.
+
+The compute producers (`linear_op`, `attention`, `moe`, `gdn` and `kernel_gap`)
+take `--vllm_version` (default `v0.10.2`) and write under
+`data/profiling/vllm/<version>/` unless an output root is given
+(`--output_dir`, `--output-dir` for `gdn`, `--output-root` for the wrappers).
+Every profiler that starts vLLM takes the same flag and stops before it
+measures when the installed `vllm.__version__` is not the build that the
+selected version names. The DSA, DeepSeek-V4 and Step-5 profilers
+(`attention.dsa_main`, `attention.dsa_full_dummy`,
+`attention.dsv4_attention_main`, `model_runner.dsv4_block_operators`,
+`step5.main` and `collectives.step5_dispatch_probe`) measure code of one
+runtime only. They have no default: without `--vllm_version` they stop at
+argument parsing and list the valid labels.
+
+The CPU-overhead runner `cpu_overhead.main` and the collective runner
+`collectives.main` also take `--vllm_version`. Without `--output_dir`, each
+campaign goes to a new directory,
+`data/profiling/vllm/<version>/cpu_overhead/<YYYY-MM-DD_HH-MM-SS>/` or
+`data/profiling/vllm/<version>/network/<YYYY-MM-DD_HH-MM-SS>/`. A second
+campaign that starts in the same second fails instead of overwriting the
+first. The simulator does not read a campaign directory; place its tables as
+the layout above shows. An explicit `--output_dir` keeps its meaning. The
+Step attention profiler, the native probes and the raw-record tools still
+require an explicit output path.
 
 CPU-overhead modeling defaults to measured when present
 (`skip_cpu_overhead_modeling=False`). A table with a `sys_arch` column selects
@@ -505,7 +532,8 @@ bash examples/profiling/smoke_simulator_moe_csv.sh \
 | `PYTHON_BIN` / `--python-bin` | Python executable for smoke scripts. |
 | `MODEL` / `--model` | Model name used in output taxonomy. |
 | `DEVICE` / `--device` | Device name used in output taxonomy. |
-| `DATA_DIR_BASE` / `--output-root` | Profiling output root. Defaults to `data/profiling/vllm/v0.10.2`. |
+| `VLLM_VERSION` / `--vllm-version` | vLLM version: `v0.10.2` (default), `v0.28.0` or `step-5-preview`. The profiling wrappers pass it to the profiler, which checks the installed vLLM; the simulator smokes pass it to the simulator. |
+| `DATA_DIR_BASE` / `--output-root` | Profiling output root. Defaults to `data/profiling/vllm/<version>` of `VLLM_VERSION`. |
 | `PROFILE_METHOD` / `--profile-method` | Measurement method (see "Measurement methods"). Public CUDA wrappers default to `cuda_event`; use `record_function` for kernel-only tables; ROCm uses `device_event`. |
 | `TP_SIZES` / `--tp-sizes` | Tensor parallel sizes to profile. |
 | `PP_SIZES` / `--pp-sizes` | Pipeline parallel sizes for attention profiling. |
