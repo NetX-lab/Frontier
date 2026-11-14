@@ -71,6 +71,9 @@ class FidelityCase:
     #: They are run serially and before the parallel cases so that the cache is
     #: populated once per label rather than raced by several writers.
     uses_trained_predictor: bool = False
+    #: Flags the wrapper itself passes, declared for config default migration.
+    #: They describe the existing command and do not change its digest.
+    wrapper_args: Sequence[str] = field(default_factory=tuple)
 
     def as_record(self) -> dict:
         return {
@@ -80,6 +83,7 @@ class FidelityCase:
             "purpose": self.purpose,
             "env": dict(self.env),
             "extra_args": list(self.extra_args),
+            "wrapper_args": list(self.wrapper_args),
             "uses_trained_predictor": self.uses_trained_predictor,
             "case_digest": self.definition_digest(),
         }
@@ -515,8 +519,12 @@ def _trained_predictor() -> list[FidelityCase]:
         ),
     ]
     return [
-        FidelityCase(case_id, "trained_predictor", script, purpose, env, extra,
-                     uses_trained_predictor=True)
+        FidelityCase(
+            case_id, "trained_predictor", script, purpose, env, extra,
+            uses_trained_predictor=True,
+            wrapper_args=("--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling",)
+            if script in (PROFILING_SMOKE_DENSE_CSV, PROFILING_SMOKE_MOE_CSV) else (),
+        )
         for case_id, script, purpose, env, extra in rows
     ]
 

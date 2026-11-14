@@ -87,6 +87,7 @@ from frontier.execution_time_predictor.measurement_input_paths import (
     resolve_event_measurement_type,
     uses_two_stream_eager_pricing,
 )
+from frontier.execution_time_predictor.profiling_dataframe_loaders import load_cpu_overhead_dataframe
 from frontier.execution_time_predictor.cache_io import atomic_pickle_dump
 from frontier.execution_time_predictor.kernel_gap import (
     KernelCountTraining,
@@ -133,10 +134,8 @@ from frontier.profiling.cpu_overhead.schema import (
     DEFAULT_NUM_PREFILL_TOKENS,
 )
 from frontier.profiling.cpu_overhead.validation import (
-    apply_cpu_overhead_schema_v2_defaults,
     cpu_overhead_feature_columns,
     cpu_overhead_model_names,
-    validate_cpu_overhead_dataframe,
 )
 from frontier.profiling.other_overhead.validation import (
     validate_pp_producer_send_path_dataframe,
@@ -449,6 +448,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             replica_config=replica_config,
             replica_scheduler_config=replica_scheduler_config,
             metrics_config=metrics_config,
+            cluster_type=cluster_type,
+            training_file_paths=training_file_paths,
         )
 
         self._model_manager = model_manager
@@ -1611,67 +1612,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             (df["collective"] == "send_recv")
             & (df["devices_per_node"] == devices_per_node)
         ]
-        return filtered_df
-
-    def _load_cpu_overhead_df(self, file_path: str) -> pd.DataFrame:
-        if not os.path.exists(file_path):
-            logger.warning(
-                "CPU overhead profiling file not found: %s. "
-                "CPU overhead model training will be skipped.",
-                file_path,
-            )
-            logger.warning(
-                "No CPU overhead profiling rows found for model_name='%s', "
-                "tensor_parallel_degree=%s in file '%s'. "
-                "CPU overhead predictions will default to 0 in this run.",
-                self._model_config.get_name(),
-                self._replica_config.attn_tensor_parallel_size,
-                file_path,
-            )
-            return pd.DataFrame()
-
-        df = self._read_input_file(file_path)
-        if df.empty:
-            logger.warning(
-                "CPU overhead profiling file is empty: %s. "
-                "CPU overhead model training will be skipped.",
-                file_path,
-            )
-            logger.warning(
-                "No CPU overhead profiling rows found for model_name='%s', "
-                "tensor_parallel_degree=%s in file '%s'. "
-                "CPU overhead predictions will default to 0 in this run.",
-                self._model_config.get_name(),
-                self._replica_config.attn_tensor_parallel_size,
-                file_path,
-            )
-            return pd.DataFrame()
-
-        df = apply_cpu_overhead_schema_v2_defaults(
-            df,
-            warn_fn=logger.warning,
-            context=file_path,
-        )
-        df = validate_cpu_overhead_dataframe(df)
-
-        filtered_df = df[
-            (df["model_name"] == self._model_config.get_name())
-            & (
-                df["tensor_parallel_degree"]
-                == self._replica_config.attn_tensor_parallel_size
-            )
-        ]
-
-        if filtered_df.empty:
-            logger.warning(
-                "No CPU overhead profiling rows found for model_name='%s', "
-                "tensor_parallel_degree=%s in file '%s'. "
-                "CPU overhead predictions will default to 0 in this run.",
-                self._model_config.get_name(),
-                self._replica_config.attn_tensor_parallel_size,
-                file_path,
-            )
-
         return filtered_df
 
     def _load_pp_stage_boundary_df(self, file_path: str) -> pd.DataFrame:
@@ -3577,14 +3517,10 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             return {}
 
         models = {}
-        cpu_overhead_df = self._load_cpu_overhead_df(self._cpu_overhead_input_file)
+        cpu_overhead_df = load_cpu_overhead_dataframe(
+            self._cpu_overhead_input_file, self._replica_config, sys_arch=global_vars.get_sys_arch(),
+        )
         if cpu_overhead_df.empty:
-            logger.warning(
-                "Skipping CPU overhead model training because no matching profiling rows "
-                "were found for model_name='%s', tensor_parallel_degree=%s.",
-                self._model_config.get_name(),
-                self._replica_config.attn_tensor_parallel_size,
-            )
             return {}
         cpu_overhead_df = self._get_cpu_overhead_df_with_derived_features(
             cpu_overhead_df
@@ -7057,6 +6993,9 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             self._missing_cpu_overhead_metrics_logged = missing_cache
 
         if metric_name in missing_cache:
+            return
+        if not os.path.exists(getattr(self, "_cpu_overhead_input_file", "")):
+            missing_cache.add(metric_name)
             return
 
         logger.warning(

@@ -92,6 +92,11 @@ The checked-in H200 tables under `data/profiling/vllm/v0.10.2/compute/h200/` and
 `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/` follow this layout for
 `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B`.
 
+CPU-overhead tables are used when present (`skip_cpu_overhead_modeling=False`).
+A table with a `sys_arch` column is read by model, attention TP, and the run's
+`sys_arch`. An absent file gives one warning; a present table without rows for
+the run stops it. `docs/profiling/README.md` gives the full reading rules.
+
 CUDA producers use `CUDA_EVENT` (`<op>.csv`) or `KERNEL_ONLY`
 (`<op>_kernel_only.csv`). Standard ROCm producers use `DEVICE_EVENT`
 (`<op>_device_event.csv`), and the measurement families are kept separate. For a
@@ -353,7 +358,7 @@ Use trace replay when you need shared-prefix or known-arrival behavior.
 | `--random_forrest_execution_time_predictor_config_kernel_gap_input_file` | Path to `kernel_gap.csv`. When the file exists, kernel-only steps pay the measured gap once per launched kernel. |
 | `--random_forrest_execution_time_predictor_config_cpu_overhead_input_file` | Path to `cpu_overheads.csv`. |
 | `--random_forrest_execution_time_predictor_config_cpu_overhead_kernel_only_input_file` | Path to `cpu_overheads_kernel_only.csv`. |
-| `--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` | Skip CPU-overhead modeling. Default: on. Pass `--no-random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` to price host-side time from the CPU-overhead tables. |
+| `--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` | Skip CPU-overhead modeling. Default: off (`False`); measured tables are used when present. An absent file warns, and a present table without rows for the run stops. |
 
 All path flags default to the taxonomy shown above, so a run on checked-in data
 only needs `--replica_config_device`, `--replica_config_network_device`, and

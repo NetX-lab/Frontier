@@ -20,6 +20,7 @@
 | 2026-10-14 | Updated the docs against the code: parallel-cluster context, the Docker smoke test, the examples tree and PDD table, the full profiling input taxonomy and H200 data, the test layout and starting checks, and the documentation links. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
 | 2026-11-07 | Moved the profiling data under `data/profiling/vllm/<version>/` and added `--vllm_version`, which selects that directory. |
+| 2026-11-14 | Recorded that CPU-overhead tables are used when present and are read by model, attention TP and `sys_arch`. |
 
 - Current public branch supports `co-location`, sequential PDD / `pd-disaggregation`, and sequential PD-AF / `pd-af-disaggregation`.
 - The public co-location, PDD, and PD-AF examples explicitly select `--cc_backend_config_type analytical` for one-click smoke runs using the built-in analytical model.
@@ -760,7 +761,7 @@ data/profiling/vllm/<version>/
 
 - `record_function` profiling writes the `*_kernel_only.csv` tables, which price CUDA Graph decode steps and the PD-AF decode roles. ROCm profiling writes `*_device_event.csv` tables instead.
 - `frontier.profiling.kernel_gap.main` writes `kernel_gap.csv`, the mean device idle time between kernels. While the file exists, kernel-only steps pay it once per kernel, and PD-AF, GDN, and speculative-decoding runs stop with an error.
-- `frontier.profiling.cpu_overhead.vllm_cpu_probe` builds the CPU-overhead tables from the CPU-probe logs of an instrumented vLLM run. CPU-overhead modeling is off by default (`skip_cpu_overhead_modeling=True`).
+- `frontier.profiling.cpu_overhead.vllm_cpu_probe` builds the CPU-overhead tables from the CPU-probe logs of an instrumented vLLM run. CPU-overhead tables are used when present (`skip_cpu_overhead_modeling=False`): rows are selected by model, attention TP and, when the table has a `sys_arch` column, the run's `sys_arch`. An absent file gives one warning, and a present table without rows for the run stops it.
 - Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/vllm/v0.10.2/compute/h200/` and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
 
 Lightweight profiling planning, schema, metadata, migration, and validation modules can be imported from the minimal environment. Real GPU profiling entry points require additional packages such as `torch`, and explicit `collective_sim` runs may require optional backend build dependencies.

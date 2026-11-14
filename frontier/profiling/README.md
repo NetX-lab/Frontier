@@ -266,6 +266,7 @@ Required columns:
 
 Optional columns (if present):
 
+- Layout key: `sys_arch`, added when publishing the rows at the default location.
 - Provenance: `cpu_overhead_source` (for example `measured`, `analytical_tp_scaling`),
   `analytical_tp_base_degree`, `analytical_tp_scale_factor`
 - Eager-forward terms written by the CPU-probe path: `forward_launch_mean` / `forward_launch_median`
@@ -275,9 +276,12 @@ Optional columns (if present):
 
 The simulator reads the eager table
 `data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/cpu_overheads.csv` and the kernel-only table
-`cpu_overheads_kernel_only.csv` beside it. CPU-overhead modeling is off by default
-(`skip_cpu_overhead_modeling=True`); pass
-`--no-random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` to enable it.
+`cpu_overheads_kernel_only.csv` beside it. Pass
+`--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` to skip both tables.
+
+Both tables are used when present (`skip_cpu_overhead_modeling=False`).
+`docs/profiling/README.md` gives the reading rules for the `sys_arch` key, an
+absent file, and a table without rows for the run.
 
 Legacy schema-v1 compatibility:
 
@@ -312,8 +316,10 @@ Important flags:
 - `--output_dir <dir>` (default `profiling_outputs`)
 
 The CSV is written to `<output_dir>/cpu_overhead/<YYYY-MM-DD_HH-MM-SS>/<model>/cpu_overhead.csv`.
-This is not the path the simulator reads: copy the file to
-`data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/cpu_overheads.csv`, or pass its path with
+To publish it where the simulator reads by default, add `sys_arch` to each row
+and append the rows to
+`data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/cpu_overheads.csv`
+with one header. Alternatively, pass its single-layout path with
 `--random_forrest_execution_time_predictor_config_cpu_overhead_input_file`.
 
 ### Reproducible example command

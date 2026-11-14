@@ -389,3 +389,20 @@ The capture sizes of each vLLM version are built in
 the metadata the scheduler attached. Both edits stay inside the existing trace
 and family-selection code they replace, so moving them alone would add a
 second owner. The planned split above is unchanged and is not performed here.
+
+
+## P7 CPU-overhead layout selection (D56, 2026-11-14)
+
+Against `cbed76ee`, `frontier/execution_time_predictor/sklearn_execution_time_predictor.py`
+shrinks from 8,753 to 8,691 lines. Cleanup removes its duplicate CPU-table loader and
+its repeated absent-file warnings; missing predictions no longer repeat the
+file-absence warning. `profiling_dataframe_loaders.py` now owns the shared loader; `cpu_overhead/validation.py` selects model, attention TP, and
+`sys_arch` rows before either predictor training or two-stream stage checks.
+The selected frame drops the layout key and resets its index, so table-derived
+cache identities, models and idle buckets use only the run's rows.
+
+The predictor retains its measurement-family early return and training calls,
+which depend on the active family and cluster role. Moving that state alone
+would split ownership across the subclasses. The existing CPU-overhead pricing
+and measurement-family split above remains the next boundary; this change adds
+no module and does not perform that split or claim its fidelity acceptance.

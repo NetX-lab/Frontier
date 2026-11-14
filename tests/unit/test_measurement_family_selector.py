@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 
 from frontier.config import global_vars
@@ -788,7 +789,7 @@ def test_two_stream_eager_pricing_follows_forward_launch_columns(tmp_path) -> No
 def test_two_stream_eager_pricing_fails_fast_for_pd_af_and_tables_without_stages(tmp_path) -> None:
     probed = _stage_table(tmp_path / "probed.csv", (0,))
     unstaged = tmp_path / "unstaged.csv"
-    unstaged.write_text(PROBED_CPU_OVERHEAD_HEADER)
+    pd.read_csv(probed).drop(columns="pipeline_stage_id").to_csv(unstaged, index=False)
 
     with pytest.raises(ValueError, match="PD-AF"):
         uses_two_stream_eager_pricing(
@@ -829,7 +830,7 @@ def test_two_stream_eager_pricing_needs_rows_for_the_replica_model_and_tp(tmp_pa
     ) is True
     with pytest.raises(
         ValueError,
-        match=r"rows for model_name='m', tensor_parallel_degree=1 at pipeline stages \[\]",
+        match=r"no rows for model_name='m', tensor_parallel_degree=1, sys_arch='co-location'",
     ):
         uses_two_stream_eager_pricing(
             _predictor_config(), tp2_only, sys_arch="co-location", replica_config=_replica(1)
@@ -971,15 +972,17 @@ class _CpuOverheadTableRead(Exception):
     pass
 
 
-def test_kernel_only_family_trains_no_cpu_overhead_models_without_decode_graphs() -> None:
+def test_kernel_only_family_trains_no_cpu_overhead_models_without_decode_graphs(monkeypatch) -> None:
     predictor = _make_predictor(ClusterType.MONOLITHIC, two_stream_eager_pricing=True)
     predictor._config = SimpleNamespace(skip_cpu_overhead_modeling=False)
     predictor._cpu_overhead_input_file = "cpu_overheads.csv"
 
-    def read_table(_path):
+    def read_table(*_args, **_kwargs):
         raise _CpuOverheadTableRead
 
-    predictor._load_cpu_overhead_df = read_table
+    monkeypatch.setattr("frontier.execution_time_predictor.sklearn_execution_time_predictor.load_cpu_overhead_dataframe",
+                        read_table)
+    predictor._replica_config = _replica(1)
     predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
     assert predictor._train_cpu_overhead_models() == {}
 
@@ -1039,3 +1042,24 @@ def test_shared_manager_detects_two_stream_from_eager_cpu_overhead_table(tmp_pat
 
     assert manager._uses_two_stream_eager_pricing(cluster_with(str(probed), str(plain))) is True
     assert manager._uses_two_stream_eager_pricing(cluster_with(str(plain), str(probed))) is False
+
+
+def test_two_stream_eager_pricing_selects_layout_before_stage_check(tmp_path):
+    path = tmp_path / "layouts.csv"
+    _stage_table(path, (0, 1))
+    coloc = pd.read_csv(path).assign(sys_arch="co-location")
+    pdd = coloc.iloc[[0]].assign(sys_arch="pd-disaggregation")
+    pd.concat([coloc, pdd], ignore_index=True).to_csv(path, index=False)
+    assert uses_two_stream_eager_pricing(_predictor_config(), str(path), sys_arch="co-location",
+                                        replica_config=_replica(2))
+    assert uses_two_stream_eager_pricing(_predictor_config(), str(path), sys_arch="pd-disaggregation",
+                                        replica_config=_replica(1))
+    with pytest.raises(ValueError, match=r"stages \[0\]; num_pipeline_stages=2"):
+        uses_two_stream_eager_pricing(_predictor_config(), str(path), sys_arch="pd-disaggregation",
+                                     replica_config=_replica(2))
+    with pytest.raises(ValueError, match="no rows.*sys_arch='pd-af-disaggregation'") as error:
+        uses_two_stream_eager_pricing(_predictor_config(), str(path), sys_arch="pd-af-disaggregation",
+                                     replica_config=_replica(1))
+    assert str(path) in str(error.value)
+    assert "Available (model_name, tensor_parallel_degree, sys_arch) groups" in str(error.value)
+    assert "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling" in str(error.value)

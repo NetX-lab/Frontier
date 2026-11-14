@@ -232,8 +232,9 @@ class BaseExecutionTimePredictorConfig(BasePolyConfig):
         metadata={"help": "Number of training job threads."},
     )
     skip_cpu_overhead_modeling: bool = field(
-        default=True,
-        metadata={"help": "Whether to skip CPU overhead modeling."},
+        default=False,
+        metadata={"help": "Skip CPU overhead modeling. By default, measured tables are used when present; "
+                  "an absent file warns and a table without rows for the run stops."},
     )
 
     # Dummy mode configuration for fast testing and development

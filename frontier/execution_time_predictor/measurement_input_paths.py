@@ -14,6 +14,7 @@ from frontier.profiling.cpu_overhead.schema import (
     CPU_OVERHEAD_FORWARD_LAUNCH_COLUMNS,
     CPU_OVERHEAD_PIPELINE_STAGE_COLUMN,
 )
+from frontier.profiling.cpu_overhead.validation import select_cpu_overhead_rows
 from frontier.types import ClusterType, MeasurementType
 
 
@@ -194,6 +195,14 @@ def uses_two_stream_eager_pricing(
     columns = pd.read_csv(cpu_overhead_input_file, nrows=0).columns
     if not any(column in columns for column in CPU_OVERHEAD_FORWARD_LAUNCH_COLUMNS):
         return False
+    model_name = replica_config.model_config.get_name()
+    tensor_parallel_degree = replica_config.attn_tensor_parallel_size
+    num_pipeline_stages = replica_config.num_pipeline_stages
+    rows = select_cpu_overhead_rows(
+        pd.read_csv(cpu_overhead_input_file), model_name=model_name,
+        tensor_parallel_degree=tensor_parallel_degree, sys_arch=sys_arch,
+        file_path=cpu_overhead_input_file,
+    )
     if sys_arch == "pd-af-disaggregation":
         raise ValueError(
             f"{cpu_overhead_input_file} carries forward_launch, but PD-AF does not "
@@ -204,14 +213,6 @@ def uses_two_stream_eager_pricing(
             f"{cpu_overhead_input_file} carries forward_launch without {CPU_OVERHEAD_PIPELINE_STAGE_COLUMN}; "
             "republish it from the CPU-probe logs with frontier.profiling.cpu_overhead.vllm_cpu_probe."
         )
-    model_name = replica_config.model_config.get_name()
-    tensor_parallel_degree = replica_config.attn_tensor_parallel_size
-    num_pipeline_stages = replica_config.num_pipeline_stages
-    rows = pd.read_csv(
-        cpu_overhead_input_file,
-        usecols=["model_name", "tensor_parallel_degree", CPU_OVERHEAD_PIPELINE_STAGE_COLUMN],
-    )
-    rows = rows[(rows["model_name"] == model_name) & (rows["tensor_parallel_degree"] == tensor_parallel_degree)]
     stages = set(rows[CPU_OVERHEAD_PIPELINE_STAGE_COLUMN])
     if stages != set(range(num_pipeline_stages)):
         raise ValueError(

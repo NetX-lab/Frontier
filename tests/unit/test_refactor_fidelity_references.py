@@ -260,3 +260,40 @@ def test_a_difference_in_one_artifact_fails_the_comparison(tmp_path: Path) -> No
     assert [entry["case_id"] for entry in report["mismatched_cases"]] == sorted(
         case.case_id for case in cases
     )
+
+
+@pytest.mark.parametrize("skip", [False, True])
+def test_reference_compare_passes_command_arguments_to_default_migration(tmp_path, monkeypatch, skip):
+    from dataclasses import replace
+
+    cases = build_cases(COMPARE_VERSION)
+    flag = "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling"
+    cases = [replace(case, args=(*case.args, flag)) if skip else case for case in cases]
+    monkeypatch.setattr("tests.e2e.refactor_fidelity.run_references.build_cases", lambda _version: cases)
+    for side in ("branch", "merged"):
+        _write_side(tmp_path, side, side=side, cases=cases)
+        results_path = tmp_path / side / "results.jsonl"
+        records = [json.loads(line) for line in results_path.read_text().splitlines()]
+        for record in records:
+            directory = tmp_path / side / record["artifact_dir"]
+            value = True if side == "branch" else skip
+            config = {
+                "sys_arch": "co-location",
+                "cluster_config": {
+                    "cluster_scheduler_config": {},
+                    "execution_time_predictor_config": {
+                        "name": "random_forrest", "skip_cpu_overhead_modeling": value,
+                    },
+                },
+                "kv_cache_transfer_config": {"kv_connector": "none"},
+            }
+            if side == "merged":
+                config.update(vllm_version=COMPARE_VERSION, request_ingress_delay_ms=0.0)
+                config["kv_cache_transfer_config"]["request_handoff_delay_ms"] = 0.0
+            text = json.dumps(config)
+            (directory / "config.json").write_text(text)
+            record["artifacts"].append({"name": "config.json", "bytes": len(text)})
+        results_path.write_text("".join(json.dumps(record) + "\n" for record in records))
+    exit_code, report = _compare(tmp_path, COMPARE_VERSION)
+    assert exit_code == 0
+    assert report["mismatched_cases"] == []

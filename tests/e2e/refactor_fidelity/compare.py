@@ -302,6 +302,7 @@ def compare_artifact_directories(
     candidate_substitutions: Sequence[PathSubstitution],
     ignored_artifacts: Iterable[str] = (),
     config_schema_map: ConfigSchemaMap | None = None,
+    command_args: Iterable[str] = (),
 ) -> list[ArtifactDifference]:
     """Compare every artifact under the two directories.
 
@@ -358,7 +359,7 @@ def compare_artifact_directories(
         try:
             if suffix == ".json":
                 migrate_baseline = (
-                    config_schema_map.migrate
+                    (lambda config: config_schema_map.migrate(config, command_args=command_args))
                     if config_schema_map is not None and name == CONFIG_ARTIFACT
                     else None
                 )

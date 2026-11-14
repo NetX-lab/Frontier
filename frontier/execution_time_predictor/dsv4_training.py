@@ -42,7 +42,7 @@ def train_dsv4_for_predictor(predictor):
 def train_dsv4_for_manager(manager, cluster_type, cluster_config, linear, attention, moe):
     replica = cluster_config.replica_config
     config = cluster_config.execution_time_predictor_config
-    validate_dsv4_host_time(config, replica.model_config)
+    validate_dsv4_host_time(config, replica, cluster_type=cluster_type)
     fit = functools.partial(
         manager._train_single_model, execution_time_predictor_config=config,
         training_context={"cluster_type": str(cluster_type), "device": replica.device,

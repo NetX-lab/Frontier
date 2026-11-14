@@ -96,6 +96,10 @@ and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/` directories follow this
 `Qwen3-235B-A22B`, `Qwen3-30B-A3B-tiny`, and `llama2_7b_dense_example` (the
 dense model has no `moe*.csv`).
 
+CPU-overhead tables carry a `sys_arch` row key. `docs/profiling/README.md`
+gives the reading rules for the key, an absent file, and a table without rows
+for the run.
+
 Use `measurement_type` to match the CSV measurement family. Each family comes
 from one profiling method (`--profile-method` in the `examples/profiling/`
 wrappers):
@@ -139,9 +143,12 @@ paths, whose defaults follow the layout above: `{DEVICE}` is
   steps from kernels alone: CUDA Graph decode (`--decode_cuda_graph_mode`
   other than `none`, or `--use_cuda_graph` for the PD-AF decode roles) and
   two-stream eager steps.
-- **CPU-overhead tables.** `skip_cpu_overhead_modeling` defaults to `True`, so
-  CPU-overhead models train only when you pass
-  `--no-random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling`.
+- **CPU-overhead tables.** `skip_cpu_overhead_modeling` defaults to `False`, so
+  CPU-overhead models train from present tables using the model, attention TP,
+  and `sys_arch` selection described in `docs/profiling/README.md`. An absent file warns; a present
+  table without matching rows stops. Pass
+  `--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling`
+  to skip these models.
   With CPU-overhead modeling on and `forward_launch` columns in the eager
   table, each eager step is priced as the slower of two streams: the device stream from the kernel-only tables
   and the host stream from `forward_launch`. That table then needs

@@ -306,6 +306,7 @@ def compare_labels(args: argparse.Namespace) -> int:
             branch_subs,
             merged_subs,
             config_schema_map=schema_map,
+            command_args=(*branch_record.get("args", ()), *branch_record.get("branch_args", ())),
         )
         if differences:
             mismatched.append({

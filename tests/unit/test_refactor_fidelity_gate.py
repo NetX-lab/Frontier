@@ -460,11 +460,11 @@ def test_a_retained_record_outside_the_case_table_is_stale(tmp_path: Path) -> No
 # --- D41: a baseline written in an older config schema ----------------------
 
 STEP2_CONFIG = (
-    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest"}}, '
+    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest", "skip_cpu_overhead_modeling": true}}, '
     '"kv_cache_transfer_config": {"name": "analytical"}, "vllm_version": "v0.10.2"}'
 )
 MERGED_CONFIG = (
-    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest"}}, '
+    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest", "skip_cpu_overhead_modeling": false}}, '
     '"kv_cache_transfer_config": {"name": "analytical", '
     '"request_handoff_delay_ms": 0.0}, "request_ingress_delay_ms": 0.0, "vllm_version": "v0.10.2"}'
 )
@@ -473,8 +473,16 @@ MERGED_CONFIG = (
 def _write_config_sides(output_root: Path, baseline_revision: str) -> None:
     _write_side(output_root, "baseline", revision=baseline_revision,
                 artifact_name="config.json", content=STEP2_CONFIG)
+    candidate_configs = {}
+    for case in ALL_CASES:
+        config = json.loads(MERGED_CONFIG)
+        flag = "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling"
+        config["cluster_config"]["execution_time_predictor_config"]["skip_cpu_overhead_modeling"] = (
+            flag in (*case.wrapper_args, *case.extra_args)
+        )
+        candidate_configs[case.case_id] = json.dumps(config)
     _write_side(output_root, "candidate", revision=CANDIDATE_REVISION,
-                artifact_name="config.json", content=MERGED_CONFIG)
+                artifact_name="config.json", content=MERGED_CONFIG, content_overrides=candidate_configs)
 
 
 def test_a_baseline_config_is_migrated_through_the_map_of_its_revision(tmp_path: Path) -> None:
@@ -565,3 +573,26 @@ def test_an_untracked_source_file_also_refuses_reuse(tiny_repo) -> None:
     reason = reuse_blocked_reason(repo, head)
 
     assert reason is not None and "extra_module.py" in reason
+
+
+def test_wrapper_skip_flags_are_declared_without_changing_case_identity():
+    for case in ALL_CASES:
+        if not case.wrapper_args:
+            continue
+        wrapper = Path(__file__).resolve().parents[2] / case.script
+        for flag in case.wrapper_args:
+            assert flag in wrapper.read_text()
+        assert case.definition_digest() == dataclasses.replace(case, wrapper_args=()).definition_digest()
+
+
+def test_old_matrix_manifests_use_the_declared_wrapper_flags(tmp_path):
+    _write_config_sides(tmp_path, STEP2_F7CBE66B.source_revision)
+    for label in ("baseline", "candidate"):
+        path = tmp_path / label / "results.jsonl"
+        records = [json.loads(line) for line in path.read_text().splitlines()]
+        for record in records:
+            record.pop("wrapper_args", None)
+        path.write_text("".join(json.dumps(record) + "\n" for record in records))
+    exit_code, report = _compare(tmp_path)
+    assert exit_code == 0
+    assert report["mismatched_cases"] == []

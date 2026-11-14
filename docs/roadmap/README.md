@@ -26,7 +26,9 @@ the release stabilizes and community feedback arrives.
   scenario matrix.
 - **H200 profiling data (PR 46).** Operator, kernel-only, kernel-gap, and
   CPU-overhead tables under `data/profiling/vllm/v0.10.2/compute/h200/` and
-  `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`.
+  `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`. CPU tables carry `sys_arch`
+  and are read by model, attention TP, and layout, with measured when present as
+  the default. An absent file warns; a present table for another layout stops.
 
 ## Near-term
 

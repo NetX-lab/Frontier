@@ -54,6 +54,7 @@ RUNTIME_IMPORTS = {
     },
     "measurement_input_paths.py": {
         "frontier.profiling.cpu_overhead.schema",
+        "frontier.profiling.cpu_overhead.validation",
     },
     "kernel_gap.py": {
         "frontier.profiling.kernel_gap.schema",
@@ -120,6 +121,23 @@ def test_profiler_entry_points_import_without_simulator_only_packages() -> None:
     result = subprocess.run(
         [sys.executable, "-c", _BLOCKED_IMPORT, ",".join(SIMULATOR_ONLY_PACKAGES),
          *entries, *WORKER_ENTRY_MODULES],
+        cwd=REPO_ROOT, env={**os.environ, "PYTHONPATH": str(REPO_ROOT)},
+        capture_output=True, text=True, timeout=300,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_keyed_cpu_tables_validate_without_simulator_only_packages() -> None:
+    script = _BLOCKED_IMPORT + """
+from pathlib import Path
+import pandas as pd
+from frontier.profiling.cpu_overhead.validation import validate_cpu_overhead_dataframe
+path = Path("data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/llama2_7b_dense_example/cpu_overheads.csv")
+rows = validate_cpu_overhead_dataframe(pd.read_csv(path))
+assert set(rows["sys_arch"]) == {"co-location", "pd-disaggregation"}
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script, ",".join(SIMULATOR_ONLY_PACKAGES)],
         cwd=REPO_ROOT, env={**os.environ, "PYTHONPATH": str(REPO_ROOT)},
         capture_output=True, text=True, timeout=300,
     )

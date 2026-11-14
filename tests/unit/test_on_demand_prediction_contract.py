@@ -421,7 +421,7 @@ def test_shared_manager_trains_a_one_row_table_without_cross_validation(
     assert manager._load_model_from_cache("schedule", "one_row") is not None
 
 
-def test_shared_manager_trains_stage_keyed_cpu_overhead_models(tmp_path) -> None:
+def test_shared_manager_trains_stage_keyed_cpu_overhead_models(tmp_path, monkeypatch) -> None:
     from frontier.config.execution_time_predictor_config import (
         LinearRegressionExecutionTimePredictorConfig,
     )
@@ -452,7 +452,8 @@ def test_shared_manager_trains_stage_keyed_cpu_overhead_models(tmp_path) -> None
         }
     )
     manager._get_input_files_for_config = lambda *_args, **_kwargs: ("", "", "", "", "cpu_overheads.csv", "")
-    manager._load_cpu_overhead_df = lambda *_args: stage_table
+    monkeypatch.setattr("frontier.execution_time_predictor.prediction_family_trainers.load_cpu_overhead_dataframe",
+                        lambda *_args, **_kwargs: stage_table)
     replica = SimpleNamespace(
         network_device="h800", model_name="moe", attn_tensor_parallel_size=2, device="h800"
     )
@@ -519,3 +520,25 @@ def test_a_required_cpu_term_with_an_invalid_estimate_raises_instead_of_pricing_
     with pytest.raises(ValueError, match="finite and non-negative"):
         predictor._lookup_cpu_overhead_prediction("forward_launch", CPU_STEP, 0, required=True)
     assert predictor._lookup_cpu_overhead_prediction("schedule", CPU_STEP, 0) == 0.0
+
+
+def test_absent_cpu_table_warns_once_through_prediction(tmp_path, monkeypatch) -> None:
+    from frontier.execution_time_predictor.profiling_dataframe_loaders import load_cpu_overhead_dataframe
+    from frontier.profiling.cpu_overhead.schema import CPU_OVERHEAD_TERMS
+
+    predictor = _cpu_overhead_predictor({})
+    predictor._cpu_overhead_input_file = str(tmp_path / "absent.csv")
+    warnings = []
+    for module in ("profiling_dataframe_loaders", "sklearn_execution_time_predictor"):
+        monkeypatch.setattr(f"frontier.execution_time_predictor.{module}.logger.warning",
+                            lambda *args: warnings.append(args))
+    assert load_cpu_overhead_dataframe(
+        predictor._cpu_overhead_input_file, SimpleNamespace(
+            model_config=predictor._model_config, attn_tensor_parallel_size=1,
+        ), sys_arch="co-location",
+    ).empty
+    for _ in range(2):
+        for term in CPU_OVERHEAD_TERMS:
+            assert predictor._lookup_cpu_overhead_prediction(term, CPU_STEP, 0) == 0.0
+    assert len(warnings) == 1
+    assert predictor._cpu_overhead_input_file in str(warnings[0])

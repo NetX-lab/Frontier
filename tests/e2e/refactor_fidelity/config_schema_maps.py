@@ -50,6 +50,27 @@ class AddedKey:
 
 
 @dataclass(frozen=True)
+class ChangedDefault:
+    """A changed default: a reference value equal to the old default becomes the
+    new one, unless the command sets the flag that keeps the old value."""
+
+    path: str
+    old: Any
+    new: Any
+    flat_fields: tuple[str, ...]
+    source: str
+
+    def migrate(self, config: dict, command_args: Iterable[str]) -> None:
+        parent, key = _parent_of(config, self.path)
+        if key not in parent:
+            raise SchemaMapMismatch(f"{self.path}: the reference config has no such key")
+        flat_field = f"{parent.get('name')}_execution_time_predictor_config_{key}"
+        explicitly_set = flat_field in self.flat_fields and f"--{flat_field}" in command_args
+        if parent[key] == self.old and not explicitly_set:
+            parent[key] = self.new
+
+
+@dataclass(frozen=True)
 class UnwrittenField:
     """A new flat field that writes no key into the reference configs.
 
@@ -181,6 +202,7 @@ class ConfigSchemaMap:
     flat_fields_fixture: str
     added: tuple[AddedKey, ...] = ()
     removed: tuple[RemovedKey, ...] = ()
+    changed_defaults: tuple[ChangedDefault, ...] = ()
     unwritten: tuple[UnwrittenField, ...] = ()
     retypes: tuple[Retype, ...] = ()
     #: Columns the candidate writes and the reference does not.
@@ -228,10 +250,13 @@ class ConfigSchemaMap:
             keys.setdefault(entry.artifact, []).append(entry.path)
         return {artifact: tuple(paths) for artifact, paths in keys.items()}
 
-    def migrate(self, config: dict) -> dict:
+    def migrate(self, config: dict, *, command_args: Iterable[str] = ()) -> dict:
         """Return the reference config rewritten into the current schema."""
 
         migrated = copy.deepcopy(config)
+        command_args = tuple(command_args)
+        for entry in self.changed_defaults:
+            entry.migrate(migrated, command_args)
         _rename_values(
             migrated,
             {(entry.field, entry.old): entry.new for entry in (*self.templates, *self.files)},
@@ -304,9 +329,22 @@ def _file(field: str, old: str, new: str) -> ValueRename:
     return ValueRename(field, old, new, f"{STEP2_DATA_MOVE}; trained smoke case input (review F017)")
 
 
+CPU_OVERHEAD_DEFAULT = ChangedDefault(
+    path="/cluster_config/execution_time_predictor_config/skip_cpu_overhead_modeling",
+    old=True,
+    new=False,
+    flat_fields=(
+        "random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling",
+        "linear_regression_execution_time_predictor_config_skip_cpu_overhead_modeling",
+    ),
+    source="D56: CPU overhead is measured when present unless the command explicitly skips it",
+)
+
+
 MAIN_7FDAFCFB = ConfigSchemaMap(
     source_revision="7fdafcfb502742ef8a44e24a707f249afe418c2e",
     flat_fields_fixture="main_7fdafcfb.txt",
+    changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
         AddedKey("/vllm_version", "vllm_version", "v0.10.2", "D36: --vllm_version with default v0.10.2"),
     ),
@@ -554,6 +592,7 @@ def _measured_kv_cache_transfer_unwritten() -> tuple[UnwrittenField, ...]:
 STEP2_F7CBE66B = ConfigSchemaMap(
     source_revision="f7cbe66b9f503d4647dc81e275eaa6a588615181",
     flat_fields_fixture="step2_f7cbe66b.txt",
+    changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
         AddedKey("/request_ingress_delay_ms", "request_ingress_delay_ms", 0.0, GLM_MERGE),
         AddedKey(
@@ -602,6 +641,7 @@ STEP2_F7CBE66B = ConfigSchemaMap(
 GLM_00D7E15A = ConfigSchemaMap(
     source_revision="00d7e15a943939be49f205969a14756c93bf4f28",
     flat_fields_fixture="glm_00d7e15a.txt",
+    changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
         AddedKey("/vllm_version", "vllm_version", "v0.28.0", "D36: the version of the GLM reference"),
         AddedKey(
@@ -641,6 +681,7 @@ GLM_00D7E15A = ConfigSchemaMap(
 STEP_EFAA67F0 = ConfigSchemaMap(
     source_revision="efaa67f069fd24de82eb9247379202f643a9016c",
     flat_fields_fixture="step_efaa67f0.txt",
+    changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
         AddedKey("/vllm_version", "vllm_version", "step-5-preview", "D36: the version of the Step reference"),
         AddedKey("/request_ingress_delay_ms", "request_ingress_delay_ms", 0.0, GLM_MERGE),

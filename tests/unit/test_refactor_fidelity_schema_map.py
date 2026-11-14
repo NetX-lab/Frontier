@@ -56,6 +56,7 @@ from tests.e2e.refactor_fidelity.config_schema_maps import (
     NIXL_READ_RETYPE,
     STEP_EFAA67F0,
     ConfigSchemaMap,
+    SchemaMapMismatch,
 )
 
 
@@ -71,7 +72,7 @@ def _config(paths: str, **overrides) -> dict:
     config = {
         "cluster_config": {
             "cc_backend_config": {"profiling_data_dir": templates.pop("profiling_data_dir")},
-            "execution_time_predictor_config": templates,
+            "execution_time_predictor_config": {**templates, "skip_cpu_overhead_modeling": paths == "old"},
         },
         "seed": 42,
     }
@@ -187,7 +188,7 @@ def _step2_config(**overrides) -> dict:
     config = {
         "cluster_config": {
             "replica_config": {"model_name": "meta-llama/Llama-2-7b-hf"},
-            "execution_time_predictor_config": {"name": "random_forrest"},
+            "execution_time_predictor_config": {"name": "random_forrest", "skip_cpu_overhead_modeling": True},
         },
         "kv_cache_transfer_config": {"name": "analytical", "network_latency_ms": 0.1},
         "vllm_version": "v0.10.2",
@@ -198,6 +199,7 @@ def _step2_config(**overrides) -> dict:
 
 def _merged_config(**overrides) -> dict:
     config = _step2_config(request_ingress_delay_ms=0.0, **overrides)
+    config["cluster_config"]["execution_time_predictor_config"]["skip_cpu_overhead_modeling"] = False
     config["kv_cache_transfer_config"].update(request_handoff_delay_ms=0.0)
     return config
 
@@ -854,3 +856,36 @@ def test_branch_templates_move_by_the_step7_rule() -> None:
     assert len(findings) == 1
     assert findings[0].startswith(f"{GLM_00D7E15A.source_revision[:8]} {entry.field}: ")
     assert "is not the step-7 move to" in findings[0]
+
+
+@pytest.mark.parametrize("schema_map", [MAIN_7FDAFCFB, STEP2_F7CBE66B, GLM_00D7E15A, STEP_EFAA67F0])
+@pytest.mark.parametrize("predictor_name", ["random_forrest", "linear_regression"])
+def test_changed_cpu_default_preserves_only_an_explicit_skip(schema_map, predictor_name):
+    entry, = schema_map.changed_defaults
+    reference = {"cluster_config": {"execution_time_predictor_config": {
+        "name": predictor_name, "skip_cpu_overhead_modeling": True,
+    }}}
+    isolated = replace(schema_map, added=(), removed=(), retypes=(), templates=(), files=())
+    flag = f"--{predictor_name}_execution_time_predictor_config_skip_cpu_overhead_modeling"
+    for args, expected in (((), False), ((flag,), True)):
+        migrated = isolated.migrate(reference, command_args=args)
+        assert migrated["cluster_config"]["execution_time_predictor_config"]["skip_cpu_overhead_modeling"] is expected
+        assert reference["cluster_config"]["execution_time_predictor_config"]["skip_cpu_overhead_modeling"] is True
+    assert f"{predictor_name}_execution_time_predictor_config_skip_cpu_overhead_modeling" in entry.flat_fields
+    other_flag = "--linear_regression_execution_time_predictor_config_skip_cpu_overhead_modeling" if predictor_name == "random_forrest" else "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling"
+    assert isolated.migrate(reference, command_args=(other_flag,))["cluster_config"]["execution_time_predictor_config"]["skip_cpu_overhead_modeling"] is False
+    settings = reference["cluster_config"]["execution_time_predictor_config"]
+    settings["skip_cpu_overhead_modeling"] = False
+    measured = isolated.migrate(reference, command_args=(flag.replace("--", "--no-", 1),))
+    assert measured["cluster_config"]["execution_time_predictor_config"]["skip_cpu_overhead_modeling"] is False
+    del settings["skip_cpu_overhead_modeling"]
+    with pytest.raises(SchemaMapMismatch, match="no such key"):
+        isolated.migrate(reference)
+
+
+def test_cpu_overhead_modeling_defaults_to_measured_when_present():
+    from frontier.config.execution_time_predictor_config import (
+        RandomForrestExecutionTimePredictorConfig, LinearRegressionExecutionTimePredictorConfig,
+    )
+    for config in (RandomForrestExecutionTimePredictorConfig(), LinearRegressionExecutionTimePredictorConfig()):
+        assert config.skip_cpu_overhead_modeling is False

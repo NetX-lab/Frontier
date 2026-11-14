@@ -127,7 +127,10 @@ def test_shared_trainers_accept_role_specific_moe_input(paths, monkeypatch, role
     setattr(config, f"{kind}_input_file", f"shared/{kind}.csv")
     manager._active_measurement_type = MeasurementType.CUDA_EVENT
     loader = Mock(side_effect=RuntimeError("loader reached"))
-    monkeypatch.setattr(manager, f"_load_{kind}_df", loader)
+    if kind == "cpu_overhead":
+        monkeypatch.setattr("frontier.execution_time_predictor.prediction_family_trainers.load_cpu_overhead_dataframe", loader)
+    else:
+        monkeypatch.setattr(manager, f"_load_{kind}_df", loader)
     methods = {
         "cpu_overhead": manager._train_cpu_overhead_models_for_cluster,
         "send_recv": manager._train_pipeline_parallel_models_for_cluster,

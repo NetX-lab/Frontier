@@ -598,6 +598,7 @@ def compare_labels(args: argparse.Namespace) -> int:
     missing_evidence: list[dict] = []
     definition_mismatches: list[dict] = []
 
+    wrapper_args_by_case = {case.case_id: case.wrapper_args for case in build_cases()}
     for case_id in sorted(set(baseline_results) | set(candidate_results)):
         baseline_record = baseline_results.get(case_id)
         candidate_record = candidate_results.get(case_id)
@@ -657,6 +658,10 @@ def compare_labels(args: argparse.Namespace) -> int:
             baseline_subs,
             candidate_subs,
             config_schema_map=schema_map,
+            command_args=(
+                *baseline_record.get("wrapper_args", wrapper_args_by_case.get(case_id, ())),
+                *baseline_record.get("extra_args", ()),
+            ),
         )
         if differences:
             mismatched.append({

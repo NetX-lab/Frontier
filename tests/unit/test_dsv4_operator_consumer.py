@@ -62,11 +62,11 @@ def config():
     )
 
 
-def construct(root, *, manager=None, predictor_config=None):
+def construct(root, *, manager=None, predictor_config=None, training_file_paths=None):
     return RandomForrestExecutionTimePredictor(
         predictor_config or config(), replica(), VllmV1SchedulerConfig(block_size=256),
         MetricsConfig(cache_dir=str(root / 'cache'), output_dir=str(root / 'metrics')),
-        cluster_type=ClusterType.MONOLITHIC, model_manager=manager,
+        cluster_type=ClusterType.MONOLITHIC, model_manager=manager, training_file_paths=training_file_paths,
         cc_backend=RecordingCCBackend(),
     )
 
@@ -243,8 +243,19 @@ def test_sentinel_composition_and_every_operator_segment_gap(mode, rows):
 
 def test_host_and_missing_gap_errors(trained, tmp_path):
     p, _ = trained
-    with pytest.raises(DeepSeekV4CoverageError, match='skip_cpu_overhead_modeling=True'):
-        construct(tmp_path, predictor_config=replace(config(), skip_cpu_overhead_modeling=False))
+    from frontier.execution_time_predictor.dsv4_measurement import validate_dsv4_host_time
+
+    measured = replace(config(), skip_cpu_overhead_modeling=False)
+    validate_dsv4_host_time(measured, p._replica_config)
+    table = tmp_path / 'cpu.csv'
+    table.write_text('present')
+    for field in ('cpu_overhead_input_file', 'cpu_overhead_kernel_only_input_file'):
+        present = replace(measured, **{field: str(table)})
+        with pytest.raises(DeepSeekV4CoverageError, match='V4 host time is the explicit zero') as error:
+            construct(tmp_path, predictor_config=present)
+        assert str(table) in str(error.value)
+        validate_dsv4_host_time(replace(present, skip_cpu_overhead_modeling=True), p._replica_config)
+        validate_dsv4_host_time(replace(present, enable_dummy_mode=True), p._replica_config)
     with pytest.raises(DeepSeekV4CoverageError, match='kernel_gap.csv'):
         load_kernel_gap_ms(config(), str(tmp_path / 'missing.csv'), p._replica_config, sys_arch='co-location')
 
@@ -334,3 +345,35 @@ def test_measurement_selection_is_kernel_only_for_every_role_and_mode(trained, m
             assert p._select_measurement_type_for_batch(batch(mode)) is MeasurementType.KERNEL_ONLY
             assert p._should_enable_measurement_family(MeasurementType.KERNEL_ONLY)
             assert not p._should_enable_measurement_family(MeasurementType.CUDA_EVENT)
+
+
+def test_v4_host_time_checks_resolved_cpu_paths(tmp_path):
+    from frontier.execution_time_predictor.dsv4_measurement import validate_dsv4_host_time
+
+    model = replica()
+    template = str(tmp_path / '{VLLM_VERSION}/{NETWORK_DEVICE}/{MODEL}/cpu.csv')
+    table = tmp_path / global_vars.get_vllm_version() / model.network_device / model.model_config.get_name() / 'cpu.csv'
+    table.parent.mkdir(parents=True)
+    table.write_text('present')
+    measured = replace(config(), skip_cpu_overhead_modeling=False, cpu_overhead_input_file=template)
+    with pytest.raises(DeepSeekV4CoverageError) as error:
+        validate_dsv4_host_time(measured, model)
+    assert str(table) in str(error.value)
+    validate_dsv4_host_time(measured, ReplicaConfig())
+
+
+def test_v4_host_time_honors_cpu_path_overrides(tmp_path):
+    from frontier.execution_time_predictor.dsv4_measurement import validate_dsv4_host_time
+
+    table = tmp_path / 'cpu.csv'
+    table.write_text('present')
+    measured = replace(config(), skip_cpu_overhead_modeling=False)
+    overrides = {'cpu_overhead_input_file': str(table)}
+    with pytest.raises(DeepSeekV4CoverageError, match=str(table)):
+        validate_dsv4_host_time(measured, replica(), overrides=overrides)
+    with pytest.raises(DeepSeekV4CoverageError, match=str(table)):
+        construct(tmp_path, predictor_config=measured, training_file_paths=overrides)
+    validate_dsv4_host_time(
+        replace(measured, cpu_overhead_input_file=str(table)), replica(),
+        overrides={'cpu_overhead_input_file': str(tmp_path / 'absent.csv')},
+    )

@@ -33,11 +33,15 @@ class BaseExecutionTimePredictor(ABC):
         replica_config: ReplicaConfig,
         replica_scheduler_config: BaseReplicaSchedulerConfig,
         metrics_config: MetricsConfig,
+        cluster_type: Optional[ClusterType] = None,
+        training_file_paths: Optional[Dict[str, str]] = None,
     ) -> None:
         self._config = predictor_config
         self._replica_config = replica_config
         self._model_config = replica_config.model_config
-        validate_dsv4_host_time(predictor_config, self._model_config)
+        validate_dsv4_host_time(
+            predictor_config, replica_config, cluster_type=cluster_type, overrides=training_file_paths,
+        )
         self._dsv4_step_costs = load_step_cost_table(predictor_config, replica_config)
 
         family_ids = {

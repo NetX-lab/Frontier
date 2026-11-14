@@ -76,6 +76,23 @@ Checked-in H200 tables follow this layout for `llama2_7b_dense_example`,
 They come from the profiling runs of the vLLM accuracy gate in
 `tests/comparison/e2e_gate/`.
 
+CPU-overhead modeling defaults to measured when present
+(`skip_cpu_overhead_modeling=False`). A table with a `sys_arch` column selects
+rows by `model_name`, the run's attention `tensor_parallel_degree`, and its
+`sys_arch` (`co-location`, `pd-disaggregation`, or `pd-af-disaggregation`). Every
+row must carry a valid layout value; `sys_arch` is a row key, not a model feature.
+Tables without this column retain model-and-TP selection. An absent file gives
+one warning and its component is not modeled. A present table without matching
+rows stops the run, listing the run's key and the groups in the file; profile
+that layout or pass
+`--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling`.
+This rule applies only to tables the run reads: co-location with
+`decode_cuda_graph_mode=none` does not read kernel-only CPU tables. To publish a
+measured table at the default location, append its rows with the `sys_arch`
+column to the model's file, keeping one header and preserving row order. DP and
+EP sizes are not keys; different deployments of the same model, TP and layout
+are not distinguished. Pipeline stage coverage is checked on the selected rows.
+
 ### Measurement methods
 
 `--profile-method` (wrappers) or `--profile_method` (operator CLIs) selects
@@ -412,9 +429,10 @@ built from the CPU-probe logs of Frontier's instrumented vLLM:
 python -m frontier.profiling.cpu_overhead.vllm_cpu_probe --help
 ```
 
-The simulator skips CPU-overhead modeling by default. Pass
-`--no-random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling`
-to use the tables. When the eager table has `forward_launch` columns, each
+The simulator uses CPU-overhead tables when present by default. The `sys_arch`
+row selection and absent-file/other-layout rules above apply to both table kinds.
+Pass `--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling`
+to skip them. When the eager table has `forward_launch` columns, each
 eager step is priced as the slower of two streams: the device stream from the
 kernel-only tables, and the host stream from the `forward_launch` and
 `forward_drain` columns. This needs `pipeline_stage_id` rows for every

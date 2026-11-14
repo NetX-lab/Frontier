@@ -44,12 +44,32 @@ from frontier.operators.typed_contracts import (
 from frontier.profiling.cpu_overhead.validation import (
     apply_cpu_overhead_schema_v2_defaults,
     validate_cpu_overhead_dataframe,
+    select_cpu_overhead_rows,
 )
 from frontier.types import ClusterType
 from typing import Any, Dict, List, Optional, cast
 
 
 logger = init_logger(__name__)
+
+
+def load_cpu_overhead_dataframe(file_path: str, replica_config, *, sys_arch: str) -> pd.DataFrame:
+    """Validate a CPU table and return only the run's model, attention TP and layout."""
+    if not os.path.exists(file_path):
+        logger.warning(
+            "CPU overhead input file does not exist: %s. CPU overhead is not modeled.", file_path,
+        )
+        return pd.DataFrame()
+    df = apply_cpu_overhead_schema_v2_defaults(
+        pd.read_csv(file_path), warn_fn=logger.warning, context=file_path,
+    )
+    if not df.empty:
+        df = validate_cpu_overhead_dataframe(df)
+    return select_cpu_overhead_rows(
+        df, model_name=replica_config.model_config.get_name(),
+        tensor_parallel_degree=replica_config.attn_tensor_parallel_size,
+        sys_arch=sys_arch, file_path=file_path,
+    )
 
 
 class ProfilingDataFrameLoaders:
@@ -537,65 +557,6 @@ class ProfilingDataFrameLoaders:
         ]
 
         logger.info(f"After filtering: {len(filtered_df)} rows")
-        return filtered_df
-
-    def _load_cpu_overhead_df(self, file_path: str, replica_config) -> pd.DataFrame:
-        """
-        Load CPU overhead dataframe with model configuration filtering.
-
-        Args:
-            file_path: Path to the CPU overhead profiling CSV file
-            replica_config: Replica configuration
-
-        Returns:
-            Filtered DataFrame
-
-        Raises:
-            FileNotFoundError: If the input file does not exist
-        """
-        if not os.path.exists(file_path):
-            logger.warning(
-                "CPU overhead input file does not exist: %s. "
-                "Skipping CPU overhead model training for this cluster.",
-                file_path,
-            )
-            return pd.DataFrame()
-
-        df = pd.read_csv(file_path)
-        if df.empty:
-            logger.warning(
-                "CPU overhead input file is empty: %s. "
-                "Skipping CPU overhead model training for this cluster.",
-                file_path,
-            )
-            return pd.DataFrame()
-
-        df = apply_cpu_overhead_schema_v2_defaults(
-            df,
-            warn_fn=logger.warning,
-            context=file_path,
-        )
-        df = validate_cpu_overhead_dataframe(df)
-
-        model_config = replica_config.model_config
-
-        logger.info(f"Original CPU overhead data: {len(df)} rows")
-        logger.info(f"Filtering conditions: model_name='{model_config.get_name()}', tensor_parallel_degree={replica_config.attn_tensor_parallel_size}")
-
-        filtered_df = df[
-            (df["model_name"] == model_config.get_name())
-            & (df["tensor_parallel_degree"] == replica_config.attn_tensor_parallel_size)
-        ]
-
-        logger.info(f"After filtering: {len(filtered_df)} rows")
-        if filtered_df.empty:
-            logger.warning(
-                "No CPU overhead profiling rows found for model_name='%s', "
-                "tensor_parallel_degree=%s in file '%s'.",
-                model_config.get_name(),
-                replica_config.attn_tensor_parallel_size,
-                file_path,
-            )
         return filtered_df
 
     # Feature columns for mixed-batch attention prefill model

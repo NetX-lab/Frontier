@@ -12,6 +12,7 @@ import os
 import numpy as np
 import pandas as pd
 
+from frontier.execution_time_predictor.profiling_dataframe_loaders import load_cpu_overhead_dataframe
 from frontier.attention.families import (
     DENSE_ATTENTION_FAMILY,
     DENSE_ATTENTION_KV_CACHE_EXTRACT,
@@ -1614,13 +1615,10 @@ class PredictionFamilyTrainers(KernelCountTraining):
             logger.info(f"Skipping CPU overhead models training for {cluster_type} - already trained")
             return models
         
-        cpu_overhead_df = self._load_cpu_overhead_df(cpu_overhead_input_file, replica_config)
+        cpu_overhead_df = load_cpu_overhead_dataframe(
+            cpu_overhead_input_file, replica_config, sys_arch=global_vars.get_sys_arch(),
+        )
         if cpu_overhead_df.empty:
-            logger.warning(
-                "Skipping CPU overhead model training for cluster %s due to missing/empty CPU overhead profiling data. file=%s",
-                cluster_type,
-                cpu_overhead_input_file,
-            )
             trained_model_signatures.add(cpu_signature)
             return models
 

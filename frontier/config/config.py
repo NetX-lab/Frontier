@@ -55,6 +55,7 @@ from frontier.config.vllm_versions import (
     setting_default,
     setting_values,
 )
+from frontier.types.cluster_type import SYS_ARCH_CHOICES
 from frontier.logger import init_logger
 from frontier.types import (
     ClusterType,
@@ -187,7 +188,7 @@ class SimulationConfig(ABC):
         default="co-location",
         metadata={
             "help": "System architecture type. 'co-location' for baseline, 'pd-disaggregation' for prefill/decode disaggregation, 'pd-af-disaggregation' for prefill/decode/attention-FFN disaggregation.",
-            "choices": ["pd-af-disaggregation", "pd-disaggregation", "co-location"],
+            "choices": list(SYS_ARCH_CHOICES),
         },
     )
     vllm_version: str = field(
