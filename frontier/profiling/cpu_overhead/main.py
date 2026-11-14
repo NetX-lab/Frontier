@@ -7,8 +7,7 @@ from typing import Any, List
 
 import pandas as pd
 
-from frontier.config.vllm_versions import profiling_data_dir
-from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
 from frontier.config.precision_type import PrecisionType
 from frontier.logger import init_logger
 from frontier.profiling.cpu_overhead.analytical import (
@@ -145,10 +144,10 @@ def parse_args():
     args = parser.parse_args()
 
     args.default_output = args.output_dir is None
-    if args.default_output:
-        args.output_dir = os.path.join(profiling_data_dir(args.vllm_version), "cpu_overhead", datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
-    else:
-        args.output_dir = f"{args.output_dir}/cpu_overhead/{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
+    args.output_dir = (
+        f"{resolve_output_root(args)}/cpu_overhead/"
+        f"{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
+    )
 
     return args
 

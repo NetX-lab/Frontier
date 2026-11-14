@@ -5725,11 +5725,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         return step_time_ms
 
-    def _discover_mtp_model_training_file_paths(
-        self,
-        *,
-        model_name: str,
-    ) -> Dict[str, str]:
+    def _discover_mtp_model_training_file_paths(self) -> Dict[str, str]:
         def _existing_overhead_input_paths() -> Dict[str, str]:
             input_attrs = {
                 "cpu_overhead_input_file": "_cpu_overhead_input_file",
@@ -5747,58 +5743,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                     existing_paths[key] = input_path
             return existing_paths
 
-        current_model_name = str(getattr(self._replica_config, "model_name", ""))
-        if str(model_name) == current_model_name:
-            compute_input_file = str(getattr(self, "_compute_input_file", ""))
-            attention_input_file = str(getattr(self, "_attention_input_file", ""))
-            moe_input_file = str(getattr(self, "_moe_input_file", ""))
-            if not compute_input_file or not os.path.exists(compute_input_file):
-                raise ValueError(
-                    "MTP structural proposer cannot reuse current compute "
-                    f"profiling file for model={model_name!r}: "
-                    f"{compute_input_file!r}"
-                )
-            if not attention_input_file or not os.path.exists(attention_input_file):
-                raise ValueError(
-                    "MTP structural proposer cannot reuse current attention "
-                    f"profiling file for model={model_name!r}: "
-                    f"{attention_input_file!r}"
-                )
-            training_file_paths = {
-                "compute_input_file": compute_input_file,
-                "attention_input_file": attention_input_file,
-                "moe_input_file": moe_input_file if os.path.exists(moe_input_file) else "",
-            }
-            training_file_paths.update(_existing_overhead_input_paths())
-            return training_file_paths
-
-        model_root = os.path.join(
-            "data",
-            "profiling",
-            "compute",
-            self._replica_config.device,
-            model_name,
-        )
-        linear_op_input_file = os.path.join(model_root, "linear_op.csv")
-        legacy_linear_op_input_file = os.path.join(model_root, "mlp.csv")
-        if not os.path.exists(linear_op_input_file) and os.path.exists(
-            legacy_linear_op_input_file
-        ):
-            linear_op_input_file = legacy_linear_op_input_file
-        attention_input_file = os.path.join(model_root, "attention.csv")
-        moe_input_file = os.path.join(model_root, "moe.csv")
-        if not os.path.exists(linear_op_input_file):
-            raise ValueError(
-                f"MTP structural proposer compute profiling file not found for model={model_name!r}: "
-                f"{linear_op_input_file!r}"
-            )
-        if not os.path.exists(attention_input_file):
-            raise ValueError(
-                f"MTP structural proposer attention profiling file not found for model={model_name!r}: "
-                f"{attention_input_file!r}"
-            )
+        compute_input_file = str(getattr(self, "_compute_input_file", ""))
+        attention_input_file = str(getattr(self, "_attention_input_file", ""))
+        moe_input_file = str(getattr(self, "_moe_input_file", ""))
         training_file_paths = {
-            "compute_input_file": linear_op_input_file,
+            "compute_input_file": compute_input_file,
             "attention_input_file": attention_input_file,
             "moe_input_file": moe_input_file if os.path.exists(moe_input_file) else "",
         }
@@ -5877,6 +5826,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             ),
             cluster_num_replicas=cluster_num_replicas,
             cluster_prefix=getattr(self._replica_config, "cluster_prefix", None),
+            kv_cache_dtype=self._replica_config.kv_cache_dtype,
             requires_mtp_structural_compute_models=True,
             suppress_spec_decode_proposer_overhead=True,
             node_config=getattr(self._replica_config, "node_config", None),
@@ -5890,9 +5840,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         )
         metrics_config = SimpleNamespace(cache_dir=self._cache_dir)
         predictor_type = str(self._config.get_type())
-        training_file_paths = self._discover_mtp_model_training_file_paths(
-            model_name=str(contract.proposer_model_name),
-        )
+        training_file_paths = self._discover_mtp_model_training_file_paths()
         predictor = ExecutionTimePredictorRegistry.get(
             predictor_type=predictor_type,
             predictor_config=self._config,
@@ -5943,10 +5891,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         predictor = (
             self
-            if (
-                str(contract.proposer_model_name) == str(self._replica_config.model_name)
-                and int(getattr(self._replica_config, "num_pipeline_stages", 1)) == 1
-            )
+            if int(getattr(self._replica_config, "num_pipeline_stages", 1)) == 1
             else self._get_or_create_mtp_secondary_predictor(contract=contract)
         )
         total_time_ms = 0.0

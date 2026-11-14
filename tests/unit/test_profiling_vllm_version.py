@@ -176,17 +176,49 @@ def test_dsa_required_outputs_through_real_command_parsing(monkeypatch, tmp_path
 
 
 @pytest.mark.parametrize("module", ["cpu_overhead.main", "collectives.main"])
-def test_default_campaign_cannot_overwrite_existing_directory(monkeypatch, tmp_path, module):
+@pytest.mark.parametrize("label", ["v0.10.2", "v0.28.0"])
+@pytest.mark.parametrize("explicit_root", [False, True])
+def test_campaign_output_paths_and_existing_directory_policy(
+    monkeypatch, tmp_path, module, label, explicit_root,
+):
+    from datetime import datetime
+
+    class FixedDatetime:
+        @staticmethod
+        def now():
+            return datetime(2026, 11, 14, 12, 34, 56)
+
     entry = importlib.import_module("frontier.profiling." + module)
-    monkeypatch.setattr(sys, "argv", ["profiler"])
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(entry, "datetime", SimpleNamespace(datetime=FixedDatetime))
+    argv = ["profiler", "--vllm_version", label]
+    root = Path(profiling_data_dir(label))
+    category = "cpu_overhead" if module.startswith("cpu") else "network"
+    if explicit_root:
+        root = tmp_path / "explicit"
+        argv += ["--output_dir", str(root)]
+        category = "cpu_overhead" if module.startswith("cpu") else "collective"
+    if module == "collectives.main":
+        argv += ["--disable_ray"]
+    monkeypatch.setattr(sys, "argv", argv)
     args = entry.parse_args()
-    args.output_dir = str(tmp_path / "existing")
-    Path(args.output_dir).mkdir()
+    assert args.default_output is (not explicit_root)
+    assert Path(args.output_dir) == root / category / "2026-11-14_12-34-56"
+    assert not Path(args.output_dir).exists(), "parsing must not create the campaign"
+    Path(args.output_dir).mkdir(parents=True)
     sentinel = Path(args.output_dir) / "sentinel.csv"
     sentinel.write_text("existing measurement")
     monkeypatch.setattr(entry, "parse_args", lambda: args)
-    monkeypatch.setattr(entry, "check_vllm_version", lambda *_: None, raising=False)
-    with pytest.raises(FileExistsError):
+
+    def reached_backend(*_, **__):
+        raise _BoundaryReached()
+
+    if module == "cpu_overhead.main":
+        monkeypatch.setattr(entry, "create_cpu_overhead_backend", reached_backend)
+    else:
+        monkeypatch.setattr(entry, "get_available_gpu_ids", reached_backend)
+    # An explicit root keeps reusable campaign creation; the default is exclusive.
+    with pytest.raises(_BoundaryReached if explicit_root else FileExistsError):
         entry.main()
     assert sentinel.read_text() == "existing measurement"
 
