@@ -107,6 +107,9 @@ class ExecutionTimePredictionModelManager(
             self._models_by_precision = {}
             self._model_profiling_precision = {}
         else:
+            from frontier.execution_time_predictor.required_compute_inputs import validate_manager_compute_inputs
+
+            validate_manager_compute_inputs(self)
             # Analyze all cluster configurations to determine required prediction model capabilities
             # Required capabilities are retained for diagnostics; trained_model_signatures is the active cache key.
             self._required_capabilities = self._analyze_cluster_requirements()
@@ -308,17 +311,25 @@ class ExecutionTimePredictionModelManager(
     def _get_measurement_types_for_cluster(
         self, cluster_type: ClusterType, replica_config
     ) -> List[MeasurementType]:
-        if dsv4_measurement_type(replica_config.model_config) is not None:
-            return [dsv4_measurement_type(replica_config.model_config)]
-        generic = self._get_compute_measurement_types_for_cluster(cluster_type, replica_config)
+        compute, attention = self.get_training_measurement_types_for_cluster(cluster_type, replica_config)
+        return list(dict.fromkeys((*compute, *attention)))
+
+    def get_training_measurement_types_for_cluster(
+        self, cluster_type: ClusterType, replica_config,
+    ) -> Tuple[List[MeasurementType], List[MeasurementType]]:
+        """Compute and attention families consumed by this cluster's trainers."""
+        special = dsv4_measurement_type(replica_config.model_config)
+        if special is not None:
+            return [special], [special]
+        compute = self._get_compute_measurement_types_for_cluster(cluster_type, replica_config)
         if resolve_runtime_attention_family(replica_config.model_config).family_id != STEP5_ATTENTION_FAMILY.family_id:
-            return generic
+            return compute, compute
         from frontier.execution_time_predictor.step5_cost import step5_measurements_for_role
 
         attention = step5_measurements_for_role(
             cluster_type, str(global_vars.get_decode_cuda_graph_mode()).lower(),
         )
-        return list(dict.fromkeys((*generic, *attention)))
+        return compute, attention
 
     def _get_compute_measurement_types_for_cluster(
         self, cluster_type: ClusterType, replica_config,
@@ -489,16 +500,10 @@ class ExecutionTimePredictionModelManager(
                 replica_config,
                 sys_arch=global_vars.get_sys_arch(),
             )
-            generic_types = self._get_compute_measurement_types_for_cluster(cluster_type, replica_config)
+            generic_types, attention_types = self.get_training_measurement_types_for_cluster(
+                cluster_type, replica_config,
+            )
             is_step5 = resolve_runtime_attention_family(model_config).family_id == STEP5_ATTENTION_FAMILY.family_id
-            if is_step5:
-                from frontier.execution_time_predictor.step5_cost import step5_measurements_for_role
-
-                attention_types = step5_measurements_for_role(
-                    cluster_type, str(global_vars.get_decode_cuda_graph_mode()).lower(),
-                )
-            else:
-                attention_types = generic_types
 
             for measurement_type in self._get_measurement_types_for_cluster(
                 cluster_type, replica_config

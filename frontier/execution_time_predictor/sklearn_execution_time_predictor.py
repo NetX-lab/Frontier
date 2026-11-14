@@ -78,6 +78,7 @@ from frontier.execution_time_predictor.base_execution_time_predictor import (
 )
 from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.dsv4_training import train_dsv4_for_predictor, dsv4_predictions
+from frontier.execution_time_predictor.required_compute_inputs import validate_predictor_compute_inputs
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
@@ -638,6 +639,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 )
                 should_load_kernel_only = self._should_enable_measurement_family(
                     MeasurementType.KERNEL_ONLY
+                )
+                validate_predictor_compute_inputs(
+                    cluster_type, replica_config, predictor_config,
+                    event_measurement_type, should_load_event, should_load_kernel_only,
+                    overrides=training_file_paths,
                 )
                 if should_load_event:
                     event_models = self._train_models_for_family(event_measurement_type)

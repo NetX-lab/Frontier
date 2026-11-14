@@ -1,0 +1,216 @@
+"""Resolve required compute inputs before fitting or loading prediction models.
+
+Paths come from the same resolver as the trainers. This module only validates
+existence; cache identities and the training order of successful runs stay intact.
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+import shlex
+
+from frontier.attention.families import STEP5_ATTENTION_FAMILY
+from frontier.attention.model_binding import resolve_runtime_attention_family
+from frontier.config import global_vars
+from frontier.config.vllm_versions import profiling_data_dir
+from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
+from frontier.execution_time_predictor.dsv4_step_cost_input import load_step_cost_table
+from frontier.execution_time_predictor.measurement_input_paths import (
+    resolve_measurement_input_paths,
+    substitute_input_path,
+)
+from frontier.types import ClusterType, MeasurementType
+
+
+# Each record is a sequence of shell commands, with the run identity substituted
+# below. Raw-plan/source arguments remain explicit prerequisites of native probes.
+_BASE = ("python", "-m")
+_IDENTITY = ("--vllm_version", "{version}", "--device", "{device}")
+_MODEL = ("--models", "{model}", "--output_dir", "{root}",
+          "--profile_method", "{method}", "--disable_ray", "--num_gpus", "1")
+_RAW_PLAN = ("--model_name", "{model}", "--model_config_path", "<model-config-json>",
+             "--target_tensor_parallel_size", "{tp}", "--block_size", "<block-size>",
+             "--max_context_len", "<max-context>", "--max_num_seqs", "<max-seqs>",
+             "--max_kv_tokens_per_lane", "<max-kv-tokens>",
+             "--chunk_budgets", "<chunk-budget>")
+
+
+@dataclass(frozen=True)
+class ComputeProfiler:
+    op_name: str
+    commands: tuple
+    fixed_filename: str | None = None
+    output_in_parent: bool = False
+
+    def output_path(self, entry, root):
+        suffix = ("" if entry.measurement_type == MeasurementType.CUDA_EVENT
+                  else "_" + entry.measurement_type.value.lower())
+        filename = self.fixed_filename or f"{self.op_name}{suffix}.csv"
+        return root / "compute" / str(entry.replica.device) / entry.replica.model_config.get_name() / filename
+
+
+COMPUTE_PROFILERS = {
+    "compute": ComputeProfiler("linear_op", ((_BASE + ("frontier.profiling.linear_op.main",) + _IDENTITY + _MODEL),)),
+    "attention": ComputeProfiler("attention", ((_BASE + ("frontier.profiling.attention.main",) + _IDENTITY + _MODEL),)),
+    "moe": ComputeProfiler("moe", ((_BASE + ("frontier.profiling.moe.main",) + _IDENTITY + _MODEL),)),
+    "step5_attention": ComputeProfiler("step5_attention", ((_BASE + ("frontier.profiling.step5.main",) + _IDENTITY +
+                         ("--model", "{model}", "--model-path", "<local-model-directory>",
+                          "--output-dir", "{root}", "--max-model-len", "<max-model-len>")),)),
+    "dsa_attention": ComputeProfiler("attention", ((_BASE + ("frontier.profiling.attention.dsa_main", "aggregate") +
+                       _IDENTITY + _RAW_PLAN + ("--raw_dir", "<measured-raw-directory>",
+                       "--output_root", "{root}", "--source_revision", "<source-revision>",
+                       "--model_config_revision", "<config-revision>")),)),
+    "dsv4_attention": ComputeProfiler("attention_graph_replay", ((_BASE + ("frontier.profiling.attention.dsv4_attention_main", "aggregate") +
+                        _IDENTITY + _RAW_PLAN + ("--raw_dir", "<measured-raw-directory>",
+                        "--output_root", "{root}", "--engine_policy", "graph_replay",
+                        "--kv_cache_dtype", "{kv_dtype}",
+                        "--source_revision", "<source-revision>",
+                        "--model_config_revision", "<config-revision>")),)),
+    "gdn": ComputeProfiler("gdn", ((_BASE + ("frontier.profiling.gdn.main",) + _IDENTITY +
+             ("--model", "{model}", "--model-path", "<local-model-directory>",
+              "--output-dir", "{root}")),), fixed_filename="gdn.csv"),
+    "dsv4_block": ComputeProfiler("model_runner_block", (
+        _BASE + ("frontier.profiling.model_runner.dsv4_block_operators", "--vllm_version", "{version}") +
+        ("--output_dir", "{parent}/block_raw", "--grid", "<grid-json>",
+         "--model_config_path", "<model-config-json>", "--plan_args", "<attention-plan-json>",
+         "--model_dir", "<local-model-directory>", "--seed", "<seed>",
+         "--gpu_memory_utilization", "<fraction>"),
+        ("python", "tests/integration/dsv4_operator_costs/h200_tables/promote_runner_tables.py",
+         "--block-dir", "{parent}/block_raw", "--block-run-tag", "<run-tag>",
+         "--grid-path", "<grid-json>", "--output-dir", "{parent}",
+         "--manifest-path", "{parent}/runner_manifest.json"),
+    ), output_in_parent=True),
+    "dsv4_replay": ComputeProfiler("model_runner_replay", (
+        _BASE + ("frontier.profiling.attention.dsv4_attention_main", "run", "--vllm_version", "{version}") + _RAW_PLAN +
+        ("--raw_dir", "{parent}/replay_raw", "--trace_dir", "{parent}/replay_traces",
+         "--engine_policy", "graph_replay", "--engine_index", "0",
+         "--kv_cache_dtype", "{kv_dtype}",
+         "--expected_attention_backend", "<native-attention-backend>",
+         "--model_dir", "<local-model-directory>", "--seed", "<seed>",
+         "--gpu_memory_utilization", "<fraction>"),
+        ("python", "tests/integration/dsv4_operator_costs/h200_tables/promote_runner_tables.py",
+         "--replay-raw-dir", "{parent}/replay_raw", "--replay-run-tag", "<run-tag>",
+         "--replay-logits-processing", "<0-or-1>", "--attention-table", "{attention}",
+         "--output-dir", "{parent}", "--manifest-path", "{parent}/runner_manifest.json"),
+    ), output_in_parent=True),
+}
+
+
+@dataclass(frozen=True)
+class RequiredComputeInput:
+    path: str
+    kind: str
+    measurement_type: MeasurementType
+    replica: object
+
+    def profiler_command(self) -> str:
+        parent = Path(self.path).parent
+        model_parts = Path(self.replica.model_config.get_name()).parts
+        suffix = ("compute", str(self.replica.device), *model_parts)
+        root = (parent.parents[len(model_parts) + 1]
+                if parent.parts[-len(suffix):] == suffix else Path(profiling_data_dir(global_vars.get_vllm_version())))
+        context = {
+            "version": global_vars.get_vllm_version(), "device": str(self.replica.device),
+            "model": self.replica.model_config.get_name(), "parent": str(parent),
+            "root": str(root),
+            "kv_dtype": str(self.replica.kv_cache_dtype),
+            "tp": str(self.replica.attn_tensor_parallel_size),
+            "attention": str(parent / "attention_graph_replay_kernel_only.csv"),
+            "method": {MeasurementType.CUDA_EVENT: "cuda_event",
+                       MeasurementType.DEVICE_EVENT: "device_event",
+                       MeasurementType.KERNEL_ONLY: "record_function"}[self.measurement_type],
+        }
+        recipe = COMPUTE_PROFILERS[self.kind]
+        commands = [shlex.join(arg.format(**context) for arg in command)
+                    for command in recipe.commands]
+        # Producers write canonical names. Explicit per-file inputs may have any
+        # name or parent; show the exact final placement instead of a command
+        # that leaves the requested file missing.
+        generated = (parent / recipe.output_path(self, root).name
+                     if recipe.output_in_parent
+                     else recipe.output_path(self, root))
+        if self.path and generated != Path(self.path):
+            commands += [shlex.join(("mkdir", "-p", str(parent))),
+                         shlex.join(("cp", str(generated), self.path))]
+        return " && ".join(commands)
+
+
+def required_compute_inputs(role, replica, config, compute_types, attention_types, *, overrides=None,
+                            independent=False):
+    """Enumerate only tables the active trainer families consume."""
+    model = replica.model_config
+    if config.enable_dummy_mode or load_step_cost_table(config, replica) is not None:
+        return []
+    family = resolve_runtime_attention_family(model)
+    dsv4 = dsv4_measurement_type(model) is not None
+    attention_kind = ("dsv4_attention" if dsv4 else "step5_attention"
+                      if family.family_id == STEP5_ATTENTION_FAMILY.family_id else "dsa_attention"
+                      if family.family_id == "dsa_attention" else "attention")
+    inputs = []
+    has_attention = independent or role in (None, ClusterType.PREFILL, ClusterType.DECODE,
+                            ClusterType.MONOLITHIC, ClusterType.DECODE_ATTN)
+    has_ffn = role in (None, ClusterType.PREFILL, ClusterType.DECODE,
+                      ClusterType.MONOLITHIC, ClusterType.DECODE_FFN)
+    for measurement in dict.fromkeys((*compute_types, *attention_types)):
+        paths = resolve_measurement_input_paths(
+            config, measurement, device=replica.device, model=model.get_name(),
+            network_device=replica.network_device, cluster_type=role, overrides=overrides,
+        )
+        if measurement in compute_types:
+            inputs.append(RequiredComputeInput(paths.compute, "compute", measurement, replica))
+            # Attention-only roles can skip an absent independent MoE table;
+            # roles executing an MoE FFN require it for their normal runtime.
+            if model.is_moe and (has_ffn or dsv4):
+                inputs.append(RequiredComputeInput(paths.moe, "moe", measurement, replica))
+        if measurement in attention_types and (has_attention or dsv4):
+            inputs.append(RequiredComputeInput(paths.attention, attention_kind, measurement, replica))
+        if dsv4:
+            from frontier.execution_time_predictor.dsv4_runner import BLOCK_TABLE, REPLAY_TABLE
+            for kind, filename in (("dsv4_block", BLOCK_TABLE), ("dsv4_replay", REPLAY_TABLE)):
+                inputs.append(RequiredComputeInput(str(Path(paths.attention).parent / filename), kind, measurement, replica))
+    if model.get_num_gdn_layers() > 0 and not independent:
+        path = substitute_input_path(config.gdn_input_file, device=replica.device,
+                                     model=model.get_name(), cluster_type=role)
+        inputs.append(RequiredComputeInput(path, "gdn", MeasurementType.DEVICE_EVENT, replica))
+    return inputs
+
+
+class MissingComputeInputsError(FileNotFoundError):
+    """Complete startup diagnostic, preserved through predictor factories."""
+
+
+def validate_required_compute_inputs(inputs):
+    missing = {}
+    for entry in inputs:
+        if not entry.path or not Path(entry.path).is_file():
+            missing.setdefault(entry.path, entry)
+    if not missing:
+        return
+    lines = [f"Required compute tables are missing for vLLM {global_vars.get_vllm_version()}:"]
+    for path, entry in missing.items():
+        lines += [f"  - {path or '<empty input path>'}", f"    Profiler: {entry.profiler_command()}"]
+    lines += ["Provide the required measured tables or enable dummy mode with",
+              "  --random_forrest_execution_time_predictor_config_enable_dummy_mode"]
+    raise MissingComputeInputsError("\n".join(lines))
+
+
+def validate_manager_compute_inputs(manager):
+    inputs = []
+    for role, cluster in manager._cluster_configs.items():
+        config, replica = cluster.execution_time_predictor_config, cluster.replica_config
+        if config.enable_dummy_mode or load_step_cost_table(config, replica) is not None:
+            continue
+        compute, attention = manager.get_training_measurement_types_for_cluster(role, replica)
+        inputs += required_compute_inputs(role, replica, config, compute, attention)
+    validate_required_compute_inputs(inputs)
+
+
+def validate_predictor_compute_inputs(role, replica, config, event_measurement_type,
+                                      should_load_event, should_load_kernel_only, *, overrides=None):
+    """Validate exactly the families selected by the independent predictor."""
+    admitted = tuple(measurement for measurement, enabled in (
+        (event_measurement_type, should_load_event),
+        (MeasurementType.KERNEL_ONLY, should_load_kernel_only),
+    ) if enabled)
+    validate_required_compute_inputs(required_compute_inputs(
+        role, replica, config, admitted, admitted, overrides=overrides, independent=True,
+    ))
