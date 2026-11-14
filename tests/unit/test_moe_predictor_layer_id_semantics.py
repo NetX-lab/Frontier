@@ -528,7 +528,9 @@ def test_attention_only_probe_does_not_lookup_dense_ffn_profile() -> None:
     predictor._predictions_kernel_only = {"loaded": True}
     predictor._moe_routing_distribution_type = "random"
     predictor._supports_operation = lambda _operation: True
-    predictor._select_measurement_type_for_batch = lambda _batch: None
+    predictor._select_measurement_type_for_batch = (
+        lambda _batch: predictor._active_measurement_type
+    )
     predictor._require_predictions_for_measurement_type = lambda *_args: None
     predictor._activate_measurement_type = lambda *_args: None
     predictor.predict_attention_layer_time = lambda **_kwargs: AttentionTime(

@@ -811,7 +811,9 @@ def test_dense_stage_live_path_records_comm_operator_sequence_and_totals() -> No
     def _legacy_comm_oracle_not_allowed(_batch):
         raise AssertionError("dense stage live path must use CommOperatorSpec")
 
-    predictor._select_measurement_type_for_batch = lambda _batch: object()
+    predictor._select_measurement_type_for_batch = (
+        lambda _batch: predictor._active_measurement_type
+    )
     predictor._require_predictions_for_measurement_type = lambda *_args: None
     predictor._activate_measurement_type = lambda _measurement_type: None
     predictor._get_pipeline_parallel_communication_time = _legacy_comm_oracle_not_allowed
@@ -979,7 +981,9 @@ def test_moe_stage_num_layers_view_preserves_comm_operator_times() -> None:
     batch, lane_workload = _lane_stage_batch()
     predictor = _moe_predictor()
 
-    predictor._select_measurement_type_for_batch = lambda _batch: object()
+    predictor._select_measurement_type_for_batch = (
+        lambda _batch: predictor._active_measurement_type
+    )
     predictor._require_predictions_for_measurement_type = lambda *_args: None
     predictor._activate_measurement_type = lambda _measurement_type: None
     predictor._model_config.is_moe_layer = lambda _layer_id: True
@@ -1049,7 +1053,9 @@ def test_moe_stage_preserves_attention_operator_times_for_fast_and_view_paths() 
     batch, lane_workload = _lane_stage_batch()
     predictor = _moe_predictor()
 
-    predictor._select_measurement_type_for_batch = lambda _batch: object()
+    predictor._select_measurement_type_for_batch = (
+        lambda _batch: predictor._active_measurement_type
+    )
     predictor._require_predictions_for_measurement_type = lambda *_args: None
     predictor._activate_measurement_type = lambda _measurement_type: None
     predictor._model_config.is_moe_layer = lambda _layer_id: True
