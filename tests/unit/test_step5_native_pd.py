@@ -5,6 +5,9 @@ from __future__ import annotations
 import hashlib
 import asyncio
 import json
+import sys
+import subprocess
+import os
 from pathlib import Path
 import re
 
@@ -124,6 +127,45 @@ def staged(tmp_path):
         model_dir=inputs["model_dir"], image_source_hashes=inputs["image_source_hashes"],
         probe_dir=inputs["probe_dir"], job_tag="r1test", source={"commit": "test"})
     return stage, config, inputs
+
+
+
+@pytest.mark.parametrize("inherited_repo", [False, True])
+def test_stage_only_version_imports_and_admission(staged, tmp_path, inherited_repo):
+    stage, config, _ = staged
+    script = """
+from pathlib import Path
+from types import SimpleNamespace
+import sys
+import frontier
+import frontier.config
+from frontier.config import vllm_versions
+from frontier.profiling.common import vllm_compat
+stage = Path(sys.argv[1])
+assert Path(frontier.__file__) == stage / "frontier/__init__.py"
+assert frontier.config.__file__ is None
+for module, relative in ((vllm_versions, "frontier/config/vllm_versions.py"),
+                         (vllm_compat, "frontier/profiling/common/vllm_compat.py")):
+    assert Path(module.__file__) == stage / relative
+label = "step-5-preview"
+vllm_compat.check_vllm_version(label, SimpleNamespace(
+    __version__=vllm_versions.VLLM_VERSIONS[label].installed_version))
+try:
+    vllm_compat.check_vllm_version(label, SimpleNamespace(__version__="wrong"))
+except RuntimeError as error:
+    assert label in str(error) and "wrong" in str(error)
+else:
+    raise AssertionError("Mismatching runtime admitted")
+"""
+    search_path = [str(stage / "r2_bootstrap"), str(stage)]
+    if inherited_repo:
+        search_path.append(str(REPO))
+    result = subprocess.run([sys.executable, "-S", "-c", script, str(stage)],
+                            cwd=tmp_path, env={**os.environ, "PYTHONPATH": os.pathsep.join(search_path)},
+                            text=True, capture_output=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr
+    for relative in (*build_stage.HARNESS_FILES[:2], "frontier/__init__.py"):
+        assert config["tool_hashes"][relative] == build_stage.sha256(stage / relative)
 
 
 def test_h200_run_definition_changes_only_the_hardware():

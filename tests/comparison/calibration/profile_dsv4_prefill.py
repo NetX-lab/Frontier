@@ -10,6 +10,9 @@ from pathlib import Path
 import sys
 
 
+VLLM_VERSION = "v0.28.0"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
@@ -44,7 +47,7 @@ def main():
     dsv4_attention_runner.routing_config = config
     from frontier.profiling.attention.dsv4_attention_main import main as profile
 
-    profile(config["profile_args"])
+    profile(["--vllm_version", VLLM_VERSION, *config["profile_args"]])
 
 
 if __name__ == "__main__":

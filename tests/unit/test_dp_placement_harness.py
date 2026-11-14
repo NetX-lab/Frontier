@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.unit.vllm_version_fixtures import matching_vllm
+
 from tests.comparison.dp_placement_pp.make_trace import build_rows
 from tests.comparison.dp_placement_pp.vllm_replay import OP_TIMING_SCOPES, server_command, server_env
 from tests.comparison.dp_placement_pp import vllm_replay
@@ -460,6 +462,7 @@ def test_main_posts_and_retains_every_planned_request_over_http(tmp_path, monkey
 
 @pytest.mark.parametrize("failure", ["spawn", "startup"])
 def test_v028_main_retains_terminal_evidence_on_launch_failure(tmp_path, monkeypatch, failure):
+    matching_vllm(monkeypatch, "v0.28.0")
     monkeypatch.setattr(vllm_replay.os, "environ", {
         "PATH": "/usr/bin", "VLLM_FRONTIER_OBSERVER": '{"mode":"inherited"}',
         "VLLM_MOE_UNIFORM_ROUTING": "1",

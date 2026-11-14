@@ -21,6 +21,9 @@ from frontier.profiling.step5.scopes import NativeScopes, trace_signature
 from frontier.profiling.step5.job import describe_smoke, IMAGE, CLOUD_MOUNT
 
 
+VLLM_VERSION = "step-5-preview"
+
+
 @pytest.fixture(scope="module")
 def config():
     return ModelConfig.from_model_name("stepfun-ai/Step-5-Preview")
@@ -456,7 +459,7 @@ def test_dry_run_grid_does_not_import_native_runtime(tmp_path, monkeypatch, caps
     from frontier.profiling.step5.main import main
 
     monkeypatch.setitem(sys.modules, "vllm", None)
-    main(["--model-path", str(tmp_path / "no_model_needed"), "--max-model-len", "8192",
+    main(["--vllm_version", VLLM_VERSION, "--model-path", str(tmp_path / "no_model_needed"), "--max-model-len", "8192",
           "--output-dir", str(tmp_path / "no_output_created"), "--dry-run",
           "--prefixes", "0", "4104", "--cudagraph-capture-sizes", "1", "2"])
     result = json.loads(capsys.readouterr().out)
@@ -492,7 +495,7 @@ def test_whole_layer_and_sample_count_contract(config, failure):
 @pytest.fixture
 def fake_native_wrapper(config, monkeypatch):
     from tests.unit.vllm_version_fixtures import matching_vllm
-    matching_vllm(monkeypatch)
+    matching_vllm(monkeypatch, VLLM_VERSION)
     constructed = []
 
     class Wrapper:
@@ -520,7 +523,7 @@ def fake_native_wrapper(config, monkeypatch):
 
 
 def small_main_args(tmp_path):
-    return ["--model-path", str(tmp_path / "model"), "--max-model-len", "8192",
+    return ["--vllm_version", VLLM_VERSION, "--model-path", str(tmp_path / "model"), "--max-model-len", "8192",
             "--output-dir", str(tmp_path / "output"), "--prefill-tokens", "16",
             "--prefixes", "0", "--decode-contexts", "512", "--cudagraph-capture-sizes", "1", "2"]
 
@@ -545,7 +548,7 @@ def test_main_writes_isolated_no_metadata_identity_and_independent_role_output(t
                                      phase="decode", has_attention_metadata=False)]))
     for role in ("PREFILL", "DECODE"):
         output = tmp_path / role
-        main(["--model-path", str(tmp_path), "--max-model-len", "8192", "--input-file", str(path),
+        main(["--vllm_version", VLLM_VERSION, "--model-path", str(tmp_path), "--max-model-len", "8192", "--input-file", str(path),
               "--role", role, "--output-dir", str(output)])
         summary = json.loads((output / "summary.json").read_text())
         assert summary["complete"] and summary["actual_rows"] == summary["gpu_active_rows"] == 1

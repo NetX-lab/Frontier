@@ -297,13 +297,45 @@ def test_replay_report_keeps_step_rows_separate_from_attention(tmp_path):
     assert row["memcpy_stats.dsv4_sampling.median"] == "0.0"
 
 
+@pytest.mark.parametrize("label", ["v0.10.2", "v0.28.0"])
+def test_block_operator_main_forwards_selected_version_to_attention_plan(monkeypatch, tmp_path, grid, label):
+    from frontier.profiling.attention import dsv4_attention_main as attention
+    from frontier.profiling.attention import dsv4_attention_runner as builder
+    spec = json.loads((PACKAGE / "package_plan.json").read_text())
+    plan_args = tmp_path / "plan_args.json"
+    plan_args.write_text(json.dumps([
+        "--vllm_version", "step-5-preview", *spec["plan_args"],
+        "--pilot_cases", str(PACKAGE / spec["pilot_cases"]),
+        "--engine_policy", "graph_replay", "--cudagraph_mode", spec["runs"][0]["mode"],
+        "--cudagraph_capture_sizes", *map(str, spec["cudagraph_capture_sizes"]),
+    ]))
+    observed = []
+    build_plan = attention.build_plan
+
+    def capture_plan(args):
+        observed.append(args.vllm_version)
+        return build_plan(args)
+
+    monkeypatch.setattr(attention, "build_plan", capture_plan)
+    monkeypatch.setattr(direct, "check_vllm_version", lambda selected: observed.append(selected))
+    llm = SimpleNamespace(collective_rpc=lambda *args, **kwargs: [{"row_count": 0}])
+    monkeypatch.setattr(builder, "build_dsv4_engine", lambda *args, **kwargs: llm)
+    assert direct.main([
+        "--vllm_version", label, "--grid", str(PACKAGE / "block_operator_grid.json"),
+        "--model_config_path", str(CONFIG), "--plan_args", str(plan_args),
+        "--model_dir", "dummy", "--output_dir", str(tmp_path / "output"),
+        "--seed", "0", "--gpu_memory_utilization", ".85",
+    ]) == 0
+    assert observed == [label, label]
+
+
 def test_engine_builder_forwards_expert_override_without_other_changes(monkeypatch, grid):
     from frontier.profiling.attention import dsv4_attention_runner as builder
     spec = json.loads((PACKAGE / "package_plan.json").read_text())
     args = [*spec["plan_args"], "--pilot_cases", str(PACKAGE / spec["pilot_cases"]),
             "--engine_policy", "graph_replay", "--cudagraph_mode", spec["runs"][0]["mode"],
             "--cudagraph_capture_sizes", *map(str, spec["cudagraph_capture_sizes"])]
-    plan = direct.direct_engine_plan(args, CONFIG, grid)
+    plan = direct.direct_engine_plan(args, CONFIG, grid, vllm_version="v0.28.0")
     observed=[]
     @contextmanager
     def finalizers():

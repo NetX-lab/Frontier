@@ -325,6 +325,11 @@ def test_same_manager_revalidates_changed_validation_context(declared, tmp_path,
 
 @pytest.mark.parametrize("failure", [None, "training", "publication"])
 def test_real_manager_initialization_releases_validated_frames(declared, tmp_path, monkeypatch, failure):
+    # This isolates attention fitting/lifetime; generic compute tables are outside its subject.
+    monkeypatch.setattr(
+        "frontier.execution_time_predictor.required_compute_inputs.validate_manager_compute_inputs",
+        lambda *_: None,
+    )
     configs, _ = declared
     cls = ExecutionTimePredictionModelManager
     manager = object.__new__(cls)

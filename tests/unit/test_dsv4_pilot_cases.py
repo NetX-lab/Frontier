@@ -11,6 +11,9 @@ from frontier.profiling.attention import dsv4_attention_main as cli
 from frontier.profiling.attention.dsa_plan import DsaMeasurementLimits, build_pilot_cases
 from test_dsv4_attention_profiling import _build_plan, hf_config
 
+VLLM_VERSION = "v0.28.0"
+
+
 SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
 
@@ -53,7 +56,7 @@ def test_package_pilot_exact_engines_phases_allowances_and_windows(payload, limi
 def test_package_plan_cli_rebuilds_pilot_and_summary(payload):
     spec = json.loads((BRIDGE / 'package_plan.json').read_text())
     from dsv4_graph_bridge_check import graph_mode_flags
-    args = cli.build_parser().parse_args(['plan', *spec['plan_args'], '--model_config_path',
+    args = cli.build_parser().parse_args(['plan', '--vllm_version', VLLM_VERSION, *spec['plan_args'], '--model_config_path',
         str(Path(__file__).resolve().parents[2] / "data/config/models/deepseek-ai__DeepSeek-V4-Flash.json"), '--pilot_cases', str(BRIDGE/'pilot_cases.json'),
         *graph_mode_flags('FULL_AND_PIECEWISE', tuple(spec['cudagraph_capture_sizes']))])
     plan = cli.build_plan(args)

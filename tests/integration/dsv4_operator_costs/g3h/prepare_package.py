@@ -21,6 +21,9 @@ import subprocess
 import sys
 import tarfile
 
+VLLM_VERSION = "v0.28.0"
+
+
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = SCRIPT_ROOT.parents[2]
 FIXTURE_ROOT = REPO_ROOT / "tests/fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
@@ -51,7 +54,7 @@ def verify_package(path: Path, digest: str) -> dict:
 
 
 def topology_args(spec: dict, topology: dict) -> list[str]:
-    return [*spec["common_args"], "--expert_parallel_sizes", str(topology["expert_parallel_size"]),
+    return ["--vllm_version", VLLM_VERSION, *spec["common_args"], "--expert_parallel_sizes", str(topology["expert_parallel_size"]),
             "--dp_lane_local_rows", *(
                 ",".join(map(str, rows)) for rows in topology["dp_lane_local_rows"])]
 

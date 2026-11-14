@@ -98,7 +98,7 @@ def test_planner_role_comes_from_plan_and_ordered_inventory_is_checked(tmp_path,
     monkeypatch.setattr(check.dsv4_attention_main, "build_parser", lambda: SimpleNamespace(parse_args=lambda argv: argv))
     monkeypatch.setattr(check.dsv4_attention_main, "build_plan", build)
     assert set(check.planner_roles(config, saved).values()) == {False}
-    assert invocations == [["plan", *bridge.graph_mode_flags(mode, config.cudagraph_capture_sizes)] for mode in (run.mode for run in config.runs)]
+    assert invocations == [["plan", "--vllm_version", check.VLLM_VERSION, *bridge.graph_mode_flags(mode, config.cudagraph_capture_sizes)] for mode in (run.mode for run in config.runs)]
     engine = dict(saved[0].engine, layers=[dict(saved[0].engine["layers"][0], compress_ratio=0)])
     with pytest.raises(ValueError, match="engine layers do not match.*recorded.*planned"):
         check.planner_roles(config, [replace(saved[0], engine=engine), *saved[1:]])

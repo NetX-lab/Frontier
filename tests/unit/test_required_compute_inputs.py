@@ -152,6 +152,10 @@ def test_all_attention_family_inputs_and_commands(tmp_path, monkeypatch, family,
     assert "compute" in kinds
     assert extra_kinds <= kinds
     assert len(entries) == (5 if family == "deepseek_v4_attention" else 3)
+    if family == "deepseek_v4_attention":
+        attention = next(entry for entry in entries if entry.kind == "dsv4_attention")
+        assert Path(attention.path).name == "attention_graph_replay_kernel_only.csv"
+        assert "cp " not in attention.profiler_command()
     for entry in entries:
         command = entry.profiler_command()
         assert "--vllm_version v0.10.2" in command

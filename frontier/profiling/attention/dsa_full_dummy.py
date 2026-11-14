@@ -173,7 +173,7 @@ def measure_worker(worker: Any, plan, sizes: tuple[int, ...], warmup: int, repea
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    add_vllm_version_argument(parser)
+    add_vllm_version_argument(parser, required=True)
     parser.add_argument("command", choices=("plan", "run"))
     _add_plan_arguments(parser)
     parser.add_argument("--capture_sizes", required=True, type=int, nargs="+")

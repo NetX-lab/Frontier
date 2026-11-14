@@ -162,7 +162,11 @@ def required_compute_inputs(role, replica, config, compute_types, attention_type
             if model.is_moe and (has_ffn or dsv4):
                 inputs.append(RequiredComputeInput(paths.moe, "moe", measurement, replica))
         if measurement in attention_types and (has_attention or dsv4):
-            inputs.append(RequiredComputeInput(paths.attention, attention_kind, measurement, replica))
+            attention_path = paths.attention
+            if dsv4:
+                from frontier.execution_time_predictor.dsv4_predictor import dsv4_input_path
+                attention_path = dsv4_input_path(attention_path)
+            inputs.append(RequiredComputeInput(attention_path, attention_kind, measurement, replica))
         if dsv4:
             from frontier.execution_time_predictor.dsv4_runner import BLOCK_TABLE, REPLAY_TABLE
             for kind, filename in (("dsv4_block", BLOCK_TABLE), ("dsv4_replay", REPLAY_TABLE)):

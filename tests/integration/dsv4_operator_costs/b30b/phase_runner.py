@@ -21,6 +21,7 @@ from frontier.profiling.collectives.rank_placement import select_visible_devices
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = SCRIPT_ROOT.parents[2]
+VLLM_VERSION = "v0.28.0"
 FIXTURE_ROOT = REPO_ROOT / "tests/fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
 
 
@@ -37,11 +38,14 @@ def phase_command(config, phase, peers, node_rank, phase_path):
     count = len(peers) if distributed else 1
     rank = node_rank if distributed else 0
     master = peers[0] if distributed else peers[node_rank]
+    version_args = (["--vllm_version", VLLM_VERSION] if phase["benchmark_module"] in (
+        "frontier.profiling.collectives.vllm_collective_benchmark",
+        "frontier.profiling.collectives.ep_kv_read_overlap_benchmark") else [])
     return [sys.executable, "-m", "torch.distributed.run", "--nnodes", str(count),
             "--nproc-per-node", str(len(phase["gpu_indices"][node_rank])),
             "--node-rank", str(rank), "--master-addr", master["ip"],
             "--master-port", str(master["port"]), "-m", phase["benchmark_module"],
-            "--config", str(phase_path)]
+            *version_args, "--config", str(phase_path)]
 
 
 def await_phase(output, name, peers, seconds):

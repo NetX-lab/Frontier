@@ -388,7 +388,10 @@ def test_real_predictor_requires_measured_profiles(inputs, tmp_path):
     )
     with pytest.raises(FileNotFoundError) as error:
         RandomForrestExecutionTimePredictor(**inputs)
-    assert error.value.filename == missing
+    message = str(error.value)
+    assert missing in message
+    assert "moe_kernel_only.csv" in message
+    assert "attention_kernel_only.csv" in message
 
 
 def test_missing_explicit_layer_is_not_silently_aggregated(inputs):

@@ -42,6 +42,9 @@ from dsv4_composition_check import planner_roles
 from dsv4_graph_bridge_check import BridgeConfig, graph_mode_flags, load_config
 from v4_runtime_census import dispatch_kernel_multisets, lane_traces
 
+VLLM_VERSION = "v0.28.0"
+
+
 PASS, FAIL, NO_REFERENCE = "PASS", "FAIL", "NO_REFERENCE"
 # This per-layer norm dispatches one grid-x block per padded token row.
 _ROW_COUNT_KERNEL = "_fused_q_kv_rmsnorm_kernel"
@@ -134,7 +137,7 @@ def native_candidates(trace_dirs: Sequence[Path]) -> tuple[NativeCandidate, ...]
 
 def _plans(config: BridgeConfig):
     return {mode: dsv4_attention_main.build_plan(dsv4_attention_main.build_parser().parse_args(
-        ["plan", *config.plan_args, *graph_mode_flags(mode, config.cudagraph_capture_sizes)]))
+        ["plan", "--vllm_version", VLLM_VERSION, *config.plan_args, *graph_mode_flags(mode, config.cudagraph_capture_sizes)]))
         for mode in dict.fromkeys(run.mode for run in config.runs)}
 
 
@@ -142,7 +145,7 @@ def layer_role_counts(config: BridgeConfig) -> Mapping[tuple[str, bool], int]:
     """Count native decoder layers by variant and SWA-group planner role."""
     mode = config.runs[0].mode
     args = dsv4_attention_main.build_parser().parse_args(
-        ["plan", *config.plan_args, *graph_mode_flags(mode, config.cudagraph_capture_sizes)])
+        ["plan", "--vllm_version", VLLM_VERSION, *config.plan_args, *graph_mode_flags(mode, config.cudagraph_capture_sizes)])
     hf_config = json.loads(Path(args.model_config_path).read_text(encoding="utf-8"))
     layers = resolve_dsv4_layers(ModelConfig.from_model_name(args.model_name), hf_config,
                                  hf_config[_NATIVE_LAYER_COUNT])

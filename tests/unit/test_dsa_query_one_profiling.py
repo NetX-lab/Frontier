@@ -17,6 +17,9 @@ from frontier.profiling.attention.dsa_plan import (
 from frontier.profiling.attention.dsa_rows import CUDA_EVENT, KERNEL_ONLY, build_dsa_rows
 
 
+VLLM_VERSION = "v0.28.0"
+
+
 def build_plan(max_context=None, *, min_context=0, prefill_prompt_len=None, **overrides):
     limits = dict(
         max_context_len=33024, max_kv_tokens_per_lane=205632,
@@ -101,7 +104,7 @@ def test_each_small_context_endpoint_is_in_the_recorded_window(maximum):
 def test_query_one_cli_dry_run(tmp_path, capsys):
     output = tmp_path / "plan.json"
     main([
-        "plan", "--model_name", "zai-org/GLM-5.3",
+        "plan", "--vllm_version", VLLM_VERSION, "--model_name", "zai-org/GLM-5.3",
         "--model_config_path", "data/config/models/zai-org__GLM-5.3.json",
         "--target_tensor_parallel_size", "8", "--block_size", "64",
         "--max_context_len", "33024", "--max_kv_tokens_per_lane", "205632",
@@ -323,7 +326,7 @@ def test_native_constructor_omits_resolution_overrides(monkeypatch):
                             compilation_config={"mode": 0})
 
 
-NATIVE_PLAN_ARGS = [
+NATIVE_PLAN_ARGS = ["--vllm_version", VLLM_VERSION,
     "--model_name", "zai-org/GLM-5.3",
     "--model_config_path", "data/config/models/zai-org__GLM-5.3.json",
     "--target_tensor_parallel_size", "8", "--block_size", "64",

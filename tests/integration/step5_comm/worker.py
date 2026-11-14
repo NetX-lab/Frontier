@@ -79,10 +79,18 @@ def torchrun_command(job: dict, phase: str, node: dict | None = None) -> list[st
     return command
 
 
+def version_label(job: dict) -> str:
+    if "native_binding" in job:
+        from tests.comparison.dp_placement_pp.vllm_replay import adapter_record
+        return adapter_record(job["native_binding"]["native_runtime_adapter"])["version_label"]
+    from frontier.profiling.common.step5_job import VLLM_VERSION
+    return VLLM_VERSION
+
+
 def collective_command(job: dict, node: dict | None = None) -> list[str]:
     return [*torchrun_command(job, "collective", node), "-m",
             "frontier.profiling.collectives.vllm_collective_benchmark",
-            "--config", job["benchmark"]]
+            "--vllm_version", version_label(job), "--config", job["benchmark"]]
 
 
 def probe_command(job: dict, node: dict | None = None) -> list[str]:
@@ -90,7 +98,7 @@ def probe_command(job: dict, node: dict | None = None) -> list[str]:
     engine = job["engine"]
     command = [*torchrun_command(job, "probe", node), "-m",
                "frontier.profiling.collectives.step5_dispatch_probe",
-               "--model-path", probe["model_path"], "--output-dir",
+               "--vllm_version", version_label(job), "--model-path", probe["model_path"], "--output-dir",
                str(Path(job["output_dir"]) / "native_dispatch"),
                "--tensor-parallel-size", str(engine["tensor_parallel_size"]),
                "--data-parallel-size", str(engine["data_parallel_size"]),

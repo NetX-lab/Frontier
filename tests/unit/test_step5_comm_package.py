@@ -62,6 +62,26 @@ def test_s0_preparation_and_submission_dry_run(tmp_path, monkeypatch):
     assert not config.with_name("submission_attempt.json").exists()
 
 
+@pytest.mark.parametrize("adapter,label", [
+    (None, "step-5-preview"),
+    ("0.28.0", "v0.28.0"),
+    ("step5_position_cyclic", "step-5-preview"),
+])
+def test_worker_commands_use_bound_adapter_or_shared_image_version(adapter, label):
+    from frontier.profiling.common import step5_job
+    worker = load("worker")
+    job = json.loads((PACKAGE / "s0_run.json").read_text())
+    job.update(benchmark="benchmark.json", output_dir="output")
+    job["native_probe"]["model_path"] = "model"
+    if adapter is None:
+        assert worker.version_label({}) == step5_job.VLLM_VERSION
+    else:
+        job["native_binding"] = {"native_runtime_adapter": adapter}
+    assert worker.version_label(job) == label
+    for command in (worker.collective_command(job), worker.probe_command(job)):
+        assert command[command.index("--vllm_version") + 1] == label
+
+
 @pytest.mark.parametrize("run_id", ["", ".", "..", "../escape", "/absolute"])
 def test_run_id_stays_inside_cloud_root(tmp_path, run_id):
     with pytest.raises(ValueError, match="run_id"):

@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 from frontier.profiling.common.step5_job import (
-    CLOUD_MOUNT, CLOUD_ROOT, IMAGE, STEPMIND_ENV, describe_job, stage_package,
+    CLOUD_MOUNT, CLOUD_ROOT, IMAGE, STEPMIND_ENV, VLLM_VERSION, describe_job, stage_package,
 )
 
 
@@ -23,10 +23,10 @@ ATTN_TP, FFN_TP, MOE_TP = 8, 8, 1
 METHODS = ("cuda_event", "record_function")
 
 
-def profile_arguments(output, method, *, tokens=TOKENS, device="h800"):
+def profile_arguments(output, method, *, tokens=TOKENS, device="h800", vllm_version=VLLM_VERSION):
     """Use the canonical producer, including its TP=1 replicated-row writer."""
     return [
-        "--disable_ray", "--num_gpus", "1", "--models", MODEL,
+        "--vllm_version", vllm_version, "--disable_ray", "--num_gpus", "1", "--models", MODEL,
         "--num_tokens_list", *map(str, tokens),
         "--max_tokens", str(max(tokens)),
         "--num_tensor_parallel_workers", str(ATTN_TP),

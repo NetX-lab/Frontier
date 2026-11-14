@@ -263,13 +263,13 @@ def measure_worker(worker, grid_payload, hf_config, output_dir):
     return {"row_count": len(result), "layout": layout}
 
 
-def direct_engine_plan(plan_args, hf_path, grid):
+def direct_engine_plan(plan_args, hf_path, grid, *, vllm_version):
     """Reuse the G1h engine shapes, replacing only unused graph startup policy."""
     from dataclasses import replace
     from frontier.profiling.attention.dsv4_attention_main import build_parser, build_plan
     from frontier.profiling.attention.dsa_plan import ENGINE_POLICY_EAGER_CHUNKED
     plan = build_plan(build_parser().parse_args([
-        "plan", *plan_args, "--model_config_path", str(hf_path),
+        "plan", *plan_args, "--vllm_version", vllm_version, "--model_config_path", str(hf_path),
         "--num_layers", str(grid.payload["num_hidden_layers"]),
     ]))
     # Direct calls need the native cache allocation, without capturing model
@@ -280,7 +280,7 @@ def direct_engine_plan(plan_args, hf_path, grid):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    add_vllm_version_argument(parser)
+    add_vllm_version_argument(parser, required=True)
     parser.add_argument("--grid", type=Path, required=True)
     parser.add_argument("--model_config_path", type=Path, required=True)
     parser.add_argument("--plan_args", type=Path, help="JSON list of existing attention plan arguments")
@@ -299,7 +299,8 @@ def main(argv=None):
         parser.error("run requires plan_args, model_dir, output_dir, seed and gpu_memory_utilization")
     check_vllm_version(args.vllm_version)
     from frontier.profiling.attention.dsv4_attention_runner import build_dsv4_engine
-    plan = direct_engine_plan(json.loads(args.plan_args.read_text()), args.model_config_path, grid)
+    plan = direct_engine_plan(json.loads(args.plan_args.read_text()), args.model_config_path, grid,
+                              vllm_version=args.vllm_version)
     # This selects the first existing engine, without a second engine builder.
     engine_index = plan.engines[0].engine_index
     llm = build_dsv4_engine(plan, engine_index, args.model_dir, args.seed, args.gpu_memory_utilization,

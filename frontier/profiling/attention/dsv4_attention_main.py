@@ -17,7 +17,7 @@ Example dry run for DeepSeek-V4-Flash on H800. ``--max_kv_tokens_per_lane``
 is the native engine's KV block count times the compressed-group block size
 (58212 x 256), the same convention as the GLM-5.3 producer:
 
-    python -m frontier.profiling.attention.dsv4_attention_main plan \\
+    python -m frontier.profiling.attention.dsv4_attention_main --vllm_version v0.28.0 plan \\
         --model_name deepseek-ai/DeepSeek-V4-Flash \\
         --model_config_path data/config/models/deepseek-ai__DeepSeek-V4-Flash.json \\
         --target_tensor_parallel_size 8 --block_size 256 --kv_cache_dtype fp8 \\
@@ -228,7 +228,7 @@ def _aggregate_command(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    add_vllm_version_argument(parser)
+    add_vllm_version_argument(parser, required=True)
     commands = parser.add_subparsers(dest="command", required=True)
 
     plan = commands.add_parser("plan", help="CPU-only dry run of the measurement plan")

@@ -7,6 +7,7 @@ import sys
 
 import pytest
 
+from tests.unit.vllm_version_fixtures import matching_vllm
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.gdn import main as campaign
 from frontier.profiling.gdn import vllm_wrapper
@@ -156,7 +157,8 @@ def test_physical_batch_overflow_rejects_before_native_construction(
         ),
     ],
 )
-def test_valid_campaign_reaches_native_boundary(campaign_boundary, extra_arguments):
+def test_valid_campaign_reaches_native_boundary(campaign_boundary, extra_arguments, monkeypatch):
+    matching_vllm(monkeypatch, "v0.10.2")
     run, calls = campaign_boundary
     with pytest.raises(NativeConstructionReached):
         run(extra_arguments)

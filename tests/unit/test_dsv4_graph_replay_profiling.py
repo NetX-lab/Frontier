@@ -170,7 +170,7 @@ def test_build_engine_preserves_native_stream_threshold_and_graph_options(plan, 
 
 def test_cli_runner_policy_table(plan, monkeypatch, tmp_path):
     from tests.unit.vllm_version_fixtures import matching_vllm
-    matching_vllm(monkeypatch)
+    matching_vllm(monkeypatch, cli.build_parser().parse_args(["plan", *PLAN_ARGS]).vllm_version)
     calls = []
     monkeypatch.setattr(cli, "file_sha256", lambda path: "same")
     monkeypatch.setattr(replay, "run_engine", lambda **kwargs: calls.append(kwargs))

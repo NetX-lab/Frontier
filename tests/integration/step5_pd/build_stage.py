@@ -35,6 +35,8 @@ from serving_metrics import expected_pull_prompt_sources  # noqa: E402
 from vllm_replay import adapter_record, local_model_config, runtime_version, server_command  # noqa: E402
 
 HARNESS_FILES = (
+    "frontier/config/vllm_versions.py",
+    "frontier/profiling/common/vllm_compat.py",
     "tests/comparison/calibration/pd_replay.py",
     "tests/comparison/calibration/pd_proxy.py",
     "tests/comparison/calibration/pd_metrics.py",
@@ -163,6 +165,9 @@ def build(definition: dict, *, stage: Path, workspace: Path, output_dir: Path, m
     for relative in HARNESS_FILES:
         (stage / relative).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO / relative, stage / relative)
+    # Bind staged modules even when PYTHONPATH inherits a full Frontier checkout.
+    # config remains a namespace package, avoiding its heavy repository __init__.
+    (stage / "frontier/__init__.py").write_text('"""Staged native version checks."""\n')
     shutil.copy2(REPO / WORKER, stage / Path(WORKER).name)
     for name, expected in definition["probe_helpers"].items():
         if sha256(probe_dir / name) != expected:

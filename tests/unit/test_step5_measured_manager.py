@@ -37,6 +37,11 @@ def test_attention_policy_is_independent_from_generic_operator_family(mode, role
 
 @pytest.mark.parametrize("mode", ["full_decode_only", "piecewise", "full_and_piecewise"])
 def test_normal_manager_fits_both_required_p_attention_families(tmp_path, monkeypatch, mode):
+    # This isolates attention fitting/lifetime; generic compute tables are outside its subject.
+    monkeypatch.setattr(
+        "frontier.execution_time_predictor.required_compute_inputs.validate_manager_compute_inputs",
+        lambda *_: None,
+    )
     model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
     path = _write(tmp_path, [_row(model, layer, context=8176) for layer in (0, 3)])
     event_dir = tmp_path / "event_attention"
@@ -57,6 +62,7 @@ def test_normal_manager_fits_both_required_p_attention_families(tmp_path, monkey
         k_fold_cv_splits=2, num_training_job_threads=1,
     )
     replica = _replica(model)
+    replica.kv_cache_dtype = "auto"
     replica.moe_tensor_parallel_size = 1
     replica.moe_expert_parallel_size = 1
     replica.attn_dp = 4

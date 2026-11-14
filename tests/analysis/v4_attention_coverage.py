@@ -22,11 +22,14 @@ from frontier.profiling.attention.v4_attention_windows import (
 )
 
 
+VLLM_VERSION = "v0.28.0"
+
+
 def plan_from_spec(path: Path, model_config_path: Path | None = None):
     spec = json.loads(path.read_text())
     if model_config_path is None:
         model_config_path = Path(spec["base_package"]) / "model/config.json"
-    args = ["plan", *spec["plan_args"], "--model_config_path",
+    args = ["plan", "--vllm_version", VLLM_VERSION, *spec["plan_args"], "--model_config_path",
             str(model_config_path),
             "--pilot_cases", str(path.parent / spec["pilot_cases"]),
             "--engine_policy", "graph_replay", "--cudagraph_mode", spec["runs"][0]["mode"],

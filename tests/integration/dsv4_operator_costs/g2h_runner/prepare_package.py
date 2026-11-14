@@ -13,6 +13,9 @@ from pathlib import Path
 import subprocess
 import sys
 
+VLLM_VERSION = "v0.28.0"
+
+
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = SCRIPT_ROOT.parents[2]
 FIXTURE_ROOT = REPO_ROOT / "tests/fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
@@ -82,7 +85,7 @@ def check_plan(spec):
     observed_cases = {}
     for run in spec["runs"]:
         plan = build_plan(build_parser().parse_args([
-            "plan", *spec["plan_args"], "--model_config_path", str(hf_path),
+            "plan", "--vllm_version", VLLM_VERSION, *spec["plan_args"], "--model_config_path", str(hf_path),
             "--pilot_cases", str(HERE / spec["pilot_cases"]), "--engine_policy", "graph_replay",
             "--cudagraph_mode", run["mode"], "--cudagraph_capture_sizes", *map(str, spec["cudagraph_capture_sizes"]),
         ]))
@@ -96,7 +99,7 @@ def check_plan(spec):
     direct_args = [*spec["plan_args"], "--pilot_cases", str(HERE / spec["pilot_cases"]),
                    "--engine_policy", "graph_replay", "--cudagraph_mode", spec["runs"][0]["mode"],
                    "--cudagraph_capture_sizes", *map(str, spec["cudagraph_capture_sizes"])]
-    direct_plan = direct_engine_plan(direct_args, hf_path, grid)
+    direct_plan = direct_engine_plan(direct_args, hf_path, grid, vllm_version=VLLM_VERSION)
     if direct_plan.hf_overrides["num_hidden_layers"] != grid.payload["num_hidden_layers"]:
         raise ValueError("Direct engine plan did not retain the native layers")
     probe = '''import importlib, importlib.abc, runpy, sys
@@ -150,7 +153,7 @@ def build_package(spec):
     for name in ("block_operator_grid.json", "expected_rows.json", "native_kernel_notes.md", "README.md", "profile_dsv4_block_operators.py"):
         source = str((HERE / name).relative_to(ROOT))
         (package / name).write_bytes(subprocess.check_output(["git", "show", f"{revision}:{source}"], cwd=ROOT, timeout=60))
-    builder.write(package / "block_plan_args.json", [*spec["plan_args"], "--pilot_cases", str(package / "pilot_cases.json"),
+    builder.write(package / "block_plan_args.json", ["--vllm_version", VLLM_VERSION, *spec["plan_args"], "--pilot_cases", str(package / "pilot_cases.json"),
         "--engine_policy", "graph_replay", "--cudagraph_mode", spec["runs"][0]["mode"],
         "--cudagraph_capture_sizes", *map(str, spec["cudagraph_capture_sizes"])])
     bridge_path = package / "bridge_config.json"
@@ -158,6 +161,7 @@ def build_package(spec):
     bridge["output_root"] = f"{spec['worker_output_root']}/G2H_RUNNER_REPLAY/bridge"
     bootstrap = dict(bridge["bootstrap"])
     bootstrap.update(script=str(package / "profile_dsv4_block_operators.py"), profile_args=[
+        "--vllm_version", VLLM_VERSION,
         "--grid", str(package / "block_operator_grid.json"), "--model_config_path", str(package / "model/config.json"),
         "--plan_args", str(package / "block_plan_args.json"), "--model_dir", str(package / "model"),
         "--output_dir", f"{spec['worker_output_root']}/G2H_BLOCK_OPERATORS",

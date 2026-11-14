@@ -14,6 +14,11 @@ def check_vllm_version(label: str, vllm_module=None) -> None:
     """
     from frontier.config.vllm_versions import VLLM_VERSIONS
 
+    if label not in VLLM_VERSIONS:
+        raise ValueError(
+            f"Unknown vLLM version label {label!r}; valid labels: "
+            f"{', '.join(VLLM_VERSIONS)}"
+        )
     if vllm_module is None:
         import vllm as vllm_module
     expected = VLLM_VERSIONS[label].installed_version

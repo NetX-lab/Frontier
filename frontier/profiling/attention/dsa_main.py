@@ -17,7 +17,7 @@ native compiled/graph scope timing collection and aggregation are not qualified.
 Example dry run for GLM-5.3 on H800 (values from the native deployment and
 target inventories, see the launch package):
 
-    python -m frontier.profiling.attention.dsa_main plan \\
+    python -m frontier.profiling.attention.dsa_main --vllm_version v0.28.0 plan \\
         --model_name zai-org/GLM-5.3 \\
         --model_config_path data/config/models/zai-org__GLM-5.3.json \\
         --target_tensor_parallel_size 8 --block_size 64 \\
@@ -259,7 +259,7 @@ def _aggregate_command(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    add_vllm_version_argument(parser)
+    add_vllm_version_argument(parser, required=True)
     commands = parser.add_subparsers(dest="command", required=True)
 
     plan = commands.add_parser("plan", help="CPU-only dry run of the measurement plan")

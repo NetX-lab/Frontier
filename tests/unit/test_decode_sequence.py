@@ -23,6 +23,9 @@ from frontier.profiling.collectives.vllm_forward_collectives import (
 from tests.integration.step5_pd import native_decode_critical_path as native
 from tests.integration.step5_pd.decode_sequence_admission import compare_profiles
 
+VLLM_VERSION = "step-5-preview"
+
+
 SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/step5_pd"
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/step-5-preview/decode_sequence"
 
@@ -124,7 +127,7 @@ def test_list_cases_without_torch_and_rejects_item5_four_calls(tmp_path, dp):
     cfg = config(dp)
     path.write_text(json.dumps(cfg))
     command = [sys.executable, "-B", "-m", "frontier.profiling.collectives.vllm_collective_benchmark",
-               "--config", str(path), "--list-cases"]
+               "--vllm_version", VLLM_VERSION, "--config", str(path), "--list-cases"]
     run = subprocess.run(command, capture_output=True, text=True, timeout=20)
     assert run.returncode == 0, run.stderr
     plans = [json.loads(l.partition(" ")[2]) for l in run.stdout.splitlines() if l.startswith("decode_sequence ")]

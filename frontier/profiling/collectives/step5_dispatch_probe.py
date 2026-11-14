@@ -4,7 +4,7 @@ Run after the collective benchmark in the official Step image::
 
     torchrun --standalone --nproc-per-node=8 -m \
         frontier.profiling.collectives.step5_dispatch_probe \
-        --model-path /model/metadata --output-dir /output/native_dispatch
+        --vllm_version step-5-preview --model-path /model/metadata --output-dir /output/native_dispatch
 
 For multi-node torchrun, pass --tensor-parallel-size 8 and
 --data-parallel-size 4 (S1, four nodes) or 2 (S2, two nodes). Each node runs
@@ -43,7 +43,7 @@ LAYERS = ((3, "fp8", 4288), (88, "bf16", 8256))
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    add_vllm_version_argument(parser)
+    add_vllm_version_argument(parser, required=True)
     parser.add_argument("--model-path", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--tensor-parallel-size", type=int, default=4)

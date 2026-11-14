@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 
 
+VLLM_VERSION = "step-5-preview"
 IMAGE = ("a.z01.normandyfunc.com/docker-public/vllm/vllm-openai"
          "@sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20")
 CLOUD_MOUNT = "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"

@@ -211,10 +211,7 @@ def adapter_record(version: str) -> dict:
     """Return the declared runtime adapter for a harness adapter key."""
     if version not in RUNTIME_ADAPTERS:
         raise ValueError(f"Unsupported vLLM runtime adapter: {version!r}")
-    from frontier.config.vllm_versions import VLLM_VERSIONS
-
-    record = RUNTIME_ADAPTERS[version]
-    adapter = record | {"installed_version": VLLM_VERSIONS[record["version_label"]].installed_version}
+    adapter = RUNTIME_ADAPTERS[version]
     binding = adapter.get('image_binding_env')
     if binding and binding in os.environ:
         reference = adapter['native_reference'] | {'image': os.environ[binding]}
@@ -223,6 +220,7 @@ def adapter_record(version: str) -> dict:
             raise ValueError('Derived position image must differ from its locked base')
         return adapter | {'native_reference': reference}
     return adapter
+
 
 
 def uses_nixl_pull(version: str) -> bool:

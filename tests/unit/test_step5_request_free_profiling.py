@@ -12,6 +12,9 @@ from frontier.profiling.step5.inputs import Step5ProfileInput, read_profile_inpu
 from frontier.profiling.step5.vllm_wrapper import VllmStep5AttentionWrapper
 
 
+VLLM_VERSION = "step-5-preview"
+
+
 @pytest.fixture(scope="module")
 def config():
     return ModelConfig.from_model_name("stepfun-ai/Step-5-Preview")
@@ -285,7 +288,7 @@ def test_cli_capacity_smaller_than_grid_is_rejected(tmp_path, flag, value):
     from frontier.profiling.step5.main import main
 
     with pytest.raises(ValueError, match="must cover"):
-        main(["--model-path", str(tmp_path), "--max-model-len", "7168", "--output-dir", str(tmp_path),
+        main(["--vllm_version", VLLM_VERSION, "--model-path", str(tmp_path), "--max-model-len", "7168", "--output-dir", str(tmp_path),
               "--decode-batches", "2", "--prefill-tokens", "16", flag, value, "--dry-run"])
 
 
@@ -299,7 +302,7 @@ def test_position_moe_cli_uses_explicit_input_widths_not_the_legacy_token_grid(t
         moe_input_id="cpu_plumbing", gathered_physical_rows=17, source_frames=[dict(source_lane_id=i,
         query_lens=[] if i else [2], context_lens=[] if i else [6128], physical_rows=1 if i else 16,
         gating_runtime_context="standalone_legacy") for i in range(2)])])))
-    argv = ["moe", "--device", "h800", "--models", "stepfun-ai/Step-5-Preview", "--num_tensor_parallel_workers", "1",
+    argv = ["moe", "--vllm_version", VLLM_VERSION, "--device", "h800", "--models", "stepfun-ai/Step-5-Preview", "--num_tensor_parallel_workers", "1",
             "--expert_parallel_sizes", "16", "--routing_runtime_path", "position_cyclic", "--routing_input_file", str(path), "--dry_run"]
     monkeypatch.setattr(sys, "argv", argv)
     args, _ = main.parse_args()

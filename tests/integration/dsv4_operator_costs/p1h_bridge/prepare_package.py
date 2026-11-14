@@ -18,6 +18,9 @@ import subprocess
 import sys
 import tarfile
 
+VLLM_VERSION = "v0.28.0"
+
+
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = SCRIPT_ROOT.parents[2]
 FIXTURE_ROOT = REPO_ROOT / "tests/fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
@@ -93,7 +96,7 @@ def main():
     if sha(package / "balanced_routing.py") != BALANCED_ROUTING_SHA256:
         raise ValueError("Accepted balanced routing strategy mismatch")
     shutil.copy2(HERE / spec["pilot_cases"], package / "pilot_cases.json")
-    plan_args = [*spec["plan_args"], "--model_config_path", str(package / "model/config.json"),
+    plan_args = ["--vllm_version", VLLM_VERSION, *spec["plan_args"], "--model_config_path", str(package / "model/config.json"),
                  "--pilot_cases", str(package / "pilot_cases.json")]
     expected = {}
     plans = {}

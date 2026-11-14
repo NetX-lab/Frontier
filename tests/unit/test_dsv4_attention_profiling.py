@@ -40,9 +40,12 @@ from frontier.profiling.attention.dsv4_attention_plan import (
 from frontier.profiling.attention.dsv4_attention_rows import build_dsv4_rows
 from frontier.profiling.common.runtime_identity import IDENTITY_COLUMNS
 
+VLLM_VERSION = "v0.28.0"
+
+
 MODEL_NAME = "deepseek-ai/DeepSeek-V4-Flash"
 CONFIG_PATH = "data/config/models/deepseek-ai__DeepSeek-V4-Flash.json"
-PLAN_ARGS = [
+PLAN_ARGS = ["--vllm_version", VLLM_VERSION,
     "--model_name", MODEL_NAME,
     "--model_config_path", CONFIG_PATH,
     "--target_tensor_parallel_size", "8",
@@ -362,7 +365,7 @@ def test_plan_dry_run_cli(tmp_path, capsys):
 
 
 def _q1_arguments():
-    return [
+    return ["--vllm_version", VLLM_VERSION,
         "--model_name", MODEL_NAME, "--model_config_path", CONFIG_PATH,
         "--target_tensor_parallel_size", "8", "--block_size", "256",
         "--kv_cache_dtype", "fp8", "--max_context_len", "7168",
@@ -1035,7 +1038,7 @@ def test_q1_cli_runs_native_shaped_schedule_and_metadata(
     fake_engine, monkeypatch, tmp_path,
 ):
     from tests.unit.vllm_version_fixtures import matching_vllm
-    matching_vllm(monkeypatch)
+    matching_vllm(monkeypatch, VLLM_VERSION)
     worker, _ = fake_engine
     vllm = sys.modules["vllm"]
     vllm.SamplingParams = lambda **kwargs: kwargs

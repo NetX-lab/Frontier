@@ -19,6 +19,9 @@ import subprocess
 import sys
 import tarfile
 
+VLLM_VERSION = "v0.28.0"
+
+
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = SCRIPT_ROOT.parents[2]
 FIXTURE_ROOT = REPO_ROOT / "tests/fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
@@ -54,14 +57,14 @@ def invocations(spec, source):
         yield {
             "name": "G2H_OPERATORS_" + method.upper(), "method": method,
             "filename": filename, "plan_name": None,
-            "args": [*spec["common_args"], "--deepseek_v4_operator_grid", str(source / GRID_PATH)],
+            "args": ["--vllm_version", VLLM_VERSION, *spec["common_args"], "--deepseek_v4_operator_grid", str(source / GRID_PATH)],
         }
         for topology in spec["topologies"]:
             ep = topology["expert_parallel_size"]
             yield {
                 "name": f"G2H_SHARED_EXPERT_EP{ep}_{method.upper()}",
                 "method": method, "filename": filename, "plan_name": f"shared_expert_ep{ep}",
-                "args": [*spec["common_args"], "--sequence_parallel_moe_topology",
+                "args": ["--vllm_version", VLLM_VERSION, *spec["common_args"], "--sequence_parallel_moe_topology",
                          *(str(topology[key]) for key in (
                              "attention_tp_size", "attention_dp_size", "expert_parallel_size")),
                          "--num_tokens_list", *map(str, spec["shared_expert_rows"])],

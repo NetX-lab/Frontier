@@ -32,6 +32,9 @@ from frontier.profiling.kernel_gap.dsv4_replay_gaps import (
 )
 from dsv4_graph_bridge_check import BridgeConfig, graph_mode_flags, load_config
 
+VLLM_VERSION = "v0.28.0"
+
+
 MEDIAN_ERROR_LIMIT = 0.05
 P90_ERROR_LIMIT = 0.10
 REPORT_FILE = "composition_report.json"
@@ -69,7 +72,7 @@ def planner_roles(config: BridgeConfig, records: Sequence[ReplayRecords]) -> Map
     for run in config.runs:
         mode = run.mode
         plan = dsv4_attention_main.build_plan(dsv4_attention_main.build_parser().parse_args(
-            ["plan", *config.plan_args, *graph_mode_flags(mode, config.cudagraph_capture_sizes)]
+            ["plan", "--vllm_version", VLLM_VERSION, *config.plan_args, *graph_mode_flags(mode, config.cudagraph_capture_sizes)]
         ))
         record = by_run[(mode, run.engine_index)]
         try:

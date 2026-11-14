@@ -15,7 +15,7 @@ local query heads (one replicated provider), not two.
 ## CPU planning
 
 ```bash
-python -m frontier.profiling.step5.main \
+python -m frontier.profiling.step5.main --vllm_version step-5-preview \
   --model-path /path/to/locked/metadata --max-model-len 8192 \
   --prefixes 0 4104 --cudagraph-capture-sizes 1 2 \
   --min-timing-window-ms 0.5 \

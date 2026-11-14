@@ -14,7 +14,10 @@ import pytest
 from frontier.profiling.attention import dsa_full_dummy as full
 from frontier.profiling.attention.dsa_plan import INDEXER_SCOPE, MLA_SCOPE
 
-PLAN_ARGS = ["--model_name", "zai-org/GLM-5.3", "--model_config_path",
+VLLM_VERSION = "v0.28.0"
+
+
+PLAN_ARGS = ["--vllm_version", VLLM_VERSION, "--model_name", "zai-org/GLM-5.3", "--model_config_path",
              "data/config/models/zai-org__GLM-5.3.json", "--target_tensor_parallel_size", "8",
              "--block_size", "64", "--max_context_len", "7168",
              "--max_kv_tokens_per_lane", "14336", "--max_num_seqs", "8",

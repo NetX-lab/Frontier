@@ -17,6 +17,9 @@ from tests.unit.test_step5_fixed_probe import installed_profile_receipt
 from frontier.profiling.collectives import step5_dispatch_probe as probe
 
 
+VLLM_VERSION = "step-5-preview"
+
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -30,7 +33,7 @@ def model_path(tmp_path):
 
 
 def arguments(model_path, tmp_path, *extra):
-    return probe.parse_args(["--model-path", str(model_path),
+    return probe.parse_args(["--vllm_version", VLLM_VERSION, "--model-path", str(model_path),
                               "--output-dir", str(tmp_path / "output"), *extra])
 
 
@@ -124,7 +127,22 @@ def test_plan_derives_ep_and_default_tokens_from_tp_dp(model_path, tmp_path, tp,
 @pytest.mark.parametrize("tp,dp", [(4, 2), (8, 4), (8, 2)])
 def test_dry_run_command_needs_no_torch_or_vllm(model_path, tmp_path, tp, dp):
     tokens = [3, *([1] * (dp - 1))]
-    command = [sys.executable, "-S", "-m", probe.__name__, "--model-path", str(model_path),
+    bootstrap = """
+import importlib.abc
+import runpy
+import sys
+
+class BlockNative(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.split(".")[0] in {"torch", "vllm"}:
+            raise ImportError("Native import forbidden: " + fullname)
+
+sys.meta_path.insert(0, BlockNative())
+module = sys.argv.pop(1)
+runpy.run_module(module, run_name="__main__")
+"""
+    command = [sys.executable, "-c", bootstrap, probe.__name__,
+               "--vllm_version", VLLM_VERSION, "--model-path", str(model_path),
                "--output-dir", str(tmp_path / "unused"), "--tensor-parallel-size", str(tp),
                "--data-parallel-size", str(dp), "--gpus-per-node", "8",
                "--tokens-per-dp-rank", *map(str, tokens),

@@ -9,7 +9,7 @@ import shlex
 from pathlib import Path
 
 from frontier.profiling.common.step5_job import (
-    CLOUD_MOUNT, CLOUD_ROOT, IMAGE, STEPMIND_ENV, describe_job, stage_package, profile_native_binding,
+    CLOUD_MOUNT, CLOUD_ROOT, IMAGE, STEPMIND_ENV, VLLM_VERSION, describe_job, stage_package, profile_native_binding,
 )
 
 
@@ -37,7 +37,7 @@ def describe_smoke(stage, run_id, *, gpus=1):
         "print(\"OFFLINE_DEPENDENCIES_READY\", pandas.__version__, pandas.__file__)'",
         "nvidia-smi -L",
         "bash tests/integration/step5_profiling/run_on_worker.sh "
-        "-m frontier.profiling.step5.main --model-path \"$TMPDIR/model\" "
+        f"-m frontier.profiling.step5.main --vllm_version {VLLM_VERSION} --model-path \"$TMPDIR/model\" "
         "--tensor-parallel-size 8 --max-model-len 8192 "
         "--prefill-tokens 16 64 --prefixes 0 4104 --prefill-batches 1 --decode-batches 1 "
         "--decode-contexts 512 4104 --cudagraph-capture-sizes 1 2 "
@@ -90,6 +90,7 @@ def describe_probe(stage, run_id=PROBE_RUN_ID, *, gpus=1, preemptible=False):
     tokens = tuple(sorted({cell.num_tokens for cell in cells}))
     linear_plan = planned_profile(linear_output, tokens=tokens, device="h200")
     attention_args = [
+        "--vllm_version", VLLM_VERSION,
         "--model-path", str(Path("/data/ycfeng/tmp/step5_fixed_probe") / run_id / "model"),
         "--device", "h200",
         "--tensor-parallel-size", "8", "--block-size", "16", "--max-model-len", "7168",
@@ -168,6 +169,9 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
     plan = json.loads((REPO_ROOT / "frontier/profiling/step5/p0_profile_plan.json" if profile_plan is None else Path(profile_plan)).read_text())
     # Only a plan that names a native generation binds to its derived image and receipts.
     binding = profile_native_binding(plan, run_id, REPO_ROOT) if "native_reference" in plan else None
+    from tests.comparison.dp_placement_pp.vllm_replay import adapter_record
+    version_label = (adapter_record(plan["vllm_version"])["version_label"]
+                     if "vllm_version" in plan else VLLM_VERSION)
     if role not in plan["roles"]:
         raise ValueError(f"Measurement role must be one of the plan roles {sorted(plan['roles'])}")
     selected = plan["roles"][role]
@@ -189,6 +193,7 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
     for cell in cells:
         cell.workload(config, block_size=plan["block_size"], max_model_len=plan["max_model_len"])
     attention_args = [
+        "--vllm_version", version_label,
         "--model-path", str(temporary / "model"), "--device", device, "--role", role,
         "--tensor-parallel-size", str(attention_tp),
         "--block-size", str(plan["block_size"]), "--max-model-len", str(plan["max_model_len"]),
@@ -203,9 +208,10 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
     for method in METHODS:
         commands.append({"family": "linear", "method": method, "arguments": [
             "-m", "frontier.profiling.linear_op.main", *profile_arguments(
-                output / "linear", method, tokens=selected["linear_tokens"], device=device)]})
+                output / "linear", method, tokens=selected["linear_tokens"], device=device,
+                vllm_version=version_label)]})
         commands.append({"family": "moe", "method": method, "arguments": [
-            "-m", "frontier.profiling.moe.main", "--disable_ray", "--num_gpus", "1",
+            "-m", "frontier.profiling.moe.main", "--vllm_version", version_label, "--disable_ray", "--num_gpus", "1",
             "--models", plan["model"], "--num_tensor_parallel_workers", "1",
             "--expert_parallel_sizes", *map(str, expert_parallel_sizes),
             "--num_tokens_list", *map(str, selected["moe_tokens"]),

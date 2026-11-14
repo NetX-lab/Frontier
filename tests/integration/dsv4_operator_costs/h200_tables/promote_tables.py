@@ -15,6 +15,9 @@ from frontier.profiling.attention.dsv4_attention_main import main as aggregate_a
 from frontier.profiling.common.runtime_identity import file_sha256
 from frontier.profiling.kernel_gap.dsv4_replay_gaps import main as aggregate_gaps
 
+VLLM_VERSION = "v0.28.0"
+
+
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = SCRIPT_ROOT.parents[2]
 FIXTURE_ROOT = REPO_ROOT / "tests/fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
@@ -107,6 +110,7 @@ def promote_tables(*, scratch_dir: Path, raw_dir: Path = RAW_DIRECTORY,
         shutil.copyfile(source, copied_raw / source.name)
     generated_root = scratch_dir / "profiling"
     aggregate_attention([
+        "--vllm_version", VLLM_VERSION,
         "aggregate", *plan["plan_args"], "--model_config_path", str(config),
         "--pilot_cases", str(pilot), "--engine_policy", "graph_replay",
         "--cudagraph_mode", plan["runs"][0]["mode"],
@@ -123,6 +127,7 @@ def promote_tables(*, scratch_dir: Path, raw_dir: Path = RAW_DIRECTORY,
             supplement_raw_dir, scratch_dir / "supplement_raw")
         supplement_root = scratch_dir / "supplement_profiling"
         aggregate_attention([
+        "--vllm_version", VLLM_VERSION,
             "aggregate", *supplement["plan_args"], "--model_config_path", str(config),
             "--pilot_cases", str(supplement_pilot), "--engine_policy", "graph_replay",
             "--cudagraph_mode", supplement["runs"][0]["mode"],

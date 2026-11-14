@@ -17,7 +17,7 @@ from frontier.profiling.utils import build_profile_method_output_path
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    add_vllm_version_argument(parser)
+    add_vllm_version_argument(parser, required=True)
     parser.add_argument("--model", default="stepfun-ai/Step-5-Preview")
     parser.add_argument("--model-path", required=True)
     parser.add_argument("--device", default="h800")

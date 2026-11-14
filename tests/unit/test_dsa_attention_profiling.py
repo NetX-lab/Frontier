@@ -39,9 +39,12 @@ from frontier.profiling.common.runtime_identity import (
     attach_identity_columns,
 )
 
+VLLM_VERSION = "v0.28.0"
+
+
 MODEL_NAME = "zai-org/GLM-5.3"
 CONFIG_PATH = "data/config/models/zai-org__GLM-5.3.json"
-PLAN_ARGS = [
+PLAN_ARGS = ["--vllm_version", VLLM_VERSION,
     "--model_name", MODEL_NAME,
     "--model_config_path", CONFIG_PATH,
     "--target_tensor_parallel_size", "8",
@@ -201,6 +204,8 @@ def test_legacy_namespace_and_serialization_remain_the_shared_interface():
     )
 
     shared = argparse.ArgumentParser()
+    from frontier.profiling.common.version_args import add_vllm_version_argument
+    add_vllm_version_argument(shared)
     _add_plan_arguments(shared)
     old_namespace = shared.parse_args(PLAN_ARGS)
     assert not hasattr(old_namespace, "engine_policy")

@@ -66,6 +66,16 @@ def test_native_installed_version_check(monkeypatch, label):
     assert all(value in str(raised.value) for value in (label, expected, stand_in.__version__))
 
 
+def test_native_installed_version_check_rejects_unknown_label(monkeypatch):
+    monkeypatch.setitem(sys.modules, "vllm", None)
+    label = "unknown-runtime"
+    with pytest.raises(ValueError) as raised:
+        check_vllm_version(label)
+    message = str(raised.value)
+    assert label in message
+    assert all(valid in message for valid in VLLM_VERSIONS)
+
+
 @pytest.mark.parametrize("module,argv", [
     ("linear_op.main", ["--models", "qwen2_dense_test", "--disable_ray"]),
     ("moe.main", ["--device", "h200", "--disable_ray"]),
@@ -101,11 +111,12 @@ def test_adapter_records_and_native_workers_use_only_version_table():
     assert RUNTIME_ADAPTERS["step5"]["version_label"] == RUNTIME_ADAPTERS["step5_position_cyclic"]["version_label"] == "step-5-preview"
     for key, record in RUNTIME_ADAPTERS.items():
         assert "installed_version" not in record
-        assert adapter_record(key)["installed_version"] == VLLM_VERSIONS[record["version_label"]].installed_version
+        assert adapter_record(key)["version_label"] in VLLM_VERSIONS
     for name in ("native_full_structure", "native_dummy_initialization", "native_glm_observer"):
         text = (ROOT / f"tests/comparison/calibration/{name}.py").read_text()
         assert "expected_vllm_version" not in text
         assert "check_vllm_version(config[\"vllm_version\"], vllm)" in text
+        assert "native_version_label" not in text
         tree = ast.parse(text)
         for node in ast.walk(tree):
             if isinstance(node, ast.FunctionDef) and node.name == "main":
@@ -414,3 +425,61 @@ def test_every_native_entrypoint_reaches_version_check_before_measurement(monkey
     assert reached == [label]
     if not matching:
         assert all(value in str(raised.value) for value in (label, VLLM_VERSIONS[label].installed_version, installed))
+
+
+@pytest.mark.parametrize("module,position", [
+    ("attention.dsa_main", "before"), ("attention.dsa_main", "after"),
+    ("attention.dsv4_attention_main", "before"), ("attention.dsv4_attention_main", "after"),
+    ("attention.dsa_full_dummy", "before"),
+    ("model_runner.dsv4_block_operators", "before"),
+    ("step5.main", "before"), ("collectives.step5_dispatch_probe", "before"),
+])
+@pytest.mark.parametrize("label", tuple(VLLM_VERSIONS))
+def test_runtime_specific_entrypoints_require_explicit_version(monkeypatch, tmp_path, capsys, module, position, label):
+    entry = importlib.import_module("frontier.profiling." + module)
+    captured = []
+    original = argparse.ArgumentParser.parse_args
+
+    def record(parser, args=None, namespace=None):
+        parsed = original(parser, args, namespace)
+        captured.append(parsed)
+        return parsed
+
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_args", record)
+    if module in ("attention.dsa_main", "attention.dsv4_attention_main"):
+        argv = ["plan", *_PLAN]
+        if module == "attention.dsv4_attention_main":
+            argv += ["--kv_cache_dtype", "fp8_ds_mla"]
+        parse = entry.build_parser().parse_args
+    elif module == "attention.dsa_full_dummy":
+        argv = ["plan", *_PLAN, "--capture_sizes", "1", "--output", str(tmp_path / "unused"),
+                "--source_revision", "source", "--model_config_revision", "config",
+                "--expected_attention_backend", "native"]
+        monkeypatch.setattr(entry, "build_plan", lambda *_: (_ for _ in ()).throw(_BoundaryReached()))
+        parse = entry.main
+    elif module == "model_runner.dsv4_block_operators":
+        config = tmp_path / "config.json"
+        config.write_text("{}")
+        argv = ["--grid", "grid.json", "--model_config_path", str(config), "--dry_run"]
+        monkeypatch.setattr(entry, "load_grid", lambda *_: (_ for _ in ()).throw(_BoundaryReached()))
+        parse = entry.main
+    else:
+        argv = ["--model-path", "model", "--output-dir", str(tmp_path / "unused")]
+        if module == "step5.main":
+            argv += ["--max-model-len", "512"]
+        parse = entry.parse_args
+    with pytest.raises(SystemExit) as error:
+        parse(argv)
+    assert error.value.code == 2
+    message = capsys.readouterr().err
+    assert "--vllm_version is required" in message
+    assert all(valid in message for valid in VLLM_VERSIONS)
+    flags = ["--vllm_version", label]
+    valid = flags + argv if position == "before" else argv + flags
+    if module in ("attention.dsa_full_dummy", "model_runner.dsv4_block_operators"):
+        with pytest.raises(_BoundaryReached):
+            parse(valid)
+    else:
+        parse(valid)
+    assert captured[-1].vllm_version == label
+    assert not (tmp_path / "unused").exists()

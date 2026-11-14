@@ -15,6 +15,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.unit.vllm_version_fixtures import matching_vllm
+
 from tests.comparison.calibration.e2e_metrics_gap import NORMALIZED_COLUMNS
 from tests.comparison.calibration.pd_metrics import engine_request_id, join_pd_rows, write_pd_rows
 from tests.comparison.calibration.pd_proxy import proxied_request_id, build_app
@@ -628,6 +630,7 @@ def test_v028_pd_preflights_both_roles_before_any_launch(tmp_path, monkeypatch, 
 
 @pytest.mark.parametrize("failure", [None, "prefill_spawn", "decode_spawn"])
 def test_v028_pd_main_retains_plans_and_terminal_state_without_legacy_admission(tmp_path, monkeypatch, failure):
+    matching_vllm(monkeypatch, "v0.28.0")
     monkeypatch.setattr(pd_replay.os, "environ", {
         "PATH": "/usr/bin", "VLLM_FRONTIER_OBSERVER": '{"mode":"inherited"}',
         "VLLM_MOE_UNIFORM_ROUTING": "1",
@@ -699,7 +702,8 @@ def test_v028_pd_main_retains_plans_and_terminal_state_without_legacy_admission(
         }
         record = json.loads((output / "client_requests.jsonl").read_text())
         assert "engine_request_id" not in record
-        assert "--vllm-version" in launched[2][1]
+        proxy_command = launched[2][1]
+        assert proxy_command[proxy_command.index("--runtime-adapter") + 1] == "0.28.0"
         assert "--prefill-kv-address" not in launched[2][1]
     else:
         assert summary["error"]["message"] == f"fixture {failure.split('_')[0]} spawn failed"
