@@ -11,13 +11,16 @@ from frontier.profiling.attention.v4_attention_windows import C1, repeat_windows
 from test_dsv4_predictor import aggregate, balanced_routing, load, model, replica
 from test_dsv4_replay_rows import plan
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
 ROOT = Path(__file__).resolve().parents[2]
-H3O = ROOT / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs"
+H3O = FIXTURE_ROOT
 
 
 @pytest.fixture
 def promotion():
-    spec = importlib.util.spec_from_file_location("supplement_promotion_test", H3O / "h200_tables/promote_tables.py")
+    spec = importlib.util.spec_from_file_location("supplement_promotion_test", SCRIPT_ROOT / "h200_tables/promote_tables.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

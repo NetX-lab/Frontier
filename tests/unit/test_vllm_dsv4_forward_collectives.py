@@ -18,6 +18,9 @@ from frontier.profiling.collectives.vllm_forward_collectives import (
     call_bytes,
 )
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
 V4_CONFIG = {
     "hidden_size": 4096, "num_hidden_layers": 43, "n_routed_experts": 256,
     "num_experts_per_tok": 6, "vocab_size": 129280, "hc_mult": 4,
@@ -33,8 +36,7 @@ CALLS = ["embedding_all_reduce", "sp_attention_all_gather", "sp_attention_reduce
          "sp_final_mhc_all_gather", "moe_dispatch_all_gatherv", "moe_combine_reduce_scatterv",
          "logits_all_gather"]
 EP_CALLS = CALLS[4:6]
-LAUNCH = (Path(__file__).resolve().parents[2] /
-          "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/g5h/launch")
+LAUNCH = FIXTURE_ROOT / "g5h/launch"
 
 
 def _forward(lanes=(8, 8), logits=None, graph=False):

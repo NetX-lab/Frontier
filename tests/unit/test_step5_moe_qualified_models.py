@@ -15,6 +15,8 @@ from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_pricin
 from tests.integration.step5_pd import moe_qualified_models as runner
 from tests.unit.test_moe_prediction_coverage import curve_rows
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/step5_pd"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/step-5-preview/decode_sequence"
 
 QUALITY_POLICY = dict(max_cv=.05, single_kernel_median_ms=.010, single_kernel_max_std_ms=.001)
 
@@ -456,8 +458,7 @@ def test_priced_heldout_queries_use_actual_live_rows_and_reject_stale_targets(ev
 
 @pytest.mark.parametrize('with_policy', [True, False])
 def test_consumer_receipt_policy_and_single_kernel_count(tmp_path, monkeypatch, with_policy):
-    script = Path(__file__).resolve().parents[2] / ('task_memory/task_2026-10-15_step5_preview_h800/'
-        'evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py')
+    script = SCRIPT_ROOT / "verify_consumer01.py"
     verify = runpy.run_path(str(script))['verify']
     prefix = 'time_stats.moe_gating_linear.'
     frame = runner.pd.DataFrame([dict(moe_input_id='training', moe_layer_ids='3-87',
@@ -498,8 +499,7 @@ def test_consumer_receipt_policy_and_single_kernel_count(tmp_path, monkeypatch, 
 def test_consumer_records_priced_schema_and_raw_event_verdicts(curve_rows, tmp_path, monkeypatch):
     from tests.unit.test_step5_moe_curve_analysis import _idle_source_rows
     replica, frame, facts = _idle_source_rows(curve_rows)
-    script = Path(__file__).resolve().parents[2] / ('task_memory/task_2026-10-15_step5_preview_h800/'
-        'evidence/d31_qualified_moe_inputs_20261031/verify_consumer01.py')
+    script = SCRIPT_ROOT / "verify_consumer01.py"
     verify = runpy.run_path(str(script))['verify']
     frame['evidence_kind'] = 'native_measurement'
     path = tmp_path / 'qualified.csv'

@@ -12,9 +12,11 @@ from frontier.execution_time_predictor.kernel_gap import read_dsv4_kernel_gap_ms
 from frontier.profiling.common.runtime_identity import file_sha256
 from frontier.profiling.kernel_gap.schema import DSV4_EXECUTION_MODES
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
 ROOT = Path(__file__).resolve().parents[2]
-PROMOTION_DIRECTORY = (ROOT / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/"
-                       "h3o_operator_costs/h200_tables")
+PROMOTION_DIRECTORY = FIXTURE_ROOT / "h200_tables"
 TABLE_DIRECTORY = ROOT / "data/profiling/vllm/v0.28.0/compute/h200/deepseek-ai/DeepSeek-V4-Flash"
 EXPECTED_GAPS_US = {
     "cuda_graph": 0.49773414267747085,
@@ -26,7 +28,7 @@ EXPECTED_GAPS_US = {
 
 @pytest.fixture
 def promotion():
-    spec = importlib.util.spec_from_file_location("dsv4_h200_promotion", PROMOTION_DIRECTORY / "promote_tables.py")
+    spec = importlib.util.spec_from_file_location("dsv4_h200_promotion", SCRIPT_ROOT / "h200_tables/promote_tables.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

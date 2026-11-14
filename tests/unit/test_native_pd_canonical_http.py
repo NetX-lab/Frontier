@@ -20,7 +20,7 @@ from tests.comparison.calibration.client_metrics import native_client_rows
 from tests.unit.test_native_pd_manifest import REPO, TRACE, git, native_case, sha
 
 
-CHECKER = Path('/data/ycfeng/Frontier/task_memory/task_2026-09-27_pr_stack_vllm_e2e_accuracy_gate/calibration/check_groundtruth_run.py')
+CHECKER = Path(__file__).resolve().parents[1] / "comparison/calibration/check_groundtruth_run.py"
 TRACE_FILES = ('trace.csv', 'request_ids.json', 'warmup_pool.csv', 'manifest.json', 'SHA256SUMS')
 # The unchanged generator excludes 100 IDs at either end. This fixture-only
 # argument yields IDs 100..127, inside the separately recorded model vocab 128.
@@ -76,8 +76,6 @@ class FixtureAsyncio:
 
 
 def test_emitted_canonical_http_records_reach_actual_external_checker(tmp_path, monkeypatch):
-    if not CHECKER.is_file():
-        pytest.skip('The existing task-local external checker is not installed on this host')
     started = time.perf_counter()
     checker_hash = sha(CHECKER)
     config, source, harness = native_case(tmp_path)

@@ -19,8 +19,13 @@ from frontier.profiling.attention.v4_attention_windows import (
 )
 from v4_attention_coverage import check_steps, native_coverage, plan_from_spec, prediction_steps, read_steps
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
 ROOT = Path(__file__).resolve().parents[2]
-H3O = ROOT / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs"
+MODEL_CONFIG = ROOT / "data/config/models/deepseek-ai__DeepSeek-V4-Flash.json"
+
+H3O = FIXTURE_ROOT
 P1H_RAW = Path("/data/ycfeng/tmp/glm53_dsv4/h200/p1h_bridge_03/download/P1H_BRIDGE/bridge/FULL_AND_PIECEWISE/raw")
 
 
@@ -128,7 +133,7 @@ def test_begin_step_matches_the_own_multi_tail_definition(explicit, limits, muta
 
 @pytest.fixture(scope="module")
 def p1h():
-    plan = plan_from_spec(H3O / "p1h_bridge/package_plan.json")
+    plan = plan_from_spec(H3O / "p1h_bridge/package_plan.json", model_config_path=MODEL_CONFIG)
     if not P1H_RAW.exists():
         pytest.skip("retained P1h package 03 GPU evidence is not available on this host")
     records = list(read_steps([P1H_RAW]))
@@ -238,7 +243,7 @@ def test_generated_targets_complete_amended_grid(limits):
 
 
 def test_g1h_check_predictions_has_no_outside_step():
-    plan = plan_from_spec(H3O / "g1h/package_plan.json")
+    plan = plan_from_spec(H3O / "g1h/package_plan.json", model_config_path=MODEL_CONFIG)
     records = (("predicted", i, step) for i, step in enumerate(prediction_steps(plan), 1))
     report = check_steps(plan, records, predicted=True)
     assert report["prediction_matches"]
@@ -289,12 +294,12 @@ def test_runner_submits_explicit_prompts_and_simultaneous_tails(explicit, limits
 
 
 def test_package_builder_reuses_p1h_without_mutating_it(monkeypatch, tmp_path):
-    file = H3O / "g1h/prepare_package.py"
+    file = SCRIPT_ROOT / "g1h/prepare_package.py"
     spec = importlib.util.spec_from_file_location("test_g1h_prepare", file)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     builder = module.package_builder()
-    assert builder.HERE == file.parent
+    assert builder.HERE == FIXTURE_ROOT / "g1h"
     assert builder.ROOT == ROOT
     called = []
     monkeypatch.setattr(module, "package_builder", lambda: SimpleNamespace(main=lambda: called.append(True)))

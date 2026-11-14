@@ -23,10 +23,12 @@ from frontier.profiling.collectives.vllm_forward_collectives import (
 from tests.integration.step5_pd import native_decode_critical_path as native
 from tests.integration.step5_pd.decode_sequence_admission import compare_profiles
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/step5_pd"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/step-5-preview/decode_sequence"
+
 ROOT = Path(__file__).resolve().parents[2]
 MODEL_PATH = ROOT / "data/config/models/stepfun-ai__Step-5-Preview.json"
-TEMPLATE_PATH = (ROOT / "task_memory/task_2026-10-15_step5_preview_h800/evidence/"
-                 "d31_13_p1_decode_sequence/decode_sequence_template_dp4_b16.json")
+TEMPLATE_PATH = FIXTURE_ROOT / "decode_sequence_template_dp4_b16.json"
 
 
 def engine(dp):

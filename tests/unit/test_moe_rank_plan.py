@@ -14,8 +14,11 @@ from frontier.profiling.moe.moe_rank_plan import (
     distinct_lane_permutations, parse_dp_lane_local_rows, plan_dp_lane_rows,
 )
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
 ROOT = Path(__file__).resolve().parents[2]
-G3H = ROOT / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/g3h"
+G3H = FIXTURE_ROOT / "g3h"
 SPEC = json.loads((G3H / "package_plan.json").read_text())
 EXPECTED = json.loads((G3H / "expected_tasks.json").read_text())["tasks"]
 
@@ -93,7 +96,7 @@ def test_lane_mode_requires_an_explicit_ep_size(monkeypatch):
 @pytest.mark.parametrize("method", SPEC["methods"])
 @pytest.mark.parametrize("topology", SPEC["topologies"])
 def test_lane_dry_run_is_the_expected_task_list(monkeypatch, capsys, method, topology):
-    builder = runpy.run_path(str(G3H / "prepare_package.py"))
+    builder = runpy.run_path(str(SCRIPT_ROOT / "g3h/prepare_package.py"))
     monkeypatch.setattr(sys, "argv", ["moe.main", *builder["topology_args"](SPEC, topology),
         "--profile_method", method, "--dry_run"])
     moe_main.main()
@@ -107,7 +110,7 @@ def test_lane_dry_run_is_the_expected_task_list(monkeypatch, capsys, method, top
 
 
 def test_builder_checks_all_four_plans_without_building():
-    builder = runpy.run_path(str(G3H / "prepare_package.py"))
+    builder = runpy.run_path(str(SCRIPT_ROOT / "g3h/prepare_package.py"))
     destination = G3H / SPEC["destination"]
     # The submitted package stays in the task directory once it is built.
     existed = destination.exists()
@@ -117,7 +120,7 @@ def test_builder_checks_all_four_plans_without_building():
 
 
 def test_builder_detects_a_wrong_representative_rank(monkeypatch):
-    builder = runpy.run_path(str(G3H / "prepare_package.py"))
+    builder = runpy.run_path(str(SCRIPT_ROOT / "g3h/prepare_package.py"))
     import subprocess
     from types import SimpleNamespace
     tasks = [{"expert_parallel_size": row[0], "num_tokens": row[1],

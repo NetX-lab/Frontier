@@ -19,8 +19,13 @@ from frontier.types import MeasurementType
 from v4_attention_coverage import check_steps, plan_from_spec, prediction_steps
 from v4_attention_replay_coverage import check_requests, model_ranges, projected_rows
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
 ROOT = Path(__file__).resolve().parents[2]
-H3O = ROOT / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs"
+MODEL_CONFIG = ROOT / "data/config/models/deepseek-ai__DeepSeek-V4-Flash.json"
+
+H3O = FIXTURE_ROOT
 SUPPLEMENT = H3O / "g1h_supplement"
 TABLE = ROOT / "data/profiling/vllm/v0.28.0/compute/h200/deepseek-ai/DeepSeek-V4-Flash/attention_graph_replay_kernel_only.csv"
 
@@ -62,7 +67,7 @@ def test_fixed_repeat_grid_matches_both_saved_plans():
 
 @pytest.fixture(scope="module")
 def plans():
-    return [plan_from_spec(H3O / "g1h/package_plan.json"), plan_from_spec(SUPPLEMENT / "package_plan.json")]
+    return [plan_from_spec(H3O / "g1h/package_plan.json", model_config_path=MODEL_CONFIG), plan_from_spec(SUPPLEMENT / "package_plan.json", model_config_path=MODEL_CONFIG)]
 
 
 def test_every_supplement_step_is_assigned_to_its_own_target(plans):
@@ -143,7 +148,7 @@ def test_replay_checker_reports_each_outside_request_with_all_features(change, c
 
 
 def test_prepare_reuses_g1h_p1h_builder_without_building_package(monkeypatch):
-    path = SUPPLEMENT / "prepare_package.py"
+    path = SCRIPT_ROOT / "g1h_supplement/prepare_package.py"
     spec = importlib.util.spec_from_file_location("supplement_prepare_test", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

@@ -8,6 +8,9 @@ import sys
 
 import pytest
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/step5_pd"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/step-5-preview/decode_sequence"
+
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "tests/integration/step5_comm"
 
@@ -141,8 +144,7 @@ def test_multinode_preparation_freezes_exact_rows_and_launchers(tmp_path, monkey
 def test_decode_sequence_stages_template_beside_benchmark_and_counts_rows(tmp_path, monkeypatch, dp, cases):
     from frontier.profiling.collectives import decode_sequence as sequence
     prepare = load("prepare")
-    template = ("task_memory/task_2026-10-15_step5_preview_h800/evidence/"
-                "d31_13_p1_decode_sequence/decode_sequence_template_dp4_b16.json")
+    template = str((FIXTURE_ROOT / "decode_sequence_template_dp4_b16.json").relative_to(ROOT))
     for relative in (prepare.MODEL_CONFIG, template):
         (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / relative).write_bytes((ROOT / relative).read_bytes())

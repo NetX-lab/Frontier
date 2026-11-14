@@ -9,8 +9,10 @@ import pytest
 
 from frontier.config import global_vars
 
-TOOLS = (Path(__file__).resolve().parents[2] /
-         "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/a10")
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
+TOOLS = SCRIPT_ROOT / "a10"
 
 
 @pytest.fixture(autouse=True)

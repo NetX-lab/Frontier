@@ -22,10 +22,12 @@ from frontier.profiling.attention.v4_attention_windows import (
 )
 
 
-def plan_from_spec(path: Path):
+def plan_from_spec(path: Path, model_config_path: Path | None = None):
     spec = json.loads(path.read_text())
+    if model_config_path is None:
+        model_config_path = Path(spec["base_package"]) / "model/config.json"
     args = ["plan", *spec["plan_args"], "--model_config_path",
-            str(Path(spec["base_package"]) / "model/config.json"),
+            str(model_config_path),
             "--pilot_cases", str(path.parent / spec["pilot_cases"]),
             "--engine_policy", "graph_replay", "--cudagraph_mode", spec["runs"][0]["mode"],
             "--cudagraph_capture_sizes", *map(str, spec["cudagraph_capture_sizes"])]

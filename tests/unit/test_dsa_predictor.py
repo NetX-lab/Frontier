@@ -569,3 +569,11 @@ def test_existing_full_dummy_producer_plan_stays_unqualified(full_dummy_case):
     case.path.write_text(json.dumps(payload))
     with pytest.raises(DSACoverageError, match="timing method"):
         case.load()
+
+
+def test_cross_pass_predictor_pools_duplicate_features_and_rejects_interpolation():
+    # The proposal must use the production mean reducer, rather than raw row medians.
+    from frontier.execution_time_predictor.sklearn_execution_time_predictor import _build_exact_feature_lookup
+    lookup = _build_exact_feature_lookup(pd.DataFrame({'width':[1,1,1], 'cost':[1.,2.,6.]}), ['width'],'cost')
+    assert lookup[(1.,)] == 3.
+    assert (2.,) not in lookup

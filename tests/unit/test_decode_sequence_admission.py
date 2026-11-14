@@ -14,6 +14,9 @@ from frontier.types import ClusterType
 from tests.integration.step5_pd import decode_sequence_admission as admission
 from tests.unit.test_decode_sequence import config, make_case, preflight_readings, ROOT
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/step5_pd"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/step-5-preview/decode_sequence"
+
 STEP_H200 = ROOT / "data/profiling/vllm/step-5-preview/network/h200_dgx/summary.csv"
 
 

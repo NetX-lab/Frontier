@@ -20,8 +20,11 @@ from frontier.profiling.model_runner import dsv4_block_operators as direct
 from frontier.profiling.model_runner import dsv4_runner_rows as rows
 from test_dsv4_replay_gaps import interval, records
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = ROOT / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/g2h_runner"
+PACKAGE = FIXTURE_ROOT / "g2h_runner"
 CONFIG = ROOT / "data/config/models/deepseek-ai__DeepSeek-V4-Flash.json"
 
 
@@ -217,7 +220,7 @@ def test_registry_targets_leave_execution_disabled():
 
 
 def test_package_check_writes_no_destination():
-    spec = importlib.util.spec_from_file_location("b13r_builder", PACKAGE / "prepare_package.py")
+    spec = importlib.util.spec_from_file_location("b13r_builder", SCRIPT_ROOT / PACKAGE.name / "prepare_package.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     plan = json.loads((PACKAGE / "package_plan.json").read_text())

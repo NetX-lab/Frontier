@@ -11,7 +11,10 @@ from frontier.profiling.attention import dsv4_attention_main as cli
 from frontier.profiling.attention.dsa_plan import DsaMeasurementLimits, build_pilot_cases
 from test_dsv4_attention_profiling import _build_plan, hf_config
 
-BRIDGE = Path(__file__).resolve().parents[2] / 'task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/p1h_bridge'
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
+BRIDGE = FIXTURE_ROOT / "p1h_bridge"
 
 
 @pytest.fixture
@@ -51,7 +54,7 @@ def test_package_plan_cli_rebuilds_pilot_and_summary(payload):
     spec = json.loads((BRIDGE / 'package_plan.json').read_text())
     from dsv4_graph_bridge_check import graph_mode_flags
     args = cli.build_parser().parse_args(['plan', *spec['plan_args'], '--model_config_path',
-        str(BRIDGE / 'package_02/model/config.json'), '--pilot_cases', str(BRIDGE/'pilot_cases.json'),
+        str(Path(__file__).resolve().parents[2] / "data/config/models/deepseek-ai__DeepSeek-V4-Flash.json"), '--pilot_cases', str(BRIDGE/'pilot_cases.json'),
         *graph_mode_flags('FULL_AND_PIECEWISE', tuple(spec['cudagraph_capture_sizes']))])
     plan = cli.build_plan(args)
     assert len(plan.shape.layers) == 11

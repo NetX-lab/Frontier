@@ -9,14 +9,18 @@ from types import SimpleNamespace
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/a10"))
-import a10_observer as observer
 import v4_replay_census as replay
 import v4_runtime_census as native
 from frontier.types import ClusterType
 from test_dsv4_dp_sync import decode_lane, dummy_lane, prefill_lane, native_graphs, policy, lane_scheduler
 from frontier.scheduler.utils.dp_dummy_forward import _synchronize_dp_descriptors
+
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(SCRIPT_ROOT / "a10"))
+import a10_observer as observer
 
 
 @pytest.mark.parametrize("shape,expected,step", [
@@ -115,7 +119,7 @@ def test_observer_restores_hooks_and_preserves_failure(tmp_path):
     from frontier.cc_backend.backends.measured_cc_backend import MeasuredCCBackend, MeasuredCCOutOfRangeError, _Curve
     backend = object.__new__(MeasuredCCBackend)
     backend._cluster_type = ClusterType.PREFILL
-    key = ("allreduce", None, 8)
+    key = ("allreduce", None, 8, None)
     backend._curves = {key: _Curve((16, 64), (2., 8.), ())}
     predict = MeasuredCCBackend.predict_operator_collective
     with observer.ForwardObserver(tmp_path) as record:

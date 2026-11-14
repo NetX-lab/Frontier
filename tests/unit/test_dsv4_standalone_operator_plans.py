@@ -21,8 +21,11 @@ from frontier.profiling.linear_op.deepseek_v4_plan import (
     build_operator_plans, load_operator_grid, operator_shapes, row_contracts,
 )
 
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE = ROOT / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/g2h"
+PACKAGE = FIXTURE_ROOT / "g2h"
 MODEL = "deepseek-ai/DeepSeek-V4-Flash"
 
 
@@ -189,7 +192,7 @@ def test_profile_model_iterates_each_plans_rows_and_preserves_them(monkeypatch, 
 def test_builder_check_plan_matches_all_expected_rows():
     import runpy
 
-    builder = runpy.run_path(str(PACKAGE / "prepare_package.py"))
+    builder = runpy.run_path(str(SCRIPT_ROOT / PACKAGE.name / "prepare_package.py"))
     spec = json.loads((PACKAGE / "package_plan.json").read_text())
     # Check every actual invocation, including unchanged shared CLI row ordering.
     assert len(builder["check_plan"](spec, ROOT)) == 6

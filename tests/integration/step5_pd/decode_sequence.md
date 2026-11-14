@@ -49,7 +49,7 @@ sensitivity scenarios to `graph_decode_b32`. Legacy `grid.scenarios` entries
 can also supply the named scenarios. Template paths are relative to the
 benchmark configuration file, and absolute paths are accepted. Copy the
 approved template next to that file; its original is in
-`task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_13_p1_decode_sequence/`.
+`tests/fixtures/vllm_versions/step-5-preview/decode_sequence/decode_sequence_template_dp4_b16.json`.
 
 ```bash
 python -B -m frontier.profiling.collectives.vllm_collective_benchmark \

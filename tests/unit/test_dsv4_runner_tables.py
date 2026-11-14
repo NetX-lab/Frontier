@@ -1,6 +1,7 @@
 """Torch-free reducer rejects ambiguous joins and inconsistent per-call work."""
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -9,6 +10,9 @@ from frontier.execution_time_predictor.dsv4_runner import (
     SAMPLING_BRANCH_KERNEL, LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON,
 )
 from frontier.profiling.model_runner.dsv4_runner_tables import descriptor_index, reduce_replay_rows, write_table
+
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
 
 
 def fixture(tmp_path, *, bad_count=False, bad_sampling=False, missing=False, ambiguous=False,
@@ -87,11 +91,8 @@ def test_every_real_step_must_match_declared_branch(tmp_path, option, match):
 
 def test_two_source_promotion_and_manifest(tmp_path):
     import importlib.util
-    from pathlib import Path
     from frontier.execution_time_predictor.dsv4_runner import REPLAY_TABLE
-    path = Path(__file__).resolve().parents[2] / (
-        'task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/'
-        'h3o_operator_costs/h200_tables/promote_runner_tables.py')
+    path = SCRIPT_ROOT / "h200_tables/promote_runner_tables.py"
     spec = importlib.util.spec_from_file_location('promote_runner_tables', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

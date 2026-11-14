@@ -15,13 +15,17 @@ from frontier.profiling.collectives.nixl_kv_read_benchmark import KVRegionLayout
 from frontier.profiling.collectives.rank_placement import select_physical_devices, select_visible_devices
 from frontier.profiling.collectives.vllm_collective_benchmark import plan_from_config
 from frontier.profiling.collectives.vllm_forward_collectives import ServingParallelism
+from tests.integration.dsv4_operator_costs.recorded_paths import resolve_recorded_path
+
+SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
+FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
 
 REPO = Path(__file__).resolve().parents[2]
-B30B = REPO / 'task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/b30b'
+B30B = FIXTURE_ROOT / "b30b"
 
 
 def load(name, path=None):
-    spec = importlib.util.spec_from_file_location('b30b_test_' + name, path or B30B / (name + '.py'))
+    spec = importlib.util.spec_from_file_location('b30b_test_' + name, path or SCRIPT_ROOT / "b30b" / (name + '.py'))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -46,7 +50,7 @@ def test_case_grids_and_existing_admission(phase, count):
         if p['name'].startswith('B_'):
             assert {(c['group'], c['group_size']) for c in cases} == {('ep', 2)}
         parallel = ServingParallelism.from_engine(cfg['engine'])
-        model = json.loads(Path(cfg['model_config']).read_text())
+        model = json.loads(resolve_recorded_path(cfg['model_config'], repo=REPO, fixtures=FIXTURE_ROOT).read_text())
         with pytest.raises(ValueError, match='Sequence-parallel'):
             plan_from_config(model, parallel, cfg['grid'])
         for invalid in ({'enable_expert_parallel': False}, {'pipeline_parallel_size': 2},
@@ -76,7 +80,7 @@ def test_native_layout_established_and_group_counts():
 @pytest.mark.parametrize('failure', ['missing', 'changed_line', 'stride', 'groups'])
 def test_layout_fails_closed(tmp_path, failure):
     config = copy.deepcopy(LINKS)
-    evidence = json.loads((REPO / config['kv_layout_evidence']).read_text())
+    evidence = json.loads(resolve_recorded_path(config['kv_layout_evidence'], repo=REPO, fixtures=FIXTURE_ROOT).read_text())
     if failure == 'missing':
         evidence['logs'] = []
     elif failure == 'changed_line':
@@ -276,7 +280,7 @@ def test_flat_assignments_are_supported_config_fields():
 
 
 def test_shared_runtime_checker_extension_keeps_default_command_and_locks_extra_sources(tmp_path, monkeypatch):
-    runtime = load('runtime_check', B30B.parent / 'g5h/launch/runtime_check.py')
+    runtime = load('runtime_check', SCRIPT_ROOT / 'g5h/launch/runtime_check.py')
     cfg = copy.deepcopy(DEPTH)
     cfg['workspace'] = str(tmp_path)
     stage = tmp_path / 'b30b/stage.json'
@@ -328,7 +332,7 @@ def test_fit_and_launch_analysis_clis(tmp_path):
     for kind, args, latency in [('astra', ['--intra', str(a), '--inter', str(b)], 2.5),
                                 ('nixl', ['--input', str(n)], 75)]:
         output = tmp_path / kind
-        result = subprocess.run([sys.executable, str(B30B / 'fit_tools.py'), kind, *args,
+        result = subprocess.run([sys.executable, str(SCRIPT_ROOT / 'b30b/fit_tools.py'), kind, *args,
                                  '--output', str(output)], capture_output=True, text=True, timeout=30)
         assert result.returncode == 0, result.stderr
         fitted = json.loads((output / 'fit.json').read_text())
@@ -337,7 +341,7 @@ def test_fit_and_launch_analysis_clis(tmp_path):
     raw = tmp_path / 'launches.jsonl'
     raw.write_text(''.join(json.dumps(trial(k, 128)) + '\n' for k in (1, 2, 4, 8)))
     output = tmp_path / 'launch_analysis.json'
-    result = subprocess.run([sys.executable, str(B30B / 'launch_analysis.py'), '--input', str(raw),
+    result = subprocess.run([sys.executable, str(SCRIPT_ROOT / 'b30b/launch_analysis.py'), '--input', str(raw),
                              '--native-count', str(B30B / 'native_dummy_kernels.json'),
                              '--output', str(output)], capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr
@@ -349,7 +353,10 @@ def test_fit_can_recover_completed_raw_collective_rows(tmp_path):
     path = tmp_path / 'measurements.jsonl'
     record = dict(pass_=0, scenario='s', call='c', op='all_gatherv', group='ep', group_size=2,
                   cuda_graph=False, calls_per_forward=43, tokens_per_dp_rank=[1, 2],
-                  max_input_bytes=16384, max_output_bytes=24576,
+                  useful_tokens_per_dp_rank=[1, 2], padded_tokens_per_dp_rank=[1, 2],
+                  dtypes=['bfloat16'], columns=[4096], concurrent_dp_rails=None,
+                  participating_ranks=[0, 1], group_ranks=[[0, 1]], shard_rows=[1, 2],
+                  source='synthetic', kernels=[], max_input_bytes=16384, max_output_bytes=24576,
                   per_rank_call_us=[[11, 12], [13, 14]],
                   per_rank_launch_call_us=[[11, 12], [13, 14]],
                   per_rank_queue_held=[[True, True], [True, True]])
