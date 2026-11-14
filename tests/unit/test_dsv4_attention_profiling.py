@@ -1034,6 +1034,8 @@ def test_norm_outside_a_hooked_layer_is_an_error(plan, fake_engine):
 def test_q1_cli_runs_native_shaped_schedule_and_metadata(
     fake_engine, monkeypatch, tmp_path,
 ):
+    from tests.unit.vllm_version_fixtures import matching_vllm
+    matching_vllm(monkeypatch)
     worker, _ = fake_engine
     vllm = sys.modules["vllm"]
     vllm.SamplingParams = lambda **kwargs: kwargs

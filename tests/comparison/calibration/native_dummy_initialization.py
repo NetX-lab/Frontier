@@ -387,14 +387,14 @@ def run(config):
             ["nvidia-smi", "-L"], check=True, text=True, stdout=subprocess.PIPE).stdout
         import torch
         import vllm
+        from frontier.profiling.common.vllm_compat import check_vllm_version
+        check_vllm_version(config["vllm_version"], vllm)
         from vllm import LLM, SamplingParams
 
         result["versions"] = {"python": sys.version, "torch": torch.__version__,
                               "vllm": vllm.__version__, "cuda": torch.version.cuda}
         result["gpu"] = {"name": torch.cuda.get_device_name(0),
                          "capability": torch.cuda.get_device_capability(0)}
-        if vllm.__version__ != config["expected_vllm_version"]:
-            raise RuntimeError("Unexpected vLLM version")
         source_root = Path(vllm.__file__).parent.parent
         result["source_hashes"] = {name: hashlib.sha256((source_root / name).read_bytes()).hexdigest()
                                    for name in config["expected_source_hashes"]}

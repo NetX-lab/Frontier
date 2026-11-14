@@ -428,7 +428,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--prefill-url", required=True, help="http://<host>:<port> of the prefill instance")
     parser.add_argument("--decode-url", required=True, help="http://<host>:<port> of the decode instance")
-    parser.add_argument("--vllm-version", choices=tuple(RUNTIME_ADAPTERS), default="0.10.2")
+    parser.add_argument("--runtime-adapter", dest="vllm_version", choices=tuple(RUNTIME_ADAPTERS),
+                        default="0.10.2", help="Native harness runtime adapter key")
     parser.add_argument("--prefill-kv-address", default="", help="legacy <kv_ip>:<kv_port>")
     parser.add_argument("--decode-kv-address", default="", help="legacy <kv_ip>:<kv_port>")
     parser.add_argument("--log-path", type=Path, required=True)

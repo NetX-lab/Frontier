@@ -70,7 +70,9 @@ def test_attention_recipe_propagates_profile_and_runtime_context_lengths() -> No
 def test_profiling_scripts_route_outputs_to_compute_taxonomy() -> None:
     for script in EXPECTED_SCRIPTS:
         text = _read(script)
-        assert 'DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling/vllm/v0.10.2}"' in text
+        assert '"$PYTHON_BIN" -m frontier.profiling.common.version_args' in text
+        assert "profiling_data_dir(label)" not in text
+        assert "--vllm-version|--vllm_version" in text
         assert "data/profiling/vllm/<version>/compute" in text
         assert "profiling_outputs" not in text
 

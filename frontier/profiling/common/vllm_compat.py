@@ -6,6 +6,24 @@ from contextlib import contextmanager
 from typing import Any, Optional
 
 
+def check_vllm_version(label: str, vllm_module=None) -> None:
+    """Require the installed native runtime named by the simulator version table.
+
+    Import lazily so CLI planning needs neither vLLM nor a GPU. Call before
+    constructing an engine, wrapper or worker that can measure operators.
+    """
+    from frontier.config.vllm_versions import VLLM_VERSIONS
+
+    if vllm_module is None:
+        import vllm as vllm_module
+    expected = VLLM_VERSIONS[label].installed_version
+    installed = vllm_module.__version__
+    if installed != expected:
+        raise RuntimeError(
+            f"vLLM version mismatch for {label}: expected {expected!r}, installed {installed!r}"
+        )
+
+
 @contextmanager
 def vllm_config_context(*, model_config: Optional[Any] = None):
     """Provide a standalone vLLM config only when none is active."""
@@ -76,4 +94,4 @@ def ensure_vllm_single_rank_parallel_state() -> None:
         ensure_model_parallel_initialized(1, 1)
 
 
-__all__ = ["ensure_vllm_single_rank_parallel_state", "vllm_config_context"]
+__all__ = ["check_vllm_version", "ensure_vllm_single_rank_parallel_state", "vllm_config_context"]

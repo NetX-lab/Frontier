@@ -491,6 +491,8 @@ def test_whole_layer_and_sample_count_contract(config, failure):
 
 @pytest.fixture
 def fake_native_wrapper(config, monkeypatch):
+    from tests.unit.vllm_version_fixtures import matching_vllm
+    matching_vllm(monkeypatch)
     constructed = []
 
     class Wrapper:

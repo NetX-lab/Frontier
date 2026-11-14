@@ -12,6 +12,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.attention.deepseek_v4 import deepseek_v4_kv_cache_groups
 from frontier.profiling.attention.dsv4_attention_plan import _native_compress_ratios, _variant_of_ratio
 from frontier.profiling.attention.dsv4_step_scopes import STEP_LAYER_ID, ZERO_SCOPE, WRITE_SCOPE
@@ -278,6 +280,7 @@ def direct_engine_plan(plan_args, hf_path, grid):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    add_vllm_version_argument(parser)
     parser.add_argument("--grid", type=Path, required=True)
     parser.add_argument("--model_config_path", type=Path, required=True)
     parser.add_argument("--plan_args", type=Path, help="JSON list of existing attention plan arguments")
@@ -294,6 +297,7 @@ def main(argv=None):
         return 0
     if None in (args.plan_args, args.model_dir, args.output_dir, args.seed, args.gpu_memory_utilization):
         parser.error("run requires plan_args, model_dir, output_dir, seed and gpu_memory_utilization")
+    check_vllm_version(args.vllm_version)
     from frontier.profiling.attention.dsv4_attention_runner import build_dsv4_engine
     plan = direct_engine_plan(json.loads(args.plan_args.read_text()), args.model_config_path, grid)
     # This selects the first existing engine, without a second engine builder.

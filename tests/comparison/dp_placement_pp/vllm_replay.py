@@ -130,9 +130,6 @@ V028_IMAGE = ("hub.i.basemind.com/vllm-openai/vllm-openai@sha256:"
               "2286e8533ca8b6bc777594bae30524f1426ba46ca21797524e06df6a94b06635")
 STEP5_IMAGE = ("a.z01.normandyfunc.com/docker-public/vllm/vllm-openai@sha256:"
                "69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20")
-# The locked Step-5 image reports this version; it is recorded evidence, not a check on the
-# installed package, because a served container cannot be inspected from the client node.
-STEP5_INSTALLED = "0.1.dev22912+g8224bb82f"
 KV_CACHE_LINE = re.compile(r"\((EngineCore_DP\d+) pid=\d+\).*GPU KV cache size: ([\d,]+) tokens")
 NATIVE_NODE_FIELDS = ("data_parallel_size_local", "data_parallel_address", "data_parallel_rpc_port",
                       "data_parallel_start_rank", "headless")
@@ -156,7 +153,7 @@ NATIVE_WORKER_EXTENSIONS = {
 # `per_row` lets each row select streaming, recorded token IDs and cancellation.
 RUNTIME_ADAPTERS = {
     "0.10.2": {
-        "installed_version": "0.10.2",
+        "version_label": "v0.10.2",
         "connector": "p2p_nccl",
         "native_serving": False,
         "http_capture": False,
@@ -168,7 +165,7 @@ RUNTIME_ADAPTERS = {
         "client_contract": "nonstreaming",
     },
     "0.28.0": {
-        "installed_version": "0.28.0",
+        "version_label": "v0.28.0",
         "connector": "nixl_pull",
         "native_serving": True,
         "http_capture": False,
@@ -189,7 +186,7 @@ RUNTIME_ADAPTERS = {
     # nests `vocab_size` under `text_config`, and the tokenizer stays initialized because the
     # `step5_vl` processor needs it at startup.
     "step5": {
-        "installed_version": STEP5_INSTALLED,
+        "version_label": "step-5-preview",
         "connector": "nixl_pull",
         "native_serving": True,
         "http_capture": True,
@@ -211,10 +208,13 @@ RUNTIME_ADAPTERS['step5_position_cyclic'] = RUNTIME_ADAPTERS['step5'] | {
 
 
 def adapter_record(version: str) -> dict:
-    """Return the declared adapter for a harness version label."""
+    """Return the declared runtime adapter for a harness adapter key."""
     if version not in RUNTIME_ADAPTERS:
-        raise ValueError(f"Unsupported vLLM harness version: {version!r}")
-    adapter = RUNTIME_ADAPTERS[version]
+        raise ValueError(f"Unsupported vLLM runtime adapter: {version!r}")
+    from frontier.config.vllm_versions import VLLM_VERSIONS
+
+    record = RUNTIME_ADAPTERS[version]
+    adapter = record | {"installed_version": VLLM_VERSIONS[record["version_label"]].installed_version}
     binding = adapter.get('image_binding_env')
     if binding and binding in os.environ:
         reference = adapter['native_reference'] | {'image': os.environ[binding]}
@@ -1006,6 +1006,8 @@ def main(argv: list[str] | None = None) -> int:
         summary.update(vllm_version=version, qualification_verified=False,
                        model_config_sha256=hashlib.sha256((model_dir / "config.json").read_bytes()).hexdigest())
     records = request_records(request_ids["rows"])
+    from frontier.profiling.common.vllm_compat import check_vllm_version
+    check_vllm_version(adapter_record(version)["version_label"])
     with (output_dir / "server.log").open("w") as server_log:
         server = None
         try:

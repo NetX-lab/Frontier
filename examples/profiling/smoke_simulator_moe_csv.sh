@@ -21,7 +21,10 @@ PYTHON_BIN="${PYTHON_BIN:-python3}"
 CC_BACKEND_CONFIG_TYPE="${CC_BACKEND_CONFIG_TYPE:-astra_sim_analytical}"
 DEVICE="${DEVICE:-rtx_pro_6000}"
 MODEL="${MODEL:-Qwen3-30B-A3B-tiny}"
-DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling/vllm/v0.10.2}"
+DRY_RUN="${DRY_RUN:-false}"
+VLLM_VERSION="${VLLM_VERSION:-}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-}"
+
 LINEAR_OP_CSV="${LINEAR_OP_CSV:-}"
 ATTENTION_CSV="${ATTENTION_CSV:-}"
 MOE_CSV="${MOE_CSV:-}"
@@ -39,6 +42,8 @@ require_cli_value() {
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
+    --dry-run) DRY_RUN=true; shift ;;
+    --vllm-version|--vllm_version) require_cli_value "$1" "${2-}"; VLLM_VERSION="$2"; shift 2 ;;
     --python-bin)
       require_cli_value "$1" "${2-}"
       PYTHON_BIN="$2"
@@ -104,6 +109,26 @@ if [ "$#" -gt 0 ]; then
   echo "ERROR: unexpected positional arguments: $*" >&2
   exit 2
 fi
+if [ "$DRY_RUN" != "true" ] && [ "$DRY_RUN" != "false" ]; then
+  echo "ERROR: DRY_RUN must be true or false; got $DRY_RUN" >&2
+  exit 2
+fi
+
+
+for EXPLICIT_CSV in "${LINEAR_OP_CSV:-}" "${ATTENTION_CSV:-}" "${MOE_CSV:-}"; do
+  if [ "$DRY_RUN" = "false" ] && [ -n "$EXPLICIT_CSV" ] && [ ! -f "$EXPLICIT_CSV" ]; then
+    echo "ERROR: required profiling CSV is missing: $EXPLICIT_CSV" >&2
+    exit 2
+  fi
+done
+
+readarray -t VERSION_PATHS < <("$PYTHON_BIN" -m frontier.profiling.common.version_args "$VLLM_VERSION" "$REPO_ROOT")
+if [ "${#VERSION_PATHS[@]}" -ne 2 ]; then
+  echo "ERROR: could not resolve vLLM version and profiling directory" >&2
+  exit 2
+fi
+VLLM_VERSION="${VERSION_PATHS[0]}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-${VERSION_PATHS[1]}}"
 
 LINEAR_OP_CSV="${LINEAR_OP_CSV:-$DATA_DIR_BASE/compute/$DEVICE/$MODEL/linear_op.csv}"
 ATTENTION_CSV="${ATTENTION_CSV:-$DATA_DIR_BASE/compute/$DEVICE/$MODEL/attention.csv}"
@@ -115,7 +140,7 @@ if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
 fi
 
 for csv_path in "$LINEAR_OP_CSV" "$ATTENTION_CSV" "$MOE_CSV"; do
-  if [ ! -f "$csv_path" ]; then
+  if [ "$DRY_RUN" = "false" ] && [ ! -f "$csv_path" ]; then
     echo "ERROR: required profiling CSV is missing: $csv_path" >&2
     echo "Expected profiling taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/..." >&2
     exit 2
@@ -124,6 +149,7 @@ done
 
 CMD=(
   "$PYTHON_BIN" -m frontier.main
+  --vllm_version "$VLLM_VERSION"
   --simulation_mode offline
   --sys_arch co-location
   --cluster_config_num_replicas 1
@@ -166,6 +192,7 @@ cat <<EOF
 ============================================
   MoE CSV Downstream Simulator Smoke
 ============================================
+Selected vLLM version: $VLLM_VERSION
 Taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/...
 Linear profile: $LINEAR_OP_CSV
 Attention profile: $ATTENTION_CSV
@@ -174,6 +201,14 @@ CC backend: $CC_BACKEND_CONFIG_TYPE
 Metrics run: $METRICS_OUTPUT_DIR / $RUN_ID
 ============================================
 EOF
+
+printf 'Command:'
+printf ' %q' "${CMD[@]}"
+printf '\n'
+if [ "$DRY_RUN" = "true" ]; then
+  echo "Dry run completed; no smoke command was executed."
+  exit 0
+fi
 
 cd "$REPO_ROOT"
 "${CMD[@]}"

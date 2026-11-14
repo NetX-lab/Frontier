@@ -943,11 +943,13 @@ def run(config):
         os.environ["UCX_NET_DEVICES"] = ",".join(result["ucx_devices"])
         import torch
         import vllm
+        from frontier.profiling.common.vllm_compat import check_vllm_version
+        check_vllm_version(config["vllm_version"], vllm)
         from vllm import LLM, SamplingParams
         result["versions"] = {"python": sys.version, "torch": torch.__version__, "vllm": vllm.__version__}
         result["gpus"] = [{"name": torch.cuda.get_device_name(i), "capability": torch.cuda.get_device_capability(i)} for i in range(torch.cuda.device_count())]
         source = Path(vllm.__file__).parent.parent
-        if vllm.__version__ != config["expected_vllm_version"] or any(sha256(source / p) != h for p, h in config["expected_source_hashes"].items()):
+        if any(sha256(source / p) != h for p, h in config["expected_source_hashes"].items()):
             raise RuntimeError("Pinned runtime/source identity mismatch")
         model = Path(config["llm"]["model"])
         if {p.name: sha256(p) for p in model.iterdir()} != config["model_hashes"]:

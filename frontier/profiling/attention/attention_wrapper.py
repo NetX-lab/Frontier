@@ -48,11 +48,12 @@ class AttentionWrapper:
         attention_backend: AttentionBackend,
         dtype: torch.dtype,
         profile_method: str = "record_function",
-        output_dir: str = profiling_data_dir(DEFAULT_VLLM_VERSION),
+        output_dir: str = None,
+        vllm_version: str = DEFAULT_VLLM_VERSION,
     ):
         self.profile_method = normalize_profile_method(profile_method)
         self.time_stats_store = TimerStatsStore(profile_method=self.profile_method)
-        self.output_dir = output_dir
+        self.output_dir = output_dir if output_dir is not None else profiling_data_dir(vllm_version)
         os.makedirs(f"{self.output_dir}/profiler_traces/", exist_ok=True)
 
         self._model_config = model_config

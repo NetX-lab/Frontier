@@ -26,7 +26,7 @@ from tests.comparison.calibration import native_pd_worker
 
 
 def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, child_code=None,
-             engine=None, lifecycle=None):
+             engine=None, lifecycle=None, installed_version=None):
     directory = Path(tempfile.mkdtemp(prefix=case + "_", dir=temporary))
     root = directory / "output"
     model = directory / "model"
@@ -280,7 +280,12 @@ def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, c
             os.environ['PYTHONPATH'] = str(directory)
             os.environ['NCCL_IB_HCA'] = 'platform-value'
         stack.enter_context(patch("sys.path", list(__import__("sys").path)))
-        stack.enter_context(patch.dict("sys.modules", {
+        from frontier.config.vllm_versions import VLLM_VERSIONS
+        expected_version = VLLM_VERSIONS[worker.adapter_record(
+            config["engine"].get("vllm_version", "0.10.2"))["version_label"]].installed_version
+        stand_in = types.ModuleType("vllm")
+        stand_in.__version__ = expected_version if installed_version is None else installed_version
+        stack.enter_context(patch.dict("sys.modules", {"vllm": stand_in,
             "probe_runtime_inventory": inventory, "probe_nixl_read": nixl,
             "pd_replay": pd, "vllm_replay": native}))
         stack.enter_context(patch.object(Path, "is_relative_to", is_relative_to))
@@ -600,3 +605,12 @@ def test_changing_peer_heartbeat_outlasts_the_staleness_limit(tmp_path):
     assert result["elapsed_s"] > 3
     assert result["heartbeat"]["count"] >= 2
     assert not result["heartbeat_threads"]
+
+
+def test_version_mismatch_stops_before_any_native_server_launch(tmp_path):
+    from frontier.config.vllm_versions import VLLM_VERSIONS
+    result = exercise(native_pd_worker, tmp_path, "control", installed_version="wrong-installed-runtime")
+    assert result["worker_returncode"] == 1
+    assert result["server_environments"] == []
+    expected = VLLM_VERSIONS["v0.10.2"].installed_version
+    assert all(value in result["exception"] for value in ("v0.10.2", expected, "wrong-installed-runtime"))

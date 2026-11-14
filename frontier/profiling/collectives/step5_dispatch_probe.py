@@ -33,6 +33,9 @@ from functools import wraps
 from pathlib import Path
 from unittest.mock import patch
 
+from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.vllm_compat import check_vllm_version
+
 
 # Preregistered layer identities, not cost constants.
 LAYERS = ((3, "fp8", 4288), (88, "bf16", 8256))
@@ -40,6 +43,7 @@ LAYERS = ((3, "fp8", 4288), (88, "bf16", 8256))
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    add_vllm_version_argument(parser)
     parser.add_argument("--model-path", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--tensor-parallel-size", type=int, default=4)
@@ -731,6 +735,7 @@ def main(argv=None):
     if args.dry_run:
         print(json.dumps({**plan, "status": "not_run"}, indent=2))
         return
+    check_vllm_version(args.vllm_version)
     run_probe(args, plan)
 
 

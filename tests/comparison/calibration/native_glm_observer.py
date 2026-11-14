@@ -49,6 +49,8 @@ def main():
         os.environ[variable] = str(scratch / child)
     import torch
     import vllm
+    from frontier.profiling.common.vllm_compat import check_vllm_version
+    check_vllm_version(config["vllm_version"], vllm)
     source_root = Path(vllm.__file__).parent.parent
     actual = {name: hashlib.sha256((source_root / name).read_bytes()).hexdigest()
               for name in config["expected_source_hashes"]}
@@ -58,7 +60,6 @@ def main():
                 "nvidia_smi_L": subprocess.check_output(["nvidia-smi", "-L"], text=True)}
     (output / "runtime_identity.json").write_text(json.dumps(identity, indent=2) + "\n")
     assert actual == config["expected_source_hashes"]
-    assert vllm.__version__ == config["expected_vllm_version"]
     sys.path.insert(0, str(root / "tests/comparison/dp_placement_pp"))
     import vllm_replay
     return run_cases(root, config, vllm_replay.main)

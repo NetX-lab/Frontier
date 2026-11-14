@@ -27,7 +27,8 @@ MIN_BATCH_SIZE="${MIN_BATCH_SIZE:-1}"
 MAX_BATCH_SIZE="${MAX_BATCH_SIZE:-2}"
 FIXED_CHUNKED_PREFILL_SIZE="${FIXED_CHUNKED_PREFILL_SIZE:-64}"
 ENABLE_CHUNKED_PREFILL_GRID_SEARCH="${ENABLE_CHUNKED_PREFILL_GRID_SEARCH:-true}"
-DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling/vllm/v0.10.2}"
+VLLM_VERSION="${VLLM_VERSION:-}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-}"
 DRY_RUN="${DRY_RUN:-false}"
 
 require_cli_value() {
@@ -70,6 +71,7 @@ parse_positive_integer_list() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --vllm-version|--vllm_version) require_cli_value "$1" "${2-}"; VLLM_VERSION="$2"; shift 2 ;;
     --model) require_cli_value "$1" "${2-}"; MODEL="$2"; shift 2 ;;
     --device) require_cli_value "$1" "${2-}"; DEVICE="$2"; shift 2 ;;
     --num-gpus) require_cli_value "$1" "${2-}"; NUM_GPUS="$2"; shift 2 ;;
@@ -109,8 +111,17 @@ if [ "$FIXED_CHUNKED_PREFILL_SIZE" -le 0 ]; then
   exit 2
 fi
 
+readarray -t VERSION_PATHS < <("$PYTHON_BIN" -m frontier.profiling.common.version_args "$VLLM_VERSION" "$REPO_ROOT")
+if [ "${#VERSION_PATHS[@]}" -ne 2 ]; then
+  echo "ERROR: could not resolve vLLM version and profiling directory" >&2
+  exit 2
+fi
+VLLM_VERSION="${VERSION_PATHS[0]}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-${VERSION_PATHS[1]}}"
+
 CMD=(
   "$PYTHON_BIN" -m frontier.profiling.attention.main
+  --vllm_version "$VLLM_VERSION"
   --disable_ray
   --models "$MODEL"
   --num_gpus "$NUM_GPUS"

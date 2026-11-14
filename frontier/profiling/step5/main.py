@@ -7,6 +7,8 @@ import json
 import math
 from pathlib import Path
 
+from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.step5.inputs import build_profile_inputs, read_profile_inputs
 from frontier.profiling.step5.rows import rows_to_dataframe
@@ -15,6 +17,7 @@ from frontier.profiling.utils import build_profile_method_output_path
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    add_vllm_version_argument(parser)
     parser.add_argument("--model", default="stepfun-ai/Step-5-Preview")
     parser.add_argument("--model-path", required=True)
     parser.add_argument("--device", default="h800")
@@ -88,6 +91,7 @@ def main(argv=None):
                            "role": args.role,
                           "cells": [asdict(c) for c in cells]}, indent=2))
         return
+    check_vllm_version(args.vllm_version)
     from frontier.profiling.step5.vllm_wrapper import VllmStep5AttentionWrapper
 
     rows = []

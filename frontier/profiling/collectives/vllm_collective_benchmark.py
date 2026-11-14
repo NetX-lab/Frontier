@@ -42,6 +42,8 @@ from functools import wraps
 from pathlib import Path
 from unittest.mock import patch
 
+from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.collectives.vllm_dsv4_forward_collectives import (
     DeepseekV4Shape,
     dsv4_plan,
@@ -908,6 +910,7 @@ def resummarize(output: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    add_vllm_version_argument(parser)
     parser.add_argument("--config", type=Path)
     parser.add_argument("--resummarize", type=Path, metavar="DIR",
                         help="Rewrite the summaries of a finished run directory and exit")
@@ -955,6 +958,7 @@ def main() -> None:
         for case in sequences:
             print("decode_sequence", json.dumps(case.describe(), sort_keys=True))
         return
+    check_vllm_version(args.vllm_version)
     runner = CollectiveRunner(parallel, settings, engine=config["engine"],
                                dp_rail_isolation=args.dp_rail_isolation)
     native_facts = None

@@ -33,6 +33,8 @@ import json
 import sys
 from pathlib import Path
 
+from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.attention.dsa_main import (
     _PROFILE_METHOD_BY_MEASUREMENT,
     GRAPH_MODE_EAGER,
@@ -144,6 +146,7 @@ def _run_command(args: argparse.Namespace) -> None:
             "the engine must load the configuration the plan was built from"
         )
     plan = build_plan(args)
+    check_vllm_version(args.vllm_version)
     runner = importlib.import_module(_RUNNER_MODULES[plan.limits.engine_policy])
     runner.run_engine(
         plan=plan,
@@ -225,14 +228,17 @@ def _aggregate_command(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    add_vllm_version_argument(parser)
     commands = parser.add_subparsers(dest="command", required=True)
 
     plan = commands.add_parser("plan", help="CPU-only dry run of the measurement plan")
+    add_vllm_version_argument(plan, default=argparse.SUPPRESS)
     _add_dsv4_plan_arguments(plan)
     plan.add_argument("--output", help="Write the full plan JSON here.")
     plan.set_defaults(handler=_plan_command)
 
     run = commands.add_parser("run", help="Measure one engine's cases on the visible GPU")
+    add_vllm_version_argument(run, default=argparse.SUPPRESS)
     _add_dsv4_plan_arguments(run)
     run.add_argument("--engine_index", type=int, required=True)
     run.add_argument("--model_dir", required=True, help="Model directory with config.json.")
@@ -246,9 +252,10 @@ def build_parser() -> argparse.ArgumentParser:
     run.set_defaults(handler=_run_command)
 
     aggregate = commands.add_parser("aggregate", help="Write the profiling CSVs")
+    add_vllm_version_argument(aggregate, default=argparse.SUPPRESS)
     _add_dsv4_plan_arguments(aggregate)
     aggregate.add_argument("--raw_dir", required=True)
-    aggregate.add_argument("--output_root", required=True, help="Usually data/profiling.")
+    aggregate.add_argument("--output_root", required=True, help="Usually data/profiling/vllm/<version>.")
     aggregate.add_argument("--device", required=True, help="Device directory, e.g. h800.")
     aggregate.add_argument("--source_revision", required=True)
     aggregate.add_argument("--model_config_revision", required=True)

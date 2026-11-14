@@ -633,6 +633,8 @@ def test_pass_order_is_a_seeded_permutation():
 
 @pytest.mark.parametrize("native_error",[False,True,None])
 def test_collector_identity_fault_is_soft_and_native_failure_is_original(tmp_path,monkeypatch,native_error):
+    from tests.unit.vllm_version_fixtures import matching_vllm
+    matching_vllm(monkeypatch)
     from frontier.profiling.collectives import vllm_collective_benchmark as benchmark
     from frontier.profiling.common import runtime_identity
     definition=json.loads((Path(__file__).parents[1]/"integration/step5_comm/step5_position_model_run.json").read_text())

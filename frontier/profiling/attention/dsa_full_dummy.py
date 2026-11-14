@@ -15,6 +15,8 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.attention import dsa_vllm_runner as runner
 from frontier.profiling.attention.dsa_main import _add_plan_arguments, build_plan
 from frontier.profiling.attention.dsa_plan import INDEXER_SCOPE, MLA_SCOPE
@@ -171,6 +173,7 @@ def measure_worker(worker: Any, plan, sizes: tuple[int, ...], warmup: int, repea
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    add_vllm_version_argument(parser)
     parser.add_argument("command", choices=("plan", "run"))
     _add_plan_arguments(parser)
     parser.add_argument("--capture_sizes", required=True, type=int, nargs="+")
@@ -195,6 +198,7 @@ def main(argv: list[str] | None = None) -> None:
                "measurement_type": "CUDA_EVENT", "kernel_only_qualified": False,
                "consumer_admission": False, "gpu_execution_observed": False}
     if args.command == "run":
+        check_vllm_version(args.vllm_version)
         if None in (args.model_dir, args.gpu_memory_utilization, args.seed):
             parser.error("run requires --model_dir, --gpu_memory_utilization and --seed")
         if file_sha256(Path(args.model_dir) / "config.json") != payload["model_config_sha256"]:

@@ -7,6 +7,8 @@ from typing import Any, List
 
 import pandas as pd
 
+from frontier.config.vllm_versions import profiling_data_dir
+from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.config.precision_type import PrecisionType
 from frontier.logger import init_logger
 from frontier.profiling.cpu_overhead.analytical import (
@@ -50,10 +52,11 @@ def _get_cpu_overhead_batch_sizes(max_batch_size: int) -> list[int]:
 
 def parse_args():
     parser = argparse.ArgumentParser(description="CPU Overhead Profiling")
+    add_vllm_version_argument(parser)
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="profiling_outputs",
+        default=None,
         help="Output directory for profiling results",
     )
     parser.add_argument(
@@ -141,8 +144,11 @@ def parse_args():
     )
     args = parser.parse_args()
 
-    args.output_dir = f"{args.output_dir}/cpu_overhead/{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
-    os.makedirs(args.output_dir, exist_ok=True)
+    args.default_output = args.output_dir is None
+    if args.default_output:
+        args.output_dir = os.path.join(profiling_data_dir(args.vllm_version), "cpu_overhead", datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
+    else:
+        args.output_dir = f"{args.output_dir}/cpu_overhead/{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
 
     return args
 
@@ -230,6 +236,7 @@ def profile_model(
 
 def main():
     args = parse_args()
+    os.makedirs(args.output_dir, exist_ok=not args.default_output)
     backend = create_cpu_overhead_backend(
         args.backend,
         vllm_cpu_overhead_input_file=args.vllm_cpu_overhead_input_file,

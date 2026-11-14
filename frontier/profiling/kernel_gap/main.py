@@ -56,7 +56,8 @@ from typing import Callable, Sequence
 import numpy as np
 import pandas as pd
 
-from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
+from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.kernel_gap.schema import (EXECUTION_MODE_COLUMN, EXECUTION_MODES, KERNEL_GAP_US_COLUMN,
                                                 TENSOR_PARALLEL_COLUMN)
 from frontier.profiling.common.runtime_identity import collect_driver_version
@@ -251,8 +252,9 @@ def decoder_layer_chain(model: str, num_tensor_parallel_workers: int,
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--output_dir", type=str, default=profiling_data_dir(DEFAULT_VLLM_VERSION),
-                        help=f"Root output directory for profiling results (default: {profiling_data_dir(DEFAULT_VLLM_VERSION)})")
+    add_vllm_version_argument(parser)
+    parser.add_argument("--output_dir", type=str, default=None,
+                        help="Root output directory (default: selected vLLM profiling directory)")
     parser.add_argument("--device", type=str, required=True,
                         help="Hardware SKU for the output path (e.g. h800)")
     parser.add_argument("--model", type=str, required=True, help="Model name of data/config/models")
@@ -268,7 +270,9 @@ def parse_args():
                         help="VLLM_ATTENTION_BACKEND of the deployment (default: vLLM's own selection)")
     parser.add_argument("--vllm_prompt_tokens", type=int, default=16,
                         help="Prompt length of each request of the profiled vLLM decode run")
-    return parser.parse_args()
+    args = parser.parse_args()
+    resolve_output_root(args)
+    return args
 
 
 def main() -> None:
@@ -279,6 +283,7 @@ def main() -> None:
     if engine_tensor_parallel_size != args.num_tensor_parallel_workers:
         raise ValueError(f"--vllm_engine_args sets tensor_parallel_size={engine_tensor_parallel_size}, but "
                          f"--num_tensor_parallel_workers is {args.num_tensor_parallel_workers}")
+    check_vllm_version(args.vllm_version)
     import torch
 
     gaps = {mode: [] for mode in EXECUTION_MODES}

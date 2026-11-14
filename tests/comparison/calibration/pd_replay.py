@@ -721,7 +721,7 @@ def main(argv: list[str] | None = None) -> int:
         proxy_command += ["--prefill-kv-address", kv_addresses["prefill"],
                           "--decode-kv-address", kv_addresses["decode"]]
     else:
-        proxy_command += ["--vllm-version", version]
+        proxy_command += ["--runtime-adapter", version]
     summary: dict = {
         "mode": args.mode,
         "engine_config": engine,
@@ -745,6 +745,9 @@ def main(argv: list[str] | None = None) -> int:
                 name for name in os.environ if name not in env or name in set_env
             ),
         }
+    if plans:
+        from frontier.profiling.common.vllm_compat import check_vllm_version
+        check_vllm_version(adapter_record(version)["version_label"])
     processes: dict[str, subprocess.Popen] = {}
     records = []
     with contextlib.ExitStack() as logs:

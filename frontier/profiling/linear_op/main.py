@@ -41,7 +41,8 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple, cast
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import multiprocessing as mp
 
-from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
+from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.config.precision_type import PrecisionType
 from frontier.profiling.utils.replicated_ops import (
     deduplicate_tp1_rows,
@@ -190,6 +191,7 @@ def _worker_profile_linear_op_task(
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Linear Operations Profiling")
+    add_vllm_version_argument(parser)
     parser.add_argument(
         "--disable_ray",
         action="store_true",
@@ -204,8 +206,8 @@ def parse_args():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default=profiling_data_dir(DEFAULT_VLLM_VERSION),
-        help=f"Root output directory for profiling results (default: {profiling_data_dir(DEFAULT_VLLM_VERSION)})",
+        default=None,
+        help="Root output directory (default: selected vLLM profiling directory)",
     )
     parser.add_argument(
         "--device",
@@ -388,6 +390,7 @@ def parse_args():
         help="Print the profiling plans as JSON and exit without torch or GPUs.",
     )
     args = parser.parse_args()
+    resolve_output_root(args)
     if (args.source_revision is None) != (args.model_config_revision is None):
         parser.error("--source_revision and --model_config_revision must be given together")
     manifest = os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST")
@@ -1074,6 +1077,7 @@ def main():
         print(json.dumps(_dry_run(args, num_tokens_to_profile), indent=2))
         return
     require_profiling_dependencies("linear-op", ("torch", "vllm"))
+    check_vllm_version(args.vllm_version)
 
     # Display execution mode
     if args.disable_ray:

@@ -26,7 +26,7 @@ import time
 import traceback
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'dp_placement_pp'))
-from vllm_replay import NATIVE_WORKER_EXTENSIONS
+from vllm_replay import NATIVE_WORKER_EXTENSIONS, adapter_record, runtime_version
 
 
 def validate_promotion_receipt(config):
@@ -381,6 +381,8 @@ def run(config):
                                   for name in ('torch', 'vllm', 'aiohttp')}
         except Exception:
             result['observation_errors'].append(traceback.format_exc())
+        from frontier.profiling.common.vllm_compat import check_vllm_version
+        check_vllm_version(adapter_record(runtime_version(plan["engine"]))["version_label"])
         selected = instance_devices(dict(os.environ), engine=plan['engine'], role=role)
         observer = None if observers is None else observers[role]
         env, changed = instance_env(mode, plan['engine'], node, dict(os.environ),

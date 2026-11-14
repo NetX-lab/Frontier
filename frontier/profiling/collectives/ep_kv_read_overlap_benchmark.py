@@ -39,6 +39,8 @@ import statistics
 from collections import deque
 from pathlib import Path
 
+from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.collectives.nixl_kv_read_benchmark import (
     KVReadPeer,
     KVRegionLayout,
@@ -210,6 +212,7 @@ def summarize_overlap(record: dict) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    add_vllm_version_argument(parser)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--list-cases", action="store_true",
                         help="Print the planned cases without initializing CUDA")
@@ -230,6 +233,7 @@ def main() -> None:
         print("cases", len(plan), "passes", settings["passes"],
               "measurements", len(plan) * settings["passes"])
         return
+    check_vllm_version(args.vllm_version)
     init_process_group(config)
     runner = CollectiveRunner(parallel, settings, instances=INSTANCES)
     peer = KVReadPeer(config, layout, parallel.world_size)

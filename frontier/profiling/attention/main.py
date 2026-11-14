@@ -46,7 +46,8 @@ try:
 except ImportError:
     torch = None
 
-from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
+from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.config.precision_type import PrecisionType
 # Conditionally import ray - only needed when not using --disable_ray
 try:
@@ -246,7 +247,7 @@ def _worker_profile_attention_task(
         attention_backend=wrapper_args["attention_backend"],
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args.get("output_dir", profiling_data_dir(DEFAULT_VLLM_VERSION)),
+        output_dir=wrapper_args["output_dir"],
     )
 
     result = wrapper.profile(attention_input)
@@ -313,7 +314,7 @@ def _worker_profile_mixed_attention_task(
         attention_backend=wrapper_args["attention_backend"],
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args.get("output_dir", profiling_data_dir(DEFAULT_VLLM_VERSION)),
+        output_dir=wrapper_args["output_dir"],
     )
 
     result = wrapper.profile_mixed(mixed_input)
@@ -365,7 +366,7 @@ def _worker_profile_true_mixed_attention_task(
         attention_backend=wrapper_args["attention_backend"],
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args.get("output_dir", profiling_data_dir(DEFAULT_VLLM_VERSION)),
+        output_dir=wrapper_args["output_dir"],
     )
 
     return wrapper.profile_true_mixed(true_mixed_input)
@@ -373,6 +374,7 @@ def _worker_profile_true_mixed_attention_task(
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Attention Profiling")
+    add_vllm_version_argument(parser)
     parser.add_argument(
         "--disable_ray",
         action="store_true",
@@ -387,8 +389,8 @@ def parse_args():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default=profiling_data_dir(DEFAULT_VLLM_VERSION),
-        help=f"Root output directory for profiling results (default: {profiling_data_dir(DEFAULT_VLLM_VERSION)})",
+        default=None,
+        help="Root output directory (default: selected vLLM profiling directory)",
     )
     parser.add_argument(
         "--device",
@@ -718,8 +720,8 @@ def parse_args():
         help="Profiling method: cuda_event (wall-clock GPU time) or record_function (pure kernel time via profiler trace)",
     )
     args = parser.parse_args()
+    resolve_output_root(args)
     args.profile_method = normalize_profile_method(args.profile_method)
-    os.makedirs(args.output_dir, exist_ok=True)
 
     return args
 
@@ -1732,10 +1734,14 @@ def main():
     else:
         require_profiling_dependencies("attention", ("torch",))
 
+    check_vllm_version(args.vllm_version)
+
     if args.fixed_chunked_prefill_size == 0:
         raise ValueError(
             "fixed_chunked_prefill_size must be positive or -1 to disable chunking."
         )
+
+    os.makedirs(args.output_dir, exist_ok=True)
 
     # Display execution mode
     if args.disable_ray:

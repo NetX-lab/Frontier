@@ -45,7 +45,8 @@ try:
 except ImportError:
     torch = None
 
-from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
+from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.config.precision_type import PrecisionType
 from frontier.moe_routing_runtime import MOE_GATING_ROUTING_RUNTIME_PATHS
 from frontier.moe_gating_runtime import (
@@ -183,6 +184,7 @@ def _worker_profile_task(
 
 def parse_args():
     parser = argparse.ArgumentParser(description="MoE Profiling")
+    add_vllm_version_argument(parser)
     parser.add_argument(
         "--disable_ray",
         action="store_true",
@@ -203,8 +205,8 @@ def parse_args():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default=profiling_data_dir(DEFAULT_VLLM_VERSION),
-        help=f"Root output directory for profiling results (default: {profiling_data_dir(DEFAULT_VLLM_VERSION)})",
+        default=None,
+        help="Root output directory (default: selected vLLM profiling directory)",
     )
     parser.add_argument(
         "--models",
@@ -395,6 +397,7 @@ def parse_args():
         help="Print the profiling grid as JSON and exit without torch or GPUs.",
     )
     args = parser.parse_args()
+    resolve_output_root(args)
     if (args.source_revision is None) != (args.model_config_revision is None):
         parser.error("--source_revision and --model_config_revision must be given together")
     if (args.routing_runtime_path == "position_cyclic") != (args.routing_input_file is not None):
@@ -1221,6 +1224,7 @@ def main():
         print(json.dumps(_dry_run(args, num_tokens_to_profile), indent=2))
         return
     require_profiling_dependencies("moe", ("torch", "vllm", "triton"))
+    check_vllm_version(args.vllm_version)
     ray_initialized_by_main = False
 
     try:

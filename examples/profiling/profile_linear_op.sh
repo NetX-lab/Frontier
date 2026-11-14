@@ -19,7 +19,8 @@ NUM_GPUS="${NUM_GPUS:-1}"
 MAX_TOKENS="${MAX_TOKENS:-128}"
 TP_SIZES="${TP_SIZES:-1}"
 PROFILE_METHOD="${PROFILE_METHOD:-cuda_event}"
-DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling/vllm/v0.10.2}"
+VLLM_VERSION="${VLLM_VERSION:-}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-}"
 DRY_RUN="${DRY_RUN:-false}"
 
 require_cli_value() {
@@ -62,6 +63,7 @@ parse_positive_integer_list() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --vllm-version|--vllm_version) require_cli_value "$1" "${2-}"; VLLM_VERSION="$2"; shift 2 ;;
     --model) require_cli_value "$1" "${2-}"; MODEL="$2"; shift 2 ;;
     --device) require_cli_value "$1" "${2-}"; DEVICE="$2"; shift 2 ;;
     --num-gpus) require_cli_value "$1" "${2-}"; NUM_GPUS="$2"; shift 2 ;;
@@ -84,8 +86,17 @@ if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
   exit 2
 fi
 
+readarray -t VERSION_PATHS < <("$PYTHON_BIN" -m frontier.profiling.common.version_args "$VLLM_VERSION" "$REPO_ROOT")
+if [ "${#VERSION_PATHS[@]}" -ne 2 ]; then
+  echo "ERROR: could not resolve vLLM version and profiling directory" >&2
+  exit 2
+fi
+VLLM_VERSION="${VERSION_PATHS[0]}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-${VERSION_PATHS[1]}}"
+
 CMD=(
   "$PYTHON_BIN" -m frontier.profiling.linear_op.main
+  --vllm_version "$VLLM_VERSION"
   --disable_ray
   --models "$MODEL"
   --num_gpus "$NUM_GPUS"
