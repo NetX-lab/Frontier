@@ -14,6 +14,24 @@ _Avoid_: serving group, instance, engine
 One data-parallel request owner inside a Replica; every request belongs to exactly one DP lane.
 _Avoid_: DP rank (when request ownership is meant)
 
+### Versions
+
+**vLLM version label**:
+The name of one vLLM release or fork that Frontier simulates, written as its official image tag, such as `v0.10.2`, `v0.28.0` or `step-5-preview`.
+_Avoid_: runtime version, engine version, backbone version
+
+**Version table**:
+The single list of simulated vLLM versions. Each entry names the installed engine version it corresponds to, the behavior variant it uses for each version-dependent component, and the default and allowed values of each version-dependent setting.
+_Avoid_: version config, version map
+
+**Behavior variant**:
+One implementation of a serving-engine behavior that differs between vLLM versions, such as the rule that decides when DP lanes start their forward pass. A version selects its variants by name.
+_Avoid_: version branch, policy version, mode
+
+**Version data directory**:
+The directory that holds the measured inputs of one vLLM version. Runs of that version read their default inputs only from it.
+_Avoid_: profile root (unqualified)
+
 ### Ground truth
 
 **Native run**:
