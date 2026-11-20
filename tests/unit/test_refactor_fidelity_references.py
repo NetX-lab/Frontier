@@ -29,7 +29,11 @@ from tests.e2e.refactor_fidelity.reference_cases import (
     available_versions,
     build_cases,
 )
-from tests.e2e.refactor_fidelity.run_references import branch_side_findings, compare_labels
+from tests.e2e.refactor_fidelity.run_references import (
+    branch_side_findings,
+    compare_labels,
+    main,
+)
 
 
 VERSIONS = available_versions()
@@ -161,6 +165,7 @@ def _write_side(
     cases: Sequence[ReferenceCase],
     content: str = '{"requests": 1}',
     digest_overrides: dict[str, str] | None = None,
+    revision: str | None = None,
 ) -> None:
     """Write one synthetic label directory shaped like a real reference run."""
 
@@ -180,7 +185,7 @@ def _write_side(
             "artifacts": [{"name": ARTIFACT, "bytes": len(content)}],
             "error": None,
             "log_tail": None,
-            "source_revision": case.source_revision if side == "branch" else "c" * 40,
+            "source_revision": revision or (case.source_revision if side == "branch" else "c" * 40),
             "source_dirty": False,
             "harness_revision": HARNESS_REVISION,
         }
@@ -197,7 +202,7 @@ def _write_side(
             "side": side,
             "vllm_version": cases[0].vllm_version,
             "repo_root": str(output_root / f"{label}-checkout"),
-            "git_head": cases[0].source_revision if side == "branch" else "c" * 40,
+            "git_head": revision or (cases[0].source_revision if side == "branch" else "c" * 40),
             "source_branch": cases[0].source_branch,
             "case_count": len(records),
             "cases_executed": [case.case_id for case in cases],
@@ -297,3 +302,254 @@ def test_reference_compare_passes_command_arguments_to_default_migration(tmp_pat
     exit_code, report = _compare(tmp_path, COMPARE_VERSION)
     assert exit_code == 0
     assert report["mismatched_cases"] == []
+
+
+SAME_SIDE_LABELS = ("baseline", "candidate")
+
+
+def _same_side_runs(
+    output_root: Path, *, version: str = COMPARE_VERSION, side: str = "merged",
+) -> list[ReferenceCase]:
+    cases = build_cases(version)
+    for label, revision in zip(SAME_SIDE_LABELS, ("a" * 40, "b" * 40)):
+        _write_side(output_root, label, side=side, cases=cases, revision=revision)
+    return cases
+
+
+def _read_records(output_root: Path, label: str) -> list[dict]:
+    return [json.loads(line) for line in
+            (output_root / label / "results.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def _write_records(output_root: Path, label: str, records: Sequence[dict]) -> None:
+    (output_root / label / "results.jsonl").write_text(
+        "".join(json.dumps(record) + "\n" for record in records), encoding="utf-8",
+    )
+
+
+def _write_artifact(
+    output_root: Path, label: str, case_id: str, name: str, content: bytes,
+) -> None:
+    """Keep the recorded inventory consistent with an intentionally different run."""
+
+    records = _read_records(output_root, label)
+    record = next(record for record in records if record["case_id"] == case_id)
+    (output_root / label / record["artifact_dir"] / name).write_bytes(content)
+    record["artifacts"] = [entry for entry in record["artifacts"] if entry["name"] != name]
+    record["artifacts"].append({"name": name, "bytes": len(content)})
+    _write_records(output_root, label, records)
+
+
+def _compare_same_side(output_root: Path) -> tuple[int, dict]:
+    exit_code = main([
+        "compare-same-side", "--output-root", str(output_root),
+        "--baseline-label", "baseline", "--candidate-label", "candidate",
+    ])
+    return exit_code, json.loads(
+        (output_root / "comparison_same_side_baseline_vs_candidate.json").read_text(encoding="utf-8")
+    )
+
+
+@pytest.mark.parametrize("side", ["branch", "merged"])
+@pytest.mark.parametrize("version", VERSIONS)
+def test_same_side_copies_compare_without_a_schema_map(tmp_path: Path, side: str, version: str) -> None:
+    cases = _same_side_runs(tmp_path, version=version, side=side)
+    for label in SAME_SIDE_LABELS:
+        for case in cases:
+            _write_artifact(tmp_path, label, case.case_id, "config.json", b'{"runtime": {"limit": 1}}')
+    legacy_report = tmp_path / f"comparison_{version}.json"
+    legacy_report.write_bytes(b"existing branch-versus-merged report\n")
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 0
+    assert report["identical_cases"] == sorted(case.case_id for case in cases)
+    assert report["cases_compared"] == report["case_table_size"] == len(cases)
+    assert report["cases_not_compared"] == []
+    assert report["config_schema_map"] is None
+    assert report["schema_map_findings"] == []
+    for name, revision in zip(SAME_SIDE_LABELS, ("a" * 40, "b" * 40)):
+        assert report[name]["label"] == name
+        assert report[name]["git_head"] == revision
+        assert report[name]["side"] == side
+        assert report[name]["vllm_version"] == version
+    assert legacy_report.read_bytes() == b"existing branch-versus-merged report\n"
+
+
+def test_same_side_preserves_path_and_volatile_field_handling(tmp_path: Path) -> None:
+    cases = _same_side_runs(tmp_path)
+    for label in SAME_SIDE_LABELS:
+        config = {
+            "repo": str(tmp_path / f"{label}-checkout" / "data"),
+            "output": str(tmp_path / label / "metrics"),
+            "input": str(tmp_path / label / "inputs" / "trace.csv"),
+        }
+        _write_artifact(tmp_path, label, cases[0].case_id, "config.json", json.dumps(config).encode())
+        trace = json.dumps({"meta": {"timestamp": label}, "step": 1}) + "\n"
+        _write_artifact(tmp_path, label, cases[0].case_id, "op_traces.jsonl", trace.encode())
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 0
+    assert report["mismatched_cases"] == []
+
+
+@pytest.mark.parametrize("artifact,baseline,candidate", [
+    ("opaque.bin", b"abc", b"abd"),
+    (ARTIFACT, b'{"requests": 1}', b'{"requests": 2}'),
+    ("op_traces.jsonl", b'{"meta": {"timestamp": "old"}, "step": 1}\n',
+     b'{"meta": {"timestamp": "new"}, "step": 2}\n'),
+])
+def test_same_side_fails_on_a_non_config_artifact_change(
+    tmp_path: Path, artifact: str, baseline: bytes, candidate: bytes,
+) -> None:
+    cases = _same_side_runs(tmp_path)
+    case_id = cases[0].case_id
+    _write_artifact(tmp_path, "baseline", case_id, artifact, baseline)
+    _write_artifact(tmp_path, "candidate", case_id, artifact, candidate)
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 1
+    assert [entry["case_id"] for entry in report["mismatched_cases"]] == [case_id]
+    assert report["mismatched_cases"][0]["differences"][0]["artifact"] == artifact
+
+
+@pytest.mark.parametrize("side", ["branch", "merged"])
+def test_same_side_fails_on_a_changed_config_leaf(tmp_path: Path, side: str) -> None:
+    cases = _same_side_runs(tmp_path, side=side)
+    case_id = cases[0].case_id
+    for label, value in zip(SAME_SIDE_LABELS, (1, 2)):
+        content = json.dumps({"runtime": {"limit": value}}).encode()
+        _write_artifact(tmp_path, label, case_id, "config.json", content)
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 1
+    assert [entry["case_id"] for entry in report["mismatched_cases"]] == [case_id]
+    difference = report["mismatched_cases"][0]["differences"][0]
+    assert difference["artifact"] == "config.json"
+    assert difference["kind"] == "content"
+    assert "/runtime/limit" in difference["detail"]
+
+
+@pytest.mark.parametrize("label,kind", [
+    ("baseline", "missing_in_candidate"), ("candidate", "missing_in_baseline"),
+])
+def test_same_side_fails_on_an_artifact_present_on_one_side(
+    tmp_path: Path, label: str, kind: str,
+) -> None:
+    cases = _same_side_runs(tmp_path)
+    _write_artifact(tmp_path, label, cases[0].case_id, "extra.csv", b"count\n1\n")
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 1
+    assert report["cases_with_missing_evidence"] == []
+    assert report["mismatched_cases"] == [{
+        "case_id": cases[0].case_id,
+        "differences": [{"artifact": "extra.csv", "kind": kind,
+                         "detail": "produced only by the " + label}],
+    }]
+
+
+@pytest.mark.parametrize("labels", [("baseline",), ("candidate",), SAME_SIDE_LABELS])
+def test_same_side_requires_the_complete_checkout_case_table(tmp_path: Path, labels: tuple[str, ...]) -> None:
+    cases = _same_side_runs(tmp_path)
+    for label in labels:
+        records = _read_records(tmp_path, label)
+        _write_records(tmp_path, label, records[1:])
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 1
+    assert report["cases_missing_from_one_side"] == [cases[0].case_id]
+    assert report["cases_not_compared"] == [cases[0].case_id]
+    assert report["case_table_size"] == len(cases)
+
+
+@pytest.mark.parametrize("labels", [("baseline",), ("candidate",), SAME_SIDE_LABELS])
+def test_same_side_requires_both_digests_to_match_the_checkout(tmp_path: Path, labels: tuple[str, ...]) -> None:
+    cases = _same_side_runs(tmp_path)
+    for label in labels:
+        records = _read_records(tmp_path, label)
+        records[0]["case_digest"] = "0" * 16
+        _write_records(tmp_path, label, records)
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 1
+    assert [entry["case_id"] for entry in report["cases_with_differing_definitions"]] == [cases[0].case_id]
+    assert report["cases_with_differing_definitions"][0]["fixture"] == cases[0].definition_digest()
+    assert report["cases_not_compared"] == [cases[0].case_id]
+
+
+@pytest.mark.parametrize("returncode,error", [(1, None), (0, "capture failed")])
+def test_same_side_fails_on_a_failed_case(tmp_path: Path, returncode: int, error: str | None) -> None:
+    cases = _same_side_runs(tmp_path)
+    records = _read_records(tmp_path, "candidate")
+    records[0].update(returncode=returncode, error=error, log_tail="failure detail")
+    _write_records(tmp_path, "candidate", records)
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 1
+    assert report["cases_that_failed_to_run"] == [{
+        "case_id": cases[0].case_id,
+        "candidate": {"returncode": returncode, "error": error, "log_tail": "failure detail"},
+    }]
+    assert report["cases_not_compared"] == [cases[0].case_id]
+
+
+@pytest.mark.parametrize("missing", ["artifact_dir", "artifacts", "file"])
+def test_same_side_fails_on_missing_evidence(tmp_path: Path, missing: str) -> None:
+    cases = _same_side_runs(tmp_path)
+    records = _read_records(tmp_path, "candidate")
+    if missing == "file":
+        (tmp_path / "candidate" / records[0]["artifact_dir"] / ARTIFACT).unlink()
+    else:
+        records[0][missing] = None if missing == "artifact_dir" else []
+        _write_records(tmp_path, "candidate", records)
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 1
+    assert [entry["case_id"] for entry in report["cases_with_missing_evidence"]] == [cases[0].case_id]
+    assert "candidate" in report["cases_with_missing_evidence"][0]
+    assert report["cases_not_compared"] == [cases[0].case_id]
+
+
+@pytest.mark.parametrize("key", ["side", "vllm_version"])
+def test_same_side_fails_on_different_sides_or_versions(tmp_path: Path, key: str) -> None:
+    _same_side_runs(tmp_path)
+    manifest_path = tmp_path / "candidate" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest[key] = "branch" if key == "side" else "v0.28.0"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 1
+    assert len(report["side_findings"]) == 1
+    assert ("different sides" if key == "side" else "different versions") in report["side_findings"][0]
+    assert report["candidate"][key] == manifest[key]
+
+
+@pytest.mark.parametrize("problem", ["missing", "mixed", "dirty"])
+def test_same_side_checks_source_provenance(tmp_path: Path, problem: str) -> None:
+    _same_side_runs(tmp_path)
+    records = _read_records(tmp_path, "candidate")
+    if problem == "missing":
+        del records[0]["source_revision"]
+    elif problem == "mixed":
+        records[0]["source_revision"] = "d" * 40
+    else:
+        for record in records:
+            record["source_dirty"] = True
+    _write_records(tmp_path, "candidate", records)
+
+    exit_code, report = _compare_same_side(tmp_path)
+
+    assert exit_code == 1
+    assert report["provenance_findings"]
+    assert "candidate" in report["provenance_findings"][0]

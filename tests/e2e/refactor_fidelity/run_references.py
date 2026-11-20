@@ -15,6 +15,18 @@ Capture the source branch of one version, then this branch, then compare:
         --output-root "$FRONTIER_TMP_ROOT/vllm-version-references" \\
         --branch-label branch-v0.28.0 --merged-label merged-v0.28.0
 
+Compare two captures of the same side and version without config migration:
+
+    PYTHONPATH=$PWD python tests/e2e/refactor_fidelity/run_references.py compare-same-side \\
+        --output-root "$FRONTIER_TMP_ROOT/vllm-version-references" \\
+        --baseline-label merged-before --candidate-label merged-after
+
+This writes ``comparison_same_side_<baseline>_vs_<candidate>.json`` beside the
+branch-versus-merged report, ``comparison_<version>.json``, so each pair of
+labels keeps its own report.  Configs compare strictly after
+path substitution; all other artifact rules, including volatile record fields,
+are shared by both modes.
+
 The driver and the fixtures always come from the checkout it is invoked in,
 while ``--repo-root`` selects the simulator under test, so both sides run one
 case table against one copy of the request traces.
@@ -45,10 +57,11 @@ from typing import Sequence
 from frontier.config.config import SimulationConfig
 from frontier.config.flat_dataclass import create_flat_dataclass
 from tests.e2e.refactor_fidelity.compare import (
+    PathSubstitution,
     compare_artifact_directories,
     substitutions_for,
 )
-from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS
+from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS, ConfigSchemaMap
 from tests.e2e.refactor_fidelity.reference_cases import (
     ReferenceCase,
     available_versions,
@@ -203,6 +216,147 @@ def run_label(args: argparse.Namespace) -> int:
     return 0 if not failures or args.continue_on_failure else 1
 
 
+def _compare_cases(
+    cases: dict[str, ReferenceCase],
+    baseline_results: dict[str, dict],
+    candidate_results: dict[str, dict],
+    baseline_root: Path,
+    candidate_root: Path,
+    baseline_subs: Sequence[PathSubstitution],
+    candidate_subs: Sequence[PathSubstitution],
+    *,
+    side_names: tuple[str, str],
+    schema_map: ConfigSchemaMap | None = None,
+) -> dict:
+    """Join both captures against this checkout's case table and compare evidence."""
+
+    baseline_name, candidate_name = side_names
+    identical: list[str] = []
+    mismatched: list[dict] = []
+    failures: list[dict] = []
+    missing: list[str] = []
+    missing_evidence: list[dict] = []
+    definition_mismatches: list[dict] = []
+
+    for case_id in sorted(set(baseline_results) | set(candidate_results) | set(cases)):
+        baseline_record = baseline_results.get(case_id)
+        candidate_record = candidate_results.get(case_id)
+        if baseline_record is None or candidate_record is None:
+            missing.append(case_id)
+            continue
+
+        # The two sides are joined by case id, so the id has to have meant the
+        # same case definition on both of them, and the one the fixture holds
+        # now.  Otherwise the comparison reports on two different runs.
+        digests = {
+            baseline_name: baseline_record.get("case_digest"),
+            candidate_name: candidate_record.get("case_digest"),
+            "fixture": cases[case_id].definition_digest() if case_id in cases else None,
+        }
+        if len(set(digests.values())) != 1:
+            definition_mismatches.append({"case_id": case_id, **digests})
+            continue
+
+        side_status = {
+            side: (record["returncode"], record["error"], record.get("log_tail"))
+            for side, record in ((baseline_name, baseline_record), (candidate_name, candidate_record))
+            if record["returncode"] != 0 or record["error"]
+        }
+        if side_status:
+            failures.append({"case_id": case_id, **{
+                side: {"returncode": code, "error": error, "log_tail": tail}
+                for side, (code, error, tail) in side_status.items()
+            }})
+            continue
+
+        evidence_problems = {
+            side: reason
+            for side, reason in (
+                (baseline_name, missing_evidence_for(baseline_record, baseline_root)),
+                (candidate_name, missing_evidence_for(candidate_record, candidate_root)),
+            )
+            if reason is not None
+        }
+        if evidence_problems:
+            missing_evidence.append({"case_id": case_id, **evidence_problems})
+            continue
+
+        differences = compare_artifact_directories(
+            baseline_root / baseline_record["artifact_dir"],
+            candidate_root / candidate_record["artifact_dir"],
+            baseline_subs,
+            candidate_subs,
+            config_schema_map=schema_map,
+            command_args=(*baseline_record.get("args", ()), *baseline_record.get("branch_args", ())),
+        )
+        if differences:
+            mismatched.append({
+                "case_id": case_id,
+                "differences": [difference.as_record() for difference in differences],
+            })
+        else:
+            identical.append(case_id)
+
+    compared_ids = set(identical) | {entry["case_id"] for entry in mismatched}
+    not_compared = sorted(set(cases) - compared_ids)
+    return {
+        "identical_cases": identical,
+        "mismatched_cases": mismatched,
+        "cases_that_failed_to_run": failures,
+        "cases_missing_from_one_side": missing,
+        "cases_with_missing_evidence": missing_evidence,
+        "cases_with_differing_definitions": definition_mismatches,
+        "cases_not_compared": not_compared,
+        "cases_compared": len(compared_ids),
+        "case_table_size": len(cases),
+    }
+
+
+def _print_case_comparison(report: dict, side_names: tuple[str, str]) -> None:
+    baseline_name, candidate_name = side_names
+    print(f"cases compared: {report['cases_compared']} of {report['case_table_size']}")
+    print(f"identical: {len(report['identical_cases'])}")
+    print(f"mismatched: {len(report['mismatched_cases'])}")
+    print(f"cases that failed to run: {len(report['cases_that_failed_to_run'])}")
+    print(f"cases missing from one side: {len(report['cases_missing_from_one_side'])}")
+    print(f"cases with missing evidence: {len(report['cases_with_missing_evidence'])}")
+    print(f"cases with differing definitions: {len(report['cases_with_differing_definitions'])}")
+    for entry in report['mismatched_cases']:
+        print(f"\nMISMATCH {entry['case_id']}")
+        for difference in entry["differences"]:
+            print(f"  {difference['artifact']} [{difference['kind']}] {difference['detail']}")
+    for entry in report['cases_that_failed_to_run']:
+        print(f"\nFAILED {entry['case_id']}")
+        for side in side_names:
+            if side in entry:
+                print(f"  {side}: rc={entry[side]['returncode']} {entry[side]['error'] or ''}")
+                for line in (entry[side]["log_tail"] or "").splitlines():
+                    print(f"    {line}")
+    for entry in report['cases_with_missing_evidence']:
+        sides = ", ".join(f"{side}: {reason}" for side, reason in entry.items()
+                          if side != "case_id")
+        print(f"\nMISSING EVIDENCE {entry['case_id']}: {sides}")
+    for entry in report['cases_with_differing_definitions']:
+        print(f"\nDIFFERENT DEFINITION {entry['case_id']}: "
+              f"{baseline_name} {entry[baseline_name]} {candidate_name} {entry[candidate_name]} "
+              f"fixture {entry['fixture']}")
+    for finding in report["provenance_findings"] + report["side_findings"]:
+        print(f"\nFINDING {finding}")
+    not_compared = report["cases_not_compared"]
+    if not_compared:
+        print(f"\nINCOMPLETE: {len(not_compared)} case(s) of the {report['vllm_version']} table "
+              f"were not compared: {', '.join(not_compared)}")
+
+
+def _comparison_failed(report: dict) -> bool:
+    return any(report[key] for key in (
+        "schema_map_findings", "side_findings", "mismatched_cases",
+        "cases_that_failed_to_run", "cases_missing_from_one_side",
+        "cases_with_missing_evidence", "cases_with_differing_definitions",
+        "cases_not_compared", "provenance_findings",
+    ))
+
+
 def compare_labels(args: argparse.Namespace) -> int:
     output_root = Path(args.output_root).resolve()
     branch_manifest, branch_results = load_side(output_root, args.branch_label)
@@ -250,74 +404,10 @@ def compare_labels(args: argparse.Namespace) -> int:
         else []
     )
 
-    identical: list[str] = []
-    mismatched: list[dict] = []
-    failures: list[dict] = []
-    missing: list[str] = []
-    missing_evidence: list[dict] = []
-    definition_mismatches: list[dict] = []
-
-    for case_id in sorted(set(branch_results) | set(merged_results) | set(cases)):
-        branch_record = branch_results.get(case_id)
-        merged_record = merged_results.get(case_id)
-        if branch_record is None or merged_record is None:
-            missing.append(case_id)
-            continue
-
-        # The two sides are joined by case id, so the id has to have meant the
-        # same case definition on both of them, and the one the fixture holds
-        # now.  Otherwise the comparison reports on two different runs.
-        digests = {
-            "branch": branch_record.get("case_digest"),
-            "merged": merged_record.get("case_digest"),
-            "fixture": cases[case_id].definition_digest() if case_id in cases else None,
-        }
-        if len(set(digests.values())) != 1:
-            definition_mismatches.append({"case_id": case_id, **digests})
-            continue
-
-        side_status = {
-            side: (record["returncode"], record["error"], record.get("log_tail"))
-            for side, record in (("branch", branch_record), ("merged", merged_record))
-            if record["returncode"] != 0 or record["error"]
-        }
-        if side_status:
-            failures.append({"case_id": case_id, **{
-                side: {"returncode": code, "error": error, "log_tail": tail}
-                for side, (code, error, tail) in side_status.items()
-            }})
-            continue
-
-        evidence_problems = {
-            side: reason
-            for side, reason in (
-                ("branch", missing_evidence_for(branch_record, branch_root)),
-                ("merged", missing_evidence_for(merged_record, merged_root)),
-            )
-            if reason is not None
-        }
-        if evidence_problems:
-            missing_evidence.append({"case_id": case_id, **evidence_problems})
-            continue
-
-        differences = compare_artifact_directories(
-            branch_root / branch_record["artifact_dir"],
-            merged_root / merged_record["artifact_dir"],
-            branch_subs,
-            merged_subs,
-            config_schema_map=schema_map,
-            command_args=(*branch_record.get("args", ()), *branch_record.get("branch_args", ())),
-        )
-        if differences:
-            mismatched.append({
-                "case_id": case_id,
-                "differences": [difference.as_record() for difference in differences],
-            })
-        else:
-            identical.append(case_id)
-
-    compared_ids = set(identical) | {entry["case_id"] for entry in mismatched}
-    not_compared = sorted(set(cases) - compared_ids)
+    case_report = _compare_cases(
+        cases, branch_results, merged_results, branch_root, merged_root,
+        branch_subs, merged_subs, side_names=("branch", "merged"), schema_map=schema_map,
+    )
     provenance_findings = (
         side_provenance_findings(args.branch_label, branch_results)
         + side_provenance_findings(args.merged_label, merged_results)
@@ -339,16 +429,8 @@ def compare_labels(args: argparse.Namespace) -> int:
         "config_schema_map": schema_map.source_revision if schema_map is not None else None,
         "schema_map_findings": schema_map_findings,
         "side_findings": side_findings,
-        "identical_cases": identical,
-        "mismatched_cases": mismatched,
-        "cases_that_failed_to_run": failures,
-        "cases_missing_from_one_side": missing,
-        "cases_with_missing_evidence": missing_evidence,
-        "cases_with_differing_definitions": definition_mismatches,
-        "cases_not_compared": not_compared,
+        **case_report,
         "provenance_findings": provenance_findings,
-        "cases_compared": len(compared_ids),
-        "case_table_size": len(cases),
     }
     report_path = output_root / f"comparison_{version}.json"
     report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -362,51 +444,74 @@ def compare_labels(args: argparse.Namespace) -> int:
               f"{len(schema_map_findings)} findings")
         for finding in schema_map_findings:
             print(f"  SCHEMA MAP {finding}")
-    print(f"cases compared: {len(compared_ids)} of {len(cases)}")
-    print(f"identical: {len(identical)}")
-    print(f"mismatched: {len(mismatched)}")
-    print(f"cases that failed to run: {len(failures)}")
-    print(f"cases missing from one side: {len(missing)}")
-    print(f"cases with missing evidence: {len(missing_evidence)}")
-    print(f"cases with differing definitions: {len(definition_mismatches)}")
-    for entry in mismatched:
-        print(f"\nMISMATCH {entry['case_id']}")
-        for difference in entry["differences"]:
-            print(f"  {difference['artifact']} [{difference['kind']}] {difference['detail']}")
-    for entry in failures:
-        print(f"\nFAILED {entry['case_id']}")
-        for side in ("branch", "merged"):
-            if side in entry:
-                print(f"  {side}: rc={entry[side]['returncode']} {entry[side]['error'] or ''}")
-                for line in (entry[side]["log_tail"] or "").splitlines():
-                    print(f"    {line}")
-    for entry in missing_evidence:
-        sides = ", ".join(f"{side}: {reason}" for side, reason in entry.items()
-                          if side != "case_id")
-        print(f"\nMISSING EVIDENCE {entry['case_id']}: {sides}")
-    for entry in definition_mismatches:
-        print(f"\nDIFFERENT DEFINITION {entry['case_id']}: "
-              f"branch {entry['branch']} merged {entry['merged']} "
-              f"fixture {entry['fixture']}")
-    for finding in provenance_findings + side_findings:
-        print(f"\nFINDING {finding}")
-    if not_compared:
-        print(f"\nINCOMPLETE: {len(not_compared)} case(s) of the {version} table "
-              f"were not compared: {', '.join(not_compared)}")
+    _print_case_comparison(report, ("branch", "merged"))
     print(f"\nreport: {report_path}")
+    return 1 if _comparison_failed(report) else 0
 
-    failed = bool(
-        schema_map_findings
-        or side_findings
-        or mismatched
-        or failures
-        or missing
-        or missing_evidence
-        or definition_mismatches
-        or not_compared
-        or provenance_findings
+
+def compare_same_side_labels(args: argparse.Namespace) -> int:
+    """Compare two captures without applying a branch config schema migration."""
+
+    output_root = Path(args.output_root).resolve()
+    baseline_manifest, baseline_results = load_side(output_root, args.baseline_label)
+    candidate_manifest, candidate_results = load_side(output_root, args.candidate_label)
+    version = baseline_manifest["vllm_version"]
+    side_findings: list[str] = []
+    for label, manifest in (
+        (args.baseline_label, baseline_manifest), (args.candidate_label, candidate_manifest),
+    ):
+        if manifest.get("side") not in ("branch", "merged"):
+            side_findings.append(f"{label} holds an unknown side: {manifest.get('side')!r}")
+    if baseline_manifest.get("side") != candidate_manifest.get("side"):
+        side_findings.append(
+            f"the two labels describe different sides: {baseline_manifest.get('side')!r} "
+            f"and {candidate_manifest.get('side')!r}"
+        )
+    if candidate_manifest["vllm_version"] != version:
+        side_findings.append(
+            f"the two labels describe different versions: {version!r} and "
+            f"{candidate_manifest['vllm_version']!r}"
+        )
+
+    report = {
+        "comparison_mode": "same-side",
+        "vllm_version": version,
+        "baseline": {"label": args.baseline_label, **{
+            key: baseline_manifest.get(key)
+            for key in ("repo_root", "git_head", "side", "vllm_version")
+        }},
+        "candidate": {"label": args.candidate_label, **{
+            key: candidate_manifest.get(key)
+            for key in ("repo_root", "git_head", "side", "vllm_version")
+        }},
+        "config_schema_map": None,
+        "schema_map_findings": [],
+        "side_findings": side_findings,
+        **_compare_cases(
+            {case.case_id: case for case in build_cases(version)},
+            baseline_results, candidate_results,
+            output_root / args.baseline_label, output_root / args.candidate_label,
+            substitutions_for(Path(baseline_manifest["repo_root"]), output_root, args.baseline_label),
+            substitutions_for(Path(candidate_manifest["repo_root"]), output_root, args.candidate_label),
+            side_names=("baseline", "candidate"),
+        ),
+        "provenance_findings": (
+            side_provenance_findings(args.baseline_label, baseline_results)
+            + side_provenance_findings(args.candidate_label, candidate_results)
+        ),
+    }
+    report_path = (
+        output_root / f"comparison_same_side_{args.baseline_label}_vs_{args.candidate_label}.json"
     )
-    return 1 if failed else 0
+    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+    print(f"version {version}")
+    for name in ("baseline", "candidate"):
+        run = report[name]
+        print(f"{name} {run['label']} @ {run['git_head'][:12]} ({run['side']})")
+    _print_case_comparison(report, ("baseline", "candidate"))
+    print(f"\nreport: {report_path}")
+    return 1 if _comparison_failed(report) else 0
 
 
 def _report_side_findings(findings: Sequence[str]) -> int:
@@ -451,6 +556,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     compare_parser.add_argument("--branch-label", required=True)
     compare_parser.add_argument("--merged-label", required=True)
     compare_parser.set_defaults(func=compare_labels)
+
+    same_side_parser = subparsers.add_parser(
+        "compare-same-side", help="compare two captures of the same side and version",
+    )
+    same_side_parser.add_argument("--output-root", required=True)
+    same_side_parser.add_argument("--baseline-label", required=True)
+    same_side_parser.add_argument("--candidate-label", required=True)
+    same_side_parser.set_defaults(func=compare_same_side_labels)
 
     list_parser = subparsers.add_parser("list", help="print the reference case table")
     list_parser.add_argument("--version", default=None)
