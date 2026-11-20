@@ -12,6 +12,12 @@ cost, and validation on fresh runs or cases. For an unmodeled mechanism, make
 its frequency and affected configurations explicit. A gate-specific assumption
 or a favorable subset of observations cannot supply this rationale.
 
+For a collective wait factor, leave collective tables as raw measurements. The
+proposal must name the `<role>_<domain>_<operation>` key, factor value, and
+evidence that the wait recurs across several scenarios. The user's decision is
+required before the key is declared; record its decision ID with the key,
+value, and evidence.
+
 ## Required Order
 
 ```text
