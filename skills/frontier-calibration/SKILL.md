@@ -88,11 +88,27 @@ The call graph reaches the other ten entries: `groundtruth-run-check`,
 - Fix `simulation_logic` errors first. Re-collecting or tuning measurement
   tables runs only when the user approves it for the task, and a Frontier
   change never models a ground-truth defect.
-- Model only what follows from the configuration and the payload. A
-  collective with the same payload costs the same on every rank. Rank-specific
-  gaps, hardware or cluster instability, and gaps that only root-cause analysis
-  of one deployment reveals stay recorded residuals (`references/contract.md`,
-  "Uniform collective cost").
+- Model only what follows from the configuration and the payload. Collective
+  tables stay raw measurements; nothing scales a table. The approved wait term
+  is a factor in the CC backend's `collective_scaling_factors` table, keyed
+  `<role>_<domain>_<operation>`. The backend multiplies that collective's
+  predicted time by the factor, and only declared keys apply. Declare a key
+  only when evidence shows the wait recurring across several scenarios and the
+  user approves it under `references/repair-approval.md`. Record the key, value,
+  evidence, and decision ID. All other collectives keep their price. A
+  collective with the same payload costs the same on every rank: there is no
+  per-rank, per-rail, per-node, or per-layer collective time. Record other
+  hardware or cluster gaps as `declared_abstraction` items with their measured
+  bounds (`references/contract.md`, "Uniform collective cost").
+- Keep the user's inputs few. When engine versions, runner implementations,
+  or options differ in a behavior and the measured effect on the E2E metrics
+  is small, model the newest supported version's behavior as the one default
+  for every version. Add no parameter, per-version rule, or setting for the
+  difference (`references/contract.md`, "One default behavior").
+- Every profiling input belongs to one of four categories: `compute`,
+  `cpu_overhead`, `network`, or `memory`. The category sets its default model
+  and its absent-file rule. Place a new input in one of them
+  (`references/contract.md`, "Profiling Input Categories").
 - One correction is one ticket and one scoped commit, followed by the
   regression set and fresh evidence (`references/repair-approval.md`).
 - Published tables, readings, and run directories are never edited; a new

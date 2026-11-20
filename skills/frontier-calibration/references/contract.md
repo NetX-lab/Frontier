@@ -77,10 +77,19 @@ their own work: a participant that schedules more tokens, holds a more loaded
 expert, or runs a longer host step reaches the collective later. The others
 then wait for it in the simulated schedule.
 
-Gaps that come from the hardware or the cluster rather than from the payload
-stay out of the model. Examples are entry skew between ranks with equal work,
-the slowest of N equal ranks, a rank or node that is consistently slower, exit
-skew, and rare stalls. Such a pattern belongs to one cluster and one run
+Collective tables stay raw measurements. Nothing scales a table. The approved
+wait term is a factor in the CC backend's `collective_scaling_factors` table,
+keyed `<role>_<domain>_<operation>`. The backend multiplies that collective's
+predicted time by the factor. Only declared keys apply; every other collective
+keeps its price. Declare a key only when evidence shows the wait recurring
+across several scenarios and the user approves it under `repair-approval.md`.
+Record the key, value, evidence, and decision ID. Do not encode a wait by
+changing a collective table.
+
+Other gaps from the hardware or cluster stay out of the model. Examples are
+entry skew between ranks with equal work, the slowest of N equal ranks, a rank
+or node that is consistently slower, exit skew, and waits without an approved
+collective factor. Such a pattern belongs to one cluster and one run
 generation. It gives no basis for extending to another scale, topology, model,
 or cluster. A mechanism that only a fine-grained trace or root-cause analysis
 of one deployment reveals also fails the input rule of "Correct general
@@ -88,18 +97,45 @@ behavior". Record each such gap as a `declared_abstraction` with its measured
 bound: the per-step contribution, its frequency, and the runs that show it.
 Keep it in the error budget.
 
-Collective tables follow the same rule. Price a collective from the duration
-of the participant that entered last. The table then holds the collective's
-own cost, not the entry skew of the measured ranks. Pool only groups that carry
-the same per-rank payload, and never mix payloads in one pool. A group whose
-ranks hold equal work is a sample at its own payload, even when other groups in
-the same measurement carry more; for example, a TP group inside one DP rank of
-an uneven DP scenario. Leave out a group whose ranks hold unequal work, such as
-an EP group spanning uneven DP ranks, unless the table records that geometry.
-Keep the critical-path time, from first entry to last exit, beside it as a
-diagnostic. A proposal to add a rank-specific or variability term needs the
-user's decision under `repair-approval.md`, with evidence that the mechanism
-recurs across clusters and configurations.
+Price a collective table row from the duration of the participant that entered
+last. The table then holds the collective's own cost, not the entry skew of the
+measured ranks. Pool only groups that carry the same per-rank payload, and
+never mix payloads in one pool. A group whose ranks hold equal work is a sample
+at its own payload, even when other groups in the same measurement carry more;
+for example, a TP group inside one DP rank of an uneven DP scenario. Leave out
+a group whose ranks hold unequal work, such as an EP group spanning uneven DP
+ranks, unless the table records that geometry. Keep the critical-path time,
+from first entry to last exit, beside it as a diagnostic.
+
+### One default behavior
+
+Frontier should stay cheap to use. A user chooses the engine version, model,
+hardware, topology, and workload, and should not have to learn and set further
+switches to get a prediction. Every added parameter, per-version rule, or
+setting raises that cost for all users, so it must buy a clear fidelity gain.
+
+Engine versions, runner implementations, and options often differ in one
+behavior, for example the order of two host steps. Before modeling such a
+difference, measure what it changes. Run the alternatives on the affected cases
+and the regression set, and report each E2E metric's absolute and relative
+change. When the change is small against the gate limit and the reference's
+run-to-run variation, and no gate verdict changes, model one behavior for every
+version: the behavior of the newest supported version. Add no parameter, no
+per-version rule, and no user setting for the difference. Remove a selector
+that this leaves without effect. Record the measured difference, and the
+versions whose engine really behaves otherwise, as a `declared_abstraction`.
+
+A version keeps its own behavior only where the measurement shows a clear
+difference: a gate verdict changes, or a metric moves by more than the
+reference's run-to-run variation at a size that matters for the claimed
+accuracy. Measured tables and profiling data are outside this rule. They stay
+separate per version, build, and device, because they are measured inputs and
+not switches the user has to reason about.
+
+Adopting one behavior changes Frontier numbers for the versions that move, so
+it is a decision under "Decisions and Approval". Propose the single default as
+the recommended option, together with the measured difference. After the
+change, the regression set must show that measured difference and nothing else.
 
 ### Warm steady state
 
@@ -400,6 +436,41 @@ authorization from the user (for example, GPU jobs already planned in the
 current tickets) is recorded once in `requirements.md` and cited in each
 receipt it covers; it never covers a new ticket, a gate-rule change, or larger
 resources.
+
+## Profiling Input Categories
+
+Every measured input that Frontier reads belongs to one of four categories. The
+category sets the input's default model and what a run does when its file is
+absent. The directory a file sits in does not decide its category; for example,
+`kernel_gap.csv` sits under `compute/` and belongs to `cpu_overhead`.
+
+| Category | Contents | Default model | File absent |
+| --- | --- | --- | --- |
+| `compute` | the operator tables that the model architecture and the run configuration require: attention, linear_op, moe for MoE models, gdn, the DeepSeek-V4 and Step-5 tables, and the kernel-only tables for CUDA Graph decode and the PD-AF decode roles | measured | the run stops; the error lists every missing file with its profiling command and the dummy-mode option |
+| `cpu_overhead` | all host time and launch gaps: the CPU step terms, forward launch and drain, engine-specific host terms such as a KV side-storage reset, `kernel_gap.csv`, and the PP stage-boundary host terms | measured | one warning per component; the component is not modeled |
+| `network` | collective curves and KV transfer cost, such as `nixl_read_profile` | the existing analytical backends | the run stops, only when it selected the measured model |
+| `memory` | non-KV-cache memory overhead (`non_kv_cache_overhead_bytes`) | the existing memory planner modes (`num_blocks_mode`) | the planner mode decides |
+
+A change that adds, moves, or reads a profiling input follows these rules:
+
+- Place every new input in one of the four categories and give it that
+  category's default model and absent-file rule. A fifth category is a last
+  resort: it needs an input whose default model and absent-file rule differ from
+  every row above, and the user's decision under "Decisions and Approval".
+- A present file that does not match the run (model, device, topology, engine
+  version, or schema) stops the run, in every category. Skipping it would hide
+  a wrong input.
+- `cpu_overhead` components cover disjoint parts of one host step, so they add
+  without double counting. Each component has a measured model. Where an
+  analytical model exists, one selector per component chooses it, and measured
+  stays the default. Its reference coefficients record their host CPU, engine
+  version, and model in provenance. They carry over to other GPU counts and
+  topologies, and stay bound to that host CPU and engine version.
+- Profilers write each category to one default location per engine version,
+  and the reader resolves the same template. An explicit path overrides it and
+  is recorded in the run's metadata, together with the source of each
+  `cpu_overhead` component: its file and hash, the analytical model, or not
+  modeled.
 
 ## Supplement Integrity
 

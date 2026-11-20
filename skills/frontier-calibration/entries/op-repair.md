@@ -8,8 +8,8 @@ class, `correction_state=pending`, and the user's recorded decision with its
 decision ID; the human review record follows `repair-approval.md`. Keep the
 change within the named operator family, phase, measurement family, and
 Frontier owner, and leave every other family's prediction unchanged. A global
-scale factor is outside the contract; a table problem is a supplement, not a
-repair.
+multiplier on operator predictions is outside the contract; a table problem is
+a supplement, not a repair.
 
 Write the code-change marker (`change_marker`) with the decision ID and scope
 before editing. Apply one smallest Frontier change as one commit. Run focused
