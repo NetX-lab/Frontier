@@ -11,6 +11,7 @@ Usage: h4a4_gate.py <case> <frontier run dir> <output dir>     # case: native06,
 """
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -63,6 +64,14 @@ def record(path):
     return {"path": str(path), "sha256": sha256(path)}
 
 
+def restore_recorded_times(run, manifest):
+    """Git keeps no file times; the reader needs each run file newer than run_manifest.json."""
+    for entry in manifest:
+        if "mtime_ns" not in entry:
+            raise SystemExit(f"{run / entry['path']} has no recorded mtime_ns")
+        os.utime(run / entry["path"], ns=(entry["mtime_ns"], entry["mtime_ns"]))
+
+
 def native_layout(name, case, out):
     """<case>/analysis/run_check_status.groundtruth_clean.json and <case>/runs/groundtruth_clean/<tag>/."""
     if name == "native06":
@@ -85,6 +94,8 @@ def native_layout(name, case, out):
         target = run / entry["path"]
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)  # keeps mtimes: run files must be newer than run_manifest.json
+    if name != "native06":
+        restore_recorded_times(run, manifest)
     return run, receipt
 
 

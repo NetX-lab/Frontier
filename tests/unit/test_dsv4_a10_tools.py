@@ -2,6 +2,7 @@
 
 import csv
 import json
+import os
 import shutil
 from pathlib import Path
 from types import SimpleNamespace
@@ -66,6 +67,75 @@ def test_operator_config_reuses_case_and_resolved_inputs(tools, tmp_path, case):
     assert facts["step_cost_files_beside_inputs"] == []
     assert driver.h4a4.ATTENTION_FIELD not in changes["override_diff"]
     assert changes["override_diff"]["metrics_config_run_id"]["h4a4"] == f"a10_{case}_operator_path"
+
+
+@pytest.mark.parametrize("case", ["p2_32", "p2_64"])
+def test_native_layout_restores_recorded_times_and_admits_client_metrics(tools, tmp_path, case):
+    from tests.comparison.calibration.client_metrics import native_client_rows
+    from tests.comparison.calibration.pd_replay import canonical_workload
+
+    gate = tools.gate.h4a4
+    inputs = tmp_path / "checkout"
+    shutil.copytree(gate.H200_INPUTS, inputs)
+    files = [path for path in sorted(inputs.rglob("*")) if path.is_file()]
+    checkout_time = 1_700_000_000_000_000_000
+    for index, path in enumerate(files):
+        os.utime(path, ns=(checkout_time + (len(files) - index) * 1_234_567,) * 2)
+
+    case_config = dict(tools.gate.CASES[case], inputs=inputs)
+    run, _ = gate.native_layout(case, case_config, tmp_path / case)
+    entries = json.loads((inputs / "manifest.json").read_text())[case_config["input_name"]]["files"]
+    for entry in entries:
+        target = run / entry["path"]
+        assert target.stat().st_mtime_ns == entry["mtime_ns"]
+        assert target.read_bytes() == (inputs / case_config["input_name"] / entry["path"]).read_bytes()
+
+    trace = gate.TRACE
+    repeats = native_client_rows(
+        run, canonical_workload(trace), json.loads((trace / "request_ids.json").read_text())
+    )
+    assert set(repeats) == {"repeat01", "repeat02", "repeat03"}
+
+
+@pytest.mark.parametrize("fault", ["digest", "mtime", "r4"])
+def test_native_layout_rejects_pinned_input_faults(tools, tmp_path, fault):
+    inputs = tmp_path / "inputs"
+    shutil.copytree(tools.gate.h4a4.H200_INPUTS, inputs)
+    case = dict(tools.gate.CASES["p2_32"], inputs=inputs)
+    if fault == "digest":
+        path = inputs / "p2_32r/run/client_requests.jsonl"
+        content = bytearray(path.read_bytes())
+        content[0] ^= 1
+        path.write_bytes(content)
+        pattern = "persisted copy differs from its manifest"
+    elif fault == "mtime":
+        manifest_path = inputs / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        del manifest["p2_32r"]["files"][0]["mtime_ns"]
+        manifest_path.write_text(json.dumps(manifest))
+        pattern = "has no recorded mtime_ns"
+    else:
+        case["r4_sha256"] = "0" * 64
+        pattern = "is not the pinned R4 PASS result"
+
+    with pytest.raises(SystemExit, match=pattern):
+        tools.gate.h4a4.native_layout("p2_32", case, tmp_path / "out")
+
+
+def test_native_layout_preserves_reader_written_after_rejection(tools, tmp_path):
+    from tests.comparison.calibration.client_metrics import native_client_rows
+    from tests.comparison.calibration.pd_replay import canonical_workload
+
+    gate = tools.gate.h4a4
+    run, _ = gate.native_layout("p2_32", gate.CASES["p2_32"], tmp_path / "out")
+    manifest = run / "run_manifest.json"
+    artifact = run / "run" / "client_requests.jsonl"
+    os.utime(artifact, ns=(manifest.stat().st_mtime_ns - 1_000_000_000,) * 2)
+
+    with pytest.raises(SystemExit, match="older than"):
+        native_client_rows(
+            run, canonical_workload(gate.TRACE), json.loads((gate.TRACE / "request_ids.json").read_text())
+        )
 
 
 def test_a10_matrix_changes_only_label_and_routing(tools, tmp_path):
