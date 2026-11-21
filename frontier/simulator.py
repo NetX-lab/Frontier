@@ -852,7 +852,9 @@ class Simulator:
                 details["kv_cache_size_bytes"] = int(transfer_info.kv_cache_size_bytes)
 
         if hasattr(event, "_kv_cache_size_bytes"):
-            details["kv_cache_size_bytes"] = int(getattr(event, "_kv_cache_size_bytes"))
+            kv_cache_size_bytes = getattr(event, "_kv_cache_size_bytes")
+            if kv_cache_size_bytes is not None:
+                details["kv_cache_size_bytes"] = int(kv_cache_size_bytes)
         if hasattr(event, "_activation_size_bytes"):
             details["activation_size_bytes"] = int(getattr(event, "_activation_size_bytes"))
 
