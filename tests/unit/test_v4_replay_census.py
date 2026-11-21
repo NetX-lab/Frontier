@@ -95,8 +95,8 @@ def test_collective_brackets_exact_unequal_and_shares():
                               _curve_key=lambda *args: ("all_reduce", "tp", 8),
                               uses_exact_sp_rows=MeasuredCCBackend.uses_exact_sp_rows,
                               _curves={("all_reduce", "tp", 8): _Curve((16, 64), (2., 8.), ())})
-    exact = observer.collective_request(backend, None, None, 16, 8, None, None, .002)
-    between = observer.collective_request(backend, None, None, 32, 8, None, None, .004)
+    exact = observer.collective_request(backend, None, None, 16, 8, None, None, None, .002)
+    between = observer.collective_request(backend, None, None, 32, 8, None, None, None, .004)
     assert exact["exact"] and exact["lower_bytes"] == exact["upper_bytes"] == 16
     assert exact["log_distance_ratio"] is None
     assert not between["exact"] and between["log_distance_ratio"] == .5
@@ -109,7 +109,7 @@ def test_collective_brackets_exact_unequal_and_shares():
         key = (call, "ep", 16)
         backend._curve_key = lambda *args: key
         backend._exact_sp_times = {(key, (1, 2), 16): 4.}
-        row = observer.collective_request(backend, None, None, 16, 16, None, (1, 2), .004)
+        row = observer.collective_request(backend, None, None, 16, 16, None, (1, 2), None, .004)
         assert row["unequal_rows"] == (1, 2) and row["exact"]
         assert row["lower_time_us"] == row["upper_time_us"] == 4.
         assert row["lower_bytes"] == row["upper_bytes"] == 16

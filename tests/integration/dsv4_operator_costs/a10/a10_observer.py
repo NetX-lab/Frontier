@@ -76,8 +76,8 @@ def frontier_step_class(role, batch):
 
 
 def collective_request(backend, alias, implementation, data_size_bytes,
-                       num_devices, comm_domain, sp_rows, predicted_ms):
-    key = backend._curve_key(alias, implementation, num_devices, comm_domain)
+                       num_devices, comm_domain, sp_rows, cuda_graph, predicted_ms):
+    key = backend._curve_key(alias, implementation, num_devices, comm_domain, cuda_graph)
     rows = tuple(sp_rows) if sp_rows is not None else None
     unequal = backend.uses_exact_sp_rows(key, rows)
     if unequal:
@@ -275,12 +275,13 @@ class ForwardObserver:
             return call
 
         def collective_wrapper(original):
-            def call(backend, alias, implementation, data_size_bytes, num_devices, comm_domain, sp_rows=None):
+            def call(backend, alias, implementation, data_size_bytes, num_devices, comm_domain,
+                     sp_rows=None, cuda_graph=None):
                 predicted = original(backend, alias, implementation, data_size_bytes,
-                                     num_devices, comm_domain, sp_rows)
+                                     num_devices, comm_domain, sp_rows, cuda_graph)
                 # No row is created if original raises; its exception is untouched.
                 row = collective_request(backend, alias, implementation, data_size_bytes,
-                                         num_devices, comm_domain, sp_rows, predicted)
+                                         num_devices, comm_domain, sp_rows, cuda_graph, predicted)
                 key = (row["role"], tuple(row["curve_key"]), data_size_bytes, row["unequal_rows"])
                 if key not in observer._collectives:
                     observer._collectives[key] = {**row, "call_count": 0, "predicted_total_ms": 0.0}

@@ -1,5 +1,6 @@
 """CPU checks of A10 config/receipts, gate reuse and A9 exact comparisons."""
 
+import csv
 import json
 import shutil
 from pathlib import Path
@@ -297,6 +298,72 @@ def test_field_variants_record_backend_and_override_diff(tools, tmp_path):
     assert all(not hasattr(cluster.cc_backend_config, "summary_csv_path")
                for cluster in config.get_clusters().values())
 
+
+def test_observer_records_graph_key_from_real_measured_backend(tools, tmp_path):
+    import a10_observer
+    from frontier.cc_backend import MeasuredCCBackend, MeasuredCCBackendConfig
+    from frontier.operators.spec import CollectiveImplementation
+    from frontier.types import ClusterType
+
+    summary = tmp_path / "summary.csv"
+    fields = [
+        "scenario", "call", "op", "group", "group_size", "max_input_bytes",
+        "max_output_bytes", "last_entry_median_us", "median_us", "cuda_graph",
+        "tokens_per_dp_rank", "launch_median_us",
+    ]
+    with summary.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerow({
+            "scenario": "graph_uniform_t8_r1", "call": "embedding_all_reduce",
+            "op": "all_reduce", "group": "tp", "group_size": 8,
+            "max_input_bytes": 100, "max_output_bytes": 100,
+            "last_entry_median_us": 20.0, "median_us": 20.0,
+            "cuda_graph": "True", "tokens_per_dp_rank": "8/8",
+            "launch_median_us": 20.0,
+        })
+    backend = MeasuredCCBackend(
+        MeasuredCCBackendConfig(summary_csv_path=str(summary)),
+        ClusterType.DECODE, "a10", "a10_pairwise_nvlink", 8,
+    )
+    alias = "allreduce"
+    implementation = CollectiveImplementation.GROUP_COORDINATOR_DIM0
+    expected_key = backend._curve_key(alias, implementation, 8, "ATTN_TP", True)
+
+    with a10_observer.ForwardObserver(tmp_path):
+        predicted = backend.predict_operator_collective(
+            alias, implementation, 100, 8, "ATTN_TP", cuda_graph=True,
+        )
+
+    payload = json.loads((tmp_path / "collectives.json").read_text())
+    assert predicted == 0.02
+    assert payload["rows"][0]["curve_key"] == list(expected_key)
+    assert payload["rows"][0]["curve_key"] == ["all_reduce", "tp", 8, True]
+
+
+def test_short_trace_writer_keeps_first_16_rows_and_arrivals(tools, tmp_path):
+    import shorten_trace
+
+    source = tmp_path / "source.csv"
+    output = tmp_path / "short.csv"
+    fields = ["arrived_at", "num_prefill_tokens", "num_decode_tokens"]
+    with source.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        for index in range(20):
+            writer.writerow({
+                "arrived_at": str(index),
+                "num_prefill_tokens": str(6144 + index),
+                "num_decode_tokens": "1024",
+            })
+
+    assert shorten_trace.main(["--source", str(source), str(output)]) == 0
+    with output.open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 16
+    assert [row["arrived_at"] for row in rows] == [str(index) for index in range(16)]
+    assert [row["num_prefill_tokens"] for row in rows] == [str(6144 + index) for index in range(16)]
+    assert {row["num_decode_tokens"] for row in rows} == {"8"}
 
 
 def test_field_override_is_written_in_receipt(tools, monkeypatch, tmp_path):
