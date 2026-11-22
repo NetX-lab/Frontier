@@ -120,10 +120,9 @@ def test_balanced_strategy_identity_is_pinned_and_mismatch_fails(monkeypatch):
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         balanced_routing_columns()
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
-        config = SimpleNamespace(is_moe=True, name="deepseek-ai/DeepSeek-V4-Flash",
-            get_model_architecture_profile=lambda: SimpleNamespace(moe_gating_routing_runtime_path="balanced_topk"))
+        config = SimpleNamespace(is_moe=True, name="deepseek-ai/DeepSeek-V4-Flash")
         monkeypatch.setattr(moe_wrapper, "configure_quantization_manager_for_model_name", lambda name: None)
-        MoEWrapper(config, 1, 16, "cuda_event", 0, "/unused")
+        MoEWrapper(config, 1, 16, "cuda_event", 0, "/unused", routing_runtime_path="balanced_topk")
 
 
 def test_multiprocessing_worker_passes_task_rank_and_gate_rows(monkeypatch):
