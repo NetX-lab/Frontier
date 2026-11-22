@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import statistics
 
+from frontier.logger import set_log_level
 from frontier.profiling.collectives.decode_sequence import (
     ATTRIBUTION_LIMIT, CALL_COUNTS, COMBINE, CV_LIMIT, DP_SIZES, EXPORTED_CALLS,
     GRAPH_LIMIT, MEASURED_REPLAYS, PASSES, PROFILE_REPLAYS, RULE_LIMIT,
@@ -611,4 +612,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    set_log_level("error")  # Frontier logs INFO and WARNING to stdout, which carries the result.
     raise SystemExit(main())

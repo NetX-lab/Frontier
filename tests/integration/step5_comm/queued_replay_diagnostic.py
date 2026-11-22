@@ -14,6 +14,7 @@ from pathlib import Path
 import sys
 import time
 
+from frontier.logger import set_log_level
 from frontier.profiling.collectives.vllm_collective_benchmark import (
     CollectiveRunner, RUN_SETTINGS, active_dp_rails,
 )
@@ -235,6 +236,8 @@ def main(argv=None):
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--list-cases", action="store_true", help="Validate and print the case without CUDA")
     args = parser.parse_args(argv)
+    if args.list_cases:
+        set_log_level("error")  # Frontier logs INFO and WARNING to stdout, which carries the plan.
     config = json.loads(args.config.read_text())
     parallel, scenario, call, settings, plan = plan_case(config)
     if args.list_cases:

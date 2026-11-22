@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 import statistics
 
+from frontier.logger import set_log_level
 from frontier.profiling.collectives.vllm_forward_collectives import (
     ModelShape, ServingParallelism, call_bytes, forward_collectives, group_members,
     scenarios_from_grid,
@@ -210,4 +211,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    set_log_level("error")  # Frontier logs INFO and WARNING to stdout, which carries the report.
     raise SystemExit(main())

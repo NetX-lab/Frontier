@@ -17,6 +17,8 @@ from pathlib import Path
 import platform
 import sys
 
+from frontier.logger import set_log_level
+
 from analyze_result import payload_bytes, queue_held_analysis, timing_stats, write_csv
 
 
@@ -589,4 +591,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    set_log_level("error")  # Frontier logs INFO and WARNING to stdout, which carries the summary.
     raise SystemExit(main())

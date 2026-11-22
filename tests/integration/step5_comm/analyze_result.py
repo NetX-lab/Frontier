@@ -15,6 +15,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 
+from frontier.logger import set_log_level
 from frontier.profiling.collectives.step5_dispatch_probe import (
     compare_dispatch, compare_placement, expected_topology,
 )
@@ -589,4 +590,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    set_log_level("error")  # Frontier logs INFO and WARNING to stdout, which carries the summary.
     raise SystemExit(main())
