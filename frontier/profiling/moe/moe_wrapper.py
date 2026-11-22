@@ -1018,16 +1018,6 @@ class MoEWrapper:
         if self.routed_layer_group is not None:
             stats.update(self.routed_layer_group.row_metadata())
 
-        if load_distribution == "balanced":
-            rank_class = materialize_balanced_rank_classes(
-                routing_token_count=num_tokens, router_topk=self.router_topk,
-                total_expert_num=self.num_experts,
-                moe_expert_parallel_size=self.expert_parallel_size,
-            )[self.rank]
-            stats.update(zip(CLASS_COLUMNS, rank_class))
-            stats["ep_rank"] = self.rank
-            stats["gating_num_tokens"] = num_tokens if gating_num_tokens is None else gating_num_tokens
-
         measured_names = set(time_stats)
         from frontier.operators.families import get_moe_profiling_operators
         moe_operator_names = tuple(operator.profiling_name()
