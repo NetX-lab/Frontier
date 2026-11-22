@@ -29,6 +29,10 @@ from tests.e2e.refactor_fidelity.reference_cases import (
     available_versions,
     build_cases,
 )
+from tests.e2e.refactor_fidelity.reference_flag_tables import (
+    CLASS_2,
+    generate_flag_tables,
+)
 from tests.e2e.refactor_fidelity.run_references import (
     branch_side_findings,
     compare_labels,
@@ -553,3 +557,43 @@ def test_same_side_checks_source_provenance(tmp_path: Path, problem: str) -> Non
     assert exit_code == 1
     assert report["provenance_findings"]
     assert "candidate" in report["provenance_findings"][0]
+
+
+def test_v028_includes_the_four_dsv4_replacement_cases() -> None:
+    case_ids = {case.case_id for case in build_cases("v0.28.0")}
+    assert {
+        "dsv4_colocation_online_piecewise",
+        "dsv4_colocation_offline_full_decode_only",
+        "dsv4_pdd_offline_engine_step",
+        "dsv4_pdd_online_engine_step",
+    } <= case_ids
+
+
+def test_every_case_input_file_exists_and_matches_its_inputs_list(version: str) -> None:
+    for case in build_cases(version):
+        if not case.inputs:
+            assert not case.fixture_input_dir.exists(), case.case_id
+            continue
+        assert case.fixture_input_dir.is_dir(), case.case_id
+        actual_files = sorted(path.name for path in case.fixture_input_dir.iterdir())
+        assert actual_files == sorted(case.inputs), case.case_id
+        for name in case.inputs:
+            assert (case.fixture_input_dir / name).is_file(), f"{case.case_id}: {name}"
+
+
+def test_v028_reference_commands_have_no_class2_flag_equal_to_resolved_value() -> None:
+    report = generate_flag_tables(version="v0.28.0")
+    class2_rows = [row for row in report.merged_rows if row.flag_class == CLASS_2]
+    assert class2_rows
+    for row in class2_rows:
+        assert row.value != row.resolved_value, f"{row.case_id}: {row.flag}"
+    dropped_by_case = {row.case_id: row for row in report.dropped_rows}
+    assert set(dropped_by_case) == {
+        "glm53_pdd_offline",
+        "glm53_pdd_online",
+        "dsv4_pdd_offline_engine_step",
+        "dsv4_pdd_online_engine_step",
+    }
+    for row in report.dropped_rows:
+        assert row.resolved_value == "engine_step"
+
