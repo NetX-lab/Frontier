@@ -78,10 +78,13 @@ def test_removed_routing_mode_values_fail_fast() -> None:
 
 
 @pytest.mark.parametrize("distribution", ["balanced", "random", "skewed", "zipf"])
-def test_glm_router_kernel_is_not_the_workload_distribution(distribution):
-    from frontier.config.model_config import BaseModelConfig
-    profile = BaseModelConfig.create_from_name("zai-org/GLM-5.3").get_model_architecture_profile()
-    assert resolve_moe_gating_routing_runtime_path(distribution, profile) == "grouped_topk_sigmoid"
+def test_requested_router_kernel_is_not_the_workload_distribution(distribution):
+    assert (
+        resolve_moe_gating_routing_runtime_path(
+            distribution, requested_runtime_path="grouped_topk_sigmoid",
+        )
+        == "grouped_topk_sigmoid"
+    )
 
 
 @pytest.mark.parametrize(("distribution", "runtime_path", "message"), [
@@ -94,12 +97,6 @@ def test_runtime_path_must_agree_with_the_distribution(distribution, runtime_pat
         resolve_moe_gating_routing_runtime_path(distribution, requested_runtime_path=runtime_path)
 
 
-def test_model_runtime_path_must_agree_with_the_distribution():
-    from frontier.config.model_config import BaseModelConfig
-    profile = BaseModelConfig.create_from_name("zai-org/GLM-5.3").get_model_architecture_profile()
-    with pytest.raises(ValueError, match="requires routing_runtime_path='position_cyclic'"):
-        resolve_moe_gating_routing_runtime_path("position_cyclic", profile)
-
 
 def test_every_distribution_default_path_is_a_known_router_kernel():
     from frontier.moe_routing_policy import ROUTING_COUNT_POLICIES
@@ -108,9 +105,11 @@ def test_every_distribution_default_path_is_a_known_router_kernel():
         assert MOE_GATING_ROUTING_RUNTIME_PATHS[policy.runtime_path] in (None, distribution)
 
 
-def test_glm_grouped_router_parameters_come_from_model_config():
+def test_grouped_router_parameters_come_from_model_config(monkeypatch):
     from frontier.profiling.common.model_config import ModelConfig
-    model = ModelConfig.from_model_name("zai-org/GLM-5.3")
+    from tests.unit.structural_pd_harness import DSA_FIXTURE_NAME, bind_dsa_model_fixture
+    bind_dsa_model_fixture(monkeypatch)
+    model = ModelConfig.from_model_name(DSA_FIXTURE_NAME)
     assert (model.n_group, model.topk_group, model.scoring_func) == (1, 1, "sigmoid")
     assert model.norm_topk_prob is True
     assert model.routed_scaling_factor == 2.5

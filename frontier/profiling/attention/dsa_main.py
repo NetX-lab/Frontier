@@ -14,15 +14,8 @@ the plan its dry run printed:
 ``native_defaults`` supports planning and constructor configuration only;
 native compiled/graph scope timing collection and aggregation are not qualified.
 
-Example dry run for GLM-5.3 on H800 (values from the native deployment and
-target inventories, see the launch package):
-
-    python -m frontier.profiling.attention.dsa_main --vllm_version v0.28.0 plan \\
-        --model_name zai-org/GLM-5.3 \\
-        --model_config_path data/config/models/zai-org__GLM-5.3.json \\
-        --target_tensor_parallel_size 8 --block_size 64 \\
-        --max_context_len 33024 --max_kv_tokens_per_lane 205632 \\
-        --max_num_seqs 1024 --chunk_budgets 256 512 1024 2048 4096 8192
+For DeepSeek-V4-Flash attention profiling, use
+``frontier.profiling.attention.dsv4_attention_main``.
 """
 
 from __future__ import annotations

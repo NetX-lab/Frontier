@@ -15,9 +15,19 @@ from frontier.profiling.attention.dsa_plan import (
     DsaMeasurementLimits, build_dsa_profile_plan, load_hf_config,
 )
 from frontier.profiling.attention.dsa_rows import CUDA_EVENT, KERNEL_ONLY, build_dsa_rows
+from tests.unit.structural_pd_harness import (
+    DSA_FIXTURE_NAME,
+    DSA_FIXTURE_PATH,
+    bind_dsa_model_fixture,
+)
 
 
 VLLM_VERSION = "v0.28.0"
+
+
+@pytest.fixture(autouse=True)
+def _bind_dsa_fixture(monkeypatch):
+    bind_dsa_model_fixture(monkeypatch)
 
 
 def build_plan(max_context=None, *, min_context=0, prefill_prompt_len=None, **overrides):
@@ -29,8 +39,8 @@ def build_plan(max_context=None, *, min_context=0, prefill_prompt_len=None, **ov
     )
     limits.update(overrides)
     return build_dsa_profile_plan(
-        model_name="zai-org/GLM-5.3",
-        hf_config=load_hf_config("data/config/models/zai-org__GLM-5.3.json"),
+        model_name=DSA_FIXTURE_NAME,
+        hf_config=load_hf_config(str(DSA_FIXTURE_PATH)),
         target_tensor_parallel_size=8, num_layers=8,
         limits=DsaMeasurementLimits(**limits), query_one_context_max=max_context,
         query_one_context_min=min_context, prefill_prompt_len=prefill_prompt_len,
@@ -104,8 +114,8 @@ def test_each_small_context_endpoint_is_in_the_recorded_window(maximum):
 def test_query_one_cli_dry_run(tmp_path, capsys):
     output = tmp_path / "plan.json"
     main([
-        "plan", "--vllm_version", VLLM_VERSION, "--model_name", "zai-org/GLM-5.3",
-        "--model_config_path", "data/config/models/zai-org__GLM-5.3.json",
+        "plan", "--vllm_version", VLLM_VERSION, "--model_name", DSA_FIXTURE_NAME,
+        "--model_config_path", str(DSA_FIXTURE_PATH),
         "--target_tensor_parallel_size", "8", "--block_size", "64",
         "--max_context_len", "33024", "--max_kv_tokens_per_lane", "205632",
         "--max_num_seqs", "1024", "--chunk_budgets", "256", "512", "1024", "2048", "4096", "8192",
@@ -327,8 +337,8 @@ def test_native_constructor_omits_resolution_overrides(monkeypatch):
 
 
 NATIVE_PLAN_ARGS = ["--vllm_version", VLLM_VERSION,
-    "--model_name", "zai-org/GLM-5.3",
-    "--model_config_path", "data/config/models/zai-org__GLM-5.3.json",
+    "--model_name", DSA_FIXTURE_NAME,
+    "--model_config_path", str(DSA_FIXTURE_PATH),
     "--target_tensor_parallel_size", "8", "--block_size", "64",
     "--max_context_len", "7168", "--max_kv_tokens_per_lane", "7168",
     "--max_num_seqs", "128", "--chunk_budgets", "8192",

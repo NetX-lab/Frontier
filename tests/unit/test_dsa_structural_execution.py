@@ -1,4 +1,4 @@
-"""Exercise GLM source contracts with synthetic costs through the real factory.
+"""Exercise DSA source contracts with synthetic costs through the real factory.
 
 Predictor tests use TP8/MoE-TP8/EP1 to establish ordered cost accounting.
 The metrics writer test uses TP8/DP8/MoE-TP1/EP64 and checks source-defined
@@ -38,8 +38,11 @@ from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor impo
 )
 from frontier.metrics.constants import OperationMetrics
 from frontier.metrics.metrics_store import MetricsStore
+from frontier.model_architectures import ModelArchitectureProfile, _default_layer_contracts
 from frontier.operators.families import STEP5_FFN_FAMILY
+from frontier.operators.spec import TensorParallelMode
 from frontier.types import ClusterType
+from tests.unit.structural_pd_harness import DSA_FIXTURE_NAME, bind_dsa_model_fixture
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -64,15 +67,16 @@ def predictor_inputs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict:
         ("IS_MOE", None), ("_IS_MOE_INITIALIZED", False),
     ):
         monkeypatch.setattr(global_vars, name, value)
+    bind_dsa_model_fixture(monkeypatch)
     monkeypatch.setattr(QuantizationManager, "_instance", None)
     monkeypatch.setattr(QuantizationManager, "_initialized", False)
 
-    model = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+    model = BaseModelConfig.create_from_name(DSA_FIXTURE_NAME)
     inputs = predictor_fixture_config(
         model_config=model, total_experts=256, router_topk=8,
     )
     replica = ReplicaConfig(
-        model_name="zai-org/GLM-5.3", device="h800", network_device="h800_dgx",
+        model_name=DSA_FIXTURE_NAME, device="h800", network_device="h800_dgx",
         attn_tensor_parallel_size=8, moe_tensor_parallel_size=8,
         moe_expert_parallel_size=1, total_expert_num=256, router_topk=8,
     )
@@ -107,7 +111,7 @@ def _batch(phase: str = "prefill") -> Batch:
     return Batch(replica_id=0, requests=requests, num_tokens=tokens, is_moe=True)
 
 
-def _predict(predictor, *, layer_id: int = 0, num_layers: int = 78,
+def _predict(predictor, *, layer_id: int = 0, num_layers: int = 8,
              include_attention: bool = True, phase: str = "prefill"):
     return predictor.predict_stage_execution_time(
         _batch(phase), stage_id=0, cluster_type=ClusterType.MONOLITHIC,
@@ -126,34 +130,34 @@ def _assert_cpu_once(stage) -> None:
 
 
 @pytest.mark.parametrize("phase", ["prefill", "decode", "mixed"])
-def test_real_factory_preserves_glm_backbone_and_scope_accounting(
+def test_real_factory_preserves_dsa_backbone_and_scope_accounting(
     predictor_inputs, phase,
 ):
     predictor = RandomForrestExecutionTimePredictor(**predictor_inputs)
     assert isinstance(predictor, SklearnMoEExecutionTimePredictor)
     stage = _predict(predictor, phase=phase)
     layers = stage.layer_execution_times
-    full_ids = (0, 1, 2, *range(6, 78, 4))
+    full_ids = (0, 1, 2, 6)
 
-    assert stage.num_layers == 78
-    assert stage.global_layer_ids == tuple(range(78))
-    assert stage.attention_family_ids == ("dsa_attention",) * 78
+    assert stage.num_layers == 8
+    assert stage.global_layer_ids == tuple(range(8))
+    assert stage.attention_family_ids == ("dsa_attention",) * 8
     assert stage.attention_variant_ids == tuple(
         "full_index" if layer_id in full_ids else "shared_index"
-        for layer_id in range(78)
+        for layer_id in range(8)
     )
-    assert sum(layer.attn_dsa_indexer_time > 0 for layer in layers) == 21
-    assert sum(layer.attn_dsa_indexer_time == 0 for layer in layers) == 57
+    assert sum(layer.attn_dsa_indexer_time > 0 for layer in layers) == 4
+    assert sum(layer.attn_dsa_indexer_time == 0 for layer in layers) == 4
     assert all(layer.attn_dsa_mla_time == DUMMY_MS for layer in layers)
     assert all(isinstance(layer.moe_or_mlp_time_component, MLPTime) for layer in layers[:3])
     assert all(isinstance(layer.moe_or_mlp_time_component, MoETime) for layer in layers[3:])
     assert dict(stage.attention_operator_times.op_times) == {
-        "attn_dsa_indexer": 21 * DUMMY_MS, "attn_dsa_mla": 78 * DUMMY_MS,
+        "attn_dsa_indexer": 4 * DUMMY_MS, "attn_dsa_mla": 8 * DUMMY_MS,
     }
-    assert stage.attention_operator_times.total_time() == 99 * DUMMY_MS
-    assert stage.attention_time_component.total_time() == (78 * 4 + 99) * DUMMY_MS
-    assert stage.attention_all_reduce_time == 78 * DUMMY_MS
-    assert stage.attention_time == (78 * 4 + 99) * DUMMY_MS
+    assert stage.attention_operator_times.total_time() == 12 * DUMMY_MS
+    assert stage.attention_time_component.total_time() == (8 * 4 + 12) * DUMMY_MS
+    assert stage.attention_all_reduce_time == 8 * DUMMY_MS
+    assert stage.attention_time == (8 * 4 + 12) * DUMMY_MS
     for layer in layers:
         component = layer.attention_time_component
         assert component.attention_prefill_execution_time == 0.0
@@ -254,7 +258,7 @@ def test_real_factory_rejects_non64_indexer_blocks(predictor_inputs, block_size)
 @pytest.mark.parametrize(
     ("model_name", "family_id", "includes_dsa"),
     [
-        pytest.param("zai-org/GLM-5.3", "dsa_attention", True, id="glm53"),
+        pytest.param(DSA_FIXTURE_NAME, "dsa_attention", True, id="dsa"),
         pytest.param("meta-llama/Llama-2-7b-hf", "dense_attention", False, id="dense"),
         pytest.param("deepseek-v3", "latent_mla_attention", False, id="mla"),
         pytest.param(
@@ -263,8 +267,9 @@ def test_real_factory_rejects_non64_indexer_blocks(predictor_inputs, block_size)
     ],
 )
 def test_real_metrics_initializer_limits_dsa_catalogs_to_dsa_models(
-    predictor_inputs, tmp_path, model_name, family_id, includes_dsa,
+    predictor_inputs, monkeypatch, tmp_path, model_name, family_id, includes_dsa,
 ):
+    bind_dsa_model_fixture(monkeypatch)
     replica = ReplicaConfig(
         model_name=model_name, device="h800", network_device="h800_dgx",
     )
@@ -310,8 +315,7 @@ def test_real_metrics_initializer_limits_dsa_catalogs_to_dsa_models(
 
     # These fixtures use TP1, so no sequence-parallel MoE calls are reachable.
     expected_catalog -= {OperationMetrics(name) for name in SP_TP_OPERATORS}
-    if not includes_dsa:
-        expected_catalog -= {OperationMetrics(name) for name in EMBEDDING_LOGITS_OPERATORS}
+    expected_catalog -= {OperationMetrics(name) for name in EMBEDDING_LOGITS_OPERATORS}
     if not includes_dsa:
         expected_catalog -= dsa_metrics
 
@@ -321,15 +325,20 @@ def test_real_metrics_initializer_limits_dsa_catalogs_to_dsa_models(
         assert all(series._save_plots for series in catalog.values())
 
 
-def test_real_metrics_writer_preserves_glm_parameter_and_storage_ownership(
-    predictor_inputs, tmp_path,
+def test_real_metrics_writer_preserves_parameter_and_storage_ownership(
+    predictor_inputs, monkeypatch, tmp_path,
 ):
     replica = ReplicaConfig(
-        model_name="zai-org/GLM-5.3", device="h800", network_device="h800_dgx",
+        model_name=DSA_FIXTURE_NAME, device="h800", network_device="h800_dgx",
         attn_tensor_parallel_size=8, attn_dp=8,
         moe_tensor_parallel_size=1, moe_expert_parallel_size=64,
         moe_all2all_backend="allgather_reducescatter",
     )
+    profile = replace(
+        ModelArchitectureProfile.generic(),
+        layer_contracts=_default_layer_contracts(TensorParallelMode.ATTENTION_TP),
+    )
+    monkeypatch.setattr(type(replica.model_config), "get_model_architecture_profile", lambda self: profile)
     cluster = ClusterConfig(
         replica_config=replica,
         replica_scheduler_config=predictor_inputs["replica_scheduler_config"],
@@ -350,21 +359,18 @@ def test_real_metrics_writer_preserves_glm_parameter_and_storage_ownership(
     )
     memory = report["model_weight_memory"]["MONOLITHIC"]
     assert "error" not in memory
-    # TP8/DP8/EP64 is sequence-parallel MoE: each rank keeps a full shared
-    # expert, adding 75 * 37,748,736 * 7 / 8 coefficients and their scales
-    # (75 * (37,748,736 + 9,216) * 7 / 8 bytes) to the TP-sharded totals.
-    assert memory["total_parameters"] == 17_503_822_848
-    assert memory["total_memory_bytes"] == 18_172_004_352
+    assert memory["total_parameters"] == 1_424_748_800
+    assert memory["total_memory_bytes"] == 1_704_218_496
     assert memory["memory_accounting"] == (
         "source-defined weight storage estimate; native allocation unverified"
     )
     breakdown = memory["breakdown"]
-    assert breakdown["attention_parameters"] == 2_906_267_904
-    assert breakdown["attention_memory_bytes"] == 3_214_089_984
-    assert breakdown["ffn_parameters"] == 14_358_694_656
-    assert breakdown["ffn_memory_bytes"] == 14_480_193_792
-    assert breakdown["other_parameters"] == 238_860_288
-    assert breakdown["other_memory_bytes"] == 477_720_576
+    assert breakdown["attention_parameters"] == 315_380_736
+    assert breakdown["attention_memory_bytes"] == 348_771_328
+    assert breakdown["ffn_parameters"] == 871_367_936
+    assert breakdown["ffn_memory_bytes"] == 879_446_912
+    assert breakdown["other_parameters"] == 238_000_128
+    assert breakdown["other_memory_bytes"] == 476_000_256
     assert memory["total_memory_bytes"] == sum(
         breakdown[key] for key in (
             "attention_memory_bytes", "ffn_memory_bytes", "other_memory_bytes",

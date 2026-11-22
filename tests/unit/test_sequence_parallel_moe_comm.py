@@ -1,4 +1,4 @@
-"""GLM TP8/DP4/EP32 source and destination collective contracts."""
+"""Sequence-parallel TP8/DP4/EP32 source and destination collective contracts."""
 
 from dataclasses import replace
 from pathlib import Path
@@ -13,6 +13,7 @@ from frontier.entities import Batch, Request
 from frontier.entities.time_components import AttentionTime
 from frontier.metrics.op_trace_utils import OpTraceContext, compute_op_trace_meta
 from frontier.metrics.metrics_store import MetricsStore
+from frontier.model_architectures import ModelArchitectureProfile
 from frontier.operators.families import get_comm_operator
 from frontier.operators.sequence_parallel_moe import source_tp_operator_names
 from frontier.operators.spec import CommPayloadContext
@@ -26,7 +27,16 @@ ROLES = (ClusterType.PREFILL, ClusterType.DECODE)
 
 
 def context(tokens=64, role=ClusterType.DECODE, lanes=None, requests=1):
-    model = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+    from tests.unit.structural_pd_harness import DSA_FIXTURE_NAME, bind_dsa_model_fixture
+
+    with pytest.MonkeyPatch.context() as mp:
+        bind_dsa_model_fixture(mp)
+        model = BaseModelConfig.create_from_name(DSA_FIXTURE_NAME)
+    sp_profile = replace(
+        ModelArchitectureProfile.generic(),
+        replicate_shared_expert_in_sequence_parallel=True,
+    )
+    object.__setattr__(model, "get_model_architecture_profile", lambda: sp_profile)
     batch = Batch(0, [Request(0.0, tokens, 1) for _ in range(requests)],
                   [tokens] * requests, is_moe=True)
     # The fixture's physical width is explicit and independent of request count.
@@ -163,21 +173,6 @@ def test_unequal_ep_other_backends_keep_scalar_prediction(name, alias, size):
     assert predictor._cc_backend.calls[-1]["collective_alias"] == alias
 
 
-@pytest.mark.parametrize("role", ROLES)
-@pytest.mark.parametrize("tokens,requests", [(1, 1), (64, 64), (8192, 1), (65, 2)])
-def test_embedding_and_selected_logits_rows(role, tokens, requests):
-    ctx = context(tokens, role, requests=requests)
-    assert get_comm_operator("embedding_allreduce").build_payload_bytes(ctx) == tokens * 6144 * 2
-    assert get_comm_operator("logits_allgather").build_payload_bytes(ctx) == requests * 19360 * 2
-    assert ctx.quantization_manager.calls == []
-
-
-def test_no_logits_collective_for_dummy_rows():
-    ctx = context(1, requests=0)
-    predictor = _predictor()
-    assert predictor._predict_comm_operator_with_context(get_comm_operator("logits_allgather"), ctx) == 0
-    assert predictor._cc_backend.calls == []
-
 
 @pytest.mark.parametrize("model_name", [
     "deepseek-v3", "Qwen3-235B-A22B", "mixtral_8x7b_moe",
@@ -234,10 +229,10 @@ def pd_source_predictor(ctx):
 
 @pytest.mark.parametrize("role", ROLES)
 @pytest.mark.parametrize("layer,expected", [
-    (0, {"embedding_allreduce"}), (2, set()),
+    (0, set()), (2, set()),
     (3, {"sp_moe_attention_reduce_scatter"}),
     (4, {"sp_moe_attention_reduce_scatter", "sp_moe_layer_input_allgather"}),
-    (77, {"sp_moe_attention_reduce_scatter", "sp_moe_layer_input_allgather", "sp_moe_final_allgather", "logits_allgather"}),
+    (7, {"sp_moe_attention_reduce_scatter", "sp_moe_layer_input_allgather", "sp_moe_final_allgather"}),
 ])
 def test_pd_live_attention_source_calls_and_accounting(role, layer, expected):
     ctx = context(64, role)
@@ -262,24 +257,24 @@ def test_pd_dummy_public_stage_charges_actual_source_calls(role):
     predictor = pd_source_predictor(ctx)
     predictor._enable_dummy_mode = True
     predictor._dummy_execution_time = 0.01
-    result = predictor.predict_stage_execution_time(ctx.batch, 0, role, num_layers=78, include_ffn=False)
+    result = predictor.predict_stage_execution_time(ctx.batch, 0, role, num_layers=8, include_ffn=False)
     times = result.op_times
     assert result.attention_all_reduce_time == pytest.approx(0.03)
-    for name, calls in {"embedding_allreduce": 1, "logits_allgather": 1,
-                       "sp_moe_attention_reduce_scatter": 75,
-                       "sp_moe_layer_input_allgather": 74, "sp_moe_final_allgather": 1}.items():
+    for name, calls in {"sp_moe_attention_reduce_scatter": 5,
+                       "sp_moe_layer_input_allgather": 4, "sp_moe_final_allgather": 1}.items():
         assert times[name] == pytest.approx(calls * 0.01)
+    assert "embedding_allreduce" not in times and "logits_allgather" not in times
     comm = result.communication_time_component
-    assert comm.total_time() - comm.pipeline_parallel_send_recv_time == pytest.approx(1.55)
+    assert comm.total_time() - comm.pipeline_parallel_send_recv_time == pytest.approx(0.13)
 
 
 @pytest.mark.parametrize("role", ROLES)
 @pytest.mark.parametrize("layer,expected", [
-    (0, {"embedding_allreduce", "attn_tensor_parallel_allreduce", "mlp_tensor_parallel_allreduce"}),
+    (0, {"attn_tensor_parallel_allreduce", "mlp_tensor_parallel_allreduce"}),
     (2, {"attn_tensor_parallel_allreduce", "mlp_tensor_parallel_allreduce"}),
     (3, {"sp_moe_attention_reduce_scatter"}),
     (4, {"sp_moe_attention_reduce_scatter", "sp_moe_layer_input_allgather"}),
-    (77, {"sp_moe_attention_reduce_scatter", "sp_moe_layer_input_allgather", "sp_moe_final_allgather", "logits_allgather"}),
+    (7, {"sp_moe_attention_reduce_scatter", "sp_moe_layer_input_allgather", "sp_moe_final_allgather"}),
 ])
 def test_live_source_layer_collectives_and_total(role, layer, expected):
     ctx = context(64, role)
@@ -294,22 +289,6 @@ def test_live_source_layer_collectives_and_total(role, layer, expected):
     ledger = MetricsStore.__new__(MetricsStore)._build_frontier_stage_batch_component_ledger(result)
     assert sum(ledger.values()) == pytest.approx(result.model_time_ms)
 
-
-@pytest.mark.parametrize("role", ROLES)
-def test_split_execution_replay_counts_source_and_ep_calls_once(role):
-    from tests.integration.run_glm53_comm_replay import replay
-
-    result = replay(role, [64] * 4, 1)
-    before = {row["operator"]: row["calls"] for row in result["before_analytical"]["operators"]}
-    after = {row["operator"]: row["calls"] for row in result["after_measured"]["operators"]}
-    assert before == {"attn_tensor_parallel_allreduce": 78, "mlp_tensor_parallel_allreduce": 3,
-                      "expert_parallel_alltoall": 150}
-    assert after == {"embedding_allreduce": 1, "attn_tensor_parallel_allreduce": 3,
-        "mlp_tensor_parallel_allreduce": 3, "sp_moe_attention_reduce_scatter": 75,
-        "sp_moe_layer_input_allgather": 74, "sp_moe_final_allgather": 1,
-        "logits_allgather": 1, "expert_parallel_alltoall_dispatch": 75,
-        "expert_parallel_alltoall_combine": 75}
-    assert result["after_measured"]["step_ms"] > 0
 
 
 def test_tp8_dp1_preserves_non_sp_moe_ffn_allreduce_copy():
@@ -342,7 +321,7 @@ def test_every_collective_resolves_measured_coverage(role, tokens):
     predictor = _predictor()
     predictor._cc_backend = measured_backend(role)
     names = source_tp_operator_names(ctx.model_config, ctx.replica_config, 0)
-    names += source_tp_operator_names(ctx.model_config, ctx.replica_config, 77)
+    names += source_tp_operator_names(ctx.model_config, ctx.replica_config, 7)
     names += ("expert_parallel_alltoall_dispatch", "expert_parallel_alltoall_combine")
     for name in names:
         assert predictor._predict_comm_operator_with_context(get_comm_operator(name), ctx) > 0

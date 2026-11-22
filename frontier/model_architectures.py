@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import OrderedDict
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Callable, Iterable, Literal, cast
@@ -460,10 +461,9 @@ class ModelArchitectureProfile:
     always_supports_share_expert: bool = False
     counts_share_expert_param_memory: bool = False
     replicate_shared_expert_in_sequence_parallel: bool = False
-    embedding_logits_collectives: bool = False
+    # Dtype of the top-k expert ids that sequence-parallel EP dispatch gathers.
+    # vLLM's fused_topk_bias_router.py returns int32 ids.
     gathered_topk_ids_dtype: Literal["int32", "int64"] | None = None
-    dense_layers_use_shared_expert_rows: bool = True
-    moe_gating_routing_runtime_path: str | None = None
     # Routing distributions that need a source frame and that this model's
     # serving path implements.
     source_routing_distributions: tuple[str, ...] = ()
@@ -556,6 +556,7 @@ class ModelArchitectureProfile:
     ) -> "ModelArchitectureProfile":
         return cls(
             profile_id=profile_id,
+            gathered_topk_ids_dtype="int32",
             display_name="Generic Transformer",
             attention_linear_ops=AttentionLinearOpProfile(
                 sharded_impl=AttentionLinearOpImplementation.GENERIC,
@@ -578,6 +579,7 @@ class ModelArchitectureProfile:
     ) -> "ModelArchitectureProfile":
         return cls(
             profile_id=profile_id,
+            gathered_topk_ids_dtype="int32",
             display_name="Step2Mini",
             attention_linear_ops=AttentionLinearOpProfile(
                 sharded_impl=AttentionLinearOpImplementation.STEP2_MINI,
@@ -609,6 +611,7 @@ class ModelArchitectureProfile:
     ) -> "ModelArchitectureProfile":
         return cls(
             profile_id=profile_id,
+            gathered_topk_ids_dtype="int32",
             display_name="Step3Text MFA",
             attention_linear_ops=AttentionLinearOpProfile(
                 sharded_impl=AttentionLinearOpImplementation.STEP3_TEXT,
@@ -708,6 +711,7 @@ class ModelArchitectureProfile:
         """Step text backbone; native timing and serving qualification stay explicit."""
         return cls(
             profile_id="step5",
+            gathered_topk_ids_dtype="int32",
             display_name="Step-5 text sparse GQA",
             source_routing_distributions=("position_cyclic",),
             attention_linear_ops=AttentionLinearOpProfile(
@@ -739,43 +743,15 @@ class ModelArchitectureProfile:
         )
 
     @classmethod
-    def glm_moe_dsa(cls) -> "ModelArchitectureProfile":
-        """GLM sparse-MLA backbone identity with measured DSA coverage."""
-
-        return cls(
-            profile_id="glm_moe_dsa",
-            gathered_topk_ids_dtype="int32",
-            embedding_logits_collectives=True,
-            dense_layers_use_shared_expert_rows=False,
-            moe_gating_routing_runtime_path="grouped_topk_sigmoid",
-            display_name="GLM MoE DSA",
-            attention_linear_ops=AttentionLinearOpProfile(
-                sharded_impl=AttentionLinearOpImplementation.GENERIC,
-                sharded_ops=("attn_pre_proj", "attn_rope", "attn_post_proj"),
-            ),
-            expert_parallel_collective=ExpertParallelCollective.ALLTOALL,
-            counts_share_expert_param_memory=True,
-            # vLLM v0.28 builds DeepseekV2MoE shared experts with disable_tp
-            # under sequence-parallel MoE (EP, TP>1, DP>1).
-            replicate_shared_expert_in_sequence_parallel=True,
-            experimental=True,
-            runtime_limitations=(
-                "DSA timing requires measured workload coverage; native "
-                "parameter-storage qualification and full-model calibration remain incomplete",
-                "shared-expert overlap and native end-to-end timing remain unqualified",
-            ),
-            match=lambda config: (
-                _normalized_attr(config, "model_type") == "glm_moe_dsa"
-            ),
-            layer_contracts=_default_layer_contracts(TensorParallelMode.ATTENTION_TP),
-        )
-
-    @classmethod
     def deepseek_v4(cls) -> "ModelArchitectureProfile":
         """V4 backbone identity with its measured execution scope explicit."""
 
         return cls(
             profile_id="deepseek_v4",
+            # The measured runs route with frontier/profiling/moe/balanced_routing.py,
+            # which returns torch.long ids when indices_type is None; the naive DP/EP
+            # prepare step leaves it None (prepare_finalize/naive_dp_ep.py:103-104).
+            # The native census shows moe_align_block_size_kernel<long>.
             gathered_topk_ids_dtype="int64",
             display_name="DeepSeek-V4",
             attention_linear_ops=AttentionLinearOpProfile(
@@ -1456,6 +1432,10 @@ class ModelArchitectureRegistry:
         )
 
     def resolve(self, config: Any) -> ModelArchitectureProfile:
+        if isinstance(config, Mapping):
+            raise TypeError(
+                "ModelArchitectureRegistry.resolve requires a config object, not a Mapping"
+            )
         explicit_profile = getattr(config, "model_architecture_profile", None)
         if explicit_profile:
             profile = self.get(str(explicit_profile).lower())
@@ -1492,7 +1472,6 @@ for _profile in (
     ModelArchitectureProfile.step5(),
     ModelArchitectureProfile.step2_mini(),
     ModelArchitectureProfile.qwen3_5_moe(),
-    ModelArchitectureProfile.glm_moe_dsa(),
     ModelArchitectureProfile.deepseek_v4(),
     ModelArchitectureProfile.generic(),
 ):

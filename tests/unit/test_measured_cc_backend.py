@@ -29,8 +29,8 @@ GLM_H800 = ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/summary.csv"
 
 
 @pytest.fixture
-def glm_version(monkeypatch):
-    """Resolve the default summary template to the GLM release, whose summary is checked in."""
+def v028_version(monkeypatch):
+    """Resolve the default summary template to the v0.28.0 release, whose summary is checked in."""
     monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.28.0")
 
 
@@ -405,7 +405,7 @@ def test_role_selection_preserves_measured_path_and_defaults(role):
     assert isinstance(config._create_cc_backend_config_for_cluster(role), MeasuredCCBackendConfig)
 
 
-def test_config_cli_factory_and_path_template(tmp_path, glm_version):
+def test_config_cli_factory_and_path_template(tmp_path, v028_version):
     args = [
         "--sys_arch", "pd-disaggregation", "--no-enable_parallel_clusters",
         "--cluster_config_prefill_cluster_num_replicas", "1",
@@ -444,7 +444,7 @@ print(json.dumps([c.cc_backend_config.get_name(), c.cc_backend_config.summary_cs
     assert "measured" in CCBackendFactory.get_available_backends()
 
 
-def test_checked_in_curves_match_producer_medians_and_ranges(glm_version):
+def test_checked_in_curves_match_producer_medians_and_ranges(v028_version):
     backend = MeasuredCCBackend(
         MeasuredCCBackendConfig(), ClusterType.PREFILL, "h800", "h800_dgx", 32,
     )
@@ -475,7 +475,7 @@ def test_checked_in_curves_match_producer_medians_and_ranges(glm_version):
     assert math.isfinite(backend.predict_allgather(19824640, 8, comm_domain="ATTN_TP"))
 
 
-def test_retained_unequal_samples_preserve_all_uniform_curves_and_predictions(tmp_path, glm_version):
+def test_retained_unequal_samples_preserve_all_uniform_curves_and_predictions(tmp_path, v028_version):
     rows = list(csv.DictReader(GLM_H800.open()))
     baseline = _backend(tmp_path, [r for r in rows if "single_active" not in r["scenario"]])
     backend = MeasuredCCBackend(
@@ -504,18 +504,27 @@ def test_retained_unequal_samples_preserve_all_uniform_curves_and_predictions(tm
             assert backend.predict_comm_cost(alias, **args) == baseline.predict_comm_cost(alias, **args)
 
 
-def test_checked_in_unequal_ep_samples_match_producer_medians(glm_version):
+def test_checked_in_unequal_ep_samples_match_producer_medians(v028_version):
     from collections import defaultdict
+    from dataclasses import replace
     from statistics import median
-    from frontier.config.model_config import BaseModelConfig
     from frontier.config.parallel_semantics import sequence_parallel_moe_token_widths
+    from frontier.model_architectures import ModelArchitectureProfile
     from frontier.operators.sequence_parallel_moe import ep_workload
     from frontier.operators.spec import CollectiveImplementation
 
     backend = MeasuredCCBackend(
         MeasuredCCBackendConfig(), ClusterType.PREFILL, "h800", "h800_dgx", 32,
     )
-    model = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+    sp_profile = replace(
+        ModelArchitectureProfile.generic(),
+        replicate_shared_expert_in_sequence_parallel=True,
+    )
+    model = SimpleNamespace(
+        embedding_dim=6144,
+        num_experts_per_tok=8,
+        get_model_architecture_profile=lambda: sp_profile,
+    )
     calls = {"all_gatherv": ("expert_parallel_alltoall_dispatch", "allgather"),
              "reduce_scatterv": ("expert_parallel_alltoall_combine", "reduce_scatter")}
     samples = defaultdict(list)
@@ -553,14 +562,13 @@ def test_checked_in_unequal_ep_samples_match_producer_medians(glm_version):
                 ) == median(times) / 1000
 
 
-def test_glm_run_uses_k5_nixl_values_without_changing_global_defaults(tmp_path):
-    path = ROOT / "tests/integration/run_glm53_structural_pd.py"
-    spec = importlib.util.spec_from_file_location("glm53_pd_run", path)
-    driver = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(driver)
-    args = driver.command("offline", tmp_path)
-    assert args[args.index("--analytical_kv_cache_transfer_config_network_bandwidth_gbps") + 1] == "126.2"
-    assert args[args.index("--analytical_kv_cache_transfer_config_network_latency_ms") + 1] == "0.0647"
+def test_v028_nixl_fitted_values_stay_explicit_without_changing_global_defaults():
+    fitted = AnalyticalKVCacheTransferConfig(
+        network_bandwidth_gbps=126.2,
+        network_latency_ms=0.0647,
+    )
+    assert fitted.network_bandwidth_gbps == 126.2
+    assert fitted.network_latency_ms == 0.0647
     default = AnalyticalKVCacheTransferConfig()
     assert default.network_bandwidth_gbps == 100
     assert default.network_latency_ms == 0.1

@@ -53,7 +53,7 @@ def establish_layout(config, repo=REPO):
     layout = KVRegionLayout.from_config(phase["config"]["kv_cache"])
     if (layout.num_regions, layout.block_bytes) != signatures[0]:
         raise ValueError("Planned KV regions differ from native layout")
-    # Bind the retained source contract, rather than accepting an arbitrary GLM group list.
+    # Bind the retained source contract, rather than accepting an arbitrary group list.
     expected = ((256, None), (64, 128), (64, 128), (4, 8), (8, 128))
     if layout.logical_groups != expected:
         raise ValueError("V4 logical transfer groups differ from retained native contract")

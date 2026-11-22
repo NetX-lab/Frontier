@@ -16,7 +16,8 @@ ends where the next one starts on the same thread. For each iteration:
   ``cudaGraphLaunch`` call's id): ``busy_ms`` (union of the intervals), ``span_ms`` (first start
   to last end), and the idle time inside the span split at each gap into the part before the
   call that launched the next device work returned (``idle_host_wait_ms``: the device waited
-  for the host) and the rest (``idle_other_ms``), as in glm53's forward_device_timeline.py;
+  for the host) and the rest (``idle_other_ms``), as in
+  ``tests/comparison/calibration/forward_device_timeline.py``;
 - ``device_ms_by_category``: summed device time per category of ``KERNEL_CATEGORIES``;
 - ``wall_busy_ms``: union of all device activity of the trace inside the period, whichever
   thread launched it.

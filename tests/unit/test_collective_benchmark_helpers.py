@@ -860,8 +860,6 @@ def test_overlap_summary_uses_slowest_d_rank():
 
 
 @pytest.mark.parametrize("architecture, shape_config, grid, expected", [
-    ("GlmMoeDsaForCausalLM", {"first_k_dense_replace": 1},
-     {"eager": [], "cuda_graph_batch_sizes": [4]}, "moe_attention_reduce_scatter"),
     ("DeepseekV4ForCausalLM", {"hc_mult": 4},
      {"graph_tokens_per_lane": [4]}, "sp_attention_reduce_scatter"),
 ])
@@ -882,9 +880,8 @@ def test_main_selects_architecture(monkeypatch, tmp_path, capsys,
     collective_main()
     output = capsys.readouterr().out
     assert expected in output
-    assert ("dp_batch_sync_all_reduce" in output) == (architecture == "GlmMoeDsaForCausalLM")
-    assert "cases 6 passes 3 measurements 18" in output if architecture.startswith("DeepseekV4") else (
-        "cases 9 passes 3 measurements 27" in output)
+    assert "dp_batch_sync_all_reduce" not in output
+    assert "cases 6 passes 3 measurements 18" in output
 
 
 def test_unknown_architecture_lists_supported_names():
@@ -893,7 +890,7 @@ def test_unknown_architecture_lists_supported_names():
         "enable_expert_parallel": True, "dtype": "bfloat16", "async_scheduling": True})
     with pytest.raises(ValueError, match="Unsupported architecture.*Unknown") as error:
         plan_from_config({"architectures": ["Unknown"]}, parallel, {})
-    assert "GlmMoeDsaForCausalLM" in str(error.value)
+    assert "Step5ForConditionalGeneration" in str(error.value)
     assert "DeepseekV4ForCausalLM" in str(error.value)
 
 

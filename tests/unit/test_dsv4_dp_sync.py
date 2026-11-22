@@ -431,7 +431,7 @@ def test_only_real_prefill_lanes_extend_the_prefill_ledger():
 
 
 @pytest.mark.parametrize("model_name", [
-    "deepseek-ai/DeepSeek-V4-Flash", "zai-org/GLM-5.3", "stepfun-ai/Step-5-Preview",
+    "deepseek-ai/DeepSeek-V4-Flash", "stepfun-ai/Step-5-Preview",
 ])
 @pytest.mark.parametrize("version", ["v0.10.2", "v0.28.0", "step-5-preview"])
 def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_name, version):

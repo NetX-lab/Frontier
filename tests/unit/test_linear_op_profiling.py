@@ -1,4 +1,4 @@
-"""CPU checks of the GLM-5.3 linear-op producer: plans, rows, identity, MLA shapes."""
+"""CPU checks of linear-op producer: SP shared experts, TP sweep, identity, MLA shapes."""
 
 from __future__ import annotations
 
@@ -15,14 +15,19 @@ from frontier.profiling.linear_op.profiling_plan import (
     build_sequence_parallel_shared_expert_plan,
 )
 
-GLM = "zai-org/GLM-5.3"
-GLM_CONFIG_SHA256 = "3ac72612095574542f7fff847ada8e59d9199dd8af44bdf625d7e02615572e69"
+DSV4 = "deepseek-ai/DeepSeek-V4-Flash"
+DEEPSEEK_V3 = "deepseek-v3"
 SHARED_EXPERT_OPS = ["share_expert_up_proj", "share_expert_down_proj", "share_expert_act"]
 
 
 @pytest.fixture(scope="module")
-def glm_config() -> ModelConfig:
-    return ModelConfig.from_model_name(GLM)
+def dsv4_config() -> ModelConfig:
+    return ModelConfig.from_model_name(DSV4)
+
+
+@pytest.fixture(scope="module")
+def v3_config() -> ModelConfig:
+    return ModelConfig.from_model_name(DEEPSEEK_V3)
 
 
 def _parse_args(monkeypatch, *argv: str):
@@ -30,9 +35,9 @@ def _parse_args(monkeypatch, *argv: str):
     return linear_main.parse_args()
 
 
-def test_sequence_parallel_plan_replicates_full_shared_expert(glm_config):
+def test_sequence_parallel_plan_replicates_full_shared_expert(dsv4_config):
     plan = build_sequence_parallel_shared_expert_plan(
-        glm_config, attention_tp_size=8, attention_dp_size=4, expert_parallel_size=32
+        dsv4_config, attention_tp_size=8, attention_dp_size=4, expert_parallel_size=32
     )
 
     assert plan["tp_size"] == 1
@@ -56,11 +61,11 @@ def test_sequence_parallel_plan_replicates_full_shared_expert(glm_config):
     [(8, 1, 32), (1, 4, 32), (8, 4, 1)],
 )
 def test_sequence_parallel_plan_rejects_non_sequence_parallel_topology(
-    glm_config, attention_tp, attention_dp, expert_parallel
+    dsv4_config, attention_tp, attention_dp, expert_parallel
 ):
     with pytest.raises(ValueError, match="resolves to attention_tp"):
         build_sequence_parallel_shared_expert_plan(
-            glm_config,
+            dsv4_config,
             attention_tp_size=attention_tp,
             attention_dp_size=attention_dp,
             expert_parallel_size=expert_parallel,
@@ -77,7 +82,7 @@ def test_sequence_parallel_plan_rejects_profile_without_replication():
         )
 
 
-def test_dry_run_lists_tp_sweep_and_sequence_parallel_plans(monkeypatch, capsys):
+def test_dry_run_lists_tp_sweep_plans(monkeypatch, capsys):
     monkeypatch.setattr(
         sys,
         "argv",
@@ -85,7 +90,7 @@ def test_dry_run_lists_tp_sweep_and_sequence_parallel_plans(monkeypatch, capsys)
             "linear_op.main",
             "--dry_run",
             "--models",
-            GLM,
+            DEEPSEEK_V3,
             "--num_tensor_parallel_workers",
             "1",
             "8",
@@ -95,29 +100,20 @@ def test_dry_run_lists_tp_sweep_and_sequence_parallel_plans(monkeypatch, capsys)
             "1",
             "256",
             "8192",
-            "--sequence_parallel_moe_topology",
-            "8",
-            "4",
-            "32",
         ],
     )
     linear_main.main()
     summary = json.loads(capsys.readouterr().out)
 
-    model = summary["models"][GLM]
-    assert model["attention_family"] == "dsa_attention"
+    model = summary["models"][DEEPSEEK_V3]
+    assert model["attention_family"] == "latent_mla_attention"
     assert model["quantization"] == {"quant_method": "fp8", "weight_block_size": [128, 128]}
-    assert model["profiled_steps"] == 9
-    tp1, tp8, sequence_parallel = model["plans"]
-    assert (tp1["tp_size"], tp8["tp_size"], sequence_parallel["tp_size"]) == (1, 8, 1)
+    assert model["profiled_steps"] == 6
+    tp1, tp8 = model["plans"]
+    assert (tp1["tp_size"], tp8["tp_size"]) == (1, 8)
     assert tp8["operator_contracts"]["attn_pre_proj"]["tensor_parallel_mode"] == "attention_tp"
-    assert tp8["operator_contracts"]["mlp_up_proj"]["effective_ffn_width"] == 12288
+    assert tp8["operator_contracts"]["mlp_up_proj"]["effective_ffn_width"] == 18432
     assert tp8["operator_contracts"]["share_expert_up_proj"]["selected_tensor_parallel_size"] == 8
-    assert sequence_parallel["enabled_ops"] == SHARED_EXPERT_OPS
-    assert {
-        contract["tensor_parallel_mode"]
-        for contract in sequence_parallel["operator_contracts"].values()
-    } == {"replicated"}
 
 
 def test_revisions_must_be_given_together(monkeypatch):
@@ -125,7 +121,7 @@ def test_revisions_must_be_given_together(monkeypatch):
         _parse_args(monkeypatch, "--dry_run", "--source_revision", "abc")
 
 
-def test_rows_keep_only_backends_of_their_operators(glm_config):
+def test_rows_keep_only_backends_of_their_operators(v3_config):
     result = {
         "time_stats": {
             "attn_pre_proj": {"median": 1.0},
@@ -147,7 +143,7 @@ def test_rows_keep_only_backends_of_their_operators(glm_config):
         measurement_type="CUDA_EVENT",
         should_split=True,
         replicated_op_names={"input_layernorm"},
-        model_config=glm_config,
+        model_config=v3_config,
     )
 
     assert json.loads(sharded["linear_backends"]) == result["linear_backends"]
@@ -168,7 +164,7 @@ def test_restrict_to_plan_operators_drops_context_modules():
         )
 
 
-def test_runtime_identity_columns_match_model_config(monkeypatch, glm_config):
+def test_runtime_identity_columns_match_model_config(monkeypatch, v3_config):
     monkeypatch.setattr(runtime_identity, "collect_device_identity", lambda: ("NVIDIA H800", "sm90"))
     monkeypatch.setattr(
         runtime_identity, "collect_runtime_versions", lambda: {"vllm": "0.28.0", "torch": "2.10"}
@@ -183,13 +179,15 @@ def test_runtime_identity_columns_match_model_config(monkeypatch, glm_config):
     )
     pd = pytest.importorskip("pandas")
     frame = pd.DataFrame(
-        [{"num_tokens": 1, "quant_signature": glm_config.get_quant_signature()}]
+        [{"num_tokens": 1, "quant_signature": v3_config.get_quant_signature()}]
     )
 
-    attached = linear_main._attach_runtime_identity(frame, args, GLM, glm_config)
+    attached = linear_main._attach_runtime_identity(frame, args, DEEPSEEK_V3, v3_config)
 
     row = attached.iloc[0]
-    assert row["model_config_sha256"] == GLM_CONFIG_SHA256
+    assert row["model_config_sha256"] == runtime_identity.file_sha256(
+        runtime_identity.model_config_json_path(DEEPSEEK_V3)
+    )
     assert row["schema_version"] == linear_main.LINEAR_OP_SCHEMA_VERSION
     assert row["weight_source"] == "dummy"
     assert row["graph_mode"] == "eager"
@@ -197,8 +195,8 @@ def test_runtime_identity_columns_match_model_config(monkeypatch, glm_config):
     assert set(runtime_identity.IDENTITY_COLUMNS) <= set(attached.columns)
 
 
-def test_mla_attention_linear_ops_shapes_on_cpu(glm_config):
-    """Build the GLM MLA projections with vLLM's CPU kernels and run one forward."""
+def test_mla_attention_linear_ops_shapes_on_cpu(v3_config):
+    """Build the MLA projections with vLLM's CPU kernels and run one forward."""
 
     torch = pytest.importorskip("torch")
     if torch.cuda.is_available():
@@ -222,21 +220,21 @@ def test_mla_attention_linear_ops_shapes_on_cpu(glm_config):
                 "_run_unquantized_gemm",
                 lambda layer, x, weight, bias: torch.nn.functional.linear(x, weight, bias),
             )
-            module = build_linear_op_attention_module(glm_config, 8, None, True)
+            module = build_linear_op_attention_module(v3_config, 8, None, True)
             for submodule in module.modules():
                 for name, value in list(vars(submodule).items()):
                     if isinstance(value, CudaTimer):
                         setattr(submodule, name, contextlib.nullcontext())
             with torch.no_grad():
-                output = module(torch.randn(5, 6144), torch.arange(5))
+                output = module(torch.randn(5, 7168), torch.arange(5))
     finally:
         torch.set_default_dtype(previous_dtype)
 
     assert isinstance(module, MlaAttentionLinearOps)
     shapes = {name: tuple(param.shape) for name, param in module.named_parameters()}
-    assert shapes["fused_qkv_a_proj.weight"] == (2048 + 512 + 64, 6144)
-    assert shapes["q_b_proj.weight"] == (64 * 256 // 8, 2048)
-    assert shapes["o_proj.weight"] == (6144, 64 * 256 // 8)
-    assert module.rotary_emb.is_neox_style is False
+    assert shapes["fused_qkv_a_proj.weight"] == (1536 + 512 + 64, 7168)
+    assert shapes["q_b_proj.weight"] == (128 * 192 // 8, 1536)
+    assert shapes["o_proj.weight"] == (7168, 128 * 128 // 8)
+    assert module.rotary_emb.is_neox_style is True
     assert module.rotary_emb.rotary_dim == 64
-    assert tuple(output.shape) == (5, 6144)
+    assert tuple(output.shape) == (5, 7168)

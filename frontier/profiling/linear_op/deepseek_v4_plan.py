@@ -78,7 +78,7 @@ def row_contracts(model, contracts, rows):
 
 
 def shared_expert_row_contracts(model, contracts, rows):
-    # GLM's existing typed rows remain unchanged.
+    # Other architectures keep their existing typed row contracts.
     if model.get_model_architecture_profile().profile_id != "deepseek_v4":
         return contracts
     return row_contracts(model, {

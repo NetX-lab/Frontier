@@ -179,12 +179,23 @@ def test_attention_cache_lifetime_is_one_public_stage_call():
     assert "attention_query_cache" not in inspect.signature(predictor.predict_stage_execution_time).parameters
 
 
-def test_glm_attention_cache_separates_sequence_parallel_input_norm_widths(monkeypatch):
+def test_attention_cache_separates_sequence_parallel_input_norm_widths(monkeypatch):
+    from dataclasses import replace
     from frontier.config.model_config import BaseModelConfig
     from frontier.execution_time_predictor.sequence_parallel_moe import input_layernorm_tokens
+    from frontier.model_architectures import ModelArchitectureProfile
+    from tests.unit.structural_pd_harness import DSA_FIXTURE_NAME, bind_dsa_model_fixture
 
+    bind_dsa_model_fixture(monkeypatch)
+    sp_profile = replace(
+        ModelArchitectureProfile.generic(),
+        replicate_shared_expert_in_sequence_parallel=True,
+    )
     predictor = CacheFixturePredictor()
-    predictor._model_config = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+    predictor._model_config = BaseModelConfig.create_from_name(DSA_FIXTURE_NAME)
+    monkeypatch.setattr(
+        predictor._model_config, "get_model_architecture_profile", lambda: sp_profile
+    )
     predictor._replica_config.model_config = predictor._model_config
     predictor._replica_config.attn_tensor_parallel_size = 8
     predictor._replica_config.attn_dp = 2

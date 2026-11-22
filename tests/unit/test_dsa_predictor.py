@@ -17,11 +17,17 @@ from frontier.execution_time_predictor.dsa_predictor import (
 )
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import _build_exact_feature_lookup
 from frontier.types import MeasurementType
+from tests.unit.structural_pd_harness import (
+    DSA_FIXTURE_NAME,
+    DSA_FIXTURE_PATH,
+    bind_dsa_model_fixture,
+)
 
 
 @pytest.fixture
-def model():
-    return BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+def model(monkeypatch):
+    bind_dsa_model_fixture(monkeypatch)
+    return BaseModelConfig.create_from_name(DSA_FIXTURE_NAME)
 
 
 def _row(model, queries, contexts, variant="full_index", *, prefill=True):
@@ -99,7 +105,7 @@ def test_loader_only_opens_dsa_files_and_uses_actual_feature_lists(tmp_path, mod
 
 @pytest.mark.parametrize("column,value", [
     ("schema_version", "dense.v1"), ("measurement_type", "CUDA_EVENT"),
-    ("quant_signature", "none"), ("model_architecture_profile", "generic"),
+    ("quant_signature", "none"), ("model_architecture_profile", "mismatch_profile"),
     ("profiling_precision", "FP8"), ("attention_family", "latent_mla"),
     ("block_size", 32), ("index_topk", 1), ("n_q_head_per_rank", 1),
 ])
@@ -170,20 +176,13 @@ def test_regular_zero_context_measurements_cannot_qualify_full_dummy(
 
 
 @pytest.mark.parametrize("variant", ["full_index", "shared_index"])
-def test_checked_in_one_token_context_band_never_expands_through_an_unmeasured_hole(model, variant):
-    path = (Path(__file__).resolve().parents[2] /
-            "data/profiling/vllm/v0.28.0/compute/h800/zai-org/GLM-5.3/dsa_attention_kernel_only.csv")
-    rows = load_dsa_dataframe(str(path), model, 8, 64, MeasurementType.KERNEL_ONLY)
-    predictor = DSAPredictor(train_dsa_models(rows, _fit))
-    single = rows[
-        (rows["attention_variant"] == variant)
-        & (rows["dsa_workload"] == "decode")
-        & (rows["num_query_tokens"] == 1)
-        & (rows["num_sequences"] == 1)
-    ]
-    measured_contexts = set(single["min_context_len"])
-    # The original one-token grid starts at context66. New boundary coverage
-    # must measure this band, not merely widen a model's rectangular bounds.
+def test_one_token_context_band_never_expands_through_an_unmeasured_hole(tmp_path, model, variant):
+    measured_contexts = {32}
+    rows = [_row(model, [1], [context], variant=variant, prefill=False) for context in sorted(measured_contexts)]
+    path = tmp_path / "dsa_attention_kernel_only.csv"
+    pd.DataFrame(rows).to_csv(path, index=False)
+    loaded = load_dsa_dataframe(str(path), model, 8, 64, MeasurementType.KERNEL_ONLY)
+    predictor = DSAPredictor(train_dsa_models(loaded, _fit))
     for context in range(66):
         features = build_dsa_features([1], [context], model.index_topk)
         if context in measured_contexts:
@@ -325,12 +324,11 @@ def full_dummy_case(tmp_path, model, monkeypatch):
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_decode_only")
     monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", [1, 2, 4])
     sha = lambda raw: hashlib.sha256(raw).hexdigest()
-    model_hash = sha((Path(__file__).resolve().parents[2] /
-        "data/config/models/zai-org__GLM-5.3.json").read_bytes())
+    model_hash = sha(DSA_FIXTURE_PATH.read_bytes())
     versions = json.dumps({"vllm": "0.28.0", "torch": "synthetic-fixture"})
     shape = {"hidden_size": model.embedding_dim, "num_attention_heads": model.num_q_heads,
         "heads_per_rank": model.num_q_heads // 8, "target_tensor_parallel_size": 8,
-        "dtype": model.torch_dtype, "model_architecture_profile": "glm_moe_dsa",
+        "dtype": model.torch_dtype, "model_architecture_profile": model.get_model_architecture_profile().profile_id,
         **{name: getattr(model, name) for name in ("q_lora_rank", "kv_lora_rank", "qk_nope_head_dim",
             "qk_rope_head_dim", "v_head_dim", "index_topk", "index_n_heads", "index_head_dim")},
         "layers": [{"global_layer_id": i, "attention_variant": spec.variant_id,

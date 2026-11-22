@@ -43,10 +43,10 @@ class PricingPredictor(SklearnExecutionTimePredictor):
         raise NotImplementedError
 
 
-def predictor(role=ClusterType.MONOLITHIC):
+def predictor(role=ClusterType.MONOLITHIC, model_name="deepseek-v3"):
     owner = object.__new__(PricingPredictor)
     owner._cluster_type = role
-    owner._model_config = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+    owner._model_config = BaseModelConfig.create_from_name(model_name)
     owner._event_measurement_type_for_replica = lambda: MeasurementType.CUDA_EVENT
     return owner
 
@@ -182,9 +182,11 @@ def test_full_dummy_attention_has_one_actual_zero_context_request(runtime, scope
     from frontier.execution_time_predictor.dsa_predictor import DSAPredictor
     from frontier.entities.time_components import AttentionOperatorTimes
 
+    from tests.unit.structural_pd_harness import DSA_FIXTURE_NAME, bind_dsa_model_fixture
+
+    bind_dsa_model_fixture(monkeypatch)
     monkeypatch.setattr(global_vars, "KV_CONNECTOR", "nixl")
-    owner = predictor()
-    owner._model_config = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+    owner = predictor(model_name=DSA_FIXTURE_NAME)
     owner._enable_dummy_mode = False
     owner._log_architecture_attention_shape = lambda _: None
     owner._supports_operation = lambda _: True

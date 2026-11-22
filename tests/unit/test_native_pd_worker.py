@@ -237,7 +237,7 @@ def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, c
         config['engine'] = engine | {
             'worker_extension_cls': 'native_full_structure.FullModelInventory'}
         (model / 'config.json').write_text(json.dumps({
-            'architectures': ['GlmMoeDsaForCausalLM'], 'vocab_size': 154880}))
+            'architectures': ['DeepseekV4ForCausalLM'], 'vocab_size': 154880}))
         config['model_hashes']['config.json'] = sha256(model / 'config.json')
         metadata.write_text(json.dumps({'run_generation': 'cpu-serving-generation'}))
     if overrides is not None:

@@ -858,7 +858,6 @@ def _model_shape_plan(model, parallel, grid, *, dp_rail_isolation=False):
 
 
 ARCHITECTURE_PLANNERS = {
-    "GlmMoeDsaForCausalLM": (ModelShape.from_hf_config, _model_shape_plan),
     "Step5ForConditionalGeneration": (ModelShape.from_hf_config, _model_shape_plan),
     "DeepseekV4ForCausalLM": (DeepseekV4Shape.from_hf_config, dsv4_plan),
 }

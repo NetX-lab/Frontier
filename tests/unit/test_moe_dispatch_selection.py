@@ -33,12 +33,15 @@ from frontier.scheduler.utils.ep_wave_inputs import DPForwardShape, prepare_ep_w
 from frontier.types import ClusterType
 from frontier.utils.param_counter import ParamCounter
 
+from dataclasses import replace
+from frontier.model_architectures import ModelArchitectureProfile
+
 BACKEND = "allgather_reducescatter"
-GLM = "zai-org/GLM-5.3"
+GENERIC_MOE = "deepseek-v3"
 DSV4 = "deepseek-ai/DeepSeek-V4-Flash"
 STEP = "stepfun-ai/Step-5-Preview"
 #: (attention TP, attention DP, EP) of each model's sequence-parallel or DP-group topology.
-TOPOLOGIES = {GLM: (8, 4, 32), DSV4: (8, 2, 16), STEP: (8, 2, 16)}
+TOPOLOGIES = {GENERIC_MOE: (8, 4, 32), DSV4: (8, 2, 16), STEP: (8, 2, 16)}
 LAYER_ID = 3
 
 
@@ -59,9 +62,6 @@ def _topology(model_name, backend, pp=1):
 
 
 @pytest.mark.parametrize("model_name,backend,pp,expected", [
-    (GLM, BACKEND, 1, MoEDispatch.SEQUENCE_PARALLEL),
-    (GLM, BACKEND, 2, MoEDispatch.DP_GROUP),
-    (GLM, None, 1, MoEDispatch.EP_ALLTOALL),
     (DSV4, BACKEND, 1, MoEDispatch.SEQUENCE_PARALLEL),
     (DSV4, None, 1, MoEDispatch.EP_ALLTOALL),
     (STEP, BACKEND, 1, MoEDispatch.DP_GROUP),
@@ -73,10 +73,20 @@ def test_backend_and_topology_select_one_dispatch(model_name, backend, pp, expec
     assert moe_dispatch(model, _topology(model_name, backend, pp)) is expected
 
 
-def _wave(model_name, backend, lane_tokens):
+def test_sequence_parallel_profile_selects_dp_group_when_pp_exceeds_one(monkeypatch):
+    model = BaseModelConfig.create_from_name(GENERIC_MOE)
+    sp_profile = replace(
+        ModelArchitectureProfile.generic(),
+        replicate_shared_expert_in_sequence_parallel=True,
+    )
+    monkeypatch.setattr(model, "get_model_architecture_profile", lambda: sp_profile)
+    assert moe_dispatch(model, _topology(GENERIC_MOE, BACKEND, pp=2)) is MoEDispatch.DP_GROUP
+
+
+def _wave(model_name, backend, lane_tokens, *, topology=None):
     """Run one PREFILL wave of ``lane_tokens`` per DP lane and record what it priced."""
 
-    replica = _topology(model_name, backend)
+    replica = topology or _topology(model_name, backend)
     ep = replica.moe_expert_parallel_size
     predictor = MoEPredictor.__new__(MoEPredictor)
     predictor._model_config = BaseModelConfig.create_from_name(model_name)
@@ -114,7 +124,16 @@ def _wave(model_name, backend, lane_tokens):
     def predict(batch, *args, **kwargs):
         record.lanes.append(batch)
 
+    def predict_v4_layer(fn, batch, layer_id, tp_rank, *, lane_workload=None, sp_token_widths=None, **kwargs):
+        record.lanes.append(SimpleNamespace(
+            moe_sequence_parallel_token_widths=sp_token_widths,
+            dp_forward_shape=getattr(batch, "dp_forward_shape", None),
+        ))
+        return None
+
     predictor.predict_stage_execution_time = predict
+    predictor._predict_layer_with_kernel_gap = predict_v4_layer
+    predictor._assemble_stage = lambda layers, **kwargs: None
     noop = lambda **_: None
     prepare_moe_wave_from_inputs(
         wave_inputs=inputs, time=0.0, materialize_workload=materialize,
@@ -126,8 +145,9 @@ def _wave(model_name, backend, lane_tokens):
     return record
 
 
-def test_glm_sequence_parallel_wave_routes_the_gathered_width():
-    record = _wave(GLM, BACKEND, [1, 7, 8, 9])
+def test_sequence_parallel_wave_routes_the_gathered_width():
+    topology = _topology(GENERIC_MOE, BACKEND)
+    record = _wave(DSV4, BACKEND, [1, 7, 8, 9], topology=topology)
 
     assert record.materialize_kwargs["routing_token_count"] == 40
     for lane in record.lanes:
@@ -136,8 +156,8 @@ def test_glm_sequence_parallel_wave_routes_the_gathered_width():
         assert lane.dp_forward_shape is None
 
 
-def test_glm_without_the_backend_runs_the_ep_alltoall_wave():
-    record = _wave(GLM, None, [1, 7, 8, 9])
+def test_generic_without_the_backend_runs_the_ep_alltoall_wave():
+    record = _wave(GENERIC_MOE, None, [1, 7, 8, 9])
 
     assert "routing_token_count" not in record.materialize_kwargs
     assert record.lanes
@@ -164,7 +184,6 @@ def test_deepseek_v4_without_the_backend_stops_before_pricing():
 
 #: The ReplicaConfig fields each model needs beyond its topology.
 MODEL_FIELDS = {
-    GLM: dict(device="h800", network_device="h800_dgx", total_expert_num=256, router_topk=8),
     DSV4: dict(
         device="h800", network_device="h800_dgx", total_expert_num=256, router_topk=6,
         attention_backend="FLASHMLA_SPARSE_DSV4", kv_cache_dtype="fp8", indexer_kv_cache_dtype="fp8",
@@ -174,7 +193,7 @@ MODEL_FIELDS = {
 
 
 @pytest.mark.parametrize("backend", [BACKEND, None])
-@pytest.mark.parametrize("model_name", [GLM, DSV4, STEP])
+@pytest.mark.parametrize("model_name", [DSV4, STEP])
 def test_every_site_reads_the_same_dispatch(model_name, backend):
     tp, dp, ep = TOPOLOGIES[model_name]
     replica = ReplicaConfig(

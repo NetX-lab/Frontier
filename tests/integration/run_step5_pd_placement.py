@@ -17,7 +17,7 @@ import subprocess
 import sys
 import time
 
-from tests.integration.run_glm53_structural_pd import read_jsonl, require, source_identity
+from tests.integration.structural_pd_artifacts import read_jsonl, require, source_identity
 from tests.integration.run_step5_structural_pd import command, validate_config
 
 REPO = Path(__file__).resolve().parents[2]

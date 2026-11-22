@@ -91,20 +91,17 @@ def test_v4_uses_checkpoint_expert_dtype_and_native_override(monkeypatch, expert
     assert context.hf_config is context.hf_text_config
 
 
-@pytest.mark.parametrize("model_name", ["GLM-5.1", "GLM-5.3"])
-def test_glm_quantization_keeps_head_kernel_fields_and_checkpoint_ignored_layers(monkeypatch, model_name):
-    model = ModelConfig.from_model_name("zai-org/GLM-5.3")
-    model.name = "zai-org/" + model_name
+def test_block_fp8_quantization_keeps_head_kernel_fields_and_checkpoint_ignored_layers(monkeypatch):
+    model = ModelConfig.from_model_name("deepseek-v3")
+    ignored = ["model.embed_tokens", "lm_head", "model.layers.3.mlp.experts.0.w2_weight"]
+    model.quantization_config.ignored_layers = ignored
     method, config = resolve(monkeypatch, checkpoint_hf_config(model).hf_config)
     assert method == "fp8"
     assert type(config) is Fp8StandIn
     assert config.fields == {"is_checkpoint_fp8_serialized": True,
                              "activation_scheme": "dynamic", "weight_block_size": [128, 128],
-                             "ignored_layers": model.quantization_config.ignored_layers}
-    assert V4StandIn.seen.model_type == "glm_moe_dsa"
-    # Native from_config retains the checkpoint list; only get_quant_method reads it
-    # (pinned fp8.py:175-205), which the producer does not call.
-    assert len(config.fields["ignored_layers"]) == 541
+                             "ignored_layers": ignored}
+    assert V4StandIn.seen.model_type == "deepseek_v3"
 
 
 def test_fp8_kernel_passes_config_instance_and_reports_scale_dtype(monkeypatch):

@@ -18,7 +18,6 @@ _DSA_MODEL_TYPE_MARKERS = (
     "deepseek_v32",
     "deepseek_v3_2",
     "deepseek_v3.2",
-    "glm_moe_dsa",
 )
 _DSA_FIELD_MARKERS = (
     "dsa_topk",

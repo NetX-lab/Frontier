@@ -51,7 +51,7 @@ layer = layers.ColumnParallelLinear(
 from frontier.profiling.common.model_config import ModelConfig
 try:
     layers.build_fp8_linear_method_kernels(
-        torch.nn.Sequential(layer), model_config=ModelConfig.from_model_name("zai-org/GLM-5.3")
+        torch.nn.Sequential(layer), model_config=ModelConfig.from_model_name("deepseek-v3")
     )
 except KernelSelection as selected:
     print("linear_kernel_selection", *selected.args[0])

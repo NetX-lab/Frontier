@@ -170,10 +170,10 @@ def test_csa_conditional_branches_remain_inventory_only(model):
 @pytest.mark.parametrize("config_type", [BaseModelConfig, ProfilingModelConfig])
 @pytest.mark.parametrize(
     ("name", "layer", "expected_ffn"),
-    [("zai-org/GLM-5.3", 0, {"ffn"}),
-     ("zai-org/GLM-5.3", 2, {"ffn"}),
-     ("zai-org/GLM-5.3", 3, {"moe", "share_expert"}),
-     ("zai-org/GLM-5.3", 77, {"moe", "share_expert"}),
+    [("deepseek-v3", 0, {"ffn"}),
+     ("deepseek-v3", 2, {"ffn"}),
+     ("deepseek-v3", 3, {"moe", "share_expert"}),
+     ("deepseek-v3", 60, {"moe", "share_expert"}),
      ("llama3.1-8b", 0, {"ffn"})],
 )
 def test_explicit_layer_manifest_selects_its_own_ffn_schedule(
@@ -187,11 +187,14 @@ def test_explicit_layer_manifest_selects_its_own_ffn_schedule(
 
 
 @pytest.mark.parametrize("config_type", [BaseModelConfig, ProfilingModelConfig])
-def test_glm_whole_model_manifest_preserves_attention_variants_and_mixed_ffn(
+def test_dsa_whole_model_manifest_preserves_attention_variants_and_mixed_ffn(
     monkeypatch, config_type,
 ):
+    from tests.unit.structural_pd_harness import DSA_FIXTURE_NAME, bind_dsa_model_fixture
+
+    bind_dsa_model_fixture(monkeypatch)
     monkeypatch.chdir(ROOT)
-    name = "zai-org/GLM-5.3"
+    name = DSA_FIXTURE_NAME
     config = (config_type.create_from_name(name) if config_type is BaseModelConfig
               else config_type.from_model_name(name))
     manifest = build_operator_manifest(config)

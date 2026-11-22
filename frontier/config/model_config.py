@@ -1075,7 +1075,6 @@ class BaseModelConfig(BaseFixedConfig):
                 model_type_lower
                 in {
                     "deepseek_v2", "deepseek_v3", "deepseek_mtp", "kimi_k2",
-                    "glm_moe_dsa",
                 }
                 and cfg.get("kv_lora_rank") is not None
             )

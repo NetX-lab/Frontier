@@ -179,7 +179,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
         if is_moe_model and selected_path is not None:
             ffn_signature += "_routing" + resolve_moe_gating_routing_runtime_path(
                 getattr(replica_config, "moe_routing_distribution_type", "balanced"),
-                _resolve_model_architecture_profile(model_config), selected_path,
+                selected_path,
             )
         if operator_facts:
             from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_role_bound
@@ -256,7 +256,6 @@ class PredictionFamilyTrainers(KernelCountTraining):
             )
             requested_routing_runtime_path = resolve_moe_gating_routing_runtime_path(
                 getattr(replica_config, "moe_routing_distribution_type", "balanced"),
-                _resolve_model_architecture_profile(model_config),
                 selected_path,
             )
 
@@ -677,11 +676,9 @@ class PredictionFamilyTrainers(KernelCountTraining):
         ]
         if missing_standard_columns:
             model_config = getattr(replica_config, "model_config", None)
-            profile = _resolve_model_architecture_profile(model_config)
             supports_share_expert = bool(
                 model_config is not None
                 and model_config.supports_share_expert()
-                and (profile is None or profile.dense_layers_use_shared_expert_rows)
             )
             if supports_share_expert:
                 logger.info(

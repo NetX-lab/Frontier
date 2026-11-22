@@ -15,7 +15,7 @@ from frontier.scheduler.replica_scheduler.vllm_v1_engine_replica_scheduler impor
 from frontier.scheduler.replica_stage_scheduler.stage_execution_context import StageExecutionContext
 from frontier.types import ClusterType
 from tests.unit.nixl_handoff import transfer_end_event
-from tests.unit.test_glm53_structural_pd import _GlobalScheduler, _Metrics, _source_cluster, _start_event, _target_cluster
+from tests.unit.structural_pd_harness import _GlobalScheduler, _Metrics, _source_cluster, _start_event, _target_cluster
 
 
 @pytest.fixture(autouse=True)

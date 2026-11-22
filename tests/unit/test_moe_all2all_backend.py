@@ -9,6 +9,7 @@ from frontier.attention.step5 import describe_step5_layer
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.replica_config import ReplicaConfig
 from frontier.execution_time_predictor.moe_operator_times import MoeOperatorTimes
+from frontier.model_architectures import ModelArchitectureProfile
 from frontier.profiling.collectives.vllm_forward_collectives import bytes_per_row, step5_dispatch_row
 from frontier.config.quantization_manager import QuantizationManager
 from frontier.scheduler.utils.ep_wave_inputs import DPForwardShape, dp_forward_shape
@@ -19,8 +20,12 @@ STEP5 = "stepfun-ai/Step-5-Preview"
 
 
 def test_dispatch_and_combine_row_bytes_match_native_layouts():
-    assert bytes_per_row(*step5_dispatch_row(4096, 8, "bfloat16", 128)) == 4288
-    assert bytes_per_row(*step5_dispatch_row(4096, 8, "bfloat16", None)) == 8256
+    from dataclasses import replace
+    profile = ModelArchitectureProfile.step5()
+    assert bytes_per_row(*step5_dispatch_row(4096, 8, "bfloat16", 128, profile)) == 4288
+    assert bytes_per_row(*step5_dispatch_row(4096, 8, "bfloat16", None, profile)) == 8256
+    with pytest.raises(ValueError, match="SP EP dispatch requires gathered_topk_ids_dtype"):
+        step5_dispatch_row(4096, 8, "bfloat16", None, replace(profile, gathered_topk_ids_dtype=None))
 
 
 @pytest.mark.parametrize("kwargs,match", [

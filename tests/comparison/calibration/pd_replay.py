@@ -592,7 +592,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--observer-config", type=Path,
                         help="v0.28: explicit JSON object with prefill/decode recorder inputs")
     parser.add_argument("--model-dir", type=Path,
-                        help="v0.28: existing local GLM metadata directory")
+                        help="v0.28: existing local model metadata directory")
     parser.add_argument("--proxy-port", type=int, default=8000)
     parser.add_argument("--prefill-port", type=int, default=8100)
     parser.add_argument("--decode-port", type=int, default=8200)

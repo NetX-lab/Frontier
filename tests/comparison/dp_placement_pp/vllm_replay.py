@@ -6,7 +6,7 @@ overlay first on ``PYTHONPATH``. The server is the deployment the placement is
 measured on (plan §18.1): one API server, whose ``DPLBAsyncMPClient`` routes
 every request, plus the DP coordinator and one engine core per DP rank.
 
-The explicit ``vllm_version=0.28.0`` adapter instead accepts existing local GLM
+The explicit ``vllm_version=0.28.0`` adapter instead accepts existing local model
 metadata, dummy weights and clean/light observer JSON. It prepares a standalone
 local serve command; it does not orchestrate the approved multi-node deployment
 or verify the installed image, process inventory or native qualification. The
@@ -171,7 +171,7 @@ RUNTIME_ADAPTERS = {
         "http_capture": False,
         "modes": ("clean", "light"),
         "model_metadata": {"files": ("config.json",),
-                           "architectures": ("GlmMoeDsaForCausalLM", "DeepseekV4ForCausalLM"),
+                           "architectures": ("DeepseekV4ForCausalLM",),
                            "vocab_size_keys": ("vocab_size",)},
         "native_reference": {"source_sha": V028_SOURCES,
                              "instrumentation_sha": re.compile(r"[0-9a-f]{40}"),

@@ -10,21 +10,28 @@ from frontier.profiling.attention import dsa_vllm_runner as runner
 from frontier.profiling.attention.dsa_plan import (
     DsaMeasurementLimits, PHASE_PREFILL, build_dsa_profile_plan, load_hf_config,
 )
+from tests.unit.structural_pd_harness import (
+    DSA_FIXTURE_NAME,
+    DSA_FIXTURE_PATH,
+    bind_dsa_model_fixture,
+)
 
 
 @pytest.fixture(scope="module")
 def plan():
-    return build_dsa_profile_plan(
-        model_name="zai-org/GLM-5.3",
-        hf_config=load_hf_config("data/config/models/zai-org__GLM-5.3.json"),
-        target_tensor_parallel_size=8, num_layers=8,
-        limits=DsaMeasurementLimits(
-            max_context_len=33024, max_kv_tokens_per_lane=205632,
-            max_num_seqs=1024, chunk_budgets=(256, 512, 1024, 2048, 4096, 8192),
-            block_size=64, decode_warmup_steps=2, decode_measured_steps=8,
-            prefill_warmup_repeats=1, prefill_measured_repeats=3,
-        ),
-    )
+    with pytest.MonkeyPatch.context() as mp:
+        bind_dsa_model_fixture(mp)
+        return build_dsa_profile_plan(
+            model_name=DSA_FIXTURE_NAME,
+            hf_config=load_hf_config(str(DSA_FIXTURE_PATH)),
+            target_tensor_parallel_size=8, num_layers=8,
+            limits=DsaMeasurementLimits(
+                max_context_len=33024, max_kv_tokens_per_lane=205632,
+                max_num_seqs=1024, chunk_budgets=(256, 512, 1024, 2048, 4096, 8192),
+                block_size=64, decode_warmup_steps=2, decode_measured_steps=8,
+                prefill_warmup_repeats=1, prefill_measured_repeats=3,
+            ),
+        )
 
 
 def test_cached_extends_cover_query_and_context_boundaries(plan):

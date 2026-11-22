@@ -174,7 +174,7 @@ class CommPayloadContext:
     # Physical EP-lane workload, when the collective is evaluated for one
     # materialized lane rather than the source batch.
     lane_workload: Any | None = None
-    # V4 keeps its source batch intact; GLM carries widths on its EP lane batch.
+    # V4 keeps its source batch intact; other SP MoE carriers track widths on the EP lane batch.
     sp_token_widths: Any | None = None
     selected_logits_rows: int | None = None
     collective_plan: Any | None = None

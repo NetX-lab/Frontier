@@ -1,4 +1,4 @@
-"""GLM-5.3 routed-expert profiling with vLLM 0.28 block-FP8 experts.
+"""Block-FP8 routed-expert profiling with vLLM 0.28 block-FP8 experts.
 
 The dry-run and identity tests need only the simulator environment. The kernel
 tests fake the CUDA runtime, and the builder tests construct the vLLM kernel
@@ -18,7 +18,7 @@ from frontier.profiling.common import runtime_identity
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.moe import main as moe_main
 
-GLM = "zai-org/GLM-5.3"
+DEEPSEEK_V3 = "deepseek-v3"
 
 
 def _parse_args(monkeypatch, *argv: str):
@@ -32,7 +32,7 @@ def test_dry_run_lists_block_fp8_expert_parallel_grid(monkeypatch, capsys):
         sys,
         "argv",
         [
-            "moe.main", "--dry_run", "--device", "h800", "--models", GLM,
+            "moe.main", "--dry_run", "--device", "h800", "--models", DEEPSEEK_V3,
             "--num_tensor_parallel_workers", "1",
             "--expert_parallel_sizes", "8", "16", "32",
             "--max_tokens", "8192", "--num_tokens_list", "1", "256", "8192",
@@ -41,7 +41,7 @@ def test_dry_run_lists_block_fp8_expert_parallel_grid(monkeypatch, capsys):
     moe_main.main()
     out = capsys.readouterr().out
     plan = json.loads(out[out.index("{\n"):])
-    model = plan["models"][GLM]
+    model = plan["models"][DEEPSEEK_V3]
 
     assert model["use_fp8"] is True
     assert model["block_shape"] == [128, 128]
@@ -64,19 +64,19 @@ def test_runtime_identity_columns_record_the_measured_table(monkeypatch):
         runtime_identity, "collect_runtime_versions", lambda: {"vllm": "0.28.0"}
     )
     args = _parse_args(
-        monkeypatch, "--device", "h800", "--models", GLM, "--source_revision", "src",
+        monkeypatch, "--device", "h800", "--models", DEEPSEEK_V3, "--source_revision", "src",
         "--model_config_revision", "cfg",
     )
-    quant_signature = ModelConfig.from_model_name(GLM).get_quant_signature()
+    quant_signature = ModelConfig.from_model_name(DEEPSEEK_V3).get_quant_signature()
     rows = moe_main._attach_runtime_identity(
-        pd.DataFrame([{"num_tokens": 1}]), args, GLM, quant_signature
+        pd.DataFrame([{"num_tokens": 1}]), args, DEEPSEEK_V3, quant_signature
     ).to_dict("records")
 
     assert rows[0]["schema_version"] == "moe.v1"
     assert rows[0]["source_revision"] == "src"
     assert rows[0]["model_config_revision"] == "cfg"
     assert rows[0]["model_config_sha256"] == runtime_identity.file_sha256(
-        runtime_identity.model_config_json_path(GLM)
+        runtime_identity.model_config_json_path(DEEPSEEK_V3)
     )
     assert rows[0]["device_name"] == "NVIDIA H800"
     assert rows[0]["quant_signature"] == quant_signature
@@ -138,7 +138,7 @@ def test_block_fp8_kernel_times_the_selected_vllm_experts(cuda_runtime):
         num_local_experts=8, global_num_experts=256, hidden_dim=6144,
         intermediate_dim=2048, top_k=8, block_shape=[128, 128],
         expert_parallel_size=32, expert_parallel_rank=0,
-        dtype=cuda_runtime.torch.bfloat16, model_type="glm_moe_dsa",
+        dtype=cuda_runtime.torch.bfloat16, model_type="deepseek_v3",
     )
     # Only the activations are allocated; the experts own their FP8 weights.
     cuda_runtime.runtime.randn.assert_called_once()
@@ -153,7 +153,7 @@ def test_wrapper_reports_the_block_fp8_backend(cuda_runtime):
 
     wrapper = object.__new__(MoEWrapper)
     for name, value in dict(
-        model_config=SimpleNamespace(model_type="glm_moe_dsa", swiglu_limit=None),
+        model_config=SimpleNamespace(model_type="deepseek_v3", swiglu_limit=None),
         use_vllm_kernel=True, use_mxfp4=False, use_fp8=True,
         mxfp4_weight_source=None,
         num_experts=256, num_experts_per_device=8, hidden_dim=6144,
@@ -200,7 +200,7 @@ def test_builder_configures_flashinfer_block_fp8_experts_on_cpu(
         num_local_experts=4, global_num_experts=16, hidden_dim=256,
         intermediate_dim=128, top_k=2, block_shape=(128, 128),
         expert_parallel_size=4, expert_parallel_rank=1, dtype=torch.bfloat16,
-        model_type="glm_moe_dsa", device=torch.device("cpu"),
+        model_type="deepseek_v3", device=torch.device("cpu"),
     )
 
     config = selected["config"]
@@ -236,5 +236,5 @@ def test_builder_rejects_unsupported_fp8_backends(monkeypatch, cpu_vllm_platform
             num_local_experts=4, global_num_experts=16, hidden_dim=256,
             intermediate_dim=128, top_k=2, block_shape=(128, 128),
             expert_parallel_size=4, expert_parallel_rank=1, dtype=torch.bfloat16,
-            model_type="glm_moe_dsa", device=torch.device("cpu"),
+            model_type="deepseek_v3", device=torch.device("cpu"),
         )

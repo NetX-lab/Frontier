@@ -284,15 +284,16 @@ def test_remote_prefix_uses_existing_allocation_plan_without_a_query(capacity):
     assert manager.block_pool.get_num_free_blocks() == before
 
 
-def test_analytical_glm_nixl_keeps_the_full_prompt_contract():
-    from tests.unit.test_glm53_structural_pd import (
-        _harness as glm_harness, _request_owned_by_prefill as glm_request,
-        _start_event as glm_start,
+def test_analytical_nixl_keeps_the_full_prompt_contract(monkeypatch):
+    from tests.unit.structural_pd_harness import (
+        _harness as dsa_harness, _request_owned_by_prefill as dsa_request,
+        _start_event as dsa_start, bind_dsa_model_fixture,
     )
 
-    source, target, scheduler, predictor = glm_harness()
-    request = glm_request(source, 128)
-    end = transfer_end_event(glm_start(request, source), scheduler, _Metrics())
+    bind_dsa_model_fixture(monkeypatch)
+    source, target, scheduler, predictor = dsa_harness(dsa_fixture=True)
+    request = dsa_request(source, 128)
+    end = transfer_end_event(dsa_start(request, source), scheduler, _Metrics())
     info = end._transfer_info
     assert info.nixl_coverage is None
     assert info.source_prompt_common_blocks == info.target_reserved_common_blocks == 2

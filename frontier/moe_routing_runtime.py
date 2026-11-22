@@ -59,20 +59,16 @@ def validate_moe_gating_routing_runtime_path(requested_runtime_path: str) -> str
 
 def resolve_moe_gating_routing_runtime_path(
     moe_routing_distribution_type: str,
-    architecture_profile=None,
     requested_runtime_path: str | None = None,
 ) -> str:
     """Select the measured router kernel for the workload distribution.
 
-    A requested or model-declared kernel overrides the distribution's default
-    kernel, but it must agree with the expert assignment the distribution uses.
+    A requested kernel overrides the distribution's default kernel, but it must
+    agree with the expert assignment the distribution uses.
     """
     policy = resolve_routing_count_policy(moe_routing_distribution_type)
     if requested_runtime_path is not None:
         path = validate_moe_gating_routing_runtime_path(requested_runtime_path)
-    elif architecture_profile is not None and architecture_profile.moe_gating_routing_runtime_path:
-        path = validate_moe_gating_routing_runtime_path(
-            architecture_profile.moe_gating_routing_runtime_path)
     else:
         return policy.runtime_path
     distribution = str(moe_routing_distribution_type).strip().lower()

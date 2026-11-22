@@ -473,17 +473,15 @@ def native_rank_graph_evidence(nodes: dict, manifest: dict, engine: dict, run_di
                         "vllm/distributed/parallel_state.py", "vllm/compilation/cuda_graph.py",
                         "vllm/config/vllm.py", "vllm/config/compilation.py",
                         "vllm/v1/worker/gpu_model_runner.py", "vllm/v1/worker/gpu_worker.py",
-                        "vllm/entrypoints/openai/completion/serving.py")
+                        "vllm/entrypoints/openai/completion/serving.py",
+                        "vllm/v1/worker/gpu/model_runner.py", "vllm/v1/worker/gpu/cudagraph_utils.py",
+                        "vllm/compilation/breakable_cudagraph.py")
         source_hashes = config["expected_source_hashes"]
         architecture = json.loads((Path(config["model_dir"]) / "config.json").read_text())["architectures"]
-        runners = {("GlmMoeDsaForCausalLM",): "vllm.v1.worker.gpu_model_runner.GPUModelRunner",
-                   ("DeepseekV4ForCausalLM",): "vllm.v1.worker.gpu.model_runner.GPUModelRunner"}
-        runner = runners[tuple(architecture)]
-        v2 = architecture == ["DeepseekV4ForCausalLM"]
-        if v2:
-            source_files += ("vllm/v1/worker/gpu/model_runner.py", "vllm/v1/worker/gpu/cudagraph_utils.py",
-                             "vllm/compilation/breakable_cudagraph.py")
-            native_v4_source_binding(manifest, engine, config)
+        if architecture != ["DeepseekV4ForCausalLM"]:
+            raise ValueError(f"Unsupported native serving architecture: {architecture}")
+        runner = "vllm.v1.worker.gpu.model_runner.GPUModelRunner"
+        native_v4_source_binding(manifest, engine, config)
         for name in source_files:
             if source_hashes[name] != sha(Path(manifest["groundtruth_checkout_path"]) / name):
                 raise ValueError(f"Native counter/dispatch source pin mismatch: {name}")
@@ -511,25 +509,17 @@ def native_rank_graph_evidence(nodes: dict, manifest: dict, engine: dict, run_di
                and isinstance(n.args[1], ast.Constant) and n.args[1].value == "load_model"
                for n in ast.walk(ast.parse(staged.read_text()))):
             hooks.add("vllm.v1.worker.gpu_worker.Worker.load_model")
-        if v2:
-            hooks.add(runner + ".execute_model")
-            hooks |= {"vllm.v1.worker.gpu.cudagraph_utils.ModelCudaGraphManager." + name
-                      for name in ("capture", "run_fullgraph", "run_pw_graph")}
-            dispatch, captured = native_v2_graph_dispatch(manifest, engine)
-            configured = dispatch.cudagraph_mode.name
-            sizes = dispatch.compilation_config.cudagraph_capture_sizes
-        else:
-            compilation = engine["compilation_config"]
-            configured = compilation["cudagraph_mode"]
-            sizes = sorted(set(compilation["cudagraph_capture_sizes"]))
-        modes = {"FULL_AND_PIECEWISE": {"FULL", "PIECEWISE"},
-                 "FULL_DECODE_ONLY": {"FULL"}, "FULL": {"FULL"}, "PIECEWISE": {"PIECEWISE"}}
-        if engine["enforce_eager"] or configured not in modes:
+        hooks.add(runner + ".execute_model")
+        hooks |= {"vllm.v1.worker.gpu.cudagraph_utils.ModelCudaGraphManager." + name
+                  for name in ("capture", "run_fullgraph", "run_pw_graph")}
+        dispatch, captured = native_v2_graph_dispatch(manifest, engine)
+        configured = dispatch.cudagraph_mode.name
+        sizes = dispatch.compilation_config.cudagraph_capture_sizes
+        if engine["enforce_eager"] or configured not in ("FULL_AND_PIECEWISE", "FULL_DECODE_ONLY", "FULL", "PIECEWISE"):
             raise ValueError("Locked native configuration does not establish serving graph support")
         if (not sizes or any(type(n) is not int or n <= 0 for n in sizes)
                 or max(sizes) > engine["max_num_batched_tokens"]
-                or (dispatch.compilation_config.max_cudagraph_capture_size if v2 else
-                    compilation["max_cudagraph_capture_size"]) != max(sizes)):
+                or dispatch.compilation_config.max_cudagraph_capture_size != max(sizes)):
             raise ValueError("Unsupported or inconsistent locked native capture sizes")
         owner_ids, identities, totals, rank_counts = {}, set(), {}, {}
         physical = set()
@@ -597,17 +587,15 @@ def native_rank_graph_evidence(nodes: dict, manifest: dict, engine: dict, run_di
                         or manifest["resources"]["gpu_type"] not in actual[0]
                         or device["name"] != actual[0] or type(device["pid"]) is not int or device["pid"] <= 0
                         or device["device"] != inventory["device"] or device["device"] != f"cuda:{rank}"
-                        or len(device["capability"]) != 2
-                        or (v2 and device["capability"] != [9, 0])
+                        or device["capability"] != [9, 0]
                         or any(type(n) is not int or n < 0 for n in device["capability"])):
                     raise ValueError(f"Physical device/UUID mismatch: {host}/{rank}")
                 identities.add(identity)
                 physical.add((role, global_rank))
                 effective = inventory["effective_graph"]
                 expected_graph = dict(configured_mode=configured, dispatcher_mode=configured,
-                                      keys_initialized=True, capture_sizes=sizes, max_capture_size=max(sizes))
-                if v2:
-                    expected_graph["captured_descriptors"] = captured
+                                      keys_initialized=True, capture_sizes=sizes, max_capture_size=max(sizes),
+                                      captured_descriptors=captured)
                 if effective != expected_graph:
                     raise ValueError(f"Native effective graph configuration mismatch: {host}/{rank}")
                 requests = {}
@@ -658,27 +646,15 @@ def native_rank_graph_evidence(nodes: dict, manifest: dict, engine: dict, run_di
                             or descriptor["has_lora"] is not False or descriptor["num_active_loras"] != 0):
                         raise ValueError(f"Native concrete shape/descriptor mismatch: {host}/{rank}")
                     mode = row["graph_mode"]
-                    if v2:
-                        native_desc = dispatch.dispatch(num_requests, scheduled,
-                            1 if scheduled == num_requests else None, 0,
-                            max_query_len=1 if scheduled == num_requests else None)
-                        expected_descriptor = dict(num_tokens=native_desc.num_tokens,
-                            num_reqs=native_desc.num_reqs if mode == "FULL" else None,
-                            uniform=None if mode == "FULL" else False, has_lora=False, num_active_loras=0)
-                        if (mode != native_desc.cg_mode.name or descriptor != expected_descriptor
-                                or (mode == "NONE" and replays) or (mode != "NONE" and not replays)):
-                            raise ValueError(f"V2 actual serving replay/descriptor differs from pinned native dispatch: {host}/{rank}")
-                    elif mode == "NONE":
-                        unsupported = tokens > max(sizes) or (configured == "FULL_DECODE_ONLY" and scheduled != num_requests)
-                        if (not unsupported or replays or descriptor["num_reqs"] is not None
-                                or descriptor["uniform"] is not False):
-                            raise ValueError(f"NONE is not established by the native dispatch/config and shape: {host}/{rank}")
-                    elif (mode not in modes[configured] or tokens not in sizes or not replays
-                          or (mode == "FULL" and ((configured != "FULL" and scheduled != num_requests)
-                              or descriptor["num_reqs"] != min(tokens, engine["max_num_seqs"])
-                              or descriptor["uniform"] is not (configured != "FULL")))
-                          or (mode == "PIECEWISE" and (descriptor["num_reqs"] is not None or descriptor["uniform"] is not False))):
-                        raise ValueError(f"Missing successful supported graph replay or invalid capture descriptor: {host}/{rank}")
+                    native_desc = dispatch.dispatch(num_requests, scheduled,
+                        1 if scheduled == num_requests else None, 0,
+                        max_query_len=1 if scheduled == num_requests else None)
+                    expected_descriptor = dict(num_tokens=native_desc.num_tokens,
+                        num_reqs=native_desc.num_reqs if mode == "FULL" else None,
+                        uniform=None if mode == "FULL" else False, has_lora=False, num_active_loras=0)
+                    if (mode != native_desc.cg_mode.name or descriptor != expected_descriptor
+                            or (mode == "NONE" and replays) or (mode != "NONE" and not replays)):
+                        raise ValueError(f"V2 actual serving replay/descriptor differs from pinned native dispatch: {host}/{rank}")
                     phase_counts[phase].update(forwards=forwards, replays=replays)
                     totals.setdefault(role, Counter()).update({mode + "_forwards": forwards, mode + "_replays": replays})
                 if any(type(counters[name]) is not int or counters[name] != sums[name]

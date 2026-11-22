@@ -1,6 +1,6 @@
 # vLLM v0.28.0
 
-`--vllm_version v0.28.0` simulates the vLLM v0.28.0 engine that the GLM-5.3 and DeepSeek-V4-Flash work used. The native reference is vLLM `0.28.0` built from source commit `2cf0a6915ce544dc493a0990f2ea38d81601128a`. [GLM-5.3 and DeepSeek-V4-Flash development status](glm53-dsv4-vllm028.md) describes the models, the native runs and the calibration state.
+`--vllm_version v0.28.0` simulates the vLLM v0.28.0 engine that the DeepSeek-V4-Flash work used. The native reference is vLLM `0.28.0` built from source commit `2cf0a6915ce544dc493a0990f2ea38d81601128a`. [DeepSeek-V4-Flash development status](glm53-dsv4-vllm028.md) describes the model scope, the native runs and the calibration state.
 
 `frontier/config/vllm_versions.py` is the authority for the version's behavior and settings. This page summarizes them, lists the measured data that the repository holds for the version, and states the limits of that data.
 
@@ -20,7 +20,7 @@ Two consequences of the graph-mode default:
 - Speculative decoding requires `--decode_cuda_graph_mode none`, so a speculative run under this version passes it explicitly.
 - DeepSeek-V4 stops when `full_and_piecewise` meets speculative decoding.
 
-With `allgather_reducescatter`, MoE dispatch is sequence parallel when the model keeps a full shared-expert copy on each rank (GLM-5.3, DeepSeek-V4) and the replica runs PP 1 with attention TP > 1, DP > 1 and EP > 1. In that case the attention TP ranks split their DP lane's tokens and gather and scatter them across TP x DP. Otherwise whole DP-lane token sets are gathered and scattered across attention DP, except that DeepSeek-V4 outside that case stops the run.
+With `allgather_reducescatter`, MoE dispatch is sequence parallel when the model keeps a full shared-expert copy on each rank (DeepSeek-V4) and the replica runs PP 1 with attention TP > 1, DP > 1 and EP > 1. In that case the attention TP ranks split their DP lane's tokens and gather and scatter them across TP x DP. Otherwise whole DP-lane token sets are gathered and scattered across attention DP, except that DeepSeek-V4 outside that case stops the run.
 
 ## Measured data in the repository
 
@@ -31,7 +31,6 @@ Compute tables, `compute/<device>/<org>/<model>/`:
 | Device | Model | Tables | Coverage |
 | --- | --- | --- | --- |
 | `h200` | `deepseek-ai/DeepSeek-V4-Flash` | kernel-only tables: graph-replay attention, linear op, MoE, model-runner block operations and model-runner replay operations; kernel gap | attention TP 8 under `FULL_AND_PIECEWISE` with sparse MLA and fp8 KV, in decode, prefill, dummy and first-tail phases; linear op TP 1, 8, eager; MoE TP 1, EP 16, 32, eager; 256 experts |
-| `h800` | `zai-org/GLM-5.3` | DSA attention, linear op and MoE, each with a kernel-only twin; `moe_config.yaml`; `SHA256SUMS` | eager; attention TP 8; linear op TP 1, 8; MoE EP 8, 16, 32; 256 experts |
 
 Collective tables, `network/<network_device>/`, read by `--cc_backend_config_type measured` ([Measured collective communication](measured-communication.md)):
 
@@ -45,23 +44,22 @@ Each summary has a provenance JSON beside it.
 
 ## Reference cases
 
-`tests/fixtures/vllm_versions/v0.28.0/reference_cases.json` holds seven cases taken from `feat/glm53-dsv4-vllm028` at `00d7e15a`. `tests/e2e/refactor_fidelity/run_references.py` runs them on the source branch and on this tree and compares the outputs.
+`tests/fixtures/vllm_versions/v0.28.0/reference_cases.json` holds six cases pinned to `feat/glm53-dsv4-vllm028` at `00d7e15a`. `tests/e2e/refactor_fidelity/run_references.py` runs them on the source branch and on this tree and compares the outputs.
 
 | Case | What it runs |
 | --- | --- |
-| `glm53_colocation_offline_none` | GLM-5.3 co-location, attention DP 8, no decode CUDA Graph |
-| `glm53_colocation_online_piecewise` | the same with piecewise graphs and online arrivals |
-| `glm53_colocation_offline_full_decode_only` | the same with full decode-only graphs |
-| `glm53_pdd_offline`, `glm53_pdd_online` | GLM-5.3 sequential PDD with the NIXL KV payload |
 | `dsv4_colocation_offline_dp4`, `dsv4_colocation_online_dp4` | DeepSeek-V4-Flash co-location with sparse MLA, fp8 KV and attention DP 4 |
+| `dsv4_colocation_online_piecewise` | the same with piecewise decode CUDA graphs and online arrivals |
+| `dsv4_colocation_offline_full_decode_only` | the same with full decode-only CUDA graphs |
+| `dsv4_pdd_offline_engine_step`, `dsv4_pdd_online_engine_step` | DeepSeek-V4-Flash sequential PDD with NIXL `engine_step` read completion |
 
 Every case uses dummy timing. The cases check structure and lifecycle against the source branch; they are not calibration evidence.
 
 ## Limits
 
 - There are no CPU-overhead tables, so host time is not modeled. A run warns once about each absent table.
-- There is no measured NIXL table, so `--kv_cache_transfer_config_type measured` stops at the first transfer under this version. Use the analytical transfer with `kv_connector nixl` and explicit values. The GLM PDD driver passes 126.2 Gbps and 0.0647 ms, as [Measured collective communication](measured-communication.md) describes.
+- There is no measured NIXL table, so `--kv_cache_transfer_config_type measured` stops at the first transfer under this version. Use the analytical transfer with `kv_connector nixl` and explicit values. The two DeepSeek-V4 PDD reference cases pass 126.2 Gbps and 0.0647 ms, as [Measured collective communication](measured-communication.md) describes.
 - In `h200_dgx/summary.csv` the eager TP all-reduce is measured at 8,192 B and 50,331,648 B only. The measured backend interpolates on the log-log line between the two points, which prices the sizes between them high. In DeepSeek-V4 this all-reduce runs once per step, and the excess stays below 0.3% of an eager step. The graph rows of that file cover seven sizes, and the H800 eager curve has twelve.
 - A group size without rows, or a payload outside a curve's measured byte range, stops a measured-collective run with `MeasuredCCOutOfRangeError`; there is no extrapolation.
 - The capture sizes leave out `max_cudagraph_capture_size`, the interactivity performance mode, compilation sequence parallelism, and the V1 runner's rounding under speculative decoding with FULL graphs.
-- vLLM derives the number of batches in flight from async scheduling, which v0.28.0 turns on by default. Frontier takes it as the replica scheduler input `max_concurrent_batches`, and its two-batch capacity covers only some scheduler configurations. The GLM reference cases do not give PREFILL two batches, although the capacity exists.
+- vLLM derives the number of batches in flight from async scheduling, which v0.28.0 turns on by default. Frontier takes it as the replica scheduler input `max_concurrent_batches`, and its two-batch capacity covers only some scheduler configurations. The PDD reference cases do not give PREFILL two batches, although the capacity exists.

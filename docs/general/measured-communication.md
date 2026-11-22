@@ -85,7 +85,7 @@ holdouts. Curation omitted one logits row whose queue-hold check failed.
 - No device charge is made for async gloo DP synchronization. Same-NIC EP/NIXL
   contention and multiple queued reads remain unmodeled.
 
-## GLM NIXL run configuration
+## NIXL analytical fit configuration
 
 The K5 eight-reader-pair fit uses the existing analytical KV predictor:
 
@@ -95,15 +95,19 @@ The K5 eight-reader-pair fit uses the existing analytical KV predictor:
 --analytical_kv_cache_transfer_config_network_latency_ms 0.0647
 ```
 
-These values are applied only in the GLM P/D driver
-`tests/integration/run_glm53_structural_pd.py`; global defaults stay unchanged.
+These values are opt-in per run; global defaults stay unchanged. The
+DeepSeek-V4 P/D reference cases `dsv4_pdd_offline_engine_step` and
+`dsv4_pdd_online_engine_step` and `tests/integration/test_nixl_pdd_event_logging.py`
+pass them. Those runs use dummy execution time, so they check structure, not
+calibrated end-to-end latency.
 The NIXL CSV is retained evidence for this fit, not a collective-backend input.
 The fit replaces 129.6 Gbit/s with zero latency and agrees with K5 eight-pair
 rows within approximately -3.8% to +2.3%. Small reads show up to 30% host-pair
-variation in the earlier campaign. The driver still uses synthetic compute and
-is a structural check, not a calibrated E2E run.
+variation in the earlier campaign.
 
-The measured backend alone does not enable GLM SP collective assembly or
-measured compute. Those consumers are separate implementation steps; selecting
-this backend before their integration intentionally exposes missing coverage
-rather than substituting another cost model.
+Selecting the measured backend changes communication pricing only; compute
+stays with the execution-time predictor. Communication operator specs reach the
+backend through `measured_collective_time` in
+`frontier/operators/sequence_parallel_moe.py`, and a collective outside the
+measured coverage raises `MeasuredCCOutOfRangeError` instead of falling back to
+another cost model.

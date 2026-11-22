@@ -17,7 +17,7 @@ from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.moe import main as moe_main
 
 DSV4 = "deepseek-ai/DeepSeek-V4-Flash"
-GLM = "zai-org/GLM-5.3"
+DEEPSEEK_V3 = "deepseek-v3"
 
 
 @pytest.fixture(scope="module")
@@ -110,7 +110,7 @@ def test_deepseek_v4_is_mxfp4_in_the_quantization_manager(dsv4_config):
     assert get_operation_precision("moe_grouped_gemm").name == "FP4"
     assert dsv4_config.quantization_config.quant_method == "fp8"
     assert dsv4_config.expert_dtype == "fp4"
-    assert ModelConfig.from_model_name(GLM).expert_dtype is None
+    assert ModelConfig.from_model_name(DEEPSEEK_V3).expert_dtype is None
 
 
 def test_dry_run_reports_the_mxfp4_expert_parallel_grid(monkeypatch, capsys):

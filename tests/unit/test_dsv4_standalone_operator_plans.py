@@ -92,7 +92,7 @@ def test_grid_uses_architecture_profile_and_validates_vocab(model):
 @pytest.mark.parametrize("extra,message", [
     (["--num_tokens_list", "1"], "cannot be combined with --num_tokens_list"),
     (["--sequence_parallel_moe_topology", "8", "2", "16"], "cannot be combined with --sequence_parallel_moe_topology"),
-    (["--models", "zai-org/GLM-5.3"], "requires a DeepSeek-V4 architecture profile"),
+    (["--models", "deepseek-v3"], "requires a DeepSeek-V4 architecture profile"),
 ])
 def test_grid_rejected_combinations(monkeypatch, extra, message):
     parsed = args(monkeypatch, *extra)
@@ -119,7 +119,7 @@ def test_grid_dry_run_exact_rows_and_typed_contracts(monkeypatch, model):
 
 
 def test_existing_plan_owns_cli_rows_without_new_summary_fields(monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["linear_op", "--models", "zai-org/GLM-5.3",
+    monkeypatch.setattr(sys, "argv", ["linear_op", "--models", "deepseek-v3",
                         "--num_tokens_list", "1", "2", "768", "--dry_run"])
     parsed = main.parse_args()
     plans = main._build_profiling_plans(parsed, ModelConfig.from_model_name(parsed.models[0]))

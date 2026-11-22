@@ -2,7 +2,7 @@
 
 Step-5-Preview has complete configuration and layer representation, a controlled structural request path, and a sequential PD structural path with dummy timing in Frontier. Native single-role simulation scope and P/D NIXL requests have been demonstrated. Measured prediction, complete PD content/lifetime qualification and formal calibration across the four tracks below remain incomplete. This branch is development work, not qualified predictive support.
 
-The shared implementation serves the GLM-5.3, DeepSeek-V4-Flash and Step-5-Preview integration plan. Model profiles extend the existing configuration, attention, operator, execution-time and cache interfaces. Shared infrastructure has one canonical implementation; model-specific contracts remain at their existing binding boundaries. The final integration target remains `feat/glm53-dsv4-vllm028`, with one reviewed source revision for three-model regression.
+The shared implementation serves the DeepSeek-V4-Flash and Step-5-Preview integration plan. Model profiles extend the existing configuration, attention, operator, execution-time and cache interfaces. Shared infrastructure has one canonical implementation; model-specific contracts remain at their existing binding boundaries. The final integration target remains `feat/glm53-dsv4-vllm028`, with one reviewed source revision for multi-model regression.
 
 ## Scope and reference
 

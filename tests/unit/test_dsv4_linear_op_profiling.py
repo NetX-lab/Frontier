@@ -13,7 +13,7 @@ from frontier.profiling.linear_op import main as linear_main
 from frontier.profiling.linear_op.profiling_plan import tensor_parallel_sweep_exclusion
 
 DSV4 = "deepseek-ai/DeepSeek-V4-Flash"
-GLM = "zai-org/GLM-5.3"
+DEEPSEEK_V3 = "deepseek-v3"
 SHARED_EXPERT_OPS = ["share_expert_up_proj", "share_expert_down_proj", "share_expert_act"]
 
 
@@ -38,7 +38,7 @@ def _run_dry_run(monkeypatch, *extra: str) -> None:
 
 def test_only_deepseek_v4_is_excluded_from_tensor_parallel_sweep(dsv4_config):
     assert "DeepSeek-V4" in tensor_parallel_sweep_exclusion(dsv4_config)
-    assert tensor_parallel_sweep_exclusion(ModelConfig.from_model_name(GLM)) is None
+    assert tensor_parallel_sweep_exclusion(ModelConfig.from_model_name(DEEPSEEK_V3)) is None
 
 
 def test_dry_run_lists_only_the_sequence_parallel_plan(monkeypatch, capsys):
@@ -97,12 +97,12 @@ def test_shared_expert_uses_the_clamped_swiglu_of_vllm(monkeypatch, dsv4_config)
     monkeypatch.setattr(linear_op_impl, "RowParallelLinear", lambda *a, **k: None)
 
     dsv4_act = linear_op_impl.ShareExpertMLP(dsv4_config, 1).act
-    glm_act = linear_op_impl.ShareExpertMLP(ModelConfig.from_model_name(GLM), 1).act
+    unclamped_act = linear_op_impl.ShareExpertMLP(ModelConfig.from_model_name(DEEPSEEK_V3), 1).act
     with set_current_vllm_config(VllmConfig()):
         reference = VllmSiluAndMulWithClamp(dsv4_config.swiglu_limit)
 
     assert isinstance(dsv4_act, SiluAndMulWithClamp)
-    assert type(glm_act) is SiluAndMul
+    assert type(unclamped_act) is SiluAndMul
     output = dsv4_act(torch.empty(5, 2 * dsv4_config.share_expert_dim))
     assert tuple(output.shape) == (5, dsv4_config.share_expert_dim)
     assert calls == [(

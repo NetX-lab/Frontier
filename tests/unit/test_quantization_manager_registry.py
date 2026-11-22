@@ -13,6 +13,7 @@ from frontier.attention.ops import (
 
 from frontier.operators.spec import ResourceClass
 from frontier.config.quantization_manager import QuantizationManager
+from tests.unit.structural_pd_harness import DSA_FIXTURE_NAME, bind_dsa_model_fixture
 
 
 def _dense_operator(
@@ -174,7 +175,6 @@ def test_optional_quantized_operations_none_preserves_config_hash_identity() -> 
     [
         # vLLM passes the model quant_config to these models' shared experts
         # and their checkpoints do not exclude them.
-        ("zai-org/GLM-5.3", "FP8"),
         ("deepseek-v3", "FP8"),
         ("step-moe", "FP8"),
         # An explicit operation list keeps shared experts at the model dtype.
@@ -208,10 +208,17 @@ def test_attention_package_keeps_trace_mapper_lazy_export_after_config_import() 
 
 @pytest.mark.parametrize(
     "model_name",
-    ["meta-llama/Llama-2-7b-hf", "deepseek-v3", "zai-org/GLM-5.3", "stepfun-ai/Step-5-Preview"],
+    ["meta-llama/Llama-2-7b-hf", "deepseek-v3", DSA_FIXTURE_NAME, "stepfun-ai/Step-5-Preview"],
 )
-def test_selected_family_precision_metadata_follows_the_configured_attention_family(model_name):
+def test_selected_family_precision_metadata_follows_the_configured_attention_family(
+    model_name: str, monkeypatch: pytest.MonkeyPatch
+):
+    from pathlib import Path
     from frontier.config import BaseModelConfig
+
+    if model_name == DSA_FIXTURE_NAME:
+        bind_dsa_model_fixture(monkeypatch)
+        monkeypatch.chdir(Path(__file__).resolve().parents[2])
 
     QuantizationManager.reset()
     try:

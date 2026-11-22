@@ -1039,14 +1039,15 @@ def build_kv_cache_transfer_meta(
         )
     family = bind_attention_family(model_config).family
     if global_vars.get_kv_connector() == "nixl" and family is DSA_ATTENTION_FAMILY:
-        block_size = 64
+        if block_size is None:
+            raise ValueError("DSA structural NIXL tracing requires block_size")
         capacity = get_attention_kv_cache_capacity(
             family,
             model_config,
             block_size=block_size,
         )
         if capacity.is_grouped:
-            raise ValueError("GLM structural NIXL tracing requires common cache blocks")
+            raise ValueError("DSA structural NIXL tracing requires common cache blocks")
         bytes_per_block = capacity.resident_bytes_per_common_block
         if (
             type(transfer_size_bytes) is not int
@@ -1054,7 +1055,7 @@ def build_kv_cache_transfer_meta(
             or transfer_size_bytes % bytes_per_block
         ):
             raise ValueError(
-                "GLM structural NIXL transfer bytes must contain complete common blocks"
+                "DSA structural NIXL transfer bytes must contain complete common blocks"
             )
         source_prompt_common_blocks = transfer_size_bytes // bytes_per_block
         expected_prompt_blocks = sum(
@@ -1063,7 +1064,7 @@ def build_kv_cache_transfer_meta(
         )
         if source_prompt_common_blocks != expected_prompt_blocks:
             raise ValueError(
-                "GLM structural NIXL trace bytes do not match source prompt pages"
+                "DSA structural NIXL trace bytes do not match source prompt pages"
             )
 
         components = {component.component_id: component for component in capacity.components}
@@ -1105,7 +1106,7 @@ def build_kv_cache_transfer_meta(
             ),
         }
         if sum(tensor_size_bytes.values()) != transfer_size_bytes:
-            raise ValueError("GLM structural NIXL component bytes do not conserve payload")
+            raise ValueError("DSA structural NIXL component bytes do not conserve payload")
 
         total_tokens = sum(req.num_prefill_tokens for req in batch.requests)
         return {

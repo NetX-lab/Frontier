@@ -233,7 +233,7 @@ def test_swapped_intermediate_arrivals_preserving_latencies_and_windows_are_reje
 def test_compressed_native_arrivals_do_not_admit_the_frozen_qps1_trace(tmp_path, native, simulator):
     root, records, _ = native
     # The shared HTTP helper is not part of this branch. Exercise the same raw
-    # schedule rejection without importing its unrelated GLM replay implementation.
+    # schedule rejection without importing a model replay implementation.
     for record in records:
         record["arrived_at"] *= .001
     write_jsonl(root / "run/client_requests.jsonl", records)
@@ -243,10 +243,10 @@ def test_compressed_native_arrivals_do_not_admit_the_frozen_qps1_trace(tmp_path,
     assert all(r["output_token_count"] == 1024 for r in records)
 
 
-def test_glm_p0_missing_native_receipt_and_routing_stay_insufficient(tmp_path, native, simulator):
+def test_p0_missing_native_receipt_and_routing_stay_insufficient(tmp_path, native, simulator):
     """Exercise the existing CLI, not a P0 native or accuracy acceptance fixture."""
     root, _, _ = native
-    cell = dict(CELL, cell_id="glm53_p0_h800_32/qps1", case_id="glm53_p0_h800_32")
+    cell = dict(CELL, cell_id="p0_h800_32/qps1", case_id="p0_h800_32")
     cell["trace"] = {key: dict(path=str(TRACE / name), sha256=hashlib.sha256((TRACE / name).read_bytes()).hexdigest())
                      for key, name in (("request_ids", "request_ids.json"), ("workload", "manifest.json"))}
     case = dict(CASE, routing={"status": "UNSET"})

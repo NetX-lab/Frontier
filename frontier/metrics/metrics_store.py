@@ -1795,8 +1795,7 @@ class MetricsStore:
         if (DEEPSEEK_V4_ATTENTION_FAMILY.family_id in family_ids
                 or not capabilities.uses_sequence_parallel_moe):
             absent_structural_ops.update(SP_TP_OPERATORS)
-        if not capabilities.embedding_logits_collectives:
-            absent_structural_ops.update(EMBEDDING_LOGITS_OPERATORS)
+        absent_structural_ops.update(EMBEDDING_LOGITS_OPERATORS)
         operation_metrics = tuple(
             metric for metric in OperationMetrics
             if metric.value not in absent_structural_ops

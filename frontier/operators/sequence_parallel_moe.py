@@ -38,11 +38,6 @@ def source_tp_operator_names(model, replica, layer_id):
         names.append("sp_moe_attention_reduce_scatter")
         if layer_id == model.num_layers - 1:
             names.append("sp_moe_final_allgather")
-    if model.get_model_architecture_profile().embedding_logits_collectives:
-        if layer_id == 0:
-            names.append("embedding_allreduce")
-        if layer_id == model.num_layers - 1:
-            names.append("logits_allgather")
     return tuple(names)
 
 
@@ -103,8 +98,7 @@ def source_tp_operator_times(predictor, batch, model, replica, role, layer_id):
     from frontier.operators.spec import CommPayloadContext
 
     profile = predictor._get_cluster_model_architecture_profile(role)
-    if not (profile.replicate_shared_expert_in_sequence_parallel
-            or profile.embedding_logits_collectives):
+    if not profile.replicate_shared_expert_in_sequence_parallel:
         return {}
     names = source_tp_operator_names(model, replica, layer_id)
     if predictor._enable_dummy_mode:

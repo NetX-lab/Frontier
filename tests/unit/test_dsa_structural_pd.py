@@ -1,4 +1,4 @@
-"""Structural GLM P/D handoff through real V1 cache allocators and events."""
+"""Structural DSA P/D handoff through real V1 cache allocators and events."""
 
 from dataclasses import asdict
 from types import SimpleNamespace
@@ -29,85 +29,33 @@ from frontier.scheduler.cluster_scheduler.lor_cluster_scheduler import (
 from frontier.scheduler.cluster_scheduler.cluster_scheduler_registry import (
     ClusterSchedulerRegistry,
 )
-from frontier.scheduler.cluster_scheduler.round_robin_cluster_scheduler import (
-    RoundRobinClusterScheduler,
-)
-from frontier.scheduler.replica_scheduler.vllm_v1_engine_replica_scheduler import (
-    VLLMv1EngineReplicaScheduler,
-)
-from frontier.scheduler.replica_stage_scheduler.stage_execution_context import (
-    StageExecutionContext,
-)
 from frontier.scheduler.utils.dense_metrics import build_prefill_metrics_execution_time
 from frontier.scheduler.request_load import RequestLoad
 from frontier.types import ClusterType
 from tests.unit.nixl_handoff import transfer_end_event
+from tests.unit.structural_pd_harness import (
+    _GlobalScheduler,
+    _Metrics,
+    _harness as _shared_harness,
+    _lane as _shared_lane,
+    _replica_config as _shared_replica_config,
+    _request_owned_by_prefill,
+    _source_cluster,
+    _start_event,
+    _target_cluster,
+    bind_dsa_model_fixture,
+)
 
 
 @pytest.fixture(autouse=True)
-def glm_vllm_version(monkeypatch):
-    """GLM-5.3 serves on vLLM v0.28.0, the version every case here models."""
+def vllm_v028_version(monkeypatch):
+    """Set vLLM v0.28.0 and bind the test-only DSA fixture for this module."""
     monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.28.0")
-
-
-class _StageContexts:
-    def __init__(self, replica_id: int) -> None:
-        self._context = StageExecutionContext(
-            replica_id=replica_id, stage_id=0, ep_size=8
-        )
-
-    def get_stage_execution_context(self, replica_id: int, stage_id: int):
-        assert (replica_id, stage_id) == (self._context.replica_id, 0)
-        return self._context
-
-    def on_replica_batch_scheduled(self, time, replica_id, replica_local_id, batch):
-        # Inert, as in BaseClusterScheduler: a DECODE lane notifies on every
-        # batch it hands out.
-        return None
-
-
-class _Metrics:
-    def __init__(self) -> None:
-        self.starts = []
-        self.ends = []
-        self.replica_schedules = []
-
-    def on_kv_cache_transfer_start(self, *args) -> None:
-        self.starts.append(args)
-
-    def on_kv_cache_transfer_end(self, *args) -> None:
-        self.ends.append(args)
-
-    def on_replica_schedule(self, *args, **kwargs) -> None:
-        self.replica_schedules.append((args, kwargs))
-
-
-class _GlobalScheduler:
-    def __init__(self, source, target) -> None:
-        self._clusters = {
-            ClusterType.PREFILL: source,
-            ClusterType.DECODE: target,
-        }
-
-    def get_cluster_scheduler(self, cluster_type):
-        return self._clusters[cluster_type]
-
-    def get_cluster_logical_time(self, _cluster_type):
-        return 0.0
+    bind_dsa_model_fixture(monkeypatch)
 
 
 def _replica_config(attn_dp: int = 1) -> ReplicaConfig:
-    return ReplicaConfig(
-        model_name="zai-org/GLM-5.3",
-        device="h800",
-        network_device="h800_dgx",
-        attn_tensor_parallel_size=8,
-        moe_tensor_parallel_size=1,
-        attn_dp=attn_dp,
-        moe_expert_parallel_size=8 * attn_dp,
-        total_expert_num=256,
-        router_topk=8,
-    )
+    return _shared_replica_config(attn_dp, dsa_fixture=True)
 
 
 def _lane(
@@ -118,90 +66,22 @@ def _lane(
     enable_prefix_caching: bool = False,
     attn_dp: int = 1,
 ):
-    replica_config = _replica_config(attn_dp)
-    request_config = SyntheticRequestGeneratorConfig()
-    replica = Replica(replica_config, request_config, cluster_type)
-    lane = VLLMv1EngineReplicaScheduler(
-        replica_config=replica_config,
-        replica_scheduler_config=VllmV1SchedulerConfig(
-            num_blocks=num_blocks,
-            num_blocks_mode="explicit",
-            block_size=64,
-            max_model_len=max_model_len,
-            max_tokens_in_batch=256,
-            batch_size_cap=8,
-            enable_prefix_caching=enable_prefix_caching,
-        ),
-        request_generator_config=request_config,
-        replica=replica,
-        predictor=object(),
-        cluster_scheduler=_StageContexts(replica.id),
-        cluster_type=cluster_type,
-        replica_local_id=0,
-    )
-    return lane, replica_config
-
-
-def _source_cluster(lane, replica_config, predictor):
-    return SimpleNamespace(
-        _config=SimpleNamespace(replica_config=replica_config),
-        _kv_cache_transfer_predictor=predictor,
-        get_replica_scheduler=lambda replica_id, local_id: lane,
-    )
-
-
-def _target_cluster(lane, policy=RoundRobinClusterScheduler):
-    scheduler = object.__new__(policy)
-    scheduler._cluster_type = ClusterType.DECODE
-    scheduler._cluster = SimpleNamespace(replicas={lane._replica_id: lane._replica})
-    scheduler._replica_dp_size = 1
-    scheduler._request_counter = 0
-    scheduler._replica_schedulers = {(lane._replica_id, 0): lane}
-    return scheduler
-
-
-def _request_owned_by_prefill(lane, prompt_tokens: int) -> Request:
-    request = Request(0.0, prompt_tokens, 3)
-    lane._allocate_request(request, prompt_tokens)
-    request._num_processed_tokens = prompt_tokens
-    request._is_prefill_complete = True
-    request._prefill_completed_at = 0.5
-    lane._pending_kv_transfer_requests.add(request.id)
-    return request
-
-
-def _start_event(request: Request, source_lane) -> KVCacheTransferStartEvent:
-    return KVCacheTransferStartEvent(
-        1.0,
-        source_replica_id=source_lane._replica_id,
-        source_replica_local_id=0,
-        target_cluster_type=ClusterType.DECODE,
-        batch=Batch(
-            replica_id=source_lane._replica_id,
-            requests=[request],
-            num_tokens=[request.num_prefill_tokens],
-            is_moe=True,
-        ),
-        kv_cache_size_bytes=None,
-        transfer_time_ms=None,
-        kv_connector="nixl",
-        source_batch_stage_id=0,
+    return _shared_lane(
+        cluster_type,
+        num_blocks=num_blocks,
+        max_model_len=max_model_len,
+        enable_prefix_caching=enable_prefix_caching,
+        attn_dp=attn_dp,
+        dsa_fixture=True,
     )
 
 
 def _harness(*, target_blocks: int = 8, target_max_model_len: int = 4096):
-    source_lane, source_config = _lane(ClusterType.PREFILL)
-    target_lane, _ = _lane(
-        ClusterType.DECODE,
-        num_blocks=target_blocks,
-        max_model_len=target_max_model_len,
+    return _shared_harness(
+        target_blocks=target_blocks,
+        target_max_model_len=target_max_model_len,
+        dsa_fixture=True,
     )
-    predictor = AnalyticalKVCacheTransferPredictor(
-        AnalyticalKVCacheTransferConfig(kv_connector="nixl")
-    )
-    source = _source_cluster(source_lane, source_config, predictor)
-    target = _target_cluster(target_lane)
-    return source_lane, target_lane, _GlobalScheduler(source, target), predictor
 
 
 def _placement_harness():
@@ -451,7 +331,8 @@ def test_structural_transfer_trace_uses_dsa_cache_components(monkeypatch, tmp_pa
         batch,
         replica_config,
         ClusterType.PREFILL,
-        transfer_size_bytes=2 * 5_928_192,
+        transfer_size_bytes=2 * 623_616,
+        block_size=64,
     )
 
     assert meta["payload_kind"] == "structural_whole_prompt_pages_per_worker_lane"
@@ -464,14 +345,14 @@ def test_structural_transfer_trace_uses_dsa_cache_components(monkeypatch, tmp_pa
         "indexer_scale": "FP32",
     }
     assert meta["tensor_shape"] == {
-        "main_mla": [2, 78, 64, 576],
-        "indexer_k": [2, 21, 64, 128],
-        "indexer_scale": [2, 21, 64, 1],
+        "main_mla": [2, 8, 64, 576],
+        "indexer_k": [2, 4, 64, 128],
+        "indexer_scale": [2, 4, 64, 1],
     }
     assert meta["tensor_size_bytes"] == {
-        "main_mla": 11_501_568,
-        "indexer_k": 344_064,
-        "indexer_scale": 10_752,
+        "main_mla": 1_179_648,
+        "indexer_k": 65_536,
+        "indexer_scale": 2_048,
     }
     assert sum(meta["tensor_size_bytes"].values()) == meta["transfer_size_bytes"]
     assert meta["num_kv_heads"] is None
@@ -500,9 +381,9 @@ def test_structural_transfer_trace_uses_dsa_cache_components(monkeypatch, tmp_pa
     assert all(trace.meta[key] == value for key, value in meta.items())
     end.handle_event(scheduler, metrics)
     assert metrics._kv_cache_transfer_metrics["transfer_count"] == 1
-    assert metrics._kv_cache_transfer_metrics["total_data_transferred"] == 2 * 5_928_192
+    assert metrics._kv_cache_transfer_metrics["total_data_transferred"] == 2 * 623_616
     assert source._allocation_map == {} and target._allocation_map[request.id] == 2
-    record_property("glm_nixl_real_metrics_trace", str(asdict(trace)))
+    record_property("dsa_nixl_real_metrics_trace", str(asdict(trace)))
 
 
 def test_structural_transfer_trace_rejects_non_page_payload(monkeypatch) -> None:
@@ -521,7 +402,29 @@ def test_structural_transfer_trace_rejects_non_page_payload(monkeypatch) -> None
             batch,
             replica_config,
             ClusterType.PREFILL,
-            transfer_size_bytes=5_928_191,
+            transfer_size_bytes=623_615,
+            block_size=64,
+        )
+
+
+def test_structural_transfer_trace_rejects_none_block_size(monkeypatch) -> None:
+    replica_config = _replica_config()
+    request = Request(0.0, 64, 3)
+    batch = Batch(
+        replica_id=0,
+        requests=[request],
+        num_tokens=[request.num_prefill_tokens],
+        is_moe=True,
+    )
+    monkeypatch.setattr(global_vars, "KV_CONNECTOR", "nixl")
+
+    with pytest.raises(ValueError, match="DSA structural NIXL tracing requires block_size"):
+        build_kv_cache_transfer_meta(
+            batch,
+            replica_config,
+            ClusterType.PREFILL,
+            transfer_size_bytes=623_616,
+            block_size=None,
         )
 
 

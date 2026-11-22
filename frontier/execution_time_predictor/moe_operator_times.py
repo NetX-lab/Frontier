@@ -392,7 +392,11 @@ class MoeOperatorTimes:
         hidden = self._model_config.embedding_dim
         activation_dtype = self._model_config.torch_dtype
         dispatch_row_bytes = bytes_per_row(*step5_dispatch_row(
-            hidden, self._replica_config.router_topk, activation_dtype, group_size,
+            hidden,
+            self._replica_config.router_topk,
+            activation_dtype,
+            group_size,
+            self._model_config.get_model_architecture_profile(),
         ))
         rows = shape.num_tokens_across_dp
         return {

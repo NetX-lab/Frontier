@@ -1,13 +1,15 @@
-# GLM-5.3 and DeepSeek-V4-Flash development status
+# DeepSeek-V4-Flash development status
 
 This branch adds source-derived model representation, structural simulation and
-native comparison tooling for GLM-5.3 and the original DeepSeek-V4-Flash.
-**It does not yet provide a calibrated predictor for either model.** The target
+native comparison tooling for the original DeepSeek-V4-Flash. Its earlier GLM
+work remains below only as a historical record.
+**It does not yet provide a calibrated predictor.** The target
 is prioritized calibration on H800 and H200 at 32 and 64 GPUs, starting with
-H80032 for DeepSeek-V4. **As of October 22, 2026, GLM-5.3 simulation, testing,
-calibration and new run/measurement preparation are paused pending explicit user
-approval to resume.** Existing GLM code, measurements, packages and their original
-verdicts are retained. Active DeepSeek-V4 acceptance does not depend on completing
+H80032 for DeepSeek-V4. **As of October 22, 2026, GLM simulation, testing,
+calibration and new run/measurement preparation were paused pending explicit user
+approval to resume; runtime model config, profiling tables and active drivers have
+since been removed from this branch.** Historical GLM measurements and their original
+verdicts are retained only in this narrative record. Active DeepSeek-V4 acceptance does not depend on completing
 the paused GLM work. The fixed workload below replaces
 the earlier SharedGPT formal case; historical artifacts remain unchanged.
 
@@ -109,12 +111,12 @@ primitive measurements or basic validations do not establish full calibration.
 
 | Item | Contract |
 | --- | --- |
-| GLM | Original `zai-org/GLM-5.3`, `GlmMoeDsaForCausalLM`, 78 backbone layers, 3 dense and 75 MoE layers, 256 routed experts, FP8 configuration. See the [checked-in model config](../../data/config/models/zai-org__GLM-5.3.json). Under vLLM sequence-parallel MoE (EP enabled, TP>1 and DP>1, PP1 in Frontier), each rank stores one full copy of the shared expert instead of a TP shard. The TP8/DP2/EP16 per-rank weight estimate is 52,154,161,152 B (48.57 GiB), 0.53% below the 48.83 GiB native model-load memory delta. Sequence-parallel widths and shared-expert TP1 timing are represented; full-model timing remains uncalibrated. |
+| GLM (historical, removed) | Historical 78-backbone-layer (3 dense, 75 MoE), 256-expert FP8 model scope (runtime config removed from Frontier). Under historical vLLM sequence-parallel MoE observations (EP enabled, TP>1 and DP>1, PP1), each rank stored one full copy of the shared expert instead of a TP shard; the TP8/DP2/EP16 per-rank weight estimate was 52,154,161,152 B (48.57 GiB), 0.53% below the 48.83 GiB native model-load memory delta. |
 | V4 | Original `deepseek-ai/DeepSeek-V4-Flash`, `DeepseekV4ForCausalLM`, 43 backbone layers and 256 routed experts. Source representation includes mixed-precision parameter storage, uncompressed/CSA/HCA attention, the indexer, sequence parallelism and mHC. See the [checked-in model config](../../data/config/models/deepseek-ai__DeepSeek-V4-Flash.json). |
 | Native reference | vLLM `0.28.0`, source commit `2cf0a6915ce544dc493a0990f2ea38d81601128a`. Native observations use separately developed, pinned instrumentation; those vLLM changes are not part of this Frontier branch. |
 | Recorded GPU environment | H800/SM90; observed package versions include PyTorch `2.13.0+cu130`, Transformers `5.15.1`, Triton `3.7.1`, FlashInfer `0.6.16.post3`, NIXL `1.3.2` and UCX `1.21.0`. CUDA package labels, loaded libraries and selected kernels are distinct evidence. Package versions do not establish build attestation or qualify every backend. |
 | Native weights | `--load-format dummy`: original model structure and real kernels execute on GPUs with random weights. No checkpoint is required. This does not establish production-checkpoint output quality or its expert distribution. |
-| Simulator timing | Structural drivers use explicitly synthetic durations. The measured GLM DSA path uses the checked-in H800 tables only within their workload coverage. Neither structural runs nor table-point checks establish full-model accuracy or hardware qualification. |
+| Simulator timing | Structural drivers use explicitly synthetic durations. The measured DSA path has no checked-in tables since the GLM H800 tables were removed. Neither structural runs nor table-point checks establish full-model accuracy or hardware qualification. |
 
 The [dummy-weight ground-truth decision](../adr/0001-dummy-weight-native-ground-truth.md)
 defines the separation between native random weights and simulator dummy timing.
@@ -176,15 +178,14 @@ cache pool, scheduler, predictor and metrics owners. Useful review entry points:
 
 ## Recorded validation by revision
 
-### Checked-in GLM H800 tables
+### Historical GLM H800 tables (removed)
 
-The model-name path substitution resolves to
-[`data/profiling/vllm/v0.28.0/compute/h800/zai-org/GLM-5.3/`](../../data/profiling/vllm/v0.28.0/compute/h800/zai-org/GLM-5.3/).
-Its [SHA256 manifest](../../data/profiling/vllm/v0.28.0/compute/h800/zai-org/GLM-5.3/SHA256SUMS)
-covers `dsa_attention.csv`, `dsa_attention_kernel_only.csv`, both `linear_op`
-tables, both `moe` tables and `moe_config.yaml`. All 12 runtime identity columns
-are retained. These measurements used native dummy weights, not simulator
-dummy timing or production-checkpoint routing.
+The former H800 GLM profiling directory (`dsa_attention.csv`,
+`dsa_attention_kernel_only.csv`, both `linear_op` tables, both `moe` tables and
+`moe_config.yaml`, each with all 12 runtime identity columns) was removed from
+the repository when retiring runtime GLM support. Those historical measurements
+used native dummy weights, not simulator dummy timing or production-checkpoint
+routing.
 
 Only the [DSA reader](../../frontier/execution_time_predictor/dsa_predictor.py)
 opens the isolated `dsa_attention` filenames. Dense/MLA readers keep their own
@@ -222,8 +223,8 @@ alone without its separately pinned runtime, instrumentation and inputs.
 
 | Frontier revision | Recorded result and scope |
 | --- | --- |
-| `9c63e6b`, `b49a4a0`, `cd3d353`, `dc3912c` | Model contracts, GLM cache/attention/storage and role coverage were accepted in successive source/CPU slices. Tests remain in the [GLM model](../../tests/unit/test_glm53_model_config.py), [attention](../../tests/unit/test_glm53_attention_cost_contract.py), [capacity](../../tests/unit/test_glm53_cache_capacity.py) and [parameter](../../tests/unit/test_glm53_parameter_memory.py) modules. |
-| `2da11c8` | GLM structural PDD: 1,124 focused tests; offline and online full-model runs each complete 5 requests and 5 transfers. Actual D-lane capacity waiting, completion, transfer-byte accounting and release are checked by the [structural P/D driver](../../tests/integration/run_glm53_structural_pd.py). |
+| `9c63e6b`, `b49a4a0`, `cd3d353`, `dc3912c` | Model contracts, GLM cache/attention/storage and role coverage were accepted in successive source/CPU slices. The model-independent DSA checks continue in the [DSA model](../../tests/unit/test_dsa_model_config.py), [attention](../../tests/unit/test_dsa_attention_cost_contract.py) and [capacity](../../tests/unit/test_dsa_cache_capacity.py) modules. |
+| `2da11c8` | GLM structural PDD: 1,124 focused tests; offline and online full-model runs each completed 5 requests and 5 transfers in the removed historical structural P/D driver. |
 | `dc7f382` | V4 structural execution: 1,230 tests across 62 isolated modules; full-model offline and online runs each complete 4 requests over 32 logical devices with stage/phase conservation. See the [structural driver](../../tests/integration/run_dsv4_structural.py) and [execution tests](../../tests/unit/test_dsv4_structural_execution.py). |
 | `88c030f` | V4 cache-zero/DP8 slice: 1,292 tests across 64 isolated modules; full-model DP8 offline and online each complete 8 requests over 64 logical devices. [Cache-zero tests](../../tests/unit/test_dsv4_cache_zero_execution.py) check allocation/Batch/trace ownership; [lifecycle tests](../../tests/unit/test_grouped_kv_cache_scheduler.py) check release and reuse. |
 | `563dfff` | Explicit DP policy: 163 focused checks and three DES cases. A clean candidate passed the unchanged 77-case fidelity comparison against clean baseline `bfa82de`; two placement tests failed there. Only `test_a_request_reaching_a_lane_during_its_dummy_forward_starts_the_next_forward` also fails on `bfa82de`; the in-flight preemption-key test failed because of branch commit `3e6a421` and passes after the in-flight decode sample correction recorded below. See [balancer tests](../../tests/unit/test_vllm_dp_load_balancer.py). |
@@ -231,7 +232,7 @@ alone without its separately pinned runtime, instrumentation and inputs.
 | `9069538` | Native deployment/coordination source: 156 root tests and independent review accepted. This result covers preparation and lifecycle handling, not native workload qualification. See [worker tests](../../tests/unit/test_native_pd_worker.py) and [P/D harness tests](../../tests/unit/test_calibration_pd_harness.py). |
 | `9dec8d1`, `85a5c90`, `5ad40e0`, `0a8cc8e`, `7311c17`, `7e49a80` | Review fixes: GLM shared-expert replication under sequence-parallel MoE, in-flight decode sample length after preemption, the NIXL D-side reservation of the prompt's blocks, the D-lane selector on the cluster scheduler base, and the dense-layer residual-add stage metric. Full `tests/unit` has the same failure set as the parent revision, and the 77-case fidelity comparison is unchanged against `bfa82de`. |
 | `20b0621`, `dd119a7` | [Layer and KV-cache inventory check](../../tests/comparison/calibration/native_layer_cache_inventory.py) against native inventories: all 78 GLM and 43 V4 layers and all cache groups match. Two capacity differences remain for calibration: vLLM's null block, which cannot be allocated, and the device memory size Frontier assumes. |
-| `f01a1d7`–`8f6c3de` | Profiling producers listed above, for example the [DSA producer](../../frontier/profiling/attention/dsa_main.py), [V4 attention producer](../../frontier/profiling/attention/dsv4_attention_main.py), [MXFP4 MARLIN experts](../../frontier/profiling/moe/mxfp4_marlin_experts.py) and [collective benchmarks](../../frontier/profiling/collectives/vllm_collective_benchmark.py). CPU unit tests and dry-run plans cover them; GPU runs are recorded outside the repository. `4780667` makes shared-expert projections follow the model quantization config, which matches vLLM block FP8 for GLM-5.3, DeepSeek-V3 and step-moe; non-dummy predictions for those models change, and the 77-case fidelity comparison is unchanged. |
+| `f01a1d7`–`8f6c3de` | Profiling producers listed above, for example the [DSA producer](../../frontier/profiling/attention/dsa_main.py), [V4 attention producer](../../frontier/profiling/attention/dsv4_attention_main.py), [MXFP4 MARLIN experts](../../frontier/profiling/moe/mxfp4_marlin_experts.py) and [collective benchmarks](../../frontier/profiling/collectives/vllm_collective_benchmark.py). CPU unit tests and dry-run plans cover them; GPU runs are recorded outside the repository. `4780667` makes shared-expert projections follow the model quantization config, which matches vLLM block FP8 for GLM, DeepSeek-V3 and step-moe; non-dummy predictions for those models change, and the 77-case fidelity comparison is unchanged. |
 | `89290df`, `6c3acc0` | Complete observer bootstrap and per-role cache override accepted separately: 63 bootstrap tests with dependency-combination/fault checks; 132 pressure-harness tests with 45 frozen baseline/candidate checks. |
 
 The older C16/C17/C23 comparisons associated with `2da11c8`, `dc7f382` and
@@ -309,26 +310,20 @@ Other open boundaries remain material:
 
 ## Review and continuation
 
-Start with the model/storage/cache tests and the three explicit structural
-drivers: [GLM co-location](../../tests/integration/run_glm53_structural.py),
-[GLM P/D](../../tests/integration/run_glm53_structural_pd.py), and
-[V4 co-location](../../tests/integration/run_dsv4_structural.py). Each driver
-accepts a new `--output-root`; V4 additionally selects `--dp 2`, `4` or `8`.
+Start with the model/storage/cache tests and the
+[V4 co-location structural driver](../../tests/integration/run_dsv4_structural.py),
+which accepts a new `--output-root` and selects `--dp 2`, `4` or `8`.
 Run unit modules in fresh Python processes where their global simulator state
-requires isolation. The drivers retain configuration and check request, cache,
-stage and operator artifacts; an exit code alone is not their acceptance test.
+requires isolation. The driver retains configuration and checks request, cache,
+stage and operator artifacts; an exit code alone is not its acceptance test.
 
 For example, from the repository root with its CPU test environment installed,
 set `FRONTIER_TMP_ROOT` to writable disk storage and use new child directories:
 
 ```bash
 export PYTHONPATH="$PWD"
-python -m pytest tests/unit/test_glm53_model_config.py -q
+python -m pytest tests/unit/test_dsa_model_config.py -q
 python -m pytest tests/unit/test_dsv4_model_config.py -q
-python tests/integration/run_glm53_structural.py \
-  --case offline-none --output-root "$FRONTIER_TMP_ROOT/glm53-colocation"
-python tests/integration/run_glm53_structural_pd.py \
-  --case all --output-root "$FRONTIER_TMP_ROOT/glm53-pd"
 python tests/integration/run_dsv4_structural.py \
   --dp 8 --case both --output-root "$FRONTIER_TMP_ROOT/dsv4-colocation"
 ```
@@ -336,17 +331,12 @@ python tests/integration/run_dsv4_structural.py \
 These CPU commands are structural checks. They do not launch native GPU jobs or
 produce qualified calibration data.
 
-Continue from the measured GLM primitive and communication tables into the
-approved predictor integration: sequence-parallel MoE token widths and
-collectives, the measured DSA timing module, and a measured communication
-backend. Then continue into CPU normalization, bundle training, cost replay and
-coverage paths.
-Complete the trained GLM P/D path before claiming a calibrated GLM predictor;
-then compare the fixed canonical case against its admitted native repetitions
-and continue measured V4 integration. The older broad holdout matrix is deferred.
-Native async disposition needs qualified GLM P/D/schema evidence; DP P/D placement
-also needs the separate DP4 observation. Neither a structural run nor a source
-policy oracle closes those decisions.
+Continue measured integration and calibration for DeepSeek-V4-Flash across
+sequence-parallel MoE token widths and collectives, attention/linear/MoE timing
+modules, measured communication, CPU normalization, bundle training, cost replay
+and coverage paths. The older broad holdout matrix is deferred. DP P/D placement
+needs the separate DP4 observation; neither a structural run nor a source policy
+oracle closes that decision.
 
 Raw task archives, worker logs, machine identities, cloud locations and private
 runtime artifacts are intentionally not included in this review document or its

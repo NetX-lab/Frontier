@@ -426,7 +426,7 @@ def test_dsv4_sp_source_scope_rejects_disaggregated_roles(cluster: ClusterType) 
 
 
 @pytest.mark.parametrize("field,value", (
-    ("torch_dtype", "float16"), ("model_architecture_profile", "glm_moe_dsa"),
+    ("torch_dtype", "float16"), ("model_architecture_profile", "generic"),
 ))
 def test_dsv4_sp_source_scope_rejects_other_activation_or_model_contracts(
     field: str, value: str,

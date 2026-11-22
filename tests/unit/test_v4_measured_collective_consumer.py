@@ -1,5 +1,6 @@
 """V4 native collective implementation, payload and ordered-width contracts."""
 
+import json
 from dataclasses import replace
 from itertools import product
 from pathlib import Path
@@ -20,10 +21,10 @@ from frontier.operators.families import get_comm_operator
 from frontier.operators.sequence_parallel_moe import ep_widths, ep_workload, measured_collective_time
 from frontier.operators.spec import CollectiveImplementation, CommPayloadContext
 from frontier.profiling.collectives.vllm_dsv4_forward_collectives import (
-    DeepseekV4Shape, DSV4_TOPK_IDS_DTYPE, dsv4_forward_collectives,
+    DeepseekV4Shape, dsv4_forward_collectives,
 )
 from frontier.profiling.collectives.vllm_forward_collectives import (
-    ForwardScenario, ServingParallelism, TOPK_IDS_DTYPE, call_bytes,
+    ForwardScenario, ServingParallelism, call_bytes, step5_dispatch_row,
 )
 from frontier.scheduler.utils.ep_wave import prepare_moe_wave_from_inputs
 from frontier.scheduler.utils.expert_parallel import _v4_ep_lane_prediction_key, get_ep_phase_times_ms
@@ -40,6 +41,21 @@ CALL_OPERATORS = {
     "moe_combine_reduce_scatterv": "dsv4_ep_output_reduce_scatter",
     "logits_all_gather": "dsv4_logits_gather",
 }
+
+
+def _h800_sp_model():
+    sp_profile = replace(
+        ModelArchitectureProfile.generic(),
+        replicate_shared_expert_in_sequence_parallel=True,
+    )
+    model = replace(
+        BaseModelConfig.create_from_name("deepseek-v3"),
+        embedding_dim=6144,
+        num_experts=256,
+        num_experts_per_tok=8,
+    )
+    object.__setattr__(model, "get_model_architecture_profile", lambda: sp_profile)
+    return model
 
 
 class UnadjustedActivations:
@@ -150,14 +166,15 @@ def test_logits_selected_row_grid(b):
 @pytest.mark.parametrize("profile,lanes,name", [
     ("deepseek-ai/DeepSeek-V4-Flash", (1, 6144), "dsv4_ep_output_reduce_scatter"),
     ("deepseek-ai/DeepSeek-V4-Flash", (1, 6144), "dsv4_ep_dispatch_allgather"),
-    ("zai-org/GLM-5.3", (64, 1, 1, 1), "expert_parallel_alltoall_combine"),
-    ("zai-org/GLM-5.3", (64, 1, 1, 1), "expert_parallel_alltoall_dispatch"),
+    ("h800_sp", (64, 1, 1, 1), "expert_parallel_alltoall_combine"),
+    ("h800_sp", (64, 1, 1, 1), "expert_parallel_alltoall_dispatch"),
 ])
 def test_exact_ep_collective_is_spec_driven_with_renamed_operator(profile, lanes, name, h200):
-    ctx, _ = context(lanes, model=BaseModelConfig.create_from_name(profile))
+    model = _h800_sp_model() if profile == "h800_sp" else BaseModelConfig.create_from_name(profile)
+    ctx, _ = context(lanes, model=model)
     operator = replace(get_comm_operator(name), name="another_collective_name")
     backend = h200
-    if profile == "zai-org/GLM-5.3":
+    if profile == "h800_sp":
         ctx.batch.moe_sequence_parallel_token_widths = ctx.sp_token_widths
         ctx = replace(ctx, sp_token_widths=None)
         backend = MeasuredCCBackend(
@@ -226,8 +243,10 @@ def test_exact_dispatch_and_combine_vectors_have_identical_coverage(network):
     assert dispatch and dispatch == combine
     import csv
 
-    model = BaseModelConfig.create_from_name(
-        "deepseek-ai/DeepSeek-V4-Flash" if network == "h200_dgx" else "zai-org/GLM-5.3")
+    model = (
+        BaseModelConfig.create_from_name("deepseek-ai/DeepSeek-V4-Flash")
+        if network == "h200_dgx" else _h800_sp_model()
+    )
     measured_rows = 0
     with Path(backend._source_path).open(newline="") as stream:
         for row in csv.DictReader(stream):
@@ -303,13 +322,33 @@ def test_pdaf_payload_stays_rejected(role, name):
 
 
 def test_ids_dtype_is_owned_by_profile_and_required_only_for_dispatch():
-    assert TOPK_IDS_DTYPE == ModelArchitectureProfile.glm_moe_dsa().gathered_topk_ids_dtype == "int32"
-    assert DSV4_TOPK_IDS_DTYPE == ModelArchitectureProfile.deepseek_v4().gathered_topk_ids_dtype == "int64"
+    assert ModelArchitectureProfile.generic().gathered_topk_ids_dtype == "int32"
+    assert ModelArchitectureProfile.step2_mini().gathered_topk_ids_dtype == "int32"
+    assert ModelArchitectureProfile.step3_text().gathered_topk_ids_dtype == "int32"
+    assert ModelArchitectureProfile.step5().gathered_topk_ids_dtype == "int32"
+    assert (
+        ModelArchitectureProfile.deepseek_v4().require_gathered_topk_ids_dtype()
+        == ModelArchitectureProfile.deepseek_v4().gathered_topk_ids_dtype
+        == "int64"
+    )
+    raw_v4 = json.loads((ROOT / "data/config/models/deepseek-ai__DeepSeek-V4-Flash.json").read_text())
+    v4_parallel = ServingParallelism.from_engine({
+        "tensor_parallel_size": 8, "data_parallel_size": 2, "pipeline_parallel_size": 1,
+        "enable_expert_parallel": True, "dtype": "bfloat16", "async_scheduling": True,
+    })
+    v4_calls = {c.name: c for c in dsv4_forward_collectives(
+        DeepseekV4Shape.from_hf_config(raw_v4), v4_parallel,
+        ForwardScenario("v4_overlap", (4, 4), (0, 0), True),
+    )}
+    assert v4_calls["moe_dispatch_all_gatherv"].dtypes == ("bfloat16", "float32", "int64")
+    assert v4_calls["moe_dispatch_all_gatherv"].row_bytes() == 8264
     profile = replace(ModelArchitectureProfile.deepseek_v4(), gathered_topk_ids_dtype=None)
     ctx, _ = context()
     model = SimpleNamespace(embedding_dim=4096, get_model_architecture_profile=lambda: profile)
     with pytest.raises(ValueError, match="SP EP dispatch requires gathered_topk_ids_dtype.*deepseek_v4"):
         ep_workload("dsv4_ep_dispatch_allgather", model, 6, ep_widths(ctx))
+    with pytest.raises(ValueError, match="SP EP dispatch requires gathered_topk_ids_dtype.*step5"):
+        step5_dispatch_row(4096, 8, "bfloat16", None, replace(ModelArchitectureProfile.step5(), gathered_topk_ids_dtype=None))
     assert ep_workload("dsv4_ep_output_reduce_scatter", model, 6, ep_widths(ctx))["data_size_bytes"] == 131072
 
 

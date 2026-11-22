@@ -590,6 +590,18 @@ def test_raw_model_profile_resolution_callsites_are_allowlisted() -> None:
             "StructuralModelConfigAdapter.get_model_architecture_profile",
             "helper",
         ): 1,
+        # Dispatch rows take the gathered top-k ids dtype from the profile of
+        # the model they plan.
+        (
+            "frontier/profiling/collectives/vllm_forward_collectives.py",
+            "forward_collectives",
+            "helper",
+        ): 1,
+        (
+            "frontier/profiling/collectives/vllm_forward_collectives.py",
+            "_step5_collectives",
+            "helper",
+        ): 1,
     }
     observed_call_counts: dict[tuple[str, str, str], int] = {}
 
@@ -758,6 +770,15 @@ def test_explicit_unknown_profile_fails_fast_without_generic_downgrade() -> None
 
     with pytest.raises(ValueError, match="Unknown model architecture profile"):
         get_model_architecture_profile(cfg)
+
+
+def test_registry_resolve_rejects_mapping_inputs() -> None:
+    from types import MappingProxyType
+
+    with pytest.raises(TypeError, match="Mapping"):
+        MODEL_ARCHITECTURE_REGISTRY.resolve({"model_type": "deepseek_v4"})
+    with pytest.raises(TypeError, match="Mapping"):
+        MODEL_ARCHITECTURE_REGISTRY.resolve(MappingProxyType({"model_type": "step5"}))
 
 
 def test_profiles_no_longer_expose_model_identity_booleans() -> None:

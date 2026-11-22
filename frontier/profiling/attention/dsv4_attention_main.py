@@ -15,7 +15,7 @@ GPU run measures is the plan its dry run printed:
 
 Example dry run for DeepSeek-V4-Flash on H800. ``--max_kv_tokens_per_lane``
 is the native engine's KV block count times the compressed-group block size
-(58212 x 256), the same convention as the GLM-5.3 producer:
+(58212 x 256):
 
     python -m frontier.profiling.attention.dsv4_attention_main --vllm_version v0.28.0 plan \\
         --model_name deepseek-ai/DeepSeek-V4-Flash \\

@@ -24,17 +24,18 @@ from frontier.scheduler.cluster_scheduler.round_robin_cluster_scheduler import (
 )
 from frontier.types import ClusterType
 from tests.unit.nixl_handoff import transfer_end_event
-from tests.unit.test_glm53_structural_pd import (
+from tests.unit.structural_pd_harness import (
     _GlobalScheduler,
     _Metrics,
     _replica_config,
+    bind_dsa_model_fixture,
 )
 
 
 def _cluster(role):
     config = ClusterConfig(
         cluster_type=role,
-        replica_config=_replica_config(),
+        replica_config=_replica_config(dsa_fixture=True),
         replica_scheduler_config=VllmV1SchedulerConfig(
             num_blocks=128,
             num_blocks_mode="explicit",
@@ -74,6 +75,7 @@ def test_nixl_full_prompt_transfer_samples_1024_outputs_at_native_contexts(
         ("QUANTIZATION_MANAGER", None),
     ):
         monkeypatch.setattr(global_vars, name, value)
+    bind_dsa_model_fixture(monkeypatch)
     source, p = _cluster(ClusterType.PREFILL)
     target, d = _cluster(ClusterType.DECODE)
     scheduler = _GlobalScheduler(source, target)
@@ -105,7 +107,7 @@ def test_nixl_full_prompt_transfer_samples_1024_outputs_at_native_contexts(
     )
     info = end._transfer_info
     assert info.source_prompt_common_blocks == info.target_reserved_common_blocks == 96
-    assert info.kv_cache_size_bytes == 569_106_432
+    assert info.kv_cache_size_bytes == 96 * p._kv_cache_capacity.resident_bytes_per_common_block
     assert p._allocation_map[request.id] == d._allocation_map[request.id] == 96
     assert d._get_scheduler_num_computed_tokens(request) == 6143
     assert d.on_schedule(end.time - 0.001) == []

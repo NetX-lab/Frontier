@@ -24,7 +24,7 @@ class Predictor(SklearnMoEExecutionTimePredictor):
 
 @pytest.mark.parametrize("backend,fused", [("FLASHINFER_CUTLASS", True), ("MARLIN", False), (None, False)])
 def test_training_skips_only_fused_shuffle(tmp_path, monkeypatch, backend, fused):
-    model = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+    model = BaseModelConfig.create_from_name("deepseek-v3")
     rows = []
     for tokens in [1, 8]:
         row = dict(
@@ -53,10 +53,11 @@ def test_training_skips_only_fused_shuffle(tmp_path, monkeypatch, backend, fused
     predictor._cluster_type = ClusterType.PREFILL
     predictor._replica_config = SimpleNamespace(
         moe_tensor_parallel_size=1, moe_expert_parallel_size=32,
-        attn_tensor_parallel_size=8, model_name="zai-org/GLM-5.3",
+        attn_tensor_parallel_size=8, model_name="deepseek-v3",
     )
     predictor._moe_input_file = str(path)
     predictor._moe_routing_distribution_type = "balanced"
+    predictor._moe_gating_routing_runtime_path = "grouped_topk_sigmoid"
     predictor._get_profiling_metadata = lambda *_: None
     predictor._validate_active_measurement_type = lambda *_: None
     predictor._register_profiling_metadata_for_ops = lambda *_: None

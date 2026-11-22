@@ -13,17 +13,27 @@ import pytest
 
 from frontier.profiling.attention import dsa_full_dummy as full
 from frontier.profiling.attention.dsa_plan import INDEXER_SCOPE, MLA_SCOPE
+from tests.unit.structural_pd_harness import (
+    DSA_FIXTURE_NAME,
+    DSA_FIXTURE_PATH,
+    bind_dsa_model_fixture,
+)
 
 VLLM_VERSION = "v0.28.0"
 
 
-PLAN_ARGS = ["--vllm_version", VLLM_VERSION, "--model_name", "zai-org/GLM-5.3", "--model_config_path",
-             "data/config/models/zai-org__GLM-5.3.json", "--target_tensor_parallel_size", "8",
+PLAN_ARGS = ["--vllm_version", VLLM_VERSION, "--model_name", DSA_FIXTURE_NAME, "--model_config_path",
+             str(DSA_FIXTURE_PATH), "--target_tensor_parallel_size", "8",
              "--block_size", "64", "--max_context_len", "7168",
              "--max_kv_tokens_per_lane", "14336", "--max_num_seqs", "8",
              "--chunk_budgets", "1024", "--capture_sizes", "2", "4", "8",
              "--source_revision", full.NATIVE_REVISION, "--model_config_revision", "fixture",
              "--expected_attention_backend", "FLASHMLA_SPARSE"]
+
+
+@pytest.fixture(autouse=True)
+def _bind_dsa_fixture(monkeypatch):
+    bind_dsa_model_fixture(monkeypatch)
 
 
 @pytest.mark.parametrize("sizes", [[], [0], [1, 1], [9], [True]])

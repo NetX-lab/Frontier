@@ -9,7 +9,7 @@ from tests.comparison.calibration.native_dummy_initialization import inspect_mod
 
 def config_fixture():
     return SimpleNamespace(
-        model_config=SimpleNamespace(architecture='GlmMoeDsaForCausalLM', quantization='fp8', dtype=torch.bfloat16,
+        model_config=SimpleNamespace(architecture='DeepseekV4ForCausalLM', quantization='fp8', dtype=torch.bfloat16,
             hf_config=SimpleNamespace(to_dict=lambda: {})),
         load_config=SimpleNamespace(load_format='dummy'),
         parallel_config=SimpleNamespace(tensor_parallel_size=1, enable_expert_parallel=False,

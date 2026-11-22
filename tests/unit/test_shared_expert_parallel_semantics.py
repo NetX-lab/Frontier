@@ -191,7 +191,7 @@ def test_shared_expert_resolver_preserves_profile_ffn_tp_domain() -> None:
 
 @pytest.mark.parametrize("role", [ClusterType.MONOLITHIC, ClusterType.PREFILL, ClusterType.DECODE])
 def test_sequence_parallel_shared_expert_resolver_matches_replicated_contract(role) -> None:
-    config = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+    config = BaseModelConfig.create_from_name("deepseek-ai/DeepSeek-V4-Flash")
     replica = _replica(config, attn_tp=8, moe_tp=1, moe_ep=32)
     replica.attn_dp = 4
     replica.moe_all2all_backend = "allgather_reducescatter"
@@ -201,7 +201,7 @@ def test_sequence_parallel_shared_expert_resolver_matches_replicated_contract(ro
 
 
 def test_sequence_parallel_shared_expert_resolver_keeps_decode_ffn_domain() -> None:
-    config = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+    config = BaseModelConfig.create_from_name("deepseek-ai/DeepSeek-V4-Flash")
     replica = _replica(config, attn_tp=8, moe_tp=2, moe_ep=16)
     replica.attn_dp = 4
     replica.moe_all2all_backend = "allgather_reducescatter"

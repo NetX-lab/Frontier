@@ -1,21 +1,36 @@
 """CPU checks for native SP and Step5 forward-pass collective shapes."""
 
 from copy import deepcopy
+from dataclasses import replace
 import json
 from pathlib import Path
 
 import pytest
 
+from frontier.model_architectures import ModelArchitectureProfile, get_model_architecture_profile
+from frontier.profiling.collectives import vllm_forward_collectives
+from frontier.profiling.collectives.vllm_dsv4_forward_collectives import (
+    DeepseekV4Shape,
+    dsv4_forward_collectives,
+)
 from frontier.profiling.collectives.vllm_forward_collectives import (
     CollectiveCall,
     ForwardScenario,
     ModelShape,
     ServingParallelism,
+    bytes_per_row,
     call_bytes,
     forward_collectives,
     group_members,
     scenarios_from_grid,
+    step5_dispatch_row,
 )
+
+MODEL_CONFIGS = Path(__file__).resolve().parents[2] / "data/config/models"
+
+
+def _model_config(filename):
+    return json.loads((MODEL_CONFIGS / filename).read_text())
 
 GLM_CONFIG = {
     "hidden_size": 6144,
@@ -453,7 +468,7 @@ def test_step5_rejects_unmodeled_dispatch_quantization(quant):
         ModelShape.from_hf_config(config)
 
 
-@pytest.mark.parametrize("model_type", ["deepseek_v2", "glm_moe_dsa"])
+@pytest.mark.parametrize("model_type", ["deepseek_v2"])
 @pytest.mark.parametrize("tp,dp", [(2, 2), (4, 2), (8, 4)])
 @pytest.mark.parametrize("tokens", [1, 65, 512, 8193])
 def test_existing_sp_shapes_are_unchanged(model_type, tp, dp, tokens):
@@ -477,3 +492,45 @@ def test_existing_sp_shapes_are_unchanged(model_type, tp, dp, tokens):
     assert call_bytes(calls["final_hidden_residual_all_gather"], parallel, 0) == (sp * 24576, tp * sp * 24576)
     assert call_bytes(calls["dp_batch_sync_all_reduce"], parallel, 0) == (4 * dp * 4,) * 2
     assert calls["dp_batch_sync_all_reduce"].op == "cpu_all_reduce"
+
+
+@pytest.mark.parametrize("filename,expected_profile,ids_dtype,row_bytes", [
+    ("deepseek-v3.json", "generic", "int32", 7168 * 2 + 8 * 4 + 8 * 4),
+    ("Step2Mini-tiny.json", "step2_mini", "int32", 2048 * 2 + 2 * 4 + 2 * 4),
+    ("step-moe-noquant-small.json", "step3_text", "int32", 7168 * 2 + 3 * 4 + 3 * 4),
+    ("stepfun-ai__Step-5-Preview.json", "step5", "int32", 4096 * 2 + 8 * 4 + 8 * 4),
+    ("deepseek-ai__DeepSeek-V4-Flash.json", "deepseek_v4", "int64", 4096 * 2 + 6 * 4 + 6 * 8),
+])
+def test_dispatch_row_takes_the_ids_dtype_of_the_planned_model(
+        filename, expected_profile, ids_dtype, row_bytes):
+    shape = ModelShape.from_hf_config(_model_config(filename))
+    profile = get_model_architecture_profile(shape)
+    assert profile.profile_id == expected_profile
+    columns, dtypes = step5_dispatch_row(
+        shape.hidden_size, shape.num_experts_per_tok, "bfloat16", None, profile)
+    assert dtypes[-1] == ids_dtype
+    assert bytes_per_row(columns, dtypes) == row_bytes
+
+
+def test_v4_overlap_dispatch_row_matches_the_v4_planner():
+    raw = _model_config("deepseek-ai__DeepSeek-V4-Flash.json")
+    engine = {**ENGINE, "tensor_parallel_size": 4, "data_parallel_size": 2}
+    scenario = ForwardScenario("sp", (64, 1), (1, 0), False)
+    parallel, calls = _calls(engine, raw, scenario)
+    dispatch = calls["moe_dispatch_all_gatherv"]
+    assert dispatch.dtypes[-1] == "int64"
+    assert dispatch.row_bytes() == 4096 * 2 + 6 * 4 + 6 * 8 == 8264
+    planner_dispatch = next(
+        call for call in dsv4_forward_collectives(DeepseekV4Shape.from_hf_config(raw), parallel, scenario)
+        if call.name == "moe_dispatch_all_gatherv")
+    assert (dispatch.columns, dispatch.dtypes) == (planner_dispatch.columns, planner_dispatch.dtypes)
+
+
+def test_dispatch_planning_requires_the_profile_ids_dtype(monkeypatch):
+    profile = replace(ModelArchitectureProfile.generic(), gathered_topk_ids_dtype=None)
+    message = "SP EP dispatch requires gathered_topk_ids_dtype for profile generic"
+    with pytest.raises(ValueError, match=message):
+        step5_dispatch_row(4096, 8, "bfloat16", None, profile)
+    monkeypatch.setattr(vllm_forward_collectives, "get_model_architecture_profile", lambda model: profile)
+    with pytest.raises(ValueError, match=message):
+        _calls()

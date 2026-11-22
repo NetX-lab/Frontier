@@ -38,12 +38,22 @@ from frontier.profiling.common.runtime_identity import (
     RuntimeIdentity,
     attach_identity_columns,
 )
+from tests.unit.structural_pd_harness import (
+    DSA_FIXTURE_NAME,
+    DSA_FIXTURE_PATH,
+    bind_dsa_model_fixture,
+)
 
 VLLM_VERSION = "v0.28.0"
 
 
-MODEL_NAME = "zai-org/GLM-5.3"
-CONFIG_PATH = "data/config/models/zai-org__GLM-5.3.json"
+MODEL_NAME = DSA_FIXTURE_NAME
+CONFIG_PATH = str(DSA_FIXTURE_PATH)
+
+
+@pytest.fixture(autouse=True)
+def _bind_dsa_fixture(monkeypatch: pytest.MonkeyPatch) -> None:
+    bind_dsa_model_fixture(monkeypatch)
 PLAN_ARGS = ["--vllm_version", VLLM_VERSION,
     "--model_name", MODEL_NAME,
     "--model_config_path", CONFIG_PATH,
@@ -79,13 +89,15 @@ def hf_config():
 
 @pytest.fixture(scope="module")
 def plan(hf_config):
-    return build_dsa_profile_plan(
-        model_name=MODEL_NAME,
-        hf_config=hf_config,
-        target_tensor_parallel_size=8,
-        num_layers=8,
-        limits=_limits(),
-    )
+    with pytest.MonkeyPatch.context() as mp:
+        bind_dsa_model_fixture(mp)
+        return build_dsa_profile_plan(
+            model_name=MODEL_NAME,
+            hf_config=hf_config,
+            target_tensor_parallel_size=8,
+            num_layers=8,
+            limits=_limits(),
+        )
 
 
 def test_reduced_model_keeps_native_index_reuse(plan):
@@ -407,7 +419,7 @@ def test_aggregate_cli_writes_canonical_tables(plan, tmp_path):
     with pytest.raises(ValueError, match="lack engines"):
         dsa_main(["aggregate", *PLAN_ARGS, *common])
     dsa_main(["aggregate", *PLAN_ARGS, *common, "--allow_partial_engines"])
-    base = tmp_path / "out" / "compute" / "h800" / "zai-org" / "GLM-5.3"
+    base = tmp_path / "out" / "compute" / "h800" / MODEL_NAME
     for name, measurement in (("attention.csv", CUDA_EVENT), ("attention_kernel_only.csv", KERNEL_ONLY)):
         with open(base / name, newline="") as handle:
             rows = list(csv.DictReader(handle))

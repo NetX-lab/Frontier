@@ -189,8 +189,7 @@ def test_selector_validation_and_default_serialization():
     assert "moe_gating_routing_runtime_path" not in dataclass_to_dict(ReplicaConfig())
     selected = ReplicaConfig(moe_gating_routing_runtime_path=" balanced_topk ")
     assert dataclass_to_dict(selected)["moe_gating_routing_runtime_path"] == "balanced_topk"
-    assert resolve("balanced", SimpleNamespace(moe_gating_routing_runtime_path="standard_fused_topk"),
-                   selected.moe_gating_routing_runtime_path) == "balanced_topk"
+    assert resolve("balanced", selected.moe_gating_routing_runtime_path) == "balanced_topk"
     with pytest.raises(ValueError, match="Unsupported routing_runtime_path"):
         ReplicaConfig(moe_gating_routing_runtime_path="uniform_random")
 

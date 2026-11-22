@@ -25,10 +25,14 @@ class Predictor(SklearnExecutionTimePredictor):
     ("moe", ["moe_grouped_gemm"]),
 ])
 def test_measured_fp8_keeps_measured_times(kind, operations):
-    config = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
-    row = dict(profiling_precision="BF16", quant_signature=config.get_quant_signature(),
-               model_arch=config.model_arch, model_architecture_profile="glm_moe_dsa",
-               measurement_type="cuda_event")
+    config = BaseModelConfig.create_from_name("deepseek-v3")
+    row = dict(
+        profiling_precision="BF16",
+        quant_signature=config.get_quant_signature(),
+        model_arch=config.model_arch,
+        model_architecture_profile=config.get_model_architecture_profile().profile_id,
+        measurement_type="cuda_event",
+    )
     if kind == "linear":
         row["linear_backends"] = json.dumps({op: ["FlashInferFp8DeepGEMMDynamicBlockScaledKernel"]
                                              for op in operations})

@@ -26,6 +26,7 @@ from frontier.metrics.metrics_store import MetricsStore
 from frontier.metrics.op_trace_utils import OpTraceContext, compute_op_trace_meta
 from frontier.operators.spec import ResourceClass
 from frontier.types import ClusterType, MeasurementType
+from tests.unit.structural_pd_harness import DSA_FIXTURE_NAME, bind_dsa_model_fixture
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -145,8 +146,9 @@ def test_inclusive_scopes_round_trip_without_double_count(enabled_scope_fixture)
 def test_all_backbone_layers_keep_full_index_and_shared_costs(
     enabled_scope_fixture, monkeypatch: pytest.MonkeyPatch,
 ):
+    bind_dsa_model_fixture(monkeypatch)
     monkeypatch.chdir(REPO_ROOT)
-    model = BaseModelConfig.create_from_name("zai-org/GLM-5.3")
+    model = BaseModelConfig.create_from_name(DSA_FIXTURE_NAME)
     specs = model.get_layer_attention_specs()
     stage = StageExecutionTime(tuple(
         _layer(spec.global_layer_id, indexer_ms=(
@@ -154,10 +156,10 @@ def test_all_backbone_layers_keep_full_index_and_shared_costs(
         )) for spec in specs
     ))
 
-    assert stage.num_layers == 78
-    assert stage.attn_dsa_indexer_time == 21 * 5.0
-    assert stage.attn_dsa_mla_time == 78 * 7.0
-    assert stage.attention_time == 78 * 10.0 + 21 * 5.0 + 78 * 7.0
+    assert stage.num_layers == 8
+    assert stage.attn_dsa_indexer_time == 4 * 5.0
+    assert stage.attn_dsa_mla_time == 8 * 7.0
+    assert stage.attention_time == 8 * 10.0 + 4 * 5.0 + 8 * 7.0
 
 
 @pytest.mark.parametrize("values", [
@@ -203,10 +205,11 @@ def test_inclusive_trace_rejects_legacy_child_charge(enabled_scope_fixture, attr
 
 @pytest.fixture
 def trace_context(monkeypatch: pytest.MonkeyPatch) -> OpTraceContext:
+    bind_dsa_model_fixture(monkeypatch)
     monkeypatch.chdir(REPO_ROOT)
     return OpTraceContext(
         cluster_type=ClusterType.MONOLITHIC,
-        model_config=BaseModelConfig.create_from_name("zai-org/GLM-5.3"),
+        model_config=BaseModelConfig.create_from_name(DSA_FIXTURE_NAME),
         replica_config=SimpleNamespace(attn_tensor_parallel_size=8),
         total_tokens=16,
         effective_tokens_compute=16,
@@ -336,8 +339,9 @@ def test_measured_dsa_needs_isolated_input_and_shared_training(tmp_path, monkeyp
     from frontier.execution_time_predictor.profiling_dataframe_loaders import ProfilingDataFrameLoaders
     from frontier.training.attention_trainer import AttentionTrainer
 
+    bind_dsa_model_fixture(monkeypatch)
     monkeypatch.chdir(REPO_ROOT)
-    model_name = "zai-org/GLM-5.3"
+    model_name = DSA_FIXTURE_NAME
     model = BaseModelConfig.create_from_name(model_name)
     loader = ProfilingDataFrameLoaders()
     loader._active_measurement_type = MeasurementType.KERNEL_ONLY

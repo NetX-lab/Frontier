@@ -29,16 +29,20 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Iterable
 
-from frontier.model_architectures import ALLGATHER_REDUCESCATTER_BACKEND, ModelArchitectureProfile
+from frontier.model_architectures import (
+    ALLGATHER_REDUCESCATTER_BACKEND,
+    ModelArchitectureProfile,
+    get_model_architecture_profile,
+)
 
 # vLLM v0.28 config/parallel.py:188 default when the engine omits the field.
 VLLM_DEFAULT_ALL2ALL_BACKEND = ALLGATHER_REDUCESCATTER_BACKEND
 # Backends for which ParallelConfig.use_sequence_parallel_moe can be true and
 # whose dispatch/combine are all_gatherv/reduce_scatterv (all2all.py:44).
 SEQUENCE_PARALLEL_ALL2ALL_BACKENDS = (ALLGATHER_REDUCESCATTER_BACKEND,)
-# Router outputs: fused_topk_bias_router.py returns float32 weights, int32 ids.
+# Router outputs: fused_topk_bias_router.py returns float32 weights. The id
+# dtype is the model architecture profile's gathered_topk_ids_dtype.
 TOPK_WEIGHTS_DTYPE = "float32"
-TOPK_IDS_DTYPE = ModelArchitectureProfile.glm_moe_dsa().require_gathered_topk_ids_dtype()
 # dp_utils._run_ar all-reduces an int32 tensor of shape [4, dp_size].
 DP_SYNC_ROWS = 4
 # Step5 image v1/worker/gpu/dp_utils.py:67 (V2 model runner, always host-side).
@@ -70,7 +74,8 @@ def bytes_per_row(columns: Iterable[int], dtypes: Iterable[str]) -> int:
 
 
 def step5_dispatch_row(hidden_size: int, num_experts_per_tok: int,
-                       activation_dtype: str, fp8_group_size: int | None):
+                       activation_dtype: str, fp8_group_size: int | None,
+                       architecture_profile: ModelArchitectureProfile):
     """Columns and dtypes of one row of Step5's DP dispatch AllGatherV.
 
     FP8 routed layers quantize activations before the gather and send one
@@ -78,10 +83,11 @@ def step5_dispatch_row(hidden_size: int, num_experts_per_tok: int,
     layers send activations. Both send the top-k weights and ids.
     """
     k = num_experts_per_tok
+    topk_ids_dtype = architecture_profile.require_gathered_topk_ids_dtype()
     if fp8_group_size is None:
-        return (hidden_size, k, k), (activation_dtype, TOPK_WEIGHTS_DTYPE, TOPK_IDS_DTYPE)
+        return (hidden_size, k, k), (activation_dtype, TOPK_WEIGHTS_DTYPE, topk_ids_dtype)
     return ((hidden_size, k, k, ceil_div(hidden_size, fp8_group_size)),
-            ("float8_e4m3fn", TOPK_WEIGHTS_DTYPE, TOPK_IDS_DTYPE, "float32"))
+            ("float8_e4m3fn", TOPK_WEIGHTS_DTYPE, topk_ids_dtype, "float32"))
 
 
 def _layer_indices(value: str | Iterable[int] | None) -> tuple[int, ...] | None:
@@ -106,6 +112,9 @@ class ModelShape:
     moe_layers: tuple[int, ...] | None = None
     fp8_moe_layers: tuple[int, ...] = ()
     fp8_group_size: int | None = None
+    model_architecture_profile: str | None = None
+    model_arch: str | None = None
+    architectures: tuple[str, ...] = ()
 
     @classmethod
     def from_hf_config(cls, config: dict) -> "ModelShape":
@@ -138,6 +147,15 @@ class ModelShape:
             vocab_size=int(text["vocab_size"]),
             model_type=model_type,
             moe_layers=layers,
+            model_architecture_profile=(
+                text.get("model_architecture_profile")
+                or config.get("model_architecture_profile")
+            ),
+            model_arch=text.get("model_arch") or config.get("model_arch"),
+            architectures=tuple(
+                str(x)
+                for x in (text.get("architectures") or config.get("architectures") or ())
+            ),
         )
         if model_type != "step5":
             return model
@@ -390,7 +408,9 @@ def forward_collectives(model: ModelShape, parallel: ServingParallelism,
             CollectiveCall("final_hidden_residual_all_gather", "all_gather", "tp", 0,
                            (2 * hidden,), (act,), sp_rows, 1, "deepseek_v2.py:1499"),
             CollectiveCall("moe_dispatch_all_gatherv", "all_gatherv", "ep", 0,
-                           (hidden, k, k), (act, TOPK_WEIGHTS_DTYPE, TOPK_IDS_DTYPE),
+                           (hidden, k, k),
+                           (act, TOPK_WEIGHTS_DTYPE,
+                            get_model_architecture_profile(model).require_gathered_topk_ids_dtype()),
                            sp_rows, n_moe, "all2all.py AgRsAll2AllManager.dispatch"),
             CollectiveCall("moe_combine_reduce_scatterv", "reduce_scatterv", "ep", 0,
                            (hidden,), (act,), sp_rows, n_moe,
@@ -431,6 +451,7 @@ def _step5_collectives(model: ModelShape, parallel: ServingParallelism,
         calls.append(CollectiveCall(
             "shared_expert_down_proj_all_reduce", "all_reduce", "tp", 0, (hidden,), (act,),
             tokens, n_moe, "step5/nvidia/model.py:Step5MoE.share_expert.down_proj"))
+        profile = get_model_architecture_profile(model)
         k = model.num_experts_per_tok
         n_fp8 = len(model.fp8_moe_layers)
         if n_fp8:
@@ -438,12 +459,12 @@ def _step5_collectives(model: ModelShape, parallel: ServingParallelism,
                 raise ValueError("FP8 dispatch requires the activation group size")
             calls.append(CollectiveCall(
                 "moe_dispatch_all_gatherv_fp8", "all_gatherv", "dp", 0,
-                *step5_dispatch_row(hidden, k, act, model.fp8_group_size),
+                *step5_dispatch_row(hidden, k, act, model.fp8_group_size, profile),
                 dp_tokens, n_fp8, "naive_dp_ep.py:prepare; all2all.py:AgRsAll2AllManager.dispatch"))
         if n_moe - n_fp8:
             calls.append(CollectiveCall(
                 "moe_dispatch_all_gatherv_bf16", "all_gatherv", "dp", 0,
-                *step5_dispatch_row(hidden, k, act, None), dp_tokens, n_moe - n_fp8,
+                *step5_dispatch_row(hidden, k, act, None, profile), dp_tokens, n_moe - n_fp8,
                 "naive_dp_ep.py:prepare; all2all.py:AgRsAll2AllManager.dispatch"))
         calls += [
             CollectiveCall("moe_combine_reduce_scatterv", "reduce_scatterv_into_output" if into_output else "reduce_scatterv", "dp", 0,

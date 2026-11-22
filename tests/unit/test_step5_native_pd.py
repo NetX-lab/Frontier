@@ -183,7 +183,7 @@ def test_h200_run_definition_changes_only_the_hardware():
 def test_stage_holds_every_worker_config_key_and_the_harness_layout(staged):
     stage, config, _ = staged
     worker_source = (REPO / "tests/comparison/calibration/native_pd_worker.py").read_text()
-    # The worker module also serves the GLM-5.3 calibration harness. Its run
+    # The worker module also serves the native P/D calibration harness. Its run
     # manifest, promotion and serving-profile keys come from that harness's own
     # case directory, and the worker reads each one only after a membership
     # check, so a Step stage config does not carry them.

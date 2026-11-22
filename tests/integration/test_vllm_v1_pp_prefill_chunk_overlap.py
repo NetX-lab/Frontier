@@ -175,7 +175,6 @@ def test_the_next_prompt_chunk_is_scheduled_while_the_previous_one_is_in_flight(
 @pytest.mark.parametrize("graph_mode", ["none", "full_decode_only", "piecewise"])
 @pytest.mark.parametrize("model_name,device,network", [
     ("llama2_7b_dense_example", "a100", "a100_pairwise_nvlink"),
-    ("zai-org/GLM-5.3", "h800", "h800_dgx"),
 ])
 def test_pp1_capacity_two_admits_prompt_chunks_before_consumption_and_runs_serially(
     tmp_path, monkeypatch, graph_mode, model_name, device, network

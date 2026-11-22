@@ -278,7 +278,7 @@ def test_incomplete_backbone_or_noncanonical_bindings_are_rejected(monkeypatch, 
 
 
 def test_non_v4_conditional_mhc_accessor_preserves_existing_models():
-    for name in ("zai-org/GLM-5.3", "llama2_7b_dense_example"):
+    for name in ("llama2_7b_dense_example",):
         replica = _replica()
         from frontier.config.model_config import BaseModelConfig
 

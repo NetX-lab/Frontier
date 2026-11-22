@@ -589,8 +589,6 @@ def test_v028_reference_commands_have_no_class2_flag_equal_to_resolved_value() -
         assert row.value != row.resolved_value, f"{row.case_id}: {row.flag}"
     dropped_by_case = {row.case_id: row for row in report.dropped_rows}
     assert set(dropped_by_case) == {
-        "glm53_pdd_offline",
-        "glm53_pdd_online",
         "dsv4_pdd_offline_engine_step",
         "dsv4_pdd_online_engine_step",
     }

@@ -57,7 +57,7 @@ def test_step5_routed_layers_split_by_expert_precision():
 
 
 def test_models_without_layer_groups_keep_one_model_wide_setting():
-    assert resolve_routed_layer_groups(ModelConfig.from_model_name("zai-org/GLM-5.3")) == ()
+    assert resolve_routed_layer_groups(ModelConfig.from_model_name("deepseek-v3")) == ()
 
 
 def test_dry_run_counts_each_step5_layer_group(monkeypatch, capsys):

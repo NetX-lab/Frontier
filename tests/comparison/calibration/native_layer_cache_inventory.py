@@ -1,17 +1,13 @@
 """Compare Frontier's layer and KV-cache representation with native inventories.
 
 The native side is the retained vLLM v0.28.0 start-up inventory written by
-``native_full_structure.py`` (one record per worker rank) and, for GLM-5.3,
-the C39 prefill/decode observer and log snapshots. No GPU work is started.
+``native_full_structure.py`` (one record per worker rank). No GPU work is started.
 
 Example:
 
     PYTHONPATH=$PWD python tests/comparison/calibration/native_layer_cache_inventory.py \\
-        --glm-inventory <run05>/full_results_selected_logs181.json.gz \\
         --dsv4-inventory <run01>/nodes/<host0>/result.json \\
         --dsv4-inventory <run01>/nodes/<host1>/result.json \\
-        --glm-pd-observer <c39>/observer_snapshot.json \\
-        --glm-pd-native-log <c39>/native_log_snapshot.json \\
         --output-dir <dir>
 
 Outputs per model: ``<model>_layers.csv``, ``<model>_cache_owners.csv`` and
@@ -38,8 +34,6 @@ from typing import Callable
 REPO_ROOT = Path(__file__).resolve().parents[3]
 LAYER_NAME = re.compile(r"^model\.layers\.(\d+)\.(.+)$")
 MULTIMODAL_NAME = re.compile(r"vision|visual|image|multi_?modal|audio|mm_projector", re.I)
-KV_CACHE_SIZE_LOG = re.compile(r"GPU KV cache size: ([\d,]+) tokens")
-BLOCK_OVERRIDE_LOG = re.compile(r"Overriding num_gpu_blocks=(\d+) with num_gpu_blocks_override=(\d+)")
 DTYPE_BYTES = {"torch.bfloat16": 2, "torch.float16": 2, "torch.float32": 4, "torch.uint8": 1}
 NATIVE_FFN_KIND = {"DeepseekV2MLP": "dense", "DeepseekV2MoE": "moe", "DeepseekV4MoE": "moe"}
 FRONTIER_DEVICE = {"NVIDIA H800": ("h800", "h800_dgx")}
@@ -68,36 +62,11 @@ class ModelCase:
     compare_routing: bool
 
 
-def _glm_configuration_variant(hf: dict, layer: int) -> str:
-    """vLLM deepseek_v2.py:1087-1098 index-reuse rule."""
-    frequency = hf.get("index_topk_freq") or 1
-    offset = hf.get("index_skip_topk_offset")
-    offset = 2 if offset is None else offset
-    pattern = hf.get("index_topk_pattern")
-    if pattern is None:
-        shared = max(layer - offset + 1, 0) % frequency != 0
-    else:
-        shared = layer < len(pattern) and pattern[layer] == "S"
-    return "shared_index" if shared else "full_index"
-
-
 DSV4_VARIANT_BY_RATIO = {0: "uncompressed", 4: "csa", 128: "hca"}
 # (has compressor module, has indexer module) -> attention variant.
 DSV4_VARIANT_BY_MODULES = {
     (False, False): "uncompressed", (True, False): "hca", (True, True): "csa",
 }
-
-
-def _build_glm(reference: dict, device: str) -> tuple:
-    from frontier.attention.memory import get_attention_kv_cache_capacity
-    from frontier.config.model_config import BaseModelConfig
-
-    model = BaseModelConfig.create_from_name(GLM.model_name)
-    block_size = reference["initialization"]["resolved"]["cache_config"]["block_size"]
-    capacity = get_attention_kv_cache_capacity(
-        model.get_attention_family(), model, block_size=block_size,
-    )
-    return model, capacity
 
 
 def _build_dsv4(reference: dict, device: str) -> tuple:
@@ -129,24 +98,6 @@ def _build_dsv4(reference: dict, device: str) -> tuple:
     return replica.model_config, capacity
 
 
-GLM = ModelCase(
-    key="glm53", model_name="zai-org/GLM-5.3",
-    attention_module="self_attn", ffn_module="mlp", indexer_module="self_attn.indexer",
-    indexer_operator_prefix="attn_dsa_indexer", index_reuse=True,
-    # Built indexers can skip scoring for short prefills (mla.py:128-145,
-    # deepseek_v2.py:1178); no retained per-step evidence shows which ran.
-    indexer_executed_when_built="unknown_built_conditional",
-    short_prefill_skip_when_built="eligible",
-    native_attention_variant=lambda modules: (
-        "full_index" if "self_attn.indexer" in modules else "shared_index"
-    ),
-    configuration_variant=_glm_configuration_variant,
-    cache_components={
-        ("self_attn.attn", None): "main_mla",
-        ("self_attn.indexer.k_cache", None): "indexer_k_and_scale",
-    },
-    build_frontier=_build_glm, compare_routing=False,
-)
 DSV4 = ModelCase(
     key="dsv4", model_name="deepseek-ai/DeepSeek-V4-Flash",
     attention_module="attn", ffn_module="ffn", indexer_module="attn.indexer",
@@ -620,67 +571,6 @@ def compare_cache(case: ModelCase, checks: Checks, ranks: list[dict], capacity,
     return owner_rows, group_rows
 
 
-def check_pd_snapshots(checks: Checks, observer_path: Path, log_path: Path,
-                       capacity, block_size: int) -> None:
-    """Check C39 GLM PD descriptor and block-pool evidence against Frontier."""
-    observer = json.loads(observer_path.read_text())
-    events = {role: [event for file in value["files"] for event in file["selected_events"]]
-              for role, value in observer["roles"].items()}
-    owners = sum(len(component.owner_layer_ids) for component in capacity.components)
-    reads = [event for event in events["decode"]
-             if event.get("kind") == "nixl_read" and event.get("phase") == "prepare_begin"]
-    bad = [event["read_sequence"] for event in reads
-           if any(shape != [block * owners for block in event["local_block_counts"]]
-                  for shape in event["descriptor_shapes"])]
-    checks.require("glm53", "pd", "NIXL descriptors per read = blocks x Frontier cache owners",
-                   bool(reads) and not bad,
-                   f"{len(reads)} reads; shapes={sorted({json.dumps(e['descriptor_shapes']) for e in reads})}; "
-                   f"blocks={sorted({json.dumps(e['local_block_counts']) for e in reads})}; "
-                   f"owners={owners}; bad={bad}", "observer decode nixl_read prepare_begin")
-
-    decode = [event for event in events["decode"] if event.get("kind") == "scheduler_request"]
-    totals = {event["num_gpu_blocks"] for event in decode}
-    held = [event for event in decode if event.get("block_ids") and "free_blocks" in event]
-    ids = {block for event in held for group in event["block_ids"] for block in group}
-    # Blocks neither free nor held by the observed request; the minimum is the
-    # pool's permanent reservation.
-    withheld = min(event["num_gpu_blocks"] - event["free_blocks"]
-                   - sum(len(group) for group in event["block_ids"]) for event in held)
-    checks.compare("glm53", "pd", "decode blocks never free and never allocated (actual)",
-                   capacity.reserved_blocks, withheld,
-                   f"Frontier capacity.reserved_blocks; native num_gpu_blocks={sorted(totals)} "
-                   f"allocated_ids={min(ids)}..{max(ids)} block_0_allocated={0 in ids}; "
-                   "observer decode scheduler_request")
-    reservations = [event for event in decode if event.get("phase") == "remote_reservation"
-                    and event.get("allocated")]
-    applied = [event for event in decode if event.get("phase") == "remote_receive_applied"]
-    finished = [event for event in decode if event.get("phase") == "request_free_begin"]
-    checks.note("glm53", "pd", "decode logical token range per request",
-                f"external_tokens={sorted({e['num_external_computed_tokens'] for e in reservations})} "
-                f"reserved_blocks={sorted({len(e['block_ids'][0]) for e in reservations})} "
-                f"computed_after_receive={sorted({e['num_computed_tokens'] for e in applied})} "
-                f"computed_at_free={sorted({e['num_computed_tokens'] for e in finished})} "
-                f"blocks_at_free={sorted({len(e['block_ids'][0]) for e in finished})}",
-                "observer decode scheduler_request phases")
-
-    prefill_totals = sorted({event["num_gpu_blocks"] for event in events["prefill"]
-                             if event.get("kind") == "scheduler_request"})
-    logs = json.loads(log_path.read_text())["nodes"]
-    log_text = {host.split(".")[0]: json.dumps(node["selected"]) for host, node in logs.items()}
-    logged = {host: sorted({int(v.replace(",", "")) for v in KV_CACHE_SIZE_LOG.findall(text)})
-              for host, text in log_text.items()}
-    overrides = {host: sorted(set(BLOCK_OVERRIDE_LOG.findall(text)))
-                 for host, text in log_text.items()}
-    expected = sorted({total * block_size for total in prefill_totals} | {
-        total * block_size for total in totals})
-    checks.compare("glm53", "pd", "logged KV cache tokens = num_gpu_blocks x block_size",
-                   expected, sorted({v for values in logged.values() for v in values}),
-                   f"native logs {logged}; prefill num_gpu_blocks={prefill_totals}")
-    checks.note("glm53", "pd", "decode per-worker block counts before override",
-                {host: values for host, values in overrides.items() if values},
-                "native log 'Overriding num_gpu_blocks'")
-
-
 def write_csv(path: Path, rows: list[dict]) -> None:
     fields = list(dict.fromkeys(field for row in rows for field in row))
     with path.open("w", newline="") as handle:
@@ -708,25 +598,17 @@ def run_case(case: ModelCase, checks: Checks, paths: list[Path], output: Path) -
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--glm-inventory", type=Path, required=True)
     parser.add_argument("--dsv4-inventory", type=Path, action="append", required=True)
-    parser.add_argument("--glm-pd-observer", type=Path, required=True)
-    parser.add_argument("--glm-pd-native-log", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
-    inputs = [args.glm_inventory, *args.dsv4_inventory, args.glm_pd_observer,
-              args.glm_pd_native_log]
-    inputs = [path.resolve() for path in inputs]
+    inputs = [path.resolve() for path in args.dsv4_inventory]
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=True)
     # Frontier resolves model configuration files relative to the repository root.
     os.chdir(REPO_ROOT)
 
     checks = Checks()
-    glm_capacity, glm_reference = run_case(GLM, checks, [inputs[0]], output)
-    run_case(DSV4, checks, inputs[1:-2], output)
-    block_size = glm_reference["initialization"]["resolved"]["cache_config"]["block_size"]
-    check_pd_snapshots(checks, inputs[-2], inputs[-1], glm_capacity, block_size)
+    run_case(DSV4, checks, inputs, output)
 
     rows = [asdict(row) for row in checks.rows]
     write_csv(output / "checks.csv", rows)

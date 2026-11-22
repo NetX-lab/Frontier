@@ -91,7 +91,3 @@ class CapabilityContext:
             replica.num_pipeline_stages, replica.moe_expert_parallel_size,
             replica.moe_all2all_backend,
         )
-
-    @property
-    def embedding_logits_collectives(self) -> bool:
-        return self.architecture_profile.embedding_logits_collectives

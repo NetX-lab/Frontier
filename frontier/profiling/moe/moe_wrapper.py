@@ -158,10 +158,7 @@ class MoEWrapper:
         self.activation = (
             SILU_ACTIVATION if routed_layer_group is None else routed_layer_group.activation
         )
-        self.routing_runtime_path = (
-            model_config.get_model_architecture_profile().moe_gating_routing_runtime_path
-            or routing_runtime_path
-        )
+        self.routing_runtime_path = routing_runtime_path
         self.routing_runtime_metadata = get_routing_runtime_metadata(
             self.routing_runtime_path
         )

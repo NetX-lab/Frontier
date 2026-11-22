@@ -82,7 +82,7 @@ class BaseKVCacheTransferConfig(BasePolyConfig):
             "help": "vLLM KV connector of the PDD prefill instance: none, p2p_nccl "
             "(P2pNcclConnector), or nixl. NIXL is currently admitted only by the "
             "reservation-backed structural payload path of attention families with "
-            "a transfer payload (GLM DSA, DeepSeek-V4 and Step)."
+            "a transfer payload (DSA, DeepSeek-V4 and Step)."
         },
     )
     kv_send_slowdown_per_layer_ms: float = field(

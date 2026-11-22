@@ -60,19 +60,6 @@ MOVED = {
                 "moe_kernel_only",
             )
         ),
-        *(
-            f"compute/h800/zai-org/GLM-5.3/{name}"
-            for name in (
-                "SHA256SUMS",
-                "dsa_attention.csv",
-                "dsa_attention_kernel_only.csv",
-                "linear_op.csv",
-                "linear_op_kernel_only.csv",
-                "moe.csv",
-                "moe_config.yaml",
-                "moe_kernel_only.csv",
-            )
-        ),
         "network/h200_dgx/summary.csv",
         "network/h200_dgx/summary_provenance.json",
         "network/h800_dgx/summary.csv",

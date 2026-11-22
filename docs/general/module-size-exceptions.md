@@ -423,3 +423,16 @@ families; moved elsewhere, the call would no longer see that choice. The
 attention profiler's argument parsing stays in place until step 4 of the
 planned split moves it. I-06 only removes code. Neither split is performed
 here.
+
+## GLM removal on `integrate/vllm-versions` (ticket 03, 2026-11-22)
+
+Against `778ec07d`, two modules above the limit change. Both changes only
+remove code.
+
+| Module | Before | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 8,643 | 8,641 (+1/-3) | The two shared-expert checks stop reading `dense_layers_use_shared_expert_rows`. The removed GLM profile was the only profile that set it to false. |
+| `frontier/metrics/metrics_store.py` | 5,894 | 5,893 (+1/-2) | The embedding and logits operators are always absent from the operation metrics. The removed GLM profile was the only profile that priced them. |
+
+The removed profile fields leave no branch behind. The planned split above is
+unchanged and is not performed here.

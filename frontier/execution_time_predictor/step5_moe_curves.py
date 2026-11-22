@@ -96,8 +96,13 @@ class Step5MoEOperatorCurves:
         measured = PredictionModelRegistry._measurement_identity(model)
         fp8 = measured["operator_precision"] == "FP8"
         block = self._model_config.quantization_config.weight_block_size[1] if fp8 else None
-        columns, dtypes = step5_dispatch_row(self._model_config.embedding_dim,
-            replica.router_topk, self._model_config.torch_dtype, block)
+        columns, dtypes = step5_dispatch_row(
+            self._model_config.embedding_dim,
+            replica.router_topk,
+            self._model_config.torch_dtype,
+            block,
+            self._model_config.get_model_architecture_profile(),
+        )
         if context["defer_input_quant"] or context["quant_dtype"] != (dtypes[0] if fp8 else None):
             raise ValueError("Step curve input quantization differs from measured dispatch")
         tensors = [dict(name=name, dtype=dtype, element_size=DTYPE_BYTES[dtype], columns=width,

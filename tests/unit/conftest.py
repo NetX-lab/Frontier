@@ -47,7 +47,7 @@ def cuda_runtime(monkeypatch):
 
     The CUDA calls of the kernel module become CPU stand-ins, the vLLM expert
     builder and the expert-parallel layout become mocks, and every timed step
-    reports a 2.5 ms mean. ``args`` holds a GLM-5.3 block-FP8 EP32 call; tests
+    reports a 2.5 ms mean. ``args`` holds a block-FP8 EP32 call; tests
     update it for other layer configurations.
     """
 
@@ -93,7 +93,7 @@ def cuda_runtime(monkeypatch):
         num_tokens=4, num_experts=8, hidden_dim=6144, expert_hidden_dim=2048, top_k=8,
         topk_weights=routing, topk_ids=routing, warmup_steps=0, active_steps=2,
         profile_method="cuda_event", use_fp8=True, block_shape=[128, 128],
-        global_num_experts=256, expert_map=expert_map, model_type="glm_moe_dsa",
+        global_num_experts=256, expert_map=expert_map, model_type="deepseek_v3",
     )
     return SimpleNamespace(
         kernel=kernel, runtime=runtime, args=args, build=build, layout=layout,

@@ -34,11 +34,6 @@ from frontier.profiling.collectives.vllm_forward_collectives import (
     ceil_div,
 )
 
-# The measured runs route with frontier/profiling/moe/balanced_routing.py, which
-# returns torch.long ids when indices_type is None; the naive DP/EP prepare step
-# leaves it None (prepare_finalize/naive_dp_ep.py:103-104). The native census
-# shows moe_align_block_size_kernel<long>.
-DSV4_TOPK_IDS_DTYPE = ModelArchitectureProfile.deepseek_v4().require_gathered_topk_ids_dtype()
 
 CALL_NAMES = (
     "embedding_all_reduce", "sp_attention_all_gather", "sp_attention_reduce_scatter",
@@ -100,6 +95,7 @@ def dsv4_forward_collectives(model: DeepseekV4Shape, parallel: ServingParallelis
     if padded_vocab % tp:
         raise ValueError("Padded vocab is not divisible by TP")
     act, hidden, k = parallel.activation_dtype, model.hidden_size, model.num_experts_per_tok
+    topk_ids_dtype = ModelArchitectureProfile.deepseek_v4().require_gathered_topk_ids_dtype()
     layers = model.num_hidden_layers
     calls = [
         CollectiveCall("embedding_all_reduce", "all_reduce", "tp", 0, (hidden,), (act,),
@@ -114,7 +110,7 @@ def dsv4_forward_collectives(model: DeepseekV4Shape, parallel: ServingParallelis
                        (model.hc_mult * hidden,), (act,), sp_rows, 1,
                        "deepseek_v4/nvidia/model.py:1196-1197"),
         CollectiveCall("moe_dispatch_all_gatherv", "all_gatherv", "ep", 0,
-                       (hidden, k, k), (act, TOPK_WEIGHTS_DTYPE, DSV4_TOPK_IDS_DTYPE),
+                       (hidden, k, k), (act, TOPK_WEIGHTS_DTYPE, topk_ids_dtype),
                        sp_rows, layers, "all2all.py AgRsAll2AllManager.dispatch"),
         CollectiveCall("moe_combine_reduce_scatterv", "reduce_scatterv", "ep", 0,
                        (hidden,), (act,), sp_rows, layers,

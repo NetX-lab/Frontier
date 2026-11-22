@@ -75,7 +75,7 @@ def test_v028_installs_only_explicit_observer_after_sanitizing_inherited_switche
 
 def test_v028_command_uses_local_dummy_metadata_and_native_attention_args(tmp_path):
     (tmp_path / "config.json").write_text(json.dumps({
-        "architectures": ["GlmMoeDsaForCausalLM"], "vocab_size": 154880,
+        "architectures": ["DeepseekV4ForCausalLM"], "vocab_size": 154880,
     }))
     engine = native_engine() | {"attention_backend": "FLASHMLA_SPARSE",
                                  "async_scheduling": True, "quantization": "fp8",
@@ -117,7 +117,7 @@ def test_v028_original_v4_preserves_requested_native_cache_dtype(tmp_path, block
 @pytest.mark.parametrize("headless", [False, True])
 def test_v028_command_preserves_internal_dp_head_and_secondary_node(tmp_path, headless):
     (tmp_path / "config.json").write_text(json.dumps({
-        "architectures": ["GlmMoeDsaForCausalLM"], "vocab_size": 154880,
+        "architectures": ["DeepseekV4ForCausalLM"], "vocab_size": 154880,
     }))
     engine = native_engine() | {
         "host": "0.0.0.0", "data_parallel_size_local": 1,
@@ -156,7 +156,7 @@ def test_v028_command_preserves_internal_dp_head_and_secondary_node(tmp_path, he
 ])
 def test_v028_rejects_invalid_or_external_dp_node_options(tmp_path, changes):
     (tmp_path / "config.json").write_text(json.dumps({
-        "architectures": ["GlmMoeDsaForCausalLM"], "vocab_size": 154880,
+        "architectures": ["DeepseekV4ForCausalLM"], "vocab_size": 154880,
     }))
     engine = native_engine() | {
         "host": "0.0.0.0", "data_parallel_size_local": 1,
@@ -178,7 +178,7 @@ def test_native_pd_node_capacity_reaches_only_its_selected_role(tmp_path, block_
     from tests.comparison.calibration.native_pd_worker import node_plan
 
     (tmp_path / "config.json").write_text(json.dumps({
-        "architectures": ["GlmMoeDsaForCausalLM"], "vocab_size": 154880,
+        "architectures": ["DeepseekV4ForCausalLM"], "vocab_size": 154880,
     }))
     engine = native_engine() | {"kv_transfer": {}}
     config = {"engine": engine, "data_parallel_size_local": 1,
@@ -210,7 +210,7 @@ def test_native_pd_profiler_reaches_only_its_selected_role(tmp_path, profilers):
     from tests.comparison.calibration.native_pd_worker import node_plan
 
     (tmp_path / "config.json").write_text(json.dumps({
-        "architectures": ["GlmMoeDsaForCausalLM"], "vocab_size": 154880,
+        "architectures": ["DeepseekV4ForCausalLM"], "vocab_size": 154880,
     }))
     config = {"engine": native_engine() | {"kv_transfer": {}}, "data_parallel_size_local": 1,
               "dp_rpc_ports": {"prefill": 24471, "decode": 24571},
@@ -349,7 +349,7 @@ def native_replay_inputs(tmp_path, engine, observer=None):
     model = tmp_path / "metadata"
     model.mkdir()
     (model / "config.json").write_text(json.dumps({
-        "architectures": ["GlmMoeDsaForCausalLM"], "vocab_size": 154880,
+        "architectures": ["DeepseekV4ForCausalLM"], "vocab_size": 154880,
     }))
     trace = tmp_path / "trace"
     trace.mkdir()
@@ -573,7 +573,7 @@ def test_v028_collector_read_failure_preserves_only_preceding_file_identities(
 
 
 @pytest.mark.parametrize("config", [[], {"architectures": ["DeepseekV4ForCausalLM"]},
-                                    {"architectures": ["GlmMoeDsaForCausalLM"], "vocab_size": True}])
+                                    {"architectures": ["DeepseekV4ForCausalLM"], "vocab_size": True}])
 def test_v028_main_rejects_invalid_local_metadata_before_launch(tmp_path, monkeypatch, config):
     monkeypatch.setattr(vllm_replay.os, "environ", {"PATH": "/usr/bin"})
     argv, output = native_replay_inputs(tmp_path, native_engine())
