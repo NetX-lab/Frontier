@@ -20,6 +20,8 @@ from tests.unit.structural_pd_harness import (
 )
 
 VLLM_VERSION = "v0.28.0"
+# The native revision whose invalid-slot replay contract this test reads.
+NATIVE_REVISION = "2cf0a6915ce544dc493a0990f2ea38d81601128a"
 
 
 PLAN_ARGS = ["--vllm_version", VLLM_VERSION, "--model_name", DSA_FIXTURE_NAME, "--model_config_path",
@@ -27,7 +29,7 @@ PLAN_ARGS = ["--vllm_version", VLLM_VERSION, "--model_name", DSA_FIXTURE_NAME, "
              "--block_size", "64", "--max_context_len", "7168",
              "--max_kv_tokens_per_lane", "14336", "--max_num_seqs", "8",
              "--chunk_budgets", "1024", "--capture_sizes", "2", "4", "8",
-             "--source_revision", full.NATIVE_REVISION, "--model_config_revision", "fixture",
+             "--source_revision", NATIVE_REVISION, "--model_config_revision", "fixture",
              "--expected_attention_backend", "FLASHMLA_SPARSE"]
 
 
@@ -180,7 +182,7 @@ def test_locked_native_source_contract():
 
     def source(path):
         return subprocess.check_output(
-            ["git", "-C", root, "show", f"{full.NATIVE_REVISION}:{path}"], text=True)
+            ["git", "-C", root, "show", f"{NATIVE_REVISION}:{path}"], text=True)
 
     native = source("vllm/v1/worker/gpu_model_runner.py")
     dummy = native.split("    def _dummy_run(")[1].split("    def _dummy_sampler_run(")[0]

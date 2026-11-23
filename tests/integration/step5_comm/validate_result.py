@@ -87,7 +87,7 @@ def validate(job: dict, root: Path) -> dict:
     probe = json.loads((root / "native_dispatch/dispatch_probe.json").read_text())
     ranks = probe["ranks"]
     checks["native_rank_count"] = len(ranks) == parallel.world_size and {r["rank"] for r in ranks} == set(range(parallel.world_size))
-    selected = "profile_manifest" in job
+    selected = "native_environment" in job
     keys = ({(key,layer) for key in job["native_probe"]["moe_input_ids"] for layer in job["native_probe"]["layers"]}
             if selected else {(None,layer) for layer in job["native_probe"]["layers"]})
     checks["native_match"] = probe["status"] == "match" and all(
@@ -99,18 +99,15 @@ def validate(job: dict, root: Path) -> dict:
     if selected:
         native=json.loads((root/"collectives/plan.json").read_text())
         shared=native["runtime"]["native_facts"]["shared"]
-        binding=json.loads(Path(job["profile_manifest"]).read_text())["native_binding"]
-        binding_keys=("native_runtime_adapter","native_reference","profile_generation","installed_package",
-                      "model_config_revision","model_config_sha256","installed_source_hashes")
-        checks["native_binding_identity"] = all(shared[k] == binding[k] for k in binding_keys)
+        from frontier.config.vllm_versions import VLLM_VERSIONS
+        from frontier.profiling.common.step5_job import VLLM_VERSION
+        checks["native_version_identity"] = shared == {"vllm": VLLM_VERSIONS[VLLM_VERSION].installed_version}
         checks["native_measurement_identity"] = native["evidence_kind"] == "native_measurement" and all(
             r["evidence_kind"] == "native_measurement" and r["native_context"]["shared"] == shared for r in records)
-        checks["native_identity_final"] = json.loads((root/"collectives/native_identity.json").read_text())["status"] == "PASS"
         checks["native_selected_source"] = (probe["verification_scope"] == "eager_native_moe_module" and
             not probe["full_model_verified"] and not probe["model_runner_verified"] and all(
             layer["source_frame"]["source_lane_id"] == r["rank"] // parallel.tensor_parallel_size and
-            layer["native_facts"]["shared"] == shared and
-             layer["native_facts"]["callables"] for r in ranks for layer in r["layers"]))
+            layer["native_facts"]["shared"] == shared for r in ranks for layer in r["layers"]))
         checks["native_actual_routing"]=all(layer.get("routing_comparison",{}).get("status") == "match" and
             not layer["routing_comparison"]["differences"] and len(layer["routing_comparison"]["observations"]) == 1 and
             layer["routing_comparison"]["observations"][0]["physical_rows"] == layer["source_frame"]["physical_rows"] and
@@ -179,8 +176,6 @@ def validate(job: dict, root: Path) -> dict:
         checks[name] = all((path / f"{name}.json").is_file() and
                            json.loads((path / f"{name}.json").read_text())["status"] == "PASS"
                            for path in outputs)
-    if selected:
-        checks["worker_native_binding"] = all(json.loads((path/"native_binding.json").read_text())["status"] == "PASS" for path in outputs)
     for phase in ("collective", "native_probe"):
         checks[phase + "_exits"] = all((path / f"{phase}_exit.json").is_file() and
                                       json.loads((path / f"{phase}_exit.json").read_text())["returncode"] == 0

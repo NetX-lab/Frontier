@@ -241,7 +241,7 @@ def test_native_ordinary_options_do_not_leak_into_full_dummy_cli(option, value, 
 
     with pytest.raises(SystemExit) as stopped:
         full.main(["plan", *PLAN_ARGS, "--capture_sizes", "2", "8",
-                   "--source_revision", full.NATIVE_REVISION,
+                   "--source_revision", "abc",
                    "--model_config_revision", "fixture",
                    "--expected_attention_backend", "UNOBSERVED",
                    "--output", str(tmp_path / "full.json"), option, value])

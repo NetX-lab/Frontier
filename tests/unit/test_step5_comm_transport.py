@@ -229,29 +229,27 @@ def test_local_proxy_evidence_requires_every_rank_and_repeat(tmp_path,monkeypatc
     assert report["status"] == ("PASS" if defect is None else "UNVERIFIED")
 
 
-@pytest.mark.parametrize("defect",[None,"source","generation","count","duplicate_probe","extra_probe",
+@pytest.mark.parametrize("defect",[None,"source","version","count","duplicate_probe","extra_probe",
                                   "op","group","cuda_graph","replay","runtime_policy","branch","missing_policy",
                                    "lazy_fallback","stale_fallback","buffers","frozen_environment",
                                     "missing_routing","wrong_routing","routing_totals","missing_compute","stale_compute"])
-def test_bound_selected_evidence_keeps_generation_source_and_exact_probe_keys(tmp_path,monkeypatch,defect):
+def test_native_selected_evidence_keeps_version_identity_and_exact_probe_keys(tmp_path,monkeypatch,defect):
     from dataclasses import asdict
-    from tests.unit.test_step5_fixed_probe import installed_profile_receipt
+    from frontier.config.vllm_versions import VLLM_VERSIONS
+    from frontier.profiling.common.step5_job import VLLM_VERSION
     from frontier.profiling.moe.inputs import MoESourceFrame,MoERoutingProfileInput
-    manifest_path,_,manifest=installed_profile_receipt.__wrapped__(tmp_path,monkeypatch)
     lazy=defect in ("lazy_fallback","stale_fallback")
     job,records=fixture_result(tmp_path,monkeypatch,"s2",[
         "shared_expert_down_proj_all_reduce" if lazy else "moe_combine_reduce_scatterv"])
-    binding=manifest["native_binding"]
-    keys=("native_runtime_adapter","native_reference","profile_generation","installed_package",
-          "model_config_revision","model_config_sha256","installed_source_hashes")
-    shared={k:binding[k] for k in keys}
-    job.update(profile_manifest=str(manifest_path),image=manifest["image"])
+    installed=VLLM_VERSIONS[VLLM_VERSION].installed_version
+    shared={"vllm":installed}
+    job.update(native_environment={"VLLM_MOE_SKIP_PADDING":"1"})
     inp=MoERoutingProfileInput("tail16",(MoESourceFrame(0,(16,),(6128,),16,"standalone_legacy"),
         MoESourceFrame(1,(),(),1,"standalone_legacy")),17)
     path=tmp_path/"routing.json";path.write_text(json.dumps(dict(schema_version="moe.position_cyclic.inputs.v1",
         routing_runtime_path="position_cyclic",inputs=[asdict(inp)])))
     job["native_probe"].update(moe_input_ids=["tail16"],routing_input_file=str(path))
-    runtime=dict(torch="cpu_fixture",vllm="cpu_fixture",pynccl_versions={"dp":22902},
+    runtime=dict(torch="cpu_fixture",vllm=installed,pynccl_versions={"dp":22902},
         enabled_communicators={"dp":{"pynccl_comm":True}},vllm_environment={"VLLM_USE_NCCL_SYMM_MEM":{"value":False}},
         nccl_environment={},disable_custom_all_reduce=False,disable_nccl_for_dp_synchronization=True)
     policy=dict(runtime=runtime,branches=["pynccl_comm.reduce_scatterv"],buffers={"supplied_output":True})
@@ -267,15 +265,12 @@ def test_bound_selected_evidence_keeps_generation_source_and_exact_probe_keys(tm
     if defect == "frozen_environment": records[0]["native_context"]["execution_policy"]["0"]["runtime"]["vllm_environment"]["VLLM_USE_NCCL_SYMM_MEM"]["value"]=True
     if defect == "branch": records[0]["native_context"]["execution_policy"]["0"]["branches"]=["_reduce_scatter_symm_mem"]
     if defect == "missing_policy": records[0]["native_context"].pop("execution_policy")
-    if defect == "generation": records[0]["native_context"]["shared"]={**shared,"profile_generation":"different"}
+    if defect == "version": records[0]["native_context"]["shared"]={"vllm":"0.1.dev0+gother"}
     if defect in ("op","group","cuda_graph"):
         records[0][defect]={"op":"reduce_scatterv","group":"tp","cuda_graph":not records[0]["cuda_graph"]}[defect]
     (tmp_path/"collectives/measurements.jsonl").write_text("".join(json.dumps(r)+"\n" for r in records))
     (tmp_path/"collectives/plan.json").write_text(json.dumps(dict(evidence_kind="native_measurement",
         runtime=dict(native_facts=dict(shared=shared),per_rank_startup_runtime={str(rank):startup for rank in range(16)}))))
-    (tmp_path/"collectives/native_identity.json").write_text('{"status":"PASS"}')
-    for i in range(job["resources"]["replica"]):
-        (tmp_path/f"node_{i}/native_binding.json").write_text('{"status":"PASS"}')
     kernel_path=tmp_path/"collectives/kernels.jsonl"
     kernels=[json.loads(line) for line in kernel_path.read_text().splitlines()]
     for k in kernels: k.update(profiled_calls=5,per_rank_kernel_counts=[2]*16,per_rank_events=[["cpu_fixture"]*10 for _ in range(16)])
@@ -294,7 +289,7 @@ def test_bound_selected_evidence_keeps_generation_source_and_exact_probe_keys(tm
                     physical_rows=inp.source_frames[r["rank"]//8].physical_rows,
                     live_rows=sum(inp.source_frames[r["rank"]//8].query_lens),
                     live_assignments=sum(inp.source_frames[r["rank"]//8].query_lens)*8)]),
-                native_facts=dict(shared=shared,callables={"cpu_fixture":"explicit_schema_test"}),
+                native_facts=dict(shared=shared),
                 collectives=[dict(completed=True,op="all_reduce" if lazy else "reduce_scatterv_into_output",
                     group_ranks=r["group_ranks"]["tp" if lazy else "dp"],
                     execution_policy=deepcopy(policy),inputs=[dict(dtype="bfloat16",shape=[17,4096])])])
@@ -339,7 +334,6 @@ def lazy_fallback_policy(monkeypatch,runtime):
     allocator=types.ModuleType("vllm.distributed.device_communicators.pynccl_allocator")
     allocator.is_symmetric_memory_tensor=lambda t:False
     monkeypatch.setitem(sys.modules,allocator.__name__,allocator);monkeypatch.setitem(sys.modules,"torch",torch)
-    monkeypatch.setenv("FRONTIER_STEP5_PROFILE_MANIFEST","cpu_fixture")
     class Coordinator:
         ranks=list(range(8));device_communicator=comm
         def all_reduce(self,input_): return namespace["all_reduce"](comm,input_)

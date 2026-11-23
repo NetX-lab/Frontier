@@ -98,15 +98,13 @@ def runtime_receipt(runner, config):
     errors = []
     runtime = advisory(errors, "runtime", runner.communicators)
     native_facts = None
-    if "profile_manifest" in config:
+    if "native_environment" in config:
         def verify():
             import os
-            from frontier.profiling.common.runtime_identity import verify_step5_profile_runtime
-            if (os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST") != config["profile_manifest"]
-                    or any(os.environ.get(k) != v for k, v in config["native_environment"].items())):
-                raise ValueError("Actual collector binding/environment differs from prepared input")
-            return verify_step5_profile_runtime(config["profile_manifest"],
-                callables=[runner.groups["dp"].all_gatherv])
+            from frontier.profiling.common.runtime_identity import collect_native_facts
+            if any(os.environ.get(k) != v for k, v in config["native_environment"].items()):
+                raise ValueError("Actual collector environment differs from prepared input")
+            return collect_native_facts()
         native_facts = advisory(errors, "native_identity", verify)
     return dict(runtime=runtime, native_facts=native_facts, errors=errors)
 

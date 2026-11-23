@@ -169,13 +169,6 @@ class Step5RMSNorm(nn.Module):
                 dtype=self._weight_dtype,
             )
             impl.weight = self.weight
-            import os
-            manifest = os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST")
-            if manifest:
-                from frontier.profiling.common.runtime_identity import verify_step5_profile_runtime
-                self.native_facts = verify_step5_profile_runtime(
-                    manifest, callables=(make_step5_rms_norm, type(impl), impl.forward),
-                )
             self._impl = impl
         return self._impl
 

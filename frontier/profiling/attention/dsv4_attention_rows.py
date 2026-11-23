@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from frontier.config.precision_type import PrecisionType
@@ -58,8 +57,6 @@ BALANCED_ROUTING_SHA256 = "6562ec1c7e1ee7a8021d71a1a698c36f126307f00681320b07397
 
 
 def routing_columns(identity):
-    from frontier.profiling.attention.dsv4_attention_runner import ROUTING_NATIVE_MODULES
-
     if (identity.get("environment") != "balanced_topk" or identity.get("runtime_path") != "balanced_topk"
             or identity.get("strategy") != "balanced_routing.BalancedTopKRouting"
             or identity.get("sha256") != BALANCED_ROUTING_SHA256
@@ -67,14 +64,8 @@ def routing_columns(identity):
             or not identity.get("routers") or set(identity["routers"].values()) != {
                 "vllm.model_executor.layers.fused_moe.router.routing_simulator_router.RoutingSimulatorRouter"}
             or identity.get("runners") != {
-                name: "vllm.model_executor.layers.fused_moe.runner.moe_runner.MoERunner" for name in identity["routers"]}
-            or set(identity.get("native_sources", {})) != {name.replace(".", "/") + ".py" for name in ROUTING_NATIVE_MODULES}):
+                name: "vllm.model_executor.layers.fused_moe.runner.moe_runner.MoERunner" for name in identity["routers"]}):
         raise ValueError("Missing or mismatched constructed balanced routing identity")
-    for name, source in identity["native_sources"].items():
-        origin, digest = source.get("origin", ""), source.get("sha256", "")
-        if (not Path(origin).is_absolute() or not origin.endswith("/" + name)
-                or len(digest) != 64 or any(character not in "0123456789abcdef" for character in digest)):
-            raise ValueError(f"Missing or mismatched balanced native source identity: {name}")
     return dict(routing_runtime_path=identity["runtime_path"], routing_strategy_sha256=identity["sha256"],
         moe_routing=canonical_json(identity))
 

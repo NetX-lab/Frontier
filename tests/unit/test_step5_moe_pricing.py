@@ -223,14 +223,8 @@ def test_native_inclusive_scope_calls_real_source_methods_with_prepare_excluded(
     context_scope=native.prepared_context(activation,scales,source_tensors=(activation[:16],scales[:16]))
     assert context_scope["activation_layout"]["shape"][0] == 17
     assert context_scope["source_activation_layout"]["shape"][0] == 16
-    seen=[]
-    with patch.dict(os.environ,{"FRONTIER_STEP5_PROFILE_MANIFEST":"cpu_fixture"}), patch(
-        "frontier.profiling.common.runtime_identity.verify_step5_profile_runtime",
-        side_effect=lambda path,**kw:seen.append((path,kw["callables"])) or {"evidence_kind":"cpu_fixture","imports":{},"callables":{}}):
-        selected=impl.fused_experts.experts
-        selected.apply=lambda:None
-        assert native.prepared_context(activation,scales)["native_facts"]["evidence_kind"] == "cpu_fixture"
-    assert seen == [("cpu_fixture",[impl.fused_experts._select_experts_impl,selected.apply])]
+    from frontier.profiling.common.runtime_identity import collect_native_facts
+    assert native.prepared_context(activation,scales)["native_facts"] == collect_native_facts()
 
 
 @pytest.mark.parametrize("ep_id",[0,8,15])

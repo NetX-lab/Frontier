@@ -390,7 +390,7 @@ def test_every_native_entrypoint_reaches_version_check_before_measurement(monkey
         monkeypatch.setattr(entry, "build_plan", lambda _: SimpleNamespace(to_json=lambda: {}))
         monkeypatch.setattr(entry, "file_sha256", lambda _: "same")
         argv = ["run", *_PLAN, "--vllm_version", label, "--capture_sizes", "1", "--output", str(tmp_path / "raw.json"),
-                "--source_revision", entry.NATIVE_REVISION, "--model_config_revision", "revision", "--expected_attention_backend", "native"]
+                "--source_revision", "source", "--model_config_revision", "revision", "--expected_attention_backend", "native"]
     elif module == "model_runner.dsv4_block_operators":
         config = tmp_path / "config.json"
         config.write_text("{}")

@@ -314,7 +314,10 @@ def full_dummy_case(tmp_path, model, monkeypatch):
     """Entirely synthetic CPU input, never native qualification evidence."""
     import hashlib
     from frontier.config import ReplicaConfig, VllmV1SchedulerConfig, global_vars
-    from frontier.execution_time_predictor.dsa_full_dummy_input import NATIVE_REVISION, SCHEMA
+    from frontier.execution_time_predictor.dsa_full_dummy_input import SCHEMA
+
+    # The loader only requires the payload and its identity to name the same revision.
+    revision = "source-revision"
 
     replica = ReplicaConfig(model_name=model.get_name(), device="h800", network_device="h800_dgx",
         attn_tensor_parallel_size=8, attn_dp=2, moe_expert_parallel_size=16,
@@ -356,11 +359,11 @@ def full_dummy_case(tmp_path, model, monkeypatch):
                         "attention_variant": variant, "scope": scope, "repeat": repeat, "witness": witness,
                         "time_ms": 0.2 + repeat * 0.2, "kernel_count": 5 + repeat * 2})
     payload = {"schema_version": SCHEMA, "measurement_type": "KERNEL_ONLY", "gpu_execution_observed": True,
-        "kernel_only_qualified": True, "consumer_admission": True, "native_revision": NATIVE_REVISION,
+        "kernel_only_qualified": True, "consumer_admission": True, "native_revision": revision,
         "model_config_sha256": model_hash, "kv_cache_dtype": "auto", "capture_sizes": [1, 4],
         "resolved_capture_sizes": [1, 4], "plan": {"shape": shape, "hf_overrides": {},
             "limits": {"block_size": 64, "max_num_seqs": 8, "max_context_len": 7168, "decode_measured_steps": 2}},
-        "identity": {"source_revision": NATIVE_REVISION, "schema_version": SCHEMA, "graph_mode": "FULL",
+        "identity": {"source_revision": revision, "schema_version": SCHEMA, "graph_mode": "FULL",
             "device_name": "NVIDIA H800", "device_capability": "sm90", "weight_source": "dummy",
             "quant_signature": model.get_quant_signature(), "model_config_sha256": model_hash,
             "runtime_versions": versions, "parallel_groups": {"engine_tensor_parallel": 8, "target_tensor_parallel": 8}},

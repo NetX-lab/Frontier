@@ -26,7 +26,7 @@ from frontier.profiling.moe.routed_layer_groups import (
     RoutedLayerRouter,
     resolve_routed_layer_groups,
 )
-from tests.unit.test_step5_fixed_probe import installed_profile_receipt
+from tests.unit.test_step5_fixed_probe import staged_vllm_package
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 STEP5 = "stepfun-ai/Step-5-Preview"
@@ -414,9 +414,6 @@ def test_position_adapter_binds_one_source_tensor_pair_and_real_factory_contract
         monkeypatch.setitem(sys.modules, module.__name__, module)
     monkeypatch.setattr(moe_impl, "ensure_vllm_single_rank_parallel_state", lambda: None)
     monkeypatch.setenv("VLLM_MOE_ROUTING_SIMULATION_STRATEGY", "position_cyclic")
-    monkeypatch.setenv("FRONTIER_STEP5_PROFILE_MANIFEST", "CPU_FACTORY_CONTRACT_ONLY")
-    monkeypatch.setattr("frontier.profiling.common.runtime_identity.verify_step5_profile_runtime",
-                        lambda path, **kwargs: calls.setdefault("provenance", kwargs))
     gate = moe_impl.SigmoidBiasGatingNetwork(hidden_dim=4, num_experts=352, router_topk=8,
                                            router=STEP5_ROUTER, routing_runtime_path="position_cyclic")
     gate.gating_linear_timer = gate.gating_routing_topk_timer = nullcontext()
@@ -428,9 +425,7 @@ def test_position_adapter_binds_one_source_tensor_pair_and_real_factory_contract
     assert calls["inputs"][2] is torch.float32
     assert calls["factory"]["top_k"] == 8 and calls["factory"]["global_num_experts"] == 352
     assert calls["factory"]["scoring_func"] == "sigmoid" and calls["factory"]["routed_scaling_factor"] == 3.
-    assert gate.gate.forward in calls["provenance"]["callables"]
-    assert gate.native_router._select_experts in calls["provenance"]["callables"]
-    assert gate.native_router._compute_routing in calls["provenance"]["callables"]
+    assert gate.native_router.routing_method_type.name == "Simulated"
     calls["fail"] = True
     with pytest.raises(RuntimeError, match="native routing failure"):
         gate(torch.zeros((3, 4)))
@@ -438,14 +433,14 @@ def test_position_adapter_binds_one_source_tensor_pair_and_real_factory_contract
 
 
 @pytest.mark.parametrize("implementation", ["_select_experts", "_compute_routing", "simulate_routing", "route_tokens"])
-def test_position_adapter_rejects_only_replaced_bound_router_implementation(installed_profile_receipt, tmp_path, monkeypatch, implementation):
+def test_position_adapter_rejects_only_replaced_bound_router_implementation(staged_vllm_package, tmp_path, monkeypatch, implementation):
     """Fault injection at the real constructor/verifier, not image qualification."""
     torch = pytest.importorskip("torch")
-    from types import MethodType, ModuleType
+    from types import MethodType, ModuleType, SimpleNamespace
     from frontier.profiling.moe import moe_impl
     from frontier.profiling.common.runtime_identity import file_sha256
     import ast
-    path, modules, manifest = installed_profile_receipt
+    root, modules = staged_vllm_package
     router_name = "vllm.model_executor.layers.fused_moe.router.routing_simulator_router"
     published = Path("/data/ycfeng/tmp/d29_published_sources01/source")
     if not published.is_dir(): pytest.skip("Requires supplied published native source export for actual delegation")
@@ -462,34 +457,19 @@ def test_position_adapter_rejects_only_replaced_bound_router_implementation(inst
         "vllm.model_executor.layers.fused_moe.router.router_factory": f"from {router_name} import RoutingSimulatorRouter\ndef create_fused_moe_router(**kwargs):\n    return RoutingSimulatorRouter(kwargs['top_k'], kwargs['global_num_experts'], scoring_func=kwargs['scoring_func'])\n",
         "vllm.forward_context": "from contextlib import contextmanager\n@contextmanager\ndef set_forward_context(*args, **kwargs):\n    yield\n@contextmanager\ndef set_routing_positions(*args):\n    yield\n",
     }
-    receipt_path = path.parent / manifest["native_binding"]["native_source_receipt"]
-    receipt = json.loads(receipt_path.read_text())
     for name, source in sources.items():
         if name not in modules:
-            source_path = Path(manifest["native_binding"]["installed_package"]).parent / (name.replace(".", "/") + ".py")
+            source_path = root.parent / (name.replace(".", "/") + ".py")
             spec = importlib.util.spec_from_file_location(name, source_path)
             modules[name] = importlib.util.module_from_spec(spec)
             monkeypatch.setitem(sys.modules, name, modules[name])
         module = modules[name]
         Path(module.__file__).write_text(source)
         exec(compile(source, module.__file__, "exec"), module.__dict__)
-        key = name.replace(".", "/") + ".py"
-        receipt["sources"][key] = file_sha256(module.__file__)
-        if key in manifest["native_binding"]["installed_source_hashes"]:
-            manifest["native_binding"]["installed_source_hashes"][key] = receipt["sources"][key]
-    derivation_path = path.parent / manifest["native_binding"]["native_derivation_manifest"]
-    derivation = json.loads(derivation_path.read_text())
-    derivation["derived_source_sha256"] = {key: receipt["sources"][key] for key in derivation["derived_source_sha256"]}
-    derivation_path.write_text(json.dumps(derivation))
-    receipt["derivation_manifest_sha256"] = manifest["sha256"][derivation_path.name] = file_sha256(derivation_path)
-    receipt_path.write_text(json.dumps(receipt))
-    manifest["sha256"][receipt_path.name] = file_sha256(receipt_path)
-    path.write_text(json.dumps(manifest))
     bias = ModuleType("vllm.model_executor.layers.fused_moe.router.fused_topk_bias_router")
     bias.fused_topk_bias = lambda **kwargs: pytest.fail("position adapter must not call legacy routing")
     monkeypatch.setitem(sys.modules, bias.__name__, bias)
     monkeypatch.setattr(moe_impl, "ensure_vllm_single_rank_parallel_state", lambda: None)
-    monkeypatch.setenv("FRONTIER_STEP5_PROFILE_MANIFEST", str(path))
     kwargs = dict(hidden_dim=4, num_experts=352, router_topk=8, router=STEP5_ROUTER, routing_runtime_path="position_cyclic")
     native = moe_impl.SigmoidBiasGatingNetwork(**kwargs).native_router
     simulator = modules[router_name].RoutingSimulator
@@ -510,7 +490,10 @@ def test_position_adapter_rejects_only_replaced_bound_router_implementation(inst
     assert (modules[router_name].__file__, modules[router_name].__spec__.origin) == original_origin
     # Preserve the factory callable and router module; only its result is injected.
     monkeypatch.setattr(modules["vllm.model_executor.layers.fused_moe.router.router_factory"], "RoutingSimulatorRouter", lambda *args, **kwargs: native)
-    with pytest.raises(ValueError, match="bound native callable code/source"):
+    assert moe_impl.SigmoidBiasGatingNetwork(**kwargs).native_router is native
+    monkeypatch.setattr(modules[router_name], "RoutingMethodType",
+                        SimpleNamespace(Simulated=SimpleNamespace(name="StandardTopK")))
+    with pytest.raises(ValueError, match="native Simulated router"):
         moe_impl.SigmoidBiasGatingNetwork(**kwargs)
 
 
@@ -616,22 +599,18 @@ def test_actual_source_context_is_explicit_and_does_not_mutate_wrapper_context()
 
 
 @pytest.mark.parametrize("coverage", [None, "operator_curves"])
-def test_position_row_preserves_full_point_diagnostics_outside_stable_context(installed_profile_receipt, monkeypatch, coverage):
+def test_position_row_publishes_the_installed_version_with_coverage_diagnostics(staged_vllm_package, monkeypatch, coverage):
     torch = pytest.importorskip("torch")
     from types import SimpleNamespace
     import csv, io
     monkeypatch.setattr(sys.modules["vllm"],"__version__","0.0.0-cpu-fixture",raising=False)
     from frontier.profiling.moe import moe_wrapper, fp8_block_experts
     from frontier.profiling.moe.inputs import MoESourceFrame, MoERoutingProfileInput, MoERoutingProfileCell
-    from frontier.profiling.common.runtime_identity import verify_step5_profile_runtime
-    path, modules, _ = installed_profile_receipt
-    extra = "vllm.model_executor.layers.fused_moe.oracle.unquantized"
-    monkeypatch.delitem(sys.modules, extra)
-    full = verify_step5_profile_runtime(path)
-    stable = dict(shared=full["shared"], imports={}, callables={})
+    from frontier.profiling.common.runtime_identity import collect_native_facts
+    facts = collect_native_facts()
     context = dict(model_architecture_profile="step5",routing_runtime_path="position_cyclic",quant_dtype=None,
-                   defer_input_quant=False,native_facts=stable)
-    experts = SimpleNamespace(provenance=stable,point_diagnostics=full,prepare_source=lambda x:(x,None),
+                   defer_input_quant=False,native_facts=facts)
+    experts = SimpleNamespace(prepare_source=lambda x:(x,None),
         prepared_context=lambda *args,**kwargs:dict(context))
     monkeypatch.setattr(fp8_block_experts,"get_native_routed_experts",lambda **kwargs:experts)
     wrapper = object.__new__(moe_wrapper.MoEWrapper)
@@ -639,7 +618,7 @@ def test_position_row_preserves_full_point_diagnostics_outside_stable_context(in
         hidden_dim=4,expert_hidden_dim=4,router_topk=8,block_shape=None,expert_parallel_size=16,_dtype=torch.bfloat16,
         routing_runtime_path="position_cyclic",model_config=SimpleNamespace(model_type="step5",
             get_model_architecture_profile=lambda:SimpleNamespace(profile_id="step5"))).items(): setattr(wrapper,name,value)
-    wrapper.gating=SimpleNamespace(native_facts=stable,linear_backend="cpu_fixture",bind_source_frame=lambda *a,**kw:None)
+    wrapper.gating=SimpleNamespace(linear_backend="cpu_fixture",bind_source_frame=lambda *a,**kw:None)
     wrapper._materialize_gating_hidden_states=lambda rows:torch.zeros(rows,4,dtype=torch.bfloat16)
     wrapper._run_gating_with_runtime_context=lambda x,**kw:(torch.zeros(len(x),8),torch.zeros(len(x),8,dtype=torch.int32))
     wrapper._build_local_expert_map=lambda device,ep_rank:None
@@ -654,13 +633,12 @@ def test_position_row_preserves_full_point_diagnostics_outside_stable_context(in
         assert first["gathered_physical_rows"] == 17
         assert first["num_tokens"] == 1
         assert json.loads(first["routing_input"])["moe_prediction_coverage"] == coverage
-    monkeypatch.setitem(sys.modules,extra,modules[extra]);experts.point_diagnostics=verify_step5_profile_runtime(path)
     second=wrapper._profile_position_cell(cell)
-    assert first["native_context"]==second["native_context"] and experts.provenance is stable
-    assert extra not in json.loads(first["native_facts"])["imports"] and extra in json.loads(second["native_facts"])["imports"]
+    assert first["native_context"]==second["native_context"]
+    assert json.loads(first["native_facts"]) == {"shared":{"vllm":"0.0.0-cpu-fixture"}}
     stream=io.StringIO();writer=csv.DictWriter(stream,fieldnames=second);writer.writeheader();writer.writerow(second)
     restored=next(csv.DictReader(io.StringIO(stream.getvalue())))
-    assert json.loads(restored["point_diagnostics"])==experts.point_diagnostics and restored["native_context"]==second["native_context"]
+    assert restored["native_context"]==second["native_context"] and restored["native_facts"]==second["native_facts"]
 
 
 def test_masked_expert_sentinel_is_filtered_before_local_map_and_bincount():
@@ -692,36 +670,18 @@ def test_balanced_routing_measures_the_selected_ep_rank(profiled_ep_rank, ep_ran
     assert routing["expert_map"].tolist() == [local.index(e) if e in local else -1 for e in range(12)]
 
 
-@pytest.mark.parametrize("module_name", ["vllm.models.step5.nvidia.layernorm",
-    "vllm.model_executor.layers.fused_moe.oracle.fp8", "vllm.model_executor.layers.fused_moe.oracle.unquantized"])
-@pytest.mark.parametrize("change", [None, "spec", "hash"])
-def test_norm_and_both_oracle_callable_receipts_use_full_installed_sources(installed_profile_receipt, tmp_path, module_name, change):
-    from frontier.profiling.common.runtime_identity import verify_step5_profile_runtime
-    path, modules, manifest = installed_profile_receipt
-    module = modules[module_name]
-    if change == "spec":
-        module.__spec__.origin = str(tmp_path / "byte_identical_shadow.py")
-    elif change == "hash":
-        Path(module.__file__).write_text("# same version, different oracle bytes\n")
-    if change:
-        with pytest.raises((ValueError, FileNotFoundError)):
-            verify_step5_profile_runtime(path, callables=(module.make_step5_rms_norm, module.GateLinear().forward))
-    else:
-        facts = verify_step5_profile_runtime(path, callables=(module.make_step5_rms_norm, module.GateLinear().forward))
-        assert module_name + ".make_step5_rms_norm" in facts["callables"]
-
-
-def test_lazy_norm_verifies_factory_instance_and_bound_method_before_caching(installed_profile_receipt, monkeypatch):
+def test_lazy_norm_caches_the_factory_instance_and_requires_the_step_image(staged_vllm_package, monkeypatch):
     torch = pytest.importorskip("torch")
     from frontier.profiling.common.layers.layernorm import Step5RMSNorm
-    path, modules, _ = installed_profile_receipt
-    monkeypatch.setenv("FRONTIER_STEP5_PROFILE_MANIFEST", str(path))
-    norm = Step5RMSNorm(4, eps=1e-6, zero_centered=True, dtype=torch.float32, fp32_residual_connection=True)
+    root, _ = staged_vllm_package
+    settings = dict(eps=1e-6, zero_centered=True, dtype=torch.float32, fp32_residual_connection=True)
+    norm = Step5RMSNorm(4, **settings)
     impl = norm._native_impl()
     assert impl is norm._native_impl() and impl.weight is norm.weight
-    assert len(norm.native_facts["callables"]) == 3
-    modules["vllm.models.step5.nvidia.layernorm"].__spec__.origin = str(path.parent / "foreign.py")
-    other = Step5RMSNorm(4, eps=1e-6, zero_centered=True, dtype=torch.float32, fp32_residual_connection=True)
-    with pytest.raises(FileNotFoundError):
+    # An installed vLLM without the Step model tree cannot supply the factory.
+    monkeypatch.delitem(sys.modules, "vllm.models.step5.nvidia.layernorm")
+    (root / "models/step5/nvidia/layernorm.py").unlink()
+    other = Step5RMSNorm(4, **settings)
+    with pytest.raises(ImportError, match="make_step5_rms_norm"):
         other._native_impl()
     assert other._impl is None

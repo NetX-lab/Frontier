@@ -308,8 +308,6 @@ def admission_gates(rows: list[dict], totals: list[dict], profiles: list[dict], 
                            set(r.get("calls", {})) != {*EXPORTED_CALLS, "embedding_all_reduce", "logits_all_gather"}
                            or not all(r["calls"].values()) for r in n.get("per_rank", []))):
                 fail("A4", f"{geometry} {key}: numerical check missing or failed")
-        if check.get("identity_errors"):
-            fail("A4", f"{geometry}: runtime identity errors {check['identity_errors']}")
     # A7 includes every variant on the two predeclared dominant widths. It
     # never admits a partial width range when schedule sensitivity is >5%.
     sensitivity = []
@@ -392,10 +390,6 @@ def analyze_jobs(jobs: dict, runtime_reference: dict, image_receipts: dict, *,
         job_totals = read_csv(directory / "sequence_totals.csv")
         totals.extend(dict(r, geometry=geometry) for r in job_totals)
         checks[geometry] = load_json(directory / "sequence_checks.json")
-        checks[geometry]["identity_errors"] = plan.get("identity_errors", [])
-        identity_path = directory / "native_identity.json"
-        if identity_path.exists() and load_json(identity_path).get("status") != "PASS":
-            checks[geometry]["identity_errors"].append("native_identity.json is not PASS")
         grouped, call_values, pass_values = defaultdict(list), defaultdict(list), defaultdict(list)
         diagnostic_values, dp_totals = defaultdict(list), defaultdict(list)
         for record in iter_jsonl(directory / "sequence_measurements.jsonl"):

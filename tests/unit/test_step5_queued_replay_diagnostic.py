@@ -101,7 +101,7 @@ class FakeRunner(CollectiveRunner):
         self.order, self.numeric, self.replays, self.graphs, self.owners = [], [], [], [], []
         self.profile = self.scope = self.capture = None
         self.sleep_cycles_per_us = 0.1
-        self.identity_errors = []
+        self.native_mode = False
         self.native_error = RuntimeError("native GPU replay failed")
         self.torch = SimpleNamespace(
             cuda=SimpleNamespace(CUDAGraph=self.new_graph, graph=self.capture_graph, synchronize=lambda: None),
@@ -210,7 +210,6 @@ def run_fake(monkeypatch, config, failure=None, rank=0):
 
 
 def test_numerics_precede_profiler_and_original_graphs_and_budgets_are_reused(monkeypatch, config):
-    monkeypatch.delenv("FRONTIER_STEP5_PROFILE_MANIFEST", raising=False)
     monkeypatch.setenv("NCCL_DEBUG", "INFO")
     runner = run_fake(monkeypatch, config)
     assert os.environ["NCCL_DEBUG"] == "INFO"
@@ -256,7 +255,6 @@ def test_numerics_precede_profiler_and_original_graphs_and_budgets_are_reused(mo
 @pytest.mark.parametrize("failure", ["profiler_create", "profiler_enter", "peer_profiler_enter",
     "scope_enter", "peer_scope_enter", "profiler_exit", "scope_exit", "events", "event_fields", "export"])
 def test_auxiliary_faults_preserve_raw_numerics_and_all_repeat_slots(monkeypatch, config, failure):
-    monkeypatch.delenv("FRONTIER_STEP5_PROFILE_MANIFEST", raising=False)
     runner = run_fake(monkeypatch, config, failure)
     assert len(read_rows(config, "measurements.jsonl")) == 9
     rows = read_rows(config, "queued_diagnostics.jsonl")

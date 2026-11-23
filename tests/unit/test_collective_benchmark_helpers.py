@@ -257,6 +257,7 @@ def _runner(parallel, rank=0, instance=0, isolated=False):
         for name in ("tp", "dp", "ep")}
     runner.instance_cpu = "instance_cpu"
     runner.device = "cuda:0"
+    runner.native_mode = False
     return runner
 
 
@@ -298,7 +299,7 @@ def test_inactive_rank_still_joins_instance_barrier_and_gather(op):
     assert runner.kernel_names(call) is None
     assert events == [("barrier", "instance_cpu"), ("gather", None),
                        ("barrier", "instance_cpu"), ("gather", {"rank": 1, "kernels":[], "graph_events":[], "timeline":[],
-                                                                "timeline_errors":[], "reduce_calls":[], "trace": None})]
+                                                                "reduce_calls":[], "trace": None})]
 
 
 @pytest.mark.parametrize("broken_timeline", [False, True])
@@ -329,20 +330,21 @@ def test_kernel_pass_retains_local_bounds_without_timing_or_repreparing(monkeypa
     runner.gather = lambda value: [value]
     runner.prepare = lambda call: pytest.fail("Reuse the timed capture")
     runner.time_call = lambda *args: pytest.fail("No measurements in the profiler pass")
-    names = runner.kernel_names(_call(runner.parallel), prepared=(lambda: None, lambda: actions.append("run")))
+    call = _call(runner.parallel)
+    prepared = (lambda: None, lambda: actions.append("run"))
+    if broken_timeline:
+        with pytest.raises(RuntimeError, match="kernel timeline"):
+            runner.kernel_names(call, prepared=prepared)
+        return
+    names = runner.kernel_names(call, prepared=prepared)
     assert names == ["collective"] and actions == ["run", "sync"]
     evidence = runner._last_kernel_evidence
     assert evidence["per_rank_kernel_counts"] == [1]
     assert evidence["per_rank_events"] == [["collective", "collective"]]
-    if broken_timeline:
-        assert evidence["per_rank_timeline"] == [[]]
-        assert "time_range" in evidence["per_rank_timeline_errors"][0][0]
-    else:
-        assert evidence["per_rank_timeline_errors"] == [[]]
-        assert evidence["per_rank_timeline"] == [[
-            dict(name="cudaGraphLaunch", kind="graph_launch", start_us=10.0, end_us=13.0),
-            dict(name="collective", kind="device", start_us=15.0, end_us=22.0),
-            dict(name="collective", kind="device", start_us=25.0, end_us=33.0)]]
+    assert evidence["per_rank_timeline"] == [[
+        dict(name="cudaGraphLaunch", kind="graph_launch", start_us=10.0, end_us=13.0),
+        dict(name="collective", kind="device", start_us=15.0, end_us=22.0),
+        dict(name="collective", kind="device", start_us=25.0, end_us=33.0)]]
 
 
 def test_call_record_retains_shapes_active_groups_and_useful_padding():
@@ -537,17 +539,13 @@ def test_native_launch_flag_and_manifest_preserve_platform_nccl(monkeypatch, eng
 
 
 @pytest.mark.parametrize("captured",[False,True])
-@pytest.mark.parametrize("manifest,op", [("cpu_fixture", "all_gatherv"), (None, "reduce_scatterv_into_output")])
-def test_selected_policy_observation_is_outside_timed_eager_and_inside_capture(monkeypatch,captured,manifest,op):
+@pytest.mark.parametrize("native_mode,op", [(True, "all_gatherv"), (False, "reduce_scatterv_into_output")])
+def test_selected_policy_observation_is_outside_timed_eager_and_inside_capture(monkeypatch,captured,native_mode,op):
     from frontier.profiling.collectives import vllm_collective_benchmark as benchmark
-    runner=_runner(_parallel());runner.identity_errors=[];events=[]
+    runner=_runner(_parallel());runner.native_mode=native_mode;events=[]
     issue=lambda:events.append("native")
     issue.inputs=[]
     runner._issue=lambda call:issue
-    if manifest:
-        monkeypatch.setenv("FRONTIER_STEP5_PROFILE_MANIFEST", manifest)
-    else:
-        monkeypatch.delenv("FRONTIER_STEP5_PROFILE_MANIFEST", raising=False)
     def observe(group,inputs,operation,**kwargs):
         events.append("policy");return operation(),dict(diagnostic_errors=[],branches=["cpu_fixture"])
     monkeypatch.setattr(benchmark,"observe_collective_execution",observe)
@@ -631,50 +629,77 @@ def test_pass_order_is_a_seeded_permutation():
     assert pass_order(items, 6, 1) == pass_order(items, 7, 0)
 
 
-@pytest.mark.parametrize("native_error",[False,True,None])
-def test_collector_identity_fault_is_soft_and_native_failure_is_original(tmp_path,monkeypatch,native_error):
-    from tests.unit.vllm_version_fixtures import matching_vllm
-    matching_vllm(monkeypatch)
-    from frontier.profiling.collectives import vllm_collective_benchmark as benchmark
-    from frontier.profiling.common import runtime_identity
+def _single_call_run(tmp_path, native=True):
+    """One measured native call of the checked-in position-routed run definition."""
     definition=json.loads((Path(__file__).parents[1]/"integration/step5_comm/step5_position_model_run.json").read_text())
     definition.update(model_config=str(Path(__file__).parents[2]/"data/config/models/stepfun-ai__Step-5-Preview.json"),
-        output_dir=str(tmp_path/"output"),profile_manifest="cpu_fixture",passes=1)
+        output_dir=str(tmp_path/"output"),passes=1)
     definition["grid"]=dict(scenarios=definition["grid"]["scenarios"][:1],native_call_names=["moe_combine_reduce_scatterv"])
-    if native_error is None: definition.pop("profile_manifest")
+    environment=definition["native_environment"]
+    if not native: definition.pop("native_environment")
     config=tmp_path/"config.json";config.write_text(json.dumps(definition))
-    monkeypatch.setenv("FRONTIER_STEP5_PROFILE_MANIFEST","cpu_fixture")
-    for k,v in definition["native_environment"].items(): monkeypatch.setenv(k,v)
-    monkeypatch.setattr(runtime_identity,"verify_step5_profile_runtime",lambda *a,**kw:(_ for _ in ()).throw(ValueError("bad_source")))
-    error=RuntimeError("native_collective_failed");calls=[]
+    return config,environment
+
+
+def _cpu_runner(monkeypatch,benchmark,calls,error=None):
     class Runner:
         rank=0;instance_cpu=None
         groups={"dp":types.SimpleNamespace(all_gatherv=lambda:None,reduce_scatterv_into_output=lambda:None,all_reduce=lambda:None)}
         torch=types.SimpleNamespace(distributed=types.SimpleNamespace(barrier=lambda **kw:None))
         def __init__(self,*a,**kw): pass
-        def communicators(self): return {"evidence_kind":"cpu_fixture"}
-        def gather(self,value): return [value,["rank8_bad_source"]]
+        def communicators(self):
+            return dict.fromkeys(("torch","vllm","enabled_communicators","pynccl_versions",
+                "disable_custom_all_reduce","disable_nccl_for_dp_synchronization",
+                "vllm_environment"),"cpu_fixture") | {"nccl_environment":{}}
+        def gather(self,value): return [value]
         def measure(self,s,c):
             calls.append(c.name)
-            if native_error: raise error
+            if error is not None: raise error
             return None
         def kernel_names(self,*a):
             self._last_kernel_evidence={};return []
     monkeypatch.setattr(benchmark,"CollectiveRunner",Runner)
+
+
+@pytest.mark.parametrize("native_error",[False,True,None])
+def test_native_run_publishes_the_installed_version_and_keeps_collective_errors_original(tmp_path,monkeypatch,native_error):
+    from tests.unit.vllm_version_fixtures import matching_vllm
+    installed=matching_vllm(monkeypatch).__version__
+    from frontier.profiling.collectives import vllm_collective_benchmark as benchmark
+    config,environment=_single_call_run(tmp_path,native=native_error is not None)
+    for name,value in environment.items(): monkeypatch.setenv(name,value)
+    error=RuntimeError("native_collective_failed") if native_error else None
+    calls=[]
+    _cpu_runner(monkeypatch,benchmark,calls,error)
     monkeypatch.setattr(sys,"argv",["benchmark","--config",str(config)])
     if native_error:
         with pytest.raises(RuntimeError) as caught: benchmark.main()
         assert caught.value is error
     else:
         benchmark.main()
+        plan=json.loads((tmp_path/"output/plan.json").read_text())
         if native_error is None:
-            assert set(json.loads((tmp_path/"output/plan.json").read_text())) == {"config","cases","runtime"}
-            assert not (tmp_path/"output/native_identity.json").exists()
+            assert set(plan) == {"config","cases","runtime"}
+            assert "native_facts" not in plan["runtime"]
         else:
-            result=json.loads((tmp_path/"output/native_identity.json").read_text())
-            assert result["status"] == "UNVERIFIED" and "bad_source" in result["errors"][0]
-            assert "rank8_bad_source" in result["errors"]
+            assert plan["evidence_kind"] == "native_measurement"
+            assert plan["runtime"]["native_facts"] == {"shared":{"vllm":installed}}
     assert calls == ["moe_combine_reduce_scatterv"]
+
+
+def test_native_run_stops_when_the_process_environment_differs(tmp_path,monkeypatch):
+    from tests.unit.vllm_version_fixtures import matching_vllm
+    matching_vllm(monkeypatch)
+    from frontier.profiling.collectives import vllm_collective_benchmark as benchmark
+    config,environment=_single_call_run(tmp_path)
+    name,value=next(iter(environment.items()))
+    for other,setting in environment.items(): monkeypatch.setenv(other,setting)
+    monkeypatch.setenv(name,value+"_changed")
+    calls=[]
+    _cpu_runner(monkeypatch,benchmark,calls)
+    monkeypatch.setattr(sys,"argv",["benchmark","--config",str(config)])
+    with pytest.raises(RuntimeError,match="native environment"): benchmark.main()
+    assert calls == []
 
 
 def test_last_entry_pools_the_shortest_rank_of_each_group():

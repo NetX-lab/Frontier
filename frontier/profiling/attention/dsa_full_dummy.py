@@ -25,7 +25,6 @@ from frontier.profiling.common.runtime_identity import (
 )
 
 SCHEMA = "dsa_full_dummy.v1"
-NATIVE_REVISION = "2cf0a6915ce544dc493a0990f2ea38d81601128a"
 
 
 def capture_sizes(values: list[int], max_seqs: int) -> tuple[int, ...]:
@@ -189,8 +188,6 @@ def main(argv: list[str] | None = None) -> None:
     sizes = capture_sizes(args.capture_sizes, args.max_num_seqs)
     if args.query_one_context_max is not None:
         parser.error("Regular query-one serving plans cannot measure FULL dummy replay")
-    if args.source_revision != NATIVE_REVISION:
-        parser.error(f"This source contract requires native revision {NATIVE_REVISION}")
     payload = {"schema_version": SCHEMA, "native_revision": args.source_revision,
                "model_config_revision": args.model_config_revision,
                "model_config_sha256": file_sha256(args.model_config_path),

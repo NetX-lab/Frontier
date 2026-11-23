@@ -25,7 +25,6 @@ Multi-GPU modes:
 
 from __future__ import annotations
 
-from dataclasses import replace
 import itertools
 import json
 import os
@@ -1181,9 +1180,8 @@ def _attach_runtime_identity(
 ) -> pd.DataFrame:
     from frontier.profiling.common.runtime_identity import (
         attach_identity_columns,
-        canonical_json,
+        collect_native_facts,
         measure_runtime_identity,
-        verify_step5_profile_runtime,
     )
 
     identity = measure_runtime_identity(
@@ -1194,21 +1192,8 @@ def _attach_runtime_identity(
         quant_signature=quant_signature,
         parallel_groups={"engine_tensor_parallel": 1},
         graph_mode="eager",
-        native_facts=verify_step5_profile_runtime(os.environ["FRONTIER_STEP5_PROFILE_MANIFEST"]) if os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST") else None,
+        native_facts=(collect_native_facts() if args.routing_runtime_path == "position_cyclic" else None),
     )
-    if identity.native_facts is not None:
-        if "native_facts" not in df or df["native_facts"].isna().any():
-            raise ValueError("Bound MoE rows must carry actual per-result native_facts")
-        for value in df["native_facts"]:
-            facts = json.loads(value) if isinstance(value, str) else value
-            if facts["shared"] != identity.native_facts["shared"]:
-                raise ValueError("MoE producer native facts differ from shared source identity")
-        records = []
-        for row in df.to_dict("records"):
-            facts = json.loads(row["native_facts"]) if isinstance(row["native_facts"], str) else row["native_facts"]
-            row["native_facts"] = canonical_json(facts)
-            records.extend(attach_identity_columns([row], replace(identity, native_facts=facts)))
-        return pd.DataFrame(records)
     return pd.DataFrame(attach_identity_columns(df.to_dict("records"), identity))
 
 
@@ -1370,11 +1355,7 @@ def main():
                 ).value,
             )
             if resolve_runtime_attention_family(model_config).family_id == STEP5_ATTENTION_FAMILY.family_id:
-                native_facts = None
-                if "native_facts" in result_df:
-                    value = result_df["native_facts"].iloc[0]
-                    native_facts = json.loads(value) if isinstance(value, str) else value
-                result_df = result_df.assign(**step5_measurement_columns(native_facts))
+                result_df = result_df.assign(**step5_measurement_columns())
             if args.source_revision is not None:
                 result_df = _attach_runtime_identity(
                     result_df, args, model, quant_signature

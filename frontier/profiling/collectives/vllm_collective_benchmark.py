@@ -348,7 +348,8 @@ class CollectiveRunner:
     """
 
     def __init__(self, parallel: ServingParallelism, settings: dict, instances: int = 1,
-                 *, engine: dict | None = None, dp_rail_isolation: bool = False):
+                 *, engine: dict | None = None, dp_rail_isolation: bool = False,
+                 native_mode: bool = False):
         import torch
         from vllm.config import ParallelConfig, VllmConfig, set_current_vllm_config
         from vllm.distributed import parallel_state
@@ -358,6 +359,7 @@ class CollectiveRunner:
         self.parallel = parallel
         self.settings = settings
         self.dp_rail_isolation = dp_rail_isolation
+        self.native_mode = native_mode
         self.rank = int(os.environ["RANK"])
         self.local_rank = int(os.environ["LOCAL_RANK"])
         if int(os.environ["WORLD_SIZE"]) != instances * parallel.world_size:
@@ -395,7 +397,6 @@ class CollectiveRunner:
             list(range(i * parallel.world_size, (i + 1) * parallel.world_size)),
             backend="gloo") for i in range(instances)]
         self.instance_cpu = instance_groups[self.instance]
-        self.identity_errors=[]
         self._check_layout()
         self.hosts = [None] * parallel.world_size
         torch.distributed.all_gather_object(self.hosts, socket.gethostname(),
@@ -560,16 +561,16 @@ class CollectiveRunner:
         """
         torch = self.torch
         issue = self._issue(call)
-        selected = (bool(os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST"))
-                    or call.op == "reduce_scatterv_into_output") and call.op in (
+        selected = (self.native_mode or call.op == "reduce_scatterv_into_output") and call.op in (
                         "all_gatherv", "reduce_scatterv_into_output", "all_reduce")
         def observed_issue():
             _,policy=observe_collective_execution(self.groups[call.group],issue.inputs,issue,
                 output=getattr(issue,"output",None))
-            try: policy["runtime"]=collective_runtime_policy(self.communicators())
-            except Exception as error: policy["diagnostic_errors"].append(repr(error))
+            policy["runtime"] = collective_runtime_policy(self.communicators())
+            if policy["diagnostic_errors"]:
+                raise RuntimeError("Collective execution-policy diagnostics failed: " +
+                                   "; ".join(policy["diagnostic_errors"]))
             issue.execution_policy=policy
-            self.identity_errors.extend(policy["diagnostic_errors"])
         if selected:
             observed_issue()
         per_repeat = self.settings["calls_per_repeat"]
@@ -746,7 +747,7 @@ class CollectiveRunner:
         torch = self.torch
         torch.distributed.barrier(group=self.instance_cpu)
         local = {"rank": self.rank, "kernels": [], "graph_events": [], "timeline": [],
-                 "timeline_errors": [], "reduce_calls": [], "trace": None}
+                 "reduce_calls": [], "trace": None}
         if self.participates(call, scenario) and call.op != "cpu_all_reduce":
             from vllm.distributed.device_communicators.pynccl_wrapper import NCCLLibrary
 
@@ -780,8 +781,7 @@ class CollectiveRunner:
                     if event.device_type == torch.autograd.DeviceType.CUDA or event.name == "cudaGraphLaunch"
                 ]
             except Exception as error:
-                local["timeline_errors"].append(repr(error))
-                print("STEP5_COMM_ADVISORY kernel_timeline", repr(error), flush=True)
+                raise RuntimeError("Collective kernel timeline extraction failed") from error
             if trace_dir is not None:
                 trace_dir.mkdir(parents=True, exist_ok=True)
                 trace = trace_dir / f"rank{self.rank}.json"
@@ -799,7 +799,6 @@ class CollectiveRunner:
                          for rank in evidence],
             "per_rank_events": gathered, "per_rank_graph_events": graphs,
             "per_rank_timeline": [rank["timeline"] for rank in evidence],
-            "per_rank_timeline_errors": [rank["timeline_errors"] for rank in evidence],
             "timeline_scope": "rank_local_profiler_clock_us; diagnostic_only",
             "profiled_calls": per_repeat,
             "per_rank_kernel_counts": [len(events)//per_repeat if events and len(events)%per_repeat == 0
@@ -958,37 +957,25 @@ def main() -> None:
             print("decode_sequence", json.dumps(case.describe(), sort_keys=True))
         return
     check_vllm_version(args.vllm_version)
+    native_mode = "native_environment" in config
+    if native_mode:
+        configured_environment = config["native_environment"]
+        if not isinstance(configured_environment, dict) or any(
+                os.environ.get(name) != value for name, value in configured_environment.items()):
+            raise RuntimeError("Configured native environment differs from the process environment")
     runner = CollectiveRunner(parallel, settings, engine=config["engine"],
-                               dp_rail_isolation=args.dp_rail_isolation)
+                               dp_rail_isolation=args.dp_rail_isolation,
+                               native_mode=native_mode)
     native_facts = None
-    identity_errors = []
-    if "profile_manifest" in config:
-        from frontier.profiling.common.runtime_identity import verify_step5_profile_runtime
-        try:
-            if os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST") != config["profile_manifest"] or any(
-                    os.environ.get(name) != value for name,value in config["native_environment"].items()):
-                raise ValueError("Actual collector binding/environment differs from prepared input")
-            native_callables = [getattr(group,name) for group in runner.groups.values()
-                for name in ("all_gatherv","reduce_scatterv_into_output","all_reduce")]
-            for group in runner.groups.values():
-                communicator=getattr(group,"device_communicator",None)
-                pynccl=getattr(communicator,"pynccl_comm",None)
-                if pynccl is not None:
-                    native_callables += [pynccl.all_gatherv,pynccl.reduce_scatterv]
-            native_facts=verify_step5_profile_runtime(config["profile_manifest"],callables=native_callables)
-        except Exception as error:
-            identity_errors.append(repr(error))
-            print("STEP5_COMM_ADVISORY native_identity",repr(error),flush=True)
+    if native_mode:
+        from frontier.profiling.common.runtime_identity import collect_native_facts
+        native_facts = collect_native_facts()
     output = Path(config["output_dir"])
-    actual_runtime=None
-    if "profile_manifest" in config:
-        runtime={}
-        try:
-            runtime=runner.communicators()
-            policy=collective_runtime_policy(runtime)
-        except Exception as error:
-            policy={};identity_errors.append(repr(error))
-        actual_runtime=runner.gather(policy)
+    actual_runtime = None
+    if native_mode:
+        runtime = runner.communicators()
+        policy = collective_runtime_policy(runtime)
+        actual_runtime = runner.gather(policy)
     log = None
     if runner.rank == 0:
         output.mkdir(parents=True, exist_ok=True)
@@ -998,7 +985,6 @@ def main() -> None:
         (output / "plan.json").write_text(json.dumps(
             {"config": config, "cases": len(plan), "runtime": runtime,
               **({"evidence_kind":"native_measurement"} if native_facts is not None else {}),
-              **({"identity_errors":identity_errors} if "profile_manifest" in config else {}),
               **({"decode_sequence_inputs": sequence_inputs} if sequences else {})},
             indent=2))
         log = (output / "measurements.jsonl").open("a")
@@ -1029,28 +1015,14 @@ def main() -> None:
         kernels[s.name,c.name] = runner.kernel_names(c, s, output / "traces" / s.name / c.name)
         if runner.rank == 0:
             evidence[s.name,c.name] = runner._last_kernel_evidence
-    if native_facts is not None:
-        try:
-            verify_step5_profile_runtime(config["profile_manifest"],callables=native_callables)
-        except Exception as error:
-            identity_errors.append(repr(error))
-            print("STEP5_COMM_ADVISORY native_identity",repr(error),flush=True)
     local_records = []
     for definition in config["grid"].get("local_work", []):
         for p in range(settings["passes"]):
             record = runner.measure_local_work(definition)
             if record is not None:
                 local_records.append({"pass":p, **record})
-    if "profile_manifest" in config:
-        identity_errors.extend(getattr(runner,"identity_errors",[]))
-        gathered_identity = runner.gather(identity_errors)
-        if gathered_identity is not None:
-            identity_errors = [error for errors in gathered_identity for error in errors]
     if runner.rank == 0:
         log.close()
-        if "profile_manifest" in config:
-            (output/"native_identity.json").write_text(json.dumps(dict(
-                status="UNVERIFIED" if identity_errors else "PASS",errors=identity_errors)))
         with (output / "kernels.jsonl").open("a") as kernel_log:
             for scenario, call in plan:
                 names = kernels[(scenario.name, call.name)]

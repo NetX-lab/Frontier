@@ -55,11 +55,9 @@ def parse_args(argv=None):
     parser.add_argument("--disable-custom-all-reduce", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    bound=os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST")
-    selected=os.environ.get("VLLM_MOE_ROUTING_SIMULATION_STRATEGY") == "position_cyclic"
-    if bound or selected or args.routing_input_file or args.moe_input_ids:
-        if not (bound and args.routing_input_file and args.moe_input_ids) or args.tokens_per_dp_rank is not None:
-            parser.error("Bound position probe requires explicit input file/IDs, not a legacy token vector")
+    if args.routing_input_file or args.moe_input_ids:
+        if not (args.routing_input_file and args.moe_input_ids) or args.tokens_per_dp_rank is not None:
+            parser.error("Position probe requires explicit input file/IDs, not a legacy token vector")
         if len(set(args.moe_input_ids)) != len(args.moe_input_ids):
             parser.error("Probe input IDs must be distinct")
     try:
@@ -185,7 +183,7 @@ def probe_plan(args):
         if any(len(inputs[key].source_frames) != args.data_parallel_size for key in args.moe_input_ids):
             raise ValueError("Selected probe input DP world differs from allocation")
         result.pop("tokens_per_dp_rank")
-        result.update(verification_scope="eager_native_moe_module",profile_manifest=os.environ["FRONTIER_STEP5_PROFILE_MANIFEST"],
+        result.update(verification_scope="eager_native_moe_module",
             routing_input_file=str(args.routing_input_file),moe_input_ids=args.moe_input_ids,
             cases=[{**case,"routing_input":inputs[key].to_json()} for key in args.moe_input_ids for case in cases])
     return result
@@ -238,6 +236,7 @@ class DispatchObserver:
         self.collective_operands = []
         self.expert_operands = []
         self.errors = []
+        self.runtime_policy = None
 
     @contextmanager
     def routing(self, router):
@@ -330,7 +329,7 @@ class DispatchObserver:
                         self.calls.append(call)
                         self.emit({"event": "collective_enter", **call})
                     operation=lambda:_original(group, input_, *args, **kwargs)
-                    if os.environ.get("FRONTIER_STEP5_PROFILE_MANIFEST") and call is not None:
+                    if self.runtime_policy is not None and call is not None:
                         observe=None
                         with diagnostic_scope(self.errors,"execution_policy.setup"):
                             from frontier.profiling.collectives.vllm_collective_benchmark import observe_collective_execution
@@ -408,7 +407,6 @@ class DispatchObserver:
             args["w1"],args["w2"],args["activation"],args["global_num_experts"])
         context=native.prepared_context(gathered[0],args["a1q_scale"],topk_ids=args["topk_ids"],
             expert_map=args["expert_map"],source_tensors=(source[0],source[3] if len(source) == 4 else None))
-        self.compute_diagnostics=native.point_diagnostics
         if context["experts_class"] != type(self.expert_operands[0][0]).__name__:
             raise ValueError("Observed expert implementation differs from inspected point")
         def tensor(name,value):
@@ -554,7 +552,6 @@ def run_probe(args, plan):
     import vllm
     from vllm.config import set_current_vllm_config
     from vllm.distributed import parallel_state as ps
-    from vllm.forward_context import set_forward_context
     from vllm.v1.worker.gpu_worker import init_worker_distributed_environment
     from vllm.v1.worker.workspace import init_workspace_manager
 
@@ -622,18 +619,8 @@ def run_probe(args, plan):
                 report["layers"].append(result)
                 if routing_input is not None:
                     result.update(moe_input_id=routing_input["moe_input_id"],source_frame=routing_input["source_frames"][dp_rank])
-                    with diagnostic_scope(observer.errors,"bound_native_source"):
-                        from frontier.profiling.common.runtime_identity import verify_step5_profile_runtime
-                        from vllm.forward_context import set_routing_positions
-                        from vllm.model_executor.layers.fused_moe.router.routing_simulator_router import RoutingSimulator
-                        from vllm import envs
-                        result["native_facts"]=verify_step5_profile_runtime(plan["profile_manifest"],
-                            callables=[type(layer),layer.forward,set_forward_context,set_routing_positions,
-                                 layer.experts.router.select_experts,
-                                 layer.experts.router._select_experts,layer.experts.router._compute_routing,
-                                 RoutingSimulator.simulate_routing,RoutingSimulator._routing_strategies[
-                                     envs.VLLM_MOE_ROUTING_SIMULATION_STRATEGY].route_tokens,
-                                layer.experts.routed_experts.quant_method.moe_kernel.apply])
+                    from frontier.profiling.common.runtime_identity import collect_native_facts
+                    result["native_facts"]=collect_native_facts()
                 with diagnostic_scope(observer.errors, "native_backend"):
                     result.update(native_backend(layer))
                 emit({"event": "native_backend", **result})
@@ -684,7 +671,6 @@ def run_probe(args, plan):
                         result["comparison"]["status"]=result["routing_comparison"]["status"]
                     with diagnostic_scope(observer.errors,"observed_compute_context"):
                         result["compute_context"]=observer.compute_context(layer,config.model_config.hf_text_config)
-                        result["compute_diagnostics"]=observer.compute_diagnostics
                 if observer.errors or len(errors) > error_start:
                     result["comparison"]["status"] = "unverified"
                 emit({"event": "layer_verdict", "layer_id": case["layer_id"], **result["comparison"]})
@@ -736,6 +722,8 @@ def main(argv=None):
         print(json.dumps({**plan, "status": "not_run"}, indent=2))
         return
     check_vllm_version(args.vllm_version)
+    if args.routing_input_file and os.environ.get("VLLM_MOE_ROUTING_SIMULATION_STRATEGY") != "position_cyclic":
+        raise SystemExit("A position probe requires VLLM_MOE_ROUTING_SIMULATION_STRATEGY=position_cyclic")
     run_probe(args, plan)
 
 

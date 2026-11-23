@@ -50,10 +50,7 @@ def build_stage(args):
     if len(set(args.methods)) != len(args.methods):
         raise ValueError("Each requested measurement method must occur once")
     image = os.environ["STEP5_POSITION_CYCLIC_IMAGE"]
-    receipt = json.loads((args.image_publication / "native_installed_sources.json").read_text())
-    derivation = json.loads((args.image_publication / "derivation_manifest.json").read_text())
     commit = source["commit"]
-    model_path = REPO_ROOT / "data/config/models/stepfun-ai__Step-5-Preview.json"
     root = args.output_dir.resolve()
     root.mkdir(parents=True, exist_ok=False)
     stage = root / "stage"
@@ -62,14 +59,7 @@ def build_stage(args):
     plan.update(serving_topologies_per_role={args.case: topology}, roles={args.role: selected},
         generation=args.run_id, vllm_version="step5_position_cyclic",
         source=source, model_config_revision=commit,
-        model_config_sha256=hashlib.sha256(model_path.read_bytes()).hexdigest(),
-        native_reference={"image": image,
-            "base_image": derivation["base_image"],
-            "routing_strategy": "position_cyclic"},
-        image_paths={"installed_package": receipt["installed_package"]},
-        image_source_hashes=str(args.image_publication / "installed_source_sha256.txt"),
-        native_source_receipt=str(args.image_publication / "native_installed_sources.json"),
-        native_derivation_manifest=str(args.image_publication / "derivation_manifest.json"),
+        native_reference={"image": image, "routing_strategy": "position_cyclic"},
         coverage_limits=[
             f"Only {args.role} {args.case}, supplied source inputs and gathered widths {widths['train']}.",
             "Only requested MoE methods; no attention, linear, collective, host or serving measurements.",
@@ -114,11 +104,7 @@ def build_stage(args):
         manifest.pop(key)
     paths = (WORKLOAD, "tests/comparison/dp_placement_pp/vllm_replay.py",
         "tests/comparison/stage_admission_pp/vllm_burst_driver.py")
-    files = [(plan[key], "profile_artifacts/" + name) for key, name in (
-        ("image_source_hashes", "installed_source_pins.txt"),
-        ("native_source_receipt", "native_installed_sources.json"),
-        ("native_derivation_manifest", "derivation_manifest.json"))]
-    files += [(plan_path, "profile_artifacts/profile_plan.json")]
+    files = [(plan_path, "profile_artifacts/profile_plan.json")]
     files += [(path, f"profile_artifacts/moe_inputs_{split}.json") for split, path in (
         ("train", args.train_inputs), ("heldout", args.heldout_inputs))]
     result = stage_package(stage, manifest, repo_root=REPO_ROOT, dependency_site=args.dependency_site,
@@ -140,8 +126,9 @@ def verify_stage(args):
         raise ValueError("Verification requires an isolated non-preemptible D31 H200 stage")
     if not manifest["cloud_output"].startswith("/mnt/codesign-exp/ycfeng/"):
         raise ValueError("Stage cloud output is outside personal storage")
-    if manifest["source_mount"] != str(stage) or manifest["image"] != manifest["native_binding"]["native_reference"]["image"]:
-        raise ValueError("Stage mount/image differs from its recorded binding")
+    if (manifest["source_mount"] != str(stage)
+            or manifest["image"] != manifest["measurement_plan"]["native_reference"]["image"]):
+        raise ValueError("Stage mount/image differs from its profile plan")
     payload = {str(path.relative_to(stage)) for path in stage.rglob("*") if path.is_file()}
     if set(manifest["sha256"]) | {"manifest.json"} != payload:
         raise ValueError("Stage payload differs from its recorded file list")
@@ -217,7 +204,6 @@ def main():
     build.add_argument("--heldout-inputs", type=Path, required=True)
     build.add_argument("--methods", nargs="+", choices=PROFILE_METHODS, required=True)
     build.add_argument("--profile-plan", type=Path, default=REPO_ROOT / "frontier/profiling/step5/h200_profile_plan.json")
-    build.add_argument("--image-publication", type=Path, required=True)
     build.add_argument("--dependency-site", type=Path, required=True)
     build.add_argument("--run-id", required=True)
     build.add_argument("--output-dir", type=Path, required=True)

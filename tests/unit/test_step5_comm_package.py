@@ -62,22 +62,14 @@ def test_s0_preparation_and_submission_dry_run(tmp_path, monkeypatch):
     assert not config.with_name("submission_attempt.json").exists()
 
 
-@pytest.mark.parametrize("adapter,label", [
-    (None, "step-5-preview"),
-    ("0.28.0", "v0.28.0"),
-    ("step5_position_cyclic", "step-5-preview"),
-])
-def test_worker_commands_use_bound_adapter_or_shared_image_version(adapter, label):
+def test_worker_commands_name_the_simulator_version_label():
     from frontier.profiling.common import step5_job
     worker = load("worker")
     job = json.loads((PACKAGE / "s0_run.json").read_text())
     job.update(benchmark="benchmark.json", output_dir="output")
     job["native_probe"]["model_path"] = "model"
-    if adapter is None:
-        assert worker.version_label({}) == step5_job.VLLM_VERSION
-    else:
-        job["native_binding"] = {"native_runtime_adapter": adapter}
-    assert worker.version_label(job) == label
+    label = step5_job.VLLM_VERSION
+    assert worker.version_label() == label == "step-5-preview"
     for command in (worker.collective_command(job), worker.probe_command(job)):
         assert command[command.index("--vllm_version") + 1] == label
 
@@ -232,16 +224,11 @@ def test_finite_definition_is_selected_and_rejects_missing_authentic_inputs(tmp_
     assert not (tmp_path/"stage").exists()
 
 
-def test_bound_preparation_worker_and_probe_use_one_sealed_source(tmp_path,monkeypatch):
-    from tests.unit.test_step5_fixed_probe import installed_profile_receipt
-    from frontier.profiling.common.runtime_identity import file_sha256
-    path,_,manifest=installed_profile_receipt.__wrapped__(tmp_path,monkeypatch)
+def test_native_preparation_worker_and_probe_use_the_explicit_routing_input(tmp_path,monkeypatch):
+    import os
+    from frontier.profiling.common.step5_job import VLLM_VERSION
     prepare=load("prepare");model=tmp_path/prepare.MODEL_CONFIG;model.parent.mkdir(parents=True)
     model.write_bytes((ROOT/prepare.MODEL_CONFIG).read_bytes())
-    staged=path.parent/prepare.MODEL_CONFIG;staged.write_bytes(model.read_bytes())
-    manifest["sha256"][prepare.MODEL_CONFIG]=file_sha256(staged)
-    manifest["native_binding"]["model_config_sha256"]=file_sha256(model)
-    path.write_text(json.dumps(manifest))
     inputs=tmp_path/"inputs.json"
     inputs.write_text(json.dumps(dict(schema_version="moe.position_cyclic.inputs.v1",routing_runtime_path="position_cyclic",
         inputs=[dict(moe_input_id="tail16",gathered_physical_rows=17,source_frames=[
@@ -249,7 +236,7 @@ def test_bound_preparation_worker_and_probe_use_one_sealed_source(tmp_path,monke
             for i,q,c,n in ((0,[16],[6128],16),(1,[],[],1))])])))
     frozen=tmp_path/"frozen.json";frozen.write_text('{"evidence_kind":"cpu_fixture"}')
     definition=json.loads((PACKAGE/"s2_run.json").read_text())
-    definition.update(profile_manifest=str(path),image=manifest["image"],routing_input_file=str(inputs),
+    definition.update(routing_input_file=str(inputs),
         frozen_model_config=str(frozen),native_environment={"VLLM_MOE_SKIP_PADDING":"1"})
     definition["grid"]["native_call_names"]=["moe_combine_reduce_scatterv"]
     definition["native_probe"].update(moe_input_ids=["tail16"])
@@ -261,23 +248,23 @@ def test_bound_preparation_worker_and_probe_use_one_sealed_source(tmp_path,monke
     command=worker.probe_command(job,{"node_count":2,"node_rank":0,"master_addr":"192.0.2.1"})
     assert "--tokens-per-dp-rank" not in command
     assert command[command.index("--moe-input-ids")+1] == "tail16"
-    assert benchmark["profile_manifest"] == job["profile_manifest"] == str(path)
+    assert command[command.index("--vllm_version")+1] == VLLM_VERSION
+    assert benchmark["native_environment"] == job["native_environment"] == {"VLLM_MOE_SKIP_PADDING":"1"}
     assert benchmark["input_vectors"] == job["native_probe"]["input_vectors"] == {"tail16":[16,1]}
     assert benchmark["grid"]["native_call_names"] == ["moe_combine_reduce_scatterv"]
-    assert worker.verify_native_binding(job,path)["status"] == "PASS"
+    assert "collection/routing_inputs.json" in job["source_hashes"]
     from types import SimpleNamespace
     job["output_dir"]=str(tmp_path/"worker_output");output=Path(job["output_dir"]);output.mkdir()
     calls=[]
-    monkeypatch.setattr(worker,"verify_native_binding",lambda *a:(_ for _ in ()).throw(ValueError("bad_binding")))
     monkeypatch.setattr(worker,"run_phase",lambda *a:calls.append(a[4]))
     monkeypatch.setattr(worker,"runtime_manifest",lambda *a:{"status":"PASS"})
     monkeypatch.setattr(worker,"local_module",lambda *a:SimpleNamespace(snapshot=lambda:{"status":"PASS"},
         check_logs=lambda *a:{"status":"UNVERIFIED"},validate=lambda *a:{"status":"UNVERIFIED"}))
-    for name,value in job["native_environment"].items(): monkeypatch.setenv(name,value)
-    monkeypatch.setenv("FRONTIER_STEP5_PROFILE_MANIFEST",job["profile_manifest"])
+    for name in job["native_environment"]: monkeypatch.delenv(name,raising=False)
     worker.run_job(job,dict(node_rank=0,node_count=2,master_addr="192.0.2.1"),output,tmp_path/"coordination",1.)
     assert calls == ["collective","native_probe"]
+    assert os.environ["VLLM_MOE_SKIP_PADDING"] == "1"
     assert json.loads((output/"job.json").read_text()) == job
-    assert json.loads((output/"native_binding.json").read_text())["status"] == "UNVERIFIED"
+    assert not (output/"native_binding.json").exists()
     Path(job["native_probe"]["routing_input_file"]).write_text("changed")
     with pytest.raises(ValueError,match="Source changed"): worker.verify_sources(job)

@@ -1131,19 +1131,11 @@ class MoEWrapper:
         row = self._build_profile_result(stats, num_tokens=physical, native_context=context)
         from frontier.profiling.common.runtime_identity import canonical_json
         from frontier.moe_load_imbalance import moe_native_binding_context
-        provenance = [self.gating.native_facts, experts.provenance, experts.point_diagnostics]
-        facts = dict(shared=provenance[0]["shared"], imports={}, callables={})
-        for item in provenance:
-            if item["shared"] != facts["shared"]:
-                raise ValueError("Position source/expert runtime receipts differ")
-            for key in ("imports", "callables"):
-                facts[key].update(item[key])
         row.update(features, moe_input_id=cell.routing_input.moe_input_id,
             moe_source_lane_id=selected, moe_ep_rank=cell.ep_id, moe_frame_scope=cell.moe_frame_scope,
             live_routing_token_count=live, masked_routing_token_count=physical-live,
             gating_runtime_context=frames[selected].gating_runtime_context,
-            native_context=canonical_json(context), native_facts=canonical_json(facts),
-            point_diagnostics=canonical_json(experts.point_diagnostics),
+            native_context=canonical_json(context), native_facts=canonical_json(context["native_facts"]),
             native_binding=canonical_json(moe_native_binding_context(context)),
             moe_quantization_mode=self.quantization_mode, moe_gating_linear_backend=self.gating.linear_backend,
             routing_input=canonical_json(cell.to_json()["routing_input"]))

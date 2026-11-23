@@ -30,7 +30,7 @@ def validate_topology(job: dict) -> None:
         raise ValueError("The native Step probe requires PP1 and expert parallelism")
     if local != gpu or tp * dp != gpu * nodes:
         raise ValueError("TP x DP must equal allocated world size; gpus_per_node must equal gpu")
-    vectors = (job["native_probe"]["input_vectors"].values() if "profile_manifest" in job else
+    vectors = (job["native_probe"]["input_vectors"].values() if "native_environment" in job else
                [job["native_probe"]["tokens_per_dp_rank"]])
     if any(len(tokens) != dp or any(type(n) is not int or n <= 0 for n in tokens) for tokens in vectors):
         raise ValueError("The native probe needs one positive token count per DP rank")
@@ -79,10 +79,8 @@ def torchrun_command(job: dict, phase: str, node: dict | None = None) -> list[st
     return command
 
 
-def version_label(job: dict) -> str:
-    if "native_binding" in job:
-        from tests.comparison.dp_placement_pp.vllm_replay import adapter_record
-        return adapter_record(job["native_binding"]["native_runtime_adapter"])["version_label"]
+def version_label() -> str:
+    """Name the simulator version label whose installed vLLM the run requires."""
     from frontier.profiling.common.step5_job import VLLM_VERSION
     return VLLM_VERSION
 
@@ -90,7 +88,7 @@ def version_label(job: dict) -> str:
 def collective_command(job: dict, node: dict | None = None) -> list[str]:
     return [*torchrun_command(job, "collective", node), "-m",
             "frontier.profiling.collectives.vllm_collective_benchmark",
-            "--vllm_version", version_label(job), "--config", job["benchmark"]]
+            "--vllm_version", version_label(), "--config", job["benchmark"]]
 
 
 def probe_command(job: dict, node: dict | None = None) -> list[str]:
@@ -98,12 +96,12 @@ def probe_command(job: dict, node: dict | None = None) -> list[str]:
     engine = job["engine"]
     command = [*torchrun_command(job, "probe", node), "-m",
                "frontier.profiling.collectives.step5_dispatch_probe",
-               "--vllm_version", version_label(job), "--model-path", probe["model_path"], "--output-dir",
+               "--vllm_version", version_label(), "--model-path", probe["model_path"], "--output-dir",
                str(Path(job["output_dir"]) / "native_dispatch"),
                "--tensor-parallel-size", str(engine["tensor_parallel_size"]),
                "--data-parallel-size", str(engine["data_parallel_size"]),
                 "--gpus-per-node", str(job["gpus_per_node"])]
-    if "profile_manifest" in job:
+    if "native_environment" in job:
         command += ["--routing-input-file",probe["routing_input_file"],"--moe-input-ids",*probe["moe_input_ids"]]
     else:
         command += ["--tokens-per-dp-rank",*map(str,probe["tokens_per_dp_rank"])]
@@ -247,11 +245,8 @@ def run_job(job: dict, node: dict, output: Path, coordination: Path, deadline: f
     root = Path(job["output_dir"])
     if node["node_rank"] == 0:
         advisory("job",root/"job.json",lambda:job)
-    if "profile_manifest" in job:
-        manifest_path=Path(job["profile_manifest"])
+    if "native_environment" in job:
         os.environ.update(job["native_environment"])
-        os.environ["FRONTIER_STEP5_PROFILE_MANIFEST"]=str(manifest_path)
-        advisory("native_binding",output/"native_binding.json",lambda:verify_native_binding(job,manifest_path))
     def source_integrity():
         verify_sources(job)
         return {"status": "PASS"}
@@ -289,25 +284,6 @@ def run_job(job: dict, node: dict, output: Path, coordination: Path, deadline: f
     advisory("result", root / "result.json", lambda: verdict)
     print("STEP5_COMM_DONE", json.dumps(verdict), flush=True)
     return verdict
-
-
-def verify_native_binding(job,manifest_path):
-    """Check the sealed prepared binding as advisory evidence, not workload control."""
-    manifest=json.loads(manifest_path.read_text());binding=manifest["native_binding"]
-    sys.path.insert(0,str(manifest_path.parent/"tests/comparison/stage_admission_pp"))
-    try:
-        spec=importlib.util.spec_from_file_location("pricing_worker_registry",manifest_path.parent/"tests/comparison/dp_placement_pp/vllm_replay.py")
-        registry=importlib.util.module_from_spec(spec);spec.loader.exec_module(registry)
-    finally:
-        sys.path.pop(0)
-    reference=binding["native_reference"]
-    registry.check_native_reference(reference,registry.adapter_record(binding["native_runtime_adapter"])["native_reference"])
-    if job["image"] != reference["image"] or reference["routing_strategy"] != "position_cyclic":
-        raise ValueError("Worker image/reference differs from prepared position collection")
-    benchmark=json.loads(Path(job["benchmark"]).read_text())
-    if benchmark["profile_manifest"] != str(manifest_path) or benchmark["native_environment"] != job["native_environment"]:
-        raise ValueError("Worker and collector must retain one frozen binding/environment")
-    return {"status":"PASS"}
 
 
 def main() -> None:

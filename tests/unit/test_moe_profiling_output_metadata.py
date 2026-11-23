@@ -107,41 +107,42 @@ def test_attach_moe_output_metadata_rejects_conflicting_metadata(
         )
 
 
-def test_linear_actual_identity_attachment_keeps_per_row_imports_and_rejects_shared_mismatch(monkeypatch):
+def test_linear_identity_attachment_keeps_measured_rows_and_rejects_a_conflicting_column(monkeypatch):
     from frontier.profiling.common import runtime_identity
     from frontier.profiling.linear_op.main import _attach_runtime_identity
     monkeypatch.setattr(runtime_identity, "collect_device_identity", lambda: ("CPU_FIXTURE_ONLY", "sm00"))
     monkeypatch.setattr(runtime_identity, "collect_runtime_versions", lambda: {"vllm": "CPU_FIXTURE_ONLY"})
     args = SimpleNamespace(source_revision="source", model_config_revision="local-config")
     config = SimpleNamespace(get_quant_signature=lambda: "CPU_FIXTURE_ONLY")
-    facts = {"shared": {"image": "CPU_IDENTITY_ONLY"}, "imports": {}, "callables": {}}
-    second = {**facts, "imports": {"norm": "CPU_IMPORT_ONLY"}}
-    frame = pd.DataFrame([{"native_facts": json.dumps(item)} for item in (facts, second)])
+    frame = pd.DataFrame([{"num_tokens": 1}, {"num_tokens": 2}])
     output = _attach_runtime_identity(frame, args, "stepfun-ai/Step-5-Preview", config)
     assert output["runtime_fingerprint"].nunique() == 1
-    assert [json.loads(value) for value in output["native_facts"]] == [facts, second]
-    legacy = _attach_runtime_identity(pd.DataFrame([{"num_tokens": 1}]), args, "stepfun-ai/Step-5-Preview", config)
-    assert "native_facts" not in legacy
-    frame.loc[1, "native_facts"] = json.dumps({**second, "shared": {"image": "OTHER_CPU_IDENTITY"}})
-    with pytest.raises(ValueError, match="shared native identity"):
-        _attach_runtime_identity(frame, args, "stepfun-ai/Step-5-Preview", config)
+    # The linear producer measures replicated and TP work, not position-routed MoE.
+    assert "native_facts" not in output
+    conflicting = pd.DataFrame([{"num_tokens": 1, "device_name": "OTHER_CPU_FIXTURE"}])
+    with pytest.raises(ValueError, match="device_name"):
+        _attach_runtime_identity(conflicting, args, "stepfun-ai/Step-5-Preview", config)
 
 
-def test_moe_actual_identity_attachment_requires_per_result_receipts_and_preserves_imports(monkeypatch):
+@pytest.mark.parametrize("routing_runtime_path", ["position_cyclic", "balanced_topk"])
+def test_moe_identity_attachment_publishes_the_installed_version_of_position_rows(monkeypatch, routing_runtime_path):
     from frontier.profiling.common import runtime_identity
+    from tests.unit.vllm_version_fixtures import matching_vllm
+    installed = matching_vllm(monkeypatch).__version__
     monkeypatch.setattr(runtime_identity, "collect_device_identity", lambda: ("CPU_FIXTURE_ONLY", "sm00"))
     monkeypatch.setattr(runtime_identity, "collect_runtime_versions", lambda: {"vllm": "CPU_FIXTURE_ONLY"})
-    args = SimpleNamespace(source_revision="source", model_config_revision="local-config")
-    facts = {"shared": {"image": "CPU_IDENTITY_ONLY"}, "imports": {}, "callables": {}}
-    second = {**facts, "imports": {"gate": "CPU_IMPORT_ONLY"}}
-    frame = pd.DataFrame([{"native_facts": json.dumps(item)} for item in (facts, second)])
-    monkeypatch.setattr(runtime_identity, "verify_step5_profile_runtime", lambda *args: facts)
-    monkeypatch.setenv("FRONTIER_STEP5_PROFILE_MANIFEST", "CPU_RECEIPT_ONLY")
+    args = SimpleNamespace(source_revision="source", model_config_revision="local-config",
+                           routing_runtime_path=routing_runtime_path)
+    frame = pd.DataFrame([{"num_tokens": 1}, {"num_tokens": 2}])
     output = moe_main._attach_runtime_identity(frame, args, "stepfun-ai/Step-5-Preview", "CPU_FIXTURE_ONLY")
-    assert [json.loads(value) for value in output["native_facts"]] == [facts, second]
     assert output["runtime_fingerprint"].nunique() == 1
-    with pytest.raises(ValueError, match="per-result"):
-        moe_main._attach_runtime_identity(pd.DataFrame([{"num_tokens": 1}]), args, "stepfun-ai/Step-5-Preview", "CPU_FIXTURE_ONLY")
+    if routing_runtime_path != "position_cyclic":
+        assert "native_facts" not in output
+        return
+    assert [json.loads(value) for value in output["native_facts"]] == [{"shared": {"vllm": installed}}] * 2
+    stale = pd.DataFrame([{"native_facts": json.dumps({"shared": {"vllm": "0.0.0-other-image"}})}])
+    with pytest.raises(ValueError, match="native_facts"):
+        moe_main._attach_runtime_identity(stale, args, "stepfun-ai/Step-5-Preview", "CPU_FIXTURE_ONLY")
 
 
 def test_explicit_source_input_parser_preserves_one_cell_protocol_and_rejects_missing_geometry(tmp_path):

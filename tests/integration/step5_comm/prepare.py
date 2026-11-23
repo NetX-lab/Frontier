@@ -8,8 +8,6 @@ import json
 from pathlib import Path
 import shlex
 import subprocess
-import importlib.util
-import sys
 
 from frontier.profiling.collectives.decode_sequence import (
     EXPORTED_CALLS, MEASURED_REPLAYS, PASSES, PROFILE_REPLAYS, sequence_cases,
@@ -33,11 +31,14 @@ def prepare(definition: dict, stage: Path, run_id: str, *, repository: Path = RE
     if not run_id or Path(run_id).name != run_id or run_id in (".", ".."):
         raise ValueError("run_id must be one path component")
     repository, stage = repository.resolve(), stage.resolve()
-    if "profile_manifest" in definition:
-        required=("credential_environment","image","profile_manifest","routing_input_file","frozen_model_config")
+    native = "native_environment" in definition
+    if native:
+        required=("credential_environment", "image", "routing_input_file", "frozen_model_config")
         missing=[name for name in required if not definition.get(name)]
         if missing:
             raise ValueError("Selected package requires authentic inputs: "+", ".join(missing))
+        if not isinstance(definition["native_environment"], dict):
+            raise ValueError("native_environment must be a mapping")
     if not stage.is_relative_to(repository):
         raise ValueError("The package must be inside the locally mounted repository")
     status = subprocess.check_output(["git", "status", "--porcelain"],
@@ -51,35 +52,11 @@ def prepare(definition: dict, stage: Path, run_id: str, *, repository: Path = RE
         raise ValueError("Node GPU counts and replicas must equal TP x DP")
     if definition["gpus_per_node"] % parallel.tensor_parallel_size:
         raise ValueError("Every TP group must fit within one node")
-    bound = None
-    if "profile_manifest" in definition:
-        bound = (repository/definition["profile_manifest"]).resolve(strict=True)
-        bound.relative_to(repository)
-        manifest = json.loads(bound.read_text())
-        binding = manifest["native_binding"]
-        registry = bound.parent/"tests/comparison/dp_placement_pp/vllm_replay.py"
-        sys.path.insert(0,str(bound.parent/"tests/comparison/stage_admission_pp"))
-        try:
-            spec = importlib.util.spec_from_file_location("pricing_native_registry",registry)
-            module = importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-        finally:
-            sys.path.pop(0)
-        module.check_native_reference(binding["native_reference"],module.adapter_record(binding["native_runtime_adapter"])["native_reference"])
-        if (manifest["image"] != definition["image"] or manifest["image"] != binding["native_reference"]["image"]
-                or binding["native_reference"]["routing_strategy"] != "position_cyclic"):
-            raise ValueError("Collection must use the bound derived image/position reference")
-        for relative,digest in manifest["sha256"].items():
-            path=(bound.parent/relative).resolve(strict=True);path.relative_to(repository)
-            if sha256(path) != digest: raise ValueError("Bound profile payload changed")
-        if sha256(repository/MODEL_CONFIG) != binding["model_config_sha256"]:
-            raise ValueError("Collection model metadata differs from bound generation")
-        env=definition["native_environment"]
-        if env.get("VLLM_MOE_SKIP_PADDING") != "1" or any(k.startswith("NCCL_") for k in env):
-            raise ValueError("Position collection needs padding skip and must preserve platform NCCL")
-        if env.get("VLLM_MOE_ROUTING_SIMULATION_STRATEGY","position_cyclic") != "position_cyclic":
-            raise ValueError("Declared environment conflicts with the bound routing strategy")
+    vectors = {}
+    if native:
+        routing_path=(repository/definition["routing_input_file"]).resolve(strict=True)
+        routing_path.relative_to(repository)
         from frontier.profiling.moe.inputs import read_routing_profile_inputs
-        routing_path=(repository/definition["routing_input_file"]).resolve(strict=True);routing_path.relative_to(repository)
         inputs={item.moe_input_id:item for item in read_routing_profile_inputs(routing_path)}
         ids=definition["native_probe"]["moe_input_ids"]
         if not ids or len(set(ids)) != len(ids) or not set(ids) <= inputs.keys():
@@ -87,7 +64,7 @@ def prepare(definition: dict, stage: Path, run_id: str, *, repository: Path = RE
         vectors={key:[f.physical_rows for f in inputs[key].source_frames] for key in ids}
         if any(len(v) != parallel.data_parallel_size for v in vectors.values()):
             raise ValueError("Explicit routing input DP world differs from allocated topology")
-    tokens = next(iter(vectors.values())) if bound else definition["native_probe"]["tokens_per_dp_rank"]
+    tokens = next(iter(vectors.values())) if native else definition["native_probe"]["tokens_per_dp_rank"]
     if len(tokens) != parallel.data_parallel_size or any(t <= 0 for t in tokens):
         raise ValueError("The native probe needs one positive physical token count per DP owner")
     if definition["native_probe"]["layers"] != [3, 88]:
@@ -120,11 +97,12 @@ def prepare(definition: dict, stage: Path, run_id: str, *, repository: Path = RE
     model_path = stage / "model_metadata"
     model_path.mkdir()
     (model_path / "config.json").write_bytes((repository / MODEL_CONFIG).read_bytes())
-    if bound:
+    if native:
         (stage/"routing_inputs.json").write_bytes(routing_path.read_bytes())
-        benchmark.update(profile_manifest=str(bound),routing_input_file=str(stage/"routing_inputs.json"),
-            native_environment=env,moe_input_ids=ids,input_vectors=vectors)
-        benchmark["image"]=definition["image"]
+        benchmark.update(routing_input_file=str(stage/"routing_inputs.json"),
+            native_environment=definition["native_environment"],
+            moe_input_ids=definition["native_probe"]["moe_input_ids"], input_vectors=vectors,
+            image=definition["image"])
         benchmark_path.write_text(json.dumps(benchmark,indent=2)+"\n")
     sequences = []
     if "decode_sequence" in definition:
@@ -149,9 +127,9 @@ def prepare(definition: dict, stage: Path, run_id: str, *, repository: Path = RE
     hashes = {name: sha256(repository / name) for name in names if (repository / name).is_file()}
     if "frozen_model_config" in definition:
         hashes[str(frozen.relative_to(repository))]=sha256(frozen)
-    if bound:
-        for path in [bound,stage/"routing_inputs.json",*(bound.parent/r for r in manifest["sha256"])]:
-            hashes[str(path.relative_to(repository))]=sha256(path)
+    if native:
+        staged_routing = stage / "routing_inputs.json"
+        hashes[str(staged_routing.relative_to(repository))] = sha256(staged_routing)
     if sequences:
         staged_template = stage / benchmark["decode_sequence"]["template"]
         hashes[str(staged_template.relative_to(repository))] = sha256(staged_template)
@@ -179,10 +157,10 @@ def prepare(definition: dict, stage: Path, run_id: str, *, repository: Path = RE
             sequence_replays=len(sequences) * PASSES * 3 * MEASURED_REPLAYS,
             sequence_summary_rows=len(sequences) * PASSES * len(EXPORTED_CALLS),
             sequence_profiled_replays=sum(c.baseline for c in sequences) * PROFILE_REPLAYS)
-    if bound:
-        job.update(profile_manifest=str(bound),native_environment=env)
+    if native:
+        job.update(native_environment=definition["native_environment"])
         job["native_probe"].update(routing_input_file=str(stage/"routing_inputs.json"),
-            moe_input_ids=ids,input_vectors=vectors)
+            moe_input_ids=definition["native_probe"]["moe_input_ids"], input_vectors=vectors)
     launcher = stage / "submit_with_env.sh"
     script = ("#!/usr/bin/env bash\nset -euo pipefail\nset +x\n"
               f"source {shlex.quote(definition['credential_environment'])}\n"

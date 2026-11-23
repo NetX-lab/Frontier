@@ -16,8 +16,6 @@ from frontier.config.graph_policy import engine_capture_sizes
 
 
 SCHEMA = "dsa_full_dummy.v1"
-# This reader interprets the invalid-slot replay contract of this native revision.
-NATIVE_REVISION = "2cf0a6915ce544dc493a0990f2ea38d81601128a"
 SCOPES = {"full_index": ("attn_dsa_indexer", "attn_dsa_mla"),
           "shared_index": ("attn_dsa_mla",)}
 
@@ -58,8 +56,8 @@ def load_full_dummy_rows(path: Path, model, tp: int, block_size: int,
         for reference in admission["evidence"]:
             _require(bool(_read_reference(path.parent, reference)), "empty qualification evidence")
         identity, plan = payload["identity"], payload["plan"]
-        _require(payload["native_revision"] == identity["source_revision"] == NATIVE_REVISION,
-                 "native revision")
+        _require(payload["native_revision"] == identity["source_revision"],
+                 "native revision metadata")
         _require(identity["schema_version"] == SCHEMA and identity["graph_mode"] == "FULL",
                  "native graph identity")
         _require(replica.device == "h800" and identity["device_name"] == "NVIDIA H800"
@@ -126,7 +124,7 @@ def load_full_dummy_rows(path: Path, model, tp: int, block_size: int,
                  and native["speculative_config"] is None
                  and not replica.speculative_decoding_config.enabled, "effective scheduler/speculation")
         compilation = native["compilation_config"]
-        # CompilationMode.VLLM_COMPILE is 3 in the pinned native revision.
+        # CompilationMode.VLLM_COMPILE is 3 in the supported vLLM configuration.
         _require(compilation["mode"] == 3 and compilation["cudagraph_mode"] == "FULL_DECODE_ONLY"
                  and global_vars.get_decode_cuda_graph_mode() == "full_decode_only",
                  "native compiled FULL graph")

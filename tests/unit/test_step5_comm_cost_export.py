@@ -269,9 +269,9 @@ def test_finite_exporter_executes_joint_htsim_without_blessing_fixture(tmp_path,
         (root/f"{name}.jsonl").write_text("".join(json.dumps(r)+"\n" for r in values))
     if network_defect == "valid_producer":
         from tests.unit.test_step5_comm_transport import fixture_result,load
-        from tests.unit.test_step5_fixed_probe import installed_profile_receipt
+        from frontier.config.vllm_versions import VLLM_VERSIONS
+        from frontier.profiling.common.step5_job import VLLM_VERSION
         from frontier.profiling.moe.inputs import MoESourceFrame,MoERoutingProfileInput
-        manifest_path,_,manifest=installed_profile_receipt.__wrapped__(tmp_path,monkeypatch)
         directory=tmp_path/"complete";directory.mkdir()
         definition=json.loads((SCRIPT.parent/"s2_run.json").read_text());definition["passes"]=1
         definition["grid"]=dict(scenarios=[dict(name=f"s{r}",tokens_per_dp_rank=[r,r],logit_rows_per_dp_rank=[1,1],cuda_graph=False) for r,_ in anchors])
@@ -285,9 +285,8 @@ def test_finite_exporter_executes_joint_htsim_without_blessing_fixture(tmp_path,
         inp=MoERoutingProfileInput("point64",(MoESourceFrame(0,(64,),(0,),64,"standalone_legacy"),MoESourceFrame(1,(64,),(0,),64,"standalone_legacy")),128)
         routing=directory/"routing.json";routing.write_text(json.dumps(dict(schema_version="moe.position_cyclic.inputs.v1",routing_runtime_path="position_cyclic",inputs=[asdict(inp)])))
         config["routing_input_file"]=str(routing);Path(job["benchmark"]).write_text(json.dumps(config))
-        keys=("native_runtime_adapter","native_reference","profile_generation","installed_package","model_config_revision","model_config_sha256","installed_source_hashes")
-        shared={k:manifest["native_binding"][k] for k in keys}
-        runtime=dict(torch="cpu_fixture",vllm="cpu_fixture",pynccl_versions={"tp":22902},enabled_communicators={"tp":{"pynccl_comm":True}},vllm_environment={},nccl_environment={},disable_custom_all_reduce=False,disable_nccl_for_dp_synchronization=True)
+        shared={"vllm":VLLM_VERSIONS[VLLM_VERSION].installed_version}
+        runtime=dict(torch="cpu_fixture",vllm=shared["vllm"],pynccl_versions={"tp":22902},enabled_communicators={"tp":{"pynccl_comm":True}},vllm_environment={},nccl_environment={},disable_custom_all_reduce=False,disable_nccl_for_dp_synchronization=True)
         policy=dict(runtime=runtime,branches=["pynccl_comm.all_reduce"],buffers={"supplied_output":False})
         evidence=[];summaries=[]
         for row in actual:
@@ -302,16 +301,15 @@ def test_finite_exporter_executes_joint_htsim_without_blessing_fixture(tmp_path,
             writer=csv.DictWriter(stream,fieldnames=["pass","scenario","call","median_us"]);writer.writeheader()
             writer.writerows({"pass":v.pop("pass_id"),**v} for v in summaries)
         source.update(config=config,evidence_kind="native_measurement",runtime=dict(native_facts=dict(shared=shared),per_rank_startup_runtime={str(r):runtime for r in range(16)}))
-        (collectives/"plan.json").write_text(json.dumps(source));(collectives/"native_identity.json").write_text('{"status":"PASS"}')
-        job.update(profile_manifest=str(manifest_path),image=manifest["image"]);job["native_probe"].update(moe_input_ids=[inp.moe_input_id],routing_input_file=str(routing))
+        (collectives/"plan.json").write_text(json.dumps(source))
+        job.update(native_environment={"VLLM_MOE_SKIP_PADDING":"1"});job["native_probe"].update(moe_input_ids=[inp.moe_input_id],routing_input_file=str(routing))
         (directory/"job.json").write_text(json.dumps(job))
-        for rank in range(2): (directory/f"node_{rank}/native_binding.json").write_text('{"status":"PASS"}')
         native=json.loads((directory/"native_dispatch/dispatch_probe.json").read_text());native.update(verification_scope="eager_native_moe_module",full_model_verified=False,model_runner_verified=False,parallelism=dict(tp=8))
         for rank in native["ranks"]:
             for layer in rank["layers"]:
                 call=dict(op="all_reduce",completed=True,group_ranks=rank["group_ranks"]["tp"],execution_policy=policy,inputs=[dict(dtype="bfloat16",shape=[64,4096],stride=[4096,1],element_size=2)])
                 context=dict(native_facts=dict(shared=shared),source_activation_layout=dict(shape=[64,4096]),activation_layout=dict(shape=[128,4096]),collective_tensors=dict(output=[dict(name="output",dtype="bfloat16",columns=4096,row_stride=4096,element_size=2)]))
-                layer.update(moe_input_id=inp.moe_input_id,source_frame=asdict(inp.source_frames[rank["rank"]//8]),native_facts=dict(shared=shared,callables={"cpu_fixture":"explicit_schema"}),compute_context=context,collectives=[call,deepcopy(call)],routing_comparison=dict(status="match",differences=[],observations=[dict(physical_rows=64,live_rows=64,live_assignments=512)]))
+                layer.update(moe_input_id=inp.moe_input_id,source_frame=asdict(inp.source_frames[rank["rank"]//8]),native_facts=dict(shared=shared),compute_context=context,collectives=[call,deepcopy(call)],routing_comparison=dict(status="match",differences=[],observations=[dict(physical_rows=64,live_rows=64,live_assignments=512)]))
         (directory/"native_dispatch/dispatch_probe.json").write_text(json.dumps(native))
         report=load("validate_result").validate(job,directory);assert report["status"] == "PASS",report
         artifact=EXPORT.export_finite_parameters(directory,tmp_path/"complete_candidate")

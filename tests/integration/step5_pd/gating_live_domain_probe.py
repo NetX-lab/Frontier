@@ -178,7 +178,7 @@ def run(plan, calls, output_dir):
         model_arch=_resolve_model_arch_for_metadata(config),
         model_architecture_profile=config.get_model_architecture_profile().profile_id,
         quant_signature=quant, measurement_type="KERNEL_ONLY")
-    df = df.assign(**step5_measurement_columns(json.loads(df["native_facts"].iloc[0])))
+    df = df.assign(**step5_measurement_columns())
     args = argparse.Namespace(source_revision=plan["source_revision"],
                               model_config_revision=plan["model_config_revision"])
     df = _attach_runtime_identity(df, args, plan["model"], quant)

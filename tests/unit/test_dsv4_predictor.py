@@ -19,7 +19,6 @@ from frontier.execution_time_predictor.dsv4_predictor import (
 )
 from frontier.profiling.attention import dsv4_attention_main as main
 from frontier.profiling.attention.dsv4_attention_rows import BALANCED_ROUTING_SHA256, routing_columns
-from frontier.profiling.attention.dsv4_attention_runner import ROUTING_NATIVE_MODULES
 from frontier.profiling.attention.dsv4_replay_rows import build_dsv4_replay_rows
 from frontier.profiling.common.runtime_identity import canonical_json
 from frontier.types import MeasurementType
@@ -339,10 +338,7 @@ def balanced_routing():
     identity = dict(environment="balanced_topk", runtime_path="balanced_topk",
                     strategy="balanced_routing.BalancedTopKRouting", sha256=BALANCED_ROUTING_SHA256,
                     origin="/base/package/balanced_routing.py", routers={"model.layers.0.mlp": router},
-                    runners={"model.layers.0.mlp": runner}, native_sources={
-                        name.replace(".", "/") + ".py": dict(
-                            origin="/native/" + name.replace(".", "/") + ".py", sha256="0" * 64)
-                        for name in ROUTING_NATIVE_MODULES})
+                    runners={"model.layers.0.mlp": runner})
     routing_columns(identity)
     return identity
 
@@ -370,19 +366,12 @@ def test_balanced_loader_accepts_package_origins_and_preserves_descriptors(
     pd.testing.assert_frame_equal(loaded[expected.columns], expected)
 
 
-@pytest.mark.parametrize("change", ["native_digest", "native_origin", "routers"])
 def test_balanced_loader_rejects_different_routing_identities(
-        table, model, replica, balanced_routing, change):
+        table, model, replica, balanced_routing):
     rows = write_routing(table, balanced_routing)
     different = json.loads(canonical_json(balanced_routing))
-    source = next(iter(different["native_sources"].values()))
-    if change == "native_digest":
-        source["sha256"] = "1" * len(source["sha256"])
-    elif change == "native_origin":
-        source["origin"] = "/other" + source["origin"]
-    else:
-        different["routers"]["model.layers.1.mlp"] = next(iter(different["routers"].values()))
-        different["runners"]["model.layers.1.mlp"] = next(iter(different["runners"].values()))
+    different["routers"]["model.layers.1.mlp"] = next(iter(different["routers"].values()))
+    different["runners"]["model.layers.1.mlp"] = next(iter(different["runners"].values()))
     routing_columns(different)
     rows.loc[rows.index[0], "moe_routing"] = canonical_json(different)
     rows.to_csv(table, index=False)
@@ -390,6 +379,21 @@ def test_balanced_loader_rejects_different_routing_identities(
     with pytest.raises(DeepSeekV4CoverageError, match="missing/ambiguous moe_routing") as error:
         load(table, model, replica)
     assert str(table) in str(error.value)
+
+
+def test_balanced_loader_reads_tracked_rows_beside_version_only_rows(
+        table, model, replica, balanced_routing):
+    """Tracked tables carry the native sources that the version-only identity dropped."""
+    expected = load(table, model, replica)
+    rows = write_routing(table, balanced_routing)
+    tracked = dict(json.loads(canonical_json(balanced_routing)), native_sources={
+        "vllm/envs.py": dict(origin="/native/vllm/envs.py", sha256="0" * 64)})
+    rows.loc[rows.index[0], "moe_routing"] = canonical_json(tracked)
+    rows.to_csv(table, index=False)
+    replica.moe_gating_routing_runtime_path = "balanced_topk"
+    loaded = load(table, model, replica)
+    assert loaded.moe_routing.nunique() == 2
+    pd.testing.assert_frame_equal(loaded[expected.columns], expected)
 
 
 @pytest.mark.parametrize("missing", ["column", "value"])

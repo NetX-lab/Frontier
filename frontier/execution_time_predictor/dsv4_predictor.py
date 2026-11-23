@@ -93,6 +93,8 @@ def validate_balanced_routing(rows, *, require_descriptor=True):
             descriptor = json.loads(value)
             routing_columns(descriptor)
             descriptor.pop("origin")
+            # Tracked tables predate the version-only identity and still carry the sources.
+            descriptor.pop("native_sources", None)
             identities.add(canonical_json(descriptor))
     except (ValueError, TypeError, AttributeError, KeyError) as exc:
         raise DeepSeekV4CoverageError("V4 balanced replay attention routing identity mismatch (moe_routing)") from exc
