@@ -10,7 +10,7 @@ import pytest
 from frontier.profiling.collectives.vllm_collective_benchmark import CollectiveRunner
 
 
-@pytest.mark.parametrize("failure", [None, "native", "export"])
+@pytest.mark.parametrize("failure", [None, "native", "timeline", "export"])
 def test_rank_root_counts_and_trace_preserve_native_calls(monkeypatch, tmp_path, failure):
     calls, ranges = [], []
     result = object()
@@ -35,7 +35,10 @@ def test_rank_root_counts_and_trace_preserve_native_calls(monkeypatch, tmp_path,
             return False
 
         def events(self):
-            return [NS(name="ncclDevKernel_Reduce_Sum_bf16", device_type="CUDA")]
+            event = NS(name="ncclDevKernel_Reduce_Sum_bf16", device_type="CUDA")
+            if failure != "timeline":
+                event.time_range = NS(start=10.0, end=12.5)
+            return [event]
 
         def export_chrome_trace(self, path):
             if failure == "export":
@@ -67,7 +70,9 @@ def test_rank_root_counts_and_trace_preserve_native_calls(monkeypatch, tmp_path,
 
     runner.prepare = lambda _: (object(), run)
     if failure:
-        with pytest.raises((RuntimeError, OSError), match="failure"):
+        message = {"native": "native Reduce failure", "timeline": "timeline extraction failed",
+                   "export": "trace export failure"}[failure]
+        with pytest.raises((RuntimeError, OSError), match=message):
             runner.kernel_names(NS(name="combine", op="reduce_scatterv"), trace_dir=tmp_path)
         assert not observed
     else:
@@ -79,6 +84,8 @@ def test_rank_root_counts_and_trace_preserve_native_calls(monkeypatch, tmp_path,
         assert sum(r["count"] for r in row["reduce_calls"]) * 2 == 75_595_776
         assert ranges == [f"ncclReduce_root_{root}" for root in range(16)]
         assert kernels == ["ncclDevKernel_Reduce_Sum_bf16"]
+        assert observed[0]["timeline"] == [{"name": "ncclDevKernel_Reduce_Sum_bf16", "kind": "device",
+                                            "start_us": 10.0, "end_us": 12.5}]
         assert json.loads((tmp_path / "rank3.json").read_text())["synthetic_cpu_fixture"]
         assert all(c[0] is sent and c[1] is received and c[-2] is comm and c[-1] is stream
                    for c in calls)
