@@ -16,6 +16,7 @@ from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.attention.deepseek_v4 import deepseek_v4_kv_cache_groups
 from frontier.profiling.attention.dsv4_attn.plan import _native_compress_ratios, _variant_of_ratio
+from frontier.profiling.attention.dsv4_attn.runner import runner_layout
 from frontier.profiling.other_overhead.engine_step_ops.schema import STEP_LAYER_ID, ZERO_SCOPE, WRITE_SCOPE
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_rows import COST, timing_row, write_csv
 
@@ -113,40 +114,6 @@ def write_staging_plan(w_c, r, entries):
 def stage_writes(block_tables, plan):
     for row, ids, overwrite in plan:
         block_tables.append_block_ids(row, ids, overwrite=overwrite)
-
-
-def runner_layout(runner):
-    """Return metadata only; no addresses, credentials or tensor contents."""
-    meta = runner.kv_block_zeroer._meta
-    if meta is None:
-        raise ValueError("Native engine has no KV-block zeroer segments")
-    _, strides, pages, chunks, kernel_block, segments = meta
-    groups = _cache_groups(runner)
-    return {"segment_count": segments, "chunks_per_page": chunks,
-            "zero_kernel_block_size": kernel_block,
-            "segment_block_stride_int32": strides.cpu().tolist(),
-            "segment_page_size_int32": pages.cpu().tolist(),
-            "block_sizes": list(runner.block_tables.block_sizes),
-            "kernel_block_sizes": list(runner.block_tables.kernel_block_sizes),
-            "kv_cache_groups": groups, "group_member_counts": [len(group) for group in groups],
-            "num_blocks": runner.kv_cache_config.num_blocks,
-            "request_rows": runner.block_tables.max_num_reqs,
-            "row_widths": [table.gpu.shape[1] for table in runner.block_tables.block_tables]}
-
-
-def _cache_groups(runner):
-    from vllm.models.deepseek_v4.attention import DeepseekV4Attention
-    from frontier.attention.deepseek_v4 import DEEPSEEK_V4_CACHES_BY_VARIANT, DEEPSEEK_V4_CACHE_METADATA_SOURCES
-    from frontier.profiling.attention.dsv4_attn.runner import metadata_prefixes
-    names = {}
-    for _, module in runner.model.named_modules():
-        if isinstance(module, DeepseekV4Attention):
-            layer = int(module.prefix.split("layers.", 1)[1].split(".", 1)[0])
-            prefixes = metadata_prefixes(module)
-            for cache in DEEPSEEK_V4_CACHES_BY_VARIANT[_variant_of_ratio(module.compress_ratio)]:
-                names[prefixes[DEEPSEEK_V4_CACHE_METADATA_SOURCES[cache]]] = (layer, cache)
-    return [[list(member) for member in sorted(names[name] for name in group.layer_names)]
-            for group in runner.kv_cache_config.kv_cache_groups]
 
 
 def initial_writes(staging):

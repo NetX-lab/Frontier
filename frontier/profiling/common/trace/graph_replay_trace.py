@@ -28,6 +28,7 @@ from frontier.profiling.common.trace.graph_capture import CaptureRecord, GraphNo
 
 STEP_ANNOTATION_PREFIX = "frontier_dsa_step"
 HOLD_ANNOTATION_PREFIX = "frontier_dsa_hold"
+MODEL_FORWARD_PREFIX = "frontier_v4_model_forward|"
 HOLD_ACTIVITY = "hold"
 _KERNEL_ACTIVITY = "kernel"
 GRID, BLOCK = "grid", "block"
@@ -150,6 +151,23 @@ class _RangeIndex:
         if position >= 0 and timestamp < self.ranges[position].end:
             return self.ranges[position].key
         return None
+
+
+def forward_correlations(events):
+    """Match forward membership by CPU launch correlation, never kernel name."""
+    ranges = defaultdict(list)
+    for event in events:
+        if event.get("cat") == "user_annotation" and event.get("name", "").startswith(MODEL_FORWARD_PREFIX):
+            start = float(event["ts"])
+            ranges[(event.get("pid"), event.get("tid"))].append(_Range(start, start + float(event["dur"]), True))
+    if not ranges:
+        return None
+    indices = {thread: _RangeIndex(rows, False) for thread, rows in ranges.items()}
+    return {event.get("args", {}).get("correlation") for event in events
+            if event.get("args", {}).get("correlation") is not None
+            and event.get("cat") in ("cuda_runtime", "cuda_driver")
+            and (index := indices.get((event.get("pid"), event.get("tid")))) is not None
+            and index.at(float(event["ts"])) is not None}
 
 
 def _clone_nodes(record: CaptureRecord) -> dict[int, GraphNode]:
@@ -414,6 +432,7 @@ def attribute_replay_trace(events: Iterable[dict[str, Any]], record: CaptureReco
 
 __all__ = [
     "ReplayAttribution", "ReplayInterval", "STEP_ANNOTATION_PREFIX", "attribute_replay_trace",
-    "HOLD_ANNOTATION_PREFIX", "HOLD_ACTIVITY", "hold_annotation_name",
+    "HOLD_ANNOTATION_PREFIX", "HOLD_ACTIVITY", "MODEL_FORWARD_PREFIX", "forward_correlations",
+    "hold_annotation_name",
     "load_trace_events", "parse_step_annotation", "step_annotation_name",
 ]

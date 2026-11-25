@@ -13,8 +13,10 @@ import pytest
 from frontier.operators.families import KV_CACHE_FAMILY, DEEPSEEK_V4_RUNNER_FAMILY
 from frontier.profiling.attention.dsa import vllm_runner as cases
 from frontier.profiling.attention.dsv4_attn import graph_replay_runner as replay
+from frontier.profiling.attention.dsv4_attn import replay_records
 from frontier.profiling.other_overhead.engine_step_ops.schema import STEP_LAYER_ID, STEP_SCOPES, is_step_scope
 from frontier.profiling.common.trace.graph_capture import GraphCaptureRecorder
+from frontier.profiling.common.trace.graph_replay_trace import MODEL_FORWARD_PREFIX, forward_correlations
 from frontier.profiling.other_overhead.kernel_gap import dsv4_replay_gaps as gaps
 from frontier.profiling.other_overhead.engine_step_ops import dsv4_kv_cache_blocks as direct
 from frontier.profiling.other_overhead.engine_step_ops import dsv4_rows as rows
@@ -147,7 +149,7 @@ def test_step_intervals_keep_unowned_gap_classes_and_values(mode):
     extra = dict(kind="call", engine_index=0, case_id="case", step_index=0, global_layer_id=-1,
                  scope="dsv4_input_preparation", time_ms=.002, kernel_count=2)
     candidate = replace(source, intervals=tuple(changed), calls=(*source.calls, extra))
-    before, after = gaps.activity_gaps([source]), gaps.activity_gaps([candidate])
+    before, after = replay_records.activity_gaps([source]), replay_records.activity_gaps([candidate])
     assert [(x.segment, x.dependency_end_us, x.gap_us, x.attention_owned) for x in before] == [
         (x.segment, x.dependency_end_us, x.gap_us, x.attention_owned) for x in after]
     assert gaps.reduce_dsv4_gaps([source]).diagnostics == gaps.reduce_dsv4_gaps([candidate]).diagnostics
@@ -262,13 +264,13 @@ def test_failing_logits_restores_ownership(fake_runner):
 
 
 def test_forward_membership_uses_correlations_not_names():
-    events = [dict(cat="user_annotation", name=rows.MODEL_FORWARD_PREFIX+"0", ts=10, dur=20, pid=1, tid=1),
+    events = [dict(cat="user_annotation", name=MODEL_FORWARD_PREFIX+"0", ts=10, dur=20, pid=1, tid=1),
               dict(cat="cuda_runtime", name="same kernel", ts=12, pid=1, tid=1, args={"correlation":11}),
               dict(cat="cuda_runtime", name="same kernel", ts=32, pid=1, tid=1, args={"correlation":12}),
               dict(cat="cuda_driver", ts=12, pid=1, tid=2, args={"correlation":13}),
               dict(cat="cuda_runtime", ts=12, pid=1, tid=1, args={})]
-    assert rows.forward_correlations(events) == {11}
-    assert rows.forward_correlations(events[1:]) is None
+    assert forward_correlations(events) == {11}
+    assert forward_correlations(events[1:]) is None
 
 
 @pytest.mark.parametrize("field,value", [("segment_count",30), ("chunks_per_page",9),

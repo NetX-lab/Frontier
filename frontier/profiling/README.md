@@ -207,6 +207,7 @@ frontier/profiling/
 │   ├── timer_stats_store.py     # TimerStatsStore singleton
 │   ├── typed_contracts.py       # Imports of the typed operator contract schema
 │   ├── vllm_compat.py           # Helpers for standalone use of vLLM custom ops
+│   ├── fp8_quantization.py      # Checkpoint-driven vLLM quantization resolution
 │   ├── utils.py                 # Utility functions
 │   ├── constants.py             # Constants
 │   ├── trace/                   # Readers of Kineto traces and CUDA Graph captures

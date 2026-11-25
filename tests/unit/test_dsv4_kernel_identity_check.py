@@ -11,7 +11,7 @@ import dsv4_kernel_identity_check as identity
 import v4_runtime_census as census
 from dsv4_graph_bridge_check import BridgeConfig, BridgeRun, graph_mode_flags
 from frontier.profiling.attention.dsv4_attn import main as cli
-from frontier.profiling.other_overhead.kernel_gap.dsv4_replay_gaps import ReplayRecords
+from frontier.profiling.attention.dsv4_attn.replay_records import ReplayRecords
 from test_dsv4_attention_profiling import PLAN_ARGS
 
 K = ('attention', (1, 1, 1), (32, 1, 1))

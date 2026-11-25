@@ -51,12 +51,13 @@ from frontier.profiling.common.trace.graph_capture import (
     GraphCaptureRecorder,
     ScopeOwner,
 )
-from frontier.profiling.common.trace.graph_replay_trace import hold_annotation_name, step_annotation_name
+from frontier.profiling.common.trace.graph_replay_trace import (
+    MODEL_FORWARD_PREFIX, hold_annotation_name, step_annotation_name,
+)
 from frontier.profiling.other_overhead.engine_step_ops.schema import (
     STEP_LAYER_ID, ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE, LOGITS_SCOPE,
 )
 from frontier.profiling.common.runtime_identity import collect_driver_version
-from frontier.profiling.other_overhead.engine_step_ops.dsv4_rows import MODEL_FORWARD_PREFIX, write_replay_report
 
 CUDAGRAPH_DISPATCH_KEY = "cudagraph_dispatch"
 NUM_TOKENS_ACROSS_DP = "num_tokens_across_dp"
@@ -608,12 +609,9 @@ def run_engine(
         trace_calls=partial(case_runner.graph_replay_calls, record=record, container_scopes=CONTAINER_SCOPES),
     )
 
-    write_replay_report(raw_path)
-
 
 def _runner_layout(worker):
-    from frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks import runner_layout
-    return runner_layout(worker.model_runner)
+    return attention_runner.runner_layout(worker.model_runner)
 
 
 __all__ = [

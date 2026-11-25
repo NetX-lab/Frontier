@@ -38,6 +38,7 @@ RUNTIME_IMPORTS = {
     "dsv4_predictor.py": {
         "frontier.profiling.attention.dsv4_attn.replay_rows",
         "frontier.profiling.attention.dsv4_attn.rows",
+        "frontier.profiling.moe.moe_profile_identity",
     },
     # V4 non-attention receipts retain only the CPU provenance format.
     "deepseek_v4.py": {"frontier.profiling.common.runtime_identity"},

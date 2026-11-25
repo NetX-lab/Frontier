@@ -1,7 +1,8 @@
 """Torch-free reduction of native runner scope rows into exact consumer tables.
 
-Raw replay JSONL is streamed; only step records and scope activity counters are
-retained. Scope medians remain producer values, never a whole-step residual.
+The replay report of each raw record file is built first. The raw replay JSONL is
+then streamed; only step records and scope activity counters are retained. Scope
+medians remain producer values, never a whole-step residual.
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ from frontier.execution_time_predictor.dsv4_runner import (
     LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON, PHASE_DUMMY, BLOCK_TABLE, REPLAY_TABLE,
 )
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks import BlockGrid
-from frontier.profiling.other_overhead.engine_step_ops.dsv4_rows import COST
+from frontier.profiling.other_overhead.engine_step_ops.dsv4_rows import COST, write_replay_report
 
 csv.field_size_limit(10**9)
 
@@ -120,6 +121,7 @@ def reduce_replay_rows(raw_dir, attention_path, run_tag, needs_logits_processing
     descriptors = descriptor_index(attention_path)
     result, seen, comparisons, inputs = [], {}, [], [Path(attention_path)]
     for raw in sorted(Path(raw_dir).glob("dsv4_raw_e*.jsonl")):
+        write_replay_report(raw)
         table = raw.with_suffix(".runner.csv")
         inputs.extend((raw, table))
         counts, steps, writes, processing_steps = _replay_records(raw)

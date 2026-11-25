@@ -27,11 +27,12 @@ from frontier.attention.string_coercion import coerce_truthy_bool
 from frontier.execution_time_predictor.deepseek_v4 import (
     _select_rows, validate_measured_identity,
 )
-from frontier.profiling.attention.dsv4_attn.rows import BALANCED_ROUTING_SHA256, routing_columns
+from frontier.profiling.attention.dsv4_attn.rows import routing_columns
 from frontier.profiling.attention.dsv4_attn.replay_rows import (
     DSV4_REPLAY_OP_NAME, DSV4_REPLAY_ROW_SCHEMA_VERSION, GAP_STATS_PREFIX,
 )
 from frontier.profiling.common.runtime_identity import canonical_json
+from frontier.profiling.moe.moe_profile_identity import BALANCED_ROUTING_SHA256
 from frontier.types import MeasurementType
 
 TIME_STATS_PREFIX = "time_stats"

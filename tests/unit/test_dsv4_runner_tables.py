@@ -8,7 +8,16 @@ from frontier.execution_time_predictor.dsv4_runner import (
     INPUT_SCOPE, SAMPLING_SCOPE, PREPARATION_COLUMNS, SAMPLING_COLUMNS,
     SAMPLING_BRANCH_KERNEL, LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON, REPLAY_TABLE,
 )
+from frontier.profiling.other_overhead.engine_step_ops import dsv4_tables
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_tables import main, read_rows, reduce_replay_rows, write_table
+
+
+@pytest.fixture(autouse=True)
+def built_reports(monkeypatch):
+    """The fixture writes the report rows by hand, so the reducer must not rebuild them."""
+    built = []
+    monkeypatch.setattr(dsv4_tables, "write_replay_report", built.append)
+    return built
 
 
 def fixture(tmp_path, *, bad_count=False, bad_sampling=False, missing=False, ambiguous=False,
@@ -53,6 +62,11 @@ def test_replay_cost_rows_join_and_activity_counts(tmp_path):
     assert rows[1]['run_tag'] == 'fixture' and rows[1]['case_id'] == 'case'
     assert all(row['row_role'] == 'cost' for row in rows)
     assert len(comparisons) == 2 and all(row['write_activity'] == 0 for row in comparisons)
+
+
+def test_reducer_builds_the_replay_report_of_each_raw_file(tmp_path, built_reports):
+    reduce_replay_rows(tmp_path, fixture(tmp_path), 'fixture', LOGITS_PROCESSING_OFF)
+    assert built_reports == [tmp_path / 'dsv4_raw_e0.jsonl']
 
 
 @pytest.mark.parametrize('option,match', [('bad_count', 'activity count varies.*case|activity count varies.*preparation'),

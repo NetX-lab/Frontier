@@ -163,7 +163,7 @@ class DeepseekV4OperatorWrapper:
         import torch
         from frontier.profiling.common.cuda_timer import CudaTimer
         from frontier.profiling.common.vllm_compat import vllm_config_context
-        from frontier.profiling.linear_op.fp8_quantization import checkpoint_hf_config
+        from frontier.profiling.common.fp8_quantization import checkpoint_hf_config
         from frontier.profiling.linear_op.linear_op_wrapper import (
             ACTIVE_STEPS, WARMUP_STEPS, LinearOpWrapper,
         )

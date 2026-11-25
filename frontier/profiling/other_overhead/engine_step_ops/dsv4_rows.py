@@ -15,10 +15,8 @@ from frontier.profiling.attention.dsa.rows import _stat_columns
 from frontier.profiling.other_overhead.engine_step_ops.schema import (
     INPUT_SCOPE, LOGITS_SCOPE, SAMPLING_SCOPE, WRITE_SCOPE, ZERO_SCOPE, is_step_scope,
 )
-from frontier.profiling.common.trace.graph_replay_trace import _Range, _RangeIndex
 
 ROW_SCHEMA = "dsv4_model_runner.v1"
-MODEL_FORWARD_PREFIX = "frontier_v4_model_forward|"
 ACTIVITY_CLASSES = ("attention_scope", "step_scope", "model_forward", "unowned")
 # Replay rows price input preparation and sampling. Direct path-B rows price
 # zeroing and writes; replay writes validate them and replay zeroing and the
@@ -26,23 +24,6 @@ ACTIVITY_CLASSES = ("attention_scope", "step_scope", "model_forward", "unowned")
 COST, VALIDATION, DIAGNOSTIC = "cost", "validation", "diagnostic"
 REPLAY_ROW_ROLES = {ZERO_SCOPE: DIAGNOSTIC, WRITE_SCOPE: VALIDATION, INPUT_SCOPE: COST,
                     SAMPLING_SCOPE: COST, LOGITS_SCOPE: DIAGNOSTIC}
-
-
-def forward_correlations(events):
-    """Match forward membership by CPU launch correlation, never kernel name."""
-    ranges = defaultdict(list)
-    for event in events:
-        if event.get("cat") == "user_annotation" and event.get("name", "").startswith(MODEL_FORWARD_PREFIX):
-            start = float(event["ts"])
-            ranges[(event.get("pid"), event.get("tid"))].append(_Range(start, start + float(event["dur"]), True))
-    if not ranges:
-        return None
-    indices = {thread: _RangeIndex(rows, False) for thread, rows in ranges.items()}
-    return {event.get("args", {}).get("correlation") for event in events
-            if event.get("args", {}).get("correlation") is not None
-            and event.get("cat") in ("cuda_runtime", "cuda_driver")
-            and (index := indices.get((event.get("pid"), event.get("tid")))) is not None
-            and index.at(float(event["ts"])) is not None}
 
 
 def classify_interval(row):

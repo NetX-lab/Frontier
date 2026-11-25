@@ -69,12 +69,11 @@ from frontier.profiling.attention.dsa.plan import (
 )
 from frontier.profiling.attention.dsa.rows import CUDA_EVENT, KERNEL_ONLY, MEASUREMENT_TYPES
 from frontier.profiling.common.trace.graph_capture import CaptureRecord
-from frontier.profiling.common.trace.graph_replay_trace import attribute_replay_trace
+from frontier.profiling.common.trace.graph_replay_trace import attribute_replay_trace, forward_correlations
 from frontier.profiling.common.runtime_identity import (
     collect_device_identity,
     collect_runtime_versions,
 )
-from frontier.profiling.other_overhead.engine_step_ops.dsv4_rows import forward_correlations
 
 RECORD_KIND = "kind"
 INTERVAL_RECORD = "interval"

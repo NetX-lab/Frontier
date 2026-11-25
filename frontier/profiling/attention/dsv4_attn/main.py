@@ -57,10 +57,10 @@ from frontier.profiling.attention.dsv4_attn.rows import (
     DSV4_ROW_SCHEMA_VERSION,
     build_dsv4_rows,
 )
+from frontier.profiling.attention.dsv4_attn.replay_records import read_replay_records
 from frontier.profiling.attention.dsv4_attn.replay_rows import (
     DSV4_REPLAY_OP_NAME, DSV4_REPLAY_ROW_SCHEMA_VERSION, build_dsv4_replay_rows,
 )
-from frontier.profiling.other_overhead.kernel_gap.dsv4_replay_gaps import read_replay_records
 from frontier.profiling.common.runtime_identity import RuntimeIdentity, file_sha256
 
 _RAW_FILE_PATTERN = "dsv4_raw_e*.jsonl"

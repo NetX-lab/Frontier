@@ -627,7 +627,6 @@ def test_run_engine_keeps_capture_passes_routing_and_uses_trace_callback(plan, m
     monkeypatch.setattr(attention_runner, "build_dsv4_engine", lambda *args: SimpleNamespace(collective_rpc=rpc))
     measured = []
     monkeypatch.setattr(case_runner, "measure_engine", lambda **kwargs: measured.append(kwargs))
-    monkeypatch.setattr(replay, "write_replay_report", lambda path: None)
     replay.run_engine(plan=plan, engine_index=0, model_dir="fake", vocab_size=100, seed=1234,
                       gpu_memory_utilization=0.85, expected_attention_backend="fake", raw_path=tmp_path / "raw.jsonl",
                       trace_dir=tmp_path / "traces", keep_traces=True)

@@ -51,9 +51,9 @@ from frontier.profiling.attention.dsv4_attn.plan import (
     require_realized_kv_cache_groups,
 )
 from frontier.profiling.common.runtime_identity import canonical_json
+from frontier.profiling.moe.moe_profile_identity import BALANCED_ROUTING_SHA256
 
 DSV4_ROW_SCHEMA_VERSION = "dsv4_attention.v1"
-BALANCED_ROUTING_SHA256 = "6562ec1c7e1ee7a8021d71a1a698c36f126307f00681320b07397b53c4c3f4ea"
 
 
 def routing_columns(identity):

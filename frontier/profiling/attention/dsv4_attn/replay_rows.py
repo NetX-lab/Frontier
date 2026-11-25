@@ -24,20 +24,23 @@ from frontier.profiling.attention.dsa.rows import (
     KERNEL_ONLY, _RowAccumulator, _request_signature, _requests, _stat_columns,
     request_load_columns, scope_columns,
 )
+from frontier.profiling.attention.dsa.vllm_runner import (
+    ACTIVITY, CASE_ID, ENGINE_INDEX, GLOBAL_LAYER_ID, SCOPE, STEP_INDEX,
+)
+from frontier.profiling.attention.dsv4_attn.graph_replay_runner import CUDAGRAPH_DISPATCH_KEY
 from frontier.profiling.attention.dsv4_attn.plan import (
     CSA_VARIANT, Dsv4ProfilePlan, WARMUP_ONLY_OPERATORS,
     require_engine_layer_inventory, require_realized_kv_cache_groups,
+)
+from frontier.profiling.attention.dsv4_attn.replay_records import (
+    CG_MODE, ENGINE_CAPTURE, ENGINE_MODE, KERNEL, NUM_TOKENS,
+    LayerCall, ReplayRecords, activity_gaps, attention_gaps_by_layer,
+    build_layer_calls, layer_call_timing, validate_identities,
 )
 from frontier.profiling.attention.dsv4_attn.rows import (
     _key_length_columns, _model_columns, _variant_metadata,
 )
 from frontier.profiling.common.runtime_identity import canonical_json
-from frontier.profiling.other_overhead.kernel_gap.dsv4_replay_gaps import (
-    ACTIVITY, CASE_ID, CG_MODE, CUDAGRAPH_DISPATCH_KEY, ENGINE_CAPTURE, ENGINE_INDEX,
-    ENGINE_MODE, GLOBAL_LAYER_ID, KERNEL, NUM_TOKENS, SCOPE, STEP_INDEX,
-    LayerCall, ReplayRecords, activity_gaps, attention_gaps_by_layer,
-    build_layer_calls, layer_call_timing, validate_identities,
-)
 
 DSV4_REPLAY_OP_NAME = "attention_graph_replay"
 DSV4_REPLAY_ROW_SCHEMA_VERSION = "dsv4_attention_replay.v1"

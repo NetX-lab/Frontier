@@ -201,8 +201,8 @@ def test_builder_check_plan_matches_all_expected_rows():
 def test_new_modules_import_without_worker_packages():
     # Imports themselves cannot load torch/vLLM; runtime-boundary tests also
     # exercise the main entrypoint in a fresh process.
-    for name in ("deepseek_v4_plan", "deepseek_v4_operators", "fp8_quantization"):
-        module = importlib.import_module("frontier.profiling.linear_op." + name)
+    for name in ("linear_op.deepseek_v4_plan", "linear_op.deepseek_v4_operators", "common.fp8_quantization"):
+        module = importlib.import_module("frontier.profiling." + name)
         assert module is not None
 
 
