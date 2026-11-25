@@ -105,10 +105,12 @@ QUERY_NEW_PAIRS = WORK + "query_new_pairs"
 # smallest call of the kind; a count it does not name is zero. Per-unit times
 # are never negative, so no call of a kind takes less time than its smallest.
 ONE_PREFILL_TOKEN = dict.fromkeys((*PREFILL_KERNEL_WORK, QUERY_NEW_PAIRS), 1.0)
+# Frontier gives the prefill of one request to attn_prefill and of several to attn_prefill_mixed.
+TWO_PREFILL_REQUESTS_OF_ONE_TOKEN = dict.fromkeys(ONE_PREFILL_TOKEN, 2.0)
 ONE_DECODE_REQUEST = dict.fromkeys((WORK + "decode_requests", WORK + "decode_context_tokens"), 1.0)
 ATTENTION_CALLS = {
     "attn_prefill": {"prefill": ONE_PREFILL_TOKEN},
-    "attn_prefill_mixed": {"prefill beside other requests": ONE_PREFILL_TOKEN},
+    "attn_prefill_mixed": {"prefill of several requests": TWO_PREFILL_REQUESTS_OF_ONE_TOKEN},
     "attn_decode": {"decode": ONE_DECODE_REQUEST},
     "attn_decode_in_mixed": {"decode beside prefill": {**ONE_DECODE_REQUEST, WORK + "query_tokens": 1.0}},
 }
@@ -647,10 +649,18 @@ class PerUnitTimes:
     which is then the time. A row with a work count that no trained row has
     above zero has none: a best fit can give that count any time per unit.
 
+    Which fits are best is decided at the rounding error of a least-squares fit,
+    far below that tolerance: terms are independent by their rank at machine
+    rounding, and a fit is a best fit when it gives the trained rows the solver's
+    times to within that rounding error. Where there is a single best fit, the
+    time of a row far outside the trained work counts is only as accurate as the
+    trained rows determine the terms.
+
     The fit is undefined when the fitted time of the trained rows follows no
-    work count, when a trained row has a fitted time of zero, or when the
-    smallest call of a kind the model answers has no defined time or a time of
-    zero. ``calls`` gives, per kind of call, the work counts of its smallest call.
+    work count, when a trained row has a fitted time of zero or, by rounding
+    error, none, or when the smallest call of a kind the model answers has no
+    defined time or a time of zero. ``calls`` gives, per kind of call, the work
+    counts of its smallest call.
     """
 
     def __init__(self, work_counts: np.ndarray, measured_time: np.ndarray, calls: Mapping[str, np.ndarray]):
@@ -671,6 +681,9 @@ class PerUnitTimes:
         if (trained_time == 0).any():
             raise EstimatorUndefined(f"the fitted time of {int((trained_time == 0).sum())} trained rows is zero")
         self._best_fits = self._with_independent_terms(relative, fit.x) / column_scale
+        without_time = int(np.isnan(self.time(work_counts)).sum())
+        if without_time:
+            raise EstimatorUndefined(f"rounding error leaves {without_time} trained rows without one fitted time")
         for kind, smallest_call in calls.items():
             time = self.time(smallest_call[None, :])[0]
             if np.isnan(time):
@@ -686,32 +699,47 @@ class PerUnitTimes:
     def _with_independent_terms(relative: np.ndarray, solver_fit: np.ndarray) -> np.ndarray:
         """The best fits whose terms above zero are independent on the trained rows, one per row.
 
-        Each set of independent terms is fitted to the trained times of the solver's
-        fit. It is a best fit when none of its terms is negative and it gives every
-        trained row that time to within half the tolerance, so every trained
-        row has a time.
+        Each set of independent terms is fitted to the times the solver's fit gives
+        the trained rows. It holds a best fit when that fit, with its terms below
+        zero taken as zero, gives the trained rows those times to within the rounding
+        error of a least-squares fit. A set is left out when its terms above their
+        own rounding error already hold a best fit: it is the same best fit.
         """
-        target = relative @ solver_fit
+        rows, terms = relative.shape
+        trained_time = relative @ solver_fit
         # The triangular factor poses the same least-squares problems on a row per term.
         triangle = np.linalg.qr(relative, mode="r")
-        triangle_target = triangle @ solver_fit
-        terms = relative.shape[1]
+        triangle_time = triangle @ solver_fit
+        machine_rounding = np.finfo(float).eps
+        # The computed triangular factor is the exact one of terms that are off by up to
+        # about rows * terms * machine rounding of their norm (Higham, "Accuracy and
+        # Stability of Numerical Algorithms", theorem 19.4); a fit on it adds less. That
+        # moves the time of a trained row by up to that much times the norm of the fit.
+        rounding_of_fitted_terms = rows * terms * machine_rounding * np.linalg.norm(triangle)
+        solver_fit_norm = np.linalg.norm(solver_fit)
         best_fits = []
+        hold_a_best_fit = set()
         for count in range(1, terms + 1):
             for chosen in itertools.combinations(range(terms), count):
-                fitted, _, rank, singular_values = np.linalg.lstsq(
-                    triangle[:, chosen], triangle_target, rcond=RELATIVE_TOLERANCE
-                )
+                # Terms are independent by the rank numpy finds at machine rounding.
+                fitted, _, rank, singular_values = np.linalg.lstsq(triangle[:, chosen], triangle_time, rcond=None)
                 if rank < count:
                     continue
-                # The rounding error of a fitted term; below it a term is zero.
-                rounding = np.finfo(float).eps * singular_values[0] / singular_values[-1] * np.abs(fitted).max()
+                rounding_of_terms = machine_rounding * singular_values[0] / singular_values[-1] * np.abs(fitted).max()
+                above_rounding = frozenset(np.array(chosen)[fitted > rounding_of_terms].tolist())
+                if above_rounding in hold_a_best_fit:
+                    hold_a_best_fit.add(frozenset(chosen))
+                    continue
                 best_fit = np.zeros(terms)
-                best_fit[list(chosen)] = np.where(fitted > rounding, fitted, 0.0)
-                if (np.abs(relative @ best_fit - target) <= RELATIVE_TOLERANCE / 2 * target).all():
+                best_fit[list(chosen)] = fitted.clip(min=0.0)
+                rounding_of_trained_time = rounding_of_fitted_terms * max(solver_fit_norm, np.linalg.norm(best_fit))
+                if np.abs(relative @ best_fit - trained_time).max() <= rounding_of_trained_time:
                     best_fits.append(best_fit)
+                    hold_a_best_fit.add(frozenset(chosen))
         if not best_fits:
-            raise RuntimeError("no set of terms reproduces the trained times of the per-unit-time fit")
+            raise EstimatorUndefined(
+                "no set of independent terms gives the trained rows their fitted times to within rounding error"
+            )
         return np.array(best_fits)
 
     @property

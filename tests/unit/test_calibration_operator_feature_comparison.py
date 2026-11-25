@@ -134,6 +134,14 @@ def test_attention_cases_are_the_training_sets_frontier_selects():
             assert (case.rows[TENSOR_PARALLEL] == int(setting.removeprefix("TP"))).all()
     mixed = next(case for case in cases if case.model == "attn_prefill_mixed")
     decode_in_mixed = next(case for case in cases if case.model == "attn_decode_in_mixed")
+    # Frontier gives a prefill to the mixed model only when the batch holds several prefill requests.
+    assert {kind: call.tolist() for kind, call in mixed.calls_of(comparison.WORK_COUNTS).items()} == {
+        "prefill of several requests": [2, 2, 2, 2]
+    }
+    assert {
+        kind: call.tolist()
+        for kind, call in mixed.calls_of(comparison.WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS).items()
+    } == {"prefill of several requests": [2, 2, 2, 0, 2]}
     assert (mixed.rows[comparison.WORK + "prefill_requests"] > 0).all()
     assert (decode_in_mixed.rows[comparison.WORK + "decode_requests"] > 0).all()
     single_request = next(case for case in cases if case.model == "attn_prefill").rows
@@ -538,6 +546,30 @@ def test_a_small_time_per_unit_is_not_dropped_where_two_best_fits_place_it_diffe
     assert fit.time(work) == pytest.approx(time, rel=1e-8)
 
 
+def test_nearly_dependent_terms_that_determine_a_time_are_not_taken_as_dependent():
+    size = np.array([4094.0, 4095.0, 4096.0])
+    # One request each: three sizes determine a fixed time, a time per token and a time per pair,
+    # although sizes this close leave the three terms nearly dependent.
+    one_request_each = np.column_stack([np.ones(3), size, size, size**2])
+    time = 0.01 + 1e-6 * size + 1e-9 * size**2
+
+    fit = comparison.PerUnitTimes(one_request_each, time, {"prefill": np.ones(4)})
+
+    # A fit without the time per token is within 3e-9 of the trained times and gives 0.01205 ms.
+    assert fit.time(np.ones((1, 4))) == pytest.approx([0.010001001], rel=1e-6)
+
+
+def test_a_fit_within_the_tolerance_of_the_trained_times_is_not_a_best_fit():
+    # Decode requests, context tokens and prefill query tokens; a context token takes 1e-11 ms.
+    work = np.array([[1.0, 2.0, 0.0], [2.0, 2.0, 0.0], [1.0, 3.0, 0.0], [3.0, 4.0, 0.0]])
+    time = 0.01 * work[:, 0] + 1e-11 * work[:, 1]
+
+    fit = comparison.PerUnitTimes(work, time, DECODE_CALLS)
+
+    # A fit without the time of a context token is within 3e-9 of the trained times and gives 0.01 ms.
+    assert fit.time(np.array([[1.0, 8192.0, 0.0]])) == pytest.approx([0.01000008192], rel=1e-9)
+
+
 def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():
     decode_beside_prefill = np.array([[1.0, 1.0, 1.0], [1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 4.0, 5.0]])
     # 0.01 ms per prefill query token, a count that a pure decode call does not have.
@@ -604,6 +636,15 @@ def prefill_at_tp(tp, cached_tokens, draws, measured):
     )
 
 
+def prefill_of_requests_at_tp(tp, requests, cached_tokens, draws, measured):
+    """Mixed prefill calls: each request of a call has one new token and the cached tokens of the call."""
+    case = prefill_at_tp(tp, cached_tokens, draws, measured)
+    work = list(comparison.PREFILL_KERNEL_WORK)
+    rows = case.rows.assign(**case.rows[work].mul(np.array(requests), axis=0))
+    return replace(case, model="attn_prefill_mixed", rows=rows,
+                   calls=comparison.ATTENTION_CALLS["attn_prefill_mixed"])
+
+
 def test_rank_attention_counts_shard_query_heads_and_replicate_kv_heads():
     for tp, prefill, decode in [(2, [1, 4, 3, 12], [8, 10, 4]), (8, [1, 1, 3, 3], [2, 10, 1])]:
         case = prefill_at_tp(tp, [2], [0.1], [0.5])
@@ -630,19 +671,19 @@ def test_rank_gemm_counts_use_domain_elements_and_the_lanes_own_padded_products(
 
 def test_shared_random_fit_uses_no_blind_time_even_from_a_case_without_a_scored_split():
     cases = [prefill_at_tp(tp, [0, 0, 0], [0.1, 0.2, 0.9], [time, time, 2 * time])
-             for tp, time in [(1, 18), (4, 12)]]
+             for tp, time in [(4, 12), (8, 9)]]
     # Every row is the smallest call of its setting. Neither scored case defines a
-    # per-unit time alone; the two ranks together determine both trained times.
+    # per-unit time alone; the two ranks together determine both trained times and
+    # the time of the smallest call at TP2, whose rank does twice the work of a rank at TP4.
     for case in cases:
         with pytest.raises(comparison.EstimatorUndefined, match="follows no work count"):
             comparison.PerUnitTimes(comparison.rank_work_counts(case)[:2], case.measured[:2],
                                     case.calls_of(comparison.WORK_COUNTS))
-    no_train = replace(prefill_at_tp(4, [0], [0.95], [10000]), model="attn_prefill_mixed",
-                       calls=comparison.ATTENTION_CALLS["attn_prefill_mixed"])
+    no_train = prefill_at_tp(2, [0], [0.95], [10000])
     results, skipped = comparison.compare_shared_tp([*cases, no_train], small_forest(), ["random_80"])
     assert skipped == []
     assert {(r["setting"], r["estimator"], r["query_path"]) for r in results} == set(itertools.product(
-        ["TP1", "TP4"], comparison.PER_UNIT_TIME_ESTIMATORS, [comparison.FIT, comparison.EXACT_THEN_FIT]))
+        ["TP4", "TP8"], comparison.PER_UNIT_TIME_ESTIMATORS, [comparison.FIT, comparison.EXACT_THEN_FIT]))
     for row in results:
         assert (row["train_rows"], row["blind_rows"]) == (4, 1)
         assert row["blind_group"] in (comparison.ALL_BLIND, comparison.REPEATED_SHAPE)
@@ -717,11 +758,10 @@ def test_a_constant_shared_fit_records_its_reason_for_each_scored_setting_and_es
 
 def test_a_blind_row_without_a_time_leaves_only_its_own_groups_without_an_error():
     single = prefill_at_tp(1, [0, 1, 2], [0.1, 0.2, 0.9], [11, 12, 13])
-    mixed = prefill_at_tp(2, [0, 1, 0, 1], [0.1, 0.2, 0.9, 0.95], [10.5, 11, 12, 11.2])
-    # Every trained call has one request, so fixed and per-request times can
-    # trade off. Only the mixed model asks for the time of two requests.
-    mixed.rows.loc[2, list(comparison.PREFILL_KERNEL_WORK)] = [2, 2, 2, 2]
-    mixed = replace(mixed, model="attn_prefill_mixed", calls=comparison.ATTENTION_CALLS["attn_prefill_mixed"])
+    mixed = prefill_of_requests_at_tp(2, [2, 4, 2, 2], [0, 0, 0, 0], [0.1, 0.2, 0.9, 0.95], [12, 15, 12.5, 12.3])
+    # Every trained request has one new token, so the time of a key token and of a
+    # pair can trade off. Only the blind call of two requests of two new tokens asks for both.
+    mixed.rows.loc[2, list(comparison.PREFILL_KERNEL_WORK)] = [2, 4, 4, 8]
 
     results, skipped = comparison.compare_shared_tp([single, mixed], small_forest(), ["random_80"])
 
@@ -745,16 +785,15 @@ def test_a_blind_row_without_a_time_leaves_only_its_own_groups_without_an_error(
         elif row["setting"] == "TP1":
             assert row["median_ape_percent"] == pytest.approx(0, abs=1e-6)
         else:
-            # The repeated call takes 11.2 ms; its trained shape took 11 ms, which is also the fit.
+            # The repeated call takes 12.3 ms; its trained shape took 12 ms, which is also the fit.
             assert (row["blind_rows"], row["exact_rows"]) == (1, int(row["query_path"] == comparison.EXACT_THEN_FIT))
-            assert row["median_ape_percent"] == pytest.approx(0.2 / 11.2 * 100)
+            assert row["median_ape_percent"] == pytest.approx(0.3 / 12.3 * 100)
 
 
 def test_a_table_with_one_setting_trains_both_one_model_candidates_on_the_same_rows():
     single = prefill_at_tp(1, [0, 1, 2, 3], [0.1, 0.15, 0.9, 0.95], [11, 12, 13, 14])
-    # Without blind rows under random_80 and without trained rows under random_20.
-    mixed = replace(prefill_at_tp(1, [4, 5], [0.5, 0.6], [15, 16]), model="attn_prefill_mixed",
-                    calls=comparison.ATTENTION_CALLS["attn_prefill_mixed"])
+    # Without blind rows under random_80, so not scored there; one trained row under random_20.
+    mixed = prefill_of_requests_at_tp(1, [2, 2, 2], [0, 4, 5], [0.1, 0.5, 0.6], [13, 21, 23])
     cases = [single, mixed]
 
     per_setting, _ = comparison.compare_kernel(cases, small_forest(), ["random_*"])
@@ -763,6 +802,56 @@ def test_a_table_with_one_setting_trains_both_one_model_candidates_on_the_same_r
     def trained_rows(results, feature_set):
         return {(row["model"], row["split"]): row["train_rows"] for row in results if row["feature_set"] == feature_set}
 
-    expected = {("attn_prefill", "random_80"): 4, ("attn_prefill", "random_20"): 2}
+    expected = {("attn_prefill", "random_80"): 5, ("attn_prefill", "random_20"): 3,
+                ("attn_prefill_mixed", "random_20"): 3}
     assert trained_rows(per_setting, comparison.WORK_COUNTS_ONE_MODEL) == expected
     assert trained_rows(shared, comparison.WORK_COUNTS_SHARED_TP) == expected
+    for results in (per_setting, shared):
+        assert {row["estimator"] for row in results} >= set(comparison.PER_UNIT_TIME_ESTIMATORS)
+
+
+def test_a_mixed_prefill_model_of_its_own_need_not_time_a_prefill_of_one_request():
+    single = prefill_at_tp(1, [0], [0.1], [11])
+    mixed = prefill_of_requests_at_tp(1, [2, 2, 2], [0, 1, 2], [0.1, 0.2, 0.3], [13, 15, 17])
+    work = mixed.rows[list(comparison.PREFILL_KERNEL_WORK)].to_numpy(dtype=float)
+
+    # Every trained call has two requests: the fixed time and the time of a request can trade off.
+    fit = comparison.PerUnitTimes(work, mixed.measured, mixed.calls_of(comparison.WORK_COUNTS))
+
+    assert fit.time(np.array([[2.0, 2.0, 2.0, 2.0]])) == pytest.approx([13])
+    assert fit.fixed_time is None
+    with pytest.raises(comparison.EstimatorUndefined, match="the smallest prefill call"):
+        comparison.PerUnitTimes(work, mixed.measured, single.calls_of(comparison.WORK_COUNTS))
+
+
+@pytest.mark.parametrize("compare, candidate", [
+    (comparison.compare_kernel, comparison.WORK_COUNTS_ONE_MODEL),
+    (comparison.compare_shared_tp, comparison.WORK_COUNTS_SHARED_TP),
+])
+def test_one_fit_for_both_prefill_models_must_time_the_smallest_call_of_each(compare, candidate):
+    def per_unit_reasons(skipped):
+        return {skip["reason"] for skip in skipped if skip["reason"].startswith(f"{candidate} per_unit_times")}
+
+    def per_unit_models(results):
+        return {row["model"] for row in results
+                if row["feature_set"] == candidate and row["estimator"] in comparison.PER_UNIT_TIME_ESTIMATORS}
+
+    setting = "TP1 " if candidate == comparison.WORK_COUNTS_SHARED_TP else ""
+    single = prefill_at_tp(1, [0, 1, 2, 3], [0.1, 0.15, 0.2, 0.9], [11, 12, 13, 14])
+    mixed = prefill_of_requests_at_tp(1, [2, 2, 2, 2], [0, 1, 2, 3], [0.1, 0.15, 0.2, 0.9], [13, 15, 17, 19])
+
+    # Both models have trained rows: the fit times the smallest call of each.
+    results, skipped = compare([single, mixed], small_forest(), ["random_80"])
+    assert per_unit_reasons(skipped) == set()
+    assert per_unit_models(results) == {"attn_prefill", "attn_prefill_mixed"}
+
+    # A model without a trained row in the fold is still answered by the fit.
+    for blind_only, kind in [(mixed, "prefill of several requests"), (single, "prefill")]:
+        trained = single if blind_only is mixed else mixed
+        blind_only = replace(blind_only, rows=blind_only.rows.assign(**{comparison.RANDOM_SPLIT_DRAW: 0.95}))
+        results, skipped = compare([trained, blind_only], small_forest(), ["random_80"])
+        assert per_unit_models(results) == set()
+        assert per_unit_reasons(skipped) == {
+            f"{candidate} {estimator}: the trained rows do not determine the time of the smallest {setting}{kind} call"
+            for estimator in comparison.PER_UNIT_TIME_ESTIMATORS
+        }
