@@ -360,35 +360,57 @@ def test_a_run_that_lacks_one_of_its_tables_is_not_judged():
         judged(run)
 
 
-def test_a_comparison_run_is_judged_from_its_files(tmp_path):
-    compared, results, skipped = comparison.compare_table(
-        COMPUTE_ROOT, MOE_TABLE, small_forest(), settings=["TP1 EP1"], models=[],
-        split_patterns=["random_80", "small_to_large:*"], max_case_rows=None,
-    )
-    run_dir = tmp_path / "run"
-    run_dir.mkdir()
-    (run_dir / "run.json").write_text(json.dumps({"tables": [MOE_TABLE]}))
-    pd.DataFrame(compared, columns=comparison.CASE_COLUMNS).to_csv(run_dir / "cases.csv", index=False)
-    pd.DataFrame(results, columns=comparison.RESULT_COLUMNS).to_csv(run_dir / "results.csv", index=False)
-    pd.DataFrame(skipped, columns=comparison.SKIP_COLUMNS).to_csv(run_dir / "skipped.csv", index=False)
+def compare_moe_table(run_dir, *limits):
+    comparison.main([
+        "--compute-root", str(COMPUTE_ROOT), "--output-dir", str(run_dir), "--tables", MOE_TABLE,
+        "--forest", "fixed", "--fixed-forest", "20", "8", "2", "--forest-threads", "1", "--jobs", "1", *limits,
+    ])
 
+
+def judge(run_dir, verdict_dir):
     acceptance.main([
-        "--run-dir", str(run_dir), "--output-dir", str(tmp_path / "verdict"),
+        "--run-dir", str(run_dir), "--output-dir", str(verdict_dir),
         "--feature-set", comparison.WORK_COUNTS, "--estimator", D8,
     ])
 
+
+def test_a_comparison_run_is_judged_from_its_files(tmp_path):
+    compare_moe_table(tmp_path / "run")
+
+    judge(tmp_path / "run", tmp_path / "verdict")
+
     units = pd.read_csv(tmp_path / "verdict" / "units.csv")
     assert units[["family", "table", "kernel", "cases", "scored_cases"]].values.tolist() == [
-        ["grouped_gemm", MOE_TABLE, "moe_grouped_gemm", 1, 1]
+        ["grouped_gemm", MOE_TABLE, "moe_grouped_gemm", 2, 2]
     ]
     assert units.verdict.iloc[0] in acceptance.VERDICTS
     groups = pd.read_csv(tmp_path / "verdict" / "judged_groups.csv")
-    assert set(groups.split) == {"random_80", "small_to_large:num_tokens"}
+    assert set(groups.setting) == {"TP1 EP1", "TP1 EP2"}
+    assert set(groups.split) == {"random_80", "random_20", "small_to_large:num_tokens", "every_other:num_tokens"}
     assert set(groups.query("split == 'random_80'").blind_group) <= {*acceptance.IN_RANGE_GROUPS, OUTSIDE}
-    assert (groups.status != acceptance.UNDEFINED).all()
     assert sorted(path.name for path in (tmp_path / "verdict").iterdir()) == [
         "families.csv", "group_medians.csv", "judged_groups.csv", "units.csv",
     ]
+
+
+def test_a_run_limited_to_one_setting_of_a_table_is_not_judged(tmp_path):
+    # The table has the settings TP1 EP1 and TP1 EP2: the unit could pass on the one that is kept.
+    compare_moe_table(tmp_path / "run", "--settings", "TP1 EP1", "--splits", "random_80")
+
+    with pytest.raises(ValueError, match="compared a part of its tables, limited by .*'settings': .'TP1 EP1'"):
+        judge(tmp_path / "run", tmp_path / "verdict")
+    assert not (tmp_path / "verdict").exists()
+
+
+@pytest.mark.parametrize("limit, value", [
+    ("settings", ["TP1 EP1"]), ("models", ["moe_grouped_gemm"]), ("splits", ["random_80"]), ("max_case_rows", 1000),
+])
+def test_every_limit_on_the_cases_or_splits_of_a_run_leaves_it_without_a_verdict(tmp_path, limit, value):
+    manifest = {"tables": [MOE_TABLE], "arguments": {**comparison.WHOLE_TABLE_ARGUMENTS, limit: value}}
+    (tmp_path / "run.json").write_text(json.dumps(manifest))
+
+    with pytest.raises(ValueError, match=f"limited by .'{limit}': "):
+        acceptance.load_run(tmp_path)
 
 
 def test_shared_tp_is_judged_by_its_own_results_and_skips_on_single_and_multi_model_kernels():

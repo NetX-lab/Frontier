@@ -30,7 +30,8 @@ A unit is one kernel of one table. Its verdict is:
 - ``UNSUPPORTED``: the comparison refuses the table, or every TP/EP setting of it.
 
 A family has evidence for a switch only when it has a supported unit and every
-supported unit passes.
+supported unit passes. A run that was limited to some settings, Frontier models,
+splits or cases of its tables is not judged: a verdict covers whole tables.
 
 Run from the repository root:
 
@@ -99,9 +100,17 @@ class ComparisonRun:
 
 
 def load_run(run_dir: Path) -> ComparisonRun:
+    manifest = json.loads((run_dir / "run.json").read_text())
+    limits = {
+        name: manifest["arguments"][name]
+        for name, whole_table in comparison.WHOLE_TABLE_ARGUMENTS.items()
+        if manifest["arguments"][name] != whole_table
+    }
+    if limits:
+        raise ValueError(f"the run compared a part of its tables, limited by {limits}; a verdict covers whole tables")
     results = pd.read_csv(run_dir / "results.csv")
     return ComparisonRun(
-        tables=tuple(json.loads((run_dir / "run.json").read_text())["tables"]),
+        tables=tuple(manifest["tables"]),
         cases=pd.read_csv(run_dir / "cases.csv"),
         results=results[results.query_path == comparison.EXACT_THEN_FIT],
         skipped=pd.read_csv(run_dir / "skipped.csv", keep_default_na=False),

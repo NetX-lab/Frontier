@@ -33,7 +33,9 @@ with such a row is written with their number and without errors.
 
 Beside ``results.csv`` and ``skipped.csv`` the run writes ``cases.csv``, one row
 per Frontier model of each table and setting, which is what an acceptance
-verdict counts against.
+verdict counts against. A run limited by ``--settings``, ``--models``,
+``--splits`` or ``--max-case-rows`` compares a part of its tables and gets no
+acceptance verdict.
 
 Run from the repository root:
 
@@ -226,6 +228,8 @@ MINIMUM_SIZES = 4
 MICROSECONDS_PER_MILLISECOND = 1000
 # Relative size below which a difference between floats counts as none.
 RELATIVE_TOLERANCE = float(np.sqrt(np.finfo(float).eps))
+# The arguments of a run that compares every setting, Frontier model, split and case of its tables.
+WHOLE_TABLE_ARGUMENTS = {"settings": [], "models": [], "splits": ["*"], "max_case_rows": None}
 
 ERROR_COLUMNS = (
     "median_ape_percent", "p90_ape_percent", "median_absolute_error_us", "p90_absolute_error_us",
@@ -1098,10 +1102,11 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                         help="threads of one forest fit or of one grid search")
     parser.add_argument("--jobs", type=int, required=True, help="tables compared at the same time")
     parser.add_argument("--tables", nargs="*", default=[], help="keep tables whose path contains one of these")
-    parser.add_argument("--settings", nargs="*", default=[], help="keep these settings, such as TP8 or 'TP1 EP4'")
-    parser.add_argument("--models", nargs="*", default=[], help="keep these Frontier model names")
-    parser.add_argument("--splits", nargs="*", default=["*"], help="keep splits matching these patterns")
+    parser.add_argument("--settings", nargs="*", help="keep these settings, such as TP8 or 'TP1 EP4'")
+    parser.add_argument("--models", nargs="*", help="keep these Frontier model names")
+    parser.add_argument("--splits", nargs="*", help="keep splits matching these patterns")
     parser.add_argument("--max-case-rows", type=int, help="keep cases with at most this many rows")
+    parser.set_defaults(**WHOLE_TABLE_ARGUMENTS)
     arguments = parser.parse_args(argv)
     if (arguments.forest == "fixed") != (arguments.fixed_forest is not None):
         parser.error("--fixed-forest is required with --forest fixed and not allowed with --forest grid")
