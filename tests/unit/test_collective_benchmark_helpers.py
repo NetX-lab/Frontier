@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from frontier.profiling.collectives.ep_kv_read_overlap_benchmark import (
+from tests.comparison.calibration.ep_kv_read_overlap_benchmark import (
     ep_plan,
     expected_notifications,
     issue_load,

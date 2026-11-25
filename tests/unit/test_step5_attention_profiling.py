@@ -15,10 +15,13 @@ import pytest
 from frontier.attention.families import STEP5_ATTENTION_FAMILY
 from frontier.attention.step5 import resolve_step5_attention_geometry
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.step5.inputs import Step5ProfileInput, build_profile_inputs, read_profile_inputs
-from frontier.profiling.step5.rows import OPERATOR_NAMES, Step5ProfileResult, build_row, rows_to_dataframe, summarize_replays
-from frontier.profiling.step5.scopes import NativeScopes, trace_signature
-from frontier.profiling.step5.job import describe_smoke, IMAGE, CLOUD_MOUNT
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput, build_profile_inputs, read_profile_inputs
+from frontier.profiling.attention.step5_attn.rows import OPERATOR_NAMES, Step5ProfileResult, build_row, rows_to_dataframe, summarize_replays
+from frontier.profiling.attention.step5_attn.scopes import NativeScopes, trace_signature
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "comparison/step5_profiling"
+sys.path.insert(0, str(SCRIPTS))
+from stage_profile_package import describe_smoke, IMAGE, CLOUD_MOUNT  # noqa: E402
 
 
 VLLM_VERSION = "step-5-preview"
@@ -241,7 +244,7 @@ def test_smoke_rejects_cloud_path_escape(tmp_path, run_id):
 
 def test_native_metadata_preserves_request_page_ids_between_prefix_and_continuation(monkeypatch):
     torch = pytest.importorskip("torch")
-    from frontier.profiling.step5.vllm_wrapper import VllmStep5AttentionWrapper
+    from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
 
     arange = torch.arange
     monkeypatch.setattr(torch, "arange", lambda *a, **k: arange(*a, **{**k, "device": "cpu"}))
@@ -312,7 +315,7 @@ def test_gpu_activity_annotations_do_not_insert_timing_events():
 
 
 def test_eager_activity_windows_use_gpu_work_not_restore_or_host_gaps(tmp_path, monkeypatch):
-    from frontier.profiling.step5.vllm_wrapper import VllmStep5AttentionWrapper
+    from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
 
     cpu, gpu, events = [0.], [0.], []
     correlation = [0]
@@ -395,7 +398,7 @@ def test_eager_activity_windows_use_gpu_work_not_restore_or_host_gaps(tmp_path, 
 
 
 def test_piecewise_scoped_replays_retain_their_own_operator_events(monkeypatch):
-    from frontier.profiling.step5.vllm_wrapper import VllmStep5AttentionWrapper
+    from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
 
     clock, records, current_duration = [0.], [], [0.]
     durations = iter((1., 2., 3.))
@@ -436,7 +439,7 @@ def test_piecewise_scoped_replays_retain_their_own_operator_events(monkeypatch):
 
         return lambda: forward(runtime_mode="piecewise", layer=replay_layer)
 
-    monkeypatch.setattr("frontier.profiling.step5.vllm_wrapper.capture_native_replay", capture)
+    monkeypatch.setattr("frontier.profiling.attention.step5_attn.vllm_wrapper.capture_native_replay", capture)
     wrapper = VllmStep5AttentionWrapper.__new__(VllmStep5AttentionWrapper)
     wrapper.torch, wrapper.native, wrapper.layer = torch, object(), object()
     wrapper.graph_mode, wrapper.scopes = "piecewise", NativeScopes(torch)
@@ -456,7 +459,7 @@ def test_one_token_prefill_is_rejected():
 
 
 def test_dry_run_grid_does_not_import_native_runtime(tmp_path, monkeypatch, capsys):
-    from frontier.profiling.step5.main import main
+    from frontier.profiling.attention.step5_attn.main import main
 
     monkeypatch.setitem(sys.modules, "vllm", None)
     main(["--vllm_version", VLLM_VERSION, "--model-path", str(tmp_path / "no_model_needed"), "--max-model-len", "8192",
@@ -518,7 +521,7 @@ def fake_native_wrapper(config, monkeypatch):
             active = {**event, "measurement_type": "KERNEL_ONLY"} if cell.graph_mode == "none" else None
             return Step5ProfileResult(event_row=event, gpu_active_row=active)
 
-    monkeypatch.setattr("frontier.profiling.step5.vllm_wrapper.VllmStep5AttentionWrapper", Wrapper)
+    monkeypatch.setattr("frontier.profiling.attention.step5_attn.vllm_wrapper.VllmStep5AttentionWrapper", Wrapper)
     return constructed
 
 
@@ -529,7 +532,7 @@ def small_main_args(tmp_path):
 
 
 def test_main_separates_native_graph_policies_and_writes_complete_summary(tmp_path, fake_native_wrapper):
-    from frontier.profiling.step5.main import main
+    from frontier.profiling.attention.step5_attn.main import main
 
     main(small_main_args(tmp_path))
     summary = json.loads((tmp_path / "output/summary.json").read_text())
@@ -541,7 +544,7 @@ def test_main_separates_native_graph_policies_and_writes_complete_summary(tmp_pa
 
 def test_main_writes_isolated_no_metadata_identity_and_independent_role_output(tmp_path, fake_native_wrapper):
     import pandas as pd
-    from frontier.profiling.step5.main import main
+    from frontier.profiling.attention.step5_attn.main import main
 
     path = tmp_path / "idle.json"
     path.write_text(json.dumps([dict(global_layer_id=0, query_lens=[1], context_lens=[0],
@@ -562,7 +565,7 @@ def test_main_writes_isolated_no_metadata_identity_and_independent_role_output(t
 
 def test_failed_csv_write_is_not_a_completed_row(tmp_path, fake_native_wrapper, monkeypatch):
     import pandas as pd
-    from frontier.profiling.step5.main import main
+    from frontier.profiling.attention.step5_attn.main import main
 
     def unavailable(*args, **kwargs):
         raise OSError("CPU test injected output failure")
@@ -576,7 +579,7 @@ def test_failed_csv_write_is_not_a_completed_row(tmp_path, fake_native_wrapper, 
 
 
 def test_main_does_not_retry_failed_quality(tmp_path, fake_native_wrapper, monkeypatch):
-    from frontier.profiling.step5 import main as producer, vllm_wrapper
+    from frontier.profiling.attention.step5_attn import main as producer, vllm_wrapper
 
     calls = []
     original = vllm_wrapper.VllmStep5AttentionWrapper.profile
@@ -599,7 +602,7 @@ def test_main_does_not_retry_failed_quality(tmp_path, fake_native_wrapper, monke
 @pytest.mark.parametrize("fail_workspace", [False, True])
 def test_native_initialization_keeps_config_until_group_cleanup(config, tmp_path, monkeypatch, fail_workspace):
     """Run the real constructor with CPU-only native boundaries, not a fake wrapper."""
-    from frontier.profiling.step5.vllm_wrapper import VllmStep5AttentionWrapper
+    from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
 
     monkeypatch.setenv("VLLM_USE_BREAKABLE_CUDAGRAPH", "1")
     calls = []
@@ -754,13 +757,13 @@ def test_native_initialization_keeps_config_until_group_cleanup(config, tmp_path
 
 
 def test_staged_credential_wrapper_sources_environment_before_launcher(tmp_path, monkeypatch):
-    from frontier.profiling.step5 import job
+    import stage_profile_package as job
 
     root = tmp_path / "repo"
-    for name in ("frontier", "data/config", "tests/integration/step5_profiling"):
+    for name in ("frontier", "data/config", "tests/comparison/step5_profiling"):
         (root / name).mkdir(parents=True)
     for name in ("submit_profiling_job.py", "run_on_worker.sh"):
-        (root / "tests/integration/step5_profiling" / name).write_text("# CPU fixture\n")
+        (root / "tests/comparison/step5_profiling" / name).write_text("# CPU fixture\n")
     dependencies = tmp_path / "dependencies"
     dependencies.mkdir()
     environment = tmp_path / "stepmind_env.sh"

@@ -363,7 +363,7 @@ def test_real_manager_initialization_releases_validated_frames(declared, tmp_pat
 
 
 def test_union_merges_only_observed_kinds_from_separate_role_sources(declared, tmp_path, monkeypatch):
-    from frontier.profiling.step5.inputs import MRv2DummyDescriptor, Step5ProfileInput
+    from frontier.profiling.attention.step5_attn.inputs import MRv2DummyDescriptor, Step5ProfileInput
     from test_step5_mrv2_inputs import producer_row
 
     configs, rows = declared
@@ -443,7 +443,7 @@ def test_union_keeps_decode_eager_coverage_and_excludes_ffn_only_roles(
     decode.execution_time_predictor_config.atten_input_file = str(event_path)
     from test_step5_mrv2_inputs import producer_row
     from frontier.attention.step5_inputs import MRv2DummyDescriptor
-    from frontier.profiling.step5.inputs import Step5ProfileInput
+    from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
 
     prefill_event_rows = [producer_row(decode.replica_config.model_config,
         Step5ProfileInput.from_mrv2_dummy(layer,

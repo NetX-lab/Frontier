@@ -43,8 +43,8 @@ def _cpu_scope(event):
                      start, start + _duration(event))
 
 
-def parse_device_activity(path, operator_names, iteration_prefix="step5_iteration/"):
-    """Return per-iteration operator and layer GPU-active durations, in milliseconds.
+def parse_device_activity(path, operator_names, iteration_prefix, total_name=None):
+    """Return per-iteration operator GPU-active durations, in milliseconds.
 
     ``operator_names`` are the expected active outer owners in every iteration;
     inactive contract operators must be omitted by the caller. Root names must
@@ -54,10 +54,11 @@ def parse_device_activity(path, operator_names, iteration_prefix="step5_iteratio
     Each kernel or gpu_memcpy trace record contributes once, even when runtime
     and driver aliases share its correlation. Association uses CPU launch
     containment, never device timestamps. Nested operator annotations charge
-    only their outermost owner. Layer duration is the sum of these device
-    records, including copies; it is neither elapsed latency nor an interval
-    union when device work overlaps. Preparation launched outside the iteration
-    roots and device records without CPU launch links are excluded, with
+    only their outermost owner. With ``total_name``, each iteration also holds
+    the sum of these device records, including copies, under that name; it is
+    neither elapsed latency nor an interval union when device work overlaps.
+    Preparation launched outside the iteration roots and device records
+    without CPU launch links are excluded, with
     ``skipped_kernel_count`` and ``skipped_memory_copy_count`` reporting their
     totals. ``skipped_uncorrelated_activity_count`` is the subset with absent
     correlations or CPU launches, not proven preparation. Measured kernel,
@@ -67,7 +68,7 @@ def parse_device_activity(path, operator_names, iteration_prefix="step5_iteratio
     """
     operators = tuple(operator_names)
     if (not operators or any(not isinstance(name, str) or not name for name in operators)
-            or len(set(operators)) != len(operators) or "step5_layer_e2e" in operators):
+            or len(set(operators)) != len(operators) or total_name in operators):
         raise ValueError("operator_names must contain distinct active operator names")
     if not isinstance(iteration_prefix, str) or not iteration_prefix:
         raise ValueError("iteration_prefix must be a nonempty string")
@@ -146,8 +147,8 @@ def parse_device_activity(path, operator_names, iteration_prefix="step5_iteratio
                              f"{'ambiguous' if candidates else 'no'} operator owner")
         owners_by_correlation[correlation].add((iteration, owners.pop()))
 
-    per_iteration = {name: {"step5_layer_e2e": 0.} for name in roots}
-    per_iteration_kernel_counts = {name: {"step5_layer_e2e": 0} for name in roots}
+    per_iteration = {name: {} if total_name is None else {total_name: 0.} for name in roots}
+    per_iteration_kernel_counts = {name: {} if total_name is None else {total_name: 0} for name in roots}
     kernel_names, copy_names = set(), set()
     kernel_count = copy_count = 0
     kernel_time_ms = copy_time_ms = 0.
@@ -170,13 +171,15 @@ def parse_device_activity(path, operator_names, iteration_prefix="step5_iteratio
         for event in activity:
             duration_ms = _duration(event) / 1000
             times[owner] = times.get(owner, 0.) + duration_ms
-            times["step5_layer_e2e"] += duration_ms
+            if total_name is not None:
+                times[total_name] += duration_ms
             if event["cat"] == "kernel":
                 kernel_names.add(event["name"])
                 kernel_count += 1
                 counts = per_iteration_kernel_counts[iteration]
                 counts[owner] = counts.get(owner, 0) + 1
-                counts["step5_layer_e2e"] += 1
+                if total_name is not None:
+                    counts[total_name] += 1
                 kernel_time_ms += duration_ms
             else:
                 copy_names.add(event["name"])

@@ -64,7 +64,7 @@ def verify(stage):
     if reference is not None:
         env.update(VLLM_MOE_ROUTING_SIMULATION_STRATEGY=reference["routing_strategy"],
                    VLLM_MOE_SKIP_PADDING="1")
-    command = [sys.executable, "-B", "-m", "frontier.profiling.step5.main",
+    command = [sys.executable, "-B", "-m", "frontier.profiling.attention.step5_attn.main",
                *manifest["attention_arguments"], "--dry-run"]
     attention, attention_logs = dry_run(command, stage=stage, env=env)
     assert (attention["rows"], attention["gpu_active_rows"]) == (

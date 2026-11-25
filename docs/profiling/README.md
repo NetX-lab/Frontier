@@ -87,8 +87,8 @@ Every profiler that starts vLLM takes the same flag and stops before it
 measures when the installed `vllm.__version__` is not the build that the
 selected version names. The DSA, DeepSeek-V4 and Step-5 profilers
 (`attention.dsa_main`, `attention.dsa_full_dummy`,
-`attention.dsv4_attention_main`, `model_runner.dsv4_block_operators`,
-`step5.main` and `collectives.step5_dispatch_probe`) measure code of one
+`attention.dsv4_attention_main`, `model_runner.dsv4_block_operators` and
+`attention.step5_attn.main`) measure code of one
 runtime only. They have no default: without `--vllm_version` they stop at
 argument parsing and list the valid labels.
 

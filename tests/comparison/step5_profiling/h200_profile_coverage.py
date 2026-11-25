@@ -11,7 +11,7 @@ from pathlib import Path
 
 from frontier.attention.step5 import Step5AttentionWorkload
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.step5.inputs import read_profile_inputs
+from frontier.profiling.attention.step5_attn.inputs import read_profile_inputs
 
 ROOT = Path(sys.argv[1])
 CAPTURE = [1, 2, 4] + list(range(8, 257, 8))
@@ -90,7 +90,7 @@ failures = defaultdict(int)
 examples = {}
 checked = 0
 for role, generator in (("prefill", reachable_prefill), ("decode", reachable_decode)):
-    ranges = planned(ROOT / f"frontier/profiling/step5/h200_{role}_inputs.json")
+    ranges = planned(ROOT / f"tests/comparison/step5_profiling/h200_{role}_inputs.json")
     for category, values in generator():
         for layer in (0, 3):
             checked += 1

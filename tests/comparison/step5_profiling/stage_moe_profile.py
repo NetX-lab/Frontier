@@ -13,14 +13,13 @@ from __future__ import annotations
 
 import argparse
 import json
-from frontier.profiling.common.step5_job import VLLM_VERSION
 import shlex
 from pathlib import Path
 
-from frontier.profiling.common.step5_job import CLOUD_ROOT, describe_job, stage_package
+from source_package import CLOUD_ROOT, VLLM_VERSION, describe_job, stage_package
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-PLAN = REPO_ROOT / "frontier/profiling/step5/h200_profile_plan.json"
+PLAN = Path(__file__).with_name("h200_profile_plan.json")
 
 
 def describe(stage, run_id, *, expert_parallel_sizes, num_tokens, profiled_ep_rank):
@@ -35,7 +34,7 @@ def describe(stage, run_id, *, expert_parallel_sizes, num_tokens, profiled_ep_ra
     ]
     for method in ("cuda_event", "record_function"):
         worker.append(shlex.join([
-            "bash", "tests/integration/step5_profiling/run_on_worker.sh",
+            "bash", "tests/comparison/step5_profiling/run_on_worker.sh",
             "-m", "frontier.profiling.moe.main", "--vllm_version", VLLM_VERSION, "--disable_ray", "--num_gpus", "1",
             "--models", plan["model"], "--num_tensor_parallel_workers", "1",
             "--expert_parallel_sizes", *map(str, expert_parallel_sizes),

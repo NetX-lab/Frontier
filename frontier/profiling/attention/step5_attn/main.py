@@ -10,8 +10,8 @@ from pathlib import Path
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.step5.inputs import build_profile_inputs, read_profile_inputs
-from frontier.profiling.step5.rows import rows_to_dataframe
+from frontier.profiling.attention.step5_attn.inputs import build_profile_inputs, read_profile_inputs
+from frontier.profiling.attention.step5_attn.rows import rows_to_dataframe
 from frontier.profiling.utils import build_profile_method_output_path
 
 
@@ -92,7 +92,7 @@ def main(argv=None):
                           "cells": [asdict(c) for c in cells]}, indent=2))
         return
     check_vllm_version(args.vllm_version)
-    from frontier.profiling.step5.vllm_wrapper import VllmStep5AttentionWrapper
+    from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
 
     rows = []
     gpu_active_rows = []

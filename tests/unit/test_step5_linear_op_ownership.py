@@ -3,6 +3,7 @@
 from copy import deepcopy
 from dataclasses import replace
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -238,9 +239,10 @@ def test_next_profile_reuses_activation_and_norm_classification_without_caller_c
     assert selected.linear_norm_impl.value == "step5"
 
 
-def test_real_step_planned_profile_retains_all_replicated_merge_rows(tmp_path):
+def test_real_step_planned_profile_retains_all_replicated_merge_rows(tmp_path, monkeypatch):
     pytest.importorskip("torch")
-    from frontier.profiling.linear_op.step5_job import planned_profile
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "comparison/step5_profiling"))
+    from stage_linear_op_profile import planned_profile
 
     profile = planned_profile(tmp_path)
     merge_rows = [

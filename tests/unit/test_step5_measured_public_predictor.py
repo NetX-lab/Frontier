@@ -36,7 +36,7 @@ from test_metrics_stage_execution_time import _TraceStore
 from test_step5_measured_training import _row, _write
 from test_step5_mrv2_inputs import producer_row
 from frontier.attention.step5_inputs import MRv2DummyDescriptor
-from frontier.profiling.step5.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
 from frontier.scheduler.utils.forward_start_agreement import bind_forward_start
 
 

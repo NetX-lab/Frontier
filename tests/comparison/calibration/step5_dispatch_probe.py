@@ -2,8 +2,8 @@
 
 Run after the collective benchmark in the official Step image::
 
-    torchrun --standalone --nproc-per-node=8 -m \
-        frontier.profiling.collectives.step5_dispatch_probe \
+    PYTHONPATH=$PWD torchrun --standalone --nproc-per-node=8 \
+        tests/comparison/calibration/step5_dispatch_probe.py \
         --vllm_version step-5-preview --model-path /model/metadata --output-dir /output/native_dispatch
 
 For multi-node torchrun, pass --tensor-parallel-size 8 and

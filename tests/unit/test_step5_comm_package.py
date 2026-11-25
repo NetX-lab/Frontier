@@ -52,7 +52,7 @@ def test_s0_preparation_and_submission_dry_run(tmp_path, monkeypatch):
     assert "timeout 1800 bash" in command
     assert load("worker").collective_command(job)[-2:] == ["--config", job["benchmark"]]
     native = load("worker").probe_command(job)
-    assert "frontier.profiling.collectives.step5_dispatch_probe" in native
+    assert "tests/comparison/calibration/step5_dispatch_probe.py" in native and "-m" not in native[native.index("torch.distributed.run") + 1:]
     assert native[-3:] == ["--tokens-per-dp-rank", "8", "1"]
     assert (Path(job["native_probe"]["model_path"]) / "config.json").read_bytes() == model.read_bytes()
     result = subprocess.run([sys.executable, str(PACKAGE / "submit.py"),
@@ -63,12 +63,11 @@ def test_s0_preparation_and_submission_dry_run(tmp_path, monkeypatch):
 
 
 def test_worker_commands_name_the_simulator_version_label():
-    from frontier.profiling.common import step5_job
     worker = load("worker")
     job = json.loads((PACKAGE / "s0_run.json").read_text())
     job.update(benchmark="benchmark.json", output_dir="output")
     job["native_probe"]["model_path"] = "model"
-    label = step5_job.VLLM_VERSION
+    label = worker.VLLM_VERSION
     assert worker.version_label() == label == "step-5-preview"
     for command in (worker.collective_command(job), worker.probe_command(job)):
         assert command[command.index("--vllm_version") + 1] == label
@@ -154,7 +153,7 @@ def test_multinode_preparation_freezes_exact_rows_and_launchers(tmp_path, monkey
 
 @pytest.mark.parametrize("dp,cases", [(4, 11), (2, 11)])
 def test_decode_sequence_stages_template_beside_benchmark_and_counts_rows(tmp_path, monkeypatch, dp, cases):
-    from frontier.profiling.collectives import decode_sequence as sequence
+    from frontier.profiling.collectives import step5_decode_sequence as sequence
     prepare = load("prepare")
     template = str((FIXTURE_ROOT / "decode_sequence_template_dp4_b16.json").relative_to(ROOT))
     for relative in (prepare.MODEL_CONFIG, template):
@@ -226,7 +225,6 @@ def test_finite_definition_is_selected_and_rejects_missing_authentic_inputs(tmp_
 
 def test_native_preparation_worker_and_probe_use_the_explicit_routing_input(tmp_path,monkeypatch):
     import os
-    from frontier.profiling.common.step5_job import VLLM_VERSION
     prepare=load("prepare");model=tmp_path/prepare.MODEL_CONFIG;model.parent.mkdir(parents=True)
     model.write_bytes((ROOT/prepare.MODEL_CONFIG).read_bytes())
     inputs=tmp_path/"inputs.json"
@@ -248,7 +246,7 @@ def test_native_preparation_worker_and_probe_use_the_explicit_routing_input(tmp_
     command=worker.probe_command(job,{"node_count":2,"node_rank":0,"master_addr":"192.0.2.1"})
     assert "--tokens-per-dp-rank" not in command
     assert command[command.index("--moe-input-ids")+1] == "tail16"
-    assert command[command.index("--vllm_version")+1] == VLLM_VERSION
+    assert command[command.index("--vllm_version")+1] == worker.VLLM_VERSION
     assert benchmark["native_environment"] == job["native_environment"] == {"VLLM_MOE_SKIP_PADDING":"1"}
     assert benchmark["input_vectors"] == job["native_probe"]["input_vectors"] == {"tail16":[16,1]}
     assert benchmark["grid"]["native_call_names"] == ["moe_combine_reduce_scatterv"]

@@ -52,7 +52,7 @@ COMPUTE_PROFILERS = {
     "compute": ComputeProfiler("linear_op", ((_BASE + ("frontier.profiling.linear_op.main",) + _IDENTITY + _MODEL),)),
     "attention": ComputeProfiler("attention", ((_BASE + ("frontier.profiling.attention.main",) + _IDENTITY + _MODEL),)),
     "moe": ComputeProfiler("moe", ((_BASE + ("frontier.profiling.moe.main",) + _IDENTITY + _MODEL),)),
-    "step5_attention": ComputeProfiler("step5_attention", ((_BASE + ("frontier.profiling.step5.main",) + _IDENTITY +
+    "step5_attention": ComputeProfiler("step5_attention", ((_BASE + ("frontier.profiling.attention.step5_attn.main",) + _IDENTITY +
                          ("--model", "{model}", "--model-path", "<local-model-directory>",
                           "--output-dir", "{root}", "--max-model-len", "<max-model-len>")),)),
     "dsa_attention": ComputeProfiler("attention", ((_BASE + ("frontier.profiling.attention.dsa_main", "aggregate") +
@@ -74,11 +74,11 @@ COMPUTE_PROFILERS = {
          "--model_config_path", "<model-config-json>", "--plan_args", "<attention-plan-json>",
          "--model_dir", "<local-model-directory>", "--seed", "<seed>",
          "--gpu_memory_utilization", "<fraction>"),
-        ("python", "tests/integration/dsv4_operator_costs/h200_tables/promote_runner_tables.py",
-         "--block-dir", "{parent}/block_raw", "--block-run-tag", "<run-tag>",
-         "--grid-path", "<grid-json>", "--output-dir", "{parent}",
-         "--manifest-path", "{parent}/runner_manifest.json"),
+        _BASE + ("frontier.profiling.model_runner.dsv4_runner_tables", "block",
+                 "--block_dir", "{parent}/block_raw", "--grid", "<grid-json>",
+                 "--run_tag", "<run-tag>", "--output_dir", "{parent}"),
     ), output_in_parent=True),
+    # The replay producer captures logits-processing branch 1 only; the branch-0 run is a recorded input.
     "dsv4_replay": ComputeProfiler("model_runner_replay", (
         _BASE + ("frontier.profiling.attention.dsv4_attention_main", "run", "--vllm_version", "{version}") + _RAW_PLAN +
         ("--raw_dir", "{parent}/replay_raw", "--trace_dir", "{parent}/replay_traces",
@@ -87,10 +87,13 @@ COMPUTE_PROFILERS = {
          "--expected_attention_backend", "<native-attention-backend>",
          "--model_dir", "<local-model-directory>", "--seed", "<seed>",
          "--gpu_memory_utilization", "<fraction>"),
-        ("python", "tests/integration/dsv4_operator_costs/h200_tables/promote_runner_tables.py",
-         "--replay-raw-dir", "{parent}/replay_raw", "--replay-run-tag", "<run-tag>",
-         "--replay-logits-processing", "<0-or-1>", "--attention-table", "{attention}",
-         "--output-dir", "{parent}", "--manifest-path", "{parent}/runner_manifest.json"),
+        _BASE + ("frontier.profiling.model_runner.dsv4_runner_tables", "replay",
+                 "--raw_dir", "{parent}/replay_raw", "--run_tag", "<run-tag>",
+                 "--needs_logits_processing", "1",
+                 "--sampling_raw_dir", "<logits-processing-0-replay-raw-directory>",
+                 "--sampling_run_tag", "<logits-processing-0-run-tag>",
+                 "--sampling_needs_logits_processing", "0",
+                 "--attention_table", "{attention}", "--output_dir", "{parent}"),
     ), output_in_parent=True),
 }
 

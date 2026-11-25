@@ -15,7 +15,7 @@ local query heads (one replicated provider), not two.
 ## CPU planning
 
 ```bash
-python -m frontier.profiling.step5.main --vllm_version step-5-preview \
+python -m frontier.profiling.attention.step5_attn.main --vllm_version step-5-preview \
   --model-path /path/to/locked/metadata --max-model-len 8192 \
   --prefixes 0 4104 --cudagraph-capture-sizes 1 2 \
   --min-timing-window-ms 0.5 \
@@ -52,7 +52,7 @@ clearly rather than silently measuring an unpadded graph.
 ## Stage; do not submit automatically
 
 ```bash
-python -m frontier.profiling.step5.job \
+PYTHONPATH=$PWD python tests/comparison/step5_profiling/stage_profile_package.py \
   --stage /data/ycfeng/tmp/step5_attention_20261020/smoke_stage04 \
   --dependency-site /path/to/cpu-verified/cp312/dependency-site \
   --run-id attention_smoke_20261020_03
@@ -142,7 +142,7 @@ full grid. It pins the unchanged D18 workload from shared commit `68f891b`
 `data/processed_traces/canonical_fixed_6144_1024_req128_qps1/`.
 
 ```bash
-python -m frontier.profiling.step5.job --fixed-workload-probe \
+PYTHONPATH=$PWD python tests/comparison/step5_profiling/stage_profile_package.py --fixed-workload-probe \
   --stage /data/ycfeng/tmp/d18_profile_20261021/h200_small_probe_stage02 \
   --run-id fixed_h200_small_probe_20261021_02 \
   --dependency-site /data/ycfeng/tmp/step5_attention_20261020/offline_site01

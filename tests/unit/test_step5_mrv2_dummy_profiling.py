@@ -12,7 +12,7 @@ from typing import Any, cast
 import numpy as np
 import pytest
 
-from frontier.profiling.step5.inputs import MRv2DummyDescriptor, Step5ProfileInput, read_profile_inputs
+from frontier.profiling.attention.step5_attn.inputs import MRv2DummyDescriptor, Step5ProfileInput, read_profile_inputs
 
 
 @pytest.fixture(scope="module")
@@ -94,7 +94,7 @@ def test_serving_dummy_binding_matches_actual_mrv2_worker_and_execute_path(nativ
     assert calls["metadata"][1] == {"for_capture": True}
     root = Path(__file__).resolve().parents[2]
     for role in ("prefill", "decode"):
-        cells = read_profile_inputs(root / f"frontier/profiling/step5/p0_{role}_inputs.json",
+        cells = read_profile_inputs(root / f"tests/comparison/step5_profiling/p0_{role}_inputs.json",
                                     cudagraph_capture_sizes=(1, 2, 4, 8, 16))
         assert all(cell.has_attention_metadata for cell in cells), (
             "MRv2 serving dummy prepares attention metadata; isolated no-metadata cells "
@@ -105,7 +105,7 @@ def test_serving_dummy_binding_matches_actual_mrv2_worker_and_execute_path(nativ
 def mrv2_wrapper(native_source, monkeypatch):
     """Only CUDA allocation/UVA/FlashAttention kernels are CPU boundaries."""
     from abc import ABC
-    from frontier.profiling.step5.vllm_wrapper import VllmStep5AttentionWrapper
+    from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
     import torch
     import sys
 
@@ -319,7 +319,7 @@ def test_real_profile_allows_native_scratch_but_rejects_live_cache_writes(mrv2_w
         raise RuntimeError("CPU source-bound profile reached unchanged timing seam")
 
     wrapper._forward = forward
-    monkeypatch.setattr("frontier.profiling.step5.vllm_wrapper.capture_native_replay", timing_boundary)
+    monkeypatch.setattr("frontier.profiling.attention.step5_attn.vllm_wrapper.capture_native_replay", timing_boundary)
     with pytest.raises(AssertionError if mutation else RuntimeError,
                        match=None if mutation else "reached unchanged timing seam"):
         wrapper.profile(cell, warmup_iterations=1, profile_iterations=2, max_time_cv=.05)
@@ -328,7 +328,7 @@ def test_real_profile_allows_native_scratch_but_rejects_live_cache_writes(mrv2_w
 @pytest.mark.parametrize("layer", [0, 3])
 def test_dummy_cost_identity_is_not_silently_admitted_as_live_or_no_metadata(layer):
     from frontier.profiling.common.model_config import ModelConfig
-    from frontier.profiling.step5.rows import build_row
+    from frontier.profiling.attention.step5_attn.rows import build_row
     config = ModelConfig.from_model_name("stepfun-ai/Step-5-Preview")
     descriptor = MRv2DummyDescriptor(8, 8, "full", 1, "CPU_SOURCE_FIXTURE_NOT_P0_CENSUS")
     cell = Step5ProfileInput.from_mrv2_dummy(layer, descriptor, block_table_columns=448)

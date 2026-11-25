@@ -14,9 +14,9 @@ import statistics
 import subprocess
 import time
 
-from frontier.profiling.step5.inputs import Step5ProfileInput, read_profile_inputs
-from frontier.profiling.step5.job import PROBE_INPUTS, REPO_ROOT
-from frontier.profiling.step5.timing import _event_duration_ms, _prime_events, _window_duration_ms
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput, read_profile_inputs
+from frontier.profiling.attention.step5_attn.timing import _event_duration_ms, _prime_events, _window_duration_ms
+from stage_profile_package import PROBE_INPUTS, REPO_ROOT
 
 
 CONFIG_PATH = Path(__file__).with_name("boundary_probe_config.json")
@@ -173,9 +173,9 @@ def evaluate(rows, kernels, settings):
 
 def native_run(settings, model_path, output):
     from frontier.profiling.common.model_config import ModelConfig
-    from frontier.profiling.step5.device_activity import parse_device_activity
-    from frontier.profiling.step5.replay import capture_native_replay
-    from frontier.profiling.step5.vllm_wrapper import VllmStep5AttentionWrapper
+    from frontier.profiling.common.trace.device_activity import parse_device_activity
+    from frontier.profiling.attention.step5_attn.replay import capture_native_replay
+    from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
     from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
 
     plan = describe(settings)
@@ -233,7 +233,8 @@ def native_run(settings, model_path, output):
                     _, actual = measure_window(run, events, cohort, measurement["replays"])
                 validate(actual)
                 kernels[cohort] = parse_device_activity(tracer.trace_path, ("native_replay",),
-                                                        iteration_prefix="boundary_probe/")
+                                                        iteration_prefix="boundary_probe/",
+                                                        total_name="step5_layer_e2e")
                 kernels[cohort]["trace_path"] = tracer.trace_path
             if pointers() != original_pointers:
                 raise AssertionError("Captured native input/cache addresses changed")

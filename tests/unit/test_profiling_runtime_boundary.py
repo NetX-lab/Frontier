@@ -115,7 +115,7 @@ def test_profiler_entry_points_import_without_simulator_only_packages() -> None:
     profiling_root = REPO_ROOT / "frontier/profiling"
     entries = sorted(
         ".".join(path.relative_to(REPO_ROOT).with_suffix("").parts)
-        for pattern in ("*/main.py", "*/*_main.py")
+        for pattern in ("**/main.py", "**/*_main.py")
         for path in profiling_root.glob(pattern)
     )
     result = subprocess.run(

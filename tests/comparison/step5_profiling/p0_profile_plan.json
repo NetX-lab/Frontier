@@ -15,8 +15,8 @@
   "native_policy_evidence": "/data/ycfeng/tmp/step5_d21_priority_20261021/h800_32_qualification01/stage/evidence/nodes/gpu-h800-0216.host.platform.shaipower.com/server.log:29",
   "lengths": {"accepted_prompt": 6144, "observed_prefill_compute_and_transfer": 6128, "decode_prompt_tail": 16, "output": 1024},
   "roles": {
-    "PREFILL": {"input_file": "frontier/profiling/step5/p0_prefill_inputs.json", "linear_tokens": [1, 2, 6128, 6129, 6144, 6145], "moe_tokens": [1, 2, 11, 6128, 6129, 6144, 6145]},
-    "DECODE": {"input_file": "frontier/profiling/step5/p0_decode_inputs.json", "linear_tokens": [1, 2, 3, 4, 16, 17, 32], "moe_tokens": [1, 2, 3, 4, 11, 16, 17, 32]}
+    "PREFILL": {"input_file": "tests/comparison/step5_profiling/p0_prefill_inputs.json", "linear_tokens": [1, 2, 6128, 6129, 6144, 6145], "moe_tokens": [1, 2, 11, 6128, 6129, 6144, 6145]},
+    "DECODE": {"input_file": "tests/comparison/step5_profiling/p0_decode_inputs.json", "linear_tokens": [1, 2, 3, 4, 16, 17, 32], "moe_tokens": [1, 2, 3, 4, 11, 16, 17, 32]}
   },
   "coverage_status": "PREPARED_LIVE_ATTENTION_ONLY_MRV2_DUMMY_CENSUS_REQUIRED",
   "native_runner": "MRv2",

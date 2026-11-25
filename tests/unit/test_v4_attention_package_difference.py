@@ -2,7 +2,7 @@
 import csv
 import json
 
-from frontier.profiling.attention.v4_attention_windows import repeat_windows
+from tests.analysis.v4_attention_windows import repeat_windows
 from v4_attention_package_difference import compare_packages
 
 

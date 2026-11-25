@@ -236,7 +236,7 @@ def test_local_proxy_evidence_requires_every_rank_and_repeat(tmp_path,monkeypatc
 def test_native_selected_evidence_keeps_version_identity_and_exact_probe_keys(tmp_path,monkeypatch,defect):
     from dataclasses import asdict
     from frontier.config.vllm_versions import VLLM_VERSIONS
-    from frontier.profiling.common.step5_job import VLLM_VERSION
+    VLLM_VERSION=load("worker").VLLM_VERSION
     from frontier.profiling.moe.inputs import MoESourceFrame,MoERoutingProfileInput
     lazy=defect in ("lazy_fallback","stale_fallback")
     job,records=fixture_result(tmp_path,monkeypatch,"s2",[
@@ -312,7 +312,7 @@ def test_native_selected_evidence_keeps_version_identity_and_exact_probe_keys(tm
 def lazy_fallback_policy(monkeypatch,runtime):
     """Execute published workspace failure and successful native PyNccl fallback."""
     import ast,types
-    from frontier.profiling.collectives.step5_dispatch_probe import DispatchObserver
+    from tests.comparison.calibration.step5_dispatch_probe import DispatchObserver
     source=Path("/data/ycfeng/tmp/d29_published_sources01/source/vllm/distributed/device_communicators")
     if not source.exists(): pytest.skip("Published native sources unavailable")
     tensor=SimpleNamespace(shape=(16,4096),dtype="bfloat16",nbytes=131072,is_cuda=True,device="cpu",

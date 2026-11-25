@@ -26,8 +26,8 @@ from frontier.execution_time_predictor.step5 import (
     step5_measurement_type,
     step5_row_features,
 )
-from frontier.profiling.step5.inputs import Step5ProfileInput
-from frontier.profiling.step5.rows import build_row, rows_to_dataframe
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.rows import build_row, rows_to_dataframe
 from frontier.types import ClusterType, MeasurementType
 
 

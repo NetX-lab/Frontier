@@ -10,7 +10,7 @@ from collections import defaultdict
 import statistics
 import re
 
-from frontier.profiling.collectives.decode_sequence import (
+from frontier.profiling.collectives.step5_decode_sequence import (
     COMBINE, COMBINE_OP, DISPATCH_OP, KERNEL_COUNTS, LOGITS_OP, TP_OP,
 )
 

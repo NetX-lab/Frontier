@@ -18,13 +18,13 @@ import re
 import statistics
 
 from frontier.logger import set_log_level
-from frontier.profiling.collectives.decode_sequence import (
+from frontier.profiling.collectives.step5_decode_sequence import (
     ATTRIBUTION_LIMIT, CALL_COUNTS, COMBINE, CV_LIMIT, DP_SIZES, EXPORTED_CALLS,
     GRAPH_LIMIT, MEASURED_REPLAYS, PASSES, PROFILE_REPLAYS, RULE_LIMIT,
     SENSITIVITY_LIMIT, SENSITIVITY_SCALES, TP_SIZE, WIDTHS, replay_statistics,
     sequence_cases, step_delta_us, validate_preflight,
 )
-from frontier.profiling.collectives.decode_sequence_profile import (
+from frontier.profiling.collectives.step5_decode_sequence_profile import (
     kernel_identity, profiled_group_statistics,
 )
 from frontier.profiling.collectives.vllm_collective_benchmark import write_csv
@@ -425,7 +425,7 @@ def analyze_jobs(jobs: dict, runtime_reference: dict, image_receipts: dict, *,
             if not math.isclose(float(row["event_attributed_dp_us"]),
                     statistics.median(dp_totals[row["case"], int(row["pass"])]), rel_tol=1e-9):
                 raise ValueError("Attributed DP total does not agree with raw measurements")
-        from frontier.profiling.collectives.decode_sequence import sample_statistics
+        from frontier.profiling.collectives.step5_decode_sequence import sample_statistics
         for row in job_rows[geometry]:
             stats = sample_statistics(pass_values[row["case"], int(row["pass"]), row["call"]])
             if any(not math.isclose(float(row[k]), value, rel_tol=1e-9, abs_tol=1e-12) for k, value in stats.items()):

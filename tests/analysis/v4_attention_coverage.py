@@ -17,7 +17,7 @@ from typing import Any, Iterable
 
 from frontier.profiling.attention.dsa_case_prediction import predict_case
 from frontier.profiling.attention.dsv4_attention_main import build_parser, build_plan
-from frontier.profiling.attention.v4_attention_windows import (
+from tests.analysis.v4_attention_windows import (
     C1, assign_windows, describe_step, native_class_in_grid, required_windows,
 )
 

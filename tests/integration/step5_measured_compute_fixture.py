@@ -21,8 +21,8 @@ from frontier.attention.step5 import Step5AttentionWorkload, describe_step5_laye
 from frontier.attention.step5_inputs import MRv2DummyDescriptor
 from frontier.execution_time_predictor.step5 import STEP5_SCOPE_NAMES, STEP5_OPERATOR_NAMES, step5_measurement_type
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
-from frontier.profiling.step5.inputs import Step5ProfileInput
-from frontier.profiling.step5.rows import build_row, rows_to_dataframe
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.rows import build_row, rows_to_dataframe
 from frontier.moe_ep_workload import (
     build_contiguous_expert_ownership, generate_moe_routing_ratios, materialize_layer_ep_workload,
 )

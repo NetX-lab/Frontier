@@ -1,6 +1,6 @@
 """Pure decode sequence planning and rank-local statistics (D31.13 design v2).
 
-CUDA execution lives in decode_sequence_runner. No simulator configuration or
+CUDA execution lives in step5_decode_sequence_runner. No simulator configuration or
 measured-backend contract is changed by this optional profiling mode.
 """
 from __future__ import annotations

@@ -18,7 +18,7 @@ from frontier.types import ClusterType, MeasurementType
 from test_step5_measured_training import _manager, _replica, _row, _scheduler, _write
 from test_step5_mrv2_inputs import producer_row
 from frontier.attention.step5_inputs import MRv2DummyDescriptor
-from frontier.profiling.step5.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
 
 
 @pytest.mark.parametrize("mode", ["none", "full_decode_only", "piecewise", "full_and_piecewise"])

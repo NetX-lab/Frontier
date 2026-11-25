@@ -25,7 +25,7 @@
     "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/b30b/stage_b30b_links_kv.json",
     "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/b30b/stage_b30b_launch_depth.json",
     "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h3o_operator_costs/b30b/kv_layout_evidence.json",
-    "frontier/profiling/collectives/cuda_launch_depth.py",
+    "tests/comparison/calibration/cuda_launch_depth.py",
     "frontier/profiling/collectives/rank_placement.py",
     "frontier/profiling/collectives/nixl_kv_read_benchmark.py",
     "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/runtime_lock/probe_nixl_read.py",

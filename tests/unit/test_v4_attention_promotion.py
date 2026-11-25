@@ -7,7 +7,7 @@ import pandas as pd
 
 import pytest
 
-from frontier.profiling.attention.v4_attention_windows import C1, repeat_windows
+from tests.analysis.v4_attention_windows import C1, repeat_windows
 from test_dsv4_predictor import aggregate, balanced_routing, load, model, replica
 from test_dsv4_replay_rows import plan
 

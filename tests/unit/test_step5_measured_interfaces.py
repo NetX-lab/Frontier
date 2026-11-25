@@ -8,7 +8,7 @@ from frontier.attention.profiling_mapping import (
     get_enabled_shared_predictor_feature_columns,
 )
 from frontier.execution_time_predictor.step5 import STEP5_FEATURE_COLUMNS as CONSUMER_FEATURES
-from frontier.profiling.step5.rows import OPERATOR_NAMES
+from frontier.profiling.attention.step5_attn.rows import OPERATOR_NAMES
 
 
 def test_predictor_and_shared_registry_use_one_step_feature_schema():

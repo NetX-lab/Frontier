@@ -8,8 +8,8 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.step5.inputs import Step5ProfileInput, read_profile_inputs
-from frontier.profiling.step5.vllm_wrapper import VllmStep5AttentionWrapper
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput, read_profile_inputs
+from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
 
 
 VLLM_VERSION = "step-5-preview"
@@ -97,7 +97,7 @@ def test_explicit_request_free_inputs_do_not_inherit_decode_full_graph(tmp_path)
 def test_isolated_no_metadata_rows_do_not_claim_serving_idle_coverage(tmp_path, config, layer):
     from frontier.attention.step5 import describe_step5_layer
     from frontier.execution_time_predictor.step5 import load_step5_attention_rows, step5_row_features
-    from frontier.profiling.step5.rows import OPERATOR_NAMES, build_row, rows_to_dataframe
+    from frontier.profiling.attention.step5_attn.rows import OPERATOR_NAMES, build_row, rows_to_dataframe
 
     cell = Step5ProfileInput(layer, (1,), (0,), "decode", has_attention_metadata=False)
     metadata = describe_step5_layer(config, layer, attention_tp_size=8, moe_tp_size=1, expert_parallel_size=16)
@@ -192,7 +192,7 @@ def test_variable_decode_prefix_and_full_reference_respect_native_step_budget(co
     def timing_boundary(*args, **kwargs):
         raise RuntimeError("CPU test reached the timing boundary")
 
-    monkeypatch.setattr("frontier.profiling.step5.vllm_wrapper.capture_native_replay", timing_boundary)
+    monkeypatch.setattr("frontier.profiling.attention.step5_attn.vllm_wrapper.capture_native_replay", timing_boundary)
     with pytest.raises(RuntimeError, match="reached the timing boundary"):
         wrapper.profile(cell, warmup_iterations=1, profile_iterations=2, max_time_cv=.05)
     assert calls[:2] == [(6144, 0), (6656, 1)]
@@ -233,9 +233,10 @@ def test_explicit_eager_reference_does_not_relabel_graph_dispatch(tmp_path):
     assert [cell.graph_mode for cell in cells] == ["none", "piecewise"]
 
 
-def test_p0_packages_are_independent_h800_role_measurements(tmp_path, config):
+def test_p0_packages_are_independent_h800_role_measurements(tmp_path, config, monkeypatch):
     from pathlib import Path
-    from frontier.profiling.step5.job import describe_p0_profiles
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "comparison/step5_profiling"))
+    from stage_profile_package import describe_p0_profiles
 
     for role, rows, gpu_rows in (("PREFILL", 2, 2), ("DECODE", 18, 2)):
         manifest = describe_p0_profiles(tmp_path / role, "p0_" + role.lower(), role=role)
@@ -258,11 +259,12 @@ def test_p0_packages_are_independent_h800_role_measurements(tmp_path, config):
         assert not manifest["admitted"] and manifest["blocks"]
 
 
-def test_h200_packages_cover_both_topologies_from_one_plan(tmp_path, config):
+def test_h200_packages_cover_both_topologies_from_one_plan(tmp_path, config, monkeypatch):
     from pathlib import Path
-    from frontier.profiling.step5.job import REPO_ROOT, describe_p0_profiles
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "comparison/step5_profiling"))
+    from stage_profile_package import REPO_ROOT, describe_p0_profiles
 
-    plan = REPO_ROOT / "frontier/profiling/step5/h200_profile_plan.json"
+    plan = REPO_ROOT / "tests/comparison/step5_profiling/h200_profile_plan.json"
     for role, rows, gpu_rows, dummies in (("PREFILL", 6, 6, 2), ("DECODE", 160, 0, 44)):
         manifest = describe_p0_profiles(tmp_path / role, "h200_" + role.lower(), role=role, profile_plan=plan)
         assert (manifest["gpu_tag"], manifest["charged_group"], manifest["gpus"], manifest["preemptible"]) == (
@@ -285,7 +287,7 @@ def test_h200_packages_cover_both_topologies_from_one_plan(tmp_path, config):
 
 @pytest.mark.parametrize("flag,value", [("--max-num-seqs", "1"), ("--max-num-batched-tokens", "1")])
 def test_cli_capacity_smaller_than_grid_is_rejected(tmp_path, flag, value):
-    from frontier.profiling.step5.main import main
+    from frontier.profiling.attention.step5_attn.main import main
 
     with pytest.raises(ValueError, match="must cover"):
         main(["--vllm_version", VLLM_VERSION, "--model-path", str(tmp_path), "--max-model-len", "7168", "--output-dir", str(tmp_path),

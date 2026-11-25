@@ -6,7 +6,7 @@ import pytest
 from frontier.attention.step5_inputs import MRv2DummyDescriptor
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.step5 import step5_row_features
-from frontier.profiling.step5.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
 from tests.integration.step5_measured_compute_fixture import (
     attention_row, CAPTURE_SIZES, LOCAL_COMPUTE_WIDTHS, AGGREGATE_COMPUTE_WIDTHS,
 )

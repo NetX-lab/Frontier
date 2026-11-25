@@ -5,6 +5,7 @@ retained. Scope medians remain producer values, never a whole-step residual.
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from collections import Counter, defaultdict
@@ -13,7 +14,7 @@ from pathlib import Path
 from frontier.execution_time_predictor.dsv4_runner import (
     ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE, PREPARATION_COLUMNS,
     ACTIVITY_COLUMNS, NEW_ROW_ENTRIES, SAMPLING_COLUMNS, SAMPLING_BRANCH_KERNEL,
-    LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON, PHASE_DUMMY,
+    LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON, PHASE_DUMMY, BLOCK_TABLE, REPLAY_TABLE,
 )
 from frontier.profiling.model_runner.dsv4_block_operators import BlockGrid
 from frontier.profiling.model_runner.dsv4_runner_rows import COST
@@ -167,3 +168,45 @@ def reduce_replay_rows(raw_dir, attention_path, run_tag, needs_logits_processing
                                     "staging_record": {name: value for name, value in step.items()
                                                        if "stag" in name or "block_id" in name}})
     return result, inputs, comparisons
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    block = commands.add_parser("block", help="reduce one block-operator run into the block table")
+    block.add_argument("--block_dir", type=Path, required=True)
+    block.add_argument("--grid", type=Path, required=True)
+    replay = commands.add_parser("replay", help="reduce graph-replay runs into the replay table")
+    replay.add_argument("--raw_dir", type=Path, required=True)
+    replay.add_argument("--attention_table", type=Path, required=True)
+    branches = (LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON)
+    replay.add_argument(f"--{SAMPLING_COLUMNS[0]}", type=int, choices=branches, required=True)
+    replay.add_argument("--sampling_raw_dir", type=Path,
+                        help="run of the other sampling branch; only its sampling rows enter the table")
+    replay.add_argument("--sampling_run_tag")
+    replay.add_argument(f"--sampling_{SAMPLING_COLUMNS[0]}", type=int, choices=branches)
+    for command in (block, replay):
+        command.add_argument("--run_tag", required=True)
+        command.add_argument("--output_dir", type=Path, required=True)
+    args = parser.parse_args(argv)
+    if args.command == "block":
+        rows, _ = reduce_block_rows(args.block_dir, args.grid, args.run_tag)
+        write_table(args.output_dir / BLOCK_TABLE, rows)
+        return 0
+    branch = getattr(args, SAMPLING_COLUMNS[0])
+    rows, _, _ = reduce_replay_rows(args.raw_dir, args.attention_table, args.run_tag, branch)
+    sampling_branch = getattr(args, f"sampling_{SAMPLING_COLUMNS[0]}")
+    sampling = (args.sampling_raw_dir, args.sampling_run_tag, sampling_branch)
+    if any(value is not None for value in sampling):
+        if None in sampling:
+            parser.error("a sampling run needs its raw directory, run tag and logits-processing branch")
+        if sampling_branch == branch:
+            parser.error("the replay run and the sampling run must declare different logits-processing branches")
+        rows += reduce_replay_rows(args.sampling_raw_dir, args.attention_table, args.sampling_run_tag,
+                                   sampling_branch, include_preparation=False)[0]
+    write_table(args.output_dir / REPLAY_TABLE, rows)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

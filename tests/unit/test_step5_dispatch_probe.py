@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 from tests.unit.test_step5_fixed_probe import staged_vllm_package
 
-from frontier.profiling.collectives import step5_dispatch_probe as probe
+from tests.comparison.calibration import step5_dispatch_probe as probe
 
 
 VLLM_VERSION = "step-5-preview"

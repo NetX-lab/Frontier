@@ -36,7 +36,7 @@ def describe_job(stage, run_id, *, worker_command, gpus=1,
         "worker_command": worker_command,
         "submission_command": (
             "/data/ycfeng/tmp/stepmind-env/bin/python -u -B "
-            f"{q(str(stage / 'tests/integration/step5_profiling/submit_profiling_job.py'))} "
+            f"{q(str(stage / 'tests/comparison/step5_profiling/submit_profiling_job.py'))} "
             f"--job-tag {q(run_id)} --gpus {gpus} --cpus {8*gpus} --mem-gb {32*gpus} "
             f"--gpu-tag {q(gpu_tag)} --charged-group {q(charged_group)} "
              f"--timeout-seconds {timeout_seconds} "
@@ -71,10 +71,10 @@ def stage_package(stage, manifest, *, repo_root, dependency_site, additional_pat
         shutil.copy2(source, target)
     shutil.copytree(dependency_site, stage / "offline_site",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    scripts = stage / "tests/integration/step5_profiling"
-    scripts.mkdir(parents=True)
+    scripts = stage / "tests/comparison/step5_profiling"
+    scripts.mkdir(parents=True, exist_ok=True)
     for name in ("submit_profiling_job.py", "run_on_worker.sh", *manifest.get("verification_scripts", ())):
-        shutil.copy2(repo_root / "tests/integration/step5_profiling" / name, scripts / name)
+        shutil.copy2(repo_root / "tests/comparison/step5_profiling" / name, scripts / name)
     (stage / "submit.sh").write_text("#!/usr/bin/env bash\nset -euo pipefail\n" +
                                     manifest["submission_command"] + "\n")
     (stage / "submit_with_env.sh").write_text("\n".join([

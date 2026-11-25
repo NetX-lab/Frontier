@@ -13,11 +13,11 @@ from unittest.mock import patch
 from frontier.attention.step5 import describe_step5_layer
 from frontier.profiling.common.runtime_identity import step5_measurement_columns
 from frontier.profiling.common.timer_stats_store import TimerStatsStore
-from frontier.profiling.step5.inputs import Step5ProfileInput
-from frontier.profiling.step5.rows import OPERATOR_NAMES, Step5ProfileResult, build_row, summarize_replays
-from frontier.profiling.step5.scopes import NativeScopes, trace_signature
-from frontier.profiling.step5.replay import capture_native_replay
-from frontier.profiling.step5.timing import ScopedReplay, collect_replay_timings, collect_scoped_timings
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.rows import OPERATOR_NAMES, Step5ProfileResult, build_row, summarize_replays
+from frontier.profiling.attention.step5_attn.scopes import NativeScopes, trace_signature
+from frontier.profiling.attention.step5_attn.replay import capture_native_replay
+from frontier.profiling.attention.step5_attn.timing import ScopedReplay, collect_replay_timings, collect_scoped_timings
 
 
 class VllmStep5AttentionWrapper:
@@ -385,7 +385,7 @@ class VllmStep5AttentionWrapper:
         return ScopedReplay(run=run, times=times)
 
     def _gpu_activity(self, hidden, prepared, initial, active, stem, *, sample_count, min_window_ms):
-        from frontier.profiling.step5.device_activity import parse_device_activity
+        from frontier.profiling.common.trace.device_activity import parse_device_activity
         from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
 
         torch = self.torch
@@ -406,7 +406,8 @@ class VllmStep5AttentionWrapper:
                     end.record()
                     end.synchronize()
                     intervals.append(start.elapsed_time(end))
-            return parse_device_activity(trace, active), trace, intervals, output
+            return parse_device_activity(trace, active, "step5_iteration/",
+                                         total_name="step5_layer_e2e"), trace, intervals, output
 
         pilot, _, _, _ = capture(1, "pilot")
         replays = max(1, ceil(min_window_ms / min(

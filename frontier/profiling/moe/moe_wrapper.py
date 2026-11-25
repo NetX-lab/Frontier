@@ -401,7 +401,7 @@ class MoEWrapper:
             if original_method is ProfileMethod.RECORD_FUNCTION:
                 durations = counts
             else:
-                from frontier.profiling.step5.device_activity import parse_device_activity
+                from frontier.profiling.common.trace.device_activity import parse_device_activity
                 annotations = {name: f"vidur_{name}" for name in operator_names}
                 activity = parse_device_activity(tracer.trace_path, annotations.values(), "moe_iteration/")
                 if activity["skipped_uncorrelated_activity_count"]:

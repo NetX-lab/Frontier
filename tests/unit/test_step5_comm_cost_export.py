@@ -270,7 +270,7 @@ def test_finite_exporter_executes_joint_htsim_without_blessing_fixture(tmp_path,
     if network_defect == "valid_producer":
         from tests.unit.test_step5_comm_transport import fixture_result,load
         from frontier.config.vllm_versions import VLLM_VERSIONS
-        from frontier.profiling.common.step5_job import VLLM_VERSION
+        VLLM_VERSION=load("worker").VLLM_VERSION
         from frontier.profiling.moe.inputs import MoESourceFrame,MoERoutingProfileInput
         directory=tmp_path/"complete";directory.mkdir()
         definition=json.loads((SCRIPT.parent/"s2_run.json").read_text());definition["passes"]=1

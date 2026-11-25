@@ -11,11 +11,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.collectives import decode_sequence as sequence
-from frontier.profiling.collectives.decode_sequence_profile import (
+from frontier.profiling.collectives import step5_decode_sequence as sequence
+from frontier.profiling.collectives.step5_decode_sequence_profile import (
     kernel_identity, profiled_group_statistics,
 )
-from frontier.profiling.collectives.decode_sequence_runner import SequenceRunner, absolute_kernels
+from frontier.profiling.collectives.step5_decode_sequence_runner import SequenceRunner, absolute_kernels
 from frontier.profiling.collectives.vllm_collective_benchmark import CollectiveRunner
 from frontier.profiling.collectives.vllm_forward_collectives import (
     ModelShape, ServingParallelism, ForwardScenario, call_bytes, forward_collectives,

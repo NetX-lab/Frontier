@@ -15,7 +15,7 @@ import pytest
 from tests.unit.test_step5_attention_timing import AsyncCudaClock, AsyncEvent
 
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "integration/step5_profiling"
+SCRIPTS = Path(__file__).resolve().parents[1] / "comparison/step5_profiling"
 
 
 @pytest.fixture
@@ -173,7 +173,7 @@ def test_short_windows_are_retained_without_n_adaptation_or_hypothesis_pass(modu
 
 def test_cpu_dry_run_binds_existing_cell_and_never_imports_native_wrapper(modules, capsys, monkeypatch):
     probe, _ = modules
-    monkeypatch.setitem(sys.modules, "frontier.profiling.step5.vllm_wrapper", None)
+    monkeypatch.setitem(sys.modules, "frontier.profiling.attention.step5_attn.vllm_wrapper", None)
     probe.main(["--dry-run"])
     result = json.loads(capsys.readouterr().out)
     assert result["cell"] == {"global_layer_id": 0, "query_lens": [1], "context_lens": [6144],
@@ -222,9 +222,9 @@ def test_clock_observation_uses_only_read_only_query_and_retains_raw_values(modu
 
 def test_native_wiring_owns_exactly_one_graph_and_reuses_it_for_both_traces(modules, tmp_path, monkeypatch):
     probe, _ = modules
-    import frontier.profiling.step5.device_activity as activity
-    import frontier.profiling.step5.replay as replay
-    import frontier.profiling.step5.vllm_wrapper as native
+    import frontier.profiling.common.trace.device_activity as activity
+    import frontier.profiling.attention.step5_attn.replay as replay
+    import frontier.profiling.attention.step5_attn.vllm_wrapper as native
     import frontier.profiling.utils.record_function_tracer as tracer_module
 
     clock = BoundaryClock("0.002")
@@ -308,8 +308,9 @@ def test_native_wiring_owns_exactly_one_graph_and_reuses_it_for_both_traces(modu
             calls['trace_replays'].append(len(clock.outputs) - self.begin)
             Path(self.trace_path).write_text('{}')
 
-    def parsed(path, operators, iteration_prefix):
+    def parsed(path, operators, iteration_prefix, total_name):
         assert operators == ('native_replay',) and iteration_prefix == 'boundary_probe/'
+        assert total_name == 'step5_layer_e2e'
         return copy.deepcopy(kernels()['A'])
 
     monkeypatch.setattr(native, 'VllmStep5AttentionWrapper', Wrapper)

@@ -34,7 +34,7 @@ python -m frontier.profiling.linear_op.main \
   --models stepfun-ai/Step-5-Preview --attn_tp 8 --ffn_tp 8 --moe_tp 1 \
   --num_tokens_list 1 16 64 --precision BF16 --dry_run
 
-python -m frontier.profiling.linear_op.step5_job \
+PYTHONPATH=$PWD python tests/comparison/step5_profiling/stage_linear_op_profile.py \
   --stage /data/ycfeng/tmp/step5_attention_20261020/linear_smoke_stage01 \
   --dependency-site /data/ycfeng/tmp/step5_attention_20261020/offline_site01 \
   --dry-run

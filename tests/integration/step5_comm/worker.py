@@ -16,6 +16,9 @@ import tempfile
 import time
 
 PLATFORM_LOG_FD = None
+VLLM_VERSION = "step-5-preview"
+# Started by its path: a worker image may install its own `tests` package, which shadows `-m tests...`.
+DISPATCH_PROBE = "tests/comparison/calibration/step5_dispatch_probe.py"
 
 
 def validate_topology(job: dict) -> None:
@@ -81,7 +84,6 @@ def torchrun_command(job: dict, phase: str, node: dict | None = None) -> list[st
 
 def version_label() -> str:
     """Name the simulator version label whose installed vLLM the run requires."""
-    from frontier.profiling.common.step5_job import VLLM_VERSION
     return VLLM_VERSION
 
 
@@ -94,8 +96,7 @@ def collective_command(job: dict, node: dict | None = None) -> list[str]:
 def probe_command(job: dict, node: dict | None = None) -> list[str]:
     probe = job["native_probe"]
     engine = job["engine"]
-    command = [*torchrun_command(job, "probe", node), "-m",
-               "frontier.profiling.collectives.step5_dispatch_probe",
+    command = [*torchrun_command(job, "probe", node), DISPATCH_PROBE,
                "--vllm_version", version_label(), "--model-path", probe["model_path"], "--output-dir",
                str(Path(job["output_dir"]) / "native_dispatch"),
                "--tensor-parallel-size", str(engine["tensor_parallel_size"]),

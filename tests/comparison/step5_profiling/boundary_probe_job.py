@@ -13,19 +13,21 @@ import subprocess
 import sys
 
 from boundary_probe import CONFIG_PATH, describe
-from frontier.profiling.common.step5_job import IMAGE, describe_job, stage_package
-from frontier.profiling.step5.job import REPO_ROOT, WORKLOAD, describe_probe
+from source_package import IMAGE, describe_job, stage_package
+from stage_profile_package import PROBE_INPUTS, REPO_ROOT, WORKLOAD, describe_probe
 from verify_fixed_probe import dry_run
 
 
 RUN_ID = "d18_boundary_probe_h200_01"
-SCRIPTS = Path("tests/integration/step5_profiling")
+SCRIPTS = Path("tests/comparison/step5_profiling")
 FILES = ("boundary_probe.py", "boundary_probe_job.py", "boundary_probe_config.json", "verify_fixed_probe.py")
+# Staged files that boundary_probe_job.py --verify imports or reads besides FILES.
+IMPORTED_FILES = (str(SCRIPTS / "source_package.py"), str(SCRIPTS / "stage_profile_package.py"), str(PROBE_INPUTS))
 SOURCE_FILES = (
-    "frontier/profiling/common/step5_job.py", "frontier/profiling/step5/vllm_wrapper.py",
-    "frontier/profiling/step5/replay.py", "frontier/profiling/step5/timing.py",
-    "frontier/profiling/step5/inputs.py", "frontier/profiling/step5/fixed_probe_inputs.json",
-    "frontier/profiling/step5/device_activity.py", "frontier/profiling/utils/record_function_tracer.py",
+    *IMPORTED_FILES, "frontier/profiling/attention/step5_attn/vllm_wrapper.py",
+    "frontier/profiling/attention/step5_attn/replay.py", "frontier/profiling/attention/step5_attn/timing.py",
+    "frontier/profiling/attention/step5_attn/inputs.py",
+    "frontier/profiling/common/trace/device_activity.py", "frontier/profiling/utils/record_function_tracer.py",
     "data/config/models/stepfun-ai__Step-5-Preview.json",
     *(str(SCRIPTS / name) for name in FILES),
     str(SCRIPTS / "submit_profiling_job.py"), str(SCRIPTS / "run_on_worker.sh"),
@@ -80,7 +82,7 @@ def stage_experiment(stage, *, dependency_site, run_id=RUN_ID):
            for name, digest in manifest["committed_source_sha256"].items()):
         raise ValueError("Current experiment source differs from its committed bytes")
     return stage_package(stage, manifest, repo_root=REPO_ROOT,
-                          dependency_site=dependency_site, additional_paths=(WORKLOAD,))
+                          dependency_site=dependency_site, additional_paths=(WORKLOAD, *IMPORTED_FILES))
 
 
 def verify(stage):

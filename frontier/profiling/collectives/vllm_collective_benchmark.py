@@ -933,7 +933,7 @@ def main() -> None:
     sequences = []
     if "decode_sequence" in config:
         # Decode sequences replay Step5 forwards, which ModelShape describes.
-        from frontier.profiling.collectives.decode_sequence import sequence_cases
+        from frontier.profiling.collectives.step5_decode_sequence import sequence_cases
         sequences = sequence_cases(config, ModelShape.from_hf_config(model_config), parallel,
                                    list(dict.fromkeys(scenario for scenario, _ in plan)), args.config)
     sequence_inputs = {}
@@ -990,7 +990,7 @@ def main() -> None:
         log = (output / "measurements.jsonl").open("a")
     sequence_runner = None
     if sequences:
-        from frontier.profiling.collectives.decode_sequence_runner import SequenceRunner
+        from frontier.profiling.collectives.step5_decode_sequence_runner import SequenceRunner
         sequence_runner = SequenceRunner(runner, sequences, output)
         sequence_runner.preflight()
     records = []

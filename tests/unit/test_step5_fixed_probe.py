@@ -13,8 +13,12 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.step5 import job, main
-from frontier.profiling.step5.inputs import read_profile_inputs
+from frontier.profiling.attention.step5_attn import main
+from frontier.profiling.attention.step5_attn.inputs import read_profile_inputs
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "comparison/step5_profiling"
+sys.path.insert(0, str(SCRIPTS))
+import stage_profile_package as job  # noqa: E402
 
 
 def probe_cells():
@@ -81,7 +85,7 @@ def test_probe_manifest_uses_the_existing_producers_and_complete_native_policy(t
     assert policy["cudagraph_capture_sizes"] == [1, 2]
     assert not policy["enable_chunked_prefill"] and not policy["enable_prefix_caching"]
     worker = manifest["worker_command"]
-    assert worker.count("-m frontier.profiling.step5.main") == 1
+    assert worker.count("-m frontier.profiling.attention.step5_attn.main") == 1
     assert worker.count("-m frontier.profiling.linear_op.main") == 2
     assert worker.count("--max_tokens 6144") == 2
     assert "--max-time-cv 0.05" in worker and "--profile-iterations 10" in worker
@@ -124,7 +128,7 @@ def test_worker_checks_driver_before_python_without_loading_old_compat_on_new_ho
         path.chmod(0o755)
     env = {**os.environ, "PATH": f"{binaries}:{os.environ['PATH']}",
            "TMPDIR": str(tmp_path), "LD_LIBRARY_PATH": "/fixture/native/lib"}
-    result = subprocess.run(["bash", str(job.REPO_ROOT / "tests/integration/step5_profiling/run_on_worker.sh"),
+    result = subprocess.run(["bash", str(job.REPO_ROOT / "tests/comparison/step5_profiling/run_on_worker.sh"),
                              "-c", "CPU_STUB_ONLY"], env=env, text=True, capture_output=True)
     assert result.returncode == 0, result.stderr
     assert result.stdout.index("WORKER_HOST_DRIVER") < result.stdout.index("COMPAT=")
@@ -143,8 +147,8 @@ def test_stage_copies_exact_workload_and_hashes_every_payload(tmp_path):
     for path in (job.REPO_ROOT / job.WORKLOAD).iterdir():
         assert (stage / job.WORKLOAD / path.name).read_bytes() == path.read_bytes()
     assert (stage / job.PROBE_INPUTS).is_file()
-    assert (stage / "tests/integration/step5_profiling/verify_fixed_probe.py").is_file()
-    assert (stage / "tests/integration/step5_profiling/judge_attention_smoke.py").is_file()
+    assert (stage / "tests/comparison/step5_profiling/verify_fixed_probe.py").is_file()
+    assert (stage / "tests/comparison/step5_profiling/judge_attention_smoke.py").is_file()
     assert not (stage / "task_memory").exists()
     assert not any("stepmind_env.sh" in name for name in manifest["sha256"])
     with pytest.raises(FileExistsError):
@@ -152,7 +156,7 @@ def test_stage_copies_exact_workload_and_hashes_every_payload(tmp_path):
 
 
 def test_launcher_materializes_h200_resources_without_platform_imports(tmp_path, monkeypatch, preemptible=False):
-    path = job.REPO_ROOT / "tests/integration/step5_profiling/submit_profiling_job.py"
+    path = job.REPO_ROOT / "tests/comparison/step5_profiling/submit_profiling_job.py"
     spec = importlib.util.spec_from_file_location("step5_submit_cpu_fixture", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -190,7 +194,7 @@ def test_preemptible_launcher_materializes_h200_resources_without_platform_impor
 
 
 def test_dry_run_verifier_retains_normal_cli_log_prefix(monkeypatch):
-    path = job.REPO_ROOT / "tests/integration/step5_profiling/verify_fixed_probe.py"
+    path = job.REPO_ROOT / "tests/comparison/step5_profiling/verify_fixed_probe.py"
     spec = importlib.util.spec_from_file_location("step5_verify_cpu_fixture", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -203,7 +207,7 @@ def test_dry_run_verifier_retains_normal_cli_log_prefix(monkeypatch):
 
 @pytest.mark.parametrize("method", ["cuda_event", "record_function"])
 def test_actual_fixed_probe_linear_cli_accepts_6144_prefill(method, tmp_path):
-    from frontier.profiling.linear_op.step5_job import profile_arguments
+    from stage_linear_op_profile import profile_arguments
 
     tokens = tuple(sorted({cell.num_tokens for cell in probe_cells()}))
     args = profile_arguments(tmp_path, method, tokens=tokens, device="h200")
@@ -283,13 +287,13 @@ def test_step_measurement_columns_declare_the_installed_runtime_stack(monkeypatc
 
 
 def test_source_job_seals_file_artifacts_and_propagates_actual_image(tmp_path):
-    from frontier.profiling.common.step5_job import describe_job, stage_package
+    from source_package import describe_job, stage_package
     repo, dependency = tmp_path / "repo", tmp_path / "dependencies"
-    for name in ("frontier", "data/config", "tests/integration/step5_profiling"):
+    for name in ("frontier", "data/config", "tests/comparison/step5_profiling"):
         (repo / name).mkdir(parents=True)
     dependency.mkdir()
     for name in ("submit_profiling_job.py", "run_on_worker.sh"):
-        (repo / "tests/integration/step5_profiling" / name).write_text("# source fixture\n")
+        (repo / "tests/comparison/step5_profiling" / name).write_text("# source fixture\n")
     artifact = tmp_path / "full_receipt.json"
     artifact.write_text('{"schema_version":"native_installed_sources.v1"}')
     stage = tmp_path / "stage"
@@ -304,7 +308,7 @@ def test_source_job_seals_file_artifacts_and_propagates_actual_image(tmp_path):
 
 
 def test_missing_native_adapter_cannot_describe_a_new_generation(tmp_path):
-    plan = json.loads((job.REPO_ROOT / "frontier/profiling/step5/p0_profile_plan.json").read_text())
+    plan = json.loads((job.REPO_ROOT / "tests/comparison/step5_profiling/p0_profile_plan.json").read_text())
     plan.update(generation="new-source", vllm_version="missing-derived-adapter", native_reference={})
     path = tmp_path / "profile_plan.json"
     path.write_text(json.dumps(plan))

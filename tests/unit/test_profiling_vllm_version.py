@@ -14,6 +14,15 @@ from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, VLLM_VERSIONS, p
 from frontier.profiling.common.vllm_compat import check_vllm_version
 
 ROOT = Path(__file__).resolve().parents[2]
+DISPATCH_PROBE = "tests.comparison.calibration.step5_dispatch_probe"
+EP_KV_OVERLAP = "tests.comparison.calibration.ep_kv_read_overlap_benchmark"
+
+
+def import_entry(module):
+    """Import a profiler of `frontier.profiling`, or a calibration probe under `tests/` named in full."""
+    return importlib.import_module(module if module.startswith("tests.") else "frontier.profiling." + module)
+
+
 PARSERS = [
     ("linear_op.main", "parse_args", ["--dry_run", "--models", "qwen2_dense_test"], "--output_dir"),
     ("attention.main", "parse_args", [], "--output_dir"),
@@ -291,11 +300,11 @@ def test_wrapper_unknown_version_fails(script):
 @pytest.mark.parametrize("module,argv,required", [
     ("attention.dsa_full_dummy", ["plan", *_PLAN, "--capture_sizes", "1", "--source_revision", "source",
         "--model_config_revision", "revision", "--expected_attention_backend", "native"], "--output"),
-    ("step5.main", ["--model-path", "model", "--max-model-len", "512"], "--output-dir"),
-    ("collectives.step5_dispatch_probe", ["--model-path", "model", "--dry-run"], "--output-dir"),
+    ("attention.step5_attn.main", ["--model-path", "model", "--max-model-len", "512"], "--output-dir"),
+    (DISPATCH_PROBE, ["--model-path", "model", "--dry-run"], "--output-dir"),
 ])
 def test_explicit_artifact_paths_stay_required(monkeypatch, tmp_path, module, argv, required):
-    entry = importlib.import_module("frontier.profiling." + module)
+    entry = import_entry(module)
     captured = _capture_parser(monkeypatch, argv)
     parse = getattr(entry, "parse_args", entry.main)
     with pytest.raises(SystemExit) as raised:
@@ -330,10 +339,10 @@ def test_raw_attention_paths_stay_required(module, command, required):
 
 
 NATIVE_ENTRYPOINTS = [
-    "linear_op.main", "attention.main", "moe.main", "kernel_gap.main", "gdn.main", "step5.main",
+    "linear_op.main", "attention.main", "moe.main", "kernel_gap.main", "gdn.main", "attention.step5_attn.main",
     "attention.dsa_full_dummy", "attention.dsa_main", "attention.dsv4_attention_main",
-    "model_runner.dsv4_block_operators", "collectives.step5_dispatch_probe",
-    "collectives.ep_kv_read_overlap_benchmark", "collectives.vllm_collective_benchmark",
+    "model_runner.dsv4_block_operators", DISPATCH_PROBE,
+    EP_KV_OVERLAP, "collectives.vllm_collective_benchmark",
 ]
 
 
@@ -342,7 +351,7 @@ NATIVE_ENTRYPOINTS = [
 @pytest.mark.parametrize("matching", [False, True])
 def test_every_native_entrypoint_reaches_version_check_before_measurement(monkeypatch, tmp_path, module, label, matching):
     import json
-    entry = importlib.import_module("frontier.profiling." + module)
+    entry = import_entry(module)
     installed = VLLM_VERSIONS[label].installed_version if matching else "wrong-runtime"
     monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(__version__=installed))
     reached = []
@@ -370,7 +379,7 @@ def test_every_native_entrypoint_reaches_version_check_before_measurement(monkey
             get_gdn_config=lambda: SimpleNamespace(get_state_layout=lambda **_: None))
         monkeypatch.setattr(entry.ModelConfig, "from_model_name", lambda _: model)
         argv = ["--vllm_version", label, "--output-dir", str(tmp_path), "--model", "gdn", "--model-path", "model"]
-    elif module == "step5.main":
+    elif module == "attention.step5_attn.main":
         monkeypatch.setattr(entry.ModelConfig, "from_model_name", lambda _: SimpleNamespace())
         cell = SimpleNamespace(physical_requests=1, physical_query_rows=1, global_layer_id=0, workload=lambda *_, **__: None)
         monkeypatch.setattr(entry, "build_profile_inputs", lambda *_, **__: [cell])
@@ -397,7 +406,7 @@ def test_every_native_entrypoint_reaches_version_check_before_measurement(monkey
         monkeypatch.setattr(entry, "load_grid", lambda *_: SimpleNamespace())
         argv = ["--vllm_version", label, "--grid", "grid.json", "--model_config_path", str(config),
                 "--plan_args", "plan.json", "--model_dir", "model", "--output_dir", str(tmp_path), "--seed", "0", "--gpu_memory_utilization", "0.8"]
-    elif module == "collectives.step5_dispatch_probe":
+    elif module == DISPATCH_PROBE:
         monkeypatch.setattr(entry, "probe_plan", lambda _: {})
         argv = ["--vllm_version", label, "--model-path", "model", "--output-dir", str(tmp_path)]
     else:
@@ -407,7 +416,7 @@ def test_every_native_entrypoint_reaches_version_check_before_measurement(monkey
         config.update({key: 1 for key in entry.RUN_SETTINGS})
         monkeypatch.setattr(entry.ServingParallelism, "from_engine", lambda _: SimpleNamespace(world_size=1))
         monkeypatch.setattr(entry.ModelShape, "from_hf_config", lambda _: SimpleNamespace())
-        if module == "collectives.ep_kv_read_overlap_benchmark":
+        if module == EP_KV_OVERLAP:
             config.update({key: 1 for key in entry.OVERLAP_SETTINGS})
             config.update(ep_load_cover=1, kv_cache={})
             monkeypatch.setattr(entry, "ep_plan", lambda *_: [])
@@ -432,11 +441,11 @@ def test_every_native_entrypoint_reaches_version_check_before_measurement(monkey
     ("attention.dsv4_attention_main", "before"), ("attention.dsv4_attention_main", "after"),
     ("attention.dsa_full_dummy", "before"),
     ("model_runner.dsv4_block_operators", "before"),
-    ("step5.main", "before"), ("collectives.step5_dispatch_probe", "before"),
+    ("attention.step5_attn.main", "before"), (DISPATCH_PROBE, "before"),
 ])
 @pytest.mark.parametrize("label", tuple(VLLM_VERSIONS))
 def test_runtime_specific_entrypoints_require_explicit_version(monkeypatch, tmp_path, capsys, module, position, label):
-    entry = importlib.import_module("frontier.profiling." + module)
+    entry = import_entry(module)
     captured = []
     original = argparse.ArgumentParser.parse_args
 
@@ -465,7 +474,7 @@ def test_runtime_specific_entrypoints_require_explicit_version(monkeypatch, tmp_
         parse = entry.main
     else:
         argv = ["--model-path", "model", "--output-dir", str(tmp_path / "unused")]
-        if module == "step5.main":
+        if module == "attention.step5_attn.main":
             argv += ["--max-model-len", "512"]
         parse = entry.parse_args
     with pytest.raises(SystemExit) as error:

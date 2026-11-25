@@ -9,8 +9,8 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from frontier.profiling.step5 import replay
-from frontier.profiling.step5.replay import capture_native_replay, choose_graph_mode, padded_rows
+from frontier.profiling.attention.step5_attn import replay
+from frontier.profiling.attention.step5_attn.replay import capture_native_replay, choose_graph_mode, padded_rows
 
 
 @pytest.mark.parametrize("phase,tokens,expected", [

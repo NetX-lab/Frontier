@@ -13,7 +13,7 @@ from frontier.events.replica_stage_schedule_event import ReplicaStageScheduleEve
 from frontier.entities.batch import KVCacheBlockZeroing
 from frontier.execution_time_predictor.step5 import step5_row_features
 from frontier.execution_time_predictor.step5_cost import step5_batch_features, step5_batch_workload
-from frontier.profiling.step5.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
 from frontier.scheduler.utils.ep_wave_inputs import prepare_ep_wave_inputs
 from frontier.types import ClusterType, MeasurementType
 from test_monolithic_mixed_forward_sync import (

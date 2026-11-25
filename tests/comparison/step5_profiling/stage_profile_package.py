@@ -8,7 +8,7 @@ import json
 import shlex
 from pathlib import Path
 
-from frontier.profiling.common.step5_job import (
+from source_package import (
     CLOUD_MOUNT, CLOUD_ROOT, IMAGE, STEPMIND_ENV, VLLM_VERSION, describe_job, stage_package,
 )
 
@@ -17,7 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 WORKLOAD = Path("data/processed_traces/canonical_fixed_6144_1024_req128_qps1")
 WORKLOAD_MANIFEST_SHA256 = "5c3acb69017a9088ce20179c4a1bbfa99eadb8fbc15f6ced510496edc78c55d3"
 WORKLOAD_SUMS_SHA256 = "594c3cb671f13dff4804dc269f957820c51fd6fe5af5f841194091c623e013b9"
-PROBE_INPUTS = Path("frontier/profiling/step5/fixed_probe_inputs.json")
+PROBE_INPUTS = Path("tests/comparison/step5_profiling/fixed_probe_inputs.json")
 PROBE_RUN_ID = "fixed_h200_small_probe_20261021_01"
 
 
@@ -36,8 +36,8 @@ def describe_smoke(stage, run_id, *, gpus=1):
         "python3 -c 'import pandas, dateutil, pytz, tzdata, yaml, tqdm, six; "
         "print(\"OFFLINE_DEPENDENCIES_READY\", pandas.__version__, pandas.__file__)'",
         "nvidia-smi -L",
-        "bash tests/integration/step5_profiling/run_on_worker.sh "
-        f"-m frontier.profiling.step5.main --vllm_version {VLLM_VERSION} --model-path \"$TMPDIR/model\" "
+        "bash tests/comparison/step5_profiling/run_on_worker.sh "
+        f"-m frontier.profiling.attention.step5_attn.main --vllm_version {VLLM_VERSION} --model-path \"$TMPDIR/model\" "
         "--tensor-parallel-size 8 --max-model-len 8192 "
         "--prefill-tokens 16 64 --prefixes 0 4104 --prefill-batches 1 --decode-batches 1 "
         "--decode-contexts 512 4104 --cudagraph-capture-sizes 1 2 "
@@ -61,8 +61,8 @@ def stage_smoke(stage, run_id, *, dependency_site, gpus=1):
 def describe_probe(stage, run_id=PROBE_RUN_ID, *, gpus=1, preemptible=False):
     """Describe an isolated operator probe, not qualified canonical serving."""
     from frontier.profiling.common.model_config import ModelConfig
-    from frontier.profiling.linear_op.step5_job import METHODS, planned_profile, profile_arguments
-    from frontier.profiling.step5.inputs import read_profile_inputs
+    from stage_linear_op_profile import METHODS, planned_profile, profile_arguments
+    from frontier.profiling.attention.step5_attn.inputs import read_profile_inputs
 
     if gpus != 1:
         raise ValueError("The small probe measures one isolated TP-local GPU")
@@ -112,13 +112,13 @@ def describe_probe(stage, run_id=PROBE_RUN_ID, *, gpus=1, preemptible=False):
         f"(cd {q(str(WORKLOAD))} && sha256sum -c SHA256SUMS)",
     ]
     command = shlex.join([
-        "bash", "tests/integration/step5_profiling/run_on_worker.sh",
-        "-m", "frontier.profiling.step5.main", *attention_args,
+        "bash", "tests/comparison/step5_profiling/run_on_worker.sh",
+        "-m", "frontier.profiling.attention.step5_attn.main", *attention_args,
     ])
     worker.append(command + f" 2>&1 | tee {q(str(output / 'attention_worker.log'))}")
     for method in METHODS:
         worker.append(shlex.join([
-            "bash", "tests/integration/step5_profiling/run_on_worker.sh",
+            "bash", "tests/comparison/step5_profiling/run_on_worker.sh",
             "-m", "frontier.profiling.linear_op.main",
             *profile_arguments(linear_output, method, tokens=tokens, device="h200"),
         ]) + f" 2>&1 | tee {q(str(output / ('linear_' + method + '_worker.log')))}")
@@ -155,18 +155,18 @@ def describe_probe(stage, run_id=PROBE_RUN_ID, *, gpus=1, preemptible=False):
 def stage_probe(stage, run_id=PROBE_RUN_ID, *, dependency_site, gpus=1, preemptible=False):
     manifest = describe_probe(stage, run_id, gpus=gpus, preemptible=preemptible)
     return stage_package(stage, manifest, repo_root=REPO_ROOT, dependency_site=dependency_site,
-                         additional_paths=(WORKLOAD,))
+                         additional_paths=(WORKLOAD, PROBE_INPUTS))
 
 
 def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
     """Prepare independent role measurements, not a serving calibration job."""
     from frontier.profiling.common.model_config import ModelConfig
-    from frontier.profiling.linear_op.step5_job import METHODS, planned_profile, profile_arguments
-    from frontier.profiling.step5.inputs import read_profile_inputs
+    from stage_linear_op_profile import METHODS, planned_profile, profile_arguments
+    from frontier.profiling.attention.step5_attn.inputs import read_profile_inputs
 
     if gpus != 1:
         raise ValueError("Role compute profiling measures one isolated TP-local rank per role package")
-    plan = json.loads((REPO_ROOT / "frontier/profiling/step5/p0_profile_plan.json" if profile_plan is None else Path(profile_plan)).read_text())
+    plan = json.loads((REPO_ROOT / "tests/comparison/step5_profiling/p0_profile_plan.json" if profile_plan is None else Path(profile_plan)).read_text())
     # Only a plan that names a native reference runs its image with position routing.
     reference = plan.get("native_reference")
     from tests.comparison.dp_placement_pp.vllm_replay import adapter_record
@@ -221,7 +221,7 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
     # Attention runs last: a failed native attention cell then leaves the
     # completed linear and MoE tables in place.
     commands.append({"family": "attention", "method": "both_native_families",
-                     "arguments": ["-m", "frontier.profiling.step5.main", *attention_args]})
+                     "arguments": ["-m", "frontier.profiling.attention.step5_attn.main", *attention_args]})
     if reference is not None:
         for command in commands:
             if command["family"] in ("linear", "moe"):
@@ -248,7 +248,7 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
             "export VLLM_MOE_SKIP_PADDING=1",
         ]
     for command in commands:
-        worker.append(shlex.join(["bash", "tests/integration/step5_profiling/run_on_worker.sh",
+        worker.append(shlex.join(["bash", "tests/comparison/step5_profiling/run_on_worker.sh",
                                   *command["arguments"]]) + " 2>&1 | tee " +
                       q(str(output / f"{command['family']}_{command['method']}_worker.log")))
     manifest = describe_job(stage, run_id, worker_command="\n".join(worker), gpus=gpus,
@@ -274,8 +274,8 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
 
 def stage_p0_profiles(stage, run_id, *, role, dependency_site, gpus=1, profile_plan=None):
     manifest = describe_p0_profiles(stage, run_id, role=role, gpus=gpus, profile_plan=profile_plan)
-    paths, files = (WORKLOAD,), ()
     plan = manifest["measurement_plan"]
+    paths, files = (WORKLOAD, plan["roles"][role]["input_file"]), ()
     if "native_reference" in plan:
         files = ((profile_plan, "profile_artifacts/profile_plan.json"),
                  (plan["roles"][role]["moe_input_file"], "profile_artifacts/moe_inputs.json"))

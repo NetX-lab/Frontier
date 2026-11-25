@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 import statistics
 
-from frontier.profiling.collectives.decode_sequence import (
+from frontier.profiling.collectives.step5_decode_sequence import (
     COMBINE_OP, DISPATCH_OP, EVENT_NAMES, EXPORTED_CALLS, MEASURED_REPLAYS,
     PASSES, PREFLIGHT_DELAYS_US, PREFLIGHT_SLEEP_US, PROFILE_REPLAYS, TP_OP,
     WARMUP_REPLAYS, replay_statistics, sequence_summary, validate_preflight,
@@ -214,7 +214,7 @@ class SequenceRunner:
             if runner.rank == 0:
                 # CPU analyzer adds selections and per-call values using the
                 # same path it uses for native exports, rather than CUDA code.
-                from frontier.profiling.collectives.decode_sequence_profile import profiled_replay_statistics
+                from frontier.profiling.collectives.step5_decode_sequence_profile import profiled_replay_statistics
                 record = dict(case=case.key, scenario=case.scenario.name,
                               **{"pass": pass_index}, replay=replay,
                               timestamp_domain="absolute_kineto_ns_to_us", exports=exports)
@@ -334,7 +334,7 @@ class SequenceRunner:
                 for row in self.summary:
                     profiles = [p for p in self.profiles.get(row["case"], []) if "statistics" in p]
                     if profiles:
-                        from frontier.profiling.collectives.decode_sequence import KERNEL_COUNTS
+                        from frontier.profiling.collectives.step5_decode_sequence import KERNEL_COUNTS
                         names = sorted({k[2] for p in profiles for r in p["exports"]
                                         for k in r["steps"][0]["kernels"]
                                         if any(marker in k[2] for marker in KERNEL_COUNTS)})

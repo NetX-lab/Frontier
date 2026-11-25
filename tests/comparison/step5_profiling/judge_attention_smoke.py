@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from statistics import mean as arithmetic_mean, median as sample_median
 
-from frontier.profiling.step5.replay import choose_graph_mode
+from frontier.profiling.attention.step5_attn.replay import choose_graph_mode
 
 
 LAYER = "step5_layer_e2e"

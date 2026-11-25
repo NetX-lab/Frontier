@@ -361,12 +361,11 @@ def test_recorded_compute_profiler_commands_parse(tmp_path, monkeypatch, kind, c
     import argparse
     import importlib
     import sys
-    from importlib.util import module_from_spec, spec_from_file_location
     context = {"version": "v0.28.0", "device": "h200", "model": "qwen2_dense_test",
                "root": str(tmp_path), "parent": str(tmp_path / "compute/h200/qwen2_dense_test"),
                "method": "record_function", "tp": "1", "kv_dtype": "fp8", "attention": str(tmp_path / "attention.csv")}
     placeholders = {"<block-size>": "16", "<max-context>": "512", "<max-seqs>": "8", "<max-kv-tokens>": "1024",
-                    "<chunk-budget>": "64", "<max-model-len>": "512", "<seed>": "0", "<fraction>": "0.8", "<0-or-1>": "0"}
+                    "<chunk-budget>": "64", "<max-model-len>": "512", "<seed>": "0", "<fraction>": "0.8"}
     command = [arg.format(**context) for arg in COMPUTE_PROFILERS[kind].commands[command_index]]
     command = [placeholders.get(arg, str(tmp_path / arg[1:-1]) if arg.startswith("<") else arg) for arg in command]
     original = argparse.ArgumentParser.parse_args
@@ -377,15 +376,9 @@ def test_recorded_compute_profiler_commands_parse(tmp_path, monkeypatch, kind, c
         captured.append(original(parser, args, namespace))
         raise Parsed()
     monkeypatch.setattr(argparse.ArgumentParser, "parse_args", stop_after_parse)
-    if command[1] == "-m":
-        entry = importlib.import_module(command[2])
-        argv = command[3:]
-    else:
-        spec = spec_from_file_location("recorded_profiler_command", Path(__file__).resolve().parents[2] / command[1])
-        entry = module_from_spec(spec)
-        spec.loader.exec_module(entry)
-        argv = command[2:]
-    monkeypatch.setattr(sys, "argv", [command[0], *argv])
+    assert command[:2] == ["python", "-m"] and command[2].startswith("frontier.")
+    entry = importlib.import_module(command[2])
+    monkeypatch.setattr(sys, "argv", [command[0], *command[3:]])
     with pytest.raises(Parsed):
         entry.main()
     assert len(captured) == 1

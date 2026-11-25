@@ -78,6 +78,6 @@ def dump(records, path):
     path.write_text("[\n" + lines + "\n]\n")
 
 
-dump(prefill_cells(), ROOT / "frontier/profiling/step5/h200_prefill_inputs.json")
-dump(decode_cells(), ROOT / "frontier/profiling/step5/h200_decode_inputs.json")
+dump(prefill_cells(), ROOT / "tests/comparison/step5_profiling/h200_prefill_inputs.json")
+dump(decode_cells(), ROOT / "tests/comparison/step5_profiling/h200_decode_inputs.json")
 print(len(prefill_cells()), len(decode_cells()))

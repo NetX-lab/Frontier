@@ -11,7 +11,7 @@ from frontier.profiling.attention.dsa_plan import (
     DsaCase, DsaEngineSpec, DsaMeasurementLimits, build_pilot_cases,
     DP_FULL, DP_NONE, DP_PIECEWISE, PHASE_DECODE, PHASE_DUMMY, PHASE_FIRST_TAIL, PHASE_PREFILL,
 )
-from frontier.profiling.attention.v4_attention_windows import (
+from tests.analysis.v4_attention_windows import (
     AttentionWindow, C1, assign_windows, required_windows, profile_targets,
 )
 

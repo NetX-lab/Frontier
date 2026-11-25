@@ -4,12 +4,16 @@ import json
 
 import pytest
 
-from frontier.profiling.step5.device_activity import parse_device_activity
+from frontier.profiling.common.trace.device_activity import parse_device_activity as parse_trace
 
 
 QKV = "step5_qkv_projection"
 PREPARE = "step5_attention_prepare"
 ROOT = "step5_iteration/0/0"
+
+
+def parse_device_activity(path, operators, iteration_prefix="step5_iteration/"):
+    return parse_trace(path, operators, iteration_prefix, total_name="step5_layer_e2e")
 
 
 def annotation(name, start, duration, *, pid=1, tid=2):
@@ -277,3 +281,12 @@ def test_custom_iteration_prefix_and_launch_on_annotation_boundaries(tmp_path):
                             launch(1, 0, duration=100), activity(1, 10)])
     assert parse_device_activity(path, [QKV], "custom/")["per_iteration"] == {
         "custom/0": {QKV: .01, "step5_layer_e2e": .01}}
+
+
+def test_no_total_is_written_without_a_total_name(tmp_path):
+    path = trace(tmp_path, [annotation(ROOT, 0, 100), annotation(QKV, 10, 20), launch(1, 15), activity(1, 50)])
+    result = parse_trace(path, [QKV], "step5_iteration/")
+    assert result["per_iteration"] == {ROOT: {QKV: .05}}
+    assert result["per_iteration_kernel_counts"] == {ROOT: {QKV: 1}}
+    with pytest.raises(ValueError, match="distinct active operator names"):
+        parse_trace(path, [QKV], "step5_iteration/", total_name=QKV)

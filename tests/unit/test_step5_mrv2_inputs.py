@@ -8,8 +8,8 @@ from frontier.attention.step5 import describe_step5_layer
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.step5 import STEP5_FEATURE_COLUMNS, step5_row_features
 from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time
-from frontier.profiling.step5.inputs import MRv2DummyDescriptor, Step5ProfileInput
-from frontier.profiling.step5.rows import build_row
+from frontier.profiling.attention.step5_attn.inputs import MRv2DummyDescriptor, Step5ProfileInput
+from frontier.profiling.attention.step5_attn.rows import build_row
 from frontier.types import MeasurementType
 from test_step5_measured_training import (
     STEP5_OPERATOR_NAMES, STEP5_SCOPE_NAMES, _manager, _train, _write,

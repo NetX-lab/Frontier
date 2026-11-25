@@ -96,6 +96,34 @@ historical records, and the unit-test outcomes are equal. A definition that
 changes files, or a call that changes sides, is a separate commit from the
 move.
 
+## Worked Example
+
+The reorganization of `frontier/profiling/`. Each change adds its part.
+
+**A model directory at the category level.** `frontier/profiling/step5/` sat
+beside `linear_op`, `attention`, and `moe`. That level is divided by input
+category and `step5` is a model, so the directory could not stay (question 1,
+O1). Its files were placed one by one:
+
+| Files | Answers | Place |
+| --- | --- | --- |
+| `main.py`, `inputs.py`, `replay.py`, `rows.py`, `scopes.py`, `timing.py`, `vllm_wrapper.py` | the producer of one operator family, `step5_attention`; seven files of one member (O3); the runtime imports `rows.py`, which loads without `torch` (O6 c) | `frontier/profiling/attention/step5_attn/` |
+| `device_activity.py` | a trace parser that the attention producer and the MoE producer both call (O5); its two Step-5 scope names became arguments | `frontier/profiling/common/trace/` |
+| `job.py`, the input plans, the usage note | stage and launch one model's measurement (O8) | `tests/comparison/step5_profiling/` |
+
+The same change moved the other campaign code out of the package: the two
+Step-5 job modules of `common` and `linear_op`, three probes of `collectives`
+that write no simulator input, and two analysis modules of `attention`. The
+three decode-sequence files stayed in `collectives`, because they are modes of
+the collectives benchmark that import it and are imported by it (O3). They got
+the prefix `step5_`, because they measure one model's decode sequence.
+
+A moved tool that runs on a GPU worker is started by its path, and a moved
+file of another `tests/` directory is loaded by its path: `tests` is not a
+package, and a worker image may install its own `tests` package. A table
+builder that the missing-input message names keeps its command line in
+`frontier/profiling/`, so that message never points at a `tests/` script.
+
 ## Recorded Exceptions
 
 Each row is a known difference between the tree and the rules. A change that
@@ -104,8 +132,7 @@ the user's decision.
 
 | Rule | Exception | Reason | Removed by |
 | --- | --- | --- | --- |
-| O1, O2, O3 | `frontier/profiling/gdn`, `frontier/profiling/step5`, `frontier/profiling/kernel_gap`, and `frontier/profiling/model_runner` are top-level directories that are not input categories; `frontier/profiling/attention` holds the files of several operator families side by side | grew one producer at a time | the move of the profiling packages into category and family directories |
-| O8 | job launchers, staging code, campaign plans, and one-off probes sit in `frontier/profiling/step5`, `frontier/profiling/linear_op`, `frontier/profiling/common`, `frontier/profiling/collectives`, and `frontier/profiling/attention` | written for one measurement campaign | the removal of campaign code from `frontier/profiling/` |
+| O1, O2, O3 | `frontier/profiling/gdn`, `frontier/profiling/kernel_gap`, and `frontier/profiling/model_runner` are top-level directories that are not input categories; `frontier/profiling/attention` holds the files of several operator families side by side | grew one producer at a time | the move of the profiling packages into category and family directories |
 | O6 (a) | package pairs under `frontier/profiling/` import each other | helpers placed with their first user | the cuts of upward imports, then the merge of the two shared packages |
 | O5 | `frontier/profiling/utils` beside `frontier/profiling/common` | two shared packages grew in parallel | the merge of `frontier/profiling/utils` into `frontier/profiling/common` |
 | O10 | seven package files hold code: `frontier/profiling/attention/backends/__init__.py`, `frontier/profiling/non_kv_cache_overhead/__init__.py`, `frontier/profiling/cpu_overhead/__init__.py`, `frontier/profiling/cpu_overhead/backends/__init__.py`, `frontier/profiling/common/parallel_utils/__init__.py`, `frontier/profiling/gdn/__init__.py`, `frontier/profiling/common/layers/__init__.py` | re-export blocks, and the backend selection of the attention producer | the merge of `frontier/profiling/utils` into `frontier/profiling/common`, which also cleans the package files |

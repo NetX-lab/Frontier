@@ -100,7 +100,7 @@ def validate(job: dict, root: Path) -> dict:
         native=json.loads((root/"collectives/plan.json").read_text())
         shared=native["runtime"]["native_facts"]["shared"]
         from frontier.config.vllm_versions import VLLM_VERSIONS
-        from frontier.profiling.common.step5_job import VLLM_VERSION
+        from worker import VLLM_VERSION
         checks["native_version_identity"] = shared == {"vllm": VLLM_VERSIONS[VLLM_VERSION].installed_version}
         checks["native_measurement_identity"] = native["evidence_kind"] == "native_measurement" and all(
             r["evidence_kind"] == "native_measurement" and r["native_context"]["shared"] == shared for r in records)

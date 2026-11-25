@@ -10,7 +10,7 @@ import shlex
 from collections import Counter
 from pathlib import Path
 
-from frontier.profiling.common.step5_job import (
+from source_package import (
     CLOUD_MOUNT, CLOUD_ROOT, IMAGE, STEPMIND_ENV, VLLM_VERSION, describe_job, stage_package,
 )
 
@@ -117,21 +117,21 @@ def describe_smoke(stage, run_id=RUN_ID, *, gpus=1):
         'mkdir -p "$TMPDIR"',
         f"test ! -e {q(str(output))}",
         f"mkdir -p {q(str(output.parent))}", f"mkdir {q(str(output))}",
-        'export PYTHONPATH="$PWD/offline_site${PYTHONPATH:+:$PYTHONPATH}"',
+        'export PYTHONPATH="$PWD:$PWD/offline_site${PYTHONPATH:+:$PYTHONPATH}"',
         "python3 -c 'import pandas, dateutil, pytz, tzdata, yaml, tqdm, six; "
         "print(\"OFFLINE_DEPENDENCIES_READY\", pandas.__version__, pandas.__file__)'",
         "nvidia-smi -L",
-        "if ! python3 -m frontier.profiling.linear_op.step5_job "
+        "if ! python3 tests/comparison/step5_profiling/stage_linear_op_profile.py "
         f"--write-plan {q(str(output / 'planned_metadata.json'))}; then",
         '  echo "LINEAR_PROFILE_PLAN_UNVERIFIED" >&2', "fi",
     ]
     worker.extend(shlex.join([
-        "bash", "tests/integration/step5_profiling/run_on_worker.sh",
+        "bash", "tests/comparison/step5_profiling/run_on_worker.sh",
         "-m", "frontier.profiling.linear_op.main", *profile_arguments(output, method),
     ]) for method in METHODS)
     # Reporting is not an extra GPU-workload acceptance gate.
     worker += [
-        "if ! python3 -m frontier.profiling.linear_op.step5_job "
+        "if ! python3 tests/comparison/step5_profiling/stage_linear_op_profile.py "
         f"--summarize {q(str(output))}; then",
         '  echo "LINEAR_PROFILE_SUMMARY_UNVERIFIED" >&2', "fi",
     ]
@@ -147,7 +147,9 @@ def describe_smoke(stage, run_id=RUN_ID, *, gpus=1):
 
 def stage_smoke(stage, run_id=RUN_ID, *, dependency_site, gpus=1):
     manifest = describe_smoke(stage, run_id, gpus=gpus)
-    return stage_package(stage, manifest, repo_root=REPO_ROOT, dependency_site=dependency_site)
+    return stage_package(stage, manifest, repo_root=REPO_ROOT, dependency_site=dependency_site,
+                         additional_paths=("tests/comparison/step5_profiling/stage_linear_op_profile.py",
+                                           "tests/comparison/step5_profiling/source_package.py"))
 
 
 def _typed_contracts(value):

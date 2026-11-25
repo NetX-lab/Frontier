@@ -11,7 +11,7 @@ from pathlib import Path
 from frontier.attention.step5 import Step5AttentionWorkload
 from frontier.attention.step5_inputs import MRv2DummyDescriptor
 from frontier.config.graph_policy import GRAPH_MODE_ORDER
-from frontier.profiling.step5.replay import choose_graph_mode, padded_rows
+from frontier.profiling.attention.step5_attn.replay import choose_graph_mode, padded_rows
 
 
 @dataclass(frozen=True)
