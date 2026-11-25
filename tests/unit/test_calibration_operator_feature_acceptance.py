@@ -1,0 +1,297 @@
+"""Operator feature acceptance: today's model, the candidate of a kernel, and the verdict of a unit."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from frontier.config import RandomForrestExecutionTimePredictorConfig
+from tests.comparison.calibration import operator_feature_acceptance as acceptance
+from tests.comparison.calibration import operator_feature_comparison as comparison
+
+COMPUTE_ROOT = Path(__file__).resolve().parents[2] / "data/profiling/vllm/v0.10.2/compute"
+ATTENTION_TABLE = "h800/model/attention.csv"
+MOE_TABLE = "h200/Qwen3-30B-A3B-tiny/moe_kernel_only.csv"
+D8 = comparison.PER_UNIT_TIMES_WITH_FOREST_RATIO
+TODAY = (comparison.CURRENT, comparison.FOREST)
+CANDIDATE = (comparison.WORK_COUNTS, D8)
+ONE_MODEL_CANDIDATE = (comparison.WORK_COUNTS_ONE_MODEL, D8)
+INSIDE = comparison.UNSEEN_SHAPE_INSIDE_RANGE
+OUTSIDE = comparison.OUTSIDE_RANGE
+
+PREFILL = (ATTENTION_TABLE, "TP1", "attn_prefill", "attn_prefill")
+PREFILL_MIXED = (ATTENTION_TABLE, "TP1", "attn_prefill", "attn_prefill_mixed")
+DECODE = (ATTENTION_TABLE, "TP1", "attn_decode", "attn_decode")
+GROUPED_GEMM = (MOE_TABLE, "TP1 EP2", "moe_grouped_gemm", "moe_grouped_gemm")
+
+
+def small_forest():
+    return comparison.ForestSetting(
+        predictor_config=RandomForrestExecutionTimePredictorConfig(),
+        fixed_parameters=(20, 8, 2),
+        threads=1,
+    )
+
+
+def run_of(cases, results, skipped=()):
+    """A comparison run from (case, split, (feature set, estimator), blind group, median error) results."""
+    return acceptance.ComparisonRun(
+        cases=pd.DataFrame(cases, columns=acceptance.CASE),
+        results=pd.DataFrame(
+            [
+                (*case, split, feature_set, estimator, blind_group, 10, 10, error, error)
+                for case, split, (feature_set, estimator), blind_group, error in results
+            ],
+            columns=[
+                *acceptance.CASE, "split", "feature_set", "estimator", "blind_group", "blind_rows", "blind_shapes",
+                *acceptance.ERRORS,
+            ],
+        ),
+        skipped=pd.DataFrame(
+            [
+                dict(table=case[0], setting=case[1], model=case[3], split=split, reason=reason)
+                for case, split, reason in skipped
+            ],
+            columns=["table", "setting", "model", "split", "reason"],
+        ),
+    )
+
+
+def judged(run):
+    groups = acceptance.judged_groups(run, comparison.WORK_COUNTS, D8)
+    return groups, acceptance.unit_verdicts(run, groups)
+
+
+def verdict_of(units, table, kernel):
+    unit = units[(units.table == table) & (units.kernel == kernel)]
+    assert len(unit) == 1
+    return unit.verdict.iloc[0], unit.reason.iloc[0]
+
+
+def scored_in_both_ranges(case, feature_set_and_estimator, inside_error, outside_error):
+    return [
+        (case, "random_80", feature_set_and_estimator, INSIDE, inside_error),
+        (case, "small_to_large:num_tokens", feature_set_and_estimator, OUTSIDE, outside_error),
+    ]
+
+
+def test_todays_grouped_gemm_model_is_the_forest_on_the_features_frontier_trains_on():
+    # Round 3, h200 Qwen3-30B-A3B-tiny kernel-only table, TP1 EP2, random_20, outside the trained range.
+    load_imbalance = (comparison.LOAD_IMBALANCE, comparison.FOREST)
+    run = run_of(
+        [GROUPED_GEMM],
+        [
+            (GROUPED_GEMM, "random_20", TODAY, OUTSIDE, 3.80151860688749),
+            (GROUPED_GEMM, "random_20", load_imbalance, OUTSIDE, 8.781317653620636),
+            (GROUPED_GEMM, "random_20", CANDIDATE, OUTSIDE, 6.01375961937857),
+        ],
+    )
+
+    groups, units = judged(run)
+
+    assert len(groups) == 1
+    assert groups.status.iloc[0] == acceptance.MISS_OUTSIDE_RANGE
+    assert groups.difference_points.iloc[0] == pytest.approx(6.01375961937857 - 3.80151860688749)
+    assert verdict_of(units, MOE_TABLE, "moe_grouped_gemm") == (acceptance.FAIL_DEFINED_MISS, "")
+
+
+@pytest.mark.parametrize(
+    "blind_group, today, candidate, status",
+    [
+        (INSIDE, 2.0, 2.3, acceptance.PASS),
+        (INSIDE, 2.0, 2.31, acceptance.MISS_IN_RANGE),
+        (comparison.REPEATED_SHAPE, 2.0, 2.31, acceptance.MISS_IN_RANGE),
+        (OUTSIDE, 2.0, 1.99, acceptance.PASS),
+        (OUTSIDE, 2.0, 2.0, acceptance.MISS_OUTSIDE_RANGE),
+    ],
+)
+def test_a_group_passes_within_the_allowance_inside_the_range_and_only_when_lower_outside(
+    blind_group, today, candidate, status
+):
+    run = run_of(
+        [GROUPED_GEMM],
+        [
+            (GROUPED_GEMM, "random_80", TODAY, blind_group, today),
+            (GROUPED_GEMM, "random_80", CANDIDATE, blind_group, candidate),
+        ],
+    )
+
+    groups, _ = judged(run)
+
+    assert groups.status.tolist() == [status]
+
+
+def test_a_kernel_is_judged_on_its_one_model_and_a_kernel_with_one_frontier_model_on_that_models_fit():
+    run = run_of(
+        [PREFILL, PREFILL_MIXED, DECODE],
+        [
+            *scored_in_both_ranges(PREFILL, TODAY, 2.0, 9.0),
+            *scored_in_both_ranges(PREFILL, CANDIDATE, 9.0, 9.0),
+            *scored_in_both_ranges(PREFILL, ONE_MODEL_CANDIDATE, 2.1, 5.0),
+            *scored_in_both_ranges(PREFILL_MIXED, TODAY, 2.0, 9.0),
+            *scored_in_both_ranges(PREFILL_MIXED, CANDIDATE, 9.0, 9.0),
+            *scored_in_both_ranges(PREFILL_MIXED, ONE_MODEL_CANDIDATE, 2.2, 6.0),
+            # The comparison fits no separate model per kernel where the kernel has one Frontier model.
+            *scored_in_both_ranges(DECODE, TODAY, 4.3431, 4.3431),
+            *scored_in_both_ranges(DECODE, CANDIDATE, 4.5, 6.3895),
+        ],
+    )
+
+    groups, units = judged(run)
+
+    assert groups[groups.kernel == "attn_prefill"].candidate_feature_set.unique().tolist() == [
+        comparison.WORK_COUNTS_ONE_MODEL
+    ]
+    assert groups[groups.kernel == "attn_decode"].candidate_feature_set.unique().tolist() == [
+        comparison.WORK_COUNTS
+    ]
+    assert verdict_of(units, ATTENTION_TABLE, "attn_prefill") == (acceptance.PASS, "")
+    # A value that does not improve outside the range is a miss, not an undefined candidate.
+    assert verdict_of(units, ATTENTION_TABLE, "attn_decode") == (acceptance.FAIL_DEFINED_MISS, "")
+    decode = units[units.kernel == "attn_decode"].iloc[0]
+    assert (decode.undefined, decode.miss_in_range, decode.miss_outside_range) == (0, 0, 1)
+
+
+def test_a_candidate_without_a_value_is_undefined_only_with_its_own_skip_reason():
+    results = [
+        *scored_in_both_ranges(GROUPED_GEMM, TODAY, 2.0, 9.0),
+        (GROUPED_GEMM, "random_80", CANDIDATE, INSIDE, 2.0),
+    ]
+    reason = "the fitted time of the trained rows follows no work count"
+    split = "small_to_large:num_tokens"
+
+    groups, units = judged(
+        run_of([GROUPED_GEMM], results, [(GROUPED_GEMM, split, f"{comparison.WORK_COUNTS} {D8}: {reason}")])
+    )
+
+    undefined = groups[groups.split == split].iloc[0]
+    assert (undefined.status, undefined.undefined_reason) == (acceptance.UNDEFINED, reason)
+    assert verdict_of(units, MOE_TABLE, "moe_grouped_gemm") == (acceptance.FAIL_UNDEFINED, "")
+
+    other_estimator = f"{comparison.WORK_COUNTS} {comparison.PER_UNIT_TIMES}: {reason}"
+    with pytest.raises(ValueError, match="neither a candidate result nor a skip reason"):
+        judged(run_of([GROUPED_GEMM], results, [(GROUPED_GEMM, split, other_estimator)]))
+
+
+def test_a_unit_scored_on_one_side_of_the_range_or_not_on_every_model_is_unverified():
+    inside_only = run_of(
+        [GROUPED_GEMM],
+        [(GROUPED_GEMM, "random_80", TODAY, INSIDE, 2.0), (GROUPED_GEMM, "random_80", CANDIDATE, INSIDE, 1.0)],
+    )
+    assert verdict_of(judged(inside_only)[1], MOE_TABLE, "moe_grouped_gemm") == (
+        acceptance.UNVERIFIED, "no blind rows outside the trained range",
+    )
+
+    outside_only = run_of(
+        [GROUPED_GEMM],
+        [(GROUPED_GEMM, "random_80", TODAY, OUTSIDE, 2.0), (GROUPED_GEMM, "random_80", CANDIDATE, OUTSIDE, 1.0)],
+    )
+    assert verdict_of(judged(outside_only)[1], MOE_TABLE, "moe_grouped_gemm") == (
+        acceptance.UNVERIFIED, "no blind rows inside the trained range",
+    )
+
+    one_model_not_scored = run_of(
+        [PREFILL, PREFILL_MIXED],
+        [
+            *scored_in_both_ranges(PREFILL, TODAY, 2.0, 9.0),
+            *scored_in_both_ranges(PREFILL, ONE_MODEL_CANDIDATE, 2.0, 5.0),
+        ],
+        [(PREFILL_MIXED, "random_80", "no blind rows that every feature set describes")],
+    )
+    assert verdict_of(judged(one_model_not_scored)[1], ATTENTION_TABLE, "attn_prefill") == (
+        acceptance.UNVERIFIED, "attn_prefill_mixed is not scored",
+    )
+
+    not_scored_at_all = run_of([GROUPED_GEMM], [])
+    assert verdict_of(judged(not_scored_at_all)[1], MOE_TABLE, "moe_grouped_gemm")[0] == acceptance.UNVERIFIED
+
+
+def test_the_blind_sizes_of_the_split_are_reported_and_not_counted_a_second_time():
+    split = "every_other:num_tokens"
+    split_size = comparison.OUTSIDE_SPLIT_SIZE_RANGE
+    run = run_of(
+        [GROUPED_GEMM],
+        [
+            (GROUPED_GEMM, split, TODAY, INSIDE, 2.0), (GROUPED_GEMM, split, CANDIDATE, INSIDE, 2.0),
+            (GROUPED_GEMM, split, TODAY, OUTSIDE, 9.0), (GROUPED_GEMM, split, CANDIDATE, OUTSIDE, 5.0),
+            (GROUPED_GEMM, split, TODAY, split_size, 4.0), (GROUPED_GEMM, split, CANDIDATE, split_size, 6.0),
+        ],
+    )
+
+    groups, units = judged(run)
+
+    reported = groups[groups.blind_group == split_size].iloc[0]
+    assert (reported.status, bool(reported.counted)) == (acceptance.MISS_OUTSIDE_RANGE, False)
+    unit = units.iloc[0]
+    assert (unit.verdict, unit.outside_range_groups, unit.miss_outside_range) == (acceptance.PASS, 1, 0)
+    medians = acceptance.group_medians(groups).set_index("blind_group")
+    assert medians.loc[split_size, "largest_increase_points"] == pytest.approx(2.0)
+    assert medians.loc[OUTSIDE, "passing"] == 1
+
+
+def test_a_refused_table_is_unsupported_and_a_family_passes_only_when_every_supported_unit_does():
+    refused_attention = "h800/other/attention_kernel_only.csv"
+    refused_moe = "a800/model/moe.csv"
+    run = run_of(
+        [GROUPED_GEMM, PREFILL],
+        [
+            *scored_in_both_ranges(GROUPED_GEMM, TODAY, 2.0, 9.0),
+            *scored_in_both_ranges(GROUPED_GEMM, CANDIDATE, 2.0, 5.0),
+            *scored_in_both_ranges(PREFILL, TODAY, 2.0, 9.0),
+            *scored_in_both_ranges(PREFILL, CANDIDATE, 2.0, 9.5),
+        ],
+        [
+            ((refused_attention, "", "", ""), "", "the table has no measurement_type column"),
+            ((refused_moe, "", "", "moe_grouped_gemm"), "", "the table does not record the padded count"),
+            ((ATTENTION_TABLE, "TP8", "", ""), "", "No standard decode rows found"),
+        ],
+    )
+
+    _, units = judged(run)
+
+    assert verdict_of(units, refused_attention, "attn_prefill")[0] == acceptance.UNSUPPORTED
+    assert verdict_of(units, refused_attention, "attn_decode")[0] == acceptance.UNSUPPORTED
+    assert verdict_of(units, refused_moe, "moe_grouped_gemm") == (
+        acceptance.UNSUPPORTED, "the table does not record the padded count",
+    )
+    assert units[units.table == ATTENTION_TABLE].refused_settings.tolist() == [1]
+    families = acceptance.family_summary(units).set_index("family")
+    assert families.loc["grouped_gemm", ["units", acceptance.PASS, acceptance.UNSUPPORTED]].tolist() == [2, 1, 1]
+    assert bool(families.loc["grouped_gemm", "every_supported_unit_passes"])
+    assert families.loc["dense_attention", ["units", acceptance.FAIL_DEFINED_MISS, acceptance.UNSUPPORTED]].tolist() == [
+        3, 1, 2,
+    ]
+    assert not bool(families.loc["dense_attention", "every_supported_unit_passes"])
+
+
+def test_a_comparison_run_is_judged_from_its_files(tmp_path):
+    compared, results, skipped = comparison.compare_table(
+        COMPUTE_ROOT, MOE_TABLE, small_forest(), settings=["TP1 EP1"], models=[],
+        split_patterns=["random_80", "small_to_large:*"], max_case_rows=None,
+    )
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    pd.DataFrame(compared, columns=comparison.CASE_COLUMNS).to_csv(run_dir / "cases.csv", index=False)
+    pd.DataFrame(results, columns=comparison.RESULT_COLUMNS).to_csv(run_dir / "results.csv", index=False)
+    pd.DataFrame(skipped, columns=comparison.SKIP_COLUMNS).to_csv(run_dir / "skipped.csv", index=False)
+
+    acceptance.main([
+        "--run-dir", str(run_dir), "--output-dir", str(tmp_path / "verdict"),
+        "--feature-set", comparison.WORK_COUNTS, "--estimator", D8,
+    ])
+
+    units = pd.read_csv(tmp_path / "verdict" / "units.csv")
+    assert units[["family", "table", "kernel", "cases", "scored_cases"]].values.tolist() == [
+        ["grouped_gemm", MOE_TABLE, "moe_grouped_gemm", 1, 1]
+    ]
+    assert units.verdict.iloc[0] in acceptance.VERDICTS
+    groups = pd.read_csv(tmp_path / "verdict" / "judged_groups.csv")
+    assert set(groups.split) == {"random_80", "small_to_large:num_tokens"}
+    assert set(groups.query("split == 'random_80'").blind_group) <= {*acceptance.IN_RANGE_GROUPS, OUTSIDE}
+    assert (groups.status != acceptance.UNDEFINED).all()
+    assert sorted(path.name for path in (tmp_path / "verdict").iterdir()) == [
+        "families.csv", "group_medians.csv", "judged_groups.csv", "units.csv",
+    ]
+

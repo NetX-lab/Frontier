@@ -1,0 +1,258 @@
+"""Judge a work-count candidate against today's operator models, per table and kernel.
+
+Reads ``cases.csv``, ``results.csv`` and ``skipped.csv`` of one run of
+``operator_feature_comparison.py`` and applies the acceptance rule of decision
+D18 on the ``exact_then_fit`` query path, which answers a blind row as Frontier
+answers a query:
+
+- on blind rows inside the trained range, the candidate's median error may be
+  at most 0.3 percentage points above that of today's model;
+- on blind rows outside the trained range, it must be lower.
+
+Today's model is the forest on the ``current`` feature set, the columns
+Frontier's own training code selects for the table. The candidate is the given
+work-count set and estimator, fitted as one model per kernel; where a kernel
+has one Frontier model, that model's fit is the one model.
+
+A unit is one kernel of one table. Its verdict is:
+
+- ``PASS``: every scored group of blind rows passes, every Frontier model of
+  the unit is scored, and the unit has blind rows inside and outside the range;
+- ``FAIL_UNDEFINED``: the candidate has no value on a scored group;
+- ``FAIL_DEFINED_MISS``: the candidate has a value everywhere and misses the
+  rule on a group;
+- ``UNVERIFIED``: nothing fails, but a Frontier model is not scored or the unit
+  lacks blind rows inside or outside the range;
+- ``UNSUPPORTED``: the comparison refuses the table.
+
+Run from the repository root:
+
+    PYTHONPATH=$PWD python tests/comparison/calibration/operator_feature_acceptance.py \
+        --run-dir <comparison run> --output-dir <directory> \
+        --feature-set work_counts --estimator per_unit_times_with_forest_ratio
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional, Sequence
+
+import numpy as np
+import pandas as pd
+
+from tests.comparison.calibration import operator_feature_comparison as comparison
+
+KERNELS_OF_FAMILY = {
+    "dense_attention": ("attn_prefill", "attn_decode"),
+    "grouped_gemm": ("moe_grouped_gemm",),
+}
+FAMILY_OF_KERNEL = {kernel: family for family, kernels in KERNELS_OF_FAMILY.items() for kernel in kernels}
+
+# Decision D18: the percentage points a candidate may be worse than today's
+# model on blind rows inside the trained range.
+IN_RANGE_ALLOWANCE_POINTS = 0.3
+IN_RANGE_GROUPS = (comparison.REPEATED_SHAPE, comparison.UNSEEN_SHAPE_INSIDE_RANGE)
+OUTSIDE_RANGE_GROUPS = (comparison.OUTSIDE_RANGE,)
+# Judged by the outside-range rule and reported, but not counted: its rows are
+# already counted in outside_range.
+REPORTED_GROUPS = (comparison.OUTSIDE_SPLIT_SIZE_RANGE,)
+
+PASS = "PASS"
+MISS_IN_RANGE = "MISS_IN_RANGE"
+MISS_OUTSIDE_RANGE = "MISS_OUTSIDE_RANGE"
+UNDEFINED = "UNDEFINED"
+
+FAIL_UNDEFINED = "FAIL_UNDEFINED"
+FAIL_DEFINED_MISS = "FAIL_DEFINED_MISS"
+UNVERIFIED = "UNVERIFIED"
+UNSUPPORTED = "UNSUPPORTED"
+VERDICTS = (PASS, FAIL_UNDEFINED, FAIL_DEFINED_MISS, UNVERIFIED, UNSUPPORTED)
+
+CASE = ["table", "setting", "kernel", "model"]
+CASE_SPLIT = ["table", "setting", "model", "split"]
+ERRORS = ["median_ape_percent", "median_absolute_error_us"]
+
+
+@dataclass(frozen=True)
+class ComparisonRun:
+    """The compared cases of a run, its results on the Frontier query path, and what it skipped."""
+
+    cases: pd.DataFrame
+    results: pd.DataFrame
+    skipped: pd.DataFrame
+
+
+def load_run(run_dir: Path) -> ComparisonRun:
+    results = pd.read_csv(run_dir / "results.csv")
+    return ComparisonRun(
+        cases=pd.read_csv(run_dir / "cases.csv"),
+        results=results[results.query_path == comparison.EXACT_THEN_FIT],
+        skipped=pd.read_csv(run_dir / "skipped.csv", keep_default_na=False),
+    )
+
+
+def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.DataFrame:
+    """One row per case, split and group of blind rows that today's model is scored on."""
+    models_of_kernel = run.cases.groupby(["table", "setting", "kernel"]).model.transform("nunique")
+    cases = run.cases[CASE].assign(
+        candidate_feature_set=np.where(models_of_kernel > 1, feature_set + comparison.ONE_MODEL, feature_set)
+    )
+    results = run.results
+    today = results[
+        (results.feature_set == comparison.CURRENT)
+        & (results.estimator == comparison.FOREST)
+        & results.blind_group.isin((*IN_RANGE_GROUPS, *OUTSIDE_RANGE_GROUPS, *REPORTED_GROUPS))
+    ]
+    judged = today[[*CASE, "split", "blind_group", "blind_rows", "blind_shapes", *ERRORS]].merge(
+        cases, on=CASE, how="left", validate="many_to_one"
+    )
+    if judged.candidate_feature_set.isna().any():
+        raise ValueError("results.csv scores a case that cases.csv does not list")
+
+    candidate = results[results.estimator == estimator].rename(columns={"feature_set": "candidate_feature_set"})
+    judged = judged.merge(
+        candidate[[*CASE, "split", "blind_group", "candidate_feature_set", *ERRORS]],
+        on=[*CASE, "split", "blind_group", "candidate_feature_set"],
+        how="left",
+        suffixes=("", "_candidate"),
+        validate="one_to_one",
+    )
+    # The comparison writes "<feature set> <estimator>: <reason>" where an estimator has no value.
+    without_value_reason = run.skipped.reason.str.extract(
+        rf"^(?P<candidate_feature_set>\S+) {re.escape(estimator)}: (?P<undefined_reason>.*)$"
+    )
+    judged = judged.merge(
+        run.skipped[CASE_SPLIT].join(without_value_reason).dropna(),
+        on=[*CASE_SPLIT, "candidate_feature_set"],
+        how="left",
+        validate="many_to_one",
+    )
+
+    without_value = judged.median_ape_percent_candidate.isna()
+    unexplained = judged[without_value & judged.undefined_reason.isna()]
+    if len(unexplained):
+        raise ValueError(
+            f"{len(unexplained)} scored groups have neither a candidate result nor a skip reason, "
+            f"the first: {unexplained.iloc[0][[*CASE, 'split', 'candidate_feature_set']].to_dict()}"
+        )
+    difference = judged.median_ape_percent_candidate - judged.median_ape_percent
+    in_range = judged.blind_group.isin(IN_RANGE_GROUPS)
+    judged["difference_points"] = difference
+    judged["status"] = np.select(
+        [without_value, in_range & (difference <= IN_RANGE_ALLOWANCE_POINTS), in_range, difference < 0],
+        [UNDEFINED, PASS, MISS_IN_RANGE, PASS],
+        default=MISS_OUTSIDE_RANGE,
+    )
+    judged["counted"] = ~judged.blind_group.isin(REPORTED_GROUPS)
+    return judged
+
+
+def kernels_of_refused_table(table: str) -> tuple[str, ...]:
+    family = "dense_attention" if Path(table).name.startswith("attention") else "grouped_gemm"
+    return KERNELS_OF_FAMILY[family]
+
+
+def _verdict(counted: pd.DataFrame, models: Sequence[str]) -> tuple[str, str]:
+    if (counted.status == UNDEFINED).any():
+        return FAIL_UNDEFINED, ""
+    if counted.status.isin((MISS_IN_RANGE, MISS_OUTSIDE_RANGE)).any():
+        return FAIL_DEFINED_MISS, ""
+    missing = [f"{model} is not scored" for model in models if model not in set(counted.model)]
+    if not counted.blind_group.isin(IN_RANGE_GROUPS).any():
+        missing.append("no blind rows inside the trained range")
+    if not counted.blind_group.isin(OUTSIDE_RANGE_GROUPS).any():
+        missing.append("no blind rows outside the trained range")
+    return (UNVERIFIED, "; ".join(missing)) if missing else (PASS, "")
+
+
+def unit_verdicts(run: ComparisonRun, judged: pd.DataFrame) -> pd.DataFrame:
+    """The verdict of every kernel of every table the run compared or refused."""
+    counted = judged[judged.counted]
+    refused_settings = run.skipped[(run.skipped.setting != "") & (run.skipped.model == "")].groupby("table").size()
+    units = []
+    for (table, kernel), cases in run.cases.groupby(["table", "kernel"]):
+        of_unit = counted[(counted.table == table) & (counted.kernel == kernel)]
+        verdict, reason = _verdict(of_unit, sorted(cases.model.unique()))
+        units.append(
+            dict(
+                family=FAMILY_OF_KERNEL[kernel], table=table, kernel=kernel, verdict=verdict, reason=reason,
+                cases=len(cases), scored_cases=of_unit.groupby(["setting", "model"]).ngroups,
+                in_range_groups=int(of_unit.blind_group.isin(IN_RANGE_GROUPS).sum()),
+                outside_range_groups=int(of_unit.blind_group.isin(OUTSIDE_RANGE_GROUPS).sum()),
+                undefined=int((of_unit.status == UNDEFINED).sum()),
+                miss_in_range=int((of_unit.status == MISS_IN_RANGE).sum()),
+                miss_outside_range=int((of_unit.status == MISS_OUTSIDE_RANGE).sum()),
+                refused_settings=int(refused_settings.get(table, 0)),
+            )
+        )
+    refused_tables = run.skipped[(run.skipped.setting == "") & (run.skipped.split == "")]
+    for refusal in refused_tables.itertuples():
+        for kernel in kernels_of_refused_table(refusal.table):
+            units.append(
+                dict(
+                    family=FAMILY_OF_KERNEL[kernel], table=refusal.table, kernel=kernel, verdict=UNSUPPORTED,
+                    reason=refusal.reason, cases=0, scored_cases=0, in_range_groups=0, outside_range_groups=0,
+                    undefined=0, miss_in_range=0, miss_outside_range=0, refused_settings=0,
+                )
+            )
+    return pd.DataFrame(units).sort_values(["family", "table", "kernel"], ignore_index=True)
+
+
+def family_summary(units: pd.DataFrame) -> pd.DataFrame:
+    """Units per verdict; a family switches only when every unit that the comparison supports passes."""
+    summary = (
+        units.groupby("family").verdict.value_counts().unstack(fill_value=0).reindex(columns=VERDICTS, fill_value=0)
+    )
+    summary.insert(0, "units", summary.sum(axis=1))
+    summary["every_supported_unit_passes"] = summary[PASS] == summary.units - summary[UNSUPPORTED]
+    return summary.reset_index()
+
+
+def group_medians(judged: pd.DataFrame) -> pd.DataFrame:
+    """Per kernel, kind of split and group of blind rows: the medians over the case-splits with a value."""
+    judged = judged.assign(split_kind=judged.split.str.split(":").str[0])
+    rows = []
+    for (kernel, split_kind, blind_group), group in judged.groupby(["kernel", "split_kind", "blind_group"]):
+        defined = group[group.status != UNDEFINED]
+        rows.append(
+            dict(
+                kernel=kernel, split_kind=split_kind, blind_group=blind_group, case_splits=len(group),
+                undefined=len(group) - len(defined),
+                passing=int((defined.status == PASS).sum()),
+                today_median_ape_percent=defined.median_ape_percent.median(),
+                candidate_median_ape_percent=defined.median_ape_percent_candidate.median(),
+                today_median_absolute_error_us=defined.median_absolute_error_us.median(),
+                candidate_median_absolute_error_us=defined.median_absolute_error_us_candidate.median(),
+                largest_increase_points=defined.difference_points.max(),
+            )
+        )
+    return pd.DataFrame(rows)
+
+
+def main(argv: Optional[Sequence[str]] = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--run-dir", type=Path, required=True,
+                        help="output directory of one operator_feature_comparison.py run")
+    parser.add_argument("--output-dir", type=Path, required=True,
+                        help="new directory for judged_groups.csv, units.csv, families.csv and group_medians.csv")
+    parser.add_argument("--feature-set", required=True, help="the candidate's work-count set, such as work_counts")
+    parser.add_argument("--estimator", required=True, choices=comparison.WORK_COUNT_ESTIMATORS)
+    arguments = parser.parse_args(argv)
+
+    run = load_run(arguments.run_dir)
+    judged = judged_groups(run, arguments.feature_set, arguments.estimator)
+    units = unit_verdicts(run, judged)
+    families = family_summary(units)
+    arguments.output_dir.mkdir(parents=True, exist_ok=False)
+    judged.to_csv(arguments.output_dir / "judged_groups.csv", index=False)
+    units.to_csv(arguments.output_dir / "units.csv", index=False)
+    families.to_csv(arguments.output_dir / "families.csv", index=False)
+    group_medians(judged).to_csv(arguments.output_dir / "group_medians.csv", index=False)
+    print(families.to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
