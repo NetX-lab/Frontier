@@ -427,6 +427,33 @@ def test_fp8_experts_with_unverified_kernels_are_rejected_by_name(quantization, 
         roofline_work("moe_grouped_gemm", qwen_with_fp8_experts(quantization), domain_rows(1, TOKENS))
 
 
+@pytest.mark.parametrize(
+    "operator, fp8_experts, expert_parallel_size, launched_kernels",
+    [
+        ("moe_shuffling", False, 1, 2),
+        ("moe_shuffling", False, 2, 4),
+        ("moe_grouped_gemm", False, 1, 4),
+        ("moe_grouped_gemm", False, 2, 4),
+        ("moe_grouped_gemm", True, 1, 8),
+    ],
+)
+def test_moe_work_is_that_of_one_fused_moe_chunk_and_a_larger_batch_is_rejected_by_name(
+    operator, fp8_experts, expert_parallel_size, launched_kernels
+):
+    """vLLM v0.10.2 runs a batch above 32768 tokens as several chunks, each with its own kernels."""
+    qwen = (
+        qwen_with_fp8_experts(QuantizationConfig(quant_method="fp8", activation_scheme="dynamic"))
+        if fp8_experts
+        else dimensions(QWEN)
+    )
+
+    one_chunk = roofline_work(operator, qwen, domain_rows(expert_parallel_size, 32768))
+
+    assert one_chunk.launched_kernels == launched_kernels
+    with pytest.raises(ValueError, match=f"{operator} has roofline work for one fused-MoE chunk .* 32769 tokens"):
+        roofline_work(operator, qwen, domain_rows(expert_parallel_size, 32769))
+
+
 def test_generic_pre_projection_with_query_and_key_norms():
     """At TP2 a rank holds 16 query heads and 2 key heads; both norms run inside the scope."""
     query, key = 16 * 128, 2 * 128

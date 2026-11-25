@@ -41,6 +41,9 @@ _EXPERT_MAP_KERNELS = 2
 _GROUPED_GEMM_KERNELS = 4
 # Dynamic per-tensor FP8 quantization of one product input finds the largest magnitude, then quantizes.
 _DYNAMIC_PER_TENSOR_QUANTIZE_KERNELS = 2
+# fused_experts_impl runs the shuffle and the expert computation once per chunk of this many
+# tokens, the default of VLLM_FUSED_MOE_CHUNK_SIZE. The work below is that of one chunk.
+_FUSED_MOE_CHUNK_TOKENS = 32768
 
 
 def _routed_expert_id_bytes(dimensions: OperatorDimensions) -> int:
@@ -51,6 +54,16 @@ def _routed_expert_id_bytes(dimensions: OperatorDimensions) -> int:
             "gathered_topk_ids_dtype, the integer type of the routed expert ids."
         )
     return np.dtype(profile.gathered_topk_ids_dtype).itemsize
+
+
+def _require_one_fused_moe_chunk(operator: str, dimensions: OperatorDimensions, rows: LaneRoutedRows) -> None:
+    domain_tokens = rows.domain_routed_rows / dimensions.model.num_experts_per_tok
+    if domain_tokens > _FUSED_MOE_CHUNK_TOKENS:
+        raise ValueError(
+            f"{operator} has roofline work for one fused-MoE chunk of at most "
+            f"{_FUSED_MOE_CHUNK_TOKENS} tokens; the EP domain has {domain_tokens:g} tokens, "
+            "which vLLM v0.10.2 runs as several chunks, each with its own kernels."
+        )
 
 
 def _input_quantize_kernels(dimensions: OperatorDimensions) -> int:
@@ -101,6 +114,7 @@ def moe_shuffling(dimensions: OperatorDimensions, rows: LaneRoutedRows) -> Roofl
     The padding entries, the expert id of each block and the expert map lookup
     are not counted.
     """
+    _require_one_fused_moe_chunk("moe_shuffling", dimensions, rows)
     routed_rows = rows.domain_routed_rows
     small = (
         routed_rows < _SMALL_SHUFFLE_ROUTED_ROWS
@@ -127,6 +141,7 @@ def moe_grouped_gemm(dimensions: OperatorDimensions, rows: LaneRoutedRows) -> Ro
     quantize both product inputs inside the call, and the products read the
     quantized inputs. Padding rows and quantization scales are not counted.
     """
+    _require_one_fused_moe_chunk("moe_grouped_gemm", dimensions, rows)
     hidden = dimensions.hidden_size
     width = dimensions.local_ffn_width("moe_grouped_gemm")
     gated_width = GATED_UP_PROJECTION_HALVES * width

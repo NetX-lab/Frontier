@@ -9,7 +9,7 @@ so the ratio roofline / measured is expected to stay at or below 1; a ratio abov
 does, or the measurement does not cover the whole operator. Where a table records the number of launched
 kernels, it is set beside the number the work model assumes.
 
-The result says how optimistic the bound is. It is not calibration evidence.
+The result says how optimistic the ideal estimate is. It is not calibration evidence.
 The three user-set roofline terms default to their neutral values; passing
 them shows what a chosen kernel launch time or efficiency does to the ratios.
 
@@ -322,9 +322,9 @@ def _reason_to_skip(
     if "quant_signature" in frame.columns and (frame["quant_signature"] != "none").any():
         return "quantized table: each operator's precision comes from the quantization settings"
     if device.memory_bandwidth_gb_per_s is None:
-        return f"device {device.get_type().name} has no published memory bandwidth"
+        return f"device {device.get_type().name} has no memory bandwidth in the device registry"
     if precision not in device.peak_arithmetic_tflops:
-        return f"device {device.get_type().name} has no published {precision.name} rate"
+        return f"device {device.get_type().name} has no {precision.name} rate in the device registry"
     for column in ("n_embd", "hidden_dim"):
         if column in frame.columns and (frame[column] != model.embedding_dim).any():
             return f"the table's {column} differs from the model config's hidden size"
@@ -343,10 +343,10 @@ def compare(
         device_name, model_name = table_path.parts[-3], table_path.parts[-2]
         identity = {"device": device_name, "model": model_name, "table": table_path.name}
         device = BaseDeviceSKUConfig.create_from_type_string(device_name)
-        # A device without any published value is decided before the table is read.
+        # A device without any peak rate is decided before the table is read.
         if not device.peak_arithmetic_tflops:
             skipped.append(
-                {**identity, "reason": f"device {device.get_type().name} has no published values"}
+                {**identity, "reason": f"device {device.get_type().name} has no peak rates in the device registry"}
             )
             continue
         model = BaseModelConfig.create_from_name(model_name)

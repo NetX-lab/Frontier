@@ -21,8 +21,8 @@ class BaseDeviceSKUConfig(BaseFixedConfig):
     #: Vendor-published peak rate of dense arithmetic per operand precision,
     #: in TFLOPS (TOPS for integers): 1e12 operations per second. Figures the
     #: vendor states "with sparsity" are not peak rates of dense arithmetic
-    #: and are not entered. A precision without an entry has no published
-    #: dense rate on this device.
+    #: and are not entered. A precision without an entry has no dense rate
+    #: that was verified against the vendor's specification.
     peak_arithmetic_tflops: ClassVar[Mapping[PrecisionType, float]] = {}
     #: Vendor-published memory bandwidth in GB/s: 1e9 bytes per second.
     memory_bandwidth_gb_per_s: ClassVar[Optional[float]] = None
