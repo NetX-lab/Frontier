@@ -8,9 +8,11 @@ import pytest
 
 from frontier.config.device_sku_config import (
     A40DeviceSKUConfig,
+    A800DeviceSKUConfig,
     BaseDeviceSKUConfig,
     H100DeviceSKUConfig,
     H200DeviceSKUConfig,
+    MI355XDeviceSKUConfig,
 )
 from frontier.config.precision_type import PrecisionType
 from frontier.config.utils import get_all_subclasses
@@ -91,6 +93,33 @@ def test_a40_rates_are_the_columns_without_sparsity():
         PrecisionType.INT8: 299.3,
         PrecisionType.INT4: 598.7,
     }
+
+
+def test_a800_sxm_rates_are_the_columns_without_sparsity():
+    device = A800DeviceSKUConfig()
+
+    assert device.peak_arithmetic_tflops == {
+        PrecisionType.FP32: 19.5,
+        PrecisionType.FP16: 312.0,
+        PrecisionType.BF16: 312.0,
+        PrecisionType.INT8: 624.0,
+    }
+    assert device.peak_arithmetic_rate(PrecisionType.BF16) == 312e12
+    assert device.memory_bandwidth() == 2.039e12
+
+
+def test_mi355x_rates_are_the_brochure_columns_without_sparsity():
+    device = MI355XDeviceSKUConfig()
+
+    assert device.peak_arithmetic_tflops == {
+        PrecisionType.FP32: 157.3,
+        PrecisionType.FP16: 2516.6,
+        PrecisionType.BF16: 2516.6,
+        PrecisionType.FP8: 5033.2,
+        PrecisionType.INT8: 5033.2,
+    }
+    assert device.peak_arithmetic_rate(PrecisionType.BF16) == 2516.6e12
+    assert device.memory_bandwidth() == 8e12
 
 
 def test_peak_rates_stay_out_of_the_config_artifact_and_leave_the_mfu_rate_unchanged():

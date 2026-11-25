@@ -91,13 +91,17 @@ class A800DeviceSKUConfig(BaseDeviceSKUConfig):
     # A800的性能与A100相近，但有一些差异
     fp16_tflops: int = 320  # 可以根据实际情况调整
     total_memory_gb: int = 80
-    # NVIDIA A800 datasheet (zh-CN, document 2521686), A800 80GB SXM column,
-    # figures without sparsity; FP32 from the Lenovo Press guide LP1813:
+    # NVIDIA A800 datasheet (zh-CN, page footer "2494651，2022 年 10 月"; the
+    # hosted copy's file name carries 2521686). Its specification table gives
+    # the A800 80GB PCIe and A800 80GB SXM columns shared arithmetic rates and
+    # separate bandwidths (1,935 and 2,039 GB/s); figures without sparsity.
+    # FP32 from the Lenovo Press guide LP1813:
     # https://www.deepbaytech.com/images/nvidia-a800-datasheet-nvidia-a4-2521686-zhCN.pdf
     # https://lenovopress.lenovo.com/lp1813-thinksystem-nvidia-a800-pcie-gpu
     peak_arithmetic_tflops = {
         PrecisionType.FP32: 19.5,
         PrecisionType.FP16: 312.0,
+        PrecisionType.BF16: 312.0,
         PrecisionType.INT8: 624.0,
     }
     memory_bandwidth_gb_per_s = 2039.0
@@ -132,8 +136,8 @@ class H100DeviceSKUConfig(BaseDeviceSKUConfig):
 class H800DeviceSKUConfig(BaseDeviceSKUConfig):
     fp16_tflops: int = 989
     total_memory_gb: int = 80
-    # No NVIDIA data sheet of the H800 SXM module was found, so no peak rate
-    # and no memory bandwidth is entered.
+    # No vendor data sheet of the H800 SXM module was verified in this task, so
+    # no peak rate and no memory bandwidth is entered.
 
     @staticmethod
     def get_type():
@@ -168,8 +172,8 @@ class H20DeviceSKUConfig(BaseDeviceSKUConfig):
     # MegaScale-Infer hardware table used by this repository's evaluation notes.
     fp16_tflops: int = 148
     total_memory_gb: int = 96
-    # NVIDIA publishes no H20 data sheet, so no peak rate and no memory
-    # bandwidth is entered.
+    # No vendor data sheet of the H20 was verified in this task, so no peak
+    # rate and no memory bandwidth is entered.
 
     @staticmethod
     def get_type():
@@ -182,9 +186,9 @@ class RtxPro6000DeviceSKUConfig(BaseDeviceSKUConfig):
     # 1 PFLOP FP16/BF16 Tensor Core throughput per NVIDIA's official specs.
     fp16_tflops: int = 1000
     total_memory_gb: int = 96
-    # NVIDIA RTX PRO 6000 Blackwell Server Edition specifications. The Tensor
-    # Core rows (FP16/BF16 1 PFLOPS, FP8 2 PFLOPS, FP4 4 PFLOPS) do not say
-    # whether they include sparsity, so they are not entered:
+    # NVIDIA RTX PRO 6000 Blackwell Server Edition specifications. Whether the
+    # Tensor Core rows (FP16/BF16 1 PFLOPS, FP8 2 PFLOPS, FP4 4 PFLOPS) include
+    # sparsity was not verified in this task, so they are not entered:
     # https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/
     peak_arithmetic_tflops = {
         PrecisionType.FP32: 120.0,
@@ -203,12 +207,16 @@ class MI355XDeviceSKUConfig(BaseDeviceSKUConfig):
     fp16_tflops: int = 2516
     total_memory_gb: int = 288
     gpu_platform: str = "rocm"
-    # AMD Instinct MI355X specifications, matrix rates without structured
-    # sparsity (the AMD datasheet prints them as 2.52 and 5.03 PFLOPS):
+    # AMD Instinct MI355X GPU brochure, "AI Peak Theoretical Performance"
+    # table, columns without sparsity: FP16 and BFLOAT16 2.5166 PFLOPS, FP8 and
+    # INT8 5.0332; FP32 matrix 157.3 TFLOPS. The product page rounds them and
+    # gives the 8 TB/s bandwidth:
+    # https://www.amd.com/content/dam/amd/en/documents/instinct-tech-docs/product-briefs/amd-instinct-mi355x-gpu-brochure.pdf
     # https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html
     peak_arithmetic_tflops = {
         PrecisionType.FP32: 157.3,
         PrecisionType.FP16: 2516.6,
+        PrecisionType.BF16: 2516.6,
         PrecisionType.FP8: 5033.2,
         PrecisionType.INT8: 5033.2,
     }
