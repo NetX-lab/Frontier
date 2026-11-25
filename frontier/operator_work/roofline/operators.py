@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from frontier.operator_work.attention import AttentionWork
-from frontier.operator_work.grouped_gemm import GroupedGEMMLaneWork
+from frontier.operator_work.grouped_gemm import LaneRoutedRows
 from frontier.operator_work.roofline import (
     attention_linear,
     dense_attention,
@@ -70,9 +70,8 @@ ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
     # MoE family.
     "moe_gating_linear": RooflineOperator(moe.moe_gating_linear, int),
     "moe_gating_routing_topk": RooflineOperator(moe.moe_gating_routing_topk, int),
-    "moe_shuffling": RooflineOperator(moe.moe_shuffling, int),
-    "moe_input_quantize": RooflineOperator(moe.moe_input_quantize, int),
-    "moe_grouped_gemm": RooflineOperator(moe.moe_grouped_gemm, GroupedGEMMLaneWork),
+    "moe_shuffling": RooflineOperator(moe.moe_shuffling, LaneRoutedRows),
+    "moe_grouped_gemm": RooflineOperator(moe.moe_grouped_gemm, LaneRoutedRows),
     # Linear operators of a multi-token-prediction head embedded in the target model.
     "mtp_fusion_proj": RooflineOperator(mtp.mtp_fusion_proj, int),
     "lm_head_linear": RooflineOperator(mtp.lm_head_linear, int),
@@ -95,6 +94,7 @@ _PROFILING_SCOPE_OF_PRE_PROJECTION = (
 OPERATORS_WITHOUT_ROOFLINE_WORK: dict[str, str] = {
     "input_cast": f"Step5 {_NOT_IN_FIRST_PHASE}",
     "final_residual": f"Step5 {_NOT_IN_FIRST_PHASE}",
+    "moe_input_quantize": f"Step5 {_NOT_IN_FIRST_PHASE}",
     "attn_pre_proj_qkv": _PROFILING_SCOPE_OF_PRE_PROJECTION,
     "attn_pre_proj_q_norm": _PROFILING_SCOPE_OF_PRE_PROJECTION,
     "attn_pre_proj_wq": _PROFILING_SCOPE_OF_PRE_PROJECTION,

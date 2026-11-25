@@ -1,4 +1,4 @@
-"""Grouped-GEMM lane work counts: hand-computed cases, EP scope and agreement with profiling rows."""
+"""Grouped-GEMM lane work counts and routed rows: hand-computed cases, EP scope and agreement with profiling rows."""
 
 from __future__ import annotations
 
@@ -19,10 +19,14 @@ from frontier.moe_ep_workload import (
 from frontier.operator_work import grouped_gemm
 from frontier.operator_work.grouped_gemm import (
     GROUPED_GEMM_LANE_WORK_COUNTS,
+    LANE_ROUTED_ROWS_COUNTS,
     GroupedGEMMLaneWork,
+    LaneRoutedRows,
     grouped_gemm_lane_work,
     grouped_gemm_lane_work_of_ep_lane,
     grouped_gemm_lane_work_of_profiling_rows,
+    lane_routed_rows_of_ep_lane,
+    lane_routed_rows_of_profiling_rows,
     local_padded_rows_known,
 )
 
@@ -63,6 +67,47 @@ def test_ep_lane_counts_separate_local_rows_from_domain_rows():
     assert grouped_gemm_lane_work_of_ep_lane(lane, block_size_m=4) == GroupedGEMMLaneWork(
         domain_routed_rows=16, local_padded_rows=4 + 12, active_local_experts=2
     )
+
+
+@pytest.mark.parametrize(
+    "ep_id, global_token_counts, expected",
+    [
+        # A hot lane, a lane with one cold expert, and a lane whose experts received no rows.
+        (1, (4, 0, 3, 9), LaneRoutedRows(2, 16, 12, 2)),
+        (0, (4, 0, 3, 9), LaneRoutedRows(2, 16, 4, 1)),
+        (0, (0, 0, 7, 9), LaneRoutedRows(2, 16, 0, 0)),
+    ],
+)
+def test_lane_routed_rows_need_no_block_size(ep_id, global_token_counts, expected):
+    owned_expert_ids = (2 * ep_id, 2 * ep_id + 1)
+    local_token_counts = tuple(global_token_counts[expert] for expert in owned_expert_ids)
+    lane = EPLaneWorkload(
+        ep_id=ep_id,
+        moe_expert_parallel_size=2,
+        total_expert_num=4,
+        owned_expert_ids=owned_expert_ids,
+        local_token_counts=local_token_counts,
+        global_token_counts=global_token_counts,
+        routed_token_count=sum(local_token_counts),
+        router_topk=2,
+    )
+
+    assert lane_routed_rows_of_ep_lane(lane) == expected
+
+
+@pytest.mark.parametrize("table", (*TABLES_WITH_PADDED_COUNT, TABLE_WITHOUT_PADDED_COUNT))
+def test_every_profiling_row_has_routed_rows(table):
+    frame = read_table(table)
+
+    rows = lane_routed_rows_of_profiling_rows(frame)
+
+    assert list(rows.columns) == list(LANE_ROUTED_ROWS_COUNTS)
+    assert not rows.isna().any().any()
+    assert (rows.domain_routed_rows == frame.num_tokens * frame.router_topk).all()
+    assert (rows.local_routed_rows == frame.total_routed_tokens).all()
+    single_lane = rows.expert_parallel_size == 1
+    assert (rows.local_routed_rows[single_lane] == rows.domain_routed_rows[single_lane]).all()
+    assert (rows.local_routed_rows <= rows.domain_routed_rows).all()
 
 
 def test_profiler_column_names_match_the_trained_predictor():
@@ -134,9 +179,12 @@ def test_ep_lane_and_profiling_row_give_the_same_counts(table):
     sampled = frame.groupby("expert_parallel_size").sample(n=SAMPLED_ROWS_PER_EP_SIZE, random_state=0)
 
     work = grouped_gemm_lane_work_of_profiling_rows(sampled)
+    routed_rows = lane_routed_rows_of_profiling_rows(sampled)
 
     assert sampled.expert_parallel_size.nunique() == 2
-    for row, row_work in zip(sampled.to_dict("records"), work.to_dict("records")):
+    for row, row_work, row_rows in zip(
+        sampled.to_dict("records"), work.to_dict("records"), routed_rows.to_dict("records")
+    ):
         domain = materialize_balanced_ep_workload(
             routing_token_count=int(row["num_tokens"]),
             router_topk=int(row["router_topk"]),
@@ -156,6 +204,7 @@ def test_ep_lane_and_profiling_row_give_the_same_counts(table):
             profiled_lane, block_size_m=int(row[grouped_gemm.BLOCK_SIZE_M_COLUMN])
         )
         assert asdict(lane_work) == row_work
+        assert asdict(lane_routed_rows_of_ep_lane(profiled_lane)) == row_rows
 
 
 def test_package_does_not_import_predictor_scheduler_or_profiling_code():

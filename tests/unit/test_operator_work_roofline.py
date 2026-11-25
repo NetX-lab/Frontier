@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import math
 
 import pytest
@@ -11,12 +12,12 @@ from frontier.config.device_sku_config import (
     H200DeviceSKUConfig,
     H800DeviceSKUConfig,
 )
-from frontier.config.model_config import BaseModelConfig
+from frontier.config.model_config import BaseModelConfig, QuantizationConfig
 from frontier.config.precision_type import PrecisionType
 from frontier.config.utils import get_all_subclasses
 from frontier.model_architectures import MODEL_ARCHITECTURE_REGISTRY
 from frontier.operator_work.attention import AttentionWork
-from frontier.operator_work.grouped_gemm import GroupedGEMMLaneWork
+from frontier.operator_work.grouped_gemm import LaneRoutedRows
 from frontier.operator_work.roofline import kernels
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.operators import (
@@ -44,8 +45,8 @@ A_MIXED_BATCH = AttentionWork(1, 100, 100, 10_000, 5_050, 2, 30)
 COUNTS_OF_EVERY_KIND = {
     int: TOKENS,
     AttentionWork: A_MIXED_BATCH,
-    GroupedGEMMLaneWork: GroupedGEMMLaneWork(
-        domain_routed_rows=800, local_padded_rows=448, active_local_experts=8
+    LaneRoutedRows: LaneRoutedRows(
+        expert_parallel_size=2, domain_routed_rows=800, local_routed_rows=400, active_local_experts=8
     ),
 }
 
@@ -272,6 +273,26 @@ QWEN_HIDDEN = 2048
 QWEN_EXPERT_WIDTH = 768
 
 
+FP8_BYTES = 1
+
+
+def qwen_with_fp8_experts(quantization, tensor_parallel_size=1):
+    model = dataclasses.replace(
+        BaseModelConfig.create_from_name(QWEN), quantization_config=quantization
+    )
+    return OperatorDimensions(model, tensor_parallel_size, PrecisionType.FP8)
+
+
+def domain_rows(expert_parallel_size, tokens, local_routed_rows=None, active_local_experts=8):
+    routed_rows = 8 * tokens
+    return LaneRoutedRows(
+        expert_parallel_size=expert_parallel_size,
+        domain_routed_rows=routed_rows,
+        local_routed_rows=routed_rows if local_routed_rows is None else local_routed_rows,
+        active_local_experts=active_local_experts,
+    )
+
+
 def test_moe_routing_operators_match_the_tensor_shapes():
     qwen = dimensions(QWEN)
     routed_rows = 8 * TOKENS
@@ -281,45 +302,129 @@ def test_moe_routing_operators_match_the_tensor_shapes():
         (QWEN_HIDDEN * 16 + TOKENS * (QWEN_HIDDEN + 16)) * FP16_BYTES,
         PrecisionType.BF16,
     )
-    # Reads 16 logits, writes 8 weights and 8 expert ids of 4 bytes per token.
+    # Reads 16 logits, writes 8 FP32 weights, 8 int32 expert ids and 8 int32 token-expert indices per token.
     assert roofline_work("moe_gating_routing_topk", qwen, TOKENS) == work(
         4 * TOKENS * 16,
-        TOKENS * (16 * FP16_BYTES + 8 * (FP16_BYTES + 4)),
+        TOKENS * (16 * FP16_BYTES + 8 * (4 + 4 + 4)),
         PrecisionType.BF16,
         launched_kernels=4,
     )
-    assert roofline_work("moe_shuffling", qwen, TOKENS) == work(
-        2 * routed_rows, 2 * routed_rows * 4, PrecisionType.BF16, launched_kernels=2
+    # Reads each routed row's int32 expert id, writes its int32 sorted position.
+    assert roofline_work("moe_shuffling", qwen, domain_rows(1, TOKENS)) == work(
+        2 * routed_rows, routed_rows * (4 + 4), PrecisionType.BF16, launched_kernels=1
     )
-    assert roofline_work(
-        "moe_input_quantize", dimensions(QWEN, precision=PrecisionType.FP8), TOKENS
-    ) == work(3 * TOKENS * QWEN_HIDDEN, TOKENS * QWEN_HIDDEN * (FP16_BYTES + 1), PrecisionType.FP8)
+
+
+@pytest.mark.parametrize(
+    "tokens, expert_parallel_size, launched_kernels",
+    [
+        # 127 tokens route 1016 rows, under the 1024 of the single-kernel shuffle; 128 route 1024.
+        (127, 1, 1),
+        (128, 1, 2),
+        # The expert map of an EP lane adds two kernels.
+        (127, 2, 3),
+        (128, 2, 4),
+    ],
+)
+def test_shuffling_kernels_cross_the_single_kernel_limit_with_and_without_an_expert_map(
+    tokens, expert_parallel_size, launched_kernels
+):
+    shuffling = roofline_work("moe_shuffling", dimensions(QWEN), domain_rows(expert_parallel_size, tokens))
+
+    assert shuffling.launched_kernels == launched_kernels
+    assert shuffling.bytes_moved == 8 * tokens * (4 + 4)
+
+
+def test_shuffling_of_more_than_64_experts_takes_two_kernels_at_any_size():
+    """Qwen3-235B-A22B: 128 experts, 8 per token."""
+    shuffling = roofline_work("moe_shuffling", dimensions("Qwen3-235B-A22B"), domain_rows(1, 1))
+
+    assert shuffling.launched_kernels == 2
 
 
 @pytest.mark.parametrize("tensor_parallel_size", [1, 2])
 def test_grouped_gemm_of_one_ep_lane(tensor_parallel_size):
-    """An EP2 lane: 800 routed rows in the domain, 448 padded rows on its own 8 experts."""
-    lane = GroupedGEMMLaneWork(domain_routed_rows=800, local_padded_rows=448, active_local_experts=8)
+    """An EP2 lane: 800 routed rows in the domain, 400 of them on its own 8 experts."""
+    lane = domain_rows(2, TOKENS, local_routed_rows=400)
     width = QWEN_EXPERT_WIDTH // tensor_parallel_size
     expert_weight_elements = (2 * width + width) * QWEN_HIDDEN
-    domain_tokens = 800 // 8
 
     grouped_gemm = roofline_work("moe_grouped_gemm", dimensions(QWEN, tensor_parallel_size), lane)
 
     assert grouped_gemm == work(
-        # Both expert products over the lane's padded rows, then the activation and the
-        # sum over every routed row of the domain.
-        2 * 448 * expert_weight_elements + 5 * 800 * width + 800 * QWEN_HIDDEN,
-        (
-            8 * expert_weight_elements
-            + 448 * (QWEN_HIDDEN + 2 * width + width + QWEN_HIDDEN)
+        # Both expert products and the routing-weight multiply over the lane's rows, then the
+        # activation and the sum over every routed row of the domain.
+        2 * 400 * expert_weight_elements + 400 * QWEN_HIDDEN + 5 * 800 * width + 800 * QWEN_HIDDEN,
+        8 * expert_weight_elements * FP16_BYTES
+        + 400 * ((QWEN_HIDDEN + width) * FP16_BYTES + 4)
+        + (
+            # Product outputs, the other lanes' rows written as zeros.
+            800 * (2 * width + QWEN_HIDDEN)
             + 800 * (2 * width + width)
-            + (800 + domain_tokens) * QWEN_HIDDEN
+            + (800 + TOKENS) * QWEN_HIDDEN
         )
         * FP16_BYTES,
         PrecisionType.BF16,
         launched_kernels=4,
     )
+
+
+def test_a_lane_without_local_rows_reads_no_weights_and_writes_zeros_for_the_domain():
+    lane = domain_rows(2, TOKENS, local_routed_rows=0, active_local_experts=0)
+    width = QWEN_EXPERT_WIDTH
+
+    grouped_gemm = roofline_work("moe_grouped_gemm", dimensions(QWEN), lane)
+
+    assert grouped_gemm == work(
+        5 * 800 * width + 800 * QWEN_HIDDEN,
+        (800 * (2 * width + QWEN_HIDDEN) + 800 * (2 * width + width) + (800 + TOKENS) * QWEN_HIDDEN)
+        * FP16_BYTES,
+        PrecisionType.BF16,
+        launched_kernels=4,
+    )
+
+
+def test_fp8_experts_with_dynamic_per_tensor_scales_quantize_both_product_inputs():
+    """Each quantization finds the largest magnitude, then quantizes: 4 + 2 * 2 kernels."""
+    lane = domain_rows(1, TOKENS)
+    fp8 = qwen_with_fp8_experts(QuantizationConfig(quant_method="fp8", activation_scheme="dynamic"))
+    width = QWEN_EXPERT_WIDTH
+    expert_weight_elements = (2 * width + width) * QWEN_HIDDEN
+    quantized_elements = TOKENS * QWEN_HIDDEN + 800 * width
+
+    grouped_gemm = roofline_work("moe_grouped_gemm", fp8, lane)
+    bf16 = roofline_work("moe_grouped_gemm", dimensions(QWEN), lane)
+
+    assert grouped_gemm == work(
+        bf16.arithmetic_operations + 3 * quantized_elements,
+        8 * expert_weight_elements * FP8_BYTES
+        + 800 * ((QWEN_HIDDEN + width) * FP8_BYTES + 4)
+        + (800 * (2 * width + QWEN_HIDDEN) + 800 * (2 * width + width) + (800 + TOKENS) * QWEN_HIDDEN)
+        * FP16_BYTES
+        + quantized_elements * (2 * FP16_BYTES + FP8_BYTES),
+        PrecisionType.FP8,
+        launched_kernels=8,
+    )
+
+
+@pytest.mark.parametrize(
+    "quantization, named",
+    [
+        (QuantizationConfig(quant_method="fp8", activation_scheme="static"), "activation_scheme='static'"),
+        (
+            QuantizationConfig(
+                quant_method="fp8",
+                activation_scheme="dynamic",
+                is_checkpoint_fp8_serialized=True,
+                weight_block_size=(128, 128),
+            ),
+            r"weight_block_size=\(128, 128\)",
+        ),
+    ],
+)
+def test_fp8_experts_with_unverified_kernels_are_rejected_by_name(quantization, named):
+    with pytest.raises(ValueError, match=f"no roofline work for FP8 experts with .*{named}"):
+        roofline_work("moe_grouped_gemm", qwen_with_fp8_experts(quantization), domain_rows(1, TOKENS))
 
 
 def test_generic_pre_projection_with_query_and_key_norms():

@@ -7,6 +7,12 @@ fused MoE with an expert map). A lane's call is therefore described by the
 routed rows of the domain, the padded rows of its own experts and the number of
 its experts that received rows. Without expert parallelism the lane owns the
 whole domain.
+
+The trained model of the measured path reads these padded rows, because the
+measured time grows with the blocks the kernels run. The roofline reads
+``LaneRoutedRows`` instead: the routed rows without the padding, which the
+kernels compute and write, so it needs neither the block size nor the padded
+rows.
 """
 
 from __future__ import annotations
@@ -38,6 +44,23 @@ class GroupedGEMMLaneWork:
 GROUPED_GEMM_LANE_WORK_COUNTS = tuple(field.name for field in fields(GroupedGEMMLaneWork))
 
 
+@dataclass(frozen=True)
+class LaneRoutedRows:
+    """Routed rows of one EP lane's MoE layer, without the padding to blocks.
+
+    With expert parallelism the lane maps the domain's experts to its own,
+    which adds kernels to the shuffle.
+    """
+
+    expert_parallel_size: int
+    domain_routed_rows: int
+    local_routed_rows: int
+    active_local_experts: int
+
+
+LANE_ROUTED_ROWS_COUNTS = tuple(field.name for field in fields(LaneRoutedRows))
+
+
 def grouped_gemm_lane_work(
     *, domain_routed_rows: int, local_token_counts: Sequence[int], block_size_m: int
 ) -> GroupedGEMMLaneWork:
@@ -57,6 +80,16 @@ def grouped_gemm_lane_work_of_ep_lane(
         domain_routed_rows=sum(lane_workload.global_token_counts),
         local_token_counts=lane_workload.local_token_counts,
         block_size_m=block_size_m,
+    )
+
+
+def lane_routed_rows_of_ep_lane(lane_workload: EPLaneWorkload) -> LaneRoutedRows:
+    """Routed rows of a lane's routed workload."""
+    return LaneRoutedRows(
+        expert_parallel_size=lane_workload.moe_expert_parallel_size,
+        domain_routed_rows=sum(lane_workload.global_token_counts),
+        local_routed_rows=lane_workload.routed_token_count,
+        active_local_experts=sum(count > 0 for count in lane_workload.local_token_counts),
     )
 
 
@@ -147,3 +180,24 @@ def grouped_gemm_lane_work_of_profiling_rows(frame: pd.DataFrame) -> pd.DataFram
             f"{LOCAL_PADDED_ROWS_COLUMN}"
         )
     return pd.DataFrame(work, index=frame.index, columns=list(GROUPED_GEMM_LANE_WORK_COUNTS))
+
+
+def lane_routed_rows_of_profiling_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    """Routed rows of every row of a MoE profiling table, indexed like ``frame``.
+
+    The profiler records the tokens of the domain and their top-k, the lane's
+    own routed rows (``total_routed_tokens``) and the fraction of its experts
+    that received rows.
+    """
+    return pd.DataFrame(
+        {
+            "expert_parallel_size": frame["expert_parallel_size"].astype(int),
+            "domain_routed_rows": frame["num_tokens"].astype(int) * frame["router_topk"].astype(int),
+            "local_routed_rows": frame["total_routed_tokens"].astype(int),
+            "active_local_experts": (frame["expert_utilization"] * frame["num_experts_per_device"])
+            .round()
+            .astype(int),
+        },
+        index=frame.index,
+        columns=list(LANE_ROUTED_ROWS_COUNTS),
+    )

@@ -37,11 +37,7 @@ from frontier.config.device_sku_config import BaseDeviceSKUConfig
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.precision_type import PrecisionType
 from frontier.operator_work.attention import AttentionWork, attention_work_of_profiling_rows
-from frontier.operator_work.grouped_gemm import (
-    GroupedGEMMLaneWork,
-    grouped_gemm_lane_work_of_profiling_rows,
-    local_padded_rows_known,
-)
+from frontier.operator_work.grouped_gemm import LaneRoutedRows, lane_routed_rows_of_profiling_rows
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.operators import ROOFLINE_OPERATORS, roofline_work
 from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
@@ -222,16 +218,18 @@ class TablePricer:
 
     def moe_calls(self) -> Iterator[PricedCall]:
         tokens = [int(value) for value in self._frame["num_tokens"]]
-        for operator in ("moe_gating_linear", "moe_gating_routing_topk", "moe_shuffling"):
+        routed_rows = [
+            LaneRoutedRows(**row)
+            for row in lane_routed_rows_of_profiling_rows(self._frame).to_dict("records")
+        ]
+        for operator, counts in (
+            ("moe_gating_linear", tokens),
+            ("moe_gating_routing_topk", tokens),
+            ("moe_shuffling", routed_rows),
+            ("moe_grouped_gemm", routed_rows),
+        ):
             if f"time_stats.{operator}.median" in self._frame.columns:
-                yield from self._calls(operator, self._frame, tokens)
-        known = self._frame[local_padded_rows_known(self._frame)]
-        lane_work = grouped_gemm_lane_work_of_profiling_rows(known)
-        yield from self._calls(
-            "moe_grouped_gemm",
-            known,
-            [GroupedGEMMLaneWork(**row) for row in lane_work.to_dict("records")],
-        )
+                yield from self._calls(operator, self._frame, counts)
 
     def calls(self, table_kind: str) -> Iterator[PricedCall]:
         return {
