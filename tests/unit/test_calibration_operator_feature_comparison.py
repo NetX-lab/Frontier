@@ -47,7 +47,7 @@ def linear_time_case(model, sizes, repeats=4):
         target=TARGET,
         feature_sets={comparison.CURRENT: (SIZE,), comparison.WORK_COUNTS: (COUNT,)},
         size_columns=(SIZE,),
-        calls={"prefill": (COUNT,)},
+        calls={"prefill": {COUNT: 1.0}},
     )
 
 
@@ -161,13 +161,21 @@ def test_grouped_gemm_cases_score_only_rows_with_known_local_padded_rows():
         assert case.feature_sets[comparison.LOAD_IMBALANCE] == tuple(MOE_LOAD_IMBALANCE_FEATURES)
         assert case.usable(comparison.CURRENT).all()
     assert by_setting["TP1 EP1"].comparable.all()
-    assert list(by_setting["TP1 EP1"].calls) == ["lane with local rows"]
-    assert by_setting["TP1 EP2"].calls["lane without local rows"] == (comparison.WORK + "domain_routed_rows",)
-    calls = by_setting["TP1 EP2"].calls_of(comparison.WORK_COUNTS)
-    assert {kind: above_zero.tolist() for kind, above_zero in calls.items()} == {
-        "lane with local rows": [True, True],
-        "lane without local rows": [True, False],
+    # One token is routed to 8 experts, in blocks of 16 rows: domain routed rows, local padded rows
+    # and active local experts of the smallest call.
+    with_active_experts = comparison.WORK_COUNTS_WITH_ACTIVE_EXPERTS
+    smallest = {
+        setting: {kind: call.tolist() for kind, call in case.calls_of(with_active_experts).items()}
+        for setting, case in by_setting.items()
     }
+    assert smallest == {
+        "TP1 EP1": {"lane with local rows": [8, 128, 8]},
+        "TP1 EP2": {"lane with local rows": [8, 16, 1], "lane without local rows": [8, 0, 0]},
+    }
+    assert by_setting["TP1 EP2"].calls_of(comparison.WORK_COUNTS)["lane without local rows"].tolist() == [8, 0]
+    for case in cases:
+        scored_rows = case.rows.loc[case.comparable, list(case.feature_sets[with_active_experts])].to_numpy()
+        assert (scored_rows >= case.calls_of(with_active_experts)["lane with local rows"]).all()
     expert_parallel = by_setting["TP1 EP2"]
     assert (expert_parallel.comparable == (expert_parallel.rows.load_distribution == "balanced")).all()
     assert 0 < expert_parallel.comparable.sum() < len(expert_parallel.rows)
@@ -218,7 +226,7 @@ def test_one_model_per_kernel_trains_on_no_row_at_a_blind_size_of_the_scored_mod
 
     def trained_sizes(split, scored_case):
         features, target = comparison.pooled_training_rows(
-            cases, splits_by_model, split, scored_case, comparison.WORK_COUNTS
+            cases, splits_by_model[scored_case.model][split], comparison.WORK_COUNTS
         )
         assert len(features) == len(target)
         return sorted(np.unique(features[:, 0])), len(target)
@@ -309,7 +317,7 @@ def test_rows_outside_in_another_size_are_kept_apart_from_the_blind_sizes_of_the
     case = comparison.OperatorCase(
         table="synthetic", setting="TP1", model="attn_prefill", rows=rows, target=TARGET,
         feature_sets={comparison.CURRENT: (SIZE, cached), comparison.WORK_COUNTS: (COUNT,)},
-        size_columns=(SIZE, cached), calls={"prefill": (COUNT,)},
+        size_columns=(SIZE, cached), calls={"prefill": {COUNT: 1.0}},
     )
     trained = rows[SIZE].isin([100.0, 300.0]).to_numpy()
 
@@ -346,9 +354,35 @@ def test_a_measurement_two_models_train_on_is_on_one_side_of_a_random_split():
         assert 0 < first_trained.sum() < len(first_trained)
         for scored_case, trained in ((first, first_trained), (second, second_trained)):
             _, trained_time = comparison.pooled_training_rows(
-                cases, splits_by_model, split, scored_case, comparison.WORK_COUNTS
+                cases, splits_by_model[scored_case.model][split], comparison.WORK_COUNTS
             )
             assert not set(scored_case.measured[~trained]) & set(trained_time)
+
+
+def with_draws(case, draws):
+    return replace(case, rows=case.rows.assign(**{comparison.RANDOM_SPLIT_DRAW: draws}))
+
+
+def test_one_model_per_kernel_trains_a_donor_on_the_rows_the_scored_split_trains():
+    scored_case = with_draws(linear_time_case("attn_prefill", [1, 2, 3], repeats=1), [0.1, 0.2, 0.9])
+    random_80 = comparison.splits_of_case(scored_case)[0]["random_80"]
+    assert random_80.trained.tolist() == [True, True, False]
+
+    def trained_time(donor):
+        return comparison.pooled_training_rows([scored_case, donor], random_80, comparison.WORK_COUNTS)[1].tolist()
+
+    donor = linear_time_case("attn_prefill_mixed", [7, 8], repeats=1)
+    without_trained_rows, without_blind_rows = with_draws(donor, [0.9, 0.95]), with_draws(donor, [0.1, 0.15])
+    # Neither donor has a split of its own.
+    assert comparison.splits_of_case(without_trained_rows)[0] == {}
+    assert comparison.splits_of_case(without_blind_rows)[0] == {}
+    own_trained_rows = [5.01, 5.02]
+    assert trained_time(without_trained_rows) == own_trained_rows
+    assert trained_time(without_blind_rows) == own_trained_rows + [5.07, 5.08]
+    # A donor that holds the scored case's blind measurement does not train on it.
+    same_measurement = with_draws(linear_time_case("attn_prefill_mixed", [3], repeats=1), [0.9])
+    assert same_measurement.measured.tolist() == scored_case.measured[~random_80.trained].tolist() == [5.03]
+    assert trained_time(same_measurement) == own_trained_rows
 
 
 def test_every_other_split_scores_its_largest_size_as_outside_the_trained_range():
@@ -394,8 +428,8 @@ def test_trained_shapes_are_answered_with_their_mean_measured_time():
 DECODE_WORK = np.array([[4.0, 4.0, 0.0], [8.0, 8.0, 0.0]])
 DECODE_TIME = np.array([0.01, 0.03])
 # Decode work counts: decode requests, decode context tokens, prefill query tokens.
-DECODE_CALLS = {"decode": np.array([True, True, False])}
-ONE_COUNT_CALLS = {"prefill": np.array([True])}
+DECODE_CALLS = {"decode": np.array([1.0, 1.0, 0.0])}
+ONE_COUNT_CALLS = {"prefill": np.array([1.0])}
 
 
 def test_per_unit_times_give_a_positive_time_below_the_trained_sizes():
@@ -435,18 +469,73 @@ def test_a_fixed_time_is_reported_only_when_the_trained_rows_determine_it():
     time = FIXED_TIME + TIME_PER_TOKEN * sizes
     one_request_each = np.column_stack([np.ones(4), sizes])
 
-    fit = comparison.PerUnitTimes(one_request_each, time, {"prefill": np.array([True, True])})
+    fit = comparison.PerUnitTimes(one_request_each, time, {"prefill": np.array([1.0, 1.0])})
 
     assert fit.fixed_time is None
-    assert fit.time(np.array([[1.0, 6400.0]])) == pytest.approx([FIXED_TIME + TIME_PER_TOKEN * 6400])
-    with pytest.raises(comparison.EstimatorUndefined, match="do not determine the time of 1 rows"):
-        fit.time(np.array([[2.0, 6400.0]]))
+    assert fit.time(np.array([[1.0, 6400.0], [2.0, 6400.0]])) == pytest.approx(
+        [FIXED_TIME + TIME_PER_TOKEN * 6400, np.nan], nan_ok=True
+    )
 
 
-def test_per_unit_times_are_undefined_on_rows_the_trained_rows_do_not_determine():
+def test_a_row_the_trained_rows_do_not_determine_has_no_time_and_the_other_rows_keep_theirs():
     two_rows = comparison.PerUnitTimes(DECODE_WORK, DECODE_TIME, DECODE_CALLS)
-    with pytest.raises(comparison.EstimatorUndefined, match="do not determine the time of 1 rows"):
-        two_rows.time(np.array([[6.0, 6.0, 0.0], [6.0, 6.0, 128.0]]))
+
+    # No trained row has prefill query tokens, so their time per token is unknown.
+    time = two_rows.time(np.array([[6.0, 6.0, 0.0], [6.0, 6.0, 128.0]]))
+
+    assert np.isnan(time).tolist() == [False, True]
+    assert time[0] == pytest.approx(two_rows.time(np.array([[6.0, 6.0, 0.0]]))[0])
+    assert DECODE_TIME[0] < time[0] < DECODE_TIME[1]
+
+
+def test_a_smallest_call_that_two_best_fits_time_differently_leaves_the_fit_undefined():
+    size = np.array([1.0, 2.0, 4.0])
+    # Requests, context tokens and prefill tokens are equal on every trained row, so a best
+    # fit can give the 0.01 ms per unit to any of them: a pure decode call takes 0 to 0.01 ms.
+    equal_counts = np.column_stack([size, size, size])
+
+    with pytest.raises(comparison.EstimatorUndefined, match="do not determine the time of the smallest decode call"):
+        comparison.PerUnitTimes(equal_counts, 0.01 * size, DECODE_CALLS)
+
+
+def test_a_fit_that_gives_a_trained_row_no_time_at_all_is_undefined():
+    # A measured decode request without context tokens. The time of the other rows grows
+    # faster than their context tokens, which holds the fixed and the per-request time at zero.
+    work = np.array([[1.0, 0.0, 0.0], [1.0, 10.0, 0.0], [1.0, 20.0, 0.0], [1.0, 40.0, 0.0]])
+    time = np.array([1000.0, 1.0, 2.5, 6.0])
+
+    with pytest.raises(comparison.EstimatorUndefined, match="the fitted time of 1 trained rows is zero"):
+        comparison.PerUnitTimes(work, time, DECODE_CALLS)
+
+    # Without that row the same per-unit time is a fit: a request with one context token takes time.
+    assert comparison.PerUnitTimes(work[1:], time[1:], DECODE_CALLS).fixed_time == 0
+
+
+def test_a_large_count_does_not_hide_a_time_two_best_fits_give_differently():
+    size = np.array([1.0, 2.0, 3.0])
+    # Prefill requests, query tokens, key tokens and query-key pairs. Every trained call has
+    # one request, so the 1 ms is a fixed time in one best fit and a time per request in another.
+    one_request_each = np.column_stack([np.ones(3), size, size, size**2])
+
+    fit = comparison.PerUnitTimes(one_request_each, 1 + 0.00001 * size, {"prefill": np.ones(4)})
+
+    two_requests = np.array([[2.0, 32768.0, 32768.0, 536870912.0]])  # 1.32768 ms or 2.32768 ms
+    one_request = np.array([[1.0, 32768.0, 32768.0, 536870912.0]])
+    assert np.isnan(fit.time(two_requests)).all()
+    assert fit.time(one_request) == pytest.approx([1.32768])
+
+
+def test_a_small_time_per_unit_is_not_dropped_where_two_best_fits_place_it_differently():
+    # Context tokens and prefill query tokens are equal on every trained row, and each context
+    # token takes 1e-10 ms: a best fit can give that time to either count.
+    work = np.array([[1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 5.0, 5.0], [3.0, 4.0, 4.0]])
+    time = 0.01 * work[:, 0] + 1e-10 * work[:, 1]
+
+    fit = comparison.PerUnitTimes(work, time, {"decode beside prefill": np.ones(3)})
+
+    # 0.01 ms without the context tokens and 0.0100008192 ms with them.
+    assert np.isnan(fit.time(np.array([[1.0, 8192.0, 0.0]]))).all()
+    assert fit.time(work) == pytest.approx(time, rel=1e-8)
 
 
 def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():
@@ -457,9 +546,7 @@ def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():
     with pytest.raises(comparison.EstimatorUndefined, match="smallest decode call is zero"):
         comparison.PerUnitTimes(decode_beside_prefill, time, DECODE_CALLS)
 
-    fit = comparison.PerUnitTimes(
-        decode_beside_prefill, time, {"decode beside prefill": np.array([True, True, True])}
-    )
+    fit = comparison.PerUnitTimes(decode_beside_prefill, time, {"decode beside prefill": np.ones(3)})
     assert fit.fixed_time == 0
     assert fit.time(np.array([[1.0, 1.0, 1.0]])) == pytest.approx([0.01])
 
@@ -542,15 +629,16 @@ def test_rank_gemm_counts_use_domain_elements_and_the_lanes_own_padded_products(
 
 
 def test_shared_random_fit_uses_no_blind_time_even_from_a_case_without_a_scored_split():
-    cases = [prefill_at_tp(tp, [1, 1, 1], [0.1, 0.2, 0.9], [time, time, 2 * time])
+    cases = [prefill_at_tp(tp, [0, 0, 0], [0.1, 0.2, 0.9], [time, time, 2 * time])
              for tp, time in [(1, 18), (4, 12)]]
-    # All three settings have one raw shape. Neither scored case defines a
+    # Every row is the smallest call of its setting. Neither scored case defines a
     # per-unit time alone; the two ranks together determine both trained times.
     for case in cases:
         with pytest.raises(comparison.EstimatorUndefined, match="follows no work count"):
             comparison.PerUnitTimes(comparison.rank_work_counts(case)[:2], case.measured[:2],
                                     case.calls_of(comparison.WORK_COUNTS))
-    no_train = prefill_at_tp(2, [1], [0.95], [10000])
+    no_train = replace(prefill_at_tp(4, [0], [0.95], [10000]), model="attn_prefill_mixed",
+                       calls=comparison.ATTENTION_CALLS["attn_prefill_mixed"])
     results, skipped = comparison.compare_shared_tp([*cases, no_train], small_forest(), ["random_80"])
     assert skipped == []
     assert {(r["setting"], r["estimator"], r["query_path"]) for r in results} == set(itertools.product(
@@ -564,15 +652,15 @@ def test_shared_random_fit_uses_no_blind_time_even_from_a_case_without_a_scored_
 
 def test_shared_size_fit_holds_the_scored_settings_blind_sizes_out_of_every_setting():
     cases = []
-    for tp, sizes in [(1, np.arange(4)), (2, np.arange(2, 6))]:
+    for tp, sizes in [(1, np.arange(4)), (2, np.arange(1, 5))]:
         cases.append(prefill_at_tp(tp, sizes, [0.5] * len(sizes), 5 + (1 + sizes) * (8 // tp)))
     results, skipped = comparison.compare_shared_tp(cases, small_forest(), ["small_to_large:*", "every_other:*"])
     assert skipped == []
     for row in results:
         every_other = row["split"].startswith("every_other:")
-        # TP1 reserves 1,3 (or all >1.5); TP2 reserves 3,5 (or all >3.5).
-        expected = 5 if every_other else {"TP1": 2, "TP2": 6}[row["setting"]]
-        assert row["train_rows"] == expected
+        # TP1 keeps the sizes 1 and 3 blind (or all above 1.5); TP2 keeps 2 and 4 (or all above 2.5).
+        expected = {"TP1": 4, "TP2": 5} if every_other else {"TP1": 3, "TP2": 5}
+        assert row["train_rows"] == expected[row["setting"]]
         assert row["median_ape_percent"] < 1e-8
     for case in cases:
         baseline, _ = comparison.compare_kernel([case], small_forest(), ["small_to_large:*", "every_other:*"])
@@ -598,10 +686,10 @@ def decode_at_tp(tp, requests, context_tokens, draws, measured):
 
 def test_equal_rank_work_at_two_tp_sizes_is_answered_from_the_scored_settings_own_rows():
     draws = [0.1, 0.2, 0.3, 0.9]
-    # Both settings have the per-rank work (8, 20), (16, 40), (32, 80) and
+    # Both settings have the per-rank work (8, 2), (16, 4), (32, 8) and
     # repeat the middle row blind; TP2 takes three times as long as TP1.
-    cases = [decode_at_tp(1, [1, 2, 4, 2], [10, 20, 40, 20], draws, [1, 2, 4, 2]),
-             decode_at_tp(2, [2, 4, 8, 4], [20, 40, 80, 40], draws, [3, 6, 12, 6])]
+    cases = [decode_at_tp(1, [1, 2, 4, 2], [1, 2, 4, 2], draws, [1, 2, 4, 2]),
+             decode_at_tp(2, [2, 4, 8, 4], [2, 4, 8, 4], draws, [3, 6, 12, 6])]
     assert comparison.rank_work_counts(cases[0]).tolist() == comparison.rank_work_counts(cases[1]).tolist()
 
     results, skipped = comparison.compare_shared_tp(cases, small_forest(), ["random_80"])
@@ -627,9 +715,9 @@ def test_a_constant_shared_fit_records_its_reason_for_each_scored_setting_and_es
     }
 
 
-def test_a_blind_call_outside_the_trained_directions_only_skips_its_own_case():
+def test_a_blind_row_without_a_time_leaves_only_its_own_groups_without_an_error():
     single = prefill_at_tp(1, [0, 1, 2], [0.1, 0.2, 0.9], [11, 12, 13])
-    mixed = prefill_at_tp(2, [0, 1, 0], [0.1, 0.2, 0.9], [10.5, 11, 12])
+    mixed = prefill_at_tp(2, [0, 1, 0, 1], [0.1, 0.2, 0.9, 0.95], [10.5, 11, 12, 11.2])
     # Every trained call has one request, so fixed and per-request times can
     # trade off. Only the mixed model asks for the time of two requests.
     mixed.rows.loc[2, list(comparison.PREFILL_KERNEL_WORK)] = [2, 2, 2, 2]
@@ -637,6 +725,44 @@ def test_a_blind_call_outside_the_trained_directions_only_skips_its_own_case():
 
     results, skipped = comparison.compare_shared_tp([single, mixed], small_forest(), ["random_80"])
 
-    assert {r["setting"] for r in results} == {"TP1"}
-    assert len(skipped) == 2
-    assert all(s["setting"] == "TP2" and "do not determine the time of 1 rows" in s["reason"] for s in skipped)
+    assert skipped == []
+    without_time = {
+        (row["setting"], row["blind_group"], row["query_path"]): row["undetermined_rows"]
+        for row in results
+        if row["estimator"] == comparison.PER_UNIT_TIMES
+    }
+    both_paths = (comparison.FIT, comparison.EXACT_THEN_FIT)
+    assert without_time == {
+        **{("TP1", group, path): 0 for group in (comparison.ALL_BLIND, comparison.OUTSIDE_RANGE)
+           for path in both_paths},
+        **{("TP2", group, path): 1 for group in (comparison.ALL_BLIND, comparison.UNSEEN_SHAPE_INSIDE_RANGE)
+           for path in both_paths},
+        **{("TP2", comparison.REPEATED_SHAPE, path): 0 for path in both_paths},
+    }
+    for row in results:
+        if row["undetermined_rows"]:
+            assert [row[error] for error in comparison.ERROR_COLUMNS] == [""] * 4
+        elif row["setting"] == "TP1":
+            assert row["median_ape_percent"] == pytest.approx(0, abs=1e-6)
+        else:
+            # The repeated call takes 11.2 ms; its trained shape took 11 ms, which is also the fit.
+            assert (row["blind_rows"], row["exact_rows"]) == (1, int(row["query_path"] == comparison.EXACT_THEN_FIT))
+            assert row["median_ape_percent"] == pytest.approx(0.2 / 11.2 * 100)
+
+
+def test_a_table_with_one_setting_trains_both_one_model_candidates_on_the_same_rows():
+    single = prefill_at_tp(1, [0, 1, 2, 3], [0.1, 0.15, 0.9, 0.95], [11, 12, 13, 14])
+    # Without blind rows under random_80 and without trained rows under random_20.
+    mixed = replace(prefill_at_tp(1, [4, 5], [0.5, 0.6], [15, 16]), model="attn_prefill_mixed",
+                    calls=comparison.ATTENTION_CALLS["attn_prefill_mixed"])
+    cases = [single, mixed]
+
+    per_setting, _ = comparison.compare_kernel(cases, small_forest(), ["random_*"])
+    shared, _ = comparison.compare_shared_tp(cases, small_forest(), ["random_*"])
+
+    def trained_rows(results, feature_set):
+        return {(row["model"], row["split"]): row["train_rows"] for row in results if row["feature_set"] == feature_set}
+
+    expected = {("attn_prefill", "random_80"): 4, ("attn_prefill", "random_20"): 2}
+    assert trained_rows(per_setting, comparison.WORK_COUNTS_ONE_MODEL) == expected
+    assert trained_rows(shared, comparison.WORK_COUNTS_SHARED_TP) == expected
