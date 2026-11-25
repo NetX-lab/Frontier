@@ -117,29 +117,23 @@ def filter_moe_gating_routing_topk_rows(
 def validate_moe_prediction_coverage_rows(df):
     """Validate declarations before any group, family or native-binding filter."""
     import json
-    from frontier.moe_load_imbalance import moe_prediction_coverage
+    from frontier.moe_load_imbalance import require_operator_curves
     from frontier.profiling.moe.inputs import MoERoutingProfileInput, MoESourceFrame
-    declared = "moe_prediction_coverage" in df
-    if declared and df["moe_prediction_coverage"].isna().any():
-        raise ValueError("MoE prediction coverage declarations must be complete on every row")
-    if declared:
-        for value in df["moe_prediction_coverage"].unique():
-            moe_prediction_coverage(value)
-        if "routing_input" not in df:
-            raise ValueError("MoE prediction coverage requires explicit routing inputs")
-    if "routing_input" not in df:
+    if "moe_prediction_coverage" not in df:
+        if "routing_input" in df or ("routing_runtime_path" in df and df.routing_runtime_path.eq("position_cyclic").any()):
+            raise ValueError("Source MoE measurements require declared operator_curves coverage")
         return
+    for value in df["moe_prediction_coverage"].unique():
+        require_operator_curves(value)
+    if "routing_input" not in df:
+        raise ValueError("MoE operator_curves require explicit routing inputs")
     for _, row in df.iterrows():
         record = json.loads(row.routing_input)
-        declaration = row.moe_prediction_coverage if declared else None
-        if record.get("moe_prediction_coverage") != declaration:
-            raise ValueError("MoE row prediction coverage differs from its routing input")
-        coverage = moe_prediction_coverage(declaration)
-        if coverage.uses_count_domain:
-            record["source_frames"] = tuple(MoESourceFrame(**frame) for frame in record["source_frames"])
-            source = MoERoutingProfileInput(**record)
-            if row.get("gathered_physical_rows") != source.gathered_physical_rows:
-                raise ValueError("MoE curve gathered physical width differs from its routing input")
+        require_operator_curves(record.get("moe_prediction_coverage"))
+        record["source_frames"] = tuple(MoESourceFrame(**frame) for frame in record["source_frames"])
+        source = MoERoutingProfileInput(**record)
+        if row.get("gathered_physical_rows") != source.gathered_physical_rows:
+            raise ValueError("MoE curve gathered physical width differs from its routing input")
 
 
 def filter_moe_operator_rows(df, *, operator_facts, requested_runtime_path, source_name):

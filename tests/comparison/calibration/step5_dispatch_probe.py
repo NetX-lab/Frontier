@@ -619,8 +619,6 @@ def run_probe(args, plan):
                 report["layers"].append(result)
                 if routing_input is not None:
                     result.update(moe_input_id=routing_input["moe_input_id"],source_frame=routing_input["source_frames"][dp_rank])
-                    from frontier.profiling.common.runtime_identity import collect_native_facts
-                    result["native_facts"]=collect_native_facts()
                 with diagnostic_scope(observer.errors, "native_backend"):
                     result.update(native_backend(layer))
                 emit({"event": "native_backend", **result})

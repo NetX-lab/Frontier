@@ -122,16 +122,6 @@ def step5_measurement_columns() -> dict[str, str]:
     }
 
 
-def collect_native_facts() -> dict[str, Any]:
-    """Return the native identity that position-routed MoE rows and collective records share.
-
-    A native run checks only the installed vLLM version, so the shared part
-    that the simulator joins on is that version.
-    """
-    vllm_module = importlib.import_module("vllm")
-    return {"shared": {"vllm": vllm_module.__version__}}
-
-
 @dataclass(frozen=True)
 class RuntimeIdentity:
     """Table-wide runtime facts written as identical columns on every row."""
@@ -146,7 +136,6 @@ class RuntimeIdentity:
     quant_signature: str
     parallel_groups: Mapping[str, int]
     graph_mode: str
-    native_facts: Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
         for name in (
@@ -179,8 +168,6 @@ class RuntimeIdentity:
             "device_capability": self.device_capability,
             "graph_mode": self.graph_mode,
         }
-        if self.native_facts is not None:
-            payload["native_facts"] = self.native_facts["shared"]
         return hashlib.sha256(canonical_json(payload).encode()).hexdigest()[:16]
 
     def columns(self) -> dict[str, str]:
@@ -198,8 +185,6 @@ class RuntimeIdentity:
             "parallel_groups": canonical_json(dict(self.parallel_groups)),
             "graph_mode": self.graph_mode,
         }
-        if self.native_facts is not None:
-            columns["native_facts"] = canonical_json(self.native_facts)
         return columns
 
     def to_json(self) -> dict[str, Any]:
@@ -226,7 +211,6 @@ def measure_runtime_identity(
     quant_signature: str,
     parallel_groups: Mapping[str, int],
     graph_mode: str,
-    native_facts: Mapping[str, Any] | None = None,
 ) -> RuntimeIdentity:
     """Collect the identity of a table measured on the current CUDA device."""
 
@@ -242,7 +226,6 @@ def measure_runtime_identity(
         quant_signature=quant_signature,
         parallel_groups=parallel_groups,
         graph_mode=graph_mode,
-        native_facts=native_facts,
     )
 
 
@@ -273,7 +256,6 @@ __all__ = [
     "canonical_json",
     "collect_device_identity",
     "collect_driver_version",
-    "collect_native_facts",
     "collect_runtime_versions",
     "file_sha256",
     "measure_runtime_identity",

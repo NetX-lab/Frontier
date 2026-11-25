@@ -254,27 +254,6 @@ def staged_vllm_package(tmp_path, monkeypatch):
     return root, modules
 
 
-def test_native_facts_report_only_the_installed_vllm_version(monkeypatch):
-    from frontier.profiling.common.runtime_identity import collect_native_facts
-    fake_vllm = ModuleType("vllm")
-    fake_vllm.__version__ = "0.11.1rc7.dev0+gcpufixture"
-    monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
-    assert collect_native_facts() == {"shared": {"vllm": "0.11.1rc7.dev0+gcpufixture"}}
-
-
-def test_legacy_identity_omits_native_facts_and_bound_fingerprint_uses_shared_only():
-    from dataclasses import replace
-    from frontier.profiling.common.runtime_identity import RuntimeIdentity, canonical_json
-    identity = RuntimeIdentity({"vllm": "same-version"}, "source", "config", "hash", "CPU", "sm00", "schema", "quant", {"tp": 1}, "NONE")
-    old = {"runtime_versions": {"vllm": "same-version"}, "source_revision": "source", "device_name": "CPU", "device_capability": "sm00", "graph_mode": "NONE"}
-    assert identity.fingerprint == hashlib.sha256(canonical_json(old).encode()).hexdigest()[:16]
-    assert "native_facts" not in identity.columns() and "native_facts" not in identity.to_json()
-    first = replace(identity, native_facts={"shared": {"image": "derived"}, "imports": {"gate": 1}, "callables": {}})
-    second = replace(first, native_facts={"shared": {"image": "derived"}, "imports": {"norm": 2}, "callables": {}})
-    assert first.fingerprint == second.fingerprint != identity.fingerprint
-    assert first.columns()["native_facts"] != second.columns()["native_facts"]
-
-
 def test_step_measurement_columns_declare_the_installed_runtime_stack(monkeypatch):
     from frontier.profiling.common.runtime_identity import step5_measurement_columns
     fake_torch = ModuleType("torch")

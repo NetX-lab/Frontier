@@ -662,9 +662,9 @@ def _cpu_runner(monkeypatch,benchmark,calls,error=None):
 
 
 @pytest.mark.parametrize("native_error",[False,True,None])
-def test_native_run_publishes_the_installed_version_and_keeps_collective_errors_original(tmp_path,monkeypatch,native_error):
+def test_native_run_labels_native_measurements_and_keeps_collective_errors_original(tmp_path,monkeypatch,native_error):
     from tests.unit.vllm_version_fixtures import matching_vllm
-    installed=matching_vllm(monkeypatch).__version__
+    matching_vllm(monkeypatch)
     from frontier.profiling.collectives import vllm_collective_benchmark as benchmark
     config,environment=_single_call_run(tmp_path,native=native_error is not None)
     for name,value in environment.items(): monkeypatch.setenv(name,value)
@@ -680,10 +680,8 @@ def test_native_run_publishes_the_installed_version_and_keeps_collective_errors_
         plan=json.loads((tmp_path/"output/plan.json").read_text())
         if native_error is None:
             assert set(plan) == {"config","cases","runtime"}
-            assert "native_facts" not in plan["runtime"]
         else:
             assert plan["evidence_kind"] == "native_measurement"
-            assert plan["runtime"]["native_facts"] == {"shared":{"vllm":installed}}
     assert calls == ["moe_combine_reduce_scatterv"]
 
 

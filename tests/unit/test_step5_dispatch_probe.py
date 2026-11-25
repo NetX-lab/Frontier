@@ -990,7 +990,7 @@ def test_observed_compute_point_retains_original_operands(monkeypatch):
         moe_kernel=kernel,unquantized_backend=SimpleNamespace(value="TRITON")))))
     seen=[]
     def context(self,hidden,scales,**kwargs):
-        seen.append((hidden,scales,kwargs));return dict(experts_class="TritonExperts",native_facts=dict(shared="cpu_fixture"))
+        seen.append((hidden,scales,kwargs));return dict(experts_class="TritonExperts")
     monkeypatch.setattr(NativeRoutedExperts,"prepared_context",context)
     with observer.experts(expert):
         assert expert.apply(hidden_states=activation,w1=torch.empty(22,8,4),w2=torch.empty(22,4,4),
@@ -1036,25 +1036,6 @@ def test_native_point_writer_uses_the_existing_prepared_context(monkeypatch):
     assert context["native_padding"] == dict(scheme="triton_expert_assignment",alignment=16,num_tokens_post_padded=32,
         ignore_invalid_experts=False,config=dict(BLOCK_SIZE_M=16))
     assert context["source_activation_layout"]["shape"] == [16,4] and context["activation_layout"]["shape"] == [17,4]
-    assert context["native_facts"] == {"shared":{"vllm":"0.0.0-cpu-fixture"}}
-    from dataclasses import asdict
-    from frontier.profiling.moe.inputs import MoESourceFrame,MoERoutingProfileInput
-    from tests.unit.test_step5_comm_cost_export import EXPORT
-    inp=MoERoutingProfileInput("observed16",(MoESourceFrame(0,(16,),(0,),16,"standalone_legacy"),
-        MoESourceFrame(1,(1,),(0,),1,"standalone_legacy")),17)
-    policy=dict(branches=["cpu_fixture"],runtime=dict(pynccl_versions={"dp":"cpu_fixture"}))
-    schemas=[probe.tensor_schema(t) for t in observer.collective_operands[0]["inputs"]]
-    call=dict(op="all_gatherv",group_ranks=[0,8],execution_policy=policy,inputs=schemas,completed=True)
-    record=dict(op="all_gatherv",call="moe_dispatch_all_gatherv_bf16",participating_ranks=[0],group_ranks=[[0,8]],
-        tokens_per_dp_rank=[16,1],dtypes=[t["dtype"] for t in schemas],columns=[t["shape"][1] for t in schemas],
-        native_context=dict(shared=context["native_facts"]["shared"],execution_policy={"0":policy}))
-    layer=dict(layer_id=88,moe_input_id=inp.moe_input_id,source_frame=json.loads(json.dumps(asdict(inp.source_frames[0]))),
-        compute_context=context,comparison=dict(status="match"),routing_comparison=dict(status="match"),collectives=[call])
-    points=EXPORT.observed_collective_points(record,dict(parallelism=dict(tp=8),ranks=[dict(rank=0,layers=[layer])]),{inp.moe_input_id:inp})
-    assert len(points) == 1 and points[0]["compute_context"] is context
-    assert points[0]["native_point"]["inputs"] is schemas
-    record["useful_tokens_per_dp_rank"]=[16,0]
-    assert EXPORT.observed_collective_points(record,dict(parallelism=dict(tp=8),ranks=[dict(rank=0,layers=[layer])]),{inp.moe_input_id:inp}) == []
     observer.routing_calls[0]["result"]=(weights[:16],ids[:16])
     with pytest.raises(ValueError,match="router outputs"): observer.compute_context(SimpleNamespace(experts=SimpleNamespace(routed_experts=SimpleNamespace(quant_method=method))),SimpleNamespace(model_type="step5"))
 
@@ -1064,11 +1045,8 @@ def test_two_native_point_producers_agree_on_one_compute_context(staged_vllm_pac
     """The measured producer and the probe observer must publish one identical point."""
     torch=pytest.importorskip("torch")
     import importlib.util
-    from dataclasses import asdict
     from frontier.profiling.moe.fp8_block_experts import NativeRoutedExperts
     from frontier.profiling.common.runtime_identity import canonical_json
-    from frontier.profiling.moe.inputs import MoESourceFrame,MoERoutingProfileInput
-    from tests.unit.test_step5_comm_cost_export import EXPORT
     root,modules=staged_vllm_package
     texts={"experts.triton_moe":"class TritonExperts:\n def apply(self,hidden_states,**kwargs): return hidden_states\n def workspace_shapes(self,*a): return ((136,4),(136,4),(17,4))\n def finalize_weight_and_reduce_impl(self): return self\n",
         "experts.deep_gemm_moe":"class DeepGemmExperts: pass\n",
@@ -1093,12 +1071,3 @@ def test_two_native_point_producers_agree_on_one_compute_context(staged_vllm_pac
     profile.update(model_architecture_profile="step5",routing_runtime_path="position_cyclic",collective_tensors=point["collective_tensors"])
     if fault == "layout": profile["activation_layout"]["stride"]=[1,17]
     assert (canonical_json(profile) == canonical_json(point)) == (fault is None)
-    assert point["native_facts"] == {"shared":{"vllm":"0.0.0-cpu-fixture"}}
-    inp=MoERoutingProfileInput("same_point",(MoESourceFrame(0,(16,),(0,),16,"standalone_legacy"),MoESourceFrame(1,(1,),(0,),1,"standalone_legacy")),17)
-    schemas=[probe.tensor_schema(t) for t in source];policy=dict(branches=["cpu_fixture"],runtime={})
-    call=dict(op="all_gatherv",group_ranks=[0,8],execution_policy=policy,inputs=schemas,completed=True)
-    record=dict(op="all_gatherv",call="moe_dispatch_all_gatherv_bf16",participating_ranks=[0],group_ranks=[[0,8]],tokens_per_dp_rank=[16,1],
-        dtypes=[t["dtype"] for t in schemas],columns=[t["shape"][1] for t in schemas],native_context=dict(shared=point["native_facts"]["shared"],execution_policy={"0":policy}))
-    report=dict(layer_id=88,moe_input_id=inp.moe_input_id,source_frame=json.loads(json.dumps(asdict(inp.source_frames[0]))),compute_context=point,comparison=dict(status="match"),routing_comparison=dict(status="match"),collectives=[call])
-    linked=EXPORT.observed_collective_points(record,dict(parallelism=dict(tp=8),ranks=[dict(rank=0,layers=[report])]),{inp.moe_input_id:inp})
-    assert len(linked) == 1 and (canonical_json(linked[0]["compute_context"]) == canonical_json(profile)) == (fault is None)

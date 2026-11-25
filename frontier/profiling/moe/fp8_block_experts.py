@@ -148,8 +148,6 @@ class NativeRoutedExperts:
                     ignore_invalid_experts=skip,config=config)
             else:
                 raise ValueError("Selected native expert has no admitted position padding schema")
-        from frontier.profiling.common.runtime_identity import collect_native_facts
-        context["native_facts"] = collect_native_facts()
         return context
 
     def apply_prepared(self, hidden_states, scales, topk_weights, topk_ids, expert_map, *, in_dtype):

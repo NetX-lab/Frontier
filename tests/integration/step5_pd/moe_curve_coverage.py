@@ -108,9 +108,9 @@ def input_queries(predictor, item, method):
     all_dummy = not any(source.live_rows for source in item.source_frames)
     family = predictor._measurement_family_name(method)
     for group in resolve_routed_layer_groups(replica.model_config):
-        candidates = [(model, binding) for model, binding, coverage
+        candidates = [(model, binding) for model, binding
             in predictor._step5_native_expert_models(family, group)
-            if coverage.uses_count_domain and binding["selected_native_metadata"]["gathered_physical_rows"]
+            if binding["selected_native_metadata"]["gathered_physical_rows"]
                 == item.gathered_physical_rows]
         binding = candidates[0][1] if len(candidates) == 1 else None
         partition_error = None if binding is not None else (

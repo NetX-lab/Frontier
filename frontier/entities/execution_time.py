@@ -552,10 +552,6 @@ class ExecutionTime(BaseEntity):
         self._final_residual_kernel_gap_time = gap_ms * compute_counts.pop("final_residual", 0.0)
 
         def collective_count(op_name: str, time_ms: float) -> float:
-            costs=self._communication_time.operator_times
-            if costs is not None and op_name in costs.costs:
-                # Finite costs model the full device scope, including protocol service.
-                return 0.0
             return get_comm_operator(op_name).kernel_count if time_ms > 0 else 0.0
 
         part_counts = {

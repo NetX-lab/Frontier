@@ -217,8 +217,6 @@ class CommunicationOperatorTimes:
     """Single-layer timings keyed by physical communication operator name."""
 
     op_times: Mapping[str, float] = field(default_factory=dict)
-    plans: Mapping[str, object] = field(default_factory=dict)
-    costs: Mapping[str, object] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         allowed_op_names = _communication_operator_execution_time_attrs()
@@ -239,12 +237,6 @@ class CommunicationOperatorTimes:
                 )
             normalized_op_times[normalized_op_name] = normalized_time_ms
         self.op_times = normalized_op_times
-        if set(self.plans) != set(self.costs) or not set(self.plans) <= self.op_times.keys():
-            raise ValueError("Collective plans require paired costs and included operator timings")
-        for name,plan in self.plans.items():
-            cost=self.costs[name]
-            if cost.plan_key != plan.cache_key() or cost.duration_ms != self.op_times[name]:
-                raise ValueError("Collective plan/cost differs from the included physical operator")
 
     def get_required_time(self, op_name: str) -> float:
         try:
@@ -391,7 +383,6 @@ class MoEOperatorTimes:
     """Single-layer timings keyed by physical MoE operator name."""
 
     op_times: Mapping[str, float] = field(default_factory=dict)
-    physical_frame: Mapping[str, object] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         allowed_op_names = _moe_operator_execution_time_attrs()

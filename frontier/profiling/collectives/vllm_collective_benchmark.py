@@ -966,10 +966,6 @@ def main() -> None:
     runner = CollectiveRunner(parallel, settings, engine=config["engine"],
                                dp_rail_isolation=args.dp_rail_isolation,
                                native_mode=native_mode)
-    native_facts = None
-    if native_mode:
-        from frontier.profiling.common.runtime_identity import collect_native_facts
-        native_facts = collect_native_facts()
     output = Path(config["output_dir"])
     actual_runtime = None
     if native_mode:
@@ -981,10 +977,9 @@ def main() -> None:
         output.mkdir(parents=True, exist_ok=True)
         if actual_runtime is None: runtime=runner.communicators()
         if actual_runtime is not None: runtime["per_rank_startup_runtime"]={str(r):p for r,p in enumerate(actual_runtime)}
-        if native_facts is not None: runtime["native_facts"]=native_facts
         (output / "plan.json").write_text(json.dumps(
             {"config": config, "cases": len(plan), "runtime": runtime,
-              **({"evidence_kind":"native_measurement"} if native_facts is not None else {}),
+              **({"evidence_kind":"native_measurement"} if native_mode else {}),
               **({"decode_sequence_inputs": sequence_inputs} if sequences else {})},
             indent=2))
         log = (output / "measurements.jsonl").open("a")
@@ -1000,8 +995,8 @@ def main() -> None:
             if record is None:
                 continue
             record = {"pass": pass_index, **record}
-            if native_facts is not None:
-                record.update(evidence_kind="native_measurement",native_context=dict(shared=native_facts["shared"],
+            if native_mode:
+                record.update(evidence_kind="native_measurement",native_context=dict(
                     engine=config["engine"],native_environment=config["native_environment"],
                     execution_policy=record.pop("execution_policy",{})),
                     buffer_receipt=record.get("buffer_receipt",dict(scope="native_group_owned_prepared_buffers")))

@@ -182,11 +182,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 selected_path,
             )
         if operator_facts:
-            from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_role_bound
-            if any(step5_moe_role_bound(facts["native_context"],
-                    facts["row_metadata"].get("moe_prediction_coverage"), active_measurement_type)
-                    for facts in operator_facts.values()):
-                ffn_signature += str(cluster_type)
+            ffn_signature += str(cluster_type)
             ffn_signature += json.dumps({name: dict(native_context=dict(facts["native_context"]),
                 frame_scope=facts["frame_scope"], precision=facts["precision"].name,
                 row_metadata=dict(facts["row_metadata"]), features=list(facts["feature_columns"]),
@@ -426,9 +422,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
                     from frontier.moe_load_imbalance import moe_grouped_gemm_schema
                     schema = moe_grouped_gemm_schema(op_feature_cols,
                         native_context=operator_facts[model_name]["native_context"]
-                        if position and not operator_facts[model_name]["spec"].ep_agnostic else None,
-                        prediction_coverage=operator_facts[model_name]["row_metadata"].get("moe_prediction_coverage")
-                        if position else None)
+                        if position and not operator_facts[model_name]["spec"].ep_agnostic else None)
                     if schema is not None and schema.uses_block_size_m_ranges:
                         models[model_name]._frontier_block_size_m_ranges = block_size_m_ranges(
                             op_moe_df
@@ -1689,14 +1683,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 feature_cols = list(bound_facts["feature_columns"])
                 statistic = context["measurement_identity"].get("duration_statistic", "median")
                 target_col = f"time_stats.{bound_facts['spec'].profiling_name()}.{statistic}"
-                from frontier.moe_load_imbalance import moe_prediction_coverage
                 from frontier.execution_time_predictor.moe_operator_curves import validate_moe_curve_feature_counts
-                if moe_prediction_coverage(operator_facts["row_metadata"].get("moe_prediction_coverage")).uses_count_domain:
-                    validate_moe_curve_feature_counts(frame, bound_facts)
-                else:
-                    count_target = f"time_stats.{operator_facts['spec'].profiling_name()}.kernel_count"
-                    if frame.groupby(feature_cols)[count_target].nunique().gt(1).any():
-                        raise ValueError("MoE selected physical key has conflicting measured kernel counts")
+                validate_moe_curve_feature_counts(frame, bound_facts)
             fit = functools.partial(
                 self._fit_single_model,
                 execution_time_predictor_config=execution_time_predictor_config,
@@ -1794,12 +1782,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
             training_context.get("operator_facts")
             or "moe_native_experts_class" in training_context.get("measurement_identity", {})
         )
-        curve_count_fit = False
-        if training_context and training_context.get("operator_facts"):
-            from frontier.moe_load_imbalance import moe_prediction_coverage
-            facts = training_context["operator_facts"]
-            curve_count_fit = (target_col.endswith(".kernel_count") and
-                moe_prediction_coverage(facts["row_metadata"].get("moe_prediction_coverage")).uses_count_domain)
+        curve_count_fit = (training_context and training_context.get("operator_facts")
+                           and target_col.endswith(".kernel_count"))
         hash_name = model_name
         if measured_scope:
             hash_parts = [model_name, training_context["measurement_identity"]]

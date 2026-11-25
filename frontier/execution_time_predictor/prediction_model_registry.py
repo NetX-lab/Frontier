@@ -400,10 +400,6 @@ class PredictionModelRegistry:
             requested = self._native_measurement_binding(native_binding)
             if requested is None:
                 raise ValueError("native binding query requires native_context")
-            if "native_source" not in requested and any(
-                isinstance(key, tuple) for key in typed_candidates
-            ):
-                raise ValueError("native binding query requires explicit native_source")
             typed_candidates = {
                 key: model for key, model in typed_candidates.items()
                 if isinstance(key, tuple) and all(
@@ -434,7 +430,7 @@ class PredictionModelRegistry:
             if any(isinstance(key, tuple) for key in typed_candidates):
                 raise ValueError(
                     f"Model '{model_name}' has ambiguous native bindings; "
-                    "provide native_binding/source/group"
+                    "provide the native binding for the selected group and width"
                 )
             identities = sorted(
                 "<legacy>" if identity is None else identity
@@ -674,7 +670,7 @@ class PredictionModelRegistry:
         from frontier.moe_load_imbalance import moe_native_binding_context
         binding = {
             field: json.loads(identity[field]) if isinstance(identity[field], str) else identity[field]
-            for field in ("native_context", "native_source", "selected_native_metadata")
+            for field in ("native_context", "selected_native_metadata")
             if field in identity
         }
         if any(not isinstance(value, Mapping) or not value for value in binding.values()):

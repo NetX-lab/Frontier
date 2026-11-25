@@ -119,24 +119,10 @@ class SklearnMoEExecutionTimePredictor(
         base_name = get_moe_gating_base_model_name(model_name)
         precision, identity = step5_operator_binding(self, metadata, base_name, context=context)
         family = self._measurement_family_name(self._active_measurement_type)
-        selector = native_binding
-        if (selector is None and context is not None and context.get("model_architecture_profile") == "step5"
-                and context.get("routing_runtime_path") == "position_cyclic"):
-            selector = dict(native_context=context)
-            if "native_facts" in context:
-                from frontier.moe_load_imbalance import moe_native_binding_context, moe_prediction_coverage
-                group = self._step5_routed_layer_group(metadata.attention_spec.global_layer_id)
-                selector.update(native_source=context["native_facts"]["shared"],
-                    selected_native_metadata=dict(moe_layer_ids=group.row_metadata()["moe_layer_ids"],
-                        native_binding=moe_native_binding_context(context)))
-                from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_role_bound
-                if step5_moe_role_bound(context, None, self._active_measurement_type):
-                    selector["selected_native_metadata"]["moe_prediction_coverage"] = moe_prediction_coverage().name
-                    selector["selected_native_metadata"]["prediction_cluster_type"] = str(self._cluster_type)
         model = self._model_manager._get_family_model(
             family, model_name, precision_key=precision.name,
             requested_identity=identity,
-            native_binding=selector,
+            native_binding=native_binding,
         )
         if model is None:
             raise ValueError(f"Step measured {model_name} {precision.name} layer {metadata.attention_spec.global_layer_id} coverage is unavailable")
@@ -145,11 +131,6 @@ class SklearnMoEExecutionTimePredictor(
     def _predict_step5_ffn_operator(self, model_name, features, *, context=None,
             native_binding=None, gathered_width=None, ordered_counts=None, all_dummy=None):
         model, precision = self._step5_ffn_model(model_name, context=context, native_binding=native_binding)
-        from frontier.moe_load_imbalance import moe_prediction_coverage
-        selected_binding = PredictionModelRegistry._native_measurement_binding(
-            PredictionModelRegistry._measurement_identity(model))
-        coverage = moe_prediction_coverage(selected_binding["selected_native_metadata"].get("moe_prediction_coverage")
-            if selected_binding and "selected_native_metadata" in selected_binding else None)
         metadata = self._step5_layer_metadata
         from frontier.moe_gating_runtime import get_moe_gating_base_model_name
         base_name = get_moe_gating_base_model_name(model_name)
@@ -163,7 +144,7 @@ class SklearnMoEExecutionTimePredictor(
                       for i, name in enumerate(names)}
             model._frontier_feature_bounds = bounds
         empty_kind = None
-        if coverage.uses_count_domain:
+        if native_binding is not None:
             support = model._frontier_moe_curve_support
             bounds = support.validate(model, features, gathered_width=gathered_width,
                 ordered_counts=ordered_counts, all_dummy=all_dummy)
@@ -172,41 +153,25 @@ class SklearnMoEExecutionTimePredictor(
                 exact = model._frontier_exact_lookup
                 empty_kind = "all_dummy" if all_dummy else "empty_local"
         count_model = getattr(model, "_frontier_kernel_count_model", None)
-        from frontier.operators.families import is_step5_position_context
-        family = self._measurement_family_name(self._active_measurement_type)
-        layer_coverage = getattr(self, "_step5_moe_coverages", {}).get(family)
-        position_scope = is_step5_position_context(context) or (
-            resolve_routing_count_policy(getattr(self, "_moe_routing_distribution_type", "balanced")).requires_source
-            and not (layer_coverage and layer_coverage.uses_count_domain))
-        if position_scope:
-            if context is not None:
-                from frontier.moe_load_imbalance import moe_native_binding_context
-                if selected_binding["native_context"] != moe_native_binding_context(context):
-                    raise ValueError("Step selected model native context differs from the actual bound context")
-                if "native_facts" in context and selected_binding.get("native_source") != context["native_facts"]["shared"]:
-                    raise ValueError("Step selected model installed source differs from the actual bound context")
-            key = tuple(float(features[name]) for name in names)
+        if native_binding is not None:
             if count_model is None or tuple(count_model._frontier_feature_names) != names or set(count_model._frontier_exact_lookup) != set(exact):
                 raise ValueError("Step physical duration/count exact feature keys differ")
-            if key not in exact and not coverage.uses_count_domain:
-                raise ValueError("Step physical scope requires an exact measured duration/count key, including empty scopes")
             measured = PredictionModelRegistry._measurement_identity(model)
             statistic = measured.get("duration_statistic", "median")
-            if selected_binding is not None:
-                from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
-                from frontier.operators.families import get_moe_profiling_operators
-                spec = next(op for op in get_moe_profiling_operators(selected_binding["native_context"])
-                            if op.profiling_name() == base_name)
-                required = step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type,
-                                                       spec, features.get("live_routing_token_count"))
-                if required == "device_activity_median" and statistic != "source_pricing_median":
-                    raise ValueError("Step idle source requires declared paired device-activity pricing")
-                if statistic != "median":
-                    if (statistic != "source_pricing_median" or measured.get("source_duration_statistics") != {
-                            "idle": step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type, spec, 0),
-                            "live": step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type, spec, 1)}
-                            or "live_routing_token_count" not in names):
-                        raise ValueError("Step physical source pricing declaration differs from the selected scope")
+            from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
+            from frontier.operators.families import get_moe_profiling_operators
+            spec = next(op for op in get_moe_profiling_operators(native_binding["native_context"])
+                        if op.profiling_name() == base_name)
+            required = step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type,
+                                                   spec, features.get("live_routing_token_count"))
+            if required == "device_activity_median" and statistic != "source_pricing_median":
+                raise ValueError("Step idle source requires declared paired device-activity pricing")
+            if statistic != "median":
+                if (statistic != "source_pricing_median" or measured.get("source_duration_statistics") != {
+                        "idle": step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type, spec, 0),
+                        "live": step5_moe_duration_statistic(self._cluster_type, self._active_measurement_type, spec, 1)}
+                        or "live_routing_token_count" not in names):
+                    raise ValueError("Step physical source pricing declaration differs from the selected scope")
             if model._frontier_target_col != f"time_stats.{base_name}.{statistic}" or count_model._frontier_target_col != f"time_stats.{base_name}.kernel_count":
                 raise ValueError("Step physical duration/count targets differ from the selected scope")
         if count_model is not None and model._frontier_measurement_identity != count_model._frontier_measurement_identity:
@@ -217,7 +182,7 @@ class SklearnMoEExecutionTimePredictor(
             if count_model is None:
                 raise ValueError(f"Step {model_name} requires actual per-operator kernel-count coverage")
         prediction_features = features
-        if position_scope and selected_binding is not None and spec.ep_agnostic:
+        if native_binding is not None and spec.ep_agnostic:
             prediction_features = {name: features[name] for name in names}
         alias = f"{model_name}:{model._frontier_model_hash}"
         if empty_kind is not None:
@@ -243,7 +208,7 @@ class SklearnMoEExecutionTimePredictor(
                     raise ValueError(f"Step {model_name} has invalid measured kernel-count coverage")
         finally:
             self._predictions = predictions
-        if position_scope and (not math.isfinite(value) or value <= 0 or count is None or count != int(count)):
+        if native_binding is not None and (not math.isfinite(value) or value <= 0 or count is None or count != int(count)):
             raise ValueError("Step physical scope requires a positive duration and integral actual kernel count")
         self._step5_ffn_costs[model_name] = dict(
             duration_ms=value, kernel_count=count, precision=precision.name,
@@ -254,48 +219,30 @@ class SklearnMoEExecutionTimePredictor(
             evidence_kind=PredictionModelRegistry._measurement_identity(model).get("evidence_kind"),
             exact_lookup=tuple(float(features[name]) for name in names) in exact,
         )
-        if coverage.uses_count_domain:
-            self._step5_ffn_costs[model_name]["moe_prediction_coverage"] = coverage.name
+        if native_binding is not None:
+            self._step5_ffn_costs[model_name]["moe_prediction_coverage"] = "operator_curves"
         if empty_kind is not None:
             self._step5_ffn_costs[model_name]["empty_launch_kind"] = empty_kind
         return value
 
-    def _get_prediction_for_features(self, model_name, features, *, feature_names=None, context=None):
-        if context is not None:
-            from frontier.operators.families import get_moe_profiling_operators
-            from frontier.moe_gating_runtime import get_moe_gating_base_model_name
-            if get_moe_gating_base_model_name(model_name) not in {op.profiling_name() for op in get_moe_profiling_operators(context)}:
-                raise ValueError("MoE query is not an applicable selected physical scope")
-            return self._predict_step5_ffn_operator(model_name, features, context=context)
+    def _get_prediction_for_features(self, model_name, features, *, feature_names=None):
         if getattr(self, "_step5_layer_metadata", None) is not None and model_name in _STEP5_FFN_OPERATORS:
             return self._predict_step5_ffn_operator(model_name, features)
         return super()._get_prediction_for_features(model_name, features, feature_names=feature_names)
 
-    def _get_on_demand_prediction(self, model_name, features, *, context=None):
-        if context is not None:
-            return self._get_prediction_for_features(model_name, features, context=context)
+    def _get_on_demand_prediction(self, model_name, features):
         if getattr(self, "_step5_layer_metadata", None) is not None and model_name in _STEP5_FFN_OPERATORS:
             return self._predict_step5_ffn_operator(model_name, features)
         return super()._get_on_demand_prediction(model_name, features)
 
     def _predict_step5_position_execution(self, batch, lane, *, layer_id, include_attention, include_stage_owned, pipeline_stage):
         """Price one source owner and one gathered expert cell with retained measured facts."""
-        family = self._measurement_family_name(self._active_measurement_type)
-        coverage = self._step5_moe_coverages[family]
-        if coverage.uses_count_domain:
-            operators, communication = self._step5_curve_operator_times(batch, lane)
-        else:
-            context, features, plans = self._step5_position_queries(lane)
-            operators, communication = self._predict_step5_position_operator_times(lane, context=context,
-                operator_features=features, collective_plans=plans)
+        operators, communication = self._step5_curve_operator_times(batch, lane)
         local = lane.routing_source.source_lanes[lane.ep_id//self._replica_config.attn_tensor_parallel_size]
         names = ["post_attention_layernorm","step5_ffn_merge"]
         if self._model_config.supports_share_expert(): names += ["share_expert_up_proj","share_expert_act","share_expert_down_proj"]
         times = {name:self._get_prediction_for_features(name,{"num_tokens":local.physical_rows}) for name in names}
-        frame = operators.physical_frame
-        if frame:
-            frame = {**frame, "operator_costs": {**frame["operator_costs"], **self._step5_ffn_costs}}
-        operators = MoEOperatorTimes({**operators.op_times, **times}, physical_frame=frame)
+        operators = MoEOperatorTimes({**operators.op_times, **times})
         attention = self._predict_attention_layer_time(batch,layer_id,self._cluster_type) if include_attention else AttentionTime()
         comm = dict(communication.op_times)
         if include_attention:
@@ -311,7 +258,7 @@ class SklearnMoEExecutionTimePredictor(
             moe_gating_time=0.,moe_shuffling_time=0.,**({name:0. for name in ("schedule_time","sampler_e2e_time",
                 "prepare_inputs_e2e_time","process_model_outputs_time","ray_comm_time")} if not include_stage_owned else {}),
             attention_operator_times=attention.operator_times,moe_operator_times=operators,
-            communication_operator_times=CommunicationOperatorTimes(comm,plans=communication.plans,costs=communication.costs),
+            communication_operator_times=CommunicationOperatorTimes(comm),
             **overhead)
 
     def _predict_dsv4_dummy_source_execution(

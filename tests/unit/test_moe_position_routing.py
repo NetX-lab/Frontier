@@ -125,7 +125,7 @@ def test_actual_predictor_constructor_and_whole_source_cache(monkeypatch, dp):
         def _get_grid_search_params(self):
             return {}
     if dp == 4:
-        with pytest.raises(ValueError, match="source-based physical_point routing requires"):
+        with pytest.raises(ValueError, match="DP4 requires measured operator_curves"):
             SourcePredictor(**kwargs)
         return
     predictor = SourcePredictor(**kwargs)

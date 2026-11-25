@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from frontier.moe_gating_runtime import validate_moe_gating_runtime_context
-from frontier.moe_load_imbalance import moe_prediction_coverage
+from frontier.moe_load_imbalance import require_operator_curves
 from frontier.moe_routing_policy import TokenInterval
 
 SCHEMA_VERSION = "moe.position_cyclic.inputs.v1"
@@ -46,7 +46,8 @@ class MoERoutingProfileInput:
     moe_prediction_coverage: str | None = None
 
     def __post_init__(self):
-        moe_prediction_coverage(self.moe_prediction_coverage)
+        if self.moe_prediction_coverage is not None:
+            require_operator_curves(self.moe_prediction_coverage)
         if not isinstance(self.moe_input_id, str) or not self.moe_input_id.strip():
             raise ValueError("moe_input_id must retain a nonblank census/forward identity")
         frames = tuple(self.source_frames)

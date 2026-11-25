@@ -148,7 +148,7 @@ def position_compute_tables(directory, model, *, device, measurement):
     from frontier.profiling.moe.inputs import MoESourceFrame, MoERoutingProfileInput, MoERoutingProfileCell
     from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
     from frontier.operators.families import get_moe_profiling_operators
-    from frontier.moe_load_imbalance import moe_native_binding_context
+    from frontier.moe_load_imbalance import moe_native_binding_context, moe_operator_curve_features
     from frontier.execution_time_predictor.step5_cost import step5_native_expert_features
     with MonkeyPatch.context() as patch:
         metadata = ffn._metadata
@@ -174,7 +174,7 @@ def position_compute_tables(directory, model, *, device, measurement):
             cluster_type=ClusterType.DECODE,gathered_physical_rows=sum(b.forward_start_descriptor.num_tokens for b in (batch,dummy)),model_config=model)
         frames = tuple(MoESourceFrame(lane.lane_id,tuple(i.length for i in lane.intervals),
             tuple(i.start for i in lane.intervals),lane.physical_rows,lane.gating_runtime_context) for lane in source.source_lanes)
-        routing = MoERoutingProfileInput(f"cpu_fixture_q{query}_c{context}",frames,source.gathered_physical_rows)
+        routing = MoERoutingProfileInput(f"cpu_fixture_q{query}_c{context}",frames,source.gathered_physical_rows,"operator_curves")
         inputs.append(routing)
         for group in groups:
             workload = materialize_layer_ep_workload(target_replica_id=0,global_layer_id=group.layer_ids[0],
@@ -196,8 +196,7 @@ def position_compute_tables(directory, model, *, device, measurement):
                     return dict(shape=[rows,columns],stride=[columns,1],dtype=dtype,element_size=element_size)
                 fp8 = native["quant_dtype"] is not None
                 dtype, element_size = (native["quant_dtype"],1) if fp8 else ("bfloat16",2)
-                native.update(native_facts=dict(shared=dict(evidence_kind="cpu_fixture",source_receipt="CPU_CONTRACT_FIXTURE_NOT_NATIVE")),
-                    activation_layout=layout(source.gathered_physical_rows,model.embedding_dim,dtype,element_size),
+                native.update(activation_layout=layout(source.gathered_physical_rows,model.embedding_dim,dtype,element_size),
                     source_activation_layout=layout(frame.physical_rows,model.embedding_dim,dtype,element_size),
                     scale_layout=None,source_scale_layout=None)
                 if fp8:
@@ -223,10 +222,13 @@ def position_compute_tables(directory, model, *, device, measurement):
                 row.update(metadata,device=device,measurement_type=measurement.value,moe_frame_scope=scope,
                     moe_input_id=routing.moe_input_id,moe_source_lane_id=source_id,moe_ep_rank=ep_id,
                     live_routing_token_count=live,masked_routing_token_count=physical-live,
-                    graph_mode=source.source_lanes[source_id].graph_mode.lower(),native_facts=json.dumps(native["native_facts"]),
+                    graph_mode=source.source_lanes[source_id].graph_mode.lower(),moe_prediction_coverage=routing.moe_prediction_coverage,
+                    gathered_physical_rows=source.gathered_physical_rows,
                     routing_input=json.dumps(cell.to_json()["routing_input"]),native_context=json.dumps(native),
                     native_binding=json.dumps(moe_native_binding_context(native),sort_keys=True,separators=(",",":")),moe_quantization_mode=group.precision.value)
                 if ep_id is not None:
+                    row.update(moe_operator_curve_features(physical_rows=physical, expert_token_counts=counts,
+                        hidden_dim=model.embedding_dim, expert_hidden_dim=row["expert_hidden_dim"], router_topk=model.num_experts_per_tok))
                     row.update(step5_native_expert_features(native,physical_rows=physical,live_assignments=sum(counts)),expert_token_counts=json.dumps(counts))
                 rows.append(row)
     frame = pd.json_normalize(rows)
@@ -234,35 +236,6 @@ def position_compute_tables(directory, model, *, device, measurement):
     frame = frame.drop(columns=[name for name in frame if name.startswith("typed_operator_contracts.")])
     frame.to_csv(paths[1],index=False)
     return paths, inputs
-
-
-def position_collective_costs(output, table, *, device):
-    """Write explicit CPU plan costs, not fitted or native-qualified parameters."""
-    from dataclasses import asdict
-    from frontier.cc_backend.collective_plan import CollectivePlan, CollectiveTensor, CollectivePlanCost
-    counts = {}
-    frame = pd.read_csv(table)
-    for row in frame.loc[frame.moe_frame_scope.eq("dp_gathered"),["routing_input","native_context","graph_mode"]].drop_duplicates().itertuples(index=False):
-        routing,native = json.loads(row.routing_input),json.loads(row.native_context)
-        sources = routing["source_frames"]
-        sizes = tuple(s["physical_rows"] for s in sources)
-        mode = "full" if row.graph_mode == "full" else "none"
-        measured = dict(shared=native["native_facts"]["shared"],execution_policy={str(rank):dict(
-            runtime=dict(evidence_kind="cpu_fixture"),branches=["cpu_fixture"],buffers=dict(evidence_kind="cpu_fixture")) for rank in range(16)})
-        buffers = dict(evidence_kind="cpu_fixture",compute_context=native)
-        for phase in ("dispatch","combine","routed_tp","shared_tp"):
-            tensors = tuple(CollectiveTensor(**t) for t in native["collective_tensors"]["dispatch" if phase=="dispatch" else "output"])
-            groups = tuple((i,8+i) for i in range(8)) if phase in ("dispatch","combine") else (tuple(range(8)),tuple(range(8,16)))
-            plan = CollectivePlan(phase,sizes,tensors,groups,mode,json.dumps(measured,sort_keys=True),json.dumps(buffers,sort_keys=True))
-            receipt = dict(evidence_kind="cpu_fixture",kernel_counts=[3]*16,per_rank_events=[["cpu_fixture"]]*16,
-                source_receipt="CPU_CONTRACT_FIXTURE_NOT_NATIVE",context=measured,buffer_receipt=buffers,plan_key=plan.cache_key())
-            cost = CollectivePlanCost(.03,.01,(.01,)*16,.01,(3,)*16,json.dumps(receipt,sort_keys=True),plan.cache_key(),"CPU_CONTRACT_FIXTURE_NOT_NATIVE")
-            counts[plan.cache_key()] = dict(receipt,cost=asdict(cost))
-    path = output/"fixture_collectives"/device/"collective_local.json"
-    path.parent.mkdir(parents=True,exist_ok=False)
-    path.write_text(json.dumps(dict(schema_version="step5.collective_local.v1",device_type=device,
-        evidence_kind="cpu_fixture",native_admitted=False,candidate_only=True,counts=counts),sort_keys=True)+"\n")
-    return path
 
 
 def refresh_compute(output: Path):
@@ -293,7 +266,7 @@ def refresh_compute(output: Path):
     return manifest
 
 
-def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile: str | None = None, position_cyclic=False):
+def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile: str | None = None):
     if gpus_per_role <= 0 or gpus_per_role % 8:
         raise ValueError("Fixture GPUs per role must be divisible by attention TP8")
     output.mkdir(parents=True, exist_ok=False)
@@ -320,15 +293,8 @@ def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile
     for measurement in (MeasurementType.KERNEL_ONLY, MeasurementType.CUDA_EVENT):
         directory = output / f"fixture_compute_{measurement.value.lower()}"
         directory.mkdir()
-        if position_cyclic:
-            with MonkeyPatch.context() as patch:
-                patch.setattr(global_vars,"DECODE_CUDA_GRAPH_MODE","full_and_piecewise")
-                patch.setattr(global_vars,"CUDAGRAPH_CAPTURE_SIZES",list(CAPTURE_SIZES))
-                compute[measurement], routing_inputs = position_compute_tables(directory,model,device=device,measurement=measurement)
-        else:
-            compute[measurement] = compute_tables(directory, model, device=device,
-                                                 expert_parallel_size=ep, measurement=measurement)
-    collective_path = position_collective_costs(output,compute[MeasurementType.CUDA_EVENT][1],device=device) if position_cyclic else None
+        compute[measurement] = compute_tables(directory, model, device=device,
+                                             expert_parallel_size=ep, measurement=measurement)
     gap = output / "fixture_kernel_gap.csv"
     pd.DataFrame({"execution_mode": ["eager", "cuda_graph"],
                   "num_tensor_parallel_workers": [8, 8],
@@ -347,7 +313,7 @@ def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile
     config = RandomForrestExecutionTimePredictorConfig(**options)
     replica = ffn._replica(model)
     replica.device, replica.moe_expert_parallel_size = device, ep
-    replica.moe_routing_distribution_type, replica.moe_routing_seed = "position_cyclic" if position_cyclic else "balanced", 42
+    replica.moe_routing_distribution_type, replica.moe_routing_seed = "balanced", 42
     replica.attn_dp, replica.num_pipeline_stages = gpus_per_role // 8, 1
     replica.kv_cache_dtype = "auto"
     replica.network_device = "cpu_fixture_network"
@@ -388,11 +354,6 @@ def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile
                         "CPU and communication isolation are explicit",
                         "Unlisted physical shapes remain coverage errors"],
     }
-    if position_cyclic:
-        from dataclasses import asdict
-        manifest.update(schema="step5_position_compute_cpu_fixture.v1",routing_distribution_type="position_cyclic",
-            routing_inputs=[item.to_json() for item in routing_inputs],collective_plan_input_file=str(collective_path),
-            compute_coverage=dict(local_widths=LOCAL_COMPUTE_WIDTHS,routing="position_cyclic supplied sources; all physical EP cells including live0"))
     (output / "fixture_manifest.json").write_text(json.dumps(manifest, indent=2, default=str) + "\n")
     return manifest
 
@@ -404,7 +365,6 @@ if __name__ == "__main__":
     parser.add_argument("--gpus-per-role", type=int, choices=(16,))
     parser.add_argument("--refresh-compute", action="store_true")
     parser.add_argument("--nixl-read-profile")
-    parser.add_argument("--position-cyclic",action="store_true")
     args = parser.parse_args()
     if args.refresh_compute:
         result = refresh_compute(args.output_dir.resolve())
@@ -412,6 +372,6 @@ if __name__ == "__main__":
         if args.device is None or args.gpus_per_role is None:
             parser.error("Generation requires --device and --gpus-per-role")
         result = generate(args.output_dir.resolve(), device=args.device, gpus_per_role=args.gpus_per_role,
-                          nixl_read_profile=args.nixl_read_profile,position_cyclic=args.position_cyclic)
+                          nixl_read_profile=args.nixl_read_profile)
     print(json.dumps({"manifest": str(args.output_dir.resolve() / "fixture_manifest.json"),
                       "native_admitted": False, "roles": list(result["bundles"])}))

@@ -137,7 +137,7 @@ def test_shared_fit_and_cached_queries_retain_active_empty_counts_and_role(
     from tests.unit.test_step5_measured_ffn_replay import _predictor
     from tests.unit.test_step5_measured_training import _manager
 
-    replica, _, rows, paths = curve_rows
+    replica, rows, paths = curve_rows
     target = 'time_stats.moe_grouped_gemm.kernel_count'
     expert_rows = rows.moe_frame_scope.eq('dp_gathered')
     rows.loc[expert_rows, target] = np.where(rows.loc[expert_rows, 'total_routed_tokens'] > 0, 7, 1)

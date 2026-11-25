@@ -448,3 +448,12 @@ Against `381605ef`, one module above the limit changes.
 
 Only import statements change. The planned split above is unchanged and is not
 performed here.
+
+## Retirement of collective plans and point pricing (ticket 16, 2026-11-25)
+
+| Module | Before (`099ef805`) | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 8,641 | 8,635 | Removes the collective-plan dispatch from scalar communication pricing. |
+| `frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py` | 3,072 | 3,068 | Both source-routing initializers call the existing geometry check without selecting coverage. |
+
+These edits remove branches in their existing owners. The planned module splits above are unchanged.

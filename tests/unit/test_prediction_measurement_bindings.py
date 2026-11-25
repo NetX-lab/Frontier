@@ -31,6 +31,8 @@ def bound(tmp_path, monkeypatch):
     manager = _manager(tmp_path / "cache")
     manager._cluster_configs = {ClusterType.MONOLITHIC: SimpleNamespace(replica_config=replica)}
     frame = pd.read_csv(paths[1])
+    frame = frame.loc[frame.gathered_physical_rows.eq(2)]
+    frame.to_csv(paths[1], index=False)
     facts = position_moe_operator_facts(frame, replica)
     for selected in facts:
         manager._train_ffn_models_for_cluster(ClusterType.MONOLITHIC, replica, _config(),
@@ -50,7 +52,9 @@ def test_actual_dual_binder_retains_fp32_gates_for_layers_3_and_88(bound):
         group = next(group for group in resolve_routed_layer_groups(replica.model_config) if layer in group.layer_ids)
         context = json.loads(frame.loc[frame.moe_layer_ids.eq(group.row_metadata()["moe_layer_ids"]), "native_context"].iloc[0])
         with predictor._step5_measured_layer(layer):
-            selected, precision = predictor._step5_ffn_model("moe_gating_linear", context=context)
+            binding = next(b for gate in gates if (b := manager._native_measurement_binding(
+                manager._measurement_identity(gate)))["selected_native_metadata"]["moe_layer_ids"] == group.layer_range)
+            selected, precision = predictor._step5_ffn_model("moe_gating_linear", context=context, native_binding=binding)
         assert precision.name == "FP32"
         measured = manager._measurement_identity(selected)
         assert json.loads(measured["selected_native_metadata"])["moe_layer_ids"] == group.layer_range
@@ -65,7 +69,8 @@ def test_same_precision_native_source_selection_ambiguity_and_json_mapping(bound
     measured = deepcopy(manager._measurement_identity(original))
     selector = manager._native_measurement_binding(measured)
     variant = deepcopy(original)
-    alternate = {**selector, "native_source": {"source_receipt": "OTHER_CPU_FIXTURE_NOT_NATIVE"}}
+    alternate = deepcopy(selector)
+    alternate["selected_native_metadata"]["gathered_physical_rows"] += 1
     variant._frontier_measurement_identity = json.dumps({**measured, **alternate}, sort_keys=True)
     manager._store_model_precision(name, precision, variant)
     identity = original._frontier_layer_cache_identity
@@ -74,12 +79,11 @@ def test_same_precision_native_source_selection_ambiguity_and_json_mapping(bound
             precision_key=precision, requested_identity=identity, native_binding=binding)
     assert get(selector) is original and get(alternate) is variant
     assert manager.get_model(name, precision, native_binding=selector) is original
-    assert get({**alternate, "native_source": json.dumps(alternate["native_source"])}) is variant
+    assert get({**alternate, "native_context": json.dumps(alternate["native_context"])}) is variant
     with pytest.raises(ValueError, match="ambiguous native"):
         manager.get_model(name, precision)
-    with pytest.raises(ValueError, match="native_source"):
+    with pytest.raises(ValueError, match="ambiguous native"):
         get({"native_context": selector["native_context"]})
-    assert get({**selector, "native_source": {"source_receipt": "MISSING"}}) is None
     assert get({**selector, "selected_native_metadata": {"moe_layer_ids": "missing"}}) is None
     backend = deepcopy(original)
     changed = deepcopy(selector)
@@ -97,7 +101,7 @@ def test_same_precision_native_source_selection_ambiguity_and_json_mapping(bound
     assert get(other_group) is grouped
     assert get(selector) is original
     with pytest.raises(ValueError, match="ambiguous native"):
-        get({"native_context": selector["native_context"], "native_source": selector["native_source"]})
+        get({"native_context": selector["native_context"]})
     with pytest.raises(ValueError, match="Conflicting native model artifacts"):
         manager.get_models()
     assert len([key for key in manager._contract_precision_registry("kernel_only")[precision]
@@ -141,82 +145,6 @@ def test_all_native_bindings_survive_family_view_snapshot_and_warm_cache(bound, 
         assert cached._frontier_exact_lookup == model._frontier_exact_lookup
 
 
-def test_position_queries_enumerate_group_physical_rows_before_model_selection(bound, tmp_path):
-    from tests.unit.test_moe_position_routing import materialize, source
-    manager, replica, _, paths, _ = bound
-    predictor = _predictor(replica.model_config, manager)
-    predictor._replica_config = replica
-    path = fixture.position_collective_costs(tmp_path, paths[1], device="h800")
-    predictor._cc_backend = SimpleNamespace(collective_profile_bytes=lambda raw=path.read_bytes(): raw)
-    lane = materialize(source(padding=16)).lane(0)
-    for layer in (3, 88):
-        with predictor._step5_measured_layer(layer):
-            context, queries, plans = predictor._step5_position_queries(lane)
-            selected, _ = predictor._step5_ffn_model("moe_gating_linear", context=context)
-        assert "moe_grouped_gemm" in queries and set(plans) == {
-            "step5_moe_dispatch", "step5_moe_combine", "moe_tensor_parallel_allreduce",
-            "share_expert_tensor_parallel_allreduce"}
-        assert manager._native_measurement_binding(manager._measurement_identity(selected))["native_context"] == moe_native_binding_context(context)
-        changed = deepcopy(context)
-        changed["workspace_shapes"] = {"rows": [987]}
-        changed["activation_layout"]["shape"][0] += 1
-        assert moe_native_binding_context(changed) == moe_native_binding_context(context)
-
-
-def test_fixed_predictor_groups_reused_by_queries_and_binding_selection(bound, tmp_path, monkeypatch):
-    from frontier.profiling.moe import routed_layer_groups
-    from tests.unit.test_moe_position_routing import materialize, source
-    manager, replica, _, paths, _ = bound
-    path = fixture.position_collective_costs(tmp_path, paths[1], device="h800")
-    separate = deepcopy(replica)
-    assert separate.model_config is not replica.model_config
-    resolved = []
-    def observe(model):
-        groups = resolve_routed_layer_groups(model)
-        resolved.append((model, groups))
-        return groups
-    monkeypatch.setattr(routed_layer_groups, "resolve_routed_layer_groups", observe)
-    predictors = [_predictor(config.model_config, manager) for config in (replica, replica, separate)]
-    lane = materialize(source(padding=16)).lane(0)
-    snapshots = {}
-    for index, (predictor, config) in enumerate(zip(predictors, (replica, replica, separate))):
-        predictor._replica_config = config
-        predictor._cc_backend = SimpleNamespace(collective_profile_bytes=lambda raw=path.read_bytes(): raw)
-        for layer in (3, 88, 3, 88):
-            with predictor._step5_measured_layer(layer):
-                context, queries, plans = predictor._step5_position_queries(lane)
-                selected, precision = predictor._step5_ffn_model("moe_gating_linear", context=context)
-                binding = manager._native_measurement_binding(manager._measurement_identity(selected))
-                assert binding["native_context"] == moe_native_binding_context(context)
-                assert binding["selected_native_metadata"]["moe_layer_ids"] == ("3-87" if layer == 3 else "88-90")
-                assert precision.name == "FP32"
-                value = predictor._predict_step5_ffn_operator("moe_gating_linear", queries["moe_gating_linear"], context=context)
-                proof = deepcopy(predictor._step5_ffn_costs["moe_gating_linear"])
-                assert value > 0 and proof["kernel_count"] > 0 and proof["exact_lookup"]
-                snapshot = (selected, context, queries, {name: plan.cache_key() for name, plan in plans.items()}, proof)
-                if layer in snapshots:
-                    assert snapshot == snapshots[layer]
-                snapshots[layer] = snapshot
-                foreign = deepcopy(context)
-                foreign["native_facts"]["shared"] = {"source_receipt": "FOREIGN"}
-                with pytest.raises(ValueError, match="coverage is unavailable"):
-                    predictor._step5_ffn_model("moe_gating_linear", context=foreign)
-                predictor._active_measurement_type = MeasurementType.CUDA_EVENT
-                with pytest.raises(ValueError, match="coverage is unavailable"):
-                    predictor._step5_ffn_model("moe_gating_linear", context=context)
-                predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
-                with pytest.raises(ValueError, match="source/native point receipt"):
-                    predictor._step5_position_queries(materialize(source(start=7000, padding=16)).lane(0))
-                with monkeypatch.context() as fault:
-                    fault.setattr(selected._frontier_kernel_count_model, "_frontier_exact_lookup", {})
-                    with pytest.raises(ValueError, match="duration/count exact feature keys differ"):
-                        predictor._predict_step5_ffn_operator("moe_gating_linear", queries["moe_gating_linear"], context=context)
-        assert len(resolved) == index + 1, "both actual consumers must reuse one fixed-model resolution"
-        assert resolved[-1][0] is config.model_config
-    assert resolved[0][1] == resolved[1][1] == resolved[2][1]
-    assert resolved[0][1] is not resolved[1][1] and resolved[1][1] is not resolved[2][1]
-
-
 def test_unique_legacy_registry_default_and_precision_labels_unchanged(tmp_path):
     manager = _manager(tmp_path / "cache")
     first, second = SimpleNamespace(), SimpleNamespace()
@@ -226,51 +154,6 @@ def test_unique_legacy_registry_default_and_precision_labels_unchanged(tmp_path)
     assert manager.get_model("legacy", "BF16") is first
     assert manager.get_models()["kernel_only"] == {"legacy": second}
     assert manager._contract_model_registry("kernel_only") == {}
-
-
-def test_prepared_points_follow_actual_model_rows_identity_and_fresh_queries(bound, tmp_path, monkeypatch):
-    from tests.unit.test_moe_position_routing import materialize, source
-    manager, replica, _, paths, _ = bound
-    path = fixture.position_collective_costs(tmp_path, paths[1], device=replica.device)
-    p = _predictor(replica.model_config, manager); p._replica_config = replica
-    p._cc_backend = SimpleNamespace(collective_profile_bytes=lambda raw=path.read_bytes(): raw)
-    lane = materialize(source(padding=16)).lane(0)
-    real_loads, reads, source_reads = json.loads, [], []
-    def observe(text, *args, **kwargs):
-        reads.append(text)
-        if '"source_frames"' in text: source_reads.append(text)
-        return real_loads(text, *args, **kwargs)
-    monkeypatch.setattr(json, "loads", observe)
-    for layer in (3, 88):
-        with p._step5_measured_layer(layer):
-            first = p._step5_position_queries(lane)
-            model, precision = p._step5_ffn_model("moe_grouped_gemm", context=first[0])
-            before, sources_before = len(reads), len(source_reads); again = p._step5_position_queries(lane)
-            assert len(reads) - before < 20, "warm selection must not rescan physical rows and plan keys"
-            assert len(source_reads) == sources_before
-            assert first == again and first[0] is not again[0] and first[1] is not again[1]
-            identity = model._frontier_measurement_identity
-            rows = model._frontier_moe_physical_rows
-            for change in ("rows", "identity", "model"):
-                if change == "rows": model._frontier_moe_physical_rows = tuple(list(rows))
-                if change == "identity": model._frontier_measurement_identity = identity + " "
-                if change == "model":
-                    model = deepcopy(model); manager._store_model_precision("moe_grouped_gemm", precision.name, model)
-                before = len(source_reads); result = p._step5_position_queries(lane)
-                assert len(source_reads) > before and result == first
-                model._frontier_moe_physical_rows = ()
-                with pytest.raises(ValueError, match="actual source/native point"): p._step5_position_queries(lane)
-                model._frontier_moe_physical_rows = rows
-            with pytest.raises(ValueError, match="measurement identities differ"):
-                p._predict_step5_ffn_operator("moe_grouped_gemm", result[1]["moe_grouped_gemm"], context=result[0])
-            model._frontier_measurement_identity = identity
-            value = p._predict_step5_ffn_operator("moe_grouped_gemm", result[1]["moe_grouped_gemm"], context=result[0])
-            assert value > 0 and p._step5_ffn_costs["moe_grouped_gemm"]["kernel_count"] > 0
-            retained = p._step5_physical_points[model]
-            model._frontier_moe_physical_rows = ({**rows[0], "routing_input": "{"},)
-            with pytest.raises(json.JSONDecodeError): p._step5_position_queries(lane)
-            assert p._step5_physical_points[model] is retained
-            model._frontier_moe_physical_rows = rows
 
 
 @pytest.mark.parametrize("native_first", [False, True])

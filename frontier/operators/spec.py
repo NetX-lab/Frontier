@@ -177,12 +177,27 @@ class CommPayloadContext:
     # V4 keeps its source batch intact; other SP MoE carriers track widths on the EP lane batch.
     sp_token_widths: Any | None = None
     selected_logits_rows: int | None = None
-    collective_plan: Any | None = None
 
 
 CommPayloadBuilder = Callable[[CommPayloadContext], int]
 CommNumDevicesBuilder = Callable[[CommPayloadContext], int]
 CommStringBuilder = Callable[[CommPayloadContext], str]
+
+
+def _validate_comm_kernel_count(name: str, kernel_count: int) -> None:
+    if type(kernel_count) is not int or kernel_count < 1:
+        raise ValueError(f"CommOperator {name} kernel_count must be a positive int, got {kernel_count!r}")
+
+
+@dataclass(frozen=True)
+class DPDispatchCombineOperatorSpec(OperatorSpec):
+    """A dispatch or combine that the CC backend prices from per-rank DP rows."""
+
+    kernel_count: int = 1
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        _validate_comm_kernel_count(self.name, self.kernel_count)
 
 
 @dataclass(frozen=True)
@@ -203,7 +218,6 @@ class CommOperatorSpec(OperatorSpec):
     zero_payload_policy: ZeroPayloadPolicy = ZeroPayloadPolicy.PREDICT
     # Kernels one call launches; a kernel-only step pays the kernel gap before each.
     kernel_count: int = 1
-    plan_builder: Callable[[CommPayloadContext], Any] | None = None
 
     _operator_label: ClassVar[str] = "CommOperator"
     _valid_collectives: ClassVar[frozenset[str]] = frozenset({
@@ -214,17 +228,14 @@ class CommOperatorSpec(OperatorSpec):
         super().__post_init__()
         if not isinstance(self.collective_implementation, CollectiveImplementation):
             raise ValueError(f"CommOperator {self.name} requires a CollectiveImplementation")
-        if self.plan_builder is not None:
-            if self.payload_builder is not None or self.collective_alias:
-                raise ValueError(f"CommOperator {self.name} must declare scalar or plan, not both")
-        elif self.collective_alias not in self._valid_collectives:
+        if self.collective_alias not in self._valid_collectives:
             raise ValueError(
                 f"CommOperator {self.name} collective_alias must be one of "
                 f"{sorted(self._valid_collectives)}, got {self.collective_alias!r}"
             )
         if not self.comm_group:
             raise ValueError(f"CommOperator {self.name} comm_group must be non-empty")
-        if self.payload_builder is None and self.plan_builder is None:
+        if self.payload_builder is None:
             raise ValueError(f"CommOperator {self.name} must declare payload_builder")
         if self.trace_kind is not TraceKind.COMM:
             raise ValueError(f"CommOperator {self.name} trace_kind must be COMM")
@@ -235,15 +246,9 @@ class CommOperatorSpec(OperatorSpec):
                 f"CommOperator {self.name} zero_payload_policy must be "
                 f"ZeroPayloadPolicy, got {self.zero_payload_policy!r}"
             )
-        if type(self.kernel_count) is not int or self.kernel_count < 1:
-            raise ValueError(
-                f"CommOperator {self.name} kernel_count must be a positive int, "
-                f"got {self.kernel_count!r}"
-            )
+        _validate_comm_kernel_count(self.name, self.kernel_count)
 
     def build_payload_bytes(self, ctx: CommPayloadContext) -> int:
-        if self.payload_builder is None:
-            raise ValueError(f"CommOperator {self.name} has no payload_builder")
         payload_bytes = int(self.payload_builder(ctx))
         if payload_bytes < 0:
             raise ValueError(

@@ -1180,7 +1180,6 @@ def _attach_runtime_identity(
 ) -> pd.DataFrame:
     from frontier.profiling.common.runtime_identity import (
         attach_identity_columns,
-        collect_native_facts,
         measure_runtime_identity,
     )
 
@@ -1192,7 +1191,6 @@ def _attach_runtime_identity(
         quant_signature=quant_signature,
         parallel_groups={"engine_tensor_parallel": 1},
         graph_mode="eager",
-        native_facts=(collect_native_facts() if args.routing_runtime_path == "position_cyclic" else None),
     )
     return pd.DataFrame(attach_identity_columns(df.to_dict("records"), identity))
 

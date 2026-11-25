@@ -6,14 +6,6 @@ from numbers import Real
 from frontier.types import ClusterType, MeasurementType
 
 
-def step5_moe_role_bound(native_context, coverage, measurement_type):
-    """Keep native position event prices distinct across configured cluster roles."""
-    from frontier.moe_load_imbalance import moe_prediction_coverage
-    from frontier.operators.families import is_step5_position_context
-    return (moe_prediction_coverage(coverage).uses_count_domain
-        or is_step5_position_context(native_context) and measurement_type is MeasurementType.CUDA_EVENT)
-
-
 def step5_moe_duration_statistic(cluster_type, measurement_type, spec, live_rows):
     """Idle PREFILL event scopes price their paired device activity, including copies."""
     return ("device_activity_median" if str(cluster_type) == str(ClusterType.PREFILL)

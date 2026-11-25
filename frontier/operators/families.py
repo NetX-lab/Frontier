@@ -14,6 +14,7 @@ from frontier.operators.spec import (
     CollectiveImplementation,
     CommOperatorSpec,
     CommPayloadContext,
+    DPDispatchCombineOperatorSpec,
     OperatorFamilySpec,
     OperatorPhase,
     OperatorRole,
@@ -687,11 +688,11 @@ COMM_FAMILY = OperatorFamilySpec(
     supported_variants=("collective",),
     resource_class=ResourceClass.COMM,
     operators=(
-        *(CommOperatorSpec(name="step5_moe_"+phase,role=OperatorRole.COMMUNICATION,
-            phases=_ALL_PHASES,trace_kind=TraceKind.COMM,resource_class=ResourceClass.COMM,
-            execution_time_attr="step5_moe_"+phase+"_time",
-            comm_group="attn_dp",comm_domain="ATTN_DP",plan_builder=lambda ctx:ctx.collective_plan)
-          for phase in ("dispatch","combine")),
+        *(DPDispatchCombineOperatorSpec(
+            name=f"step5_moe_{phase}", role=OperatorRole.COMMUNICATION,
+            phases=_ALL_PHASES, trace_kind=TraceKind.COMM, resource_class=ResourceClass.COMM,
+            execution_time_attr=f"step5_moe_{phase}_time",
+        ) for phase in ("dispatch", "combine")),
         CommOperatorSpec(
             name="attn_tensor_parallel_allreduce",
             role=OperatorRole.COMMUNICATION,
@@ -1015,11 +1016,9 @@ KV_TRANSFER_FAMILY = OperatorFamilySpec(
 )
 
 
-def get_comm_operator(op_name: str) -> CommOperatorSpec:
+def get_comm_operator(op_name: str) -> CommOperatorSpec | DPDispatchCombineOperatorSpec:
     for operator in COMM_FAMILY.operators:
         if operator.name == op_name:
-            if not isinstance(operator, CommOperatorSpec):
-                raise TypeError(f"COMM operator {op_name} is not a CommOperatorSpec")
             return operator
     raise ValueError(f"Unsupported COMM op: {op_name}")
 

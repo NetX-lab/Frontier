@@ -100,7 +100,7 @@ def _observations(templates, replica):
 
 @pytest.fixture(params=[2, 4])
 def runtime(request, curve_rows, tmp_path, monkeypatch):
-    old_replica, _, templates, _ = curve_rows
+    old_replica, templates, _ = curve_rows
     dp = request.param
     for key, value in [('SYS_ARCH', 'pd-disaggregation'), ('SIMULATION_MODE', 'offline'),
                        ('DECODE_CUDA_GRAPH_MODE', 'full_and_piecewise'), ('USE_CUDA_GRAPH', False),
@@ -231,12 +231,9 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
                     assert not costs['moe_grouped_gemm']['exact_lookup']
                     assert costs['moe_grouped_gemm']['kernel_count'] == 7
                     assert not costs['post_attention_layernorm']['exact_lookup']
-                    assert not operators.physical_frame
                     assert 'moe_shuffling' not in operators.op_times
                     assert operators.op_times['step5_ffn_merge'] == costs['step5_ffn_merge']['duration_ms']
                 assert component.operator_times.op_times == execution.moe_operator_times.op_times
-                assert not execution.communication_operator_times.plans
-                assert not execution.communication_operator_times.costs
                 assert execution.communication_operator_times.op_times['step5_moe_dispatch'] == .01
                 assert execution.communication_operator_times.op_times['step5_moe_combine'] == .02
                 costs = execution._step5_ffn_operator_costs
@@ -331,7 +328,7 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
         with pytest.raises(ValueError, match='DP graph mode'):
             predictor.predict_moe_layer_time(broken, 3, role, lane_workload=lane)
         group = predictor._step5_routed_layer_group(3)
-        model, binding, _ = predictor._step5_native_expert_models('kernel_only', group)[0]
+        model, binding = predictor._step5_native_expert_models('kernel_only', group)[0]
         assert binding['selected_native_metadata']['prediction_cluster_type'] == str(role)
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(backend, '_dp_curves', {key: value for key, value in backend._dp_curves.items() if not key[4]})
@@ -347,7 +344,9 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
         alternative = copy(model)
         alternative._frontier_model_hash = 'CPU_AMBIGUOUS_NATIVE_BINDING'
         alternative_identity = deepcopy(manager._measurement_identity(model))
-        alternative_identity['native_source'] = {'fixture': 'second_native_source'}
+        alternative_context = json.loads(alternative_identity['native_context'])
+        alternative_context['backend'] = 'second_cpu_backend'
+        alternative_identity['native_context'] = json.dumps(alternative_context)
         alternative._frontier_measurement_identity = manager._canonical_measurement_identity(alternative_identity)
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(manager, '_active_measurement_type', MeasurementType.KERNEL_ONLY)
