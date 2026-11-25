@@ -582,6 +582,40 @@ def test_shared_size_fit_holds_the_scored_settings_blind_sizes_out_of_every_sett
         assert groups(results, comparison.WORK_COUNTS_SHARED_TP) == groups(baseline, comparison.CURRENT)
 
 
+def decode_at_tp(tp, requests, context_tokens, draws, measured):
+    decode_requests, context, prefill_query = comparison.DECODE_KERNEL_WORK
+    target = "time_stats.attn_decode.median"
+    rows = pd.DataFrame({decode_requests: requests, context: context_tokens, prefill_query: 0,
+                         "n_q_head": 8, "n_kv_head": 2, TENSOR_PARALLEL: tp,
+                         comparison.RANDOM_SPLIT_DRAW: draws, target: measured})
+    return comparison.OperatorCase(
+        table="attention.csv", setting=f"TP{tp}", model="attn_decode", rows=rows, target=target,
+        feature_sets={comparison.CURRENT: (decode_requests, context),
+                      comparison.WORK_COUNTS: comparison.DECODE_KERNEL_WORK},
+        size_columns=(decode_requests,), calls=comparison.ATTENTION_CALLS["attn_decode"],
+    )
+
+
+def test_equal_rank_work_at_two_tp_sizes_is_answered_from_the_scored_settings_own_rows():
+    draws = [0.1, 0.2, 0.3, 0.9]
+    # Both settings have the per-rank work (8, 20), (16, 40), (32, 80) and
+    # repeat the middle row blind; TP2 takes three times as long as TP1.
+    cases = [decode_at_tp(1, [1, 2, 4, 2], [10, 20, 40, 20], draws, [1, 2, 4, 2]),
+             decode_at_tp(2, [2, 4, 8, 4], [20, 40, 80, 40], draws, [3, 6, 12, 6])]
+    assert comparison.rank_work_counts(cases[0]).tolist() == comparison.rank_work_counts(cases[1]).tolist()
+
+    results, skipped = comparison.compare_shared_tp(cases, small_forest(), ["random_80"])
+
+    assert skipped == []
+    # The shared per-unit times take t and 3t at equal work as 1.2t: the best relative fit.
+    shared_fit_error = {"TP1": 20, "TP2": 60}
+    for row in results:
+        shared_fit_only = (row["estimator"], row["query_path"]) == (comparison.PER_UNIT_TIMES, comparison.FIT)
+        expected = shared_fit_error[row["setting"]] if shared_fit_only else 0
+        assert row["median_ape_percent"] == pytest.approx(expected, abs=1e-6)
+        assert row["train_rows"] == 6
+
+
 def test_a_constant_shared_fit_records_its_reason_for_each_scored_setting_and_estimator():
     cases = [prefill_at_tp(tp, [1, 2, 3], [0.1, 0.2, 0.9], [1, 1, 1]) for tp in [1, 4]]
     results, skipped = comparison.compare_shared_tp(cases, small_forest(), ["random_80"])

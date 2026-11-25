@@ -14,9 +14,11 @@ For attention the work counts are also fitted as one model per kernel, trained
 on the rows of every Frontier model of that kernel; under a split by size it
 is fitted once per scored model, on no row whose size is blind for that model.
 Further work-count sets drop or split one count, to show what each is worth.
-The shared-TP candidate fits the per-rank work of every setting of the table
-with the same split rule, including across EP settings for the grouped GEMM.
-No split reads the measured time.
+The shared-TP candidate fits one fixed time and one set of per-unit times to
+the per-rank work of every setting of the table with the same split rule,
+including across EP settings for the grouped GEMM. Its ratio forest and its
+exact lookup stay inside the scored setting, because equal per-rank work at two
+TP sizes does not take equal time. No split reads the measured time.
 
 Every estimator is scored twice: as fitted, and as Frontier queries it, where a
 row whose features equal those of trained rows gets their mean measured time
@@ -933,7 +935,12 @@ def rank_work_counts(case: OperatorCase) -> np.ndarray:
 def compare_shared_tp(
     cases: Sequence[OperatorCase], forest: ForestSetting, split_patterns: Sequence[str]
 ) -> tuple[list[dict], list[dict]]:
-    """Fit one kernel across settings once per distinct training fold; score each case's own blind groups."""
+    """Score each case's own blind groups with per-unit times fitted across the settings of one kernel.
+
+    The fixed time and the per-unit times are fitted once per distinct training
+    fold. The ratio forest and the exact lookup use the trained rows of the
+    scored case's setting only.
+    """
     work = [rank_work_counts(case) for case in cases]
     usable = [case.usable(WORK_COUNTS) for case in cases]
     calls = {kind: counts for case in cases for kind, counts in case.calls_of(WORK_COUNTS).items()}
@@ -953,7 +960,6 @@ def compare_shared_tp(
         measured = np.concatenate([case.measured[mask] for case, mask in zip(cases, trained)])
         try:
             fit = PerUnitTimes(features, measured, calls)
-            ratio = forest.fit(features, measured / fit.time(features))
         except EstimatorUndefined as undefined:
             for index, _ in scored_cases:
                 case = cases[index]
@@ -961,6 +967,7 @@ def compare_shared_tp(
                     skipped.append(_skip(case.table, f"{WORK_COUNTS_SHARED_TP} {estimator}: {undefined}",
                                          case.setting, case.model, name))
             continue
+        trained_of_setting = {}
         for index, case_split in scored_cases:
             case = cases[index]
             blind = blind_rows_of_case(case, case_split)
@@ -972,7 +979,14 @@ def compare_shared_tp(
                     skipped.append(_skip(case.table, f"{WORK_COUNTS_SHARED_TP} {estimator}: {undefined}",
                                          case.setting, case.model, name))
                 continue
-            exact = exact_measured_time(features, measured, blind_features)
+            if case.setting not in trained_of_setting:
+                members = [member for member, other in enumerate(cases) if other.setting == case.setting]
+                setting_features = np.concatenate([work[member][trained[member]] for member in members])
+                setting_measured = np.concatenate([cases[member].measured[trained[member]] for member in members])
+                ratio = forest.fit(setting_features, setting_measured / fit.time(setting_features))
+                trained_of_setting[case.setting] = (setting_features, setting_measured, ratio)
+            setting_features, setting_measured, ratio = trained_of_setting[case.setting]
+            exact = exact_measured_time(setting_features, setting_measured, blind_features)
             for estimator, fitted in ((PER_UNIT_TIMES, time),
                                       (PER_UNIT_TIMES_WITH_FOREST_RATIO, time * ratio.predict(blind_features))):
                 results += _results(case, name, WORK_COUNTS_SHARED_TP, features.shape[1], estimator, forest,
