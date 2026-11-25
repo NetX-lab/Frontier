@@ -50,6 +50,20 @@ _Avoid_: dummy batch, idle forward
 Frontier's fixed-time predictor mode, valid for structural tests only and never as calibration evidence.
 _Avoid_: dummy mode (unqualified), dummy predictor
 
+### Operator cost
+
+**Operator work counts**:
+The few physical counts that describe how much one operator call has to do, such as query tokens, key tokens read, query–key pairs and padded routed rows.
+_Avoid_: features (when the physical quantity is meant)
+
+**Roofline timing mode**:
+A predictor mode in which each operator's time is the larger of its arithmetic work over the device's peak arithmetic rate and its bytes moved over the device's memory bandwidth. It uses no measured data and is a lower bound, never calibration evidence.
+_Avoid_: analytical mode (that names a communication backend), theoretical mode
+
+**Device peak rates**:
+One GPU model's peak arithmetic rate per precision and its memory bandwidth, taken from vendor documentation.
+_Avoid_: device speed, TFLOPS (unqualified)
+
 ### Evidence tiers
 
 **Fixture replay**:
