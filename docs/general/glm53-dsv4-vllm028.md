@@ -24,12 +24,12 @@ branch tip. Step-5-Preview integration is outside this branch.
 The four priority tasks currently apply to DeepSeek-V4. The same planned GLM
 tiers remain paused, including their basic validation and package preparation:
 
-| Task | Hardware / GPUs | RJob class | Formal calibration dependency |
-| --- | --- | --- | --- |
-| P0, highest | H800 / 32 | Non-preemptible | Own runtime/coverage admission; final four errors ≤10% |
-| P1 | H800 / 64 | Non-preemptible | Basic running validation and same-model H80032 four errors ≤30% |
-| P2 | H200 / 32 | Non-preemptible | Own admission and personal non-preemptible budget; no H800 accuracy dependency |
-| P2 | H200 / 64 | Entire job preemptible | Basic environment validation and same-model H20032 four errors ≤30% |
+| Task | Hardware / GPUs | Formal calibration dependency |
+| --- | --- | --- |
+| P0, highest | H800 / 32 | Own runtime/coverage admission; final four errors ≤10% |
+| P1 | H800 / 64 | Basic running validation and same-model H80032 four errors ≤30% |
+| P2 | H200 / 32 | Own admission; no H800 accuracy dependency |
+| P2 | H200 / 64 | Basic environment validation and same-model H20032 four errors ≤30% |
 
 Both 64-GPU basic validations and preparation may run **before** the 30% gate;
 the formal native reference/calibration campaign may not. Promotion uses all
@@ -38,13 +38,6 @@ repetitions, models or hardware. The 30% threshold governs entry, not final
 acceptance; every completed calibration still requires four independent errors ≤10%.
 Ready higher-priority work receives shared resources first. Both H200 tasks are
 P2 and do not wait for H800 accuracy results.
-
-Across all sessions, `i-fengyicheng` may reserve at most **32 non-preemptible
-H200 GPUs**, including queued jobs. Every additional H200 submission must be
-preemptible; H20064 is always wholly preemptible. H20032 non-preemptible cases
-wait for the required budget. The old 70/130-GPU limits no longer authorize runs.
-Preserve preempted attempts and restart complete clean repetitions rather than
-stitching partial samples together. H800 uses `codesign`; H200 uses `step_main`.
 
 The 32-GPU topology is P16/D16, per-role TP8 × DP2 × EP16 × PP1; 64 GPUs use
 P32/D32, per-role TP8 × DP4 × EP32 × PP1. Native refusal is a recorded blocker,

@@ -1,6 +1,6 @@
 # vLLM step-5-preview
 
-`--vllm_version step-5-preview` simulates the vLLM fork in the official image `vllm/vllm-openai:step-5-preview`, pinned to the linux/amd64 manifest `sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20`. Its `vllm.__version__` is `0.1.dev22912+g8224bb82f`; the full build revision is unknown. [Step-5-Preview development status](step5-preview.md) describes the model, the native runs and the calibration state.
+`--vllm_version step-5-preview` simulates the vLLM fork in the official image `vllm/vllm-openai:step-5-preview`, pinned to the linux/amd64 manifest `sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20`. Its `vllm.__version__` is `0.1.dev22912+g8224bb82f`; the full build revision is unknown.
 
 `frontier/config/vllm_versions.py` is the authority for the version's behavior and settings. This page summarizes them, lists the measured data that the repository holds for the version, and states the limits of that data.
 
@@ -20,7 +20,48 @@ Everything sits under `data/profiling/vllm/step-5-preview/`. There are no comput
 | `network/h800_dgx/summary.csv` | 3,564 rows from jobs `exp-1020-231603-464478` and `exp-1020-231652-314949` |
 | `network/h200_dgx/stepfun-ai/Step-5-Preview/nixl_read_cost.json` | measured NIXL read times, schema `nixl_read_cost.v2`, two entries: TP 8, DP 2, EP 16, PP 1 and TP 8, DP 4, EP 32, PP 1 |
 
-Both summaries hold graph and eager rows of all-gather, all-reduce, variable all-gather, CPU all-reduce and variable reduce-scatter, for DP and TP groups of 2, 4 and 8. `--cc_backend_config_type measured` reads them ([Measured collective communication](measured-communication.md)). `--kv_cache_transfer_config_type measured` reads the NIXL table ([Measured NIXL read input](step5-measured-nixl.md)). Each file has a provenance JSON beside it.
+Both summaries hold graph and eager rows. All-gather and all-reduce use TP groups of 8; variable all-gather, CPU all-reduce and variable reduce-scatter use DP groups of 2 and 4. `--cc_backend_config_type measured` reads them ([Measured collective communication](measured-communication.md)). `--kv_cache_transfer_config_type measured` reads the NIXL table ([Measured NIXL read input](step5-measured-nixl.md)). Each file has a provenance JSON beside it.
+
+## Text backbone and cache
+
+The [model configuration](../../data/config/models/stepfun-ai__Step-5-Preview.json) describes 92 text backbone layers: 69 use sliding-window attention and 23 use sparse grouped-query attention. Both use 64 query heads, four KV heads and a head dimension of 192 at hidden size 4,096. The sparse indexer has 16 heads, four provider groups and 256-wide proxies; it selects up to 512 regions of eight tokens. Four layers have a dense FFN of width 13,824. The other 88 have 352 routed experts with top-8 routing; routed and shared expert widths are both 1,536. The structural and native comparisons below cover text inference with speculation, multimodal execution and offload excluded.
+
+In the [Step memory model](../../frontier/attention/step5_memory.py), `cache_dtype='auto'` is admitted only with BF16 model metadata. It uses the resolved model precision for raw KV (the runtime config's `get_default_precision()` or the profiling config's `dtype`); FP8 weight quantization does not select an FP8 cache. Explicit `fp8` and `fp8_e4m3` select E4M3 raw KV. The sparse region summaries remain E4M3 in either case. Open-region state and per-request padding scratch have separate storage. The Hopper cache binding covers H800 and H200 with `STEP5_DSA`, decode context parallel size 1 and pages in multiples of 16 tokens. Resident bytes include replicated storage; a per-rank transfer payload is neither unique storage nor a measurement of bytes on the wire.
+
+The [co-location structural driver](../../tests/integration/run_step5_structural.py) checks one 4,105-token prompt and nine output tokens: 17 stage batches, each with 92 backbone layers. It checks the layer, operator and cache lifetime records using synthetic costs. [Native memory comparisons](../../tests/unit/test_step5_native_memory.py) distinguish counted weight storage from the additional measured non-KV reserve needed to reproduce native cache capacity. The retained H800 tests compare 1,036,282 KV tokens at TP16/DP1 and 979,459 per lane at TP8/DP2 with that reserve. They also account for weights loaded by the vision wrapper even though the simulated requests are text-only.
+
+## P/D placement and handoff
+
+Select `--cluster_scheduler_config_type vllm_load_balancing` and `--vllm_version step-5-preview` for Step placement in sequential PDD. Each role models one frontend and one `vllm_v1` replica at PP1. The [scheduler](../../frontier/scheduler/cluster_scheduler/vllm_load_balancing_cluster_scheduler.py) requires the paired `PREFILL` and unified `DECODE` roles, the `inflight_floor` DP placement rule, MoE TP1, EP equal to attention TP × DP and a NIXL transfer predictor for Step. For example, P32/D32 with attention TP8 × DP4 and MoE EP32 has four request-owning lanes per role. The placement check does not depend on the timing backend.
+
+P selects a lane when it receives the request. Its frontend releases ownership at prefill completion even if the source KV pages are still held. D selects its lane before reserving destination KV; capacity retries, the READ, readiness and admission keep that choice. Requests waiting for capacity or remote KV count as waiting on D. With the measured NIXL table, P computes the recorded aligned prefix and D recomputes the prompt tail. PDD `ttft` ends at P prefill completion; `client_ttft` ends at the first D output token.
+
+Both frontends use the same [DP balancer](../../frontier/scheduler/utils/vllm_dp_load_balancer.py). The `inflight_floor` score, which `v0.28.0` and this version select, is:
+
+```text
+max(client_count * inflight, waiting + running) + waiting * 6 * max(0, kv_cache_usage - 0.5)
+```
+
+The lowest score wins; ties use a rotating scan. A new selection increases local waiting by `client_count` (one here). An unfinished request keeps its lane and does not increment the count a second time. Publication replaces the frontend's waiting estimate, but leaves its count of unfinished requests intact. Changed snapshots have a 100 ms publication interval; unchanged snapshots have 5 s. Collection waits at least 50 ms unless a previous step's snapshot is latched. That snapshot publishes first; publishing current counts clears the changed flag. A change in KV usage alone does not trigger a report. These timers advance when the balancer is consulted.
+
+The [placement driver](../../tests/integration/run_step5_pd_placement.py) compares 34 choices for 17 requests against an independent score calculation and checks that the transfer ledger keeps both lane IDs. Use `python tests/integration/run_step5_pd_placement.py --mode online --output-root "$NEW_OUTPUT_DIR"` from the repository root with a fresh output directory, or select `offline`. This checks structural placement; actual native report delays, concurrent ties, KV contents, readiness and release order need separate evidence.
+
+## Native workload and calibration status
+
+The [fixed workload](../../data/processed_traces/canonical_fixed_6144_1024_req128_qps1/) has 128 requests, each with 6,144 input and 1,024 output tokens, arriving one second apart. Native runs use the text backbone with dummy weights, quantization and decode CUDA Graph replay; MTP, chunked prefill, prefix caching and Thinking Mode are off. For each of H800 and H200, the 32-GPU topology is P16/D16 (TP8/DP2/EP16 per role) and the 64-GPU topology is P32/D32 (TP8/DP4/EP32); all use PP1.
+
+The October 22, 2026 H800 measurements below are native observations. Both sizes completed three repetitions of 16 same-shape warmups followed by 128 measured requests, with idle checks between repetitions. The latency columns are pooled nearest-rank p90s over the 384 measured requests. Throughput is the mean of the three window rates, counting prompt and output tokens from first formal submission through last completion (917,504 tokens per window).
+
+| H800 GPUs | p90 client TTFT (s) | p90 TPOT (ms/token) | p90 request E2E (s) | Mean total tokens/s |
+| --- | ---: | ---: | ---: | ---: |
+| 32 | 1.761 | 87.793 | 91.640 | 5,101.4 |
+| 64 | 1.912 | 93.557 | 97.516 | 4,999.1 |
+
+Each measured TTFT was below 5 s. At this offered load, doubling the GPUs did not improve throughput. The measurements include first-measurement JIT and repeat-dependent decode latency; they do not establish steady-state performance or simulator accuracy. Earlier single-role TP16 runs demonstrated loading and decode graph replay. Neither single-role results nor successful P/D requests qualify native cache contents, release and reuse under pressure, or timing coverage of useful and dummy forwards on all ranks.
+
+The [client comparison](../../tests/comparison/e2e_gate/client_metrics.md) evaluates client TTFT, per-request TPOT, total token throughput and request E2E independently in each clean repetition. The target is at most 10% relative error for each metric on each track. The matching 32-GPU track must first reach at most 30% on all four metrics in all three repetitions before formal 64-GPU calibration; that threshold does not qualify the 64-GPU result. Each comparison needs native and operator measurements for its own hardware, topology and reached shapes. The native measurements and the structural cases do not establish that these targets have been met.
+
+For operator measurements, the [Step attention profiler](../../frontier/profiling/attention/step5_attn/main.py) and [linear operator profiler](../../frontier/profiling/linear_op/main.py) cover different parts of the forward. The H200 small attention probe checked individual layer boundaries; it did not cover every prefill, mixed or decode shape. The [collective profiling guide](../profiling/step5-collectives.md) distinguishes native dispatch and transport checks from timing qualification. Placement traces, cache capacity checks and microbenchmarks each address a different part of the model; none supplies the missing per-track compute profiles.
 
 ## Reference cases
 
@@ -30,7 +71,7 @@ Both summaries hold graph and eager rows of all-gather, all-reduce, variable all
 | --- | --- |
 | `step5_pdd_single_offline`, `step5_pdd_single_online` | sequential PDD with one 4,105-token prompt |
 | `step5_pdd_placement_offline`, `step5_pdd_placement_online` | sequential PDD of 17 requests under the vLLM DP placement |
-| `step5_workload_h200_32` | the H200 P32/D32 workload of 128 canonical requests with analytical collectives |
+| `step5_workload_h200_32` | the 32-GPU H200 workload (P16/D16, attention TP8 × DP2 per role) of 128 canonical requests with analytical collectives |
 | `step5_workload_h200_32_measured_collectives` | the same with measured collectives from the H200 summary |
 
 Every case uses dummy timing. The cases check structure and lifecycle against the source branch; they are not calibration evidence. The two workload cases take about 42 minutes each.
@@ -42,6 +83,6 @@ Every case uses dummy timing. The cases check structure and lifecycle against th
 - The host time of the KV block reset is not modeled on this tree. It stays on `feat/step5-preview`, where it is about 10% of TPOT and 4% to 5% of TTFT. Without it, the Step branch's h200_32 TPOT was 13.9% below the native run.
 - At DP 4, a native engine without work queues dummy steps ahead of the GPU, and a new prefill waits behind them for about 180 ms on average. Frontier finishes each dummy step before the engine's next pass, so a prefill never waits behind them. On the Step branch the remaining TTFT error at h200_64 was -8.0% for the mean and -14.2% for p95.
 - The NIXL table covers H200 with TP 8 and DP 2 or DP 4 only. Another setup or prompt length stops the run with the covered entries listed.
-- The collective summaries cover DP and TP groups of 2, 4 and 8. A group size without rows, or a payload outside a curve's measured byte range, stops the run with `MeasuredCCOutOfRangeError`; there is no extrapolation.
+- The collective summaries cover DP2, DP4 and TP8. A group size without rows, or a payload outside a curve's measured byte range, stops the run with `MeasuredCCOutOfRangeError`; there is no extrapolation.
 - Dynamic speculative decoding tiers are out of scope for the capture sizes.
 - As under `v0.28.0`, the number of batches in flight is the replica scheduler input `max_concurrent_batches`. The two Step workload cases give both roles two batches.

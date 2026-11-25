@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-25 | Corrected the P/D role and topology requirements for `vllm_load_balancing`. |
 | 2026-11-14 | Documented `--vllm_version` and the `full_and_piecewise` decode CUDA Graph default of `v0.28.0` and `step-5-preview`. |
 | 2026-11-13 | Documented the KV cache transfer types, including the measured NIXL READ table. |
 | 2026-10-31 | Documented measured serving path ingress and handoff delays. |
@@ -300,8 +301,15 @@ collective, which spans the TP x DP ranks of the pod. Limits:
 
 - Dense models require `attn_dp=1` in the PDD `PREFILL` and `DECODE` roles.
 - The PD-AF `DECODE_ATTN` role always requires `attn_dp=1`.
-- `vllm_load_balancing` supports one `co-location` replica with the `vllm_v1`
-  replica scheduler, and either a MoE model or `attn_dp=1`.
+- `vllm_load_balancing` models one frontend and requires `vllm_v1` and exactly
+  one replica in the selected cluster. Co-location accepts any otherwise valid pipeline depth;
+  `PREFILL` and unified `DECODE` require PP1. In each case, multiple attention-DP
+  lanes require a MoE model; a dense model must use `attn_dp=1`.
+- When every layer of a P/D replica uses `step5_attention`, placement also
+  requires `pd-disaggregation` with exactly the `PREFILL` and `DECODE` roles,
+  the `inflight_floor` DP placement rule, MoE TP1, MoE EP equal to attention TP × DP,
+  and a KV transfer predictor with `kv_connector=nixl`. See the
+  [Step placement and handoff](../general/vllm-step-5-preview.md#pd-placement-and-handoff).
 
 For Step3 co-location, `PREFILL`, and unified `DECODE`, shared-expert linear
 work uses `attn_tensor_parallel_size`; routed-expert compute uses
