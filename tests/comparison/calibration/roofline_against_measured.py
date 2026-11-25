@@ -42,6 +42,7 @@ from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.operators import ROOFLINE_OPERATORS, roofline_work
 from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
 from frontier.operators import resolve_operator_query_tp_mode
+from frontier.operators.families import get_operator_family
 from frontier.operators.spec import TensorParallelMode
 
 TABLE_KINDS = ("linear_op", "attention", "moe")
@@ -50,6 +51,7 @@ EP_COLUMN = "expert_parallel_size"
 # The operator registry does not hold the linear operators of an embedded
 # multi-token-prediction head, so it cannot say which TP size their rows have.
 OPERATORS_WITHOUT_REGISTERED_TP_MODE = ("mtp_fusion_proj", "lm_head_linear")
+SKIP_COLUMNS = ("device", "model", "table", "operator", "reason")
 
 SUMMARY_COLUMNS = (
     "device",
@@ -164,13 +166,41 @@ class TablePricer:
                 measured_kernels=float(kernels[index]),
             )
 
+    def _linear_operators(self) -> list[str]:
+        return [
+            operator
+            for operator in _measured_operators(self._frame)
+            if operator in ROOFLINE_OPERATORS
+            and operator not in OPERATORS_WITHOUT_REGISTERED_TP_MODE
+        ]
+
+    def linear_operators_of_absent_layers(self) -> dict[str, str]:
+        """Measured linear operators of a kind of FFN layer the model config does not have.
+
+        A table of an older profiler can hold a dense MLP measured for a model
+        whose layers are all MoE. The model config gives such an operator no
+        width, so it has no roofline time. Maps each operator to its layer kind.
+        """
+        profile = self._model.get_model_architecture_profile()
+        layer_kind_of = {
+            operator.profiling_name(): contract.layer_kind.value
+            for contract in profile.layer_contracts
+            if not contract.is_active(profile, self._model)
+            for family_id in contract.operator_family_ids
+            for operator in get_operator_family(family_id).operators
+        }
+        return {
+            operator: layer_kind_of[operator]
+            for operator in self._linear_operators()
+            if operator in layer_kind_of
+        }
+
     def linear_calls(self) -> Iterator[PricedCall]:
         profile = self._model.get_model_architecture_profile()
         tokens = [int(value) for value in self._frame["num_tokens"]]
-        for operator in _measured_operators(self._frame):
-            if operator not in ROOFLINE_OPERATORS:
-                continue
-            if operator in OPERATORS_WITHOUT_REGISTERED_TP_MODE:
+        absent_layers = self.linear_operators_of_absent_layers()
+        for operator in self._linear_operators():
+            if operator in absent_layers:
                 continue
             tp_mode = resolve_operator_query_tp_mode(operator, architecture_profile=profile)
             yield from self._calls(
@@ -325,7 +355,17 @@ def compare(
         if reason is not None:
             skipped.append({**identity, "reason": reason})
             continue
-        calls = pd.DataFrame(TablePricer(frame, model, device, settings).calls(table_kind))
+        pricer = TablePricer(frame, model, device, settings)
+        if table_kind == "linear_op":
+            for operator, layer_kind in pricer.linear_operators_of_absent_layers().items():
+                skipped.append(
+                    {
+                        **identity,
+                        "operator": operator,
+                        "reason": f"the model config has no {layer_kind} FFN layer",
+                    }
+                )
+        calls = pd.DataFrame(pricer.calls(table_kind))
         for (operator, tp_size, ep_size), group in calls.groupby(
             ["operator", "tensor_parallel_size", "expert_parallel_size"]
         ):
@@ -367,9 +407,7 @@ def main(argv: list[str] | None = None) -> int:
     arguments.output_dir.mkdir(parents=True, exist_ok=False)
     summaries, skipped = compare(arguments.compute_root, settings)
     _write_csv(arguments.output_dir / "summary.csv", SUMMARY_COLUMNS, summaries)
-    _write_csv(
-        arguments.output_dir / "skipped.csv", ("device", "model", "table", "reason"), skipped
-    )
+    _write_csv(arguments.output_dir / "skipped.csv", SKIP_COLUMNS, skipped)
     (arguments.output_dir / "run.json").write_text(
         json.dumps(
             {
@@ -379,7 +417,8 @@ def main(argv: list[str] | None = None) -> int:
                 "pandas": pd.__version__,
                 "summary_rows": len(summaries),
                 "rows_above_measured": sum(row["rows_above_measured"] for row in summaries),
-                "skipped_tables": len(skipped),
+                "skipped_tables": sum("operator" not in row for row in skipped),
+                "skipped_operators": sum("operator" in row for row in skipped),
             },
             indent=2,
         )
