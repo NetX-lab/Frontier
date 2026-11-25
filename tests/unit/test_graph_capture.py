@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.attention import graph_capture as capture
-from frontier.profiling.attention.graph_capture import (
+from frontier.profiling.common.trace import graph_capture as capture
+from frontier.profiling.common.trace.graph_capture import (
     CUPTI_CB_DOMAIN_RESOURCE,
     CUPTI_CBID_RESOURCE_GRAPHNODE_CLONED,
     CUPTI_ERROR_MULTIPLE_SUBSCRIBERS_NOT_SUPPORTED,

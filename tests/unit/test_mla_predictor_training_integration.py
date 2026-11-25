@@ -17,7 +17,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
     _build_exact_feature_lookup,
 )
-from frontier.profiling.attention.vllm_mla_profile_importer import (
+from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
     build_frontier_mla_profile_dataframe,
 )
 from frontier.types import ClusterType, MeasurementType

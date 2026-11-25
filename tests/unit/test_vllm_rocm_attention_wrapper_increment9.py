@@ -8,12 +8,12 @@ from unittest.mock import Mock
 import pytest
 import torch
 
-from frontier.profiling.attention.backends import AttentionBackend, get_attention_wrapper
-from frontier.profiling.attention.backends.vllm_rocm_attention_wrapper import (
+from frontier.profiling.attention.standalone.backends import AttentionBackend, get_attention_wrapper
+from frontier.profiling.attention.standalone.backends.vllm_rocm_attention_wrapper import (
     VllmRocmAttentionWrapper,
     build_rocm_sequence_plan,
 )
-from frontier.profiling.attention.sequence_proxy import SequenceMetadataProxy
+from frontier.profiling.attention.standalone.sequence_proxy import SequenceMetadataProxy
 from frontier.profiling.common.constants import OperationMetrics
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.common.parallel_config import ParallelConfig

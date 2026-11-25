@@ -12,8 +12,8 @@ import resource
 import statistics
 import time
 
-from frontier.profiling.attention.dsv4_replay_rows import build_dsv4_replay_rows
-from frontier.profiling.kernel_gap.dsv4_replay_gaps import ReplayRecords
+from frontier.profiling.attention.dsv4_attn.replay_rows import build_dsv4_replay_rows
+from frontier.profiling.other_overhead.kernel_gap.dsv4_replay_gaps import ReplayRecords
 from v4_attention_coverage import check_steps, plan_from_spec
 from v4_attention_repeats import SCOPES, TIMING_PREFIXES, identity
 

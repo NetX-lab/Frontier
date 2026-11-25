@@ -3,7 +3,7 @@
 import hashlib
 from pathlib import Path
 
-from frontier.profiling.attention.dsv4_attention_rows import BALANCED_ROUTING_SHA256
+from frontier.profiling.attention.dsv4_attn.rows import BALANCED_ROUTING_SHA256
 
 
 def balanced_routing_columns() -> dict[str, str]:

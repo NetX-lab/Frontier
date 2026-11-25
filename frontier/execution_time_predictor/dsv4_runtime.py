@@ -6,7 +6,7 @@ from frontier.attention.families import DEEPSEEK_V4_ATTENTION_FAMILY
 from frontier.execution_time_predictor.dsv4_composition import compose_attention_phase, segment_class
 from frontier.operators.deepseek_v4_axes import DEEPSEEK_V4_OPERATOR_AXES
 from frontier.operators.families import COMM_FAMILY
-from frontier.profiling.kernel_gap.schema import EAGER_PREPARATION
+from frontier.profiling.other_overhead.kernel_gap.schema import EAGER_PREPARATION
 from frontier.execution_time_predictor.dsv4_runner import ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE
 
 # All attention scopes use segment_class (including PIECEWISE eager breaks).

@@ -10,7 +10,7 @@ import pytest
 
 from frontier.execution_time_predictor.kernel_gap import read_dsv4_kernel_gap_ms
 from frontier.profiling.common.runtime_identity import file_sha256
-from frontier.profiling.kernel_gap.schema import DSV4_EXECUTION_MODES
+from frontier.profiling.other_overhead.kernel_gap.schema import DSV4_EXECUTION_MODES
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"

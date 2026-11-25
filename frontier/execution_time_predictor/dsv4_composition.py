@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Collection, Iterable, Mapping
 
-from frontier.profiling.kernel_gap.schema import CUDA_GRAPH, CUDA_GRAPH_PIECEWISE, EAGER
+from frontier.profiling.other_overhead.kernel_gap.schema import CUDA_GRAPH, CUDA_GRAPH_PIECEWISE, EAGER
 from frontier.execution_time_predictor.dsv4_runner import INPUT_SCOPE
 
 MAIN, AUX0, AUX1, AUX2 = "main", "aux0", "aux1", "aux2"

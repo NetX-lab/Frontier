@@ -14,8 +14,8 @@ from frontier.config import (
 from frontier.entities.batch import DecodeCudaGraphMetadata, DummyForwardBatch
 from frontier.execution_time_predictor.dsv4_composition import compose_attention_phase
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import SklearnExecutionTimePredictor
-from frontier.profiling.attention.dsv4_replay_rows import build_dsv4_replay_rows, DSV4_REPLAY_ROW_SCHEMA_VERSION
-from frontier.profiling.attention.dsa_rows import write_rows_csv
+from frontier.profiling.attention.dsv4_attn.replay_rows import build_dsv4_replay_rows, DSV4_REPLAY_ROW_SCHEMA_VERSION
+from frontier.profiling.attention.dsa.rows import write_rows_csv
 from frontier.profiling.common.runtime_identity import RuntimeIdentity
 from frontier.types import ClusterType, MeasurementType
 from test_dsv4_attention_profiling import _metadata

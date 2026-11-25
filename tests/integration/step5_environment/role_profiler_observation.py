@@ -303,7 +303,7 @@ def correlate_capture_nodes(capture, stored, kernels):
 
 def correlate_trace(events, records):
     """Join actual replay annotations and launch correlations; never infer node owners."""
-    from frontier.profiling.kernel_gap.main import GRAPH_LAUNCH_API_NAMES, graph_launch_chains
+    from frontier.profiling.other_overhead.kernel_gap.main import GRAPH_LAUNCH_API_NAMES, graph_launch_chains
 
     if not isinstance(events, list) or any(not isinstance(event, dict) for event in events):
         raise ValueError('Native trace must contain activity objects')

@@ -199,7 +199,7 @@ def test_failed_measurement_unwinds_without_retaining_sample(fake_runtime, metho
 def test_gdn_campaign_validates_effective_owner_before_native_work(monkeypatch, method, disabled):
     import builtins
     from frontier.profiling.common.model_config import ModelConfig
-    from frontier.profiling.gdn.vllm_wrapper import VllmQwen35GDNWrapper
+    from frontier.profiling.attention.gdn.vllm_wrapper import VllmQwen35GDNWrapper
 
     model = ModelConfig.from_model_name("Qwen3.8-2.4T-A95B-Quark-MXFP4")
     owner = TimerStatsStore(profile_method=method, disabled=disabled) if method else None

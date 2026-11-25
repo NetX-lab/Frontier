@@ -27,8 +27,8 @@ PARSERS = [
     ("linear_op.main", "parse_args", ["--dry_run", "--models", "qwen2_dense_test"], "--output_dir"),
     ("attention.main", "parse_args", [], "--output_dir"),
     ("moe.main", "parse_args", ["--device", "h200", "--dry_run"], "--output_dir"),
-    ("kernel_gap.main", "parse_args", ["--device", "h200", "--model", "qwen2_dense_test", "--vllm_engine_args", "engine.json"], "--output_dir"),
-    ("gdn.main", "_parse_args", ["--model", "qwen2_dense_test", "--model-path", "model"], "--output-dir"),
+    ("other_overhead.kernel_gap.main", "parse_args", ["--device", "h200", "--model", "qwen2_dense_test", "--vllm_engine_args", "engine.json"], "--output_dir"),
+    ("attention.gdn.main", "_parse_args", ["--model", "qwen2_dense_test", "--model-path", "model"], "--output-dir"),
     ("cpu_overhead.main", "parse_args", [], "--output_dir"),
     ("collectives.main", "parse_args", [], "--output_dir"),
 ]
@@ -162,7 +162,7 @@ _PLAN = ["--model_name", "owner/model", "--model_config_path", "model.json",
          "--max_kv_tokens_per_lane", "1024", "--max_num_seqs", "8", "--chunk_budgets", "64"]
 
 
-@pytest.mark.parametrize("module", ["dsa_main", "dsv4_attention_main"])
+@pytest.mark.parametrize("module", ["dsa.main", "dsv4_attn.main"])
 @pytest.mark.parametrize("label", ["v0.10.2", "v0.28.0"])
 @pytest.mark.parametrize("command", ["run", "aggregate"])
 def test_dsa_required_outputs_through_real_command_parsing(monkeypatch, tmp_path, module, label, command):
@@ -171,7 +171,7 @@ def test_dsa_required_outputs_through_real_command_parsing(monkeypatch, tmp_path
     monkeypatch.setattr(entry, "_run_command", lambda args: captured.append(args))
     monkeypatch.setattr(entry, "_aggregate_command", lambda args: captured.append(args))
     argv = [command, *_PLAN, "--raw_dir", str(tmp_path / "raw"), "--vllm_version", label]
-    if module == "dsv4_attention_main":
+    if module == "dsv4_attn.main":
         argv += ["--kv_cache_dtype", "fp8"]
     argv += (["--engine_index", "0", "--model_dir", "model", "--expected_attention_backend", "native",
               "--gpu_memory_utilization", "0.8", "--seed", "0", "--trace_dir", str(tmp_path / "traces")] if command == "run" else
@@ -243,7 +243,7 @@ def test_campaign_output_paths_and_existing_directory_policy(
     assert sentinel.read_text() == "existing measurement"
 
 
-@pytest.mark.parametrize("module", ["dsa_main", "dsv4_attention_main"])
+@pytest.mark.parametrize("module", ["dsa.main", "dsv4_attn.main"])
 def test_raw_attention_version_check_precedes_native_import(monkeypatch, module):
     entry = importlib.import_module("frontier.profiling.attention." + module)
     monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(__version__="wrong"))
@@ -257,7 +257,7 @@ def test_raw_attention_version_check_precedes_native_import(monkeypatch, module)
 
 
 def test_attention_wrapper_direct_output_defaults(monkeypatch, tmp_path):
-    from frontier.profiling.attention import attention_wrapper
+    from frontier.profiling.attention.standalone import attention_wrapper
     captured = []
     def mkdir(path, **kwargs):
         captured.append(path)
@@ -298,7 +298,7 @@ def test_wrapper_unknown_version_fails(script):
 
 
 @pytest.mark.parametrize("module,argv,required", [
-    ("attention.dsa_full_dummy", ["plan", *_PLAN, "--capture_sizes", "1", "--source_revision", "source",
+    ("attention.dsa.full_dummy", ["plan", *_PLAN, "--capture_sizes", "1", "--source_revision", "source",
         "--model_config_revision", "revision", "--expected_attention_backend", "native"], "--output"),
     ("attention.step5_attn.main", ["--model-path", "model", "--max-model-len", "512"], "--output-dir"),
     (DISPATCH_PROBE, ["--model-path", "model", "--dry-run"], "--output-dir"),
@@ -325,7 +325,7 @@ def test_explicit_artifact_paths_stay_required(monkeypatch, tmp_path, module, ar
     assert result.vllm_version == "v0.28.0"
 
 
-@pytest.mark.parametrize("module", ["dsa_main", "dsv4_attention_main"])
+@pytest.mark.parametrize("module", ["dsa.main", "dsv4_attn.main"])
 @pytest.mark.parametrize("command,required", [("run", "--raw_dir"), ("run", "--trace_dir"),
                                               ("aggregate", "--raw_dir"), ("aggregate", "--output_root")])
 def test_raw_attention_paths_stay_required(module, command, required):
@@ -339,9 +339,9 @@ def test_raw_attention_paths_stay_required(module, command, required):
 
 
 NATIVE_ENTRYPOINTS = [
-    "linear_op.main", "attention.main", "moe.main", "kernel_gap.main", "gdn.main", "attention.step5_attn.main",
-    "attention.dsa_full_dummy", "attention.dsa_main", "attention.dsv4_attention_main",
-    "model_runner.dsv4_block_operators", DISPATCH_PROBE,
+    "linear_op.main", "attention.main", "moe.main", "other_overhead.kernel_gap.main", "attention.gdn.main", "attention.step5_attn.main",
+    "attention.dsa.full_dummy", "attention.dsa.main", "attention.dsv4_attn.main",
+    "other_overhead.engine_step_ops.dsv4_kv_cache_blocks", DISPATCH_PROBE,
     EP_KV_OVERLAP, "collectives.vllm_collective_benchmark",
 ]
 
@@ -370,11 +370,11 @@ def test_every_native_entrypoint_reaches_version_check_before_measurement(monkey
             argv += ["--models", "qwen2_dense_test"]
         monkeypatch.setattr(entry, "require_profiling_dependencies", lambda *_: None)
         monkeypatch.setattr(entry, "_get_available_gpus", lambda *_: pytest.fail("GPU setup preceded admission"))
-    elif module == "kernel_gap.main":
+    elif module == "other_overhead.kernel_gap.main":
         engine = tmp_path / "engine.json"
         engine.write_text("{}")
         argv += ["--device", "h200", "--model", "qwen2_dense_test", "--vllm_engine_args", str(engine)]
-    elif module == "gdn.main":
+    elif module == "attention.gdn.main":
         model = SimpleNamespace(dtype="bfloat16", get_num_gdn_layers=lambda: 1,
             get_gdn_config=lambda: SimpleNamespace(get_state_layout=lambda **_: None))
         monkeypatch.setattr(entry.ModelConfig, "from_model_name", lambda _: model)
@@ -386,21 +386,21 @@ def test_every_native_entrypoint_reaches_version_check_before_measurement(monkey
         from frontier.attention import step5
         monkeypatch.setattr(step5, "resolve_step5_attention_geometry", lambda *_, **__: None)
         argv = ["--vllm_version", label, "--output-dir", str(tmp_path), "--model-path", "model", "--max-model-len", "512"]
-    elif module in ("attention.dsa_main", "attention.dsv4_attention_main"):
+    elif module in ("attention.dsa.main", "attention.dsv4_attn.main"):
         monkeypatch.setattr(entry, "build_plan", lambda _: SimpleNamespace(limits=SimpleNamespace(engine_policy="legacy")))
         monkeypatch.setattr(entry, "file_sha256", lambda _: "same")
         monkeypatch.setattr(entry, "require_scope_timing", lambda _: None, raising=False)
         argv = ["run", *_PLAN, "--vllm_version", label, "--engine_index", "0", "--model_dir", "model",
                 "--raw_dir", str(tmp_path / "raw"), "--trace_dir", str(tmp_path / "traces"),
                 "--expected_attention_backend", "native", "--gpu_memory_utilization", "0.8", "--seed", "0"]
-        if module == "attention.dsv4_attention_main":
+        if module == "attention.dsv4_attn.main":
             argv += ["--kv_cache_dtype", "fp8"]
-    elif module == "attention.dsa_full_dummy":
+    elif module == "attention.dsa.full_dummy":
         monkeypatch.setattr(entry, "build_plan", lambda _: SimpleNamespace(to_json=lambda: {}))
         monkeypatch.setattr(entry, "file_sha256", lambda _: "same")
         argv = ["run", *_PLAN, "--vllm_version", label, "--capture_sizes", "1", "--output", str(tmp_path / "raw.json"),
                 "--source_revision", "source", "--model_config_revision", "revision", "--expected_attention_backend", "native"]
-    elif module == "model_runner.dsv4_block_operators":
+    elif module == "other_overhead.engine_step_ops.dsv4_kv_cache_blocks":
         config = tmp_path / "config.json"
         config.write_text("{}")
         monkeypatch.setattr(entry, "load_grid", lambda *_: SimpleNamespace())
@@ -437,10 +437,10 @@ def test_every_native_entrypoint_reaches_version_check_before_measurement(monkey
 
 
 @pytest.mark.parametrize("module,position", [
-    ("attention.dsa_main", "before"), ("attention.dsa_main", "after"),
-    ("attention.dsv4_attention_main", "before"), ("attention.dsv4_attention_main", "after"),
-    ("attention.dsa_full_dummy", "before"),
-    ("model_runner.dsv4_block_operators", "before"),
+    ("attention.dsa.main", "before"), ("attention.dsa.main", "after"),
+    ("attention.dsv4_attn.main", "before"), ("attention.dsv4_attn.main", "after"),
+    ("attention.dsa.full_dummy", "before"),
+    ("other_overhead.engine_step_ops.dsv4_kv_cache_blocks", "before"),
     ("attention.step5_attn.main", "before"), (DISPATCH_PROBE, "before"),
 ])
 @pytest.mark.parametrize("label", tuple(VLLM_VERSIONS))
@@ -455,18 +455,18 @@ def test_runtime_specific_entrypoints_require_explicit_version(monkeypatch, tmp_
         return parsed
 
     monkeypatch.setattr(argparse.ArgumentParser, "parse_args", record)
-    if module in ("attention.dsa_main", "attention.dsv4_attention_main"):
+    if module in ("attention.dsa.main", "attention.dsv4_attn.main"):
         argv = ["plan", *_PLAN]
-        if module == "attention.dsv4_attention_main":
+        if module == "attention.dsv4_attn.main":
             argv += ["--kv_cache_dtype", "fp8_ds_mla"]
         parse = entry.build_parser().parse_args
-    elif module == "attention.dsa_full_dummy":
+    elif module == "attention.dsa.full_dummy":
         argv = ["plan", *_PLAN, "--capture_sizes", "1", "--output", str(tmp_path / "unused"),
                 "--source_revision", "source", "--model_config_revision", "config",
                 "--expected_attention_backend", "native"]
         monkeypatch.setattr(entry, "build_plan", lambda *_: (_ for _ in ()).throw(_BoundaryReached()))
         parse = entry.main
-    elif module == "model_runner.dsv4_block_operators":
+    elif module == "other_overhead.engine_step_ops.dsv4_kv_cache_blocks":
         config = tmp_path / "config.json"
         config.write_text("{}")
         argv = ["--grid", "grid.json", "--model_config_path", str(config), "--dry_run"]
@@ -485,7 +485,7 @@ def test_runtime_specific_entrypoints_require_explicit_version(monkeypatch, tmp_
     assert all(valid in message for valid in VLLM_VERSIONS)
     flags = ["--vllm_version", label]
     valid = flags + argv if position == "before" else argv + flags
-    if module in ("attention.dsa_full_dummy", "model_runner.dsv4_block_operators"):
+    if module in ("attention.dsa.full_dummy", "other_overhead.engine_step_ops.dsv4_kv_cache_blocks"):
         with pytest.raises(_BoundaryReached):
             parse(valid)
     else:

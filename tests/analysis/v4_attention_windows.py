@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 from functools import cache
 from typing import Any
 
-from frontier.profiling.attention.dsa_plan import (
+from frontier.profiling.attention.dsa.plan import (
     DP_FULL, DP_NONE, DP_PIECEWISE, PHASE_DUMMY, PHASE_FIRST_TAIL, PHASE_PREFILL,
 )
 

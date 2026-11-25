@@ -155,7 +155,7 @@ paths, whose defaults follow the layout above: `{DEVICE}` is
   and the host stream from `forward_launch`. That table then needs
   `pipeline_stage_id` rows for every pipeline stage of the replica, and PD-AF
   rejects it.
-- **Kernel gap.** `kernel_gap.csv` (written by `frontier.profiling.kernel_gap`)
+- **Kernel gap.** `kernel_gap.csv` (written by `frontier.profiling.other_overhead.kernel_gap`)
   holds measured values, not a trained model. When the file exists and dummy
   mode is off, a kernel-only step pays the gap once per kernel it launches.
   The row is selected by `execution_mode` and by `num_tensor_parallel_workers`

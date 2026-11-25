@@ -10,9 +10,9 @@ import sys
 
 import pytest
 
-from frontier.profiling.attention import dsa_vllm_runner as runner
-from frontier.profiling.attention.dsa_case_prediction import predict_case
-from frontier.profiling.attention.dsa_plan import DsaEngineSpec, DsaMeasurementLimits, build_pilot_cases
+from frontier.profiling.attention.dsa import vllm_runner as runner
+from frontier.profiling.attention.dsa.case_prediction import predict_case
+from frontier.profiling.attention.dsa.plan import DsaEngineSpec, DsaMeasurementLimits, build_pilot_cases
 from tests.analysis.v4_attention_cases import _contexts, _place, build_attention_cases
 from tests.analysis.v4_attention_windows import (
     C1, assign_windows, describe_step, matching_profiles, max_writes, required_windows, serving_classes,

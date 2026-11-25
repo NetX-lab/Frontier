@@ -138,7 +138,7 @@ from frontier.profiling.cpu_overhead.validation import (
     cpu_overhead_feature_columns,
     cpu_overhead_model_names,
 )
-from frontier.profiling.other_overhead.validation import (
+from frontier.profiling.other_overhead.pp_stage_boundary.validation import (
     validate_pp_producer_send_path_dataframe,
     validate_pp_receiver_head_dataframe,
     validate_pp_stage_boundary_dataframe,

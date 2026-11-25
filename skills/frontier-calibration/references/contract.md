@@ -439,29 +439,41 @@ resources.
 
 ## Profiling Input Categories
 
-Every measured input that Frontier reads belongs to one of four categories. The
+Every measured input that Frontier reads belongs to one of five categories. The
 category sets the input's default model and what a run does when its file is
-absent. The directory a file sits in does not decide its category; for example,
-`kernel_gap.csv` sits under `compute/` and belongs to `cpu_overhead`.
+absent. The table below maps each category to its producer packages and its
+data directory. An input's package, data directory and category agree with it.
+
+| Category | Producer packages under `frontier/profiling/` | Data directory under `data/profiling/vllm/<version>/` |
+| --- | --- | --- |
+| `compute` | `linear_op/`, `attention/`, `moe/` | `compute/<device>/<model>/` |
+| `cpu_overhead` | `cpu_overhead/` | `cpu_overhead/<network_device>/<model>/` |
+| `other_overhead` | `other_overhead/kernel_gap/`, `other_overhead/engine_step_ops/`, `other_overhead/pp_stage_boundary/` | `other_overhead/<device>/<model>/`; `kernel_gap.csv` and the engine-step tables sit under `compute/<device>/<model>/` until they move to this directory (`module-organization.md`, "Recorded Exceptions", O7) |
+| `network` | `collectives/` | `network/<network_device>/` |
+| `memory` | `non_kv_cache_overhead/` | none tracked; the result is a configuration value |
 
 | Category | Contents | Default model | File absent |
 | --- | --- | --- | --- |
 | `compute` | the operator tables that the model architecture and the run configuration require: attention, linear_op, moe for MoE models, gdn, the DeepSeek-V4 and Step-5 tables, and the kernel-only tables for CUDA Graph decode and the PD-AF decode roles | measured | the run stops; the error lists every missing file with its profiling command and the dummy-mode option |
-| `cpu_overhead` | all host time and launch gaps: the CPU step terms, forward launch and drain, engine-specific host terms such as a KV side-storage reset, `kernel_gap.csv`, and the PP stage-boundary host terms | measured | one warning per component; the component is not modeled |
+| `cpu_overhead` | the time of each engine step that no `compute` or `other_overhead` table prices, read on the host clock: the CPU step terms, forward launch and drain, and engine-specific host terms such as a KV side-storage reset. Some terms contain device time: `sampler_e2e` includes the logits and sampling kernels the host waits for, and `forward_drain` is device time after the last launch | measured | one warning per component; the component is not modeled |
+| `other_overhead` | measured time that is neither a model-forward operator, host step time nor a collective: the device idle time between kernels (`kernel_gap.csv`), the device operators that run once per engine step outside the model forward (KV cache block zeroing and block-table writes, input preparation, sampling), and the PP stage-boundary terms | measured | one warning per component that the run's route consumes; the component is not modeled. Exception: a route that refuses `cpu_overhead` inputs for step stages and prices those stages with engine-step tables requires the tables at start, with the error of a missing `compute` table. Recorded difference: the DeepSeek-V4 and Step-5 routes still stop when `kernel_gap.csv` is absent; the change that makes the file optional on those routes removes this sentence |
 | `network` | collective curves and KV transfer cost, such as `nixl_read_profile` | the existing analytical backends | the run stops, only when it selected the measured model |
 | `memory` | non-KV-cache memory overhead (`non_kv_cache_overhead_bytes`) | the existing memory planner modes (`num_blocks_mode`) | the planner mode decides |
 
 A change that adds, moves, or reads a profiling input follows these rules:
 
-- Place every new input in one of the four categories and give it that
-  category's default model and absent-file rule. A fifth category is a last
-  resort: it needs an input whose default model and absent-file rule differ from
-  every row above, and the user's decision under "Decisions and Approval".
+- Place every new input in one of the five categories and give it that
+  category's default model and absent-file rule. A new category needs the
+  user's decision under "Decisions and Approval".
 - A present file that does not match the run (model, device, topology, engine
   version, or schema) stops the run, in every category. Skipping it would hide
   a wrong input.
-- `cpu_overhead` components cover disjoint parts of one host step, so they add
-  without double counting. Each component has a measured model. Where an
+- `cpu_overhead` components cover disjoint parts of one engine step, so they
+  add without double counting. Forward launch and drain bound the forward's
+  end from below and do not add to it. In measured mode, one step stage on one
+  route is priced by one input: a `cpu_overhead` term or an `other_overhead` or
+  operator table, not both. A route that adds a table for a stage adds the
+  check that refuses the other input. Each component has a measured model. Where an
   analytical model exists, one selector per component chooses it, and measured
   stays the default. Its reference coefficients record their host CPU, engine
   version, and model in provenance. They carry over to other GPU counts and
@@ -469,8 +481,8 @@ A change that adds, moves, or reads a profiling input follows these rules:
 - Profilers write each category to one default location per engine version,
   and the reader resolves the same template. An explicit path overrides it and
   is recorded in the run's metadata, together with the source of each
-  `cpu_overhead` component: its file and hash, the analytical model, or not
-  modeled.
+  `cpu_overhead` component and of each `other_overhead` component the route
+  consumes: its file and hash, the analytical model, or not modeled.
 
 ## Supplement Integrity
 

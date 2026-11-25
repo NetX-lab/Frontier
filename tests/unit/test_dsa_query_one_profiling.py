@@ -8,13 +8,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.attention import dsa_vllm_runner as runner
-from frontier.profiling.attention.dsa_main import main
-from frontier.profiling.attention.dsa_plan import (
+from frontier.profiling.attention.dsa import vllm_runner as runner
+from frontier.profiling.attention.dsa.main import main
+from frontier.profiling.attention.dsa.plan import (
     INDEXER_SCOPE, MLA_SCOPE, PHASE_DECODE, PHASE_PREFILL,
     DsaMeasurementLimits, build_dsa_profile_plan, load_hf_config,
 )
-from frontier.profiling.attention.dsa_rows import CUDA_EVENT, KERNEL_ONLY, build_dsa_rows
+from frontier.profiling.attention.dsa.rows import CUDA_EVENT, KERNEL_ONLY, build_dsa_rows
 from tests.unit.structural_pd_harness import (
     DSA_FIXTURE_NAME,
     DSA_FIXTURE_PATH,
@@ -217,7 +217,7 @@ def test_native_window_fixture_uses_existing_runner_without_tail_phase_relabel(m
 
 
 def test_native_plan_preserves_limits_and_exact_workload():
-    from frontier.profiling.attention.dsa_rows import StepRequest
+    from frontier.profiling.attention.dsa.rows import StepRequest
 
     plan = _native_plan()
     assert len(plan.engines) == 1 and len(plan.cases) == 2

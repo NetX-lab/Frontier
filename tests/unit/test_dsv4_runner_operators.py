@@ -11,13 +11,13 @@ from types import SimpleNamespace
 import pytest
 
 from frontier.operators.families import KV_CACHE_FAMILY, DEEPSEEK_V4_RUNNER_FAMILY
-from frontier.profiling.attention import dsa_vllm_runner as cases
-from frontier.profiling.attention import dsv4_graph_replay_runner as replay
-from frontier.profiling.attention.dsv4_step_scopes import STEP_LAYER_ID, STEP_SCOPES, is_step_scope
-from frontier.profiling.attention.graph_capture import GraphCaptureRecorder
-from frontier.profiling.kernel_gap import dsv4_replay_gaps as gaps
-from frontier.profiling.model_runner import dsv4_block_operators as direct
-from frontier.profiling.model_runner import dsv4_runner_rows as rows
+from frontier.profiling.attention.dsa import vllm_runner as cases
+from frontier.profiling.attention.dsv4_attn import graph_replay_runner as replay
+from frontier.profiling.other_overhead.engine_step_ops.schema import STEP_LAYER_ID, STEP_SCOPES, is_step_scope
+from frontier.profiling.common.trace.graph_capture import GraphCaptureRecorder
+from frontier.profiling.other_overhead.kernel_gap import dsv4_replay_gaps as gaps
+from frontier.profiling.other_overhead.engine_step_ops import dsv4_kv_cache_blocks as direct
+from frontier.profiling.other_overhead.engine_step_ops import dsv4_rows as rows
 from test_dsv4_replay_gaps import interval, records
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
@@ -299,8 +299,8 @@ def test_replay_report_keeps_step_rows_separate_from_attention(tmp_path):
 
 @pytest.mark.parametrize("label", ["v0.10.2", "v0.28.0"])
 def test_block_operator_main_forwards_selected_version_to_attention_plan(monkeypatch, tmp_path, grid, label):
-    from frontier.profiling.attention import dsv4_attention_main as attention
-    from frontier.profiling.attention import dsv4_attention_runner as builder
+    from frontier.profiling.attention.dsv4_attn import main as attention
+    from frontier.profiling.attention.dsv4_attn import runner as builder
     spec = json.loads((PACKAGE / "package_plan.json").read_text())
     plan_args = tmp_path / "plan_args.json"
     plan_args.write_text(json.dumps([
@@ -330,7 +330,7 @@ def test_block_operator_main_forwards_selected_version_to_attention_plan(monkeyp
 
 
 def test_engine_builder_forwards_expert_override_without_other_changes(monkeypatch, grid):
-    from frontier.profiling.attention import dsv4_attention_runner as builder
+    from frontier.profiling.attention.dsv4_attn import runner as builder
     spec = json.loads((PACKAGE / "package_plan.json").read_text())
     args = [*spec["plan_args"], "--pilot_cases", str(PACKAGE / spec["pilot_cases"]),
             "--engine_policy", "graph_replay", "--cudagraph_mode", spec["runs"][0]["mode"],
@@ -350,9 +350,9 @@ def test_engine_builder_forwards_expert_override_without_other_changes(monkeypat
 
 
 def test_signed_step_owner_survives_the_actual_trace_reader():
-    from frontier.profiling.attention.dsa_kernel_trace import ScopeKey
-    from frontier.profiling.attention.graph_capture import CaptureRecord
-    from frontier.profiling.attention.graph_replay_trace import attribute_replay_trace
+    from frontier.profiling.common.trace.kernel_trace import ScopeKey
+    from frontier.profiling.common.trace.graph_capture import CaptureRecord
+    from frontier.profiling.common.trace.graph_replay_trace import attribute_replay_trace
     from test_graph_replay_trace import _step, _scope, _launch, _activity
     events = [_step(duration=50), _scope((-1, "dsv4_input_preparation"), 1, 10),
               _launch(1, 2, graph=False), _launch(2, 3, graph=False),
@@ -367,9 +367,9 @@ def test_signed_step_owner_survives_the_actual_trace_reader():
 
 
 def test_trace_reader_gives_nested_logits_kernels_to_the_logits_scope():
-    from frontier.profiling.attention.dsa_kernel_trace import ScopeKey
-    from frontier.profiling.attention.graph_capture import CaptureRecord
-    from frontier.profiling.attention.graph_replay_trace import attribute_replay_trace
+    from frontier.profiling.common.trace.kernel_trace import ScopeKey
+    from frontier.profiling.common.trace.graph_capture import CaptureRecord
+    from frontier.profiling.common.trace.graph_replay_trace import attribute_replay_trace
     from test_graph_replay_trace import _step, _scope, _launch, _activity
     sampling, logits = (-1, "dsv4_sampling"), (-1, "dsv4_compute_logits")
     events = [_step(duration=100), _scope(sampling, 1, 30), _scope(logits, 5, 10),

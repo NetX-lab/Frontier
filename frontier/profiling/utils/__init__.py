@@ -8,7 +8,7 @@ from math import floor
 from pathlib import Path
 from typing import TYPE_CHECKING, List, Optional
 
-from frontier.profiling.attention.attention_input import AttentionInput
+from frontier.profiling.attention.standalone.attention_input import AttentionInput
 from frontier.profiling.collectives.collectives_input import CollectivesInput
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.common.parallel_config import ParallelConfig
@@ -591,7 +591,7 @@ def get_mixed_prefill_input_combinations(
         - "random": Sequences have randomly distributed lengths.
         - "both": Generate both even and random combinations.
     """
-    from frontier.profiling.attention.mixed_attention_input import MixedAttentionInput
+    from frontier.profiling.attention.standalone.mixed_attention_input import MixedAttentionInput
 
     max_model_len = _resolve_profile_max_model_len(max_seq_len, max_model_len)
     if min_batch_size < 2:
@@ -930,7 +930,7 @@ def get_online_grid_mixed_prefill_input_combinations(
       - total_tokens in [min_total_tokens, max_total_tokens]
       - per point shapes: balanced (+ optionally skewed)
     """
-    from frontier.profiling.attention.mixed_attention_input import MixedAttentionInput
+    from frontier.profiling.attention.standalone.mixed_attention_input import MixedAttentionInput
 
     max_model_len = _resolve_profile_max_model_len(max_seq_len, max_model_len)
     if min_batch_size < 2:
@@ -1134,7 +1134,7 @@ def get_true_mixed_attention_input_combinations(
     max_model_len: Optional[int] = None,
 ):
     """Generate true mixed prefill+decode attention input combinations."""
-    from frontier.profiling.attention.true_mixed_batch_input import TrueMixedBatchInput
+    from frontier.profiling.attention.standalone.true_mixed_batch_input import TrueMixedBatchInput
 
     max_model_len = _resolve_profile_max_model_len(max_seq_len, max_model_len)
     if prefill_kv_cache_size < 0:

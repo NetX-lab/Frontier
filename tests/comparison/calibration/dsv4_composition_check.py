@@ -20,11 +20,11 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 
 from frontier.execution_time_predictor.dsv4_composition import compose_attention_phase, segment_class
-from frontier.profiling.attention import dsv4_attention_main
-from frontier.profiling.attention.dsv4_attention_plan import (
+from frontier.profiling.attention.dsv4_attn import main as dsv4_attention_main
+from frontier.profiling.attention.dsv4_attn.plan import (
     require_engine_layer_inventory, require_realized_kv_cache_groups,
 )
-from frontier.profiling.kernel_gap.dsv4_replay_gaps import (
+from frontier.profiling.other_overhead.kernel_gap.dsv4_replay_gaps import (
     CASE_ID, CG_MODE, ENGINE_CAPTURE, ENGINE_MODE, ENGINE_INDEX, NUM_TOKENS, SCOPE,
     STEP_INDEX, TARGET_TP, THRESHOLD, US_TO_MS, CUDAGRAPH_DISPATCH_KEY,
     LayerCall, ReplayRecords, activity_gaps, build_layer_calls, read_replay_records,

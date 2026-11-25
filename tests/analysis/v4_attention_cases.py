@@ -6,8 +6,8 @@ import math
 import json
 from typing import Any, Iterable
 
-from frontier.profiling.attention.dsa_case_prediction import predict_case, predict_case_requests
-from frontier.profiling.attention.dsa_plan import (
+from frontier.profiling.attention.dsa.case_prediction import predict_case, predict_case_requests
+from frontier.profiling.attention.dsa.plan import (
     DsaCase, DsaEngineSpec, DsaMeasurementLimits, build_pilot_cases,
     DP_FULL, DP_NONE, DP_PIECEWISE, PHASE_DECODE, PHASE_DUMMY, PHASE_FIRST_TAIL, PHASE_PREFILL,
 )

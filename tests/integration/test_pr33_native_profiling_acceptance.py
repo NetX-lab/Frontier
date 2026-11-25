@@ -54,8 +54,8 @@ def attention_runtime(mi355x_torch):
 @pytest.mark.parametrize("phase,prefix,length", [("prefill", 0, 16), ("decode", 16, 1)])
 def test_native_rocm_attention_matches_causal_reference(attention_runtime, phase, prefix, length, model_name):
     torch, store = attention_runtime
-    from frontier.profiling.attention.backends.vllm_rocm_attention_wrapper import VllmRocmAttentionWrapper
-    from frontier.profiling.attention.sequence_proxy import SequenceMetadataProxy
+    from frontier.profiling.attention.standalone.backends.vllm_rocm_attention_wrapper import VllmRocmAttentionWrapper
+    from frontier.profiling.attention.standalone.sequence_proxy import SequenceMetadataProxy
     from frontier.profiling.common.model_config import ModelConfig
     from frontier.profiling.common.parallel_config import ParallelConfig
     from frontier.profiling.common.vllm_compat import vllm_config_context

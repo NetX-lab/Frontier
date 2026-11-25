@@ -9,15 +9,15 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.attention import dsa_vllm_runner as runner
-from frontier.profiling.attention.dsa_kernel_trace import (
+from frontier.profiling.attention.dsa import vllm_runner as runner
+from frontier.profiling.common.trace.kernel_trace import (
     ScopeKey,
     aggregate_kernel_trace,
     annotation_name,
     parse_annotation_name,
 )
-from frontier.profiling.attention.dsa_main import main as dsa_main
-from frontier.profiling.attention.dsa_plan import (
+from frontier.profiling.attention.dsa.main import main as dsa_main
+from frontier.profiling.attention.dsa.plan import (
     INDEXER_SCOPE,
     MLA_SCOPE,
     PHASE_DECODE,
@@ -28,7 +28,7 @@ from frontier.profiling.attention.dsa_plan import (
     build_reduced_hf_overrides,
     load_hf_config,
 )
-from frontier.profiling.attention.dsa_rows import (
+from frontier.profiling.attention.dsa.rows import (
     CUDA_EVENT,
     KERNEL_ONLY,
     build_dsa_rows,
@@ -167,7 +167,7 @@ def test_cases_respect_target_limits(plan):
 
 def test_plan_covers_short_extend_and_multi_sequence_prefill(plan):
     from frontier.attention.dsa_features import DSA_DECODE_QUERY_LIMIT
-    from frontier.profiling.attention.dsa_rows import StepRequest, batch_load_columns
+    from frontier.profiling.attention.dsa.rows import StepRequest, batch_load_columns
 
     prefills = [case for case in plan.cases if case.phase == PHASE_PREFILL]
     assert {2, 4, 8, 16, 32, 64, 128, 256} <= {case.prompt_len for case in prefills}
@@ -211,7 +211,7 @@ def test_limits_reject_decode_engine_smaller_than_batch():
 
 
 def test_legacy_namespace_and_serialization_remain_the_shared_interface():
-    from frontier.profiling.attention.dsa_main import (
+    from frontier.profiling.attention.dsa.main import (
         _add_plan_arguments, build_parser, build_plan,
     )
 
@@ -237,7 +237,7 @@ def test_legacy_namespace_and_serialization_remain_the_shared_interface():
     ("--query_one_context_min", "6143"),
 ])
 def test_native_ordinary_options_do_not_leak_into_full_dummy_cli(option, value, tmp_path):
-    from frontier.profiling.attention import dsa_full_dummy as full
+    from frontier.profiling.attention.dsa import full_dummy as full
 
     with pytest.raises(SystemExit) as stopped:
         full.main(["plan", *PLAN_ARGS, "--capture_sizes", "2", "8",
@@ -537,7 +537,7 @@ def test_prefill_window_counts_chunks_per_prompt(plan):
 
 
 def test_request_load_columns_support_mixed_batch_without_changing_pure_context_contract():
-    from frontier.profiling.attention.dsa_rows import StepRequest, batch_load_columns, request_load_columns
+    from frontier.profiling.attention.dsa.rows import StepRequest, batch_load_columns, request_load_columns
     requests = [StepRequest(1, 63, 64), StepRequest(1, 80, 64)]
     load = request_load_columns(requests)
     assert load["is_mixed_batch"] and load["batch_size"] == load["total_tokens"] == 2

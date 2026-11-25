@@ -27,7 +27,7 @@ import statistics
 from frontier.execution_time_predictor.dsv4_composition import (
     _COMPRESSOR, _INDEX_COMPRESSOR, _INDEX_QUERY, _QUERY, compose_attention_phase,
 )
-from frontier.profiling.attention.dsv4_replay_rows import build_dsv4_replay_rows
+from frontier.profiling.attention.dsv4_attn.replay_rows import build_dsv4_replay_rows
 from v4_attention_coverage import plan_from_spec
 from v4_attention_repeatability import read_selected, row_key
 

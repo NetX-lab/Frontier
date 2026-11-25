@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.attention import dsa_vllm_runner as runner
-from frontier.profiling.attention.dsa_plan import (
+from frontier.profiling.attention.dsa import vllm_runner as runner
+from frontier.profiling.attention.dsa.plan import (
     DsaMeasurementLimits, PHASE_PREFILL, build_dsa_profile_plan, load_hf_config,
 )
 from tests.unit.structural_pd_harness import (

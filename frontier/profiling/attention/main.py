@@ -64,11 +64,11 @@ from frontier.attention.profiling_mapping import (
 )
 from frontier.attention.string_coercion import coerce_truthy_bool
 from frontier.model_architectures import MODEL_ARCHITECTURE_REGISTRY
-from frontier.profiling.attention.backends import AttentionBackend
+from frontier.profiling.attention.standalone.backends import AttentionBackend
 from frontier.profiling.common.parallel_config import ParallelConfig
 
-from frontier.profiling.attention.attention_input import AttentionInput
-from frontier.profiling.attention.metadata_utils import add_chunked_prefill_metadata
+from frontier.profiling.attention.standalone.attention_input import AttentionInput
+from frontier.profiling.attention.standalone.metadata_utils import add_chunked_prefill_metadata
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.utils import (
     EXPORTABLE_PROFILE_METHOD_CHOICES,
@@ -199,7 +199,7 @@ def _worker_profile_attention_task(
     """
     global _CUDA_INITIALIZED, _CUDA_GPU_ID
     torch_module = _ensure_torch_available()
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     gpu_id, gpu_local_idx, model_config_dict, wrapper_args, input_dict = task_args
 
@@ -266,9 +266,9 @@ def _worker_profile_mixed_attention_task(
     Returns:
         Profiling result dictionary.
     """
-    from frontier.profiling.attention.mixed_attention_input import MixedAttentionInput
+    from frontier.profiling.attention.standalone.mixed_attention_input import MixedAttentionInput
     torch_module = _ensure_torch_available()
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     gpu_id, gpu_local_idx, model_config_dict, wrapper_args, mixed_input_dict = task_args
 
@@ -325,9 +325,9 @@ def _worker_profile_true_mixed_attention_task(
     task_args: Tuple[int, int, Dict[str, Any], Dict[str, Any], Dict[str, Any]]
 ) -> Dict[str, Any]:
     """Worker function for multiprocessing true mixed-batch attention profiling."""
-    from frontier.profiling.attention.true_mixed_batch_input import TrueMixedBatchInput
+    from frontier.profiling.attention.standalone.true_mixed_batch_input import TrueMixedBatchInput
     torch_module = _ensure_torch_available()
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     gpu_id, gpu_local_idx, model_config_dict, wrapper_args, true_mixed_input_dict = task_args
 
@@ -1025,7 +1025,7 @@ def _resolve_vllm_mla_model_architecture_profile(
 def _run_vllm_mla_profile_import(args: argparse.Namespace) -> Path:
     """Import vLLM MLA measured rows into the canonical attention profiling CSV."""
 
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
         build_mla_profile_groundtruth_comparison,
         load_vllm_mla_rows,
@@ -1167,7 +1167,7 @@ def profile_model(
     - Non-Ray mode with num_gpus > 1: Uses ProcessPoolExecutor for multi-GPU profiling
     - Non-Ray mode with num_gpus = 1: Sequential single-GPU profiling
     """
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     model_config = ModelConfig.from_model_name(model)
     resolved_dtype, _ = _resolve_precision_for_model(model_config, args.precision, model)
@@ -1382,7 +1382,7 @@ def profile_mixed_prefill(
     Returns:
         DataFrame containing profiling results.
     """
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     model_config = ModelConfig.from_model_name(model)
     resolved_dtype, _ = _resolve_precision_for_model(model_config, args.precision, model)
@@ -1570,7 +1570,7 @@ def profile_true_mixed_batches(
     pbar: Any,
 ):
     """Profile true mixed prefill+decode batches."""
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     model_config = ModelConfig.from_model_name(model)
     resolved_dtype, _ = _resolve_precision_for_model(model_config, args.precision, model)

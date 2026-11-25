@@ -177,7 +177,7 @@ def test_gdn_file_is_checked_before_artifact_loading(tmp_path, monkeypatch):
     assert {entry.kind for entry in entries} == {"compute", "attention", "gdn"}
     gdn = entries[-1]
     assert gdn.path == str(tmp_path / "gdn-custom.csv")
-    assert "frontier.profiling.gdn.main" in gdn.profiler_command()
+    assert "frontier.profiling.attention.gdn.main" in gdn.profiler_command()
     assert "gdn.csv" in gdn.profiler_command() and "cp " in gdn.profiler_command()
 
 

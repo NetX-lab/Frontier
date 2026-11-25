@@ -1,7 +1,7 @@
 """Device idle time between the kernels of a kernel-only forward step.
 
 A kernel-only operator table times each operator's kernels and nothing between
-them. kernel_gap.csv (frontier.profiling.kernel_gap) holds, per execution mode
+them. kernel_gap.csv (frontier.profiling.other_overhead.kernel_gap) holds, per execution mode
 and attention TP size, the mean device idle time before a kernel; a step priced
 from kernel-only tables pays it once per kernel it launches. Each kernel-only
 operator table records the kernels an operator launches in
@@ -19,7 +19,7 @@ from typing import Any, Callable, Iterator, Sequence
 
 import pandas as pd
 
-from frontier.profiling.kernel_gap.schema import (
+from frontier.profiling.other_overhead.kernel_gap.schema import (
     DSV4_EXECUTION_MODES,
     EXECUTION_MODE_COLUMN,
     EXECUTION_MODES,

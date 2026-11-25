@@ -105,7 +105,7 @@ Qwen3.5 GDN model, invoke the dedicated producer with `device_event`:
 
 ```bash
 torchrun --standalone --nproc-per-node=8 \
-  -m frontier.profiling.gdn.main \
+  -m frontier.profiling.attention.gdn.main \
   --model Qwen3.8-2.4T-A95B-Quark-MXFP4 \
   --model-path /path/to/local/checkpoint \
   --device mi355x \

@@ -1,8 +1,8 @@
 import pytest
 
-from frontier.profiling.attention.attention_input import AttentionInput
-from frontier.profiling.attention.mixed_attention_input import MixedAttentionInput
-from frontier.profiling.attention.true_mixed_batch_input import TrueMixedBatchInput
+from frontier.profiling.attention.standalone.attention_input import AttentionInput
+from frontier.profiling.attention.standalone.mixed_attention_input import MixedAttentionInput
+from frontier.profiling.attention.standalone.true_mixed_batch_input import TrueMixedBatchInput
 from frontier.profiling.utils import (
     get_attention_batch_sizes_to_profile,
     get_attention_input_combinations,

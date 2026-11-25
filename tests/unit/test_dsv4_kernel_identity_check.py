@@ -10,8 +10,8 @@ import pytest
 import dsv4_kernel_identity_check as identity
 import v4_runtime_census as census
 from dsv4_graph_bridge_check import BridgeConfig, BridgeRun, graph_mode_flags
-from frontier.profiling.attention import dsv4_attention_main as cli
-from frontier.profiling.kernel_gap.dsv4_replay_gaps import ReplayRecords
+from frontier.profiling.attention.dsv4_attn import main as cli
+from frontier.profiling.other_overhead.kernel_gap.dsv4_replay_gaps import ReplayRecords
 from test_dsv4_attention_profiling import PLAN_ARGS
 
 K = ('attention', (1, 1, 1), (32, 1, 1))
@@ -147,7 +147,7 @@ def test_missing_and_grid_mismatch_report_closest_candidate_of_the_same_shape():
 
 def _role_expansion_inputs():
     from test_dsv4_attention_profiling import _build_plan, CONFIG_PATH
-    from frontier.profiling.attention.dsa_plan import load_hf_config
+    from frontier.profiling.attention.dsa.plan import load_hf_config
     plan = _build_plan(load_hf_config(CONFIG_PATH))
     variants = {layer.global_layer_id: layer.attention_variant for layer in plan.shape.layers}
     roles = {layer.global_layer_id: layer.plans_tile_schedule for layer in plan.shape.layers}

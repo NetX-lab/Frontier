@@ -8,8 +8,8 @@ import pandas as pd
 import pytest
 
 from frontier.execution_time_predictor.kernel_gap import read_dsv4_kernel_gap_ms, read_kernel_gap_ms
-from frontier.profiling.kernel_gap import dsv4_replay_gaps as replay
-from frontier.profiling.kernel_gap.schema import DSV4_EXECUTION_MODES
+from frontier.profiling.other_overhead.kernel_gap import dsv4_replay_gaps as replay
+from frontier.profiling.other_overhead.kernel_gap.schema import DSV4_EXECUTION_MODES
 
 Q = "dsv4_q_projection"
 SPARSE = "dsv4_sparse_attention"

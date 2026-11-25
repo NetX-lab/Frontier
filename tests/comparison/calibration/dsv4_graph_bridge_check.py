@@ -20,13 +20,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from frontier.profiling.attention.dsa_kernel_trace import load_trace_events
-from frontier.profiling.attention.dsa_plan import GRAPH_REPLAY_CUDAGRAPH_MODES, ENGINE_POLICY_GRAPH_REPLAY
-from frontier.profiling.attention.dsv4_graph_replay_runner import (
+from frontier.profiling.common.trace.kernel_trace import load_trace_events
+from frontier.profiling.attention.dsa.plan import GRAPH_REPLAY_CUDAGRAPH_MODES, ENGINE_POLICY_GRAPH_REPLAY
+from frontier.profiling.attention.dsv4_attn.graph_replay_runner import (
     BREAKABLE_CUDAGRAPH_ENV, CONTAINER_SCOPES, CUDAGRAPH_DISPATCH_KEY, V2_MODEL_RUNNER_ENV,
 )
-from frontier.profiling.attention.graph_capture import CaptureRecord
-from frontier.profiling.attention.graph_replay_trace import HOLD_ACTIVITY, attribute_replay_trace
+from frontier.profiling.common.trace.graph_capture import CaptureRecord
+from frontier.profiling.common.trace.graph_replay_trace import HOLD_ACTIVITY, attribute_replay_trace
 
 _NONE_MODE = GRAPH_REPLAY_CUDAGRAPH_MODES[-1]
 _FULL_DISPATCH_MODE, _PIECEWISE_DISPATCH_MODE = "FULL", "PIECEWISE"

@@ -8,7 +8,7 @@ from frontier.execution_time_predictor.dsv4_runner import (
     INPUT_SCOPE, SAMPLING_SCOPE, PREPARATION_COLUMNS, SAMPLING_COLUMNS,
     SAMPLING_BRANCH_KERNEL, LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON, REPLAY_TABLE,
 )
-from frontier.profiling.model_runner.dsv4_runner_tables import main, read_rows, reduce_replay_rows, write_table
+from frontier.profiling.other_overhead.engine_step_ops.dsv4_tables import main, read_rows, reduce_replay_rows, write_table
 
 
 def fixture(tmp_path, *, bad_count=False, bad_sampling=False, missing=False, ambiguous=False,

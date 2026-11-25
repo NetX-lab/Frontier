@@ -55,39 +55,39 @@ COMPUTE_PROFILERS = {
     "step5_attention": ComputeProfiler("step5_attention", ((_BASE + ("frontier.profiling.attention.step5_attn.main",) + _IDENTITY +
                          ("--model", "{model}", "--model-path", "<local-model-directory>",
                           "--output-dir", "{root}", "--max-model-len", "<max-model-len>")),)),
-    "dsa_attention": ComputeProfiler("attention", ((_BASE + ("frontier.profiling.attention.dsa_main", "aggregate") +
+    "dsa_attention": ComputeProfiler("attention", ((_BASE + ("frontier.profiling.attention.dsa.main", "aggregate") +
                        _IDENTITY + _RAW_PLAN + ("--raw_dir", "<measured-raw-directory>",
                        "--output_root", "{root}", "--source_revision", "<source-revision>",
                        "--model_config_revision", "<config-revision>")),)),
-    "dsv4_attention": ComputeProfiler("attention_graph_replay", ((_BASE + ("frontier.profiling.attention.dsv4_attention_main", "aggregate") +
+    "dsv4_attention": ComputeProfiler("attention_graph_replay", ((_BASE + ("frontier.profiling.attention.dsv4_attn.main", "aggregate") +
                         _IDENTITY + _RAW_PLAN + ("--raw_dir", "<measured-raw-directory>",
                         "--output_root", "{root}", "--engine_policy", "graph_replay",
                         "--kv_cache_dtype", "{kv_dtype}",
                         "--source_revision", "<source-revision>",
                         "--model_config_revision", "<config-revision>")),)),
-    "gdn": ComputeProfiler("gdn", ((_BASE + ("frontier.profiling.gdn.main",) + _IDENTITY +
+    "gdn": ComputeProfiler("gdn", ((_BASE + ("frontier.profiling.attention.gdn.main",) + _IDENTITY +
              ("--model", "{model}", "--model-path", "<local-model-directory>",
               "--output-dir", "{root}")),), fixed_filename="gdn.csv"),
     "dsv4_block": ComputeProfiler("model_runner_block", (
-        _BASE + ("frontier.profiling.model_runner.dsv4_block_operators", "--vllm_version", "{version}") +
+        _BASE + ("frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks", "--vllm_version", "{version}") +
         ("--output_dir", "{parent}/block_raw", "--grid", "<grid-json>",
          "--model_config_path", "<model-config-json>", "--plan_args", "<attention-plan-json>",
          "--model_dir", "<local-model-directory>", "--seed", "<seed>",
          "--gpu_memory_utilization", "<fraction>"),
-        _BASE + ("frontier.profiling.model_runner.dsv4_runner_tables", "block",
+        _BASE + ("frontier.profiling.other_overhead.engine_step_ops.dsv4_tables", "block",
                  "--block_dir", "{parent}/block_raw", "--grid", "<grid-json>",
                  "--run_tag", "<run-tag>", "--output_dir", "{parent}"),
     ), output_in_parent=True),
     # The replay producer captures logits-processing branch 1 only; the branch-0 run is a recorded input.
     "dsv4_replay": ComputeProfiler("model_runner_replay", (
-        _BASE + ("frontier.profiling.attention.dsv4_attention_main", "run", "--vllm_version", "{version}") + _RAW_PLAN +
+        _BASE + ("frontier.profiling.attention.dsv4_attn.main", "run", "--vllm_version", "{version}") + _RAW_PLAN +
         ("--raw_dir", "{parent}/replay_raw", "--trace_dir", "{parent}/replay_traces",
          "--engine_policy", "graph_replay", "--engine_index", "0",
          "--kv_cache_dtype", "{kv_dtype}",
          "--expected_attention_backend", "<native-attention-backend>",
          "--model_dir", "<local-model-directory>", "--seed", "<seed>",
          "--gpu_memory_utilization", "<fraction>"),
-        _BASE + ("frontier.profiling.model_runner.dsv4_runner_tables", "replay",
+        _BASE + ("frontier.profiling.other_overhead.engine_step_ops.dsv4_tables", "replay",
                  "--raw_dir", "{parent}/replay_raw", "--run_tag", "<run-tag>",
                  "--needs_logits_processing", "1",
                  "--sampling_raw_dir", "<logits-processing-0-replay-raw-directory>",

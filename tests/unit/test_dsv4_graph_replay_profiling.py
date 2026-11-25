@@ -12,23 +12,23 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.attention import dsa_vllm_runner as case_runner
-from frontier.profiling.attention import dsv4_attention_main as cli
-from frontier.profiling.attention import dsv4_attention_runner as attention_runner
-from frontier.profiling.attention import dsv4_graph_replay_runner as replay
-from frontier.profiling.attention.dsa_plan import (
+from frontier.profiling.attention.dsa import vllm_runner as case_runner
+from frontier.profiling.attention.dsv4_attn import main as cli
+from frontier.profiling.attention.dsv4_attn import runner as attention_runner
+from frontier.profiling.attention.dsv4_attn import graph_replay_runner as replay
+from frontier.profiling.attention.dsa.plan import (
     ENGINE_POLICY_EAGER_CHUNKED,
     ENGINE_POLICY_GRAPH_REPLAY,
     ENGINE_POLICY_NATIVE_DEFAULTS,
     DsaProfilePlan,
 )
-from frontier.profiling.attention.dsa_rows import KERNEL_ONLY, MEASUREMENT_TYPES
-from frontier.profiling.attention.dsv4_attention_plan import LAYER_SCOPE
-from frontier.profiling.attention.dsv4_attention_rows import build_dsv4_rows
-from frontier.profiling.attention.graph_capture import (
+from frontier.profiling.attention.dsa.rows import KERNEL_ONLY, MEASUREMENT_TYPES
+from frontier.profiling.attention.dsv4_attn.plan import LAYER_SCOPE
+from frontier.profiling.attention.dsv4_attn.rows import build_dsv4_rows
+from frontier.profiling.common.trace.graph_capture import (
     CaptureRecord, EagerBreak, GraphCapture, GraphCaptureRecorder, NodeClone, ScopeEntry,
 )
-from frontier.profiling.attention.graph_replay_trace import step_annotation_name
+from frontier.profiling.common.trace.graph_replay_trace import step_annotation_name
 from test_dsv4_attention_profiling import (
     PLAN_ARGS, _FakeAttention, _build_plan, _engine_record, _fake_kv_cache_groups, _limits, hf_config,
 )
@@ -934,7 +934,7 @@ def test_dummy_worker_closes_range(monkeypatch):
 
 @pytest.mark.parametrize('phase,batch',[('first_tail',3),('first_tail',1),('dummy',1)])
 def test_pilot_drivers_build_before_begin_and_execute_native_dummy(plan,monkeypatch,tmp_path,phase,batch):
-    from frontier.profiling.attention.dsa_plan import DsaCase,DsaDpPeer
+    from frontier.profiling.attention.dsa.plan import DsaCase,DsaDpPeer
     case=DsaCase('pilot',0,phase,batch,6144 if phase=='first_tail' else 0,
                  1024 if phase=='first_tail' else 0,1,2,13 if phase=='first_tail' else 3,
                  None if phase=='first_tail' else DsaDpPeer(4,'FULL',1,1))

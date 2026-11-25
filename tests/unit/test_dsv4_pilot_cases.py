@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from frontier.profiling.attention import dsv4_attention_main as cli
-from frontier.profiling.attention.dsa_plan import DsaMeasurementLimits, build_pilot_cases
+from frontier.profiling.attention.dsv4_attn import main as cli
+from frontier.profiling.attention.dsa.plan import DsaMeasurementLimits, build_pilot_cases
 from test_dsv4_attention_profiling import _build_plan, hf_config
 
 VLLM_VERSION = "v0.28.0"
@@ -66,7 +66,7 @@ def test_package_plan_cli_rebuilds_pilot_and_summary(payload):
     assert plan.summary()['cases_by_phase'] == {'prefill':1,'decode':10,'first_tail':4,'dummy':10}
     assert [engine['estimated_steps'] for engine in plan.summary()['engines']] == [280,55]
     assert len(spec['cudagraph_capture_sizes']) == 35
-    from frontier.profiling.attention.dsv4_attention_rows import build_dsv4_rows
+    from frontier.profiling.attention.dsv4_attn.rows import build_dsv4_rows
     with pytest.raises(ValueError, match="engine_policy='graph_replay' cannot collect or aggregate"):
         build_dsv4_rows(plan, ())
 
@@ -164,7 +164,7 @@ def test_pilot_policy_and_budget_admission(payload,limits,policy,budgets,message
 
 @pytest.mark.parametrize('argument,value', [('query_one_context_max',6144),('prefill_prompt_len',6144)])
 def test_pilot_mutually_exclusive_serving_options(hf_config,payload,limits,argument,value):
-    from frontier.profiling.attention.dsv4_attention_plan import build_dsv4_profile_plan
+    from frontier.profiling.attention.dsv4_attn.plan import build_dsv4_profile_plan
     with pytest.raises(ValueError,match='mutually exclusive'):
         build_dsv4_profile_plan(model_name='deepseek-ai/DeepSeek-V4-Flash',hf_config=hf_config,
             target_tensor_parallel_size=8,num_layers=None,limits=limits,kv_cache_dtype='fp8',pilot_cases=payload,**{argument:value})
@@ -185,7 +185,7 @@ def test_non_graph_hold_rejected_and_legacy_peer_omitted(hf_config,limits):
 
 
 def test_pilot_engines_receive_the_v4_startup_query_check(hf_config, payload, limits):
-    from frontier.profiling.attention.dsv4_attention_plan import build_dsv4_profile_plan
+    from frontier.profiling.attention.dsv4_attn.plan import build_dsv4_profile_plan
 
     payload["cases"] = [next(row for row in payload["cases"] if row["phase"] == "dummy")]
     limited = replace(limits, max_context_len=63)
@@ -198,7 +198,7 @@ def test_pilot_engines_receive_the_v4_startup_query_check(hf_config, payload, li
 
 
 def test_pilot_peers_serialize_only_when_present(hf_config, payload, limits):
-    from frontier.profiling.attention.dsv4_attention_plan import build_dsv4_profile_plan
+    from frontier.profiling.attention.dsv4_attn.plan import build_dsv4_profile_plan
 
     plan = build_dsv4_profile_plan(
         model_name="deepseek-ai/DeepSeek-V4-Flash", hf_config=hf_config,

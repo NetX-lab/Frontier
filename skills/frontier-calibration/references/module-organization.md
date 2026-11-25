@@ -124,6 +124,27 @@ package, and a worker image may install its own `tests` package. A table
 builder that the missing-input message names keeps its command line in
 `frontier/profiling/`, so that message never points at a `tests/` script.
 
+**Several families at one level, and producers outside their category.**
+`frontier/profiling/attention/` held the files of three producers and of the
+shared trace readers side by side,
+`gdn/` sat beside `attention/`, and `kernel_gap/` and `model_runner/` sat at
+the category level although neither names a category (questions 1, 2 and 4).
+
+| Files | Answers | Place |
+| --- | --- | --- |
+| the eight modules, the backends, and the two guides of the standard attention producer | one producer with its own method, one standalone kernel call per row; no other producer imports them (O3). `main.py` stays at the first level as the package's entry, so its command keeps its name (O2) | `frontier/profiling/attention/standalone/` |
+| the six `dsa_*` files | the producer of the family `dsa_attention` (O3, O4) | `frontier/profiling/attention/dsa/` |
+| the four `dsv4_attention_*` files, `dsv4_graph_replay_runner.py`, `dsv4_replay_rows.py` | the producer of the family `deepseek_v4_attention`; the directory tells the operator from the model (O4) | `frontier/profiling/attention/dsv4_attn/` |
+| `gdn/` | `gated_delta_net` is a registered attention family, and its table is validated as an attention table (O1) | `frontier/profiling/attention/gdn/` |
+| `graph_capture.py`, `graph_replay_trace.py`, `dsa_kernel_trace.py` | trace readers that several producers and two overhead packages call (O5); the last one lost its `dsa_` prefix, because two families use it | `frontier/profiling/common/trace/` |
+| `kernel_gap/` | an input of the `other_overhead` category (O7) | `frontier/profiling/other_overhead/kernel_gap/` |
+| `model_runner/` and `attention/dsv4_step_scopes.py` | the device operators that run once per engine step outside the model forward: an `other_overhead` input, named by its content and not by the engine object it calls (O4, O7). The three files keep the `dsv4_` prefix and stay flat, because a model is not a member (O1) | `frontier/profiling/other_overhead/engine_step_ops/` |
+| the PP stage-boundary modules at the first level of `other_overhead/` | one member among three (O2, O3) | `frontier/profiling/other_overhead/pp_stage_boundary/` |
+
+One moved file built a path from its own location; one directory deeper,
+`parents[4]` named a directory that does not exist, and nothing failed at
+import. The anchor check of a move finds such lines.
+
 ## Recorded Exceptions
 
 Each row is a known difference between the tree and the rules. A change that
@@ -132,13 +153,12 @@ the user's decision.
 
 | Rule | Exception | Reason | Removed by |
 | --- | --- | --- | --- |
-| O1, O2, O3 | `frontier/profiling/gdn`, `frontier/profiling/kernel_gap`, and `frontier/profiling/model_runner` are top-level directories that are not input categories; `frontier/profiling/attention` holds the files of several operator families side by side | grew one producer at a time | the move of the profiling packages into category and family directories |
 | O6 (a) | package pairs under `frontier/profiling/` import each other | helpers placed with their first user | the cuts of upward imports, then the merge of the two shared packages |
 | O5 | `frontier/profiling/utils` beside `frontier/profiling/common` | two shared packages grew in parallel | the merge of `frontier/profiling/utils` into `frontier/profiling/common` |
-| O10 | seven package files hold code: `frontier/profiling/attention/backends/__init__.py`, `frontier/profiling/non_kv_cache_overhead/__init__.py`, `frontier/profiling/cpu_overhead/__init__.py`, `frontier/profiling/cpu_overhead/backends/__init__.py`, `frontier/profiling/common/parallel_utils/__init__.py`, `frontier/profiling/gdn/__init__.py`, `frontier/profiling/common/layers/__init__.py` | re-export blocks, and the backend selection of the attention producer | the merge of `frontier/profiling/utils` into `frontier/profiling/common`, which also cleans the package files |
-| O6 (d) | `frontier/profiling/model_runner/dsv4_runner_tables.py` imports table names from the runtime predictor | the table names are defined on the runtime side | the rename of the engine-step tables, which gives them a leaf schema |
-| O6 (d) | `frontier/profiling/kernel_gap/dsv4_replay_gaps.py`, `frontier/profiling/moe/main.py`, and `frontier/profiling/moe/moe_wrapper.py` each import one function of the runtime predictor | the profiler reuses the runtime's feature code | open |
-| O7 | `kernel_gap.csv` is stored under `compute/` and belongs to another category | the file predates the category table | the move of the kernel-gap and engine-step tables to their category's data directory |
+| O10 | seven package files hold code: `frontier/profiling/attention/standalone/backends/__init__.py`, `frontier/profiling/non_kv_cache_overhead/__init__.py`, `frontier/profiling/cpu_overhead/__init__.py`, `frontier/profiling/cpu_overhead/backends/__init__.py`, `frontier/profiling/common/parallel_utils/__init__.py`, `frontier/profiling/attention/gdn/__init__.py`, `frontier/profiling/common/layers/__init__.py` | re-export blocks, and the backend selection of the attention producer | the merge of `frontier/profiling/utils` into `frontier/profiling/common`, which also cleans the package files |
+| O6 (d) | `frontier/profiling/other_overhead/engine_step_ops/dsv4_tables.py` imports table names from the runtime predictor | the table names are defined on the runtime side | the rename of the engine-step tables, which gives them a leaf schema |
+| O6 (d) | `frontier/profiling/other_overhead/kernel_gap/dsv4_replay_gaps.py`, `frontier/profiling/moe/main.py`, and `frontier/profiling/moe/moe_wrapper.py` each import one function of the runtime predictor | the profiler reuses the runtime's feature code | open |
+| O7 | `kernel_gap.csv` and the engine-step tables are stored under `compute/` and belong to `other_overhead` | the files predate the category | the move of the kernel-gap and engine-step tables to their category's data directory |
 | O1 | `frontier/profiling/collectives/nixl_kv_read_benchmark.py` measures a KV-cache transfer inside the collectives package; `frontier/profiling/experimental/sglang` is divided by engine; `frontier/profiling/migrate_csv_metadata.py` sits at the top level | one file each, no member package to hold them | open |
 | O5 | `frontier/profiling/common/utils.py` holds helpers of several producers that need `torch` | not yet split by user | open |
 | all | the packages under `frontier/` other than `frontier/profiling/` have not been checked against these rules | out of the first reorganization's scope | a later reorganization with its own design |

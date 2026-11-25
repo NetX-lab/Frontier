@@ -98,33 +98,32 @@ frontier/profiling/
 │
 ├── attention/                   # Attention operation profiling
 │   ├── __init__.py
-│   ├── main.py                  # Entry point for attention profiling
-│   ├── attention_wrapper.py     # AttentionWrapper class
-│   ├── attention_input.py       # AttentionInput dataclass
-│   ├── mixed_attention_input.py # MixedAttentionInput for varied-length batches
-│   ├── true_mixed_batch_input.py # Inputs for true mixed prefill+decode batches
-│   ├── metadata_utils.py        # Metadata post-processing for attention rows
-│   ├── vllm_mla_profile_importer.py # Imports measured vLLM MLA rows into the attention schema
-│   ├── sequence_metadata.py     # Sequence metadata structures
-│   ├── sequence_proxy.py        # SequenceMetadataProxy for profiling
-│   ├── backends/                # Attention backend implementations
-│   │   ├── __init__.py          # AttentionBackend enum and factory
-│   │   ├── base_attention_wrapper.py
-│   │   ├── flashinfer_attention_wrapper.py
-│   │   ├── vllm_rocm_attention_wrapper.py
-│   │   └── no_op_attention_wrapper.py
-│   ├── README_MIXED_BATCH.md    # Mixed-batch profiling documentation
-│   └── PROFILING_TEST_GUIDE.md  # Testing guide
-│
-├── gdn/                         # Qwen3.5 gated-delta-network (GDN) layer profiling with vLLM
-│   ├── README.md
-│   ├── main.py                  # Entry point; writes gdn.csv
-│   ├── inputs.py                # GDN workload descriptions and schema constants
-│   └── vllm_wrapper.py          # vLLM GDN layer wrapper
-│
-├── kernel_gap/                  # Device idle time between kernels (kernel_gap.csv)
-│   ├── main.py                  # Entry point
-│   └── schema.py                # Columns shared with the simulator's reader
+│   ├── main.py                  # Entry point of the standard attention producer
+│   ├── standalone/              # Standard producer: one standalone kernel call per row
+│   │   ├── attention_wrapper.py     # AttentionWrapper class
+│   │   ├── attention_input.py       # AttentionInput dataclass
+│   │   ├── mixed_attention_input.py # MixedAttentionInput for varied-length batches
+│   │   ├── true_mixed_batch_input.py # Inputs for true mixed prefill+decode batches
+│   │   ├── metadata_utils.py        # Metadata post-processing for attention rows
+│   │   ├── vllm_mla_profile_importer.py # Imports measured vLLM MLA rows into the attention schema
+│   │   ├── sequence_metadata.py     # Sequence metadata structures
+│   │   ├── sequence_proxy.py        # SequenceMetadataProxy for profiling
+│   │   ├── backends/                # Attention backend implementations
+│   │   │   ├── __init__.py          # AttentionBackend enum and factory
+│   │   │   ├── base_attention_wrapper.py
+│   │   │   ├── flashinfer_attention_wrapper.py
+│   │   │   ├── vllm_rocm_attention_wrapper.py
+│   │   │   └── no_op_attention_wrapper.py
+│   │   ├── README_MIXED_BATCH.md    # Mixed-batch profiling documentation
+│   │   └── PROFILING_TEST_GUIDE.md  # Testing guide
+│   ├── dsa/                     # DSA attention (sparse MLA and top-k indexer) measured inside a vLLM engine
+│   ├── dsv4_attn/               # DeepSeek-V4 attention layers: eager scopes and CUDA Graph replay
+│   ├── step5_attn/              # Native Step SWA and sparse-GQA attention layers
+│   └── gdn/                     # Qwen3.5 gated-delta-network (GDN) layer profiling with vLLM
+│       ├── README.md
+│       ├── main.py                  # Entry point; writes gdn.csv
+│       ├── inputs.py                # GDN workload descriptions and schema constants
+│       └── vllm_wrapper.py          # vLLM GDN layer wrapper
 │
 ├── linear_op/                   # Linear operation profiling (MLP, LayerNorm, etc.)
 │   ├── __init__.py
@@ -175,13 +174,23 @@ frontier/profiling/
 │       ├── vllm_mapping.py
 │       └── factory.py
 │
-├── other_overhead/              # PP-specific overhead materialization
+├── other_overhead/              # Inputs of the other_overhead category
 │   ├── __init__.py
-│   ├── schema.py                # CSV contract definition
-│   ├── validation.py            # Contract validation helpers
-│   ├── materialize.py           # Raw trace -> canonical CSV materialization
-│   └── backends/
-│       └── vllm_pp_stage_boundary_mapping.py
+│   ├── kernel_gap/              # Device idle time between kernels (kernel_gap.csv)
+│   │   ├── main.py                  # Entry point
+│   │   ├── schema.py                # Columns shared with the simulator's reader
+│   │   └── dsv4_replay_gaps.py      # Gap values from saved DeepSeek-V4 replay intervals
+│   ├── engine_step_ops/         # Device operators that run once per engine step outside the model forward
+│   │   ├── schema.py                # Names of the step scopes
+│   │   ├── dsv4_kv_cache_blocks.py  # DeepSeek-V4 KV cache block zeroing and block-table writes
+│   │   ├── dsv4_rows.py             # Step ownership census and step operator rows from replay records
+│   │   └── dsv4_tables.py           # Reduces recorded runs to the tables the simulator reads
+│   └── pp_stage_boundary/       # PP stage-boundary overhead materialization
+│       ├── schema.py                # CSV contract definition
+│       ├── validation.py            # Contract validation helpers
+│       ├── materialize.py           # Raw trace -> canonical CSV materialization
+│       └── backends/
+│           └── vllm_pp_stage_boundary_mapping.py
 │
 ├── non_kv_cache_overhead/       # Non-KV-cache GPU memory profiling (see its README.md)
 │
@@ -200,6 +209,11 @@ frontier/profiling/
 │   ├── vllm_compat.py           # Helpers for standalone use of vLLM custom ops
 │   ├── utils.py                 # Utility functions
 │   ├── constants.py             # Constants
+│   ├── trace/                   # Readers of Kineto traces and CUDA Graph captures
+│   │   ├── graph_capture.py         # Operator ownership recorded while CUDA graphs are captured
+│   │   ├── graph_replay_trace.py    # Joins replay activities to captured operator scopes
+│   │   ├── kernel_trace.py          # Kernel-only scope timing from a torch.profiler trace
+│   │   └── device_activity.py       # Device activity correlated with CPU scopes
 │   ├── layers/                  # Common layer implementations
 │   │   ├── __init__.py
 │   │   ├── activation.py        # Activation functions
@@ -458,13 +472,13 @@ attention TP degree (stage `0` alone for a single-stage replica). PD-AF rejects 
 ## Kernel Gap Profiling
 
 A kernel-only operator table times each operator's kernels and nothing between them.
-`frontier.profiling.kernel_gap.main` measures the mean device idle time before a kernel for two
+`frontier.profiling.other_overhead.kernel_gap.main` measures the mean device idle time before a kernel for two
 execution modes: `eager` (one forward of the linear-op profiler's decoder block per token count in
 `--num_tokens`) and `cuda_graph` (the decode CUDA graphs of a vLLM engine built from
 `--vllm_engine_args`). It needs a GPU, `torch` and `vllm`.
 
 ```bash
-python -m frontier.profiling.kernel_gap.main --device h800 --output_dir data/profiling/vllm/v0.10.2 \
+python -m frontier.profiling.other_overhead.kernel_gap.main --device h800 --output_dir data/profiling/vllm/v0.10.2 \
     --model Qwen3-235B-A22B --num_tensor_parallel_workers 8 --num_tokens 16 2048 \
     --vllm_engine_args engine_args.json --vllm_attention_backend FLASHINFER
 ```
@@ -509,9 +523,9 @@ generic `cpu_overhead/` contract.
 - Raw source:
   - existing `vllm_pp_stage_boundary.jsonl`
 - Materialization entrypoint:
-  - `frontier.profiling.other_overhead.materialize.materialize_pp_receiver_head_csv(...)`
+  - `frontier.profiling.other_overhead.pp_stage_boundary.materialize.materialize_pp_receiver_head_csv(...)`
   - case-local pure-prefill variant:
-    - `frontier.profiling.other_overhead.materialize.materialize_pp_prefill_consumer_active_csv(...)`
+    - `frontier.profiling.other_overhead.pp_stage_boundary.materialize.materialize_pp_prefill_consumer_active_csv(...)`
     - emits the receiver-head schema with `phase_label=prefill` and source `vllm_prefill_consumer_active_replay`
 
 Current target:
@@ -578,7 +592,7 @@ as a narrow authoritative baseline artifact, not a general PP-size profiling dat
 | --- | --- |
 | Dense | `attention`, `linear_op` |
 | MoE | `attention`, `linear_op` (with `--is_moe`, which skips the dense `mlp_up_proj`, `mlp_down_proj` and `mlp_act` operators), `moe` |
-| GDN layers (Qwen3.5, ROCm) | `gdn` (see `gdn/README.md`), plus the modules above for the other layers |
+| GDN layers (Qwen3.5, ROCm) | `attention.gdn` (see `attention/gdn/README.md`), plus the modules above for the other layers |
 
 ### Architecture profiles
 
@@ -821,8 +835,8 @@ data/profiling/vllm/<version>/
 │   ├── attention_kernel_only.csv
 │   ├── moe.csv
 │   ├── moe_kernel_only.csv
-│   ├── gdn.csv                      # GDN layers (frontier.profiling.gdn.main)
-│   └── kernel_gap.csv               # Device idle time per kernel (frontier.profiling.kernel_gap.main)
+│   ├── gdn.csv                      # GDN layers (frontier.profiling.attention.gdn.main)
+│   └── kernel_gap.csv               # Device idle time per kernel (frontier.profiling.other_overhead.kernel_gap.main)
 ├── cpu_overhead/<network_device>/<model>/
 │   ├── cpu_overheads.csv            # Host overheads of eager steps
 │   └── cpu_overheads_kernel_only.csv # Host overheads of CUDA-graph steps
@@ -1115,7 +1129,7 @@ allreduce_ms = backend.predict_allreduce(data_size_bytes=1024 * 1024, num_device
 - [Public profiling guide](../../docs/profiling/README.md) - Release wrappers and downstream simulator checks
 - [MoE Profiling README](moe/README.md) - Detailed MoE profiling documentation
 - [Linear Op README](linear_op/README.md) - Linear operation profiling details
-- [GDN Profiler README](gdn/README.md) - Qwen3.5 GDN layer profiling
+- [GDN Profiler README](attention/gdn/README.md) - Qwen3.5 GDN layer profiling
 - [Non-KV Cache Overhead README](non_kv_cache_overhead/README.md) - GPU memory profiling for KV block planning
 - [Example Scripts README](example/README.md) - Legacy script documentation
 - [AGENTS.md](../../AGENTS.md) - Project-wide development guidelines

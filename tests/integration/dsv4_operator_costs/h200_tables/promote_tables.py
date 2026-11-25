@@ -10,9 +10,9 @@ import shutil
 from pathlib import Path
 
 from frontier.config.vllm_versions import profiling_data_dir
-from frontier.profiling.attention.dsv4_attention_main import main as aggregate_attention
+from frontier.profiling.attention.dsv4_attn.main import main as aggregate_attention
 from frontier.profiling.common.runtime_identity import file_sha256
-from frontier.profiling.kernel_gap.dsv4_replay_gaps import main as aggregate_gaps
+from frontier.profiling.other_overhead.kernel_gap.dsv4_replay_gaps import main as aggregate_gaps
 from tests.analysis.v4_attention_windows import assign_windows, repeat_windows
 
 VLLM_VERSION = "v0.28.0"

@@ -8,11 +8,11 @@ import statistics
 import pytest
 
 from frontier.execution_time_predictor.dsv4_composition import compose_attention_phase
-from frontier.profiling.attention import dsv4_attention_main as main
-from frontier.profiling.attention.dsa_rows import KERNEL_ONLY
-from frontier.profiling.attention.dsv4_attention_plan import metadata_key
-from frontier.profiling.attention.dsv4_replay_rows import build_dsv4_replay_rows
-from frontier.profiling.kernel_gap import dsv4_replay_gaps as gaps
+from frontier.profiling.attention.dsv4_attn import main
+from frontier.profiling.attention.dsa.rows import KERNEL_ONLY
+from frontier.profiling.attention.dsv4_attn.plan import metadata_key
+from frontier.profiling.attention.dsv4_attn.replay_rows import build_dsv4_replay_rows
+from frontier.profiling.other_overhead.kernel_gap import dsv4_replay_gaps as gaps
 from test_dsv4_attention_profiling import PLAN_ARGS, _engine_record, _metadata
 from test_dsv4_graph_bridge_check import bridge
 from test_dsv4_replay_gaps import OUT, Q, interval

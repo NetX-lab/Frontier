@@ -15,17 +15,17 @@ import pytest
 
 from frontier.attention.deepseek_v4 import deepseek_v4_kv_cache_groups
 from frontier.attention.families import DEEPSEEK_V4_ATTENTION_OPERATORS_BY_VARIANT
-from frontier.profiling.attention import dsa_vllm_runner as case_runner
-from frontier.profiling.attention import dsv4_attention_runner as dsv4_runner
-from frontier.profiling.attention.dsa_plan import (
+from frontier.profiling.attention.dsa import vllm_runner as case_runner
+from frontier.profiling.attention.dsv4_attn import runner as dsv4_runner
+from frontier.profiling.attention.dsa.plan import (
     PHASE_DECODE,
     PHASE_PREFILL,
     DsaMeasurementLimits,
     load_hf_config,
 )
-from frontier.profiling.attention.dsa_rows import CUDA_EVENT, KERNEL_ONLY
-from frontier.profiling.attention.dsv4_attention_main import main as dsv4_main
-from frontier.profiling.attention.dsv4_attention_plan import (
+from frontier.profiling.attention.dsa.rows import CUDA_EVENT, KERNEL_ONLY
+from frontier.profiling.attention.dsv4_attn.main import main as dsv4_main
+from frontier.profiling.attention.dsv4_attn.plan import (
     DSV4_SCOPES,
     LAYER_SCOPE,
     METADATA_SOURCES_BY_VARIANT,
@@ -37,7 +37,7 @@ from frontier.profiling.attention.dsv4_attention_plan import (
     scope_operators,
     resolve_dsv4_layers,
 )
-from frontier.profiling.attention.dsv4_attention_rows import build_dsv4_rows
+from frontier.profiling.attention.dsv4_attn.rows import build_dsv4_rows
 from frontier.profiling.common.runtime_identity import IDENTITY_COLUMNS
 
 VLLM_VERSION = "v0.28.0"
@@ -450,7 +450,7 @@ def test_q1_zero_only_prefill_needs_no_decode_warmup_context(hf_config):
 
 
 def test_legacy_namespace_omits_q1_fields_without_changing_plan():
-    from frontier.profiling.attention.dsv4_attention_main import build_parser, build_plan
+    from frontier.profiling.attention.dsv4_attn.main import build_parser, build_plan
 
     args = build_parser().parse_args(["plan", *PLAN_ARGS])
     expected = build_plan(args).to_json()
@@ -468,7 +468,7 @@ def _prefill_arguments():
 
 
 def _exact_prefill_plan():
-    from frontier.profiling.attention.dsv4_attention_main import build_parser, build_plan
+    from frontier.profiling.attention.dsv4_attn.main import build_parser, build_plan
 
     return build_plan(build_parser().parse_args(["plan", *_prefill_arguments()]))
 
