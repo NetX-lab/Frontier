@@ -19,9 +19,15 @@ No split reads the measured time.
 Every estimator is scored twice: as fitted, and as Frontier queries it, where a
 row whose features equal those of trained rows gets their mean measured time
 and only the other rows get the fit. A random split keeps repeated measurements
-of a trained shape blind, so the blind rows are also scored in three groups:
-shapes that were trained, unseen shapes inside the trained sizes, and rows with
-a size outside them.
+of a trained shape blind, so the blind rows are also scored in groups: shapes
+that were trained, unseen shapes inside the trained sizes, rows with a size
+outside them, and of these the rows that are outside in the size the split is
+made by. A random split draws once per row of the table, so a measurement that
+several Frontier models train on is trained or blind for all of them.
+
+Beside ``results.csv`` and ``skipped.csv`` the run writes ``cases.csv``, one row
+per Frontier model of each table and setting, which is what an acceptance
+verdict counts against.
 
 Run from the repository root:
 
@@ -116,6 +122,9 @@ ATTENTION_KERNEL_SIZES = {
     ),
 }
 GROUPED_GEMM_SIZES = ("num_tokens",)
+# A uniform draw per row of a profiling table. A random split trains the rows
+# whose draw is below its fraction.
+RANDOM_SPLIT_DRAW = "split.random_draw"
 
 ATTENTION_MODEL_SHAPE = ["n_embd", "n_q_head", "n_kv_head", "block_size"]
 MOE_MODEL_SHAPE = ["num_experts", "router_topk", "hidden_dim", "expert_hidden_dim"]
@@ -193,6 +202,8 @@ ALL_BLIND = "all"
 REPEATED_SHAPE = "repeated_shape"
 UNSEEN_SHAPE_INSIDE_RANGE = "unseen_shape_inside_range"
 OUTSIDE_RANGE = "outside_range"
+# The outside-range rows of a split by size that are outside in that size.
+OUTSIDE_SPLIT_SIZE_RANGE = "outside_split_size_range"
 
 # The three kinds of split. A random split trains each fraction of the rows; the
 # small fraction stands for a sparse profiling sweep.
@@ -212,6 +223,7 @@ RESULT_COLUMNS = (
     "fixed_time",
 )
 SKIP_COLUMNS = ("table", "setting", "model", "split", "reason")
+CASE_COLUMNS = ("table", "setting", "kernel", "model", "rows", "comparable_rows")
 
 
 @dataclass(frozen=True)
@@ -267,7 +279,8 @@ class OperatorCase:
     ``feature_sets`` maps a name to feature columns; ``current`` holds the
     columns Frontier trains on. ``calls`` maps each kind of call the model
     answers to the work counts that every call of that kind has above zero.
-    Cases with the same table, setting and target time the same kernel.
+    Cases with the same table, setting and target time the same kernel. The
+    rows carry the random-split draw of the table row they were measured in.
     """
 
     table: str
@@ -351,6 +364,11 @@ def _skip(table: str, reason: object, setting: str = "", model: str = "", split:
     return dict(table=table, setting=setting, model=model, split=split, reason=str(reason))
 
 
+def random_split_draws(table: pd.DataFrame) -> np.ndarray:
+    """One uniform draw per table row, the same on every run."""
+    return np.random.RandomState(SPLIT_SEED).rand(len(table))
+
+
 def attention_cases(
     table_path: Path, table_name: str, predictor_config: RandomForrestExecutionTimePredictorConfig
 ) -> tuple[list[OperatorCase], list[dict]]:
@@ -377,6 +395,7 @@ def attention_cases(
     query_new_pairs = 2 * (work.query_key_pairs - work.causal_query_key_pairs) + work.query_tokens
     table = table.join(work.add_prefix(WORK)).assign(
         **{
+            RANDOM_SPLIT_DRAW: random_split_draws(table),
             QUERY_CACHED_PAIRS: work.query_key_pairs - query_new_pairs,
             QUERY_NEW_PAIRS: query_new_pairs,
             NEW_TOKENS_PER_PREFILL_REQUEST: work.query_tokens / prefill_requests,
@@ -423,6 +442,7 @@ def grouped_gemm_cases(table_path: Path, table_name: str) -> tuple[list[Operator
         return [], [
             _skip(table_name, f"the table does not record {NUM_TOKENS_POST_PADDED_COLUMN}", model=model)
         ]
+    table = table.assign(**{RANDOM_SPLIT_DRAW: random_split_draws(table)})
     cases = []
     for key, rows in table.groupby([*MOE_MODEL_SHAPE, TENSOR_PARALLEL, EXPERT_PARALLEL]):
         rows, current_features = select_moe_operator_features(model, rows)
@@ -470,14 +490,15 @@ class Split:
 def splits_of_case(case: OperatorCase) -> tuple[dict[str, Split], list[dict]]:
     """The splits of a case by name, and the splits the case cannot support.
 
-    ``random_<percent>`` trains that share of the rows. ``every_other:<size>``
+    ``random_<percent>`` trains the rows whose table row drew below that share.
+    ``every_other:<size>``
     trains every other value of a swept size, so the blind sizes lie between
     trained ones. ``small_to_large:<size>`` trains the lower half of the size
     values, so the blind sizes lie above every trained one.
     """
-    uniform = np.random.RandomState(SPLIT_SEED).rand(len(case.rows))
+    draw = case.rows[RANDOM_SPLIT_DRAW].to_numpy()
     candidates = {
-        f"random_{round(fraction * 100)}": Split(uniform < fraction)
+        f"random_{round(fraction * 100)}": Split(draw < fraction)
         for fraction in RANDOM_TRAIN_FRACTIONS
     }
     skipped = []
@@ -523,9 +544,12 @@ class BlindRows:
 
     ``repeated_shape`` rows have the shape of a trained row. ``outside_range``
     rows have a swept size below or above every trained value of that size, and
-    the remaining rows are ``unseen_shape_inside_range``. Trained rows are the
-    ones every feature set describes, and the groups do not depend on a feature
-    set, so every estimator is scored on the same rows of a group.
+    the remaining rows are ``unseen_shape_inside_range``. Under a split by size,
+    ``outside_split_size_range`` holds the outside-range rows whose size of the
+    split is the one outside; the others are outside in another size only.
+    Trained rows are the ones every feature set describes, and the groups do
+    not depend on a feature set, so every estimator is scored on the same rows
+    of a group.
     """
 
     of_case: np.ndarray
@@ -538,7 +562,7 @@ def blind_rows_of_case(case: OperatorCase, split: Split) -> BlindRows:
     blind = ~split.trained & case.comparable
     shape = case.rows.groupby(list(case.shape_columns), dropna=False, sort=False).ngroup().to_numpy()
     repeated = np.isin(shape[blind], shape[trained])
-    outside = np.zeros(int(blind.sum()), dtype=bool)
+    outside_in = {}
     for size_column in case.size_columns:
         size = case.rows[size_column].to_numpy(dtype=float)
         known = ~np.isnan(size)
@@ -546,7 +570,9 @@ def blind_rows_of_case(case: OperatorCase, split: Split) -> BlindRows:
         inside = (size[blind] >= trained_size.min(initial=np.inf)) & (
             size[blind] <= trained_size.max(initial=-np.inf)
         )
-        outside |= known[blind] & ~inside
+        outside_in[size_column] = known[blind] & ~inside
+    outside = np.logical_or.reduce(list(outside_in.values()))
+    outside_in_split_size = outside_in.get(split.size_column, np.zeros(int(blind.sum()), dtype=bool))
     return BlindRows(
         of_case=blind,
         shape=shape[blind],
@@ -555,6 +581,7 @@ def blind_rows_of_case(case: OperatorCase, split: Split) -> BlindRows:
             REPEATED_SHAPE: repeated,
             UNSEEN_SHAPE_INSIDE_RANGE: ~repeated & ~outside,
             OUTSIDE_RANGE: ~repeated & outside,
+            OUTSIDE_SPLIT_SIZE_RANGE: ~repeated & outside_in_split_size,
         },
     )
 
@@ -567,13 +594,21 @@ class PerUnitTimes:
     """A fixed time plus a time per unit of each work count, fitted on relative error.
 
     The fixed time and the per-unit times are fitted together and none is
-    negative, so no fitted time is. The fit is undefined when the fitted time of
-    the trained rows follows no work count, or when it gives the smallest call
-    of a kind the model answers no time. ``calls`` tells, per kind of call,
-    which work counts every call of that kind has above zero. The time of a row
-    is undefined when the trained rows do not determine it: every best fit gives
-    the same time only to rows that are a linear combination of trained rows,
-    taking each row as a one for the fixed time followed by its work counts.
+    negative, so no fitted time is. Several fits can be equally good: they give
+    the trained rows the same times and differ on other rows. The estimator
+    states only what every best fit states:
+
+    - A term, the fixed time or a per-unit time, is held at zero when no best
+      fit gives it a time.
+    - The time of a row is defined when every best fit gives it the same time.
+      That holds exactly for a linear combination of the trained rows and of
+      the terms held at zero, taking each row as a one for the fixed time
+      followed by its work counts.
+
+    The fit is undefined when the fitted time of the trained rows follows no
+    work count, or when every term of the smallest call of a kind the model
+    answers is held at zero. ``calls`` tells, per kind of call, which work
+    counts every call of that kind has above zero.
     """
 
     def __init__(self, work_counts: np.ndarray, measured_time: np.ndarray, calls: Mapping[str, np.ndarray]):
@@ -588,29 +623,65 @@ class PerUnitTimes:
         )
         if not fit.success:
             raise RuntimeError(f"the per-unit-time fit did not finish: {fit.message}")
-        self._times = fit.x / self._column_scale
+        # A scaled time is the most its term adds to a trained row. The solver
+        # leaves rounding residue on a term that adds nothing; it counts as zero.
+        scaled_times = np.where(fit.x > RELATIVE_TOLERANCE * (scaled @ fit.x).max(), fit.x, 0.0)
+        self._times = scaled_times / self._column_scale
         trained_time = columns @ self._times
         if np.ptp(trained_time) <= RELATIVE_TOLERANCE * trained_time.max():
             raise EstimatorUndefined("the fitted time of the trained rows follows no work count")
+        trained_directions = self._directions(scaled)
+        held_at_zero = self._held_at_zero(trained_directions, scaled_times == 0)
         for kind, above_zero in calls.items():
-            if not (self._times[0] > 0 or (self._times[1:][above_zero] > 0).any()):
+            if held_at_zero[0] and held_at_zero[1:][above_zero].all():
                 raise EstimatorUndefined(f"the fitted time of the smallest {kind} call is zero")
-        _, singular_values, directions = np.linalg.svd(scaled, full_matrices=False)
-        rank_tolerance = singular_values.max() * max(scaled.shape) * np.finfo(float).eps
-        self._trained_directions = directions[singular_values > rank_tolerance]
+        self._determined_directions = self._directions(
+            np.vstack([trained_directions, np.eye(len(scaled_times))[held_at_zero]])
+        )
 
     @staticmethod
     def _columns(work_counts: np.ndarray) -> np.ndarray:
         return np.column_stack([np.ones(len(work_counts)), work_counts])
 
+    @staticmethod
+    def _directions(rows: np.ndarray) -> np.ndarray:
+        """Orthonormal directions that span the rows."""
+        _, singular_values, directions = np.linalg.svd(rows, full_matrices=False)
+        rank_tolerance = singular_values.max() * max(rows.shape) * np.finfo(float).eps
+        return directions[singular_values > rank_tolerance]
+
+    @staticmethod
+    def _held_at_zero(trained_directions: np.ndarray, at_zero: np.ndarray) -> np.ndarray:
+        """Which terms no best fit gives a time.
+
+        Two best fits differ by a change of the terms that leaves the times of
+        the trained rows as they are and takes no term below zero. A term at
+        zero is held there when no such change raises it.
+        """
+        held = np.zeros(len(at_zero), dtype=bool)
+        for term in np.flatnonzero(at_zero):
+            others = np.arange(len(at_zero)) != term
+            # With one unit more of this term, the change of the other terms
+            # that moves the times of the trained rows least.
+            least_moving = lsq_linear(
+                trained_directions[:, others],
+                -trained_directions[:, term],
+                bounds=(np.where(at_zero[others], 0.0, -np.inf), np.inf),
+                method="bvls",
+            )
+            if not least_moving.success:
+                raise RuntimeError(f"the search for another best fit did not finish: {least_moving.message}")
+            held[term] = np.linalg.norm(least_moving.fun) > RELATIVE_TOLERANCE
+        return held
+
     def _determined(self, columns: np.ndarray) -> np.ndarray:
         scaled = columns / self._column_scale
-        outside_span = scaled - scaled @ self._trained_directions.T @ self._trained_directions
-        return np.linalg.norm(outside_span, axis=1) <= RELATIVE_TOLERANCE * np.linalg.norm(scaled, axis=1)
+        undetermined_part = scaled - scaled @ self._determined_directions.T @ self._determined_directions
+        return np.linalg.norm(undetermined_part, axis=1) <= RELATIVE_TOLERANCE * np.linalg.norm(scaled, axis=1)
 
     @property
     def fixed_time(self) -> Optional[float]:
-        """The time of a call without work, when the trained rows determine it."""
+        """The time of a call without work, when every best fit gives the same one."""
         without_work = np.zeros((1, len(self._times)))
         without_work[0, 0] = 1.0
         return float(self._times[0]) if self._determined(without_work).all() else None
@@ -827,8 +898,8 @@ def compare_table(
     models: Sequence[str],
     split_patterns: Sequence[str],
     max_case_rows: Optional[int],
-) -> tuple[list[dict], list[dict]]:
-    """Every comparison of one table. Empty filters select everything."""
+) -> tuple[list[dict], list[dict], list[dict]]:
+    """The compared cases of one table, their results and what was skipped. Empty filters select everything."""
     table_path = compute_root / table_name
     if table_path.name.startswith("attention"):
         cases, skipped = attention_cases(table_path, table_name, forest.predictor_config)
@@ -846,7 +917,12 @@ def compare_table(
         kernel_results, kernel_skipped = compare_kernel(kernel_cases, forest, split_patterns)
         results += kernel_results
         skipped += kernel_skipped
-    return results, skipped
+    compared = [
+        dict(table=case.table, setting=case.setting, kernel=case.kernel, model=case.model,
+             rows=len(case.rows), comparable_rows=int(case.comparable.sum()))
+        for case in selected
+    ]
+    return compared, results, skipped
 
 
 def table_names(compute_root: Path, name_filters: Sequence[str]) -> list[str]:
@@ -868,7 +944,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     parser.add_argument("--compute-root", type=Path, required=True,
                         help="directory holding <device>/<model>/attention*.csv and moe*.csv")
     parser.add_argument("--output-dir", type=Path, required=True,
-                        help="new directory for results.csv, skipped.csv and run.json")
+                        help="new directory for cases.csv, results.csv, skipped.csv and run.json")
     parser.add_argument("--forest", choices=("grid", "fixed"), required=True,
                         help="grid: Frontier's grid search over forests; fixed: one forest setting")
     parser.add_argument("--fixed-forest", type=int, nargs=3,
@@ -891,10 +967,13 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         threads=arguments.forest_threads,
     )
     arguments.output_dir.mkdir(parents=True, exist_ok=False)
-    results_path = arguments.output_dir / "results.csv"
-    skipped_path = arguments.output_dir / "skipped.csv"
-    _append(results_path, RESULT_COLUMNS, [dict(zip(RESULT_COLUMNS, RESULT_COLUMNS))])
-    _append(skipped_path, SKIP_COLUMNS, [dict(zip(SKIP_COLUMNS, SKIP_COLUMNS))])
+    outputs = {
+        arguments.output_dir / "cases.csv": CASE_COLUMNS,
+        arguments.output_dir / "results.csv": RESULT_COLUMNS,
+        arguments.output_dir / "skipped.csv": SKIP_COLUMNS,
+    }
+    for path, columns in outputs.items():
+        _append(path, columns, [dict(zip(columns, columns))])
     names = table_names(arguments.compute_root, arguments.tables)
     (arguments.output_dir / "run.json").write_text(
         json.dumps(
@@ -922,10 +1001,11 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             for name in names
         }
         for done in as_completed(pending):
-            results, skipped = done.result()
-            _append(results_path, RESULT_COLUMNS, results)
-            _append(skipped_path, SKIP_COLUMNS, skipped)
-            print(f"{pending[done]}: {len(results)} results, {len(skipped)} skipped", file=sys.stderr, flush=True)
+            compared, results, skipped = done.result()
+            for (path, columns), rows in zip(outputs.items(), (compared, results, skipped)):
+                _append(path, columns, rows)
+            print(f"{pending[done]}: {len(compared)} cases, {len(results)} results, {len(skipped)} skipped",
+                  file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +37,7 @@ def linear_time_case(model, sizes, repeats=4):
     """A prefill case whose time is a fixed time plus a time per query token."""
     size = np.repeat(np.asarray(sizes, dtype=float), repeats)
     rows = pd.DataFrame({SIZE: size, COUNT: size, TARGET: FIXED_TIME + TIME_PER_TOKEN * size})
+    rows[comparison.RANDOM_SPLIT_DRAW] = comparison.random_split_draws(rows)
     return comparison.OperatorCase(
         table="synthetic",
         setting="TP1",
@@ -127,6 +129,7 @@ def test_attention_cases_are_the_training_sets_frontier_selects():
             }
             assert case.comparable.all()
             assert case.calls == comparison.ATTENTION_CALLS[model]
+            assert case.rows[comparison.RANDOM_SPLIT_DRAW].between(0, 1).all()
             assert (case.rows[TENSOR_PARALLEL] == int(setting.removeprefix("TP"))).all()
     mixed = next(case for case in cases if case.model == "attn_prefill_mixed")
     decode_in_mixed = next(case for case in cases if case.model == "attn_decode_in_mixed")
@@ -185,7 +188,9 @@ def test_per_unit_times_reach_sizes_above_the_trained_ones_and_a_forest_does_not
     results, skipped = comparison.compare_kernel([case], small_forest(), ["small_to_large:*"])
 
     assert skipped == []
-    assert {row["blind_group"] for row in results} == {comparison.ALL_BLIND, comparison.OUTSIDE_RANGE}
+    assert {row["blind_group"] for row in results} == {
+        comparison.ALL_BLIND, comparison.OUTSIDE_RANGE, comparison.OUTSIDE_SPLIT_SIZE_RANGE,
+    }
     assert all(row["exact_rows"] == 0 for row in results)
     results = scored(results)
     error = {(row["feature_set"], row["estimator"]): row["median_ape_percent"] for row in results}
@@ -282,8 +287,67 @@ def test_blind_rows_are_grouped_by_what_the_trained_rows_hold():
     assert sorted(blind_size[blind.groups[comparison.REPEATED_SHAPE]]) == [200, 200]
     assert sorted(blind_size[blind.groups[comparison.UNSEEN_SHAPE_INSIDE_RANGE]]) == [400] * 4
     assert sorted(blind_size[blind.groups[comparison.OUTSIDE_RANGE]]) == [600] * 4
+    assert sorted(blind_size[blind.groups[comparison.OUTSIDE_SPLIT_SIZE_RANGE]]) == [600] * 4
     assert blind.groups[comparison.ALL_BLIND].all()
     assert len(np.unique(blind.shape)) == 3
+    without_split_size = comparison.blind_rows_of_case(case, comparison.Split(trained))
+    assert not without_split_size.groups[comparison.OUTSIDE_SPLIT_SIZE_RANGE].any()
+
+
+def test_rows_outside_in_another_size_are_kept_apart_from_the_blind_sizes_of_the_split():
+    cached = comparison.CACHED_TOKENS_PER_PREFILL_REQUEST
+    # New tokens 100 and 300 are trained with up to 10 cached tokens; 200 lies between them, 400 above.
+    rows = pd.DataFrame(
+        {
+            SIZE: [100.0, 100.0, 300.0, 300.0, 200.0, 200.0, 400.0, 400.0],
+            cached: [0.0, 10.0, 0.0, 10.0, 5.0, 50.0, 5.0, 50.0],
+        }
+    )
+    rows[COUNT] = rows[SIZE] + rows[cached]
+    rows[TARGET] = FIXED_TIME + TIME_PER_TOKEN * rows[COUNT]
+    case = comparison.OperatorCase(
+        table="synthetic", setting="TP1", model="attn_prefill", rows=rows, target=TARGET,
+        feature_sets={comparison.CURRENT: (SIZE, cached), comparison.WORK_COUNTS: (COUNT,)},
+        size_columns=(SIZE, cached), calls={"prefill": (COUNT,)},
+    )
+    trained = rows[SIZE].isin([100.0, 300.0]).to_numpy()
+
+    blind = comparison.blind_rows_of_case(case, comparison.Split(trained, SIZE))
+
+    blind_rows = rows[blind.of_case]
+
+    def rows_of(group):
+        return sorted(zip(blind_rows[SIZE][blind.groups[group]], blind_rows[cached][blind.groups[group]]))
+
+    assert rows_of(comparison.UNSEEN_SHAPE_INSIDE_RANGE) == [(200, 5)]
+    assert rows_of(comparison.OUTSIDE_RANGE) == [(200, 50), (400, 5), (400, 50)]
+    assert rows_of(comparison.OUTSIDE_SPLIT_SIZE_RANGE) == [(400, 5), (400, 50)]
+
+
+def test_a_measurement_two_models_train_on_is_on_one_side_of_a_random_split():
+    table = repeated_measurement_case().rows
+    first = comparison.OperatorCase(
+        **{**linear_time_case("attn_prefill", [100]).__dict__, "rows": table.iloc[:16].reset_index(drop=True)}
+    )
+    second = comparison.OperatorCase(
+        **{
+            **linear_time_case("attn_prefill_mixed", [100]).__dict__,
+            "rows": table.iloc[8:].reset_index(drop=True),
+        }
+    )
+    cases = [first, second]
+    splits_by_model = {case.model: comparison.splits_of_case(case)[0] for case in cases}
+
+    for split in ("random_80", "random_20"):
+        first_trained = splits_by_model[first.model][split].trained
+        second_trained = splits_by_model[second.model][split].trained
+        assert (first_trained[8:] == second_trained[:8]).all()
+        assert 0 < first_trained.sum() < len(first_trained)
+        for scored_case, trained in ((first, first_trained), (second, second_trained)):
+            _, trained_time = comparison.pooled_training_rows(
+                cases, splits_by_model, split, scored_case, comparison.WORK_COUNTS
+            )
+            assert not set(scored_case.measured[~trained]) & set(trained_time)
 
 
 def test_every_other_split_scores_its_largest_size_as_outside_the_trained_range():
@@ -300,6 +364,7 @@ def test_every_other_split_scores_its_largest_size_as_outside_the_trained_range(
         comparison.ALL_BLIND: (12, 3),
         comparison.UNSEEN_SHAPE_INSIDE_RANGE: (8, 2),
         comparison.OUTSIDE_RANGE: (4, 1),
+        comparison.OUTSIDE_SPLIT_SIZE_RANGE: (4, 1),
     }
 
 
@@ -396,3 +461,42 @@ def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():
     )
     assert fit.fixed_time == 0
     assert fit.time(np.array([[1.0, 1.0, 1.0]])) == pytest.approx([0.01])
+
+
+def test_the_order_of_the_trained_rows_does_not_decide_whether_the_fit_is_defined():
+    decode_beside_prefill = np.array([[1.0, 1.0, 1.0], [1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 4.0, 5.0]])
+    # The solver leaves rounding residue on the decode counts in some orders of these rows.
+    time = 0.01 * decode_beside_prefill[:, 2]
+
+    for order in itertools.permutations(range(len(time))):
+        with pytest.raises(comparison.EstimatorUndefined, match="smallest decode call is zero"):
+            comparison.PerUnitTimes(decode_beside_prefill[list(order)], time[list(order)], DECODE_CALLS)
+
+
+def test_a_row_every_best_fit_times_alike_is_answered_outside_the_trained_rows():
+    # Context tokens and prefill query tokens are equal on every trained row, and the time
+    # is 0.01 ms per decode request. A best fit could move time between the two equal counts
+    # only by taking one of them below zero, so every best fit holds both at zero.
+    work = np.array([[1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 5.0, 5.0], [3.0, 4.0, 4.0]])
+
+    for order in itertools.permutations(range(len(work))):
+        fit = comparison.PerUnitTimes(work[list(order)], 0.01 * work[list(order), 0], DECODE_CALLS)
+
+        assert fit.fixed_time == 0
+        assert fit.time(np.array([[1.0, 2.0, 0.0], [4.0, 0.0, 9.0]])) == pytest.approx([0.01, 0.04])
+
+
+def test_a_table_comparison_lists_the_cases_it_compared():
+    compared, results, skipped = comparison.compare_table(
+        COMPUTE_ROOT, MOE_TABLE, small_forest(), settings=["TP1 EP1"], models=[],
+        split_patterns=["random_80"], max_case_rows=None,
+    )
+
+    cases, _ = comparison.grouped_gemm_cases(COMPUTE_ROOT / MOE_TABLE, MOE_TABLE)
+    case = next(case for case in cases if case.setting == "TP1 EP1")
+    assert compared == [
+        dict(table=MOE_TABLE, setting="TP1 EP1", kernel="moe_grouped_gemm", model="moe_grouped_gemm",
+             rows=len(case.rows), comparable_rows=len(case.rows))
+    ]
+    assert {row["split"] for row in results} == {"random_80"}
+    assert {row["feature_set"] for row in results} == set(case.feature_sets)
