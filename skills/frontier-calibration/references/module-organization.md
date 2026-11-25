@@ -100,10 +100,10 @@ move.
 
 The reorganization of `frontier/profiling/`. Each change adds its part.
 
-**A model directory at the category level.** `frontier/profiling/step5/` sat
-beside `linear_op`, `attention`, and `moe`. That level is divided by input
-category and `step5` is a model, so the directory could not stay (question 1,
-O1). Its files were placed one by one:
+**A model directory at the category level.** A `step5/` directory sat in
+`frontier/profiling/` beside `linear_op`, `attention`, and `moe`. That level
+is divided by input category and `step5` is a model, so the directory could
+not stay (question 1, O1). Its files were placed one by one:
 
 | Files | Answers | Place |
 | --- | --- | --- |
