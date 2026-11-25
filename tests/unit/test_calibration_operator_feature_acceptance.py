@@ -37,7 +37,10 @@ def small_forest():
 
 
 def run_of(cases, results, skipped=(), tables=None):
-    """A comparison run from (case, split, (feature set, estimator), blind group, median error) results."""
+    """A comparison run from (case, split, (feature set, estimator), blind group, median error) results.
+
+    A result with a sixth entry has that many blind rows without a time and no error.
+    """
     if tables is None:
         tables = {case[0] for case in cases} | {case[0] for case, _, _ in skipped}
     return acceptance.ComparisonRun(
@@ -45,12 +48,12 @@ def run_of(cases, results, skipped=(), tables=None):
         cases=pd.DataFrame(cases, columns=acceptance.CASE),
         results=pd.DataFrame(
             [
-                (*case, split, feature_set, estimator, blind_group, 10, 10, error, error)
-                for case, split, (feature_set, estimator), blind_group, error in results
+                (*case, split, feature_set, estimator, blind_group, 10, 10, sum(undetermined_rows), error, error)
+                for case, split, (feature_set, estimator), blind_group, error, *undetermined_rows in results
             ],
             columns=[
                 *acceptance.CASE, "split", "feature_set", "estimator", "blind_group", "blind_rows", "blind_shapes",
-                *acceptance.ERRORS,
+                "undetermined_rows", *acceptance.ERRORS,
             ],
         ),
         skipped=pd.DataFrame(
@@ -205,11 +208,77 @@ def test_a_unit_scored_on_one_side_of_the_range_or_not_on_every_model_is_unverif
         [(PREFILL_MIXED, "random_80", "no blind rows that every feature set describes")],
     )
     assert verdict_of(judged(one_model_not_scored)[1], ATTENTION_TABLE, "attn_prefill") == (
-        acceptance.UNVERIFIED, "attn_prefill_mixed is not scored",
+        acceptance.UNVERIFIED, "TP1 attn_prefill_mixed is not scored",
     )
 
     not_scored_at_all = run_of([GROUPED_GEMM], [])
     assert verdict_of(judged(not_scored_at_all)[1], MOE_TABLE, "moe_grouped_gemm")[0] == acceptance.UNVERIFIED
+
+
+def test_a_model_scored_at_one_setting_does_not_cover_the_same_model_at_another_setting():
+    # Round 6, h800 Phi-tiny-MoE-instruct attention_combined.csv: four TP sizes, TP1 without a scored split.
+    prefill_of = {
+        setting: (ATTENTION_TABLE, setting, "attn_prefill", "attn_prefill") for setting in ("TP1", "TP2", "TP4", "TP8")
+    }
+    scored = [prefill_of[setting] for setting in ("TP2", "TP4", "TP8")]
+    run = run_of(
+        list(prefill_of.values()),
+        [
+            row
+            for case in scored
+            for candidate in (TODAY, CANDIDATE)
+            for row in scored_in_both_ranges(case, candidate, 2.0, 9.0 if candidate == TODAY else 5.0)
+        ],
+        [(prefill_of["TP1"], "random_80", "no blind rows that every feature set describes")],
+    )
+
+    _, units = judged(run)
+
+    assert verdict_of(units, ATTENTION_TABLE, "attn_prefill") == (
+        acceptance.UNVERIFIED, "TP1 attn_prefill is not scored",
+    )
+    unit = units.iloc[0]
+    assert (unit.cases, unit.scored_cases) == (4, 3)
+
+
+def test_blind_rows_without_a_time_leave_their_group_undefined_and_the_other_groups_judged():
+    repeated = comparison.REPEATED_SHAPE
+    run = run_of(
+        [GROUPED_GEMM],
+        [
+            (GROUPED_GEMM, "random_80", TODAY, repeated, 2.0), (GROUPED_GEMM, "random_80", CANDIDATE, repeated, 2.0),
+            (GROUPED_GEMM, "random_80", TODAY, INSIDE, 2.0), (GROUPED_GEMM, "random_80", CANDIDATE, INSIDE, 4.0),
+            (GROUPED_GEMM, "random_80", TODAY, OUTSIDE, 9.0), (GROUPED_GEMM, "random_80", CANDIDATE, OUTSIDE, None, 3),
+        ],
+    )
+
+    groups, units = judged(run)
+
+    status = groups.set_index("blind_group").status
+    assert status.to_dict() == {
+        repeated: acceptance.PASS, INSIDE: acceptance.MISS_IN_RANGE, OUTSIDE: acceptance.UNDEFINED,
+    }
+    reasons = groups.set_index("blind_group").undefined_reason
+    assert reasons[OUTSIDE] == "the trained rows do not determine the time of 3 blind rows"
+    assert reasons[[repeated, INSIDE]].isna().all()
+    assert verdict_of(units, MOE_TABLE, "moe_grouped_gemm") == (acceptance.FAIL_UNDEFINED, "")
+    unit = units.iloc[0]
+    assert (unit.undefined, unit.miss_in_range, unit.miss_outside_range) == (1, 1, 0)
+
+
+def test_a_family_without_a_supported_unit_gives_no_evidence_for_a_switch():
+    # A run of only a800 qwen3-a3b-30b-moe moe.csv, which the comparison refuses.
+    refused_moe = "a800/qwen3-a3b-30b-moe/moe.csv"
+    run = run_of(
+        [], [], [((refused_moe, "", "", "moe_grouped_gemm"), "", "the table does not record the padded count")]
+    )
+
+    _, units = judged(run)
+
+    families = acceptance.family_summary(units).set_index("family")
+    counts = ["units", "supported_units", acceptance.PASS, acceptance.UNSUPPORTED]
+    assert families.loc["grouped_gemm", counts].tolist() == [1, 0, 0, 1]
+    assert families.loc["grouped_gemm", "switch_evidence"] == acceptance.NO_SUPPORTED_UNIT
 
 
 def test_the_blind_sizes_of_the_split_are_reported_and_not_counted_a_second_time():
@@ -235,7 +304,7 @@ def test_the_blind_sizes_of_the_split_are_reported_and_not_counted_a_second_time
     assert medians.loc[OUTSIDE, "passing"] == 1
 
 
-def test_a_refused_table_is_unsupported_and_a_family_passes_only_when_every_supported_unit_does():
+def test_a_refused_table_is_unsupported_and_a_family_has_switch_evidence_only_when_every_supported_unit_passes():
     refused_attention = "h800/other/attention_kernel_only.csv"
     every_setting_refused = "rtx_pro_6000/model/attention_mixed.csv"
     refused_moe = "a800/model/moe.csv"
@@ -271,12 +340,13 @@ def test_a_refused_table_is_unsupported_and_a_family_passes_only_when_every_supp
     )
     assert units[units.table == ATTENTION_TABLE].refused_settings.tolist() == [1]
     families = acceptance.family_summary(units).set_index("family")
-    assert families.loc["grouped_gemm", ["units", acceptance.PASS, acceptance.UNSUPPORTED]].tolist() == [2, 1, 1]
-    assert bool(families.loc["grouped_gemm", "every_supported_unit_passes"])
+    counts = ["units", "supported_units", acceptance.PASS, acceptance.UNSUPPORTED]
+    assert families.loc["grouped_gemm", counts].tolist() == [2, 1, 1, 1]
+    assert families.loc["grouped_gemm", "switch_evidence"] == acceptance.EVERY_SUPPORTED_UNIT_PASSES
     assert families.loc["dense_attention", ["units", acceptance.FAIL_DEFINED_MISS, acceptance.UNSUPPORTED]].tolist() == [
         5, 1, 4,
     ]
-    assert not bool(families.loc["dense_attention", "every_supported_unit_passes"])
+    assert families.loc["dense_attention", "switch_evidence"] == acceptance.A_SUPPORTED_UNIT_DOES_NOT_PASS
 
 
 def test_a_run_that_lacks_one_of_its_tables_is_not_judged():

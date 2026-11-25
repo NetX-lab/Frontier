@@ -19,13 +19,18 @@ number of Frontier models.
 A unit is one kernel of one table. Its verdict is:
 
 - ``PASS``: every scored group of blind rows passes, every Frontier model of
-  the unit is scored, and the unit has blind rows inside and outside the range;
-- ``FAIL_UNDEFINED``: the candidate has no value on a scored group;
+  every TP/EP setting of the unit is scored, and the unit has blind rows inside
+  and outside the range;
+- ``FAIL_UNDEFINED``: the candidate has no fit on a scored group, or its fit
+  gives some blind rows of the group no time;
 - ``FAIL_DEFINED_MISS``: the candidate has a value everywhere and misses the
   rule on a group;
-- ``UNVERIFIED``: nothing fails, but a Frontier model is not scored or the unit
-  lacks blind rows inside or outside the range;
+- ``UNVERIFIED``: nothing fails, but a Frontier model of a setting is not
+  scored or the unit lacks blind rows inside or outside the range;
 - ``UNSUPPORTED``: the comparison refuses the table, or every TP/EP setting of it.
+
+A family has evidence for a switch only when it has a supported unit and every
+supported unit passes.
 
 Run from the repository root:
 
@@ -73,6 +78,10 @@ FAIL_DEFINED_MISS = "FAIL_DEFINED_MISS"
 UNVERIFIED = "UNVERIFIED"
 UNSUPPORTED = "UNSUPPORTED"
 VERDICTS = (PASS, FAIL_UNDEFINED, FAIL_DEFINED_MISS, UNVERIFIED, UNSUPPORTED)
+
+EVERY_SUPPORTED_UNIT_PASSES = "EVERY_SUPPORTED_UNIT_PASSES"
+A_SUPPORTED_UNIT_DOES_NOT_PASS = "A_SUPPORTED_UNIT_DOES_NOT_PASS"
+NO_SUPPORTED_UNIT = "NO_SUPPORTED_UNIT"
 
 CASE = ["table", "setting", "kernel", "model"]
 CASE_SPLIT = ["table", "setting", "model", "split"]
@@ -122,7 +131,7 @@ def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.Da
 
     candidate = results[results.estimator == estimator].rename(columns={"feature_set": "candidate_feature_set"})
     judged = judged.merge(
-        candidate[[*CASE, "split", "blind_group", "candidate_feature_set", *ERRORS]],
+        candidate[[*CASE, "split", "blind_group", "candidate_feature_set", "undetermined_rows", *ERRORS]],
         on=[*CASE, "split", "blind_group", "candidate_feature_set"],
         how="left",
         suffixes=("", "_candidate"),
@@ -137,6 +146,11 @@ def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.Da
         on=[*CASE_SPLIT, "candidate_feature_set"],
         how="left",
         validate="many_to_one",
+    )
+    # An accepted fit gives no time to a blind row that its trained rows do not determine.
+    undetermined = judged.undetermined_rows.fillna(0).astype(int)
+    judged.loc[undetermined > 0, "undefined_reason"] = (
+        "the trained rows do not determine the time of " + undetermined.astype(str) + " blind rows"
     )
 
     without_value = judged.median_ape_percent_candidate.isna()
@@ -163,12 +177,17 @@ def kernels_of_refused_table(table: str) -> tuple[str, ...]:
     return KERNELS_OF_FAMILY[family]
 
 
-def _verdict(counted: pd.DataFrame, models: Sequence[str]) -> tuple[str, str]:
+def _verdict(counted: pd.DataFrame, cases: pd.DataFrame) -> tuple[str, str]:
     if (counted.status == UNDEFINED).any():
         return FAIL_UNDEFINED, ""
     if counted.status.isin((MISS_IN_RANGE, MISS_OUTSIDE_RANGE)).any():
         return FAIL_DEFINED_MISS, ""
-    missing = [f"{model} is not scored" for model in models if model not in set(counted.model)]
+    scored = set(zip(counted.setting, counted.model))
+    missing = [
+        f"{setting} {model} is not scored"
+        for setting, model in zip(cases.setting, cases.model)
+        if (setting, model) not in scored
+    ]
     if not counted.blind_group.isin(IN_RANGE_GROUPS).any():
         missing.append("no blind rows inside the trained range")
     if not counted.blind_group.isin(OUTSIDE_RANGE_GROUPS).any():
@@ -192,7 +211,7 @@ def unit_verdicts(run: ComparisonRun, judged: pd.DataFrame) -> pd.DataFrame:
     units = []
     for (table, kernel), cases in run.cases.groupby(["table", "kernel"]):
         of_unit = counted[(counted.table == table) & (counted.kernel == kernel)]
-        verdict, reason = _verdict(of_unit, sorted(cases.model.unique()))
+        verdict, reason = _verdict(of_unit, cases)
         units.append(
             dict(
                 family=FAMILY_OF_KERNEL[kernel], table=table, kernel=kernel, verdict=verdict, reason=reason,
@@ -220,12 +239,17 @@ def unit_verdicts(run: ComparisonRun, judged: pd.DataFrame) -> pd.DataFrame:
 
 
 def family_summary(units: pd.DataFrame) -> pd.DataFrame:
-    """Units per verdict; a family switches only when every unit that the comparison supports passes."""
+    """Units per verdict, and whether the units that the comparison supports give evidence for a switch."""
     summary = (
         units.groupby("family").verdict.value_counts().unstack(fill_value=0).reindex(columns=VERDICTS, fill_value=0)
     )
     summary.insert(0, "units", summary.sum(axis=1))
-    summary["every_supported_unit_passes"] = summary[PASS] == summary.units - summary[UNSUPPORTED]
+    summary.insert(1, "supported_units", summary.units - summary[UNSUPPORTED])
+    summary["switch_evidence"] = np.select(
+        [summary.supported_units == 0, summary[PASS] == summary.supported_units],
+        [NO_SUPPORTED_UNIT, EVERY_SUPPORTED_UNIT_PASSES],
+        default=A_SUPPORTED_UNIT_DOES_NOT_PASS,
+    )
     return summary.reset_index()
 
 
